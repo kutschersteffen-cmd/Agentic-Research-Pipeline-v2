@@ -6056,6 +6056,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/ontology-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ontology Context
+         * @description A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or
+         *     a theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only.
+         */
+        post: operations["ontology_context"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/operations": {
         parameters: {
             query?: never;
@@ -12492,6 +12513,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CompanyClassificationSummary */
+        CompanyClassificationSummary: {
+            /** Basis */
+            basis: string;
+            /** Code */
+            code: string;
+            /** Scheme */
+            scheme: string;
+            /** Share Pct */
+            share_pct: number | null;
+        };
         /** CompanyError */
         CompanyError: {
             /** Error */
@@ -12728,6 +12760,39 @@ export interface components {
             /** Ticker */
             ticker?: string | null;
             verdict: components["schemas"]["MatchVerdict"];
+        };
+        /** CompanyNodeExposure */
+        CompanyNodeExposure: {
+            /** Basis */
+            basis: string | null;
+            /** Codes */
+            codes: components["schemas"]["OntologyCode"][];
+            /** Node Id */
+            node_id: string;
+            /** Node Name */
+            node_name: string;
+            /**
+             * Path
+             * @description Node names from the theme to this node; empty when it is not approved or cannot reach the theme.
+             */
+            path: string[];
+            /** Run Id */
+            run_id: string;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "include" | "exclude" | "uncertain";
         };
         /** CompanyProgress */
         CompanyProgress: {
@@ -16670,6 +16735,23 @@ export interface components {
              */
             status: "proposed" | "approved" | "rejected";
         };
+        /** NodeCompany */
+        NodeCompany: {
+            /** Basis */
+            basis: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: string;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+        };
         /** NodeIn */
         NodeIn: {
             /**
@@ -16882,6 +16964,128 @@ export interface components {
              * @enum {string}
              */
             run_type: "transition_plan" | "extraction";
+        };
+        /** OntologyBom */
+        OntologyBom: {
+            /** Bom Id */
+            bom_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Line Count
+             * @description Approved lines only.
+             */
+            line_count: number;
+        };
+        /** OntologyCode */
+        OntologyCode: {
+            /** Code */
+            code: string;
+            /**
+             * Label
+             * @description The backbone label; None when the code left the backbone.
+             */
+            label: string | null;
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "exact" | "broader" | "narrower" | "related";
+            /** Scheme */
+            scheme: string;
+        };
+        /** OntologyContextRequest */
+        OntologyContextRequest: {
+            /**
+             * Company Id
+             * @description A company: its theme-node exposures and classifications.
+             */
+            company_id?: string | null;
+            /** Node Id */
+            node_id?: string | null;
+            /**
+             * Taxonomy Id
+             * @description With `version` and `node_id`: one theme graph node.
+             */
+            taxonomy_id?: string | null;
+            /** Version */
+            version?: number | null;
+        };
+        /**
+         * OntologyContextResponse
+         * @description `kind` "company" fills company_id, name, exposures and classifications; "node" fills the other fields.
+         */
+        OntologyContextResponse: {
+            /**
+             * Boms
+             * @default []
+             */
+            boms: components["schemas"]["OntologyBom"][];
+            /**
+             * Classifications
+             * @default []
+             */
+            classifications: components["schemas"]["CompanyClassificationSummary"][];
+            /**
+             * Codes
+             * @default []
+             */
+            codes: components["schemas"]["OntologyCode"][];
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["NodeCompany"][];
+            /** Company Id */
+            company_id?: string | null;
+            /**
+             * Exposures
+             * @default []
+             */
+            exposures: components["schemas"]["CompanyNodeExposure"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "company" | "node";
+            /** Name */
+            name?: string | null;
+            /**
+             * Neighbours
+             * @default []
+             */
+            neighbours: components["schemas"]["OntologyNeighbour"][];
+            node?: components["schemas"]["OntologyNode"] | null;
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+        };
+        /** OntologyNeighbour */
+        OntologyNeighbour: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Relation */
+            relation: string;
+        };
+        /** OntologyNode */
+        OntologyNode: {
+            /** Definition */
+            definition: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            /** Status */
+            status: string;
         };
         /** OntologySpec */
         OntologySpec: {
@@ -34954,6 +35158,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryFactsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ontology_context: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OntologyContextRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyContextResponse"];
                 };
             };
             /** @description Validation Error */

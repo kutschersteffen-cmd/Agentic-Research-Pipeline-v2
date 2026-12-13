@@ -7344,6 +7344,41 @@
     "title": "CompanyBrief",
     "type": "object"
    },
+   "CompanyClassificationSummary": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "share_pct",
+     "basis"
+    ],
+    "title": "CompanyClassificationSummary",
+    "type": "object"
+   },
    "CompanyError": {
     "properties": {
      "error": {
@@ -8308,6 +8343,114 @@
      "adjudicator_rationale"
     ],
     "title": "CompanyMatch",
+    "type": "object"
+   },
+   "CompanyNodeExposure": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "codes": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "title": "Codes",
+      "type": "array"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "node_name": {
+      "title": "Node Name",
+      "type": "string"
+     },
+     "path": {
+      "description": "Node names from the theme to this node; empty when it is not approved or cannot reach the theme.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Path",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "include",
+       "exclude",
+       "uncertain"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "verdict",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id",
+     "path",
+     "codes"
+    ],
+    "title": "CompanyNodeExposure",
     "type": "object"
    },
    "CompanyProgress": {
@@ -19638,6 +19781,77 @@
     "title": "NodeCode",
     "type": "object"
    },
+   "NodeCompany": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id"
+    ],
+    "title": "NodeCompany",
+    "type": "object"
+   },
    "NodeIn": {
     "additionalProperties": false,
     "properties": {
@@ -20215,6 +20429,297 @@
      "run_date"
     ],
     "title": "OlderRun",
+    "type": "object"
+   },
+   "OntologyBom": {
+    "properties": {
+     "bom_id": {
+      "title": "Bom Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "line_count": {
+      "description": "Approved lines only.",
+      "title": "Line Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "bom_id",
+     "label",
+     "line_count"
+    ],
+    "title": "OntologyBom",
+    "type": "object"
+   },
+   "OntologyCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The backbone label; None when the code left the backbone.",
+      "title": "Label"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "code",
+     "label",
+     "match"
+    ],
+    "title": "OntologyCode",
+    "type": "object"
+   },
+   "OntologyContextRequest": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A company: its theme-node exposures and classifications.",
+      "title": "Company Id"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `version` and `node_id`: one theme graph node.",
+      "title": "Taxonomy Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "title": "OntologyContextRequest",
+    "type": "object"
+   },
+   "OntologyContextResponse": {
+    "description": "`kind` \"company\" fills company_id, name, exposures and classifications; \"node\" fills the other fields.",
+    "properties": {
+     "boms": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyBom"
+      },
+      "title": "Boms",
+      "type": "array"
+     },
+     "classifications": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyClassificationSummary"
+      },
+      "title": "Classifications",
+      "type": "array"
+     },
+     "codes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "title": "Codes",
+      "type": "array"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/NodeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "exposures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyNodeExposure"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "company",
+       "node"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "neighbours": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyNeighbour"
+      },
+      "title": "Neighbours",
+      "type": "array"
+     },
+     "node": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OntologyNode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "required": [
+     "kind",
+     "provenance"
+    ],
+    "title": "OntologyContextResponse",
+    "type": "object"
+   },
+   "OntologyNeighbour": {
+    "properties": {
+     "direction": {
+      "enum": [
+       "out",
+       "in"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "relation": {
+      "title": "Relation",
+      "type": "string"
+     }
+    },
+    "required": [
+     "relation",
+     "direction",
+     "node_id",
+     "name",
+     "kind"
+    ],
+    "title": "OntologyNeighbour",
+    "type": "object"
+   },
+   "OntologyNode": {
+    "properties": {
+     "definition": {
+      "title": "Definition",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "status"
+    ],
+    "title": "OntologyNode",
     "type": "object"
    },
    "OntologySpec": {
@@ -56012,6 +56517,48 @@
      }
     },
     "summary": "Query Facts",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/ontology-context": {
+   "post": {
+    "description": "A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or\na theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only.",
+    "operationId": "ontology_context",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OntologyContextRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OntologyContextResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ontology Context",
     "tags": [
      "agent-semantic"
     ]

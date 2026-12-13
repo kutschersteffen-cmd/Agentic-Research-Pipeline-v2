@@ -166,6 +166,8 @@ class ThemeSource(Protocol):
 
     def query_theme_graph(self, req: Any) -> Any: ...  # QueryThemeGraphRequest -> the rd_lab QueryThemeGraphResponse
 
+    def ontology_context(self, req: Any) -> Any: ...  # OntologyContextRequest -> OntologyContextResponse
+
 
 @runtime_checkable
 class RelationSource(Protocol):

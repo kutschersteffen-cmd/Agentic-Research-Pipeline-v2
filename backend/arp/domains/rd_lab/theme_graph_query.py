@@ -88,6 +88,23 @@ def _with_distances(graph: Graph) -> list[ThemeGraphNode]:
     return nodes
 
 
+def names_to_theme(graph: Graph) -> dict[str, list[str]]:
+    """Per node of `graph` that reaches the theme node, the node names from the theme node down to it."""
+    nodes = {n.node_id: n for n in graph.nodes}
+    ends = {e.edge_id: (e.from_node_id, e.to_node_id) for e in graph.edges}
+    out: dict[str, list[str]] = {}
+    for n in _with_distances(graph):
+        if n.distance is None:
+            continue
+        chain, here = [n.name], n.node_id
+        for edge_id in n.path_to_theme:  # from this node towards the theme
+            ends_of_edge = ends[edge_id]
+            here = ends_of_edge[1] if ends_of_edge[0] == here else ends_of_edge[0]
+            chain.append(nodes[here].name)
+        out[n.node_id] = chain[::-1]
+    return out
+
+
 def activity_pathways(store: TaxonomyStore, taxonomy_id: str, version: int, today: date) -> dict[str, ThemePathway]:
     """Per activity id, the approved activity node's path to the theme on `today`. Raises `NotFound` without a graph."""
     graph = select_items(read_graph(load_taxonomy(store, taxonomy_id, version)), include_proposed=False, as_of=today)
