@@ -4,7 +4,8 @@ import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { ArgusProfileTest } from "../components/ArgusProfileTest";
 import { errorDetail } from "../lib/barrier";
 import { SECTIONS, copyName, usageLine } from "../lib/argusProfiles";
-import { listAllRuns } from "../lib/poll";
+import { useQueryClient } from "@tanstack/react-query";
+import { runListQuery } from "../lib/sharedQueries";
 import type { ArgusProfile, ArgusProfileSettings, ArgusProfileTemplate, RunManifest, StepSettings } from "../types";
 
 const same = (a: ArgusProfileSettings, b: ArgusProfileSettings) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
@@ -13,6 +14,7 @@ const same = (a: ArgusProfileSettings, b: ArgusProfileSettings) => JSON.stringif
 export function ArgusSettings() {
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   const [runs, setRuns] = useState<RunManifest[]>([]);
+  const queryClient = useQueryClient();
   const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [draft, setDraft] = useState<ArgusProfileSettings | null>(null);
@@ -35,8 +37,8 @@ export function ArgusSettings() {
     api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => setModes(null)); // the quality presets a quality change fills in
     api.listArgusProfileTemplates().then(setTemplates, () => setTemplates([]));
     api.getMe().then((m) => setCanEdit(m.role !== "viewer"), () => setCanEdit(false));
-    listAllRuns().then(setRuns, () => setRuns([])); // the usage counts are a nicety: without runs they read 0
-  }, [load]);
+    queryClient.ensureQueryData(runListQuery).then(setRuns, () => setRuns([])); // the usage counts are a nicety: without runs they read 0
+  }, [load, queryClient]);
 
   const current = profiles?.find((p) => p.name === name);
   const act = async (fn: () => Promise<void>) => {

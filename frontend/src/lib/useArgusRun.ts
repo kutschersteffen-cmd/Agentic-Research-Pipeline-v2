@@ -1,21 +1,17 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { listAllRuns } from "./poll";
-import { isActive, pickRun } from "./runTrace";
+import { runListQuery } from "./sharedQueries";
+import { pickRun } from "./runTrace";
 import type { RunManifest } from "../types";
 
 export const POLL_MS = 3000;
 
 /** The Argus run a screen shows: the one in the address, else `pickRun` (and the address is replaced with it).
- * The run is the entry of the run list, which refreshes every 3 seconds while a run is open and active. */
+ * The run is the entry of the shared run list, which `useRunBeat` refreshes. */
 export function useArgusRun(runId: string | null, screen: "monitor" | "inspector") {
   const navigate = useNavigate();
-  const list = useQuery({
-    queryKey: ["runs", "all"],
-    queryFn: listAllRuns,
-    refetchInterval: (q) => (q.state.data?.some((r) => r.run_id === runId && isActive(r)) ? POLL_MS : false),
-  });
+  const list = useQuery(runListQuery);
   const runs: RunManifest[] = list.data ?? [];
   const picked = runId ? null : pickRun(runs);
   useEffect(() => {
