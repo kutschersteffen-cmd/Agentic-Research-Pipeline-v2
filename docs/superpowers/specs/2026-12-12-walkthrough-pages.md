@@ -8,7 +8,7 @@ Size: `M`, three slices, one PR each. Each slice's PR body carries `Spec: walkth
 IDs written out (the holdout job reads no ranges), each slice listing the earlier slices' rows too:
 
 - Slice 1: `Rows: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6a, AC-6b, AC-7, AC-8, AC-9, AC-9b, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-15b, AC-16, AC-17, AC-18, AC-19a, AC-19b, AC-20, AC-21, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49`
-- Slice 2: slice 1's line plus `AC-22a, AC-22b, AC-22c, AC-23, AC-24a, AC-24b, AC-24c, AC-25, AC-25b, AC-26, AC-27, AC-28, AC-29a, AC-29b, AC-30, AC-31, AC-32, AC-33a, AC-33b, AC-34`
+- Slice 2: slice 1's line plus `AC-22a, AC-22b, AC-22c, AC-23, AC-24a, AC-24b, AC-24c, AC-25, AC-25b, AC-26, AC-27, AC-27b, AC-28, AC-29a, AC-29b, AC-30, AC-31, AC-32, AC-33a, AC-33b, AC-34`
 - Slice 3: slice 2's line plus `AC-35, AC-35b, AC-36, AC-37, AC-38, AC-38b, AC-38c, AC-38d, AC-39, AC-40a, AC-40b, AC-41, AC-42`
 
 ## Summary
@@ -153,7 +153,13 @@ thumbnails are small images the browser caches.
     - ArrowLeft / ArrowRight move one page (not past the first or last page) only while focus is on the Page viewer
       section or inside it and not in an `input`; no document-level key handler;
     - when the boxes request answers no boxes, the line "The text could not be located on this page image." under the bar.
-13. **`ArgusSource`** (`#/argus/<flow>/5/<item>/source`): when `found.source_filename` ends in `.pdf`, the viewer
+13. **`ArgusSource`** (`#/argus/<flow>/5/<item>/source`). Amendment 1 (2026-12-13): on main `749658b` that page is
+    unreachable, because `lib/argusFlow.ts::setupTarget` sends every step-5 hash to `#/argus/review/<run>/<item>`.
+    Slice 2 makes `#/argus/<flow>/5/<item>/source` (exactly that form) render `ArgusSource` again, with its
+    "← Value" link pointing at `#/argus/review/<run>/<item>`; every other step-5 hash keeps redirecting to Review as
+    today. The Review screen's item panel (`components/review/ItemPanel.tsx`) gets a link "Open full document" to that
+    hash, shown when the item has a cited document and a flow whose `run_id` is the item's run exists
+    (`api.listArgusFlows`); `ArgusDetail` stays unrouted. On that page: when `found.source_filename` ends in `.pdf`, the viewer
     shows `PdfPageView` by default, with `thumbs` = the pages in "Passages found", `mark` = the search text when the
     search box is not empty, else the picked passage's `quote`, else the `used` passage's `quote`. A toggle button
     "Show text" / "Show page" switches to today's page-text view (search marks stay in the text view). In page view,
@@ -277,7 +283,8 @@ the span of `Capex 120` on page 2 of the stored text, `source_filename` = the PD
 | AC-25 | 2 | — | `walkthroughHref("r1","c1","f1","2024-12-31","action:3")` | returns `#/argus/walkthrough/r1/c1/f1/2024-12-31?basis=action:3` | holdout |
 | AC-25b | 2 | The app | look at the Argus process card's "Walkthrough" link (`lib/processes.ts`) | its href is `#/argus/walkthrough` | holdout |
 | AC-26 | 2 | Fixture E on `#/argus/walkthrough/<run>` | look at the sidebar and the main area | the sidebar's `a[aria-current="page"]` has href `#/argus`; no region "Add companies" and no flow step page renders | holdout |
-| AC-27 | 2 | Journey, Fixture E, on the Detail page of `<item>` | follow its link to the Source page (`#/argus/<flow>/5/<item>/source`), then reload | before and after the reload: an `<img alt="Page N">` inside the region "Page viewer" shows; at least one `.source-page-box` is drawn over it; the strip holds exactly the buttons "Page 2" and "Page 3"; the bar reads `p. 2 / 3` | holdout |
+| AC-27 | 2 | Journey, Fixture E, on `#/argus/review/<run>/<item>` | click "Open full document", then reload | the hash is `#/argus/<flow>/5/<item>/source`; before and after the reload: an `<img alt="Page N">` inside the region "Page viewer" shows; at least one `.source-page-box` is drawn over it; the strip holds exactly the buttons "Page 2" and "Page 3"; the bar reads `p. 2 / 3` | holdout |
+| AC-27b | 2 | Fixture E | open `#/argus/<flow>/5/<item>` (no `/source`) | the hash becomes `#/argus/review/<run>/<item>` as on main | holdout |
 | AC-28 | 2 | The AC-27 Source page, focus on the region "Page viewer", on page 2 of 3 | press ArrowRight, then click "Previous page", then click the button "Page 3" | the bar reads `p. 3 / 3`, then `p. 2 / 3`, then `p. 3 / 3`; the "Page 3" button has `aria-current="page"` | holdout |
 | AC-29a | 2 | The AC-27 Source page, zoom 110 % | click "Zoom in" 9 times | the shown zoom is `200 %` and "Zoom in" is disabled | holdout |
 | AC-29b | 2 | The AC-27 Source page, zoom 110 % | click "Zoom out" 6 times | the shown zoom is `50 %` and "Zoom out" is disabled | holdout |
@@ -305,7 +312,7 @@ the span of `Capex 120` on page 2 of the stored text, `source_filename` = the PD
 | AC-45 | all | Must not change: `GET /api/documents/cache/{row_id}/passages` | — | same response as on `main` | unit |
 | AC-46 | all | Must not change: the per-value walkthrough's passage keys | `GET /api/walkthrough/runs/{run}/companies/{co}?...` on the AC-7 run | each passage still has `rank`, `doc_id`, `char_start`, `char_end`, `section`, `scores`, `doc_title`, `text` with the same values as on `main` | holdout |
 | AC-47 | all | Must not change: `.../pages/{page}/boxes?q=` | on the AC-10 PDF | the same `boxes` as on `main` | unit |
-| AC-48 | all | Must not change: the cited-page view in `SourcePanel` (Detail page "Show page") | Fixture E, Detail page of `<item>` | it shows the page image with the cited span boxed, as on `main` | evaluator |
+| AC-48 | all | Must not change: the cited-page view in `SourcePanel` (`PageView`) wherever main renders it (e.g. the Data Library / review-queue source pane) | Fixture E | it shows the page image with the cited span boxed, as on `main` | evaluator |
 | AC-49 | all | Must not change: extraction output | `arp golden-set run` in CI | every case passes as on `main` | golden |
 
 Must not change: AC-43 to AC-49.
