@@ -30,6 +30,6 @@
 .wait-sheet a.wait-more { padding: 0 8px; color: var(--arp-ink3); font: 12px/16px var(--font-mono); text-decoration: none; }
 .wait-sheet a.wait-more:hover { color: var(--arp-ink); }
 .wait-sheet a.wait-run { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 4px; color: var(--arp-run); font: 500 11px/14px var(--font-mono); text-decoration: none; }
-.wait-sheet .wait-run .pulse { width: 6px; height: 6px; }
+.wait-sheet .wait-run .agent-mark { flex: none; }
 .wait-sheet a.wait-run:hover { text-decoration: underline; }
 @media (max-width: 640px) { .wait-sheet { padding: 12px 16px; } }
