@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
 from arp.extraction.pipeline import load_run_schema
-from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision
+from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_from_rows
 from arp.schemas.common import RunManifest
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
 from arp.storage.run_store import RunStore
@@ -38,18 +38,29 @@ def run_items(
     run_store: RunStore, manifest: RunManifest, principal: Principal, *, unqueued: tuple = (),
 ) -> list[ReviewItem]:
     """Every review item of one run, in any state. `unqueued`: (key, kind, payload) rows after the queue's."""
+    run_id = manifest.run_id
+    results = run_store.read_results(run_id) if manifest.run_type == "extraction" else []
+    return _items(
+        run_store, manifest, principal, run_store.read_review_queue(run_id), results,
+        item_states(run_store, run_id), unqueued,
+    )
+
+
+def _items(
+    run_store: RunStore, manifest: RunManifest, principal: Principal, queue_rows: list[dict], results: list[dict],
+    states: dict[str, ItemState], unqueued: tuple = (),
+) -> list[ReviewItem]:
     run_id, run_type = manifest.run_id, manifest.run_type
-    queue = {q["item_key"]: q for q in run_store.read_review_queue(run_id)}  # re-queued: last row wins
+    queue = {q["item_key"]: q for q in queue_rows}  # re-queued: last row wins
     rows = [(k, _queue_kind(run_type, q), q) for k, q in queue.items()]
     if run_type == "extraction":
-        for r in run_store.read_results(run_id):
+        for r in results:
             extra = {"company_id": r.get("company_id"), "name": r.get("name"), "issuer_key": r.get("issuer_key")}
             rows += [(held_item_key(r["company_id"], d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
                      for d in r.get("held_documents", [])]
         rows += [(c["candidate_id"], ReviewItemKind.RESTATEMENT_CANDIDATE, c)
                  for c in run_store.read_restatements(run_id)]
     rows += list(unqueued)
-    states = item_states(run_store, run_id)
     schema = load_run_schema(run_store, run_id)
     risky = {f.field_id for f in schema.fields if f.high_risk} if schema else set()
     items = []
@@ -69,11 +80,19 @@ def run_items(
 
 
 def list_open_items(run_store: RunStore, principal: Principal, *, run_id: str | None = None) -> list[ReviewItem]:
-    # ponytail: reads every reviewable run's files per call; keep an open-items index if run count makes this slow
+    """Open items of every reviewable run (or of `run_id`), reading all runs' rows in a fixed number of statements."""
     manifests = [run_store.load_manifest(run_id)] if run_id else run_store.list_runs()
+    manifests = [m for m in manifests if m is not None and m.run_type in REVIEWABLE_RUN_TYPES]
+    rows = run_store.read_review_rows(
+        [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"),
+    )
     return [
-        i for m in manifests if m is not None and m.run_type in REVIEWABLE_RUN_TYPES
-        for i in run_items(run_store, m, principal) if i.state not in FINAL_STATES
+        i for m in manifests
+        for i in _items(
+            run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results,
+            states_from_rows(m.run_type, rows[m.run_id].decisions, rows[m.run_id].cosigns),
+        )
+        if i.state not in FINAL_STATES
     ]
 
 

@@ -32,7 +32,6 @@ import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, Argu
 import {
   EngagementDashboard,
   Issuer360,
-  PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -82,7 +81,6 @@ const TABS = [
   { id: "stewardship", label: "Steward Workflow" },
   { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
-  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -106,6 +104,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
+  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
   { label: "Walkthrough", href: "#/argus/walkthrough" },
 ];
 
@@ -319,7 +318,7 @@ function App() {
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} search={location.search} />}
+        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -348,7 +347,6 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
         {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}

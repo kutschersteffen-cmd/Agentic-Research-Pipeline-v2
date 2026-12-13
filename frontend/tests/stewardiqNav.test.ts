@@ -16,7 +16,7 @@ const STAGE_IDS = new Set(STAGES.map((s) => s.id));
 
 // D1, in order: address, label, present when, D3 old address and where it lands.
 const D1: { href: string; label: string; present: boolean; old?: [string, string] }[] = [
-  { href: "#/portfolioMonitor", label: "Portfolio Monitor", present: TAB_IDS.has("portfolioMonitor"), old: ["#/stewardiq/monitor", "#/portfolioMonitor"] },
+  { href: "#/portfolio-monitoring/emissions", label: "Portfolio Monitor", present: TAB_IDS.has("portfolio-monitoring"), old: ["#/stewardiq/monitor", "#/portfolio-monitoring/emissions"] },
   { href: "#/triage", label: "Triage Inbox", present: TAB_IDS.has("triage"), old: ["#/stewardiq/triage", "#/triage"] },
   { href: "#/selection", label: "Selection Workbench", present: TAB_IDS.has("selection"), old: ["#/stewardiq/selection", "#/selection"] },
   { href: "#/issuer360", label: "Issuer 360", present: TAB_IDS.has("issuer360"), old: ["#/stewardiq/war-room/abc", "#/issuer360/abc"] },
@@ -53,8 +53,9 @@ test("#63 addresses of present pages redirect, keeping the rest of the path (AC-
     assert.equal(redirectHash("#/issuerWarRoom"), "#/issuer360");
   }
   const cases: [number, string, string][] = [
-    [0, "#/stewardiq/monitor", "#/portfolioMonitor"],
-    [0, "#/stewardiq/monitor/x", "#/portfolioMonitor"],
+    [0, "#/stewardiq/monitor", "#/portfolio-monitoring/emissions"],
+    [0, "#/stewardiq/monitor/x", "#/portfolio-monitoring/emissions"],
+    [0, "#/portfolioMonitor", "#/portfolio-monitoring/emissions"],
     [1, "#/stewardiq/triage", "#/triage"],
     [2, "#/stewardiq/selection", "#/selection"],
     [5, "#/stewardiq/reporting", "#/stewardship/reporting"],
