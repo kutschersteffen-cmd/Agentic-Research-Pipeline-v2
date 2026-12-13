@@ -10,7 +10,7 @@ from arp.db.observations import applies_facts
 from arp.db.session import retrying
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import hold_run, traceback_tail
+from arp.job_runtime.jobs import traceback_tail
 from arp.job_runtime.review_queue import queue_for_review
 from arp.job_runtime.run_events import log_event, outcome_text
 from arp.job_runtime.step_tally import on_company, settle_cost, tally_run
@@ -228,19 +228,18 @@ async def run_company_batch(
             current = job_manager.stop_for_cost(run_id)
         return current.cancel_requested
 
-    with hold_run(run_store, run_id):  # one worker per run; RunBusy if another holds it
-        with tally_run(run_store, run_id):
-            await run_batch(
-                companies,
-                item_key=lambda c: c.company_id,
-                worker=_worker,
-                sinks=run_sinks(run_store, run_id),
-                concurrency=concurrency,
-                result_to_json=result_to_json,
-                on_error=_on_error,
-                cancel_check=_cancel_check,
-                write_result=_write_result,
-            )
-        if before_finish:  # the files exist before the run reads as finished
-            await asyncio.to_thread(before_finish)
-        retrying(job_manager.finish_run, run_id)
+    with tally_run(run_store, run_id):
+        await run_batch(
+            companies,
+            item_key=lambda c: c.company_id,
+            worker=_worker,
+            sinks=run_sinks(run_store, run_id),
+            concurrency=concurrency,
+            result_to_json=result_to_json,
+            on_error=_on_error,
+            cancel_check=_cancel_check,
+            write_result=_write_result,
+        )
+    if before_finish:  # the files exist before the run reads as finished
+        await asyncio.to_thread(before_finish)
+    retrying(job_manager.finish_run, run_id)

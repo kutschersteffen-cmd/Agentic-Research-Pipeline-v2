@@ -17,6 +17,7 @@ from arp.api.main import app
 from arp.config import get_settings
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.refine import turns
 from arp.rfp import store as rfp_store
 from arp.rfp.draft import Cited, DraftOut
 from arp.runtime import job_handlers
@@ -317,7 +318,7 @@ def test_viewer_undo_403(env, P):  # AC-54
 # --- robustness -------------------------------------------------------------------------------
 
 
-def test_stale_running_turn_reaped_on_new_turn(env, P):  # spec: `running` for more than 10 minutes -> failed/interrupted
+def test_old_running_turn_without_a_job_is_swept_by_the_worker(env, P):  # spec: no job names it, 5 minutes -> failed/interrupted
     with transaction() as s:
         old = m.RefineTurn(kind="rfp", doc_id=P["pid"], user_id="alice", message="m",
                            created_at=datetime.now(UTC) - timedelta(minutes=11),
@@ -325,6 +326,7 @@ def test_stale_running_turn_reaped_on_new_turn(env, P):  # spec: `running` for m
         s.add(old)
         s.flush()
         old_id = old.id
+    assert turns.sweep("") == 1  # the worker's start
     env.ops([])
     env.wait(env.turn("rfp", P["pid"]))
     out = env.get_turn(old_id)
@@ -425,7 +427,7 @@ def test_unknown_kind_404(env, P, kind, method, path):
     assert rows() == []
 
 
-def test_running_turn_failed_by_api_restart(env, P):  # AC-53 (updated for stateless multi-worker API + age-based reaping)
+def test_running_turn_failed_by_the_worker_start_not_the_api_restart(env, P):  # AC-53 (stateless multi-worker API; the worker sweeps)
     stale_at = datetime.now(UTC) - timedelta(minutes=11)
     with transaction() as s:
         t = m.RefineTurn(
@@ -434,10 +436,12 @@ def test_running_turn_failed_by_api_restart(env, P):  # AC-53 (updated for state
         s.add(t)
         s.flush()
         tid = t.id
-    with TestClient(app):  # stateless API restart does not reap all running turns blindly
+    with TestClient(app):  # stateless API restart does not fail running turns
         pass
+    assert env.get_turn(tid)["status"] == "running"
+    assert turns.sweep("") == 1  # a worker starting: no job names the old turn
     env.ops([])
-    env.wait(env.turn("rfp", P["pid"]))  # age-based reaping unlocks the document on request
+    env.wait(env.turn("rfp", P["pid"]))
     out = env.get_turn(tid)
     assert (out["status"], out["error"]) == ("failed", "interrupted")
 

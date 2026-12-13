@@ -19,8 +19,9 @@ from arp.api.main import app
 from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.extraction import schema_drafts
-from arp.extraction.schema_drafts import DraftStore, fail_interrupted
+from arp.extraction.schema_drafts import DraftStore, fail_if_running
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
+from tests.job_helpers import jobs
 
 QUOTE = "The undertaking shall disclose its transition plan"
 USERS = {"alice": Principal(user_id="alice", name="alice", role="analyst"),
@@ -77,6 +78,7 @@ def env(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_STANDINS_DIR", str(folder))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # the draft job runs in this process, as a worker would run it
     get_settings.cache_clear()
     who = {"user": USERS["alice"]}
     app.dependency_overrides.pop(authorize, None)
@@ -134,7 +136,7 @@ def test_a_missing_model_key_fails_the_draft(env, monkeypatch):  # AC-3b
     assert (d["status"], d["message"]) == ("failed", "ARP_ANTHROPIC_API_KEY is not set")
 
 
-def test_a_draft_left_running_fails_on_restart_with_its_run(env):  # AC-3c, 3d
+def test_a_draft_left_running_fails_when_its_job_is_given_up_with_its_run(env):  # AC-3c, 3d
     settings, run_store = get_settings(), RunStore(env.dsn, env.tmp / "runs")
     gate = threading.Event()
     real = schema_drafts.parse_file_to_text_with_pages
@@ -142,13 +144,16 @@ def test_a_draft_left_running_fails_on_restart_with_its_run(env):  # AC-3c, 3d
     try:
         body = env.upload().json()
         assert env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}").json()["progress"] is None  # AC-12c
-        fail_interrupted(settings, run_store)
+        fail_if_running(settings, run_store, body["draft_id"])
         d = env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}").json()
         assert (d["status"], d["message"]) == ("failed", "Drafting was interrupted. Start it again.")
         assert run_store.load_manifest(body["run_id"]).status == "failed"
     finally:
         gate.set()
         schema_drafts.parse_file_to_text_with_pages = real
+        end = time.monotonic() + 10
+        while jobs(env.dsn, "status IN ('queued', 'running')") and time.monotonic() < end:  # the job ends before the next test resets the tables
+            time.sleep(0.05)
 
 
 def test_a_file_without_text_fails_the_draft(env, monkeypatch):  # AC-7

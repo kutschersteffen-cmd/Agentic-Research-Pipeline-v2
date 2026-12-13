@@ -8,14 +8,15 @@ from typing import Literal
 
 import typer
 
-from arp.cli._shared import _run_store
+from arp.cli._shared import _and_drain, _exit_if_failed, _run_store
 from arp.config import get_settings
+from arp.job_runtime.jobs import enqueue_new_run
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 from arp.universe_workbench.mapping import MasterIndex
 from arp.universe_workbench.routing import route_universe
-from arp.xbrl_pipeline.fetch import build_source, create_xbrl_run, execute_xbrl_run
+from arp.xbrl_pipeline.fetch import create_xbrl_run
 
 xbrl_app = typer.Typer(help="XBRL fact pipeline: fetch SEC company facts or EU ESEF filings, screen routing, inspect segments.")
 _TAG_ID = re.compile(r"^[\w.-]+:[\w.-]+$")
@@ -54,11 +55,14 @@ def fetch(
         _validate_tags(tag_list)
     run_store = _run_store()
     index = MasterIndex.build(IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)) if market == "auto" else None
-    run_id = create_xbrl_run(companies, tag_list, refresh, run_store, market=market, index=index)
-    asyncio.run(execute_xbrl_run(
-        run_id, companies, settings=settings, run_store=run_store, tags=tag_list, refresh=refresh,
-        market=market, source=build_source(settings, refresh=refresh) if market == "sec" else None,
-    ))
+
+    async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        run_id = create_xbrl_run(companies, tag_list, refresh, run_store, market=market, index=index)
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
+
+    run_id = asyncio.run(_and_drain(start()))
+    _exit_if_failed(run_store, run_id)
     rows = run_store.read_results(run_id)
     counts = Counter(r["status"] for r in rows)
     typer.echo("  ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "no companies fetched")

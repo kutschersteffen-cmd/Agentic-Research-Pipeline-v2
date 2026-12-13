@@ -13,6 +13,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.refine import turns
 from arp.refine.rfp_ops import apply_rfp_ops
 from arp.rfp.draft import Cited, DraftOut, FactCheck
+from tests.job_helpers import reap_refine_turns
 
 TODAY = date(2026, 11, 14)
 E1_ANSWER = "We screen all holdings quarterly. Exclusions cover thermal coal."
@@ -250,7 +251,7 @@ def test_skips_count_before_drafting(p):
 def test_reaped_turn_stops_between_questions(p):
     class ReapsWhileDrafting(Standin):
         async def complete_structured(self, **kw):
-            turns.reap_stale_turns()  # the turn times out while Q1 is drafted
+            reap_refine_turns()  # the turn times out while Q1 is drafted
             return await super().complete_structured(**kw)
 
     llm = ReapsWhileDrafting(grounded(p))
@@ -261,7 +262,7 @@ def test_reaped_turn_stops_between_questions(p):
 def test_reaped_while_drafting_writes_nothing(p):
     class ReapsWhileDrafting(Standin):
         async def complete_structured(self, **kw):
-            turns.reap_stale_turns()  # the turn times out while Q1 is drafted
+            reap_refine_turns()  # the turn times out while Q1 is drafted
             return await super().complete_structured(**kw)
 
     run(p, [{"op": "rewrite", "question_ids": [p["Q1"]]}], ReapsWhileDrafting(grounded(p)))
@@ -270,7 +271,7 @@ def test_reaped_while_drafting_writes_nothing(p):
 
 def test_leave_blank_on_reaped_turn_writes_nothing(p):  # security review #656, optional 1
     tid = turns.start_turn("rfp", str(p["P"]), "alice", "msg")
-    turns.reap_stale_turns()  # reaped during the op-planning model call
+    reap_refine_turns()  # reaped during the op-planning model call
     out = asyncio.run(apply_rfp_ops(tid, p["P"], [{"op": "leave_blank", "question_ids": [p["Q1"]]}], Standin(),
                                     today=TODAY, verifier=Passes()))
     assert state(p["Q1"])["status"] == "drafted" and out["changed"] == []
@@ -280,7 +281,7 @@ def test_change_logged_with_the_write(p):  # security review #656, optional 1: a
     class ReapsAfterQ1(Standin):
         async def complete_structured(self, **kw):
             if len(self.prompts) == 1:  # Q1 is saved; the turn is reaped while Q2 drafts
-                turns.reap_stale_turns()
+                reap_refine_turns()
             return await super().complete_structured(**kw)
 
     tid, _ = run(p, [{"op": "rewrite", "question_ids": [p["Q1"], p["Q2"]]}], ReapsAfterQ1(grounded(p)))

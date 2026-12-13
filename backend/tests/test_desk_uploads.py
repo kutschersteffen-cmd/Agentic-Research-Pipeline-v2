@@ -22,6 +22,7 @@ from arp.config import get_settings
 from arp.db import models as m
 from arp.db.postgres_models import DocumentChunkModel
 from arp.db.session import transaction
+from arp.job_runtime.jobs import enqueue
 from arp.research_desk import uploads
 from tests.transition_barrier_helpers import pdf_with
 
@@ -109,6 +110,7 @@ def env(pg, tmp_path, monkeypatch):
                         "HYBRID_RETRIEVAL_ENABLED": "false", "RERANK_ENABLED": "false", "MAX_UPLOAD_BYTES": "1000000"}.items():
         monkeypatch.setenv(f"ARP_{name}", str(value))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     with transaction() as s:
         acme = m.Company(name="Acme Power")
@@ -123,6 +125,7 @@ def env(pg, tmp_path, monkeypatch):
     with TestClient(app) as c:  # one event loop for the test, so a background read keeps running
         yield Env(c, folder, tmp_path)
     app.dependency_overrides.pop(current_user, None)
+    get_settings.cache_clear()
 
 
 def test_a_valid_pdf_is_read_and_added_to_the_chat_scope(env):
@@ -364,35 +367,42 @@ def test_at_most_two_uploads_are_read_at_once(env, monkeypatch):
     assert peak == 2
 
 
-def test_a_reaped_upload_stays_failed_when_its_reader_finishes(env, monkeypatch):
+def test_a_given_up_upload_stays_failed_when_its_reader_finishes(env, monkeypatch):  # AC-56
     real = uploads.parse_file_to_text_with_pages
 
-    def reaped_meanwhile(path):
-        uploads.reap_stale_uploads(None)
+    def given_up_meanwhile(path):
+        with transaction() as s:
+            ids = list(s.scalars(select(m.DeskUpload.id).where(m.DeskUpload.status == "reading")))
+        for upload_id in ids:
+            uploads.fail_reading(upload_id)  # the `desk_upload` kind's on_fail
         return real(path)
 
-    monkeypatch.setattr(uploads, "parse_file_to_text_with_pages", reaped_meanwhile)
+    monkeypatch.setattr(uploads, "parse_file_to_text_with_pages", given_up_meanwhile)
     row = env.ready(env.chat())
     assert (row["status"], row["error"]) == ("failed", "Reading stopped. Upload the file again.")
 
 
-def test_reaping_fails_reading_uploads_older_than_an_hour_only(env):
+def test_a_given_up_upload_that_is_already_ready_stays_ready(env):  # AC-57
+    row = env.ready(env.chat())
+    uploads.fail_reading(row["id"])
+    with transaction() as s:
+        assert s.get(m.DeskUpload, row["id"]).status == "ready"
+
+
+def test_the_sweep_fails_old_reading_uploads_that_no_job_names(env, pg):  # AC-56
     cid = env.chat()
     now = datetime.now(UTC)
     with transaction() as s:
         rows = [m.DeskUpload(chat_id=cid, owner_id="alice", filename=f"{age}.pdf", stored_path="x", size_bytes=1, sha256="s",
-                             created_at=now - timedelta(minutes=age)) for age in (61, 59)]
+                             created_at=now - timedelta(minutes=age)) for age in (6, 4, 7)]
         s.add_all(rows)
         s.flush()
-        old, fresh = (r.id for r in rows)
-    from arp.research_desk.turn import reap_stale_desk_turns
-
-    reap_stale_desk_turns(now=now)
+        old, fresh, owned = (r.id for r in rows)
+    enqueue(pg, "desk_upload", {"upload_id": owned})
+    assert uploads.sweep(pg) == 1
     state = {u["id"]: u for u in env.listed(cid)}
     assert (state[old]["status"], state[old]["error"]) == ("failed", "Reading stopped. Upload the file again.")
-    assert state[fresh]["status"] == "reading"
-    reap_stale_desk_turns(now=None)
-    assert env.listed(cid)[-1]["status"] == "failed"
+    assert state[fresh]["status"] == state[owned]["status"] == "reading"
 
 
 def test_scope_takes_an_upload_of_this_chat_only(env):

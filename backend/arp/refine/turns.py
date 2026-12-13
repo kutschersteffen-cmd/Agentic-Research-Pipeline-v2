@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
-from sqlalchemy import delete, func, select, type_coerce, update
+from sqlalchemy import delete, func, select, text, type_coerce, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import IntegrityError
 
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 
-REFINE_TURN_TIMEOUT_MIN = 10
 REFINE_HISTORY_TURNS = 5
 REFINE_MAX_QUESTIONS = 400
 REFINE_ANSWER_PREVIEW_CHARS = 300
@@ -46,7 +46,7 @@ def save_progress(turn_id: int, *, done: int | None = None, total: int | None = 
 
 
 def finish_turn(turn_id: int, status: str, *, error: str | None = None) -> bool:
-    """False when the turn is no longer `running` (e.g. reaped), which it then stays."""
+    """False when the turn is no longer `running` (e.g. swept), which it then stays."""
     with transaction() as s:
         return s.execute(_running(turn_id).values(status=status, error=error)).rowcount == 1
 
@@ -61,13 +61,13 @@ def _running(turn_id: int):
     return update(m.RefineTurn).where(m.RefineTurn.id == turn_id, m.RefineTurn.status == "running")
 
 
-def reap_stale_turns(now: datetime | None = None) -> int:
-    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn."""
-    q = update(m.RefineTurn).where(m.RefineTurn.status == "running")
-    if now is not None:
-        q = q.where(func.coalesce(m.RefineTurn.updated_at, m.RefineTurn.created_at) < now - timedelta(minutes=REFINE_TURN_TIMEOUT_MIN))
+def sweep(dsn: str) -> int:
+    """`running` turns started more than `ORPHAN_AFTER_MINUTES` ago that no `refine_turn` job names: failed."""
+    del dsn  # the session below is the app's
     with transaction() as s:
-        return s.execute(q.values(status="failed", error="interrupted")).rowcount
+        return s.execute(update(m.RefineTurn).where(
+            m.RefineTurn.status == "running", m.RefineTurn.created_at < func.now() - timedelta(minutes=ORPHAN_AFTER_MINUTES),
+            text(no_job_names("refine_turn", "turn_id", "refine_turns.id"))).values(status="failed", error="interrupted")).rowcount
 
 
 def _out(t: m.RefineTurn) -> dict:

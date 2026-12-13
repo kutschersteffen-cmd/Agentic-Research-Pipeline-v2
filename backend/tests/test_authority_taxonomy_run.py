@@ -220,19 +220,19 @@ def _aged(env, stage, minutes_ago):
 
 
 def test_refresh_interrupted_discovering(env, monkeypatch):
-    monkeypatch.setattr(run.jobs, "run_alive", lambda *a: False)
+    monkeypatch.setattr(run.jobs, "job_alive", lambda *a: False)
     state = run.refresh(_aged(env, "discovering", 2), env[0])
     assert (state.stage, state.error) == ("failed", run.INTERRUPTED)
 
 
 def test_refresh_interrupted_extracting(env, monkeypatch):
-    monkeypatch.setattr(run.jobs, "run_alive", lambda *a: False)
+    monkeypatch.setattr(run.jobs, "job_alive", lambda *a: False)
     state = run.refresh(_aged(env, "extracting", 2), env[0])
     assert (state.stage, state.error) == ("awaiting_sources", run.INTERRUPTED)
 
 
 def test_refresh_fresh_step_alive(env, monkeypatch):
-    monkeypatch.setattr(run.jobs, "run_alive", lambda *a: False)
+    monkeypatch.setattr(run.jobs, "job_alive", lambda *a: False)
     state = _aged(env, "discovering", 0)
     assert run.refresh(state, env[0]) == state
 

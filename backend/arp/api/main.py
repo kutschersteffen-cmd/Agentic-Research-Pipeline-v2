@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, current_user, load_users, require_role
-from arp.api.deps import get_run_store, settings_dep
+from arp.api.deps import settings_dep
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
@@ -95,7 +95,6 @@ from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
-from arp.extraction.schema_drafts import fail_interrupted
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
@@ -142,7 +141,6 @@ async def lifespan(app: FastAPI):
         logger.warning("Test stand-ins are ON: web search, fetch and model answers come from %s", settings.standins_dir)
     if settings.auth_mode == "local":
         load_users(settings.users_file)  # a bad users file stops startup
-    fail_interrupted(settings, get_run_store())  # a draft left running by the last process lost its task
     _fill_observations(settings)
     await asyncio.to_thread(wait_for_fill)  # ~2 s on the 2,581-company showcase house, with the compact file
     yield

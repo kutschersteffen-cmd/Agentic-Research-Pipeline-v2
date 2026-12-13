@@ -67,6 +67,7 @@ def env(pg, tmp_path, monkeypatch):
                         "RERANK_ENABLED": "false"}.items():
         monkeypatch.setenv(f"ARP_{name}", str(value))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     app.dependency_overrides[current_user] = lambda: ALICE
     with TestClient(app) as c:  # one event loop for the test, so a background turn keeps running
@@ -74,6 +75,7 @@ def env(pg, tmp_path, monkeypatch):
         e.answer()
         yield e
     app.dependency_overrides.pop(current_user, None)
+    get_settings.cache_clear()
 
 
 def test_ac17_quick_never_reranks(env, monkeypatch):
@@ -92,14 +94,18 @@ def test_ac29_first_question_names_the_chat(env):
     assert env.client.get(f"/api/desk/chats/{cid}").json()["title"] == question[:60]
 
 
-def test_ac30_stale_running_turn_is_reaped(env):
+def test_ac30_running_turn_without_a_job_is_swept(env):
+    from arp.research_desk import turn as desk_turn
+
     cid = env.chat()
     with transaction() as s:
         old = m.DeskTurn(chat_id=cid, user_id="alice", question="old", mode="quick", stages=[],
-                         updated_at=datetime.now(UTC) - timedelta(minutes=11))
+                         created_at=datetime.now(UTC) - timedelta(minutes=11), updated_at=datetime.now(UTC) - timedelta(minutes=11))
         s.add(old)
         s.flush()
         old_id = old.id
+    assert env.client.post(f"/api/desk/chats/{cid}/turns", json={"question": "again", "mode": "quick"}).status_code == 409
+    assert desk_turn.sweep("") == 1  # the worker's start sweeps it: no job names it
     new_id = env.ask(cid)
     out = env.client.get(f"/api/desk/turns/{old_id}").json()
     assert (out["status"], out["error"]) == ("failed", "interrupted")

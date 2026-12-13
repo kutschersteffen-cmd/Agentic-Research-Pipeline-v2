@@ -5,14 +5,14 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
-from arp.api.run_scheduling import keep_task
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.discovery.change_detector import ChangeDetector
-from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
+from arp.discovery.pipeline import create_discovery_run
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import enqueue_new_run
 from arp.runtime.schedulers import get_scheduler
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
@@ -47,13 +47,7 @@ async def start_discovery_run(
 
     run_id = create_discovery_run(companies, req.doc_types, "manual", run_store)
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
-
-    async def _background() -> None:
-        await execute_discovery_run(
-            run_id, companies, settings=settings, run_store=run_store, doc_types=req.doc_types
-        )
-
-    keep_task(_background())
+    enqueue_new_run(run_store, run_id, settings)
     return {"run_id": run_id, "company_count": len(companies)}
 
 
