@@ -128,6 +128,15 @@ describe("Extraction settings page", () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith("Standard", { ...base, rerank_candidates: 40, verifier_model: "m-v" }));
   });
 
+  it("stores a model name without the spaces around it", async () => {
+    settingsPage();
+    const put = vi.spyOn(api, "updateArgusProfile").mockResolvedValue(PROFILES[0]);
+    const editor = await screen.findByRole("region", { name: "Settings of Standard" });
+    fireEvent.change(editor.querySelector("#profile-adjudicator")!, { target: { value: " m-a  " } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("Standard", { ...base, adjudicator_model: "m-a" }));
+  });
+
   it("creates a profile from a template, then a copy when the name is taken (AC-26)", async () => {
     const fast = { name: "Fast (CPU)", settings: { ...base, parser: "hybrid" as const, search: "words_and_meaning" as const, reranker: "off" as const } };
     vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([fast]);
@@ -316,5 +325,19 @@ describe("Step 3 and flow settings rows for the profile keys", () => {
     fireEvent.change(screen.getByLabelText("PDF reader"), { target: { value: "text" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ parser: "text" }) }) });
+  });
+
+  it("the flow settings page leaves a decimal reranker passage count unsaved", async () => {
+    mocks();
+    const act = vi.fn();
+    render(<ArgusFlowSettings flow={flow()} busy={false} act={act} />);
+    const input = (await screen.findByLabelText("Passages the reranker sees")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "5.5" } });
+    fireEvent.blur(input);
+    expect(act).not.toHaveBeenCalled();
+    expect(input.value).toBe("");
+    fireEvent.change(input, { target: { value: "40" } });
+    fireEvent.blur(input);
+    expect(act).toHaveBeenCalledTimes(1);
   });
 });

@@ -53,7 +53,7 @@ function ModelField({ id, label, hint, value, disabled, onChange, onBlur }: {
     <label className="field-label">
       {label}
       <input id={id} type="text" value={value ?? ""} placeholder="as the quality sets it" disabled={disabled}
-        onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)} onBlur={onBlur} />
+        onChange={(e) => onChange(e.target.value.trim() || null)} onBlur={onBlur} />
       <span className="muted">{hint}</span>
     </label>
   );

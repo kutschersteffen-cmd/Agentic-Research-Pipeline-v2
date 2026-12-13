@@ -52,9 +52,9 @@ export function ArgusFlowSettings({ flow, busy, act }: { flow: Flow; busy: boole
     if (picked && (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, o))) act(() => api.patchArgusFlow(id, { settings: choice(picked.name, o) }));
   };
   const change = (patch: Parameters<typeof nextOverrides>[2]) => picked && save(nextOverrides(picked.settings, overrides, patch));
-  const number = (text: string | null, min: number, max: number): number | null => {
+  const number = (text: string | null, min: number, max: number, whole = false): number | null => {
     const n = Number(text);
-    return text !== null && text.trim() !== "" && Number.isFinite(n) && n >= min && n <= max ? n : null;
+    return text !== null && text.trim() !== "" && Number.isFinite(n) && n >= min && n <= max && (!whole || Number.isInteger(n)) ? n : null;
   };
   const role = roles?.find((r) => r.role === open);
 
@@ -97,7 +97,7 @@ export function ArgusFlowSettings({ flow, busy, act }: { flow: Flow; busy: boole
               </Row>
               <Row id="set-candidates" label="Passages the reranker sees" line="Passages handed to the reranker, 5 to 200; empty is the app's setting.">
                 <input id="set-candidates" type="number" min={5} max={200} placeholder="app setting" value={candidates ?? now.rerank_candidates ?? ""} disabled={busy} onChange={(e) => setCandidates(e.target.value)}
-                  onBlur={() => { const n = number(candidates, 5, 200); const empty = candidates !== null && candidates.trim() === ""; setCandidates(null); if (n !== null || empty) change({ rerank_candidates: n }); }} />
+                  onBlur={() => { const n = number(candidates, 5, 200, true); const empty = candidates !== null && candidates.trim() === ""; setCandidates(null); if (n !== null || empty) change({ rerank_candidates: n }); }} />
               </Row>
               <Row id="set-passages" label="Passages per field" line="Passages each field's extractor sees, 1 to 50.">
                 <input id="set-passages" type="number" min={1} max={50} value={passages ?? now.passages_per_field} disabled={busy} onChange={(e) => setPassages(e.target.value)}
