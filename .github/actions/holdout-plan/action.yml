@@ -1,0 +1,106 @@
+name: Holdout plan
+description: >-
+  Decides whether this Holdout run tests anything and which parts (`own`, shards `K/6`) it runs, from the event and
+  the PR body (Spec:, Rows:, Holdout: full). Used by the setup job and, on a PR without `Holdout: full`, by the
+  single Holdout acceptance job. Needs .github/scripts checked out.
+inputs:
+  token:
+    description: HOLDOUT_TOKEN (read-only access to the holdout repo); empty skips the run
+    required: false
+  drill:
+    description: "'true' for a drill run (manual only)"
+    required: false
+    default: "false"
+outputs:
+  enabled: {value: "${{ steps.plan.outputs.enabled }}"}
+  parts: {value: "${{ steps.plan.outputs.parts }}"}
+  shards: {value: "${{ steps.plan.outputs.shards }}"}
+  spec: {value: "${{ steps.plan.outputs.spec }}"}
+  rows: {value: "${{ steps.plan.outputs.rows }}"}
+  full: {value: "${{ steps.plan.outputs.full }}"}
+  drill: {value: "${{ steps.plan.outputs.drill }}"}
+  commit: {value: "${{ steps.plan.outputs.commit }}"}
+runs:
+  using: composite
+  steps:
+    - name: Read the Rows line
+      id: rows
+      if: github.event_name == 'pull_request'
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+      shell: bash
+      run: |
+        if out=$(printf '%s\n' "$PR_BODY" | python3 .github/scripts/holdout_rows.py); then
+          echo "rows=$out" >>"$GITHUB_OUTPUT"
+        else
+          echo "error=$(printf '%s' "$out" | head -1)" >>"$GITHUB_OUTPUT"
+          printf '%s\n' "$out"
+        fi
+
+    - name: Plan the run
+      id: plan
+      env:
+        SHARDS: 6
+        KEY: ${{ inputs.token }}
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+        GH_REPO: ${{ github.repository }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        EVENT: ${{ github.event_name }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        ROWS: ${{ steps.rows.outputs.rows }}
+        ROWS_ERROR: ${{ steps.rows.outputs.error }}
+        DRILL: ${{ inputs.drill }}
+        TITLE_ONLY_EDIT: ${{ github.event.action == 'edited' && github.event.changes.body == null }}
+      shell: bash
+      run: |
+        skip() { echo "enabled=false" >>"$GITHUB_OUTPUT"; echo "$1"; exit 0; }
+        if [ "$EVENT" = pull_request ]; then
+          if [ "$TITLE_ONLY_EDIT" = true ] && [ "$(gh run list --workflow holdout.yml --commit "$HEAD_SHA" --status completed --limit 1 --json conclusion --jq '.[0].conclusion')" = success ]; then
+            skip "Holdout acceptance skipped: the edit did not change the PR body and this commit already passed."
+          fi
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename') || files=""
+          code=$(printf '%s\n' "$files" | awk 'NF && !/^docs\// && !/^\.claude\// && !/\.md$/' | wc -l)
+          if [ -n "$files" ] && [ "$code" -eq 0 ]; then
+            skip "Holdout acceptance skipped: no app code changed (every changed file is under docs/ or .claude/, or is a *.md)."
+          fi
+        fi
+        if [ -z "$KEY" ]; then
+          echo "::warning title=Hidden tests not run::Add the HOLDOUT_TOKEN repository secret (read-only access to kutschersteffen-cmd/holdout)."
+          skip "Holdout acceptance skipped: no HOLDOUT_TOKEN."
+        fi
+
+        spec="" rows="" full=true
+        if [ "$EVENT" = pull_request ]; then
+          spec=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Spec: *\([A-Za-z0-9_.-]*\).*/\1/p' | head -1)
+          if [ -z "$spec" ] && printf '%s\n' "$PR_BODY" | grep -qE '^[[:space:]>*_]*Spec:'; then
+            echo "Holdout acceptance: unreadable Spec: line; write it as a line of its own: Spec: <slug>"
+            exit 1
+          fi
+          if [ -n "$spec" ]; then
+            if [ -n "$ROWS_ERROR" ]; then echo "$ROWS_ERROR"; exit 1; fi
+            rows="$ROWS"
+            if [ -n "$rows" ]; then echo "Rows: $rows"; fi
+          fi
+          # The opt-in is a line that is exactly `Holdout: full` (trailing whitespace, including \r, allowed).
+          if printf '%s\n' "$PR_BODY" | grep -qE '^Holdout: full[[:space:]]*$'; then full=true; else full=false; fi
+        fi
+        parts=()
+        if [ -n "$spec" ]; then parts+=(own); fi
+        if [ "$full" = true ]; then for k in $(seq 1 "$SHARDS"); do parts+=("$k/$SHARDS"); done; fi
+        {
+          echo "enabled=true"
+          echo "shards=$SHARDS"
+          echo "spec=$spec"
+          echo "rows=$rows"
+          echo "full=$full"
+          echo "drill=$DRILL"
+          echo "parts=$(printf '%s\n' "${parts[@]}" | jq -Rnc '[inputs | select(length > 0)]')"
+        } >>"$GITHUB_OUTPUT"
+        if [ ${#parts[@]} -eq 0 ]; then
+          echo "Holdout acceptance: no Spec: line; hidden rows run nightly on main."
+          exit 0
+        fi
+        commit=$(GH_TOKEN="$KEY" gh api repos/kutschersteffen-cmd/holdout/commits/HEAD --jq .sha)
+        echo "commit=$commit" >>"$GITHUB_OUTPUT"
+        echo "holdout commit: $commit"
