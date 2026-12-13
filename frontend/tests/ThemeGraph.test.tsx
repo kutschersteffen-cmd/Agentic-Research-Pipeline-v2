@@ -48,6 +48,10 @@ const PREVIEW = {
   left_out: [{ node_id: "scs", name: "Stack component supply" }],
 };
 
+const code = (node_id: string, scheme: string, c: string, status: string, match = "exact", label: string | null = "A label") => ({
+  code_id: `${node_id}-${scheme}-${c}`, node_id, scheme, code: c, match, status, source: "user", proposed_by: "u", proposed_at: "2026-12-13T10:00:00Z", reviewed_by: null, reviewed_at: null, review_reason: null, label,
+});
+let codes: unknown[] = [];
 let graphResponse: () => Response;
 let reviewResponse: (body: { item_id: string; decision: string; reason: string }) => Response;
 let reviewed: { item_id: string; decision: string; reason: string }[] = [];
@@ -55,6 +59,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [{ taxonomy_id: "tax_e", name: "Electrolysers", version: 1, status: "draft" }] } as never);
   graphResponse = () => json(GRAPH);
+  codes = [];
   reviewResponse = () => json({ ok: true });
   reviewed = [];
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -65,6 +70,7 @@ beforeEach(() => {
       reviewed.push(body);
       return reviewResponse(body);
     }
+    if (url.pathname.endsWith("/codes")) return json(codes);
     if (url.pathname.endsWith("/schema-preview")) return json(PREVIEW);
     if (url.pathname.endsWith("/graph") || url.pathname === "/api/theme-graph/tax_e/1") return graphResponse();
     return json({ detail: "not found" }, 404);
@@ -127,13 +133,38 @@ describe("theme graph page", () => {
     expect(window.location.hash).toBe("#/taxonomy/graph/tax_e/1/stack");
   });
 
+  it("AC-55: the Codes row lists approved then proposed links with label, match and review state; rejected ones stay out", async () => {
+    codes = [
+      code("stack", "CPA2.1", "27.11.10", "proposed", "exact", "Electric motors"),
+      code("stack", "HS2022", "8501.10", "approved", "narrower", "Motors of an output not exceeding 37.5 W"),
+      code("stack", "HS2022", "8501.20", "rejected"),
+      code("ccm", "HS2022", "3926.90", "approved"),
+    ];
+    renderPage("stack");
+    const panel = await screen.findByRole("complementary", { name: "Node details" });
+    const row = within(panel).getByText("Codes").nextElementSibling!;
+    await waitFor(() => expect([...row.children].map((c) => c.textContent)).toEqual([
+      "HS2022 8501.10 · Motors of an output not exceeding 37.5 W (narrower)",
+      "CPA2.1 27.11.10 · Electric motors proposed",
+    ]));
+  });
+
+  it("AC-56: a node without linked codes shows its own codes as not checked, and a dash with neither", async () => {
+    renderPage("stack");
+    expect((await screen.findByRole("complementary", { name: "Node details" })).textContent).toContain("CPA 28.29 (not checked)");
+    cleanup();
+    renderPage("th");
+    const panel = await screen.findByRole("complementary", { name: "Node details" });
+    expect(within(panel).getByText("Codes").nextElementSibling!.textContent).toBe("—");
+  });
+
   it("AC-21: the side panel shows kind, status, definition, codes and the links", async () => {
     renderPage("stack");
     const panel = await screen.findByRole("complementary", { name: "Node details" });
     expect(panel.textContent).toContain("Technology");
     expect(panel.textContent).toContain("Approved");
     expect(panel.textContent).toContain("D-stack");
-    expect(panel.textContent).toContain("CPA 28.29");
+    expect(panel.textContent).toContain("CPA 28.29 (not checked)");
     expect(panel.textContent).toContain("“q”");
     const links = within(panel).getByRole("list", { name: "Links" });
     // Each link row reads: relation, the node at the other end, the link's status.
