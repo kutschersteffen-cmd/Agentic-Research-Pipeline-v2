@@ -6,6 +6,7 @@ import { FileImg } from "../components/FileLink";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { DOC_TYPES, askFirstLine, continueFilesLabel, docTypeLabel, previousYear, readingText, searchStatusText } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, FlowFile } from "../types";
+import { benchmarkHref } from "../features/data_hub/definitions/benchmarks/format";
 
 type Source = "upload" | "import" | "filings" | "filings_web";
 const SOURCES: [Source, string][] = [
@@ -54,6 +55,11 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
   return (
     <div className={open ? "argus-docs stp-docs argus-docs-open" : "argus-docs stp-docs"}>
       <div className="argus-docs-main">
+        {flow.benchmark && (
+          <p className="banner argus-desk-banner">
+            From benchmark {flow.benchmark.name}. <a href={benchmarkHref(flow.benchmark.benchmark_id, 3)}>Back to the benchmark</a>
+          </p>
+        )}
         <p className="stp-strip" aria-label="Documents of this run">
           <span><b>{real.length}</b> {real.length === 1 ? "document" : "documents"}</span>
           <span><b>{kept}</b> kept</span>
