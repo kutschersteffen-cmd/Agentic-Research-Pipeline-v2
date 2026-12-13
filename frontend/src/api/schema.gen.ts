@@ -2603,6 +2603,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drivers */
+        get: operations["list_drivers_api_drivers_get"];
+        put?: never;
+        /** Create Driver */
+        post: operations["create_driver_api_drivers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drivers/links/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Link */
+        post: operations["review_link_api_drivers_links_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drivers/{driver_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Driver */
+        get: operations["read_driver_api_drivers__driver_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Driver */
+        patch: operations["update_driver_api_drivers__driver_id__patch"];
+        trace?: never;
+    };
+    "/api/drivers/{driver_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Link */
+        post: operations["propose_link_api_drivers__driver_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emerging-themes/health": {
         parameters: {
             query?: never;
@@ -15061,6 +15131,244 @@ export interface components {
             /** Schema Id */
             schema_id: string;
         };
+        /** Driver */
+        Driver: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Driver Id */
+            driver_id: string;
+            /** Jurisdiction */
+            jurisdiction: string;
+            /** Keywords */
+            keywords: string[];
+            /** Kind */
+            kind: string;
+            /**
+             * Links Approved
+             * @default 0
+             */
+            links_approved: number;
+            /**
+             * Links Proposed
+             * @default 0
+             */
+            links_proposed: number;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            };
+            /** Stage */
+            stage: string;
+            /** Stage Date */
+            stage_date: string | null;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** DriverDetail */
+        DriverDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Driver Id */
+            driver_id: string;
+            /** Jurisdiction */
+            jurisdiction: string;
+            /** Keywords */
+            keywords: string[];
+            /** Kind */
+            kind: string;
+            /** Links */
+            links: components["schemas"]["DriverLink"][];
+            /**
+             * Links Approved
+             * @default 0
+             */
+            links_approved: number;
+            /**
+             * Links Proposed
+             * @default 0
+             */
+            links_proposed: number;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            };
+            /** Stage */
+            stage: string;
+            /** Stage Date */
+            stage_date: string | null;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /**
+         * DriverIn
+         * @description `POST /api/drivers` body. Enumerated fields are plain strings so a bad value gets the spec's own message.
+         */
+        DriverIn: {
+            /** Jurisdiction */
+            jurisdiction: string;
+            /** Key */
+            key: string;
+            /**
+             * Keywords
+             * @default []
+             */
+            keywords: string[];
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            };
+            /** Stage */
+            stage: string;
+            /** Stage Date */
+            stage_date?: string | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** DriverLink */
+        DriverLink: {
+            /** Band */
+            band: string;
+            /** Code */
+            code: string | null;
+            /** Code Label */
+            code_label?: string | null;
+            /** Direction */
+            direction: string;
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            };
+            /** Link Id */
+            link_id: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id: string | null;
+            /** Node Kind */
+            node_kind?: string | null;
+            /** Node Name */
+            node_name?: string | null;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Rationale */
+            rationale: string;
+            /** Review Reason */
+            review_reason: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Scheme */
+            scheme: string | null;
+            /** Status */
+            status: string;
+            /** Target */
+            target: string;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+            /** Taxonomy Version */
+            taxonomy_version: number | null;
+        };
+        /** DriverLinkIn */
+        DriverLinkIn: {
+            /** Band */
+            band: string;
+            /** Code */
+            code?: string | null;
+            /** Direction */
+            direction: string;
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            };
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id?: string | null;
+            /** Rationale */
+            rationale: string;
+            /** Scheme */
+            scheme?: string | null;
+            /** Target */
+            target: string;
+            /** Taxonomy Id */
+            taxonomy_id?: string | null;
+            /** Version */
+            version?: number | null;
+        };
+        /** DriverLinkReviewIn */
+        DriverLinkReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Link Id */
+            link_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * DriverPatch
+         * @description `PATCH /api/drivers/{id}` body: only the fields sent change (`stage_date: null` clears it).
+         */
+        DriverPatch: {
+            /** Jurisdiction */
+            jurisdiction?: string | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Kind */
+            kind?: string | null;
+            /** Source */
+            source?: {
+                [key: string]: unknown;
+            } | null;
+            /** Stage */
+            stage?: string | null;
+            /** Stage Date */
+            stage_date?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** EdgeIn */
         EdgeIn: {
             /** Dependency */
@@ -15237,7 +15545,7 @@ export interface components {
          * EntityKind
          * @enum {string}
          */
-        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run" | "Theme" | "SubTheme" | "ProductTechnology" | "InputMaterial" | "Application";
+        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run" | "Theme" | "SubTheme" | "ProductTechnology" | "InputMaterial" | "Application" | "Driver";
         /** EntitySpec */
         EntitySpec: {
             /** Key */
@@ -20573,7 +20881,7 @@ export interface components {
          * RelationKind
          * @enum {string}
          */
-        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "EXPOSED_TO_NODE" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "CLASSIFIED_AS" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON";
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "EXPOSED_TO_NODE" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "CLASSIFIED_AS" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON" | "AFFECTS";
         /** RelationResult */
         RelationResult: {
             /** Available */
@@ -30730,6 +31038,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchSource"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drivers_api_drivers_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                stage?: string | null;
+                jurisdiction?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Driver"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_driver_api_drivers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Driver"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_link_api_drivers_links_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverLinkReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_driver_api_drivers__driver_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_driver_api_drivers__driver_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Driver"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_link_api_drivers__driver_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverLink"];
                 };
             };
             /** @description Validation Error */

@@ -32,6 +32,7 @@ class EntityKind(StrEnum):
     PRODUCT_TECHNOLOGY = "ProductTechnology"
     INPUT_MATERIAL = "InputMaterial"
     APPLICATION = "Application"
+    DRIVER = "Driver"
 
 
 class RelationKind(StrEnum):
@@ -71,6 +72,8 @@ class RelationKind(StrEnum):
     REDUCES_NEED_FOR = "REDUCES_NEED_FOR"
     THREATENED_BY = "THREATENED_BY"
     DEPENDS_ON = "DEPENDS_ON"
+    # Theme drivers (spec theme-drivers).
+    AFFECTS = "AFFECTS"
 
 
 class EntitySpec(BaseModel):
@@ -119,6 +122,7 @@ _ENTITIES: tuple[EntitySpec, ...] = tuple(EntitySpec(kind=k, key=key, store=stor
     (E.RUN, "run_id", "runs", ["All"]),
     *((k, "(taxonomy_id, version, node_id)", "theme_graph_nodes", ["R&D Lab"])
       for k in (E.THEME, E.SUB_THEME, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION)),
+    (E.DRIVER, "driver_id", "drivers", ["R&D Lab"]),
 ))
 
 R = RelationKind
@@ -142,6 +146,8 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
     (R.IN_SECTOR, E.COMPANY, E.SECTOR, ["scheme"], "companies + IssuerSectorStore + crosswalk", False),
     *((R.CLASSIFIED_AS, kind, E.SECTOR, ["scheme", "match", "status"], "theme_node_codes", False)
       for kind in (E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL)),
+    *((R.AFFECTS, E.DRIVER, kind, ["direction", "mechanism", "band", "status"], "driver_links", False)
+      for kind in (E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION, E.SECTOR)),
     (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"], "barrier_facts", False),
     (R.ORIGINATED_FROM, E.THEME_DOSSIER, E.EMERGING_THEME_CANDIDATE, [], "Dossier", False),
     (R.DEFINED_BY, E.THEME_DOSSIER, E.TAXONOMY, [], "Dossier", False),
