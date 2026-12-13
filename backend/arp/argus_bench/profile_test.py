@@ -111,20 +111,28 @@ class ProfileTestStore:
         self._repo.delete(name)
 
 
+_ONE_AT_A_TIME = threading.Lock()  # a parse waiting on the process-wide Docling lock would be timed with its wait
+
+
 def run_profile_test(name: str, profile: ProfileSettings, started_at: str, settings: Settings) -> None:
     """The thread's work: the bench for one profile with a stored parse, then its result stored. Never raises."""
     tests = ProfileTestStore(require_dsn(settings))
     try:
-        cases = settings.argus_bench_cases or DEFAULT_CASES
-        labels = load_record_cases(settings.argus_bench_labels) if settings.argus_bench_labels else None
-        report = asyncio.run(run_bench(
-            [(name, profile)], cases_file=cases, documents_dir=settings.argus_bench_documents_dir or cases.parent / "documents",
-            app_settings=settings, reuse_parse=True, labels=labels))[0]
+        with _ONE_AT_A_TIME:
+            report = _bench_one(name, profile, settings)
     except Exception as exc:  # noqa: BLE001 - shown on the profile; nobody awaits this thread
         logger.exception("profile test of %s failed", name)
         tests.finish(name, started_at, error=f"{type(exc).__name__}: {exc}")
         return
     tests.finish(name, started_at, report=report)
+
+
+def _bench_one(name: str, profile: ProfileSettings, settings: Settings) -> BenchReport:
+    cases = settings.argus_bench_cases or DEFAULT_CASES
+    labels = load_record_cases(settings.argus_bench_labels) if settings.argus_bench_labels else None
+    return asyncio.run(run_bench(
+        [(name, profile)], cases_file=cases, documents_dir=settings.argus_bench_documents_dir or cases.parent / "documents",
+        app_settings=settings, reuse_parse=True, labels=labels))[0]
 
 
 def start_thread(name: str, profile: ProfileSettings, started_at: str, settings: Settings) -> None:

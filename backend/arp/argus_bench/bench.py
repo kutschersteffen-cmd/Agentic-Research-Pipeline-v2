@@ -7,6 +7,7 @@ code under `arp/golden_set/` is reused, not changed; this module adds the parse 
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import time
@@ -108,6 +109,7 @@ def _parse_documents(cases: list[dict], documents_dir: Path, store: DocumentCont
         key = store.content_key_for_file(path)
         stored = store.lookup(key, parser_version()) if reuse else None
         if stored is None:
+            _warm_parser()
             started = time.perf_counter()
             text, page_breaks, table_spans, report = parse_file_with_report(path)
             elapsed = time.perf_counter() - started
@@ -220,6 +222,8 @@ async def bench_profile(
     cases = load_cases(cases_file)
     store = content_store_for(settings)
     parsed = await asyncio.to_thread(_parse_documents, cases, documents_dir, store, reuse_parse)
+    if settings.hybrid_retrieval_enabled:
+        await asyncio.to_thread(_warm_embedder)
     retrieval = await run_cases_retrieval_eval(cases_file, documents_dir=documents_dir, settings=settings)
     k = settings.evidence_max_chunks
     extraction = None
@@ -241,16 +245,24 @@ def unknown_label_companies(cases: list[dict], labels: list[RecordGoldenCase]) -
     return f"The labels name companies the cases file does not: {', '.join(unknown)}" if unknown else None
 
 
-def _warm_up(settings: Settings) -> None:
-    """Loads the layout model and the embedder before anything is timed, so the first profile does not pay for them."""
+@functools.cache
+def _warm_parser() -> None:
+    """Loads Docling's layout model before the first timed parse (once per process; it loads lazily otherwise)."""
     try:
         from docling.datamodel.base_models import InputFormat
 
-        _docling_converter(False).initialize_pipeline(InputFormat.PDF)  # the layout model loads on the first convert otherwise
-        if settings.hybrid_retrieval_enabled:
-            embed_texts(["warm up"])
-    except Exception:  # noqa: BLE001 - a model that cannot load shows up in the parse and retrieval that need it
-        logger.warning("could not warm up the parser and embedder", exc_info=True)
+        _docling_converter(False).initialize_pipeline(InputFormat.PDF)
+    except Exception:  # noqa: BLE001 - a model that cannot load shows up in the parse that needs it
+        logger.warning("could not warm up the parser", exc_info=True)
+
+
+@functools.cache
+def _warm_embedder() -> None:
+    """Loads the embedder before the first timed retrieval (once per process)."""
+    try:
+        embed_texts(["warm up"])
+    except Exception:  # noqa: BLE001 - a model that cannot load shows up in the retrieval that needs it
+        logger.warning("could not warm up the embedder", exc_info=True)
 
 
 async def run_bench(
@@ -266,8 +278,6 @@ async def run_bench(
         await asyncio.to_thread(ensure_documents, cases, cases_file.parent / "documents.json", documents_dir)
     except ValueError as exc:
         raise DocumentError(str(exc)) from exc
-    if not reuse_parse:
-        await asyncio.to_thread(_warm_up, app_settings)
     reports = []
     for name, profile in profiles:
         report = await bench_profile(name, profile, cases_file=cases_file, documents_dir=documents_dir, app_settings=app_settings,

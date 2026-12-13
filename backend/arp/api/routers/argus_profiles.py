@@ -85,6 +85,9 @@ def start_profile_test(
     if profile is None:
         raise HTTPException(404, "Profile not found")
     test, started = tests.start(name)
+    if store.get(name) is None:  # the profile was deleted between the check and the start: leave no test behind
+        tests.delete(name)
+        raise HTTPException(404, "Profile not found")
     if started:
         start_thread(name, profile.settings, test.started_at, settings)
     return test

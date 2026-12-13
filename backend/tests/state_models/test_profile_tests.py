@@ -71,6 +71,11 @@ class ProfileTestMachine(RuleBasedStateMachine):
         self.clock.now += timedelta(hours=3)
         self.a_thread_finishes(len(self.threads) - 1, failed)
 
+    @rule(failed=st.booleans())
+    def the_latest_thread_finishes_twice(self, failed):
+        self.a_thread_finishes(len(self.threads) - 1, failed)
+        self.a_thread_finishes(len(self.threads) - 1, not failed)
+
     @rule(which=st.integers(min_value=0, max_value=5), failed=st.booleans())
     def a_thread_finishes(self, which, failed):
         self.tick()

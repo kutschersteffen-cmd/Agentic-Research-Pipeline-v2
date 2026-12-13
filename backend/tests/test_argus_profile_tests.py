@@ -32,7 +32,8 @@ def settings(tmp_path, pg, monkeypatch):
     cases.write_text(json.dumps([{"case_id": "c1", "schema_id": "transition_plan_indicators", "field_id": "tp_a_headline_1",
                                   "company_id": "acme", "document": "report.txt", "gold": [{"span_text": SPAN}]}]))
     monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", lambda p: (p.read_text(), [0], []))
-    monkeypatch.setattr(bench, "_warm_up", lambda settings: None)
+    monkeypatch.setattr(bench, "_warm_parser", lambda: None)
+    monkeypatch.setattr(bench, "_warm_embedder", lambda: None)
     return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", postgres_dsn=pg,
                     hybrid_retrieval_enabled=False, rerank_enabled=False, argus_bench_cases=cases)
 
@@ -133,3 +134,43 @@ def test_a_thread_that_ends_after_its_profile_was_deleted_writes_nothing(setting
 def test_the_default_cases_file_and_documents_resolve_from_the_package(settings):
     assert profile_test.DEFAULT_CASES.name == "cases.json" and profile_test.DEFAULT_CASES.is_file()
     assert ProfileStore(settings.postgres_dsn).default().name == "Standard"
+
+
+def test_a_post_that_loses_the_race_with_a_delete_leaves_no_test(client, settings, monkeypatch):
+    real, calls = ProfileStore.get, []
+
+    def get(self, name):  # the profile is there for the router's check and gone after the start
+        calls.append(name)
+        return real(self, name) if len(calls) == 1 else None
+
+    monkeypatch.setattr(ProfileStore, "get", get)
+    monkeypatch.setattr("arp.api.routers.argus_profiles.start_thread", lambda *a: calls.append("thread"))
+    r = client.post("/api/argus/profiles/Few/test")
+    assert (r.status_code, r.json()["detail"]) == (404, "Profile not found") and "thread" not in calls
+    assert ProfileTestStore(settings.postgres_dsn).read("Few") is None
+
+
+def test_profile_tests_run_one_at_a_time(settings, monkeypatch):
+    import threading
+
+    running, peak, lock = 0, 0, threading.Lock()
+
+    def bench_one(name, profile, settings):
+        nonlocal running, peak
+        with lock:
+            running += 1
+            peak = max(peak, running)
+        time.sleep(0.1)
+        with lock:
+            running -= 1
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(profile_test, "_bench_one", bench_one)
+    tests = ProfileTestStore(settings.postgres_dsn)
+    threads = []
+    for name in ("A", "B", "C"):
+        test, _ = tests.start(name)
+        threads.append(threading.Thread(target=run_profile_test, args=(name, standard_settings(), test.started_at, settings)))
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert peak == 1 and [tests.read(n).status for n in ("A", "B", "C")] == ["failed"] * 3
