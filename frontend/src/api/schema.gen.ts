@@ -1579,6 +1579,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Company Drivers */
+        get: operations["read_company_drivers_api_companies__ref__drivers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/facts": {
         parameters: {
             query?: never;
@@ -2634,6 +2651,23 @@ export interface paths {
         head?: never;
         /** Update Driver */
         patch: operations["update_driver_api_drivers__driver_id__patch"];
+        trace?: never;
+    };
+    "/api/drivers/{driver_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Impact */
+        get: operations["read_impact_api_drivers__driver_id__impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/drivers/{driver_id}/links": {
@@ -6465,6 +6499,27 @@ export interface paths {
          * @description Compact entity, edge and trust-tier schema, optionally for one entity kind.
          */
         post: operations["describe_ontology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/driver-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Driver Impact
+         * @description A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies
+         *     exposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only.
+         */
+        post: operations["driver_impact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13488,6 +13543,26 @@ export interface components {
             /** Share Pct */
             share_pct: number | null;
         };
+        /** CompanyDriver */
+        CompanyDriver: {
+            /** Driver Id */
+            driver_id: string;
+            /** Hits */
+            hits: components["schemas"]["DriverHit"][];
+            /** Kind */
+            kind: string;
+            /** Stage */
+            stage: string;
+            /** Title */
+            title: string;
+        };
+        /** CompanyDrivers */
+        CompanyDrivers: {
+            /** Company Id */
+            company_id: string;
+            /** Drivers */
+            drivers: components["schemas"]["CompanyDriver"][];
+        };
         /** CompanyError */
         CompanyError: {
             /** Error */
@@ -15200,6 +15275,158 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+        };
+        /**
+         * DriverHit
+         * @description `exposure`: through a node (node fields and exposure share set). `classification`: through a code link
+         *     (`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0).
+         */
+        DriverHit: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "weak" | "medium" | "strong";
+            /** Basis */
+            basis: string | null;
+            /** Code */
+            code: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "positive" | "negative";
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id: string | null;
+            /** Node Name */
+            node_name: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Scheme */
+            scheme: string | null;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "exposure" | "classification";
+            /** Step */
+            step: number;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+            /** Taxonomy Version */
+            taxonomy_version: number | null;
+        };
+        /** DriverImpact */
+        DriverImpact: {
+            /** Companies */
+            companies: components["schemas"]["DriverImpactCompany"][];
+            /**
+             * Companies More
+             * @description Companies left out after the first 200.
+             */
+            companies_more: number;
+            /** Driver Id */
+            driver_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["DriverImpactNode"][];
+        };
+        /** DriverImpactCompany */
+        DriverImpactCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Hits */
+            hits: components["schemas"]["DriverHit"][];
+            /** Name */
+            name: string;
+        };
+        /** DriverImpactNode */
+        DriverImpactNode: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "weak" | "medium" | "strong";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "positive" | "negative";
+            /** Link Id */
+            link_id: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id: string;
+            /** Node Kind */
+            node_kind: string;
+            /** Node Name */
+            node_name: string;
+            /**
+             * Step
+             * @description 0 for a linked node, 1 or 2 for a node reached along the flow edges.
+             */
+            step: number;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "node" | "code" | "flow";
+        };
+        /** DriverImpactRequest */
+        DriverImpactRequest: {
+            /**
+             * Company Id
+             * @description A company: the drivers that reach it.
+             */
+            company_id?: string | null;
+            /**
+             * Driver Id
+             * @description A driver: the nodes and companies its approved links reach.
+             */
+            driver_id?: string | null;
+        };
+        /**
+         * DriverImpactResponse
+         * @description With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`.
+         */
+        DriverImpactResponse: {
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["DriverImpactCompany"][];
+            /**
+             * Companies More
+             * @default 0
+             */
+            companies_more: number;
+            /** Company Id */
+            company_id?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /**
+             * Drivers
+             * @default []
+             */
+            drivers: components["schemas"]["CompanyDriver"][];
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: components["schemas"]["DriverImpactNode"][];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
         };
         /**
          * DriverIn
@@ -28971,6 +29198,37 @@ export interface operations {
             };
         };
     };
+    read_company_drivers_api_companies__ref__drivers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDrivers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_company_facts_api_companies__ref__facts_get: {
         parameters: {
             query?: {
@@ -31123,6 +31381,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Driver"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_impact_api_drivers__driver_id__impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverImpact"];
                 };
             };
             /** @description Validation Error */
@@ -38212,6 +38501,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DescribeOntologyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    driver_impact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverImpactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverImpactResponse"];
                 };
             };
             /** @description Validation Error */
