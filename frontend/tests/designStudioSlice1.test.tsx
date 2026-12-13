@@ -70,7 +70,7 @@ describe("Design Studio workspace entry", () => {
         { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
       ],
     });
-    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "Steward · Workbench"]);
+    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "StewardIQ · Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });

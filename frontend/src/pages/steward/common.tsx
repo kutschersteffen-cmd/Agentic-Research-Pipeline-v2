@@ -14,7 +14,6 @@ export function fmt(v: unknown): string {
 export const words = (s: string) => s.replace(/_/g, " ");
 
 export const STAGE_TABS = [
-  { id: "workbench", label: "Workbench" },
   { id: "drafting", label: "Drafting" },
   { id: "mandates", label: "Client overlay" },
   { id: "reporting", label: "Reporting" },
