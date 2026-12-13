@@ -68,7 +68,7 @@ from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.llm.factory import build_llm_client
 from arp.orchestration.resume import NotResumable, check_resumable, resume_run
-from arp.research_desk.turn import company_names, scope_companies
+from arp.research_desk.turn import company_entities
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
@@ -77,6 +77,7 @@ from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
+from arp.universe import load_saved_universe_file
 from arp.universe_workbench.availability import availability
 from arp.walkthrough.view import build_walkthrough
 
@@ -289,15 +290,24 @@ class FromDesk(BaseModel):
     fields: list[DeskField] = Field(min_length=1)
 
 
-def _scope_companies(scope: list[tuple[str, str]], run_store: RunStore) -> list[CompanyRef]:
-    """The companies a desk chat's scope names, in scope order, each once (keys compare case-insensitively)."""
-    names = company_names()
+def _scope_companies(scope: list[tuple[str, str]], run_store: RunStore, runs_dir: Path) -> list[CompanyRef]:
+    """The companies a desk chat's scope names, in scope order, each once (keys compare case-insensitively).
+    A run's companies and a universe file's rows keep their own fields; a company the register knows by key gets
+    the register's id and name."""
+    entities = company_entities()
+
+    def known(c: CompanyRef) -> CompanyRef:
+        hit = entities.get(c.company_id.upper())
+        return c.model_copy(update={"entity_id": hit[0], "name": hit[1]}) if hit else c
+
     found: dict[str, CompanyRef] = {}
     for kind, ref in scope:
         if kind == "run":
             refs = run_store.load_companies(ref) or []
+        elif kind == "universe":
+            refs = [known(c) for c in load_saved_universe_file(str(runs_dir / ref), runs_dir)]
         else:
-            refs = [CompanyRef(company_id=key, name=names.get(key.upper(), key)) for key in scope_companies(kind, ref)]
+            refs = [known(CompanyRef(company_id=ref, name=ref))]
         for c in refs:
             found.setdefault(c.company_id.upper(), c)
     return list(found.values())
@@ -318,7 +328,7 @@ def flow_from_desk(
         title = chat.title
         scope = [(x.kind, x.ref) for x in session.scalars(
             select(db_models.DeskScope).where(db_models.DeskScope.chat_id == req.chat_id).order_by(db_models.DeskScope.id))]
-    companies = _scope_companies(scope, run_store)
+    companies = _scope_companies(scope, run_store, settings.runs_dir)
 
     def schema(keep_ids: bool) -> DataPointSchema:
         return DataPointSchema(name=title, fields=[

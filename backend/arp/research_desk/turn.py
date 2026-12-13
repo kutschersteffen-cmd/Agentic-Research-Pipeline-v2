@@ -10,6 +10,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 
 from sqlalchemy import func, select, update
 
@@ -59,13 +60,18 @@ sources do not answer the question, say so."""
 _SPLIT = "Split the analyst's question into at most 4 short search questions, one per thing it asks about."
 
 
-def company_names() -> dict[str, str]:
-    """Company key (upper-cased) -> name: a company's key is its active UNIVERSE identifier, else its id."""
+def company_entities() -> dict[str, tuple[UUID, str]]:
+    """Company key (upper-cased) -> (company id, name): a company's key is its active UNIVERSE identifier, else its id."""
     with transaction() as s:
         rows = s.execute(select(m.Company.id, m.Company.name, m.CompanyIdentifier.value).outerjoin(
             m.CompanyIdentifier, (m.CompanyIdentifier.company_id == m.Company.id)
             & (m.CompanyIdentifier.scheme == str(m.IdScheme.UNIVERSE)) & m.CompanyIdentifier.valid_to.is_(None)))
-        return {(value or str(cid)).upper(): name for cid, name, value in rows}
+        return {(value or str(cid)).upper(): (cid, name) for cid, name, value in rows}
+
+
+def company_names() -> dict[str, str]:
+    """Company key (upper-cased) -> name."""
+    return {key: name for key, (_, name) in company_entities().items()}
 
 
 def report_files(key: str) -> list[tuple[DocType, Path]]:

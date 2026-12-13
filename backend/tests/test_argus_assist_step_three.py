@@ -269,3 +269,28 @@ def test_from_desk_is_still_the_owners_and_needs_fields(env, pg):  # AC-20, AC-2
     r = http.post("/api/argus/flows/from-desk", json={"chat_id": other, "fields": FIELDS})
     assert (r.status_code, r.json()["detail"]) == (404, "Chat not found")
     assert http.post("/api/argus/flows/from-desk", json={"chat_id": seed_chat(pg, []), "fields": []}).status_code == 422
+
+
+def test_from_desk_keeps_the_register_link_and_a_universe_files_own_fields(env, pg):
+    http, settings, _ = env
+    add_company(pg, "Acme", "ACME")
+    folder = settings.runs_dir / "_universes"
+    folder.mkdir(parents=True)
+    rows = [{"company_id": "ACME", "name": "Acme from file"}, {"company_id": "GAMMA", "name": "Gamma Holdings", "ticker": "GMA", "cik": "123"}]
+    (folder / "u.json").write_text(json.dumps(rows))
+    chat = seed_chat(pg, [("company", "ACME"), ("universe", "_universes/u.json")])
+    acme, gamma = http.post("/api/argus/flows/from-desk", json={"chat_id": chat, "fields": FIELDS}).json()["companies"]
+    assert (acme["name"], acme["entity_id"] is not None) == ("Acme", True)
+    assert (gamma["name"], gamma["ticker"], gamma["cik"], gamma["entity_id"]) == ("Gamma Holdings", "GMA", "123", None)
+
+
+def test_a_missing_model_key_is_reported_as_the_settings_error_not_a_failed_draft(env, flow_id, monkeypatch):
+    from arp.api.routers import argus as router
+    from arp.core.errors import NotConfigured
+
+    def unconfigured(settings):
+        raise NotConfigured("ARP_ANTHROPIC_API_KEY is not set.")
+
+    monkeypatch.setattr(router, "build_llm_client", unconfigured)
+    r = assist(env[0], flow_id, step=3, message="grid capex")
+    assert r.status_code != 502 and "ARP_ANTHROPIC_API_KEY" in r.text
