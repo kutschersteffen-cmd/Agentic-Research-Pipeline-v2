@@ -79,9 +79,15 @@ export function scatterPoints(a: Analytics) {
   return { points, left: a.rows.length - points.length };
 }
 
+/** `rd_lab` as `Rd lab`: the domain id with spaces and a capital. */
+const domainHeading = (domain: string) => domain.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+
 /** The measures under headings by domain, headings sorted, `null` as Other (last). */
 export function metricSections<T extends { domain?: string | null }>(metrics: T[]): [string, T[]][] {
   const sections = new Map<string, T[]>();
-  for (const m of metrics) sections.set(m.domain ?? "Other", [...(sections.get(m.domain ?? "Other") ?? []), m]);
+  for (const m of metrics) {
+    const heading = m.domain ? domainHeading(m.domain) : "Other";
+    sections.set(heading, [...(sections.get(heading) ?? []), m]);
+  }
   return [...sections].sort(([a], [b]) => (a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b)));
 }

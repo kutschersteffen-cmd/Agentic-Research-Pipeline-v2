@@ -47,7 +47,11 @@ test("numbers, the empty dash and the file name", () => {
   assert.equal(csvName("2026-07-31"), "portfolio-analytics-2026-07-31.csv");
 });
 
+test("a domain id reads as a heading", () => {
+  assert.equal(metricSections([{ domain: "rd_lab" }])[0][0], "Rd lab");
+});
+
 test("measures sit under their domain, sorted, with no domain last as Other", () => {
   const sections = metricSections([{ domain: "transition" }, { domain: null }, { domain: "climate" }, { domain: "climate" }]);
-  assert.deepEqual(sections.map(([h, items]) => [h, items.length]), [["climate", 2], ["transition", 1], ["Other", 1]]);
+  assert.deepEqual(sections.map(([h, items]) => [h, items.length]), [["Climate", 2], ["Transition", 1], ["Other", 1]]);
 });

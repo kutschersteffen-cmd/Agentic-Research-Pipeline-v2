@@ -94,7 +94,7 @@ export function PortfolioAnalytics() {
   function open(v: AnalyticsView) {
     setViewId(v.view_id);
     setMeasures(v.metric_ids);
-    setGroupBy(v.group_by);
+    setGroupBy(v.show === "series" ? "portfolio_id" : v.group_by);
     setShow(v.show);
   }
   useEffect(() => {

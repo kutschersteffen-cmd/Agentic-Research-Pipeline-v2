@@ -10,7 +10,7 @@ from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.main import app
 from arp.core.auth import Principal
-from tests.test_semantic_query import DEV, _company, _portfolio, engine, portfolio_store  # noqa: F401
+from tests.test_semantic_query import DEV, _company, _datapoint, _portfolio, engine, portfolio_store  # noqa: F401
 
 URL = "/api/design-studio"
 ANALYST = Principal(user_id="analyst1", name="analyst1", role="analyst", roles=["holdings_reader"])
@@ -128,3 +128,32 @@ def test_view_rules(api):
     built_in = api.delete(f"{URL}/analytics-views/standard")
     assert (built_in.status_code, built_in.json()["detail"]) == (409, "The built-in view cannot be deleted.")
     assert api.delete(f"{URL}/analytics-views/aview_000000000000").status_code == 404
+
+
+def test_a_fact_backed_measure_works_with_as_of_and_over_time(api, engine):  # noqa: F811
+    _datapoint(engine, "comp_a", "climate_carbon_intensity", 100.0, "internal_api")
+    body = _analytics(api, metric_ids=["waci"], as_of="2026-07-31")
+    assert body.status_code == 200
+    assert {r["label"]: r["values"]["waci"] for r in body.json()["rows"]}["A Co"] == 100.0
+    series = api.post(f"{URL}/analytics/series", json={"metric_id": "waci", "months": 2, "end": "2026-07-15"})
+    assert series.status_code == 200 and series.json()["points"][-1]["values"]["P1"] is not None
+
+
+def test_financed_emissions_without_data_is_null_not_zero(api):
+    rows = _analytics(api, metric_ids=["financed_emissions_pcaf"]).json()["rows"]
+    assert rows and all(r["values"]["financed_emissions_pcaf"] is None for r in rows)
+
+
+def test_a_security_linked_to_a_company_without_a_universe_alias_still_groups_by_that_company(pg, engine, api):  # noqa: F811
+    from arp.db.companies import resolve
+    from arp.db.models import IdScheme
+    from arp.db.session import transaction
+    from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
+
+    with transaction(pg) as s:
+        cid = str(resolve(s, [(IdScheme.ISIN, "DE000000ISO1")], name="Iso Co", allow_create=True).company_id)
+    engine.save_portfolio(Portfolio(portfolio_id="P9", name="P9"))
+    engine.save_security(SecurityRef(security_id="SEC_ISO", isin="DE000000ISO1", name="Iso", asset_class="equity", currency="EUR"))
+    engine.save_snapshot("P9", "2026-06-30", [Holding(holder_id="P9", security_id="SEC_ISO", as_of_date="2026-06-30", market_value_eur=7.0)])
+    rows = _analytics(api, portfolio_ids=["P9"]).json()["rows"]
+    assert [(r["key"], r["label"], r["values"]["market_value_eur"]) for r in rows] == [(cid, "Iso Co", 7.0)]

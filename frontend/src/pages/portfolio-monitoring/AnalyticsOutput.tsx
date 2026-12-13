@@ -6,7 +6,7 @@ import { coverageLine, formatValue, groupLabel, measureHeader, scatterPoints, ty
 export function AnalyticsOutput({ show, analytics, series }: { show: Show; analytics?: Analytics; series?: Series }) {
   if (show === "series") {
     if (!series) return null;
-    if (series.points.every((p) => Object.values(p.values).every((v) => v === null))) return <p className="muted">No holdings in these months.</p>;
+    if (series.points.every((p) => Object.values(p.values).every((v) => v === null))) return <p className="muted">No values for this measure in these months.</p>;
     return <LineChart labels={series.labels} points={series.points} unit={series.unit} />;
   }
   if (!analytics) return null;
@@ -14,7 +14,12 @@ export function AnalyticsOutput({ show, analytics, series }: { show: Show; analy
   const [first] = analytics.metrics;
   if (show === "bars") {
     const data = analytics.rows.filter((r) => r.values[first.metric_id] !== null).slice(0, 12).map((r) => ({ label: r.label, value: r.values[first.metric_id] as number }));
-    return <BarChart data={data} valueFormatter={(v) => `${formatValue(v)}${first.unit ? ` ${first.unit}` : ""}`} />;
+    return (
+      <>
+        <p className="help-text">{measureHeader(first)}</p>
+        <BarChart data={data} valueFormatter={formatValue} />
+      </>
+    );
   }
   if (show === "scatter") {
     const { points, left } = scatterPoints(analytics);
