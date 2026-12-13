@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date
+from urllib.parse import quote
 from uuid import UUID
 
 from arp.db.models import CitationRole, Route, SourceKind, ValueState
@@ -33,24 +34,39 @@ def theme_field_id(activity_id) -> str:
     return f"theme:{_segment(activity_id)}"
 
 
-def vote_field_id(meeting_id, proposal_number) -> str:
-    return f"vote:{_segment(meeting_id)}:{_segment(proposal_number)}"
+def _vote_segment(raw) -> str | None:
+    if type(raw) is int and raw >= 0:
+        return str(raw)
+    if not isinstance(raw, str) or not raw:
+        return None
+    # quote always preserves underscore (ambiguous in legacy IDs) and tilde.
+    return quote(raw, safe="").replace("_", "%5F").replace("~", "%7E")
 
 
-def vote_decision_field_id(meeting_id, proposal_number) -> str:
-    return f"vote_decision:{_segment(meeting_id)}:{_segment(proposal_number)}"
+def vote_field_id(meeting_id, proposal_number) -> str | None:
+    meeting = _vote_segment(meeting_id)
+    number = _vote_segment(proposal_number)
+    return f"vote:{meeting}:{number}" if meeting and number else None
+
+
+def _proposal_field(proposal) -> str | None:
+    if not isinstance(proposal, dict):
+        return None
+    return vote_field_id(proposal.get("meeting_id"), proposal.get("proposal_number"))
 
 
 def review_target(payload: dict) -> tuple[str, str | None, str] | None:
     """(field_id, ISO period_end, basis) of the observation a review payload is about, if any."""
+    if "proposal" in payload:
+        field_id = _proposal_field(payload["proposal"])
+        if field_id is None or payload.get("field_id", field_id) != field_id:
+            return None
+        return field_id, None, ""
     if payload.get("field_id"):
         field = payload.get("field") if isinstance(payload.get("field"), dict) else {}
         return payload["field_id"], payload.get("period_end"), payload.get("basis") or field.get("basis") or ""
     if payload.get("activity_id"):
         return theme_field_id(payload["activity_id"]), None, ""
-    proposal = payload.get("proposal")
-    if isinstance(proposal, dict) and proposal.get("meeting_id") and proposal.get("proposal_number"):
-        return vote_field_id(proposal["meeting_id"], proposal["proposal_number"]), None, ""
     return None
 
 
@@ -173,15 +189,17 @@ def _voting(company_id: UUID, run_id: str, result: dict, trial: bool, errors: li
     """The recommendation and the human decision stay two records (A8); a vote that cannot be keyed goes to `errors`."""
     out = []
     for v in result.get("votes") or []:
-        p = v.get("proposal") or {}
-        missing = next((k for k in ("meeting_id", "proposal_number") if not p.get(k)), None)
-        if missing:
+        p = v.get("proposal")
+        field_id = _proposal_field(p)
+        if field_id is None:
+            p = p if isinstance(p, dict) else {}
+            missing = "meeting_id" if _vote_segment(p.get("meeting_id")) is None else "proposal_number"
             errors.append({"kind": "quarantined", "reason": f"no_{missing}", "raw": p})
             continue
         rec, cited = v.get("policy_recommendation") or {}, _cited(p.get("citations"))
-        out.append(_vote_observation(company_id, run_id, trial, vote_field_id(p["meeting_id"], p["proposal_number"]), rec.get("vote"), rec.get("confidence"), cited))
+        out.append(_vote_observation(company_id, run_id, trial, field_id, rec.get("vote"), rec.get("confidence"), cited))
         if human := v.get("human_decision"):
-            out.append(_vote_observation(company_id, run_id, trial, vote_decision_field_id(p["meeting_id"], p["proposal_number"]), human.get("vote"), None, cited))
+            out.append(_vote_observation(company_id, run_id, trial, field_id.replace("vote:", "vote_decision:", 1), human.get("vote"), None, cited))
     return out
 
 
