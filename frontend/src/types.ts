@@ -30,6 +30,8 @@ export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
 export type AgentTurn = Served<S["AgentTurn"]>;
+/** One chat in the Ask drawer's list (`GET /api/agent/turn-threads`). */
+export type TurnThread = Served<S["TurnThread"]>;
 export type AgentSkill = S["SkillOut"];
 export type TurnContext = S["TurnContext"];
 /** One ask thread in the Agent screen's list (`GET /api/agent/ask-threads`). */

@@ -404,3 +404,36 @@ def test_company_ids_the_model_wrote_are_not_translated(client, llm, pg):  # AC-
     llm.routings = [routing(capability="query_facts", args={**FACTS, "company_ids": ["RWE"]})]
     turn = ask(client, context={"workspace": "argus", "company_id": "RWE"}).json()
     assert turn["status"] == "failed" and "Pass a canonical company UUID or typed ID" in turn["error"]
+
+
+def as_user(client, user_id):
+    client.app.dependency_overrides[current_user] = lambda: Principal(user_id=user_id, name=user_id, role="analyst")
+
+
+def test_turn_threads_list_the_persons_own_threads_newest_first(client, llm, pg):  # AC-38
+    llm.routings = [routing()] * 4
+    first = ask(client, "a" * 100, {"workspace": "argus"}).json()
+    ask(client, "second", {"workspace": "home"}, thread_id=first["turn_id"])
+    other = ask(client, "other thread").json()
+    as_user(client, "bob")
+    ask(client, "bobs")
+    as_user(client, "alice")
+    threads = client.get("/api/agent/turn-threads").json()
+    assert [t["thread_id"] for t in threads] == [other["turn_id"], first["turn_id"]]  # the other one was asked last
+    assert threads[1]["title"] == "a" * 80 + "…" and threads[1]["workspace"] == "argus" and threads[1]["turns"] == 2
+    assert threads[0]["title"] == "other thread"
+    with Session(get_engine(pg)) as s:
+        second = s.scalars(select(AppDocument).where(AppDocument.namespace == "agent_turn", AppDocument.payload["question"].astext == "second")).one()
+    assert threads[1]["updated_at"] == second.payload["created_at"]
+
+
+def test_a_turn_thread_is_read_oldest_first_by_its_owner_only(client, llm):  # AC-39
+    llm.routings = [routing()] * 2
+    one = ask(client, "one").json()
+    two = ask(client, "two", thread_id=one["turn_id"]).json()
+    got = client.get(f"/api/agent/turn-threads/{one['turn_id']}")
+    assert got.status_code == 200 and [t["turn_id"] for t in got.json()] == [one["turn_id"], two["turn_id"]]
+    as_user(client, "bob")
+    gone = client.get(f"/api/agent/turn-threads/{one['turn_id']}")
+    assert (gone.status_code, gone.json()["detail"]) == (404, "thread not found")
+    assert client.get("/api/agent/turn-threads").json() == []

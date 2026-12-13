@@ -10,6 +10,7 @@ import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
   AgentTurn,
+  TurnThread,
   ArgusDraft,
   ArgusFlow,
   ArgusProfile,
@@ -257,6 +258,10 @@ export const api = {
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
   postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
+  listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
+  getTurnThread: (threadId: string) =>
+    typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>

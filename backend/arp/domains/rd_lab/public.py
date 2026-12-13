@@ -27,6 +27,7 @@ from arp.domains.rd_lab.theme_catalog import (
 from arp.domains.rd_lab.theme_catalog import (
     Row as CatalogRow,
 )
+from arp.domains.rd_lab.theme_catalog_adopt import adopt_folder
 from arp.domains.rd_lab.theme_catalog_draft import (
     DRAFT_METHODS as CATALOG_DRAFT_METHODS,
 )
@@ -97,6 +98,7 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "adopt_folder",
     "activity_words",
     "Bom",
     "BomLine",

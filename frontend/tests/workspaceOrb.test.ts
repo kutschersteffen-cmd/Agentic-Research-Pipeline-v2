@@ -59,9 +59,9 @@ test("eo_ac54_55_ask_box", () => {
   assert.equal(askBox(ws("rdLab"), false), null);
   // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
   // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
-  // app-layout-linear slice 4 (AC-47, AC-51): the ask box is a head button that opens the pinned chat in a popover
-  assert.match(page, /\{canAsk && \(\s*<button type="button" className="wsp-btn wsp-ghost" aria-expanded=\{asking\}/);
-  assert.match(page, /<PinnedAsk about=\{about\} canAsk suggestions=\{ASK_SUGGESTIONS\} context=\{\{ workspace: TURN_WORKSPACE\[id\] \}\} \/>/);
+  // app-layout-linear slice 4 (AC-47, AC-51), changed by app-a1b-layout slice 2 (AC-55): the ask box is a head button that opens the Ask drawer
+  assert.match(page, /\{canAsk && \(\s*<button type="button" className="wsp-btn wsp-ghost" onClick=\{ask\.show\}/);
+  assert.doesNotMatch(page, /PinnedAsk/);
   assert.equal(hub.match(/<Orb place="workspace"/g), null);
   assert.doesNotMatch(hub, /hub-ask/);
 });
