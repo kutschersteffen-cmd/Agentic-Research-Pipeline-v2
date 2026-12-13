@@ -62,6 +62,11 @@ def handoff_grades(project_id: str, assessment_id: str, by: str, issuer_ids: lis
                                 "scorecard_version": assessment["scorecard_version"]}
               for c in assessment["companies"]
               if c["stewardiq_grade"] is not None and (wanted is None or c["issuer_ref"] in wanted)}
+    return record_grades(project_id, assessment_id, grades, by)
+
+
+def record_grades(project_id: str, assessment_id: str, grades: dict, by: str) -> dict:
+    """One grades handoff row: `grades` maps an issuer to its `grade`, `letter_rating`, `scorecard_id` and `scorecard_version`."""
     return _record(project_id, assessment_id, GRADES, {"grades": grades, "by": by, "at": now()})
 
 
