@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from arp.ingestion.xbrl import RND_TAGS
 from arp.schemas.datapoints import (
     ApplicabilityRules,
     CheckConfig,
@@ -31,6 +32,10 @@ _LOWCARBON = (
     "Taxonomy-aligned counts; spending that is only Taxonomy-eligible but not aligned never counts; a company's own "
     "definition counts only if it states what it includes."
 )
+
+# Total R&D has one meaning, so the filer's tagged figure replaces the model's reading. tc_capex_total gets no tag: the field is the
+# company's own (often EU Taxonomy) capex denominator, which cash-flow PP&E purchases would replace wrongly.
+_XBRL_TAGS = {"tc_rnd_total": [f"us-gaap:{t}" for t in RND_TAGS] + ["ifrs-full:ResearchAndDevelopmentExpense"]}
 
 # (field_id, name, type, definition, extra instructions, enum values, seed keywords)
 _FIELDS = [
@@ -88,7 +93,7 @@ def _field(spec: tuple, prefixes: list[str]) -> FieldDefinition:
     return FieldDefinition(
         field_id=fid, name=name, description=definition, data_type=dtype,
         extraction_instructions=f"{definition} {_COMMON}{extra}", seed_keywords=keywords,
-        required=False, high_risk=True, version=1, planned_field_id=_PLANNED_OF.get(fid),
+        required=False, high_risk=True, version=1 + (fid in _XBRL_TAGS), xbrl_tags=_XBRL_TAGS.get(fid, []), planned_field_id=_PLANNED_OF.get(fid),
         applicability_rules=ApplicabilityRules(sector_codes=prefixes), **kw,
     )
 

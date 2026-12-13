@@ -240,6 +240,53 @@ def _classify_ghg_row(low: str) -> str | None:
     return None
 
 
+_YEAR_RE = re.compile(r"(?<!\d)20\d\d(?!\d)")
+_RANGE_TAIL_RE = re.compile(r"[/\-\u2013]\d")
+# In this order within one text: the first group with a hit decides (so "ktCO2e" is not read as "tCO2e").
+_UNIT_TERMS = (
+    (1.0, ("million", "megatonne", "mtco", "mt co")),
+    (0.001, ("thousand", "kilotonne", "kilo ton", "'000 t", "000 t", "ktco", "kt co")),
+    (0.000001, ("tco2", "t co2", "tonnes", "tons")),
+)
+_GHG_KEYS = {"scope1_mt": "scope1_mt", "scope2_mt": "scope2_mt", "scope2_loc": "scope2_mt", "scope3_mt": "scope3_mt"}
+
+
+def _named_unit_to_mt(text: str) -> float | None:
+    low = text.lower()
+    return next((mult for mult, terms in _UNIT_TERMS if any(t in low for t in terms)), None)
+
+
+def _column_year(col_label: str | None) -> int | None:
+    """The one calendar year a column header names; `2023/24`, `2023-24`, two years or none give None."""
+    years = list(_YEAR_RE.finditer(col_label or ""))
+    if len(years) != 1 or _RANGE_TAIL_RE.match((col_label or "")[years[0].end() :]):
+        return None
+    return int(years[0].group(0))
+
+
+def ghg_values_by_year(text: str, tables: list[TableSpan]) -> dict[str, dict[int, float]]:
+    """Scope 1, 2 (market-based, else location-based) and 3 per year in MtCO2e from GHG tables.
+    A cell counts only with a single-year column header and a unit named in its row label, caption or unit note;
+    the unit is never guessed from the size of the number. The first table, then the first row, wins a clash."""
+    by_kind: dict[str, dict[int, float]] = {}
+    for table in tables:
+        for cell in table.cells:
+            kind = _classify_ghg_row((cell.row_label or "").lower())
+            year = _column_year(cell.col_label)
+            if kind not in _GHG_KEYS or year is None:
+                continue
+            mult = next((m for t in (cell.row_label, table.caption, table.unit_note) if (m := _named_unit_to_mt(t or "")) is not None), None)
+            value = _parse_number(text[cell.char_start : cell.char_end])
+            if mult is None or value is None:
+                continue
+            by_kind.setdefault(kind, {}).setdefault(year, round(value * mult, 9))
+    out: dict[str, dict[int, float]] = {}
+    for kind, key in _GHG_KEYS.items():  # scope2_mt (market) before scope2_loc, so a market value wins per year
+        for year, value in by_kind.get(kind, {}).items():
+            out.setdefault(key, {}).setdefault(year, value)
+    return out
+
+
 def extract_climate_facts_from_tables(text: str, tables: list[TableSpan]) -> ClimateFinancialFacts:
     """Deterministically normalize ESRS E1-6 GHG & EU Taxonomy TableSpan cells into ClimateFinancialFacts."""
     found: dict[str, float] = {}
