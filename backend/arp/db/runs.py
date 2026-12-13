@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, literal, select, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -313,7 +313,7 @@ class RunStore:
 
     def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
         """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` and `read_restatements` for `results_for`)
-        of many runs in five statements at most, however many runs there are. Reads in its own transaction."""
+        of many runs in four statements at most, however many runs there are. Reads in its own transaction."""
         out = {r: ReviewRows([], [], [], [], []) for r in run_ids}
         if not run_ids:
             return out
@@ -323,14 +323,13 @@ class RunStore:
             for table, column, name in wanted:
                 for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
                     getattr(out[run_id], name).append(value)
-            if results_for:
-                q = select(RunResult.run_id, RunResult.result).where(RunResult.run_id.in_(results_for)).order_by(RunResult.id)
-                for run_id, value in s.execute(q):
-                    out[run_id].results.append(value)
-                q = (select(RunLog.run_id, RunLog.body)
-                     .where(RunLog.run_id.in_(results_for), RunLog.stream == "restatements").order_by(RunLog.id))
-                for run_id, value in s.execute(q):
-                    out[run_id].restatements.append(value)
+            if results_for:  # one statement for both, so the review list stays at a fixed number of statements
+                results = select(RunResult.run_id, literal("results").label("kind"), RunResult.result, RunResult.id)
+                restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
+                both = union_all(results.where(RunResult.run_id.in_(results_for)),
+                                 restatements.where(RunLog.run_id.in_(results_for))).subquery()
+                for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
+                    getattr(out[run_id], kind).append(value)
         return out
 
     def read_cosigns(self, run_id: str) -> list[dict]:
