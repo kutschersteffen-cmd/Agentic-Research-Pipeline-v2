@@ -88,6 +88,11 @@ beforeEach(() => {
       if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
       if (tail === "return") { target.status = "draft"; return json(target); }
     }
+    if (u.endsWith("/framework-templates")) return json({ templates: [MINERALS] });
+    if (u.endsWith("/barriers/criteria") && method === "POST") {
+      (bodies.criteria ??= []).push(body);
+      return json({ code: `EVB-X${bodies.criteria.length}`, ...body, status: "proposed", proposed: { by: "analyst1" } }, 201);
+    }
     if (u.endsWith("/companies")) return json({ framework_id: "fw_000000000001", version: 1, companies: [{ issuer_ref: "f2a", company: "F2 Alpha" }] });
     if (u.endsWith("/companies/f2a/try")) {
       bodies.try = body;
@@ -129,7 +134,48 @@ describe("Frameworks list", () => {
   });
 });
 
+const MINERALS = {
+  template_id: "critical_minerals", name: "Critical minerals", standards: ["EU Critical Raw Materials Act"], sectors: ["EV battery OEM", "Mining and refining"], unit: "kt_mineral_eq",
+  pillars: { regulation: ["Recycled-content mandate"], technology: ["Black-mass recovery rate"], demand: ["Low-cobalt adoption share"], economics: ["Refining cost premium"] },
+};
+
 describe("Framework builder", () => {
+  it("fills step 1 from a template and creates its criteria as proposals on the first Next (AC-280, AC-281)", async () => {
+    renderAt("/transition/frameworks/new");
+    fireEvent.click(await screen.findByRole("button", { name: "From a template" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use" }));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Critical minerals");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "AC-280 test" } });
+    expect((screen.getByLabelText("Main unit") as HTMLInputElement).value).toBe("kt_mineral_eq");
+    expect((screen.getByLabelText("Sectors") as HTMLInputElement).value).toBe("EV battery OEM, Mining and refining");
+    expect(bodies.criteria).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    await waitFor(() => expect(bodies.criteria?.length).toBe(4));
+    expect(bodies.create).toMatchObject({ name: "AC-280 test", standards: ["EU Critical Raw Materials Act"], sectors: ["EV battery OEM", "Mining and refining"], unit: "kt_mineral_eq", theme: { source: "blank" } });
+    expect(bodies.criteria).toEqual([
+      { pillar: "regulation", sector: "EV battery OEM", criterion: "Recycled-content mandate" },
+      { pillar: "technology", sector: "EV battery OEM", criterion: "Black-mass recovery rate" },
+      { pillar: "demand", sector: "EV battery OEM", criterion: "Low-cobalt adoption share" },
+      { pillar: "economics", sector: "EV battery OEM", criterion: "Refining cost premium" },
+    ]);
+    // a second Next creates nothing more
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Barriers" }));
+    await screen.findByRole("button", { name: /3 Barriers/ });
+    expect(bodies.criteria.length).toBe(4);
+  });
+
+  it("creates no criteria when another source is chosen after the template", async () => {
+    renderAt("/transition/frameworks/new");
+    fireEvent.click(await screen.findByRole("button", { name: "From a template" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start blank" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Plain" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    await waitFor(() => expect(bodies.create).toBeDefined());
+    await screen.findByLabelText("Schema");
+    expect(bodies.criteria).toBeUndefined();
+  });
+
   it("creates a framework from the first step and moves the address to its id", async () => {
     renderAt("/transition/frameworks/new");
     expect(await screen.findByRole("heading", { level: 1, name: "New framework" })).toBeTruthy();

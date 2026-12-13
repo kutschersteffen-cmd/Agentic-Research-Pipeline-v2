@@ -10,6 +10,7 @@ export type FrameworkSummary = Served<S["FrameworkSummary"]>;
 export type Scoring = Served<S["FrameworkScoring"]>;
 export type ScoringRule = Served<S["ScoringRule"]>;
 export type Pillars = Served<S["FrameworkPillars"]>;
+export type FrameworkTemplate = Served<S["FrameworkTemplate"]>;
 
 /** The fields a person edits in the builder; the rest of a version is set by the server. `pillars` is read-only: it lists
  * the criteria of the framework's project, which are edited on the Barriers page. */
@@ -37,6 +38,14 @@ export const frameworksApi = {
   ratify: async (f: Framework) => served(unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/versions/{version}/ratify", { params: { path: { framework_id: f.framework_id, version: f.version } } }))),
   sendBack: async (f: Framework) => served(unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/versions/{version}/return", { params: { path: { framework_id: f.framework_id, version: f.version } } }))),
 };
+
+export const templatesApi = {
+  list: async () => served(unwrap(await typedApi.GET("/api/design-studio/framework-templates"))).templates,
+};
+
+/** The criteria a template creates: its texts per pillar, all in the template's first sector. */
+export const templateCriteria = (t: FrameworkTemplate) =>
+  PILLARS.flatMap(([pillar]) => t.pillars[pillar].map((criterion) => ({ pillar, sector: t.sectors[0], criterion })));
 
 /** A framework nobody has saved yet. Its scoring is empty on purpose: the first save sends only step 1 and the server
  * answers with the default scoring. */
