@@ -1,7 +1,7 @@
 import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough } from "../types";
 import { isNumeric } from "./fieldValue.ts";
 
-// The Argus walkthrough screen (#/argusWalkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
+// The Argus walkthrough screen (#/argus/walkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
 // the steps one stored row went through, built from GET /api/walkthrough (argus-walkthrough spec, "The screen").
 
 export interface Step {
@@ -26,7 +26,7 @@ export function walkthroughHref(runId: string, companyId: string, item: string, 
   const parts = [runId, companyId, item, ...(periodEnd === undefined ? [] : [periodEnd ?? "unspecified"])];
   // ':' is legal in a fragment; left as is so a plan row's route reads `?basis=action:3`.
   const query = basis ? `?basis=${encodeURIComponent(basis).replaceAll("%3A", ":")}` : "";
-  return `#/argusWalkthrough/${parts.map(encodeURIComponent).join("/")}${query}`;
+  return `#/argus/walkthrough/${parts.map(encodeURIComponent).join("/")}${query}`;
 }
 
 // The plan actions schema's list fields carry a basis; its "operates in" fields are plain data points (backend preset).
@@ -53,17 +53,18 @@ export function rowWalkthroughHref(
 /** A Financials or TNFD section: no period. */
 export const recordWalkthroughHref = (runId: string, companyId: string, section: string) => walkthroughHref(runId, companyId, section);
 
-/** App's parseHash splits on "/" and decodes, so a plan row's `?basis=` is still on the last part. */
-export function parseWalkthroughParams(params: string[]): WalkthroughParams {
+/** The route's params, and the `?query` the router kept apart from them (`?basis=action:3` of a plan row). An older
+ * address that still carries the query on its last part is read too. */
+export function parseWalkthroughParams(params: string[], search = ""): WalkthroughParams {
   const parts = [...params];
-  let basis: string | undefined;
+  let query = search.replace(/^\?/, "");
   const last = parts.length - 1;
   const q = last >= 0 ? parts[last].indexOf("?") : -1;
   if (q >= 0) {
-    const query = parts[last].slice(q + 1);
-    basis = query.startsWith("basis=") ? query.slice("basis=".length) : undefined;
+    query = parts[last].slice(q + 1);
     parts[last] = parts[last].slice(0, q);
   }
+  const basis = new URLSearchParams(query).get("basis") ?? undefined;
   const [runId, companyId, item, periodEnd] = parts;
   return { runId, companyId, item, periodEnd, basis };
 }

@@ -21,18 +21,17 @@ import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { AskDrawer } from "./components/AskDrawer";
 import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
 import { ARGUS_SCREENS } from "./lib/sidebar";
-import type { ReviewableRunKind, SchemaRef } from "./types";
+import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
-import { api } from "./api/client";
-import { listAllRuns } from "./lib/poll";
+import { useRunBeat } from "./lib/runList";
+import { runListQuery, waitingQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
   IssuerWarRoom,
-  PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -58,7 +57,6 @@ const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
   { id: "argus", label: "Argus View" },
-  { id: "argusWalkthrough", label: "Walkthrough" },
   { id: "transitionIntel", label: "Design Studio" },
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
@@ -75,7 +73,7 @@ const TABS = [
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
-  { id: "portfolio-monitoring", label: "Risk Monitoring" },
+  { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan Analysis" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
@@ -83,7 +81,6 @@ const TABS = [
   { id: "stewardship", label: "Steward Workflow" },
   { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
-  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -102,12 +99,14 @@ const hubOf = (id: TabId) => HUBS.find((h) => h.tabs.some(([t]) => t === id));
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
 // Everything the command palette can jump to: every screen (under its hub's
-// name where it has one), plus the Steward stages and Risk Monitoring tabs.
+// name where it has one), plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, hint: hubOf(t.id)?.label.replace(t.label, "") || undefined, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Risk Monitoring", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
+  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
+  { label: "Walkthrough", href: "#/argus/walkthrough" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -145,8 +144,8 @@ function buildPath(tab: TabId, ...params: string[]) {
 function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
-  const initialTarget = redirectHash(`#${location.pathname}`);
-  const initialPath = initialTarget ? initialTarget.slice(1) : location.pathname;
+  const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
+  const initialPath = initialTarget ? initialTarget.slice(1).split("?")[0] : location.pathname;
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
@@ -157,7 +156,7 @@ function App() {
   // The pathname last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
   useLayoutEffect(() => {
-    const target = redirectHash(`#${location.pathname}`);
+    const target = redirectHash(`#${location.pathname}${location.search}`);
     if (target) {
       routerNavigate(target.slice(1), { replace: true });
       return;
@@ -172,7 +171,7 @@ function App() {
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
-  }, [location.pathname, routerNavigate]);
+  }, [location.pathname, location.search, routerNavigate]);
 
   // An announcement belongs to the screen it was made on: another screen starts with an empty live region.
   useEffect(() => {
@@ -188,14 +187,14 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
   }, [route, queryClient]);
 
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
     };
     window.addEventListener("arp:decided", onDecided);
@@ -204,16 +203,9 @@ function App() {
 
   // Counts on the "Needs you" items, refreshed on every navigation and after
   // every decision. Failure leaves them off rather than showing a zero nobody measured.
-  const waitingQuery = useQuery({
-    queryKey: queryKeys.waiting,
-    queryFn: () => api.getWaiting(),
-  });
-  const waiting = waitingQuery.isError ? null : (waitingQuery.data ?? null);
-  const recentRunsQuery = useQuery({
-    queryKey: queryKeys.recentRuns,
-    queryFn: async () => [...(await listAllRuns())].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50),
-  });
-  const recentRuns = recentRunsQuery.data ?? [];
+  const waitingState = useQuery(waitingQuery);
+  const waiting = waitingState.isError ? null : (waitingState.data ?? null);
+  const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
   const hub = hubOf(active);
   // The tab title names the screen, for browser tabs and screen readers.
@@ -312,13 +304,15 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
+        {active === "argus" && route.params[0] === "walkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params.slice(1)} search={location.search} />}
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
         {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
+        {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusOverview />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} />}
+        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -347,10 +341,8 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
         {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
-        {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
@@ -366,9 +358,13 @@ function App() {
   );
 }
 
+/** The palette's recent runs: the 50 touched last. */
+const newestRuns = (runs: RunManifest[]) => [...runs].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50);
+
 /** Opening ARP lands on the landing page; any other address opens the app as before. */
 export function AppEntry() {
   const { pathname } = useLocation();
+  useRunBeat();
   return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />;
 }
 

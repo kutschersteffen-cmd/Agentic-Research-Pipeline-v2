@@ -208,7 +208,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
 
 
 ALL_SCREENS = [  # the sidebar and the All screens list (App.tsx TABS), minus the company page that needs a ref
-    "home", "stewardiq", "argus", "argusWalkthrough", "transitionIntel", "rdLab", "dataHub", "search", "securityMaster", "feeds",
+    "home", "stewardiq", "argus", "argus/walkthrough", "transitionIntel", "rdLab", "dataHub", "search", "securityMaster", "feeds",
     "issues", "smartSearch", "outputs", "theme", "taxonomy", "emergingThemes", "themes", "backgroundAgents", "transitionBarrier",
     "portfolio-monitoring", "review", "history", "plans", "stewardship", "engagement", "reporting",
     "valueChain", "rfp", "library",
@@ -229,7 +229,7 @@ def test_company_upload_only_on_step_1_and_document_upload_only_on_step_2(page):
     _ok(api.post(f"{API}/api/argus/flows/{fid}/companies", data={"company": {"name": "Upload Check Co"}}))
     _ok(api.patch(f"{API}/api/argus/flows/{fid}", data={"source": "upload", "step": 3}))
     company_upload, file_inputs = {}, {}
-    for route in (f"argus/{fid}/1", f"argus/{fid}/2", f"argus/{fid}/3", "argus", "argusWalkthrough", "review"):
+    for route in (f"argus/{fid}/1", f"argus/{fid}/2", f"argus/{fid}/3", "argus", "argus/walkthrough", "review"):
         page.goto(f"{URL}/#/{route}")
         page.locator("main#main h1").first.wait_for()
         page.wait_for_load_state("networkidle")

@@ -3,7 +3,8 @@ import { api } from "../api/client";
 import { StepTabs } from "../components/StepTabs";
 import { correctionLine } from "../lib/corrections";
 import { valueLabel } from "../lib/fieldValue";
-import { listAllRuns } from "../lib/poll";
+import { useQueryClient } from "@tanstack/react-query";
+import { runListQuery } from "../lib/sharedQueries";
 import { runTypeLabel } from "../lib/runs";
 import { decodeEntities } from "../lib/entities";
 import { allCitations, fmt, markQuotes, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
@@ -56,35 +57,37 @@ const runLabel = (r: RunManifest) =>
     .filter(Boolean).join(" · ");
 
 /** Argus › Walkthrough: every step one stored value went through, from document to route. Reads only. */
-export function ArgusWalkthrough({ params }: { params: string[] }) {
-  if (params[0] === "run") return <WholeRun runId={params[1]} />;
-  return <OneValue params={params} />;
+export function ArgusWalkthrough({ params, search = "" }: { params: string[]; search?: string }) {
+  if (params[0] === "run") return <WholeRun />; // the run list
+  if (params.length === 1) return <WholeRun runId={params[0]} />;
+  return <OneValue params={params} search={search} />;
 }
 
 /** The switch between the whole run and one value. */
 function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
   return (
     <div className="argus-chips" role="group" aria-label="Walkthrough of">
-      <a className="argus-chip" aria-current={whole ? "true" : undefined} href={"#/argusWalkthrough/run" + (runId ? "/" + encodeURIComponent(runId) : "")}>Whole run</a>
-      <a className="argus-chip" aria-current={whole ? undefined : "true"} href="#/argusWalkthrough">One value</a>
+      <a className="argus-chip" aria-current={whole ? "true" : undefined} href={"#/argus/walkthrough/" + (runId ? encodeURIComponent(runId) : "run")}>Whole run</a>
+      <a className="argus-chip" aria-current={whole ? undefined : "true"} href="#/argus/walkthrough">One value</a>
     </div>
   );
 }
 
-/** #/argusWalkthrough/run/<run>: what the run spent, and where. */
+/** #/argus/walkthrough/<run>: what the run spent, and where; #/argus/walkthrough/run lists the runs. */
 function WholeRun({ runId }: { runId?: string }) {
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
+  const queryClient = useQueryClient();
   useEffect(() => {
     if (runId) return;
-    listAllRuns().then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
-  }, [runId]);
+    queryClient.ensureQueryData(runListQuery).then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
+  }, [runId, queryClient]);
   return (
     <div className="page">
       <h1>Walkthrough</h1>
       <Switch whole runId={runId} />
       {runId ? <ArgusRunWalkthrough runId={runId} /> : (
         <ul aria-label="Runs">
-          {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argusWalkthrough/run/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
+          {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argus/walkthrough/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
           {runs?.length === 0 && <li className="muted">No extraction run yet.</li>}
         </ul>
       )}
@@ -92,8 +95,8 @@ function WholeRun({ runId }: { runId?: string }) {
   );
 }
 
-function OneValue({ params }: { params: string[] }) {
-  const route = parseWalkthroughParams(params);
+function OneValue({ params, search }: { params: string[]; search: string }) {
+  const route = parseWalkthroughParams(params, search);
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
   const [runId, setRunId] = useState(route.runId ?? "");
   const [records, setRecords] = useState<Rec[] | null>(null);
@@ -101,8 +104,9 @@ function OneValue({ params }: { params: string[] }) {
   const [w, setW] = useState<Walkthrough | null>(null);
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
   useEffect(() => {
-    listAllRuns()
+    queryClient.ensureQueryData(runListQuery)
       .then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))))
       .catch((e) => setError(errorDetail(e as Error)));
     if (route.runId && route.companyId && route.item) {

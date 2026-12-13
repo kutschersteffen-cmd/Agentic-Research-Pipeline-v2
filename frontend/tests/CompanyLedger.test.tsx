@@ -32,6 +32,11 @@ const CONTENT: Record<string, unknown> = {
   activities: {
     classifications: [{ scheme: "NACE2.1", code: "20.11", share_pct: null, basis: "mapped", source: "strata", marks: ["mapped"] }, { scheme: "GICS", code: "151010", share_pct: 60, basis: "reported", source: "strata", marks: [] }],
     themes: [{ run_id: "theme_1", created_at: "2026-12-01T10:00:00Z" }],
+    exposures: [
+      { taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_a1", node_name: "Stack manufacturing", activity_id: "a1", verdict: "include", exposure_estimate: "significant", share: 0.34, share_low: null, share_high: null, basis: "reported", role: null, run_id: "theme_9", evidence_count: 2 },
+      { taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_a2", node_name: "Stack service", activity_id: "a2", verdict: "uncertain", exposure_estimate: "minor", share: 0.3, share_low: 0.2, share_high: 0.45, basis: "modelled", role: null, run_id: "theme_9", evidence_count: 1 },
+      { taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_a3", node_name: "Stack resale", activity_id: "a3", verdict: "include", exposure_estimate: "minor", share: null, share_low: null, share_high: null, basis: null, role: null, run_id: "theme_9", evidence_count: 0 },
+    ],
     tracked_themes: [
       { candidate_id: "tc_e", name: "Electrolysers", flag: "new", period: "2026-W49", mention_count: 1, role: null, role_rationale: null, in_company_search: true,
         evidence: [{ activity_id: "a1", content_hash: "h1", keyword: "electrolyser", published_at: null, snippet: "Acme ships electrolysers.", title: "Acme news", url: "https://news.example/acme" }] },
@@ -58,7 +63,7 @@ const CONTENT: Record<string, unknown> = {
   },
 };
 const EMPTY: Record<string, unknown> = {
-  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [] },
+  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [], exposures: [] },
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
@@ -282,6 +287,35 @@ describe("company ledger", () => {
     expect(nace.textContent).toContain("mapped");
     expect(screen.getByText("151010").closest("tr")!.querySelector(".ledger-mark")).toBeNull();
     expect(screen.getByRole("link", { name: "theme_1" }).getAttribute("href")).toBe("#/theme/theme_1");
+  });
+
+  it("AC-51/53: Theme exposures sits above Theme runs, with share, evidence, activity and run links", async () => {
+    renderAt("/companies/c-lin?tab=activities");
+    const heading = await screen.findByRole("heading", { name: "Theme exposures" });
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings.indexOf("Theme exposures")).toBeLessThan(headings.indexOf("Theme runs"));
+    const rows = within(heading.parentElement!).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
+      ["tax_e v1", "Stack manufacturing", "include", "34 %", "reported", "2 sources", "theme_9"],
+      ["tax_e v1", "Stack service", "uncertain", "20–45 %", "modelled", "1 source", "theme_9"],
+      ["tax_e v1", "Stack resale", "include", "—", "—", "—", "theme_9"],
+    ]);
+    expect(within(rows[0]).getByRole("link", { name: "Stack manufacturing" }).getAttribute("href")).toBe("#/taxonomy/graph/tax_e/1/n_a1");
+    expect(within(rows[0]).getByRole("link", { name: "theme_9" }).getAttribute("href")).toBe("#/theme/theme_9");
+  });
+
+  it("AC-54: no Theme exposures section without exposures", async () => {
+    content = { ...CONTENT, activities: { ...(CONTENT.activities as object), exposures: [] } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByText("20.11");
+    expect(screen.queryByRole("heading", { name: "Theme exposures" })).toBeNull();
+  });
+
+  it("the activities tab does not say No data yet. when only exposures exist", async () => {
+    content = { ...CONTENT, activities: { ...(CONTENT.activities as object), classifications: [], themes: [], tracked_themes: [] } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByText("Stack manufacturing");
+    expect(screen.queryByText("No data yet.")).toBeNull();
   });
 
   it("the activities tab lists the tracked themes with role, texts, week and linked evidence", async () => {

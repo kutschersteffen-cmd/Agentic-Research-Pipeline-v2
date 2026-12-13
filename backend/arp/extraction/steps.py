@@ -39,11 +39,22 @@ class StepSettings(BaseModel):
     confidence_review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_max_chunks: int | None = Field(default=None, ge=1, le=50)
     rerank_enabled: bool | None = None
+    pdf_parser: Literal["docling", "hybrid", "text"] | None = None
+    evidence_profile: Literal["fulltext", "lean", "rerank"] | None = None
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] | None = None
+    evidence_rerank_top: int | None = Field(default=None, ge=5, le=200)
     extraction_group_size: int | None = Field(default=None, ge=0, le=20)
     vision_fallback_enabled: bool | None = None
 
     def apply(self, settings: Settings) -> Settings:
-        return settings.model_copy(update=self.model_dump(exclude_none=True))
+        update = self.model_dump(exclude_none=True)
+        if self._search_by_meaning_only() and settings.evidence_profile == "rerank":
+            del update["evidence_profile"]  # a profile that picks no reranker leaves the app's reranker on
+        return settings.model_copy(update=update)
+
+    def _search_by_meaning_only(self) -> bool:
+        """What a profile with `search: words_and_meaning` and no `reranker` sets: `lean`, and nothing about a reranker."""
+        return self.evidence_profile == "lean" and self.rerank_model is None and self.rerank_enabled is None
 
     @classmethod
     def effective(cls, settings: Settings) -> StepSettings:
@@ -67,6 +78,10 @@ SETTING_INFO: dict[str, dict] = {
     "confidence_review_threshold": {"label": "Review below confidence", "type": "number", "min": 0.0, "max": 1.0, "step": 0.05, "help": "Answers under this confidence go to the review queue."},
     "evidence_max_chunks": {"label": "Evidence passages", "type": "number", "min": 1, "max": 50, "step": 1, "help": "How many ranked passages each field's extractor sees."},
     "rerank_enabled": {"label": "Re-rank evidence", "type": "bool", "help": "A cross-encoder re-scores the top passages before the best go to the extractor."},
+    "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR)."},
+    "evidence_profile": {"label": "Search", "type": "choice", "help": "Fulltext searches by words; lean adds search by meaning; rerank adds a reranker over the best passages."},
+    "rerank_model": {"label": "Reranker", "type": "choice", "help": "Which reranker the rerank search profile runs."},
+    "evidence_rerank_top": {"label": "Passages the reranker sees", "type": "number", "min": 5, "max": 200, "step": 1, "help": "How many top passages the reranker re-scores before the best go to the extractor."},
     "extraction_group_size": {"label": "Fields per call", "type": "number", "min": 0, "max": 20, "step": 1, "help": "Extract this many non-high-risk fields in one call over their shared evidence; each is still verified on its own. 0 or 1: one call per field."},
     "vision_fallback_enabled": {"label": "Page image check", "type": "bool", "help": "A value whose quote is not found in the text is read off the PDF page image; a match clears the not-grounded flag on non-high-risk fields."},
 }

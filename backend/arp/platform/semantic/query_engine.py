@@ -10,7 +10,7 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -384,6 +384,19 @@ def _stored_fields(field_ids: list[str], catalog: list[MetricDef]) -> dict[str, 
     return out
 
 
+def _transition_cutoff(value: str) -> datetime:
+    """A date means midnight UTC. A timestamp must specify its own offset."""
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return datetime.fromisoformat(value).replace(tzinfo=UTC)
+        instant = datetime.fromisoformat(value)
+        if instant.tzinfo is not None:
+            return instant.astimezone(UTC)
+    except (ValueError, OverflowError) as exc:
+        raise SemanticQueryError("Invalid transition as_of date or timestamp") from exc
+    raise SemanticQueryError("Transition as_of timestamps require a UTC offset")
+
+
 def _gather(
     uuids: list[str] | None, stored: Iterable[str], *, period_end: str | None, as_of: str | None,
     include_citations: bool = False, limit: int = 5000, snapshot_date: str | None = None,
@@ -391,14 +404,18 @@ def _gather(
     stored = list(dict.fromkeys(stored))
     tp = [s for s in stored if s in _TP_METRICS]
     plain = [s for s in stored if s not in _TP_METRICS]
+    cutoff = _transition_cutoff(as_of) if tp and as_of is not None else None
     facts: list[StoredFact] = []
     if plain:
         facts += registry.get("FactSource").facts(
             uuids, plain, period_end=period_end, as_of=as_of, include_citations=include_citations, limit=limit,
             snapshot_date=snapshot_date,
         )
-    if tp:
-        facts += registry.get("TransitionSource").plan_metrics(uuids, tp)
+    if tp and period_end is None:
+        if snapshot_date is not None:
+            snapshot = _transition_cutoff(snapshot_date)
+            cutoff = min(snapshot, cutoff) if cutoff else snapshot
+        facts += registry.get("TransitionSource").plan_metrics(uuids, tp, as_of=cutoff)
     return facts
 
 
@@ -589,7 +606,8 @@ def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> 
 
 def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
     out = registry.get("HoldingsSource").financed_emissions(holdings, allowed_tiers(floor))
-    res = _Result(out["financed_emissions_tco2e"])
+    # no covered holding means no figure, not zero emissions
+    res = _Result(out["financed_emissions_tco2e"] if out["covered_market_value_eur"] else None)
     res.missing = int(out["uncovered_holding_count"])
     res.covered_mv = float(out["covered_market_value_eur"])
     return res
@@ -625,19 +643,18 @@ def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _R
     return res
 
 
-def _weight_pct(holdings: list[HoldingRow], totals: dict[str, float]) -> float | None:
-    """The holdings' share of the market value of all holdings (`totals`: per portfolio, before filters) of the
-    portfolios that hold at least one of them, in percent (spec code-mode-eval D8); None when there are none or the
+def _weight_pct(holdings: list[HoldingRow], total: float) -> float | None:
+    """The holdings' share of `total`, the market value of all holdings (before filters) of the picked portfolios,
+    in percent (spec code-mode-eval D8, amended by design-studio-redesign slice 3); None when there are none or the
     total is 0."""
-    total = sum(totals[p] for p in {h.portfolio_id for h in holdings})
     return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
 
 
 def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
-             totals: dict[str, float]) -> _Result:
+             weight_total: float) -> _Result:
     args = (metric, holdings, floor, principal, as_of, catalog)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
-        return _Result(_weight_pct(holdings, totals))
+        return _Result(_weight_pct(holdings, weight_total))
     if agg == P.SUM:
         return _sum(*args)
     if agg == P.RATIO_OF_SUMS:
@@ -689,12 +706,17 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
-    everything = source.holdings(pids, req.as_of)
+    holdings_date = req.as_of
+    if metric.field_id in _TP_METRICS and req.as_of is not None:
+        holdings_date = _transition_cutoff(req.as_of).date().isoformat()
+    everything = source.holdings(pids, holdings_date)
     totals: dict[str, float] = defaultdict(float)
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
     holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, totals=totals)
+    # A portfolio_id filter narrows the total the way group_by portfolio_id does.
+    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
+    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
@@ -702,8 +724,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
         groups = []
         for key in sorted(by_key):
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog,
-                         totals=totals)
+            own = totals.get(key, 0.0) if req.group_by == "portfolio_id" else scope_total  # a portfolio's share is of itself
+            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog, weight_total=own)
             groups.append(AggregateGroup(key=key, value=g.value,
                                          provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
     return AggregateHoldingsResponse(
@@ -942,3 +964,102 @@ def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:
     if req.company_ids:
         check_company_ids(req.company_ids)
     return source.query_themes(req)
+
+
+# --- ontology_context (spec ontology-context, slice 3) ---------------------------------------------------------
+
+
+class OntologyContextRequest(BaseModel):
+    company_id: UUID | None = Field(None, description="A company: its theme-node exposures and classifications.")
+    taxonomy_id: str | None = Field(None, description="With `version` and `node_id`: one theme graph node.")
+    version: int | None = None
+    node_id: str | None = None
+
+
+class OntologyCode(BaseModel):
+    scheme: str
+    code: str
+    label: str | None = Field(description="The backbone label; None when the code left the backbone.")
+    match: Literal["exact", "broader", "narrower", "related"]
+
+
+class CompanyNodeExposure(BaseModel):
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    verdict: Literal["include", "exclude", "uncertain"]
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+    path: list[str] = Field(description="Node names from the theme to this node; empty when it is not approved or cannot reach the theme.")
+    codes: list[OntologyCode]
+
+
+class CompanyClassificationSummary(BaseModel):
+    scheme: str
+    code: str
+    share_pct: float | None
+    basis: str
+
+
+class OntologyNode(BaseModel):
+    node_id: str
+    kind: str
+    name: str
+    definition: str
+    status: str
+
+
+class OntologyNeighbour(BaseModel):
+    relation: str
+    direction: Literal["out", "in"]
+    node_id: str
+    name: str
+    kind: str
+
+
+class OntologyBom(BaseModel):
+    bom_id: str
+    label: str
+    line_count: int = Field(description="Approved lines only.")
+
+
+class NodeCompany(BaseModel):
+    company_id: str
+    name: str
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+
+
+class OntologyContextResponse(BaseModel):
+    """`kind` "company" fills company_id, name, exposures and classifications; "node" fills the other fields."""
+
+    kind: Literal["company", "node"]
+    company_id: str | None = None
+    name: str | None = None
+    exposures: list[CompanyNodeExposure] = []
+    classifications: list[CompanyClassificationSummary] = []
+    node: OntologyNode | None = None
+    codes: list[OntologyCode] = []
+    neighbours: list[OntologyNeighbour] = []
+    boms: list[OntologyBom] = []
+    companies: list[NodeCompany] = []
+    provenance: ProvenanceEnvelope
+
+
+def ontology_context(req: OntologyContextRequest, source: Any) -> OntologyContextResponse:
+    """The ontology around a company or a theme graph node, read through the registered `ThemeSource`."""
+    node_fields = (req.taxonomy_id, req.version, req.node_id)
+    by_company = req.company_id is not None and all(f is None for f in node_fields)
+    if not (by_company or (req.company_id is None and all(f is not None for f in node_fields))):
+        raise SemanticQueryError("give company_id, or taxonomy_id with version and node_id")
+    resp = source.ontology_context(req)
+    involved = [str(req.company_id)] if by_company else [c.company_id for c in resp.companies]
+    resp.provenance.restricted_issuers = _restricted(involved)
+    return resp

@@ -255,8 +255,9 @@ async def test_run_worker_standby_skips_schedulers_when_lock_held(tmp_path, monk
 def test_worker_cli_invokes_run_worker(monkeypatch):
     called: list[float] = []
 
-    async def _fake_run(*, retry_seconds: float = 5.0):
+    async def _fake_run(*, retry_seconds: float = 5.0, jobs_only: bool = False):
         called.append(retry_seconds)
+        assert jobs_only is False
 
     monkeypatch.setattr("arp.cli.worker.run_worker", _fake_run)
     res = CliRunner().invoke(worker_app, ["--retry-seconds", "1.5"])
@@ -282,6 +283,7 @@ async def test_api_lifespan_is_stateless_and_starts_no_schedulers(tmp_path, monk
     monkeypatch.setattr(api_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(api_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(api_main, "_fill_observations", lambda cfg: None)
+    monkeypatch.setattr(api_main, "fail_interrupted", lambda cfg, run_store: None)  # reads Postgres, like the fill
     monkeypatch.setattr(api_main, "wait_for_fill", lambda: None)
     monkeypatch.setattr(
         plan_worker,

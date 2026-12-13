@@ -36,7 +36,6 @@ Profile = Literal["fulltext", "lean", "rerank"]
 EMBED_MODEL = "minilm"  # the key `chunk_embeddings.embed_model` holds the registry's MiniLM under
 RRF_K = 60
 ESRS_RRF_BOOST = 0.015
-RERANK_TOP = 30
 RANKED_SECTIONS = 3  # sections whose best chunk scores highest, when no confirmed hit names a section
 NEAR_MISSES = 5
 CONTEXT_CHARS = 3500  # width of the text shown around a passage
@@ -471,7 +470,7 @@ def _rerank(
     settings: Settings,
 ) -> list[_Match]:
     """The top fused chunks reordered by `rerank.rerank`; the rest follow in fused order."""
-    top, rest = order[:RERANK_TOP], order[RERANK_TOP:]
+    top, rest = order[:settings.evidence_rerank_top], order[settings.evidence_rerank_top:]
     texts = _texts(dsn, [m.chunk_id for m in top])
     chunks = [
         DocumentChunk(

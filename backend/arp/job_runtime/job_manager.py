@@ -23,7 +23,7 @@ class BatchSlot:
 
 
 # Set by `POST /api/extraction/batches` around each sub-run's create call: the run is stored `pending` with the
-# slot in its params, and waits for the launcher to start it (see LocalJobLauncher.start_next).
+# slot in its params, and its job waits in the queue for the sub-runs before it (see `enqueue_run`).
 BATCH_SLOT: ContextVar[BatchSlot | None] = ContextVar("batch_slot", default=None)
 
 
@@ -164,7 +164,7 @@ class JobManager:
         return self._update(run_id, fn)
 
     def cancel_if_pending(self, run_id: str) -> None:
-        """A batch's sub-run that never started: `cancelled`, so the launcher skips it. A started run is left as it is."""
+        """A batch's sub-run that never started: `cancelled`, so its job skips it. A started run is left as it is."""
 
         def fn(manifest: RunManifest) -> None:
             if manifest.status == JobStatus.PENDING:

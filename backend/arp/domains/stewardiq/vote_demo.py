@@ -1,0 +1,125 @@
+"""Load proxy statements and the governance facts read from them (spec stewardiq-stewardos, slices 1-2) into
+`vote_documents` and `vote_governance_facts`, for `arp voting load-demo <dir>`.
+
+`<dir>/documents.json` lists `{file, isin, title, form, filed_at, source_url, company?, cik?}` for each
+`<dir>/documents/<file>` (an .htm proxy statement); with `company` and `cik` the loader also makes the registry company
+(found by ISIN or CIK, else created) and sets `company_uuid` on the meetings of that ISIN that the facts name.
+`<dir>/facts.json` lists `{isin, meeting_date, file, director_name?, fact_key, value_num | value_bool | value_text, page,
+quote, fiscal_period?, record_date?}`: the meeting is the N-PX `vote_meetings` row of that ISIN and date, the document
+the `file` of documents.json. A `record_date` sets that of the meeting (entries of one meeting must agree).
+Ids come from the content, so re-running loads nothing twice."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from html.parser import HTMLParser
+from pathlib import Path
+
+from sqlalchemy import func, select
+
+from arp.core.errors import ClientInputError
+from arp.db import companies
+from arp.db.models import IdScheme
+from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel
+from arp.db.session import transaction
+from arp.domains.stewardiq import vote_store
+
+_SKIP = {"script", "style"}
+
+
+class _Text(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+        self._hidden = 0
+
+    def handle_starttag(self, tag, attrs):
+        self._hidden += tag in _SKIP
+
+    def handle_endtag(self, tag):
+        self._hidden -= tag in _SKIP
+
+    def handle_data(self, data):
+        if not self._hidden:
+            self.parts.append(data)
+
+
+def html_text(raw: str) -> str:
+    parser = _Text()
+    parser.feed(raw)
+    return " ".join(" ".join(parser.parts).split())
+
+
+def _stw_company(s, isin: str) -> str | None:
+    """The stewardship company of an ISIN; `isin_<ISIN>` is how intake and seed-demo key companies."""
+    return s.scalar(select(StwCompanyModel.company_id).where(func.lower(StwCompanyModel.company_id) == f"isin_{isin}".lower()))
+
+
+def _meeting(s, isin: str, meeting_date: str) -> str:
+    start = datetime.combine(date.fromisoformat(meeting_date), datetime.min.time(), UTC)
+    found = s.scalars(
+        select(VoteMeetingModel.meeting_id).where(
+            VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1)
+        )
+    ).all()
+    if not found:
+        raise ClientInputError(f"No meeting for {isin} {meeting_date}")
+    if len(found) > 1:
+        raise ClientInputError(f"Several meetings for {isin} {meeting_date}")
+    return found[0]
+
+
+def _registry_company(s, entry: dict) -> uuid.UUID:
+    found = companies.resolve(s, [(IdScheme.ISIN, entry["isin"]), (IdScheme.CIK, entry["cik"])], name=entry["company"], allow_create=True)
+    if found.company_id is None:
+        raise ClientInputError(f"ISIN {entry['isin']} and CIK {entry['cik']} belong to different companies")
+    return found.company_id
+
+
+def _documents(s, directory: Path) -> tuple[dict[str, str], int]:
+    """Store the listed documents; returns (file name -> document_id, how many were new)."""
+    ids, created = {}, 0
+    for entry in json.loads((directory / "documents.json").read_text()):
+        raw = (directory / "documents" / entry["file"]).read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        ids[entry["file"]] = f"vdoc_{digest[:12]}"
+        if s.get(VoteDocumentModel, ids[entry["file"]]) is None:
+            s.add(VoteDocumentModel(
+                document_id=ids[entry["file"]], company_id=_stw_company(s, entry["isin"]), title=entry["title"],
+                form=entry.get("form"), filed_at=date.fromisoformat(entry["filed_at"]) if entry.get("filed_at") else None,
+                source_url=entry.get("source_url"), sha256=digest, text=html_text(raw.decode("utf-8", "replace")),
+            ))  # fmt: skip
+            created += 1
+    s.flush()
+    return ids, created
+
+
+def load_demo(directory: Path, dsn: str) -> dict[str, int]:
+    """Create the documents and facts not stored yet; returns the created counts."""
+    created = {"documents": 0, "facts": 0}
+    meetings: dict[tuple[str, str], str] = {}
+    record_dates: dict[str, date] = {}
+    with transaction(dsn) as s:
+        documents, created["documents"] = _documents(s, directory)
+        registry = {e["isin"]: _registry_company(s, e) for e in json.loads((directory / "documents.json").read_text()) if e.get("cik")}
+        for fact in json.loads((directory / "facts.json").read_text()):
+            when = (fact["isin"], fact["meeting_date"])
+            meeting_id = meetings[when] = meetings.get(when) or _meeting(s, *when)
+            if fact["isin"] in registry:
+                s.get(VoteMeetingModel, meeting_id).company_uuid = registry[fact["isin"]]
+            if fact.get("record_date"):
+                record_date = date.fromisoformat(fact["record_date"])
+                if record_dates.setdefault(meeting_id, record_date) != record_date:
+                    raise ClientInputError(f"Conflicting record_date for {fact['isin']} {fact['meeting_date']}")
+            fact_id = vote_store.fact_id(meeting_id, fact)
+            if s.get(VoteGovernanceFactModel, fact_id) is not None:
+                continue
+            vote_store.new_fact(s, meeting_id, {**fact, "fact_id": fact_id, "document_id": documents[fact["file"]]}, "demo", "system")
+            s.flush()
+            created["facts"] += 1
+        for meeting_id, record_date in record_dates.items():
+            s.get(VoteMeetingModel, meeting_id).record_date = record_date
+    return created

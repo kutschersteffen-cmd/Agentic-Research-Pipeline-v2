@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import typer
+
+from arp.config import get_settings
+from arp.core.errors import ClientInputError
+from arp.db.session import require_dsn
+
+voting_app = typer.Typer(help="Voting recommendations: proxy statements and governance facts for the demo.")
+
+
+@voting_app.command("load-demo")
+def load_demo_cmd(directory: Path = typer.Argument(..., help="Folder with documents.json, documents/ and facts.json, e.g. data/voting/proxy_2026/.")) -> None:
+    """Load proxy statements and their governance facts (needs the N-PX meetings: `arp stewardship load-npx`); safe to re-run."""
+    from arp.domains.stewardiq.vote_demo import load_demo
+    from arp.domains.stewardiq.vote_store import BadFact
+
+    try:
+        counts = load_demo(directory, require_dsn(get_settings()))
+    except (ClientInputError, BadFact, FileNotFoundError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    except KeyError as exc:
+        typer.echo(f"A fact or document entry has no {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"documents {counts['documents']}, facts {counts['facts']} created")
+
+
+@voting_app.command("facts")
+def facts_cmd(
+    meeting: str = typer.Option(..., "--meeting", help="Meeting id (`vote_meetings.meeting_id`)."),
+    document: str = typer.Option(..., "--document", help="Id of a stored proxy statement (`vote_documents.document_id`)."),
+) -> None:
+    """Read the governance facts of a stored proxy statement with the extraction pipeline (needs a model) and keep them for the meeting."""
+    import asyncio
+
+    from arp.domains.stewardiq import vote_facts
+    from arp.domains.stewardiq.vote_store import BadFact, NotFound
+    from arp.domains.stewardiq.vote_workflow import VoteRefused
+
+    settings = get_settings()
+    try:
+        counts = asyncio.run(vote_facts.read_and_store(require_dsn(settings), settings, meeting, document, "cli"))
+    except (NotFound, BadFact, VoteRefused) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"facts {counts['facts_stored']} stored, {counts['grounded']} grounded")
+
+
+@voting_app.command("load-provider")
+def load_provider_cmd(file: Path = typer.Argument(..., help="CSV with provider,isin,meeting_date,proposal_text,recommendation.")) -> None:
+    """Load a provider's recommendation file (licensed data, never committed); replaces the rows of the same file name."""
+    from arp.domains.stewardiq.vote_provider import load_provider
+
+    try:
+        line = load_provider(file, require_dsn(get_settings()))
+    except (ClientInputError, FileNotFoundError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(line)

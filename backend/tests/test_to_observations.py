@@ -1,8 +1,11 @@
 from datetime import date
+from urllib.parse import unquote
 from uuid import uuid4
 
+import pytest
+
 from arp.db.models import CitationRole, ValueState
-from arp.db.to_observations import to_observations
+from arp.db.to_observations import review_target, to_observations, vote_field_id
 
 CID = uuid4()
 
@@ -55,6 +58,29 @@ def test_voting_field_id():
     assert o.field_id == "vote:M1:3" and o.value == "for"
 
 
+def _vote(**extra):
+    proposal = {"company_id": "acme", "meeting_id": "M1", "proposal_number": "3", "type": "other", "sponsor": "Management", "resolution_text": "t"}
+    return {"proposal": proposal, "policy_recommendation": {"vote": "for", "confidence": 0.8}, **extra}
+
+
+def test_vote_without_meeting_id_is_quarantined_not_dropped():  # AC-135
+    vote = _vote()
+    del vote["proposal"]["meeting_id"]
+    errors: list[dict] = []
+    assert to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False, errors=errors) == []
+    assert errors == [{"kind": "quarantined", "reason": "no_meeting_id", "raw": vote["proposal"]}]
+    vote["proposal"].update(meeting_id="M1", proposal_number="")
+    to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False, errors=errors)
+    assert errors[-1]["reason"] == "no_proposal_number"
+
+
+def test_human_decision_is_a_separate_observation():  # AC-136, AC-137
+    one = to_observations("proxy_voting", CID, "r1", {"votes": [_vote()]}, trial=False)
+    assert [(o.field_id, o.value, o.confidence) for o in one] == [("vote:M1:3", "for", 0.8)]  # AC-137
+    both = to_observations("proxy_voting", CID, "r1", {"votes": [_vote(human_decision={"vote": "against"})]}, trial=False)
+    assert [(o.field_id, o.value, o.confidence, o.route.value) for o in both] == [("vote:M1:3", "for", 0.8, "review"), ("vote_decision:M1:3", "against", None, "review")]
+
+
 def test_unsafe_id_segment_is_sanitised():
     row = {"company_matches": [{"activity_id": "a b:c", "verdict": "include", "exposure_estimate": "high",
                                 "confidence": 0.8}]}
@@ -77,3 +103,39 @@ def test_invalid_period_end_is_excluded_and_reported():
 
 def test_unknown_run_type_has_no_observations():
     assert to_observations("discovery", CID, "r1", {"_key": "acme"}, trial=False) == []
+
+
+@pytest.mark.parametrize(("meeting", "number", "expected"), [
+    ("M", "3/a", "vote:M:3%2Fa"),
+    ("M", "3 a", "vote:M:3%20a"),
+    ("M", "3_a", "vote:M:3%5Fa"),
+    ("M", "3%2Fa", "vote:M:3%252Fa"),
+    ("M:1", "ä", "vote:M%3A1:%C3%A4"),
+    (" M~", "a.- ", "vote:%20M%7E:a.-%20"),
+    ("M", 0, "vote:M:0"),
+    (0, "0", "vote:0:0"),
+])
+def test_vote_fields_round_trip_once_and_match_review_targets(meeting, number, expected):
+    vote = {"proposal": {"meeting_id": meeting, "proposal_number": number}}
+    (obs,) = to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False)
+    assert obs.field_id == expected == vote_field_id(meeting, number)
+    assert [unquote(part) for part in obs.field_id.split(":")[1:]] == [str(meeting), str(number)]
+    assert review_target(vote) == review_target({**vote, "field_id": expected}) == (expected, None, "")
+
+
+@pytest.mark.parametrize("key", ["meeting_id", "proposal_number"])
+@pytest.mark.parametrize("bad", [None, "", -1, True, False, 3.0, {}, []])
+def test_invalid_or_missing_vote_segments_have_no_target(key, bad):
+    proposal = {"meeting_id": "M", "proposal_number": "3", key: bad}
+    vote = {"proposal": proposal}
+    for _ in range(2):
+        assert to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False) == []
+        assert review_target(vote) is None
+        proposal.pop(key, None)
+
+
+def test_field_only_target_is_preserved_but_cannot_override_a_proposal():
+    assert review_target({"field_id": "vote:M1:3"}) == ("vote:M1:3", None, "")
+    vote = {"proposal": {"meeting_id": "M", "proposal_number": "3/a"}}
+    assert review_target({**vote, "field_id": "vote:M:3_a"}) is None
+    assert review_target({"proposal": None, "field_id": "vote:M1:3"}) is None

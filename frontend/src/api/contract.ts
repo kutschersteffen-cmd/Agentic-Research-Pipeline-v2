@@ -5,7 +5,7 @@
 import type { Me } from "../lib/reviewKeys";
 import type { Schedule } from "../lib/argusOverview";
 import type { Attempt, RunProgress, Stage, StageStatus } from "../lib/runTrace";
-import type { BarrierValue, CompanyTransition, DataPointSchema, DeskAnswer, DeskSource, DeskTurn, EmergingThemesScheduleConfig, QAAnswer, RadarResponse, RiskResults, S, Served } from "../types";
+import type { BarrierValue, CompanyTransition, DataPointSchema, DeskAnswer, DeskSource, DeskTurn, EmergingThemesScheduleConfig, QAAnswer, RadarResponse, RiskResults, S, SchemaDraft, Served } from "../types";
 
 type Satisfies<Backend extends Frontend, Frontend> = [Backend, Frontend];
 // The backend types these fields loosely (plain dicts, a list[str]); the frontend's narrower
@@ -23,6 +23,7 @@ type RunProgressServed = { companies: (Omit<Served<S["RunCompanyProgress"]>, "st
 
 export type ApiContract = [
   Satisfies<Served<S["DataPointSchema"]>, DataPointSchema>,
+  Satisfies<Served<S["Draft"]>, SchemaDraft>,
   Satisfies<DeskTurnServed, DeskTurn>,
   Satisfies<Served<S["EmergingThemesScheduleConfig"]>, EmergingThemesScheduleConfig>,
   Satisfies<Served<S["Principal"]>, Me>,

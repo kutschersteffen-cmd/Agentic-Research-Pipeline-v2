@@ -1,7 +1,9 @@
 /* The setup steps Companies, Documents and Schema in the board layout (spec app-layout-linear, 5.3 to 5.5):
    a 40 px chain under the head, the work on the left, a 300 px column on the right behind a 1 px line.
    Colours come from the --arp-* palette only. */
-.argus-flow .setup-chain { height: 40px; line-height: 39px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+.argus-flow .setup-chain { height: 40px; line-height: 39px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); border-bottom: 1px solid var(--arp-line); font-size: 13px;
+  /* A phone: the chain stays on its one line and scrolls, it does not wrap under its bar. */
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
 .argus-flow .set-wrap { margin-top: 20px; }
 

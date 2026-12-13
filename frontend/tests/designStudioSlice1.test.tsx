@@ -76,12 +76,15 @@ describe("Design Studio workspace entry", () => {
 });
 
 describe("Design Studio placeholders", () => {
-  it("name the page and say the next update brings it (AC-8)", () => {
-    for (const [params, h1] of [[["frameworks"], "Frameworks"], [["frameworks", "new"], "New framework"], [["rules"], "Rules"]] as const) {
-      render(<TransitionWorkbench params={[...params]} />);
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(h1);
-      expect(screen.getByText("This page comes with the next Design Studio update.")).toBeTruthy();
-      cleanup();
-    }
+  // AC-8 asked for placeholder pages until their slice landed; with slice 5 none is left, so each page is the real one.
+  it("no Design Studio page says it comes with the next update any more (AC-8)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
+      return json(path.endsWith("/screen-rules") ? { rules: [] } : path.endsWith("/api/me") ? {} : []);
+    }));
+    render(<QueryClientProvider client={createQueryClient()}><TransitionWorkbench params={["rules"]} /></QueryClientProvider>);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rules");
+    expect(await screen.findByText("No rules of this kind yet.")).toBeTruthy();
+    expect(screen.queryByText("This page comes with the next Design Studio update.")).toBeNull();
   });
 });

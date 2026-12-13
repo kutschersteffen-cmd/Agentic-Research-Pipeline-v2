@@ -16,6 +16,7 @@ from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract
 from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
+from arp.ingestion.outline import pages_of
 from arp.ingestion.xbrl import FactSource, XbrlFact
 from arp.job_runtime import run_trace, trace
 from arp.job_runtime.step_tally import run_graph
@@ -183,11 +184,13 @@ def _explain_package(explain: dict, package: EvidencePackage, passages: list[Pas
 def _prompt_chunk(passage: Passage, doc: SourceDocument) -> DocumentChunk:
     """The passage as the prompts and grounding see it: its context window of the document text, the table's unit caption."""
     table = next((t for t in doc.table_spans if t.char_start <= passage.char_start < t.char_end), None)
+    page_start, page_end = pages_of(doc, passage.context_char_start, passage.context_char_end)
     return DocumentChunk(
         chunk_id=passage.chunk_id, doc_id=passage.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
         section=" > ".join(passage.heading_path) or None, unit_note=table.unit_note if table else None, page=passage.page,
         text=doc.full_text[passage.context_char_start:passage.context_char_end],
-        char_start=passage.context_char_start, char_end=passage.context_char_end)
+        char_start=passage.context_char_start, char_end=passage.context_char_end,
+        page_start=page_start, page_end=page_end)
 
 
 def merge_evidence(rankings: list[list[DocumentChunk]], cap: int, source_out: dict[str, int] | None = None) -> list[DocumentChunk]:
@@ -546,7 +549,8 @@ async def extract_one_field(
         final_state = await run_graph(_COMPILED_GRAPH, initial)
     rows = final_state["extracted"]
     if any(f.value_state == ValueState.NOT_FOUND for f in rows):  # every not-found period row, not only all-missing
-        reason = "passages_silent" if final_state["evidence"] else "no_passage"
+        reason = ("extraction_failed" if final_state.get("extract_failed")  # the answer never fit: not "the passages say nothing"
+                  else "passages_silent" if final_state["evidence"] else "no_passage")
         final_state["extracted"] = [f.model_copy(update={"not_found_reason": reason})
                                     if f.value_state == ValueState.NOT_FOUND else f for f in rows]
     if trace_sink is not None:

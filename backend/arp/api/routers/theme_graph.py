@@ -9,9 +9,11 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_taxonomy_store
+from arp.api.deps import get_run_store, get_taxonomy_store
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
+    CodeIn,
+    CodeReviewIn,
     Direction,
     EdgeIn,
     EntryIn,
@@ -20,14 +22,17 @@ from arp.domains.rd_lab.public import (
     GraphEntry,
     GraphNode,
     InitResult,
+    NodeCode,
     NodeIn,
     QueueItem,
     ReviewIn,
     SchemaPreview,
+    Status,
     TaxonomyStore,
     TraceResponse,
 )
 from arp.schemas.taxonomy import Taxonomy
+from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
 
@@ -37,8 +42,11 @@ def taxonomy_version(taxonomy_id: str, version: int, store: TaxonomyStore = Depe
 
 
 @router.post("/init", status_code=201, response_model=InitResult)
-def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user)) -> InitResult:
-    return rd_lab.init_graph(taxonomy, user.user_id)
+def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user),
+         run_store: RunStore = Depends(get_run_store)) -> InitResult:
+    result = rd_lab.init_graph(taxonomy, user.user_id)
+    rd_lab.sync_after_graph_init(run_store, taxonomy.taxonomy_id, taxonomy.version)  # runs that finished before the graph existed
+    return result
 
 
 @router.get("", response_model=Graph)
@@ -87,3 +95,20 @@ def review(
     body: ReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
 ) -> GraphNode | GraphEdge | GraphEntry:
     return rd_lab.review_item(taxonomy, body, user.user_id)
+
+
+@router.get("/codes", response_model=list[NodeCode])
+def codes(node_id: str | None = None, status: Status | None = None, taxonomy: Taxonomy = Depends(taxonomy_version)) -> list[NodeCode]:
+    return rd_lab.list_codes(taxonomy, node_id, status)
+
+
+@router.post("/codes", status_code=201, response_model=NodeCode)
+def propose_code(body: CodeIn, taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user)) -> NodeCode:
+    return rd_lab.propose_code(taxonomy, body, user.user_id)
+
+
+@router.post("/codes/review", response_model=NodeCode)
+def review_code(
+    body: CodeReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
+) -> NodeCode:
+    return rd_lab.review_code(taxonomy, body, user.user_id)

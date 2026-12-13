@@ -1,0 +1,28 @@
+/* Design Studio Rules page (spec design-studio-redesign, slice 5). Tokens only; no box around a list item, no bar
+   on one side. A draft is marked by amber text: a person has to ratify it. */
+.rules-page .rules-new { margin: 0 0 16px; }
+.rules-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.rules-form .field-label { display: grid; gap: 6px; font-size: 14px; color: var(--arp-ink2); }
+.rules-form-actions { display: flex; gap: 8px; }
+.rules-form .error-text { flex-basis: 100%; margin: 0; }
+
+.rules-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+.rules-layout[data-open] { grid-template-columns: minmax(0, 1fr) 320px; }
+.rules-state[data-state="Draft"] { color: var(--arp-amber); }
+.rules-state[data-state="Off"] { color: var(--arp-ink3); }
+.rules-page .data-table .link-button { white-space: normal; text-align: left; }
+.rules-page tbody tr { cursor: pointer; }
+.rules-page tr[aria-selected="true"] td { background: var(--arp-sel); }
+
+.rules-panel { display: grid; gap: 16px; min-width: 0; }
+.rules-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rules-panel h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--arp-ink); }
+.rules-panel dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.rules-panel dt { color: var(--arp-ink3); font-size: 13px; }
+.rules-panel dd { margin: 0; overflow-wrap: anywhere; }
+.rules-actions { display: flex; gap: 8px; }
+.rules-panel p { margin: 0; }
+
+@media (max-width: 900px) {
+  .rules-layout[data-open] { grid-template-columns: minmax(0, 1fr); }
+}

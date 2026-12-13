@@ -24,27 +24,11 @@ def test_set_started_by_writes_params(pg, tmp_path):
 def client(tmp_path, monkeypatch, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
-    jobs: list = []
-
-    class _Launcher:
-        def launch(self, run_id, job):
-            jobs.append(job)
-
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _Launcher)
-    monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: "llm")
-    monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: "verifier")
     monkeypatch.setattr(extraction, "create_extraction_run", lambda *_a, **_k: JobManager(store).create_run("extraction", {}, 1).run_id)
-
-    async def _execute(*_a, **_k):
-        return None
-
-    monkeypatch.setattr(extraction, "execute_extraction_run", _execute)
     app = FastAPI()
     app.include_router(extraction.router)
     app.dependency_overrides[deps.settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_run_store] = lambda: store
-    for dep in (deps.get_registry, deps.get_xbrl_source):
-        app.dependency_overrides[dep] = lambda: None
     app.dependency_overrides[current_user] = lambda: Principal(user_id="u-1", name="Alice Smith", role="analyst")
     return TestClient(app), store
 

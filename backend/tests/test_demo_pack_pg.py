@@ -94,14 +94,48 @@ def _old_pack(source_dsn: str, path: Path) -> None:
             tar.addfile(info, io.BytesIO(raw))
 
 
-def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(tmp_path, monkeypatch):
+def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(tmp_path, monkeypatch, capsys):
     with _database("0016_run_trace") as source, _database(None) as target:
         _old_pack(source, tmp_path / "old.tar.gz")
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0019_company_theme_exposures"
+        assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0023_jobs"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
         assert _count(target) == written
+
+
+def _runs(dsn: str, rows: list[tuple[str, str, str | None]]) -> None:
+    for run_id, status, error in rows:
+        err = f"'{error}'" if error else "null"
+        demo_pack._psql(dsn, "insert into runs (run_id, run_type, status, error, created_at, updated_at) values "
+                             f"('{run_id}', 'extraction', '{status}', {err}, '2026-01-01', '2026-01-01')")
+
+
+def test_ac15_runs_still_running_when_the_pack_was_made_end_as_failed(tmp_path, monkeypatch, capsys):
+    with _database(None) as source, _database(None) as target:
+        upgrade_head(source)
+        _runs(source, [("A", "running", None), ("B", "pending", None), ("C", "completed", None), ("D", "cancelled", None),
+                       ("E", "partially_completed", None), ("F", "failed", "boom")])
+        _old_pack(source, tmp_path / "pack.tar.gz")
+        monkeypatch.setenv("ARP_POSTGRES_DSN", target)
+        assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "pack.tar.gz") == 0
+        assert "ok interrupted runs: 2 marked failed" in capsys.readouterr().out
+        rows = demo_pack._psql(target, "select run_id, status, coalesce(error, ''), updated_at > '2026-01-02' from runs order by run_id")
+        assert rows.splitlines() == [
+            f"A|failed|{demo_pack.INTERRUPTED}|t", f"B|failed|{demo_pack.INTERRUPTED}|t",
+            "C|completed||f", "D|cancelled||f", "E|partially_completed||f", "F|failed|boom|f",
+        ]
+
+
+def test_ac15b_a_pack_with_no_live_run_marks_none(tmp_path, monkeypatch, capsys):
+    with _database(None) as source, _database(None) as target:
+        upgrade_head(source)
+        _runs(source, [("C", "completed", None)])
+        _old_pack(source, tmp_path / "pack.tar.gz")
+        monkeypatch.setenv("ARP_POSTGRES_DSN", target)
+        assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "pack.tar.gz") == 0
+        assert "ok interrupted runs: 0 marked failed" in capsys.readouterr().out

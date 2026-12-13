@@ -15,6 +15,9 @@ import type {
   ArgusFlow,
   ArgusProfile,
   ArgusProfileSettings,
+  ArgusProfileTemplate,
+  ArgusProfileTest,
+  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
@@ -22,8 +25,11 @@ import type {
   RunLogEvent,
   FlowProgress,
   RunReview,
+  RunReviewSuggestions,
+  ReviewSuggestion,
   Ledger,
   LedgerCompany,
+  LedgerGrid,
   CompanyRating,
   WorkbenchResponse,
   CaseStudy,
@@ -54,6 +60,7 @@ import type {
   DeskStage,
   DeskTurn,
   DeskTurnStarted,
+  DeskUpload,
   SelectionConfirmed,
   StewardNote,
   StewardNoteList,
@@ -111,7 +118,7 @@ import type {
   SourceCategory,
 } from "../types";
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
-import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
+import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -126,6 +133,8 @@ import type {
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 
+export type GridQuery = { year: number | null; fields: string[] | null };
+
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -139,6 +148,9 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   const qs = usp.toString();
   return qs ? `?${qs}` : "";
 }
+
+// the field list keeps its commas readable (`fields=capex,coal`)
+const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") }).replaceAll("%2C", ",");
 
 async function errorFor(res: Response): Promise<Error> {
   let detail = res.statusText;
@@ -323,7 +335,16 @@ export const api = {
   createDeskChat: () => request<DeskChatCreated>("/api/desk/chats", { method: "POST", body: "{}" }),
   putDeskScope: (id: number, items: Pick<DeskScopeItem, "kind" | "ref">[]) =>
     request<{ scope: DeskScopeItem[] }>(`/api/desk/chats/${id}/scope`, { method: "PUT", body: JSON.stringify({ items }) }),
-  listDeskCompanies: (q: string, limit?: number) => request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}`),
+  listDeskCompanies: (q: string, limit?: number, registry = false) =>
+    request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}${registry ? "&registry=true" : ""}`),
+  listDeskUploads: (chatId: number | string) => request<DeskUpload[]>(`/api/desk/chats/${chatId}/uploads`),
+  uploadDeskFile: (chatId: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<DeskUpload>(`/api/desk/chats/${chatId}/uploads`, { method: "POST", body: form });
+  },
+  saveDeskUpload: (chatId: number | string, uploadId: number, companyId?: string) =>
+    request<DeskUpload>(`/api/desk/chats/${chatId}/uploads/${uploadId}/save`, { method: "POST", body: JSON.stringify(companyId ? { company_id: companyId } : {}) }),
   postDeskTurn: (chatId: number, question: string, mode: "quick" | "thorough") =>
     request<DeskTurnStarted>(`/api/desk/chats/${chatId}/turns`, { method: "POST", body: JSON.stringify({ question, mode }) }),
   getDeskTurn: (id: number) => request<DeskTurn>(`/api/desk/turns/${id}`),
@@ -576,7 +597,7 @@ export const api = {
   documentRawUrl: (companyId: string, docType: string, filename: string) =>
     `${API_BASE}/api/documents/${encodeURIComponent(companyId)}/${encodeURIComponent(docType)}/${encodeURIComponent(filename)}/raw`,
   /** documentRawUrl's PDF, one page as a PNG (for FileImg) and the boxes around `q` on it. */
-  documentPageUrl: (rawUrl: string, page: number) => `${rawUrl.split("#")[0].replace(/\/raw$/, "")}/pages/${page}`,
+  documentPageUrl: (rawUrl: string, page: number, size?: "thumb") => `${rawUrl.split("#")[0].replace(/\/raw$/, "")}/pages/${page}${size ? `?size=${size}` : ""}`,
   documentPageBoxes: (rawUrl: string, page: number, q: string) =>
     request<{ boxes: PageBox[] }>(
       `${rawUrl.split("#")[0].replace(/\/raw$/, "").slice(API_BASE.length)}/pages/${page}/boxes?q=${encodeURIComponent(q)}`,
@@ -661,6 +682,8 @@ export const api = {
     request<{ errors: { key: string; error: string }[] }>(`/api/runs/${encodeURIComponent(runId)}/errors`),
   getRunFailure: (runId: string) => request<RunFailure>(`/api/runs/${encodeURIComponent(runId)}/failure`),
   exportRunCsvUrl: (runId: string) => `${API_BASE}/api/runs/${runId}/export.csv`,
+  auditPackageObservationUrl: (observationId: number) => `${API_BASE}/api/observations/${observationId}/audit-package.zip`,
+  auditPackageRunUrl: (runId: string) => `${API_BASE}/api/runs/${encodeURIComponent(runId)}/audit-package.zip`,
   cancelRun: (runId: string) => request(`/api/runs/${runId}/cancel`, { method: "POST" }),
   resumeRun: (runId: string) => request(`/api/runs/${runId}/resume`, { method: "POST" }),
   listKnownCompanies: (runType: string) => request(`/api/runs/known-companies?run_type=${runType}`),
@@ -676,6 +699,9 @@ export const api = {
   },
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
+  /** A Research Desk answer handed to Argus: a flow at step 3 with the chat's companies and these fields as a released schema. */
+  flowFromDesk: (chatId: number, fields: { field_id: string; name: string; description: string; type: string; unit: string | null }[]) =>
+    request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
   // Argus settings profiles (#/argus/settings)
@@ -690,6 +716,9 @@ export const api = {
   deleteArgusProfile: async (name: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
+  listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
+  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
+  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
@@ -701,8 +730,8 @@ export const api = {
   },
   findFlowDocuments: (flowId: string, companyId?: string) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
-  flowAssist: (flowId: string, step: 1 | 2 | 5) =>
-    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
+  flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
+    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
@@ -720,9 +749,18 @@ export const api = {
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
   getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  getRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`),
+  startRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`, { method: "POST" }),
+  setReviewSuggestionState: (runId: string, id: string, state: "applied" | "dismissed") =>
+    request<ReviewSuggestion>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ state }) }),
+  /** The request behind a suggestion's button, exactly as the server built it. */
+  sendSuggestionAction: (action: ReviewSuggestion["action"]) =>
+    request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
+  getLedgerGrid: (q: GridQuery) => request<LedgerGrid>(`/api/argus/ledger-grid${gridQuery(q)}`),
+  ledgerGridCsvPath: (q: GridQuery) => `/api/argus/ledger-grid.csv${gridQuery(q)}`,
   searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
   getFlowLog: (flowId: string, after: number) =>
     request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
@@ -822,6 +860,19 @@ export const api = {
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
+  /** Starts drafting a schema from a whole standard (spec schema-from-document); the draft is read at `getSchemaDraft`. */
+  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string; framework_id?: string }) => {
+    const form = new FormData();
+    form.append("file", f.file);
+    for (const k of ["name", "kind", "focus", "framework_id"] as const) if (f[k]) form.append(k, f[k]!);
+    return request<{ draft_id: string; run_id: string; schema_id: string }>("/api/extraction/schemas/draft-from-document", { method: "POST", body: form });
+  },
+  listSchemaDrafts: () => request<{ drafts: SchemaDraftRow[] }>("/api/extraction/schema-drafts"),
+  getSchemaDraft: (draftId: string) => request<SchemaDraft>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}`),
+  /** Marks a finished draft as saved once its schema is registered. */
+  markSchemaDraftSaved: (draftId: string, schemaId: string) =>
+    request<{ draft_id: string; status: "saved" }>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/saved`, { method: "POST", body: JSON.stringify({ schema_id: schemaId }) }),
+  schemaDraftDocumentUrl: (draftId: string) => `${API_BASE}/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/document`,
   /** The proposed trial sample of a schema version: up to 10 indexed companies, or with `q` the ones whose name contains it. */
   trialSample: (schemaId: string, version: number, q?: string) =>
     request<{ companies: TrialCompany[] }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trial-sample${q ? `?q=${encodeURIComponent(q)}` : ""}`),

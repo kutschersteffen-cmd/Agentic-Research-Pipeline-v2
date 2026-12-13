@@ -1,0 +1,31 @@
+/* Run review page (#/argus/run-review/<run>): amber = a person must act, blue (--arp-run) = the agent works, ink = settled. */
+.rs-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.rs-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rs-side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.rs h2 { margin: 0; font-size: 16px; font-weight: 500; color: var(--arp-ink); }
+.rs h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); }
+.rs-start, .rs-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--arp-ink2); }
+.rs-start p, .rs-empty p { margin: 0; }
+.rs-running { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--arp-run); }
+.rs-running i { width: 8px; height: 8px; border-radius: 50%; background: var(--arp-run); }
+.rs-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--arp-line); border-left-width: 2px; border-radius: 6px; color: var(--arp-ink2); }
+.rs-card.rs-open { border-left-color: var(--arp-amber); }
+.rs-card p { margin: 0; }
+.rs-kind { color: var(--arp-ink3); font: 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.rs-evidence { margin: 0; padding-left: 18px; font-size: 14px; }
+.rs-effect { margin-top: 6px; color: var(--arp-ink); }
+.rs-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rs-buttons button.rs-primary { border-color: var(--arp-amber); background: var(--arp-amber); color: var(--arp-onBtn); }
+.rs-state { margin-top: 6px; color: var(--arp-ink3); font-size: 14px; }
+.rs-looked, .rs-costs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.rs-looked li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--arp-line); }
+.rs-costs li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--arp-line); }
+.rs-bar { display: flex; height: 10px; margin-top: 10px; background: var(--arp-line); }
+.rs-seg { display: block; height: 100%; }
+.rs-seg-0 { background: color-mix(in srgb, var(--arp-ink) 90%, transparent); }
+.rs-seg-1 { background: color-mix(in srgb, var(--arp-ink) 72%, transparent); }
+.rs-seg-2 { background: color-mix(in srgb, var(--arp-ink) 54%, transparent); }
+.rs-seg-3 { background: color-mix(in srgb, var(--arp-ink) 38%, transparent); }
+.rs-seg-4 { background: color-mix(in srgb, var(--arp-ink) 24%, transparent); }
+.rs-total { margin: 8px 0 0; color: var(--arp-ink2); }
+@media (max-width: 900px) { .rs-grid { grid-template-columns: minmax(0, 1fr); } }

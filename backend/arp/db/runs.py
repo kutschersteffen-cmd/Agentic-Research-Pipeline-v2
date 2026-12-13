@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -69,6 +70,15 @@ def _row_ts(row: dict, key: str):
 
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
+
+
+class ReviewRows(NamedTuple):
+    """One run's review rows as the single-run readers return them; `results` is empty unless asked for."""
+
+    queue: list[dict]
+    decisions: list[dict]
+    cosigns: list[dict]
+    results: list[dict]
 
 
 class RunStore:
@@ -297,6 +307,24 @@ class RunStore:
             if decision is not None and apply_facts:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
 
+    def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
+        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` for `results_for`) of many runs
+        in four statements at most, however many runs there are. Reads in its own transaction."""
+        out = {r: ReviewRows([], [], [], []) for r in run_ids}
+        if not run_ids:
+            return out
+        wanted = [(ReviewItem, ReviewItem.payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
+                  (ReviewCosign, ReviewCosign.row, "cosigns")]
+        with transaction(self.dsn) as s:
+            for table, column, name in wanted:
+                for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
+                    getattr(out[run_id], name).append(value)
+            if results_for:
+                q = select(RunResult.run_id, RunResult.result).where(RunResult.run_id.in_(results_for)).order_by(RunResult.id)
+                for run_id, value in s.execute(q):
+                    out[run_id].results.append(value)
+        return out
+
     def read_cosigns(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(ReviewCosign.row).where(ReviewCosign.run_id == run_id).order_by(ReviewCosign.id)))
@@ -432,6 +460,18 @@ class RunStore:
             query = query.where(Run.run_type == run_type)
         with transaction(self.dsn) as s:
             return [self._manifest(r) for r in s.scalars(query)]
+
+    def content_stamps(self, run_ids: list[str]) -> dict[str, tuple]:
+        """A fingerprint per run that changes whenever a result, review item, decision or co-sign is added: a readers' cache key.
+        Rows are never deleted. Re-queueing an item replaces its payload without a new row, so a reader that needs the
+        payload itself (not the item keys) must not rely on this."""
+        stamps: dict[str, list] = {r: [] for r in run_ids}
+        with transaction(self.dsn) as s:
+            for table in (RunResult, ReviewItem, ReviewDecision, ReviewCosign):
+                q = select(table.run_id, func.count(), func.max(table.id)).where(table.run_id.in_(run_ids)).group_by(table.run_id)
+                for run_id, n, newest in s.execute(q):
+                    stamps[run_id].append((table.__tablename__, n, newest))
+        return {r: tuple(v) for r, v in stamps.items()}
 
     def find_launch_key(self, launch_key: str) -> str | None:
         """The run whose manifest `params["launch_key"]` is `launch_key` (a plan step's run), else None."""

@@ -115,6 +115,22 @@ def _identity_lookups_offline(monkeypatch):
     monkeypatch.setattr(identity_pipeline, "resolve_company_identity", offline)
 
 
+@pytest.fixture
+def offline_dns(monkeypatch):
+    """The SSRF hook resolves every host it guards. With this, `localhost` and `127.0.0.1` resolve as usual and
+    every other host to a public address, so a mock-transport fetch through the hook runs offline."""
+    import socket
+
+    real = socket.getaddrinfo
+
+    def resolve(host, *args, **kwargs):
+        if host in ("localhost", "127.0.0.1"):
+            return real(host, *args, **kwargs)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr("arp.net_safety.socket.getaddrinfo", resolve)
+
+
 @pytest.fixture(autouse=True)
 def _barrier_sources_offline(monkeypatch):
     """A derivation with the refresh flag on fetches its registered sources. Unless a test serves them with

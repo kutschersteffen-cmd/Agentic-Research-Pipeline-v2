@@ -965,6 +965,9 @@ class VoteMeetingModel(Base):
     meeting_type: Mapped[str | None] = _text()
     company_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("companies.id", name="fk_vote_meetings_company_uuid"), nullable=True)
     source_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
+    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # set by an analyst (shadow season, A6)
+    cutoff_at: Mapped[datetime | None] = _ts()
+    market_tz: Mapped[str | None] = _text()
 
 
 class VoteItemModel(Base):
@@ -1010,6 +1013,164 @@ class VoteDecisionModel(Base):
     company_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("companies.id", name="fk_vote_decisions_company_uuid"), nullable=True)
     for_against_management: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class VoteDocumentModel(Base):
+    """A proxy statement (spec stewardiq-stewardos): the text governance-fact quotes are checked against."""
+
+    __tablename__ = "vote_documents"
+    __table_args__ = (Index("ix_vote_documents_company_id", "company_id"),)
+
+    document_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    company_id: Mapped[str | None] = _fk("stw_companies", "company_id", nullable=True)
+    title: Mapped[str] = mapped_column(Text)
+    form: Mapped[str | None] = _text()
+    filed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source_url: Mapped[str | None] = _text()
+    sha256: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoteGovernanceFactModel(Base):
+    """One governance fact of a meeting (or of one director of it) with the quote that grounds it."""
+
+    __tablename__ = "vote_governance_facts"
+    __table_args__ = (Index("ix_vote_governance_facts_meeting_id", "meeting_id"),)
+
+    fact_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    director_name: Mapped[str | None] = _text()
+    fact_key: Mapped[str] = mapped_column(Text)
+    value_num: Mapped[float | None] = mapped_column(Float, nullable=True)
+    value_bool: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    value_text: Mapped[str | None] = _text()
+    document_id: Mapped[str | None] = _fk("vote_documents", "document_id", nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quote: Mapped[str | None] = _text()
+    grounded: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fiscal_period: Mapped[str | None] = _text()  # `FY<yyyy>`; the fee facts need it (shadow season, A5)
+
+
+class VoteRecommendationModel(Base):
+    """The recommended direction for one ballot item, with the rule trace and the sign-off state."""
+
+    __tablename__ = "vote_recommendations"
+    __table_args__ = (
+        UniqueConstraint("item_id", name="uq_vote_recommendations_item_id"),
+        Index("ix_vote_recommendations_meeting_id", "meeting_id"),
+        Index("ix_vote_recommendations_status", "status"),
+    )
+
+    rec_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_id: Mapped[str] = _fk("vote_items", "item_id")
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    policy_version: Mapped[int] = mapped_column(Integer)
+    item_kind: Mapped[str] = mapped_column(Text)
+    director_name: Mapped[str | None] = _text()
+    policy_direction: Mapped[str] = mapped_column(Text)
+    final_direction: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    trace: Mapped[list] = mapped_column(JSONB)
+    evaluated_by: Mapped[str] = mapped_column(Text)
+    override_by: Mapped[str | None] = _text()
+    override_reason: Mapped[str | None] = _text()
+    approved_by: Mapped[str | None] = _text()
+    approved_at: Mapped[datetime | None] = _ts()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VoteRecommendationEventModel(Base):
+    """Hash-chained audit event of a recommendation (arp/domains/stewardiq/vote_workflow.py)."""
+
+    __tablename__ = "vote_recommendation_events"
+    __table_args__ = (Index("ix_vote_recommendation_events_rec_id", "rec_id"),)
+
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    rec_id: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(Text)
+    actor_role: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    before: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    after: Mapped[dict] = mapped_column(JSONB)
+    prev_hash: Mapped[str] = mapped_column(Text)
+    hash: Mapped[str] = mapped_column(Text)
+
+
+class VoteMeetingFreezeModel(Base):
+    """A meeting's recommendations frozen before any comparison (shadow season, A3); a reopen and a new freeze add
+    version n + 1, no version is ever changed or removed (only `reopened_at` and `reopened_by` are set, once)."""
+
+    __tablename__ = "vote_meeting_freezes"
+
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("vote_meetings.meeting_id"), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    frozen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    frozen_by: Mapped[str] = mapped_column(Text)
+    policy_version: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[list] = mapped_column(JSONB)
+    sha256: Mapped[str] = mapped_column(Text)
+    change_reason: Mapped[str | None] = _text()
+    reopened_at: Mapped[datetime | None] = _ts()
+    reopened_by: Mapped[str | None] = _text()
+    reopen_reason: Mapped[str | None] = _text()  # becomes `change_reason` of the next version
+
+
+class VoteShadowDisagreementModel(Base):
+    """The class of one disagreement between a frozen recommendation and a compared source (A4): proposed by one
+    person with evidence, decided once by an approver who did not propose it."""
+
+    __tablename__ = "vote_shadow_disagreements"
+
+    item_id: Mapped[str] = mapped_column(ForeignKey("vote_items.item_id"), primary_key=True)
+    source: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    proposed_class: Mapped[str] = mapped_column(Text)
+    proposed_by: Mapped[str] = mapped_column(Text)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text)
+    fact_id: Mapped[str | None] = _fk("vote_governance_facts", "fact_id", nullable=True)
+    document_id: Mapped[str | None] = _fk("vote_documents", "document_id", nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    decided_class: Mapped[str | None] = _text()
+    decided_by: Mapped[str | None] = _text()
+    decided_at: Mapped[datetime | None] = _ts()
+    decision_reason: Mapped[str | None] = _text()
+
+
+class VoteNpxRowModel(Base):
+    """One CSV row of an N-PX file, accepted or quarantined with its reason (A7), so rows = accepted + quarantined."""
+
+    __tablename__ = "vote_npx_rows"
+
+    file: Mapped[str] = mapped_column(Text, primary_key=True)
+    line: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = _text()
+    decision_id: Mapped[str | None] = _fk("vote_decisions", "decision_id", nullable=True)
+
+
+class VoteProviderRecommendationModel(Base):
+    """One row of a provider's recommendation file (A9), matched to a ballot item or quarantined."""
+
+    __tablename__ = "vote_provider_recommendations"
+    __table_args__ = (Index("ix_vote_provider_recommendations_item_id", "item_id"),)
+
+    file: Mapped[str] = mapped_column(Text, primary_key=True)
+    line: Mapped[int] = mapped_column(Integer, primary_key=True)
+    provider: Mapped[str] = mapped_column(Text)
+    isin: Mapped[str | None] = _text()
+    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    proposal_text: Mapped[str | None] = _text()
+    recommendation: Mapped[str | None] = _text()
+    item_id: Mapped[str | None] = _fk("vote_items", "item_id", nullable=True)
+    status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = _text()
 
 
 class SignalItemModel(Base):
@@ -1372,6 +1533,41 @@ class CompanyThemeExposureModel(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
+class ThemeNodeCodeModel(Base):
+    """A theme graph node linked to one official backbone code, with a four-eyes review (spec ontology-context,
+    slice 2). `scheme` and `code` are not a foreign key: `arp backbone import` deletes and re-inserts the backbone."""
+
+    __tablename__ = "theme_node_codes"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        Index("ix_theme_node_codes_node", "taxonomy_id", "taxonomy_version", "node_id"),
+        Index("uq_theme_node_codes_live", "taxonomy_id", "taxonomy_version", "node_id", "scheme", "code", unique=True,
+              postgresql_where=sql_text("status <> 'rejected'")),
+        CheckConstraint("match IN ('exact', 'broader', 'narrower', 'related')", name="ck_theme_node_codes_match"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_node_codes_status"),
+        CheckConstraint("source IN ('seed', 'user')", name="ck_theme_node_codes_source"),
+        CheckConstraint("status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_by <> proposed_by)",
+                        name="ck_theme_node_codes_four_eyes"),
+    )
+
+    code_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    scheme: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str] = mapped_column(Text, nullable=False)
+    match: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_by: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class PortfolioEventModel(Base):
     """One line of an append-only portfolio log (spec postgres-only-state, slice 3). `stream` is `alert` (scope_id =
     the alert scope), `governance`, `holdings_audit`, `news` or `risk_flag` (company_id); `payload` is the JSON object
@@ -1509,6 +1705,38 @@ class SectionHitModel(Base):
     section_id: Mapped[str] = mapped_column(String, nullable=False)
     observation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class Job(Base):
+    """One unit of background work (spec postgres-job-engine): written by the API, claimed and run by `arp worker run`
+    (arp/job_runtime/jobs.py). `run_id` is set for kinds that work on a run; at most one active job per run."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed', 'cancelled')", name="ck_jobs_status"),
+        Index("ix_jobs_queued", "created_at", "id", postgresql_where=sql_text("status = 'queued'")),
+        Index("ix_jobs_run_id", "run_id"),
+        Index("ix_jobs_batch", "batch_id", "batch_index", postgresql_where=sql_text("batch_id IS NOT NULL")),
+        Index("uq_jobs_active_run", "run_id", unique=True,
+              postgresql_where=sql_text("status IN ('queued', 'running') AND run_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.run_id"))
+    status: Mapped[str] = mapped_column(Text)
+    batch_id: Mapped[str | None] = mapped_column(Text)
+    batch_index: Mapped[int | None] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, server_default="1")
+    lease_owner: Mapped[str | None] = mapped_column(Text)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # The stw_* tables keep their defaults in the database. Without this the ORM would send NULL for a column it was not

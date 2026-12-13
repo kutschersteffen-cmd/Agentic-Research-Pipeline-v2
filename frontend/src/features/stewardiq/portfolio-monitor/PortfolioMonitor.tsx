@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { useWindowedRows } from "../../../lib/useWindowedRows";
 import { ChartSpecView } from "./ChartSpecView";
 import {
   formatEur,
@@ -14,9 +15,13 @@ import {
   type SortKey,
 } from "./format";
 
-type Filters = { portfolio_id: string; asset_class: string; sector: string; region: string; hotspots_only: boolean };
+type Filters = { asset_class: string; sector: string; region: string; hotspots_only: boolean };
 
-const NO_FILTERS: Filters = { portfolio_id: "", asset_class: "", sector: "", region: "", hotspots_only: false };
+const NO_FILTERS: Filters = { asset_class: "", sector: "", region: "", hotspots_only: false };
+
+/** Height of every issuer row and of the header row, in px: the table draws only the rows in view. */
+const ROW_HEIGHT = 40;
+const LEDGER_COLUMNS = 10;
 
 const SORTABLE: [SortKey, string][] = [
   ["exposure_eur", "Exposure"],
@@ -26,9 +31,9 @@ const SORTABLE: [SortKey, string][] = [
   ["walk_talk_gap", "Walk-talk gap"],
 ];
 
-function loadMonitor(f: Filters): Promise<MonitorResponse> {
+function loadMonitor(f: Filters, portfolioId: string): Promise<MonitorResponse> {
   const query = {
-    portfolio_id: f.portfolio_id || undefined,
+    portfolio_id: portfolioId || undefined,
     asset_class: f.asset_class || undefined,
     sector: f.sector || undefined,
     region: f.region || undefined,
@@ -37,43 +42,39 @@ function loadMonitor(f: Filters): Promise<MonitorResponse> {
   return typedApi.GET("/api/portfolio/monitor", { params: { query } }).then((r) => unwrap(r));
 }
 
-/** #/portfolioMonitor: EUR exposure, financed emissions, hotspots and programme gaps across portfolios
- * (spec stewardiq-portfolio-monitor-design D11). Every number comes from GET /api/portfolio/monitor. */
-export function PortfolioMonitor() {
+/** The Financed emissions tab of Portfolio analytics (spec design-studio-redesign slice 4): EUR exposure, financed
+ * emissions, hotspots and programme gaps. `portfolioId` is the pane's single selected portfolio, "" for all.
+ * Every number comes from GET /api/portfolio/monitor. */
+export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>({ key: "exposure_eur", dir: "desc" });
   const [search, setSearch] = useState("");
   const [question, setQuestion] = useState("");
 
-  const all = useQuery({ queryKey: ["portfolio-monitor", NO_FILTERS], queryFn: () => loadMonitor(NO_FILTERS) });
-  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters], queryFn: () => loadMonitor(filters), placeholderData: keepPreviousData });
+  const all = useQuery({ queryKey: ["portfolio-monitor", NO_FILTERS, ""], queryFn: () => loadMonitor(NO_FILTERS, "") });
+  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters, portfolioId], queryFn: () => loadMonitor(filters, portfolioId), placeholderData: keepPreviousData });
   const ask = useMutation({
     mutationFn: (q: string) =>
       typedApi
-        .POST("/api/portfolio/ask", { body: { question: q, portfolio_ids: filters.portfolio_id ? [filters.portfolio_id] : [] } })
+        .POST("/api/portfolio/ask", { body: { question: q, portfolio_ids: portfolioId ? [portfolioId] : [] } })
         .then((r) => unwrap(r)),
   });
 
   const data = monitor.data;
   const ledger = useMemo(() => (data ? sortIssuers(searchIssuers(data.issuers, search), sort) : []), [data, search, sort]);
+  const rows = useWindowedRows(ledger.length, ROW_HEIGHT);
+  const { scrollToTop } = rows;
+  // A new filter, search, sort or portfolio starts the issuer table at its top.
+  useEffect(scrollToTop, [scrollToTop, filters, search, sort, portfolioId]);
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const options = all.data;
 
   return (
     <div className="page pm-page">
-      <h1>Portfolio Monitor</h1>
+      <h2>Financed emissions</h2>
       <p className="muted">Exposure, financed emissions and engagement coverage across the latest holdings snapshots. All figures in EUR.</p>
 
       <div className="toolbar pm-filters">
-        <label>
-          Portfolio
-          <select value={filters.portfolio_id} onChange={(e) => set({ portfolio_id: e.target.value })}>
-            <option value="">All portfolios</option>
-            {options?.portfolios.map((p) => (
-              <option key={p.portfolio_id} value={p.portfolio_id}>{p.name}</option>
-            ))}
-          </select>
-        </label>
         <label>
           Asset class
           <select value={filters.asset_class} onChange={(e) => set({ asset_class: e.target.value })}>
@@ -130,7 +131,7 @@ export function PortfolioMonitor() {
                 {data.charts.map((c) => <ChartSpecView key={c.chart_id} spec={c} />)}
               </div>
 
-              <h2>Programme gaps</h2>
+              <h3>Programme gaps</h3>
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
@@ -149,7 +150,7 @@ export function PortfolioMonitor() {
                 </table>
               </div>
 
-              <h2>Issuers</h2>
+              <h3>Issuers</h3>
               <input
                 type="search"
                 className="pm-search"
@@ -158,10 +159,17 @@ export function PortfolioMonitor() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <div className="table-wrap pm-ledger">
-                <table className="data-table">
+              <div
+                className="table-wrap pm-ledger"
+                ref={rows.boxRef}
+                role="region"
+                aria-label="Issuers table"
+                tabIndex={0}
+                style={{ "--pm-row-h": `${ROW_HEIGHT}px` } as CSSProperties}
+              >
+                <table className="data-table" aria-rowcount={ledger.length + 1}>
                   <thead>
-                    <tr>
+                    <tr aria-rowindex={1}>
                       <th>Issuer</th>
                       <th>Sector</th>
                       <th>Region</th>
@@ -173,13 +181,15 @@ export function PortfolioMonitor() {
                           </button>
                         </th>
                       ))}
+                      <th>Share</th>
                       <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {ledger.map((i) => (
-                      <tr key={i.company_id}>
-                        <td><a href={`#/companies/${encodeURIComponent(i.company_id)}`}>{i.issuer_name}</a></td>
+                    <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.before }}><td colSpan={LEDGER_COLUMNS} /></tr>
+                    {ledger.slice(rows.start, rows.end).map((i, n) => (
+                      <tr key={i.company_id} aria-rowindex={rows.start + n + 2}>
+                        <td><a href={`#/companies/${encodeURIComponent(i.company_id)}`} title={i.issuer_name}>{i.issuer_name}</a></td>
                         <td>{i.sector}</td>
                         <td>{i.region}</td>
                         <td>{formatEur(i.exposure_eur)}</td>
@@ -187,6 +197,7 @@ export function PortfolioMonitor() {
                         <td>{formatNum(i.waci_tco2e_per_eur_m)}</td>
                         <td>{formatNum(i.composite_risk_score)}</td>
                         <td>{formatNum(i.walk_talk_gap)}</td>
+                        <td>{shareOf(i.financed_emissions_ktco2e, data.kpis.financed_emissions_ktco2e)}</td>
                         <td>
                           <span className="pm-status">
                             {i.is_hotspot && <span className="badge badge-low">Hotspot</span>}
@@ -195,6 +206,7 @@ export function PortfolioMonitor() {
                         </td>
                       </tr>
                     ))}
+                    <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.after }}><td colSpan={LEDGER_COLUMNS} /></tr>
                   </tbody>
                 </table>
               </div>
@@ -204,7 +216,7 @@ export function PortfolioMonitor() {
       )}
 
       <section className="card pm-ask">
-        <h2>Ask the portfolio</h2>
+        <h3>Ask the portfolio</h3>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -224,6 +236,11 @@ export function PortfolioMonitor() {
       </section>
     </div>
   );
+}
+
+/** An issuer's share of all financed emissions in view; `–` when the total is 0. */
+function shareOf(part: number, total: number): string {
+  return total ? formatPct((part * 100) / total) : "–";
 }
 
 /** The response's `detail`, without the `<status>: ` prefix `unwrap` adds. */

@@ -1,0 +1,334 @@
+"""Reads and writes of the voting recommendation (spec stewardiq-stewardos, slice 1): meetings with their items,
+governance facts and recommendations, the evaluation of a meeting, the sign-off actions and the audit chain.
+
+The decisions sit in `arp.stewardship.voting` (engine) and `arp.domains.stewardiq.vote_workflow` (statuses, chain);
+this module only moves their input and output in and out of Postgres. Every write takes one advisory lock first, so
+the audit chain and the status rules see one change at a time."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import statistics
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from arp.db.postgres_models import (
+    StwCompanyModel,
+    StwEngagementModel,
+    VoteDecisionModel,
+    VoteDocumentModel,
+    VoteGovernanceFactModel,
+    VoteItemModel,
+    VoteMeetingFreezeModel,
+    VoteMeetingModel,
+    VoteRecommendationEventModel,
+    VoteRecommendationModel,
+)
+from arp.domains.stewardiq import vote_season
+from arp.domains.stewardiq import vote_workflow as wf
+from arp.grounding import is_grounded
+from arp.schemas.common import new_id
+from arp.stewardship import voting
+
+_LOCK = "vote_recommendations"
+MIN_PEERS = 5
+_NUMERIC_COMPANY_KEYS = tuple(k for k in voting.COMPANY_FACT_KEYS if k not in voting.BOOL_FACT_KEYS)
+
+
+class NotFound(Exception):
+    """An unknown meeting, document or recommendation; the message names it."""
+
+
+class BadFact(Exception):
+    """A fact the API refuses (422); the message says why."""
+
+
+def _row(model) -> dict:
+    return {c.name: getattr(model, c.name) for c in model.__table__.columns}
+
+
+def _lock(s: Session) -> None:
+    s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": _LOCK})
+
+
+def _meeting(s: Session, meeting_id: str) -> VoteMeetingModel:
+    meeting = s.get(VoteMeetingModel, meeting_id)
+    if meeting is None:
+        raise NotFound(f"Unknown meeting {meeting_id}")
+    return meeting
+
+
+def utc(value: datetime | None) -> datetime | None:
+    """A timestamp in UTC, so it serialises as `...Z` whatever time zone the database session uses."""
+    return None if value is None else value.astimezone(UTC)
+
+
+def latest_freeze(s: Session, meeting_id: str) -> VoteMeetingFreezeModel | None:
+    return s.scalar(
+        select(VoteMeetingFreezeModel).where(VoteMeetingFreezeModel.meeting_id == meeting_id)
+        .order_by(VoteMeetingFreezeModel.version.desc()).limit(1)
+    )  # fmt: skip
+
+
+def frozen_at(s: Session, meeting_id: str) -> datetime | None:
+    """When the meeting was frozen; None when it never was or its latest freeze has been reopened."""
+    latest = latest_freeze(s, meeting_id)
+    return utc(latest.frozen_at) if latest and latest.reopened_at is None else None
+
+
+def meeting_dates(meeting: VoteMeetingModel) -> dict:
+    """The dates of a meeting as the API shows them; `ready_by` is computed (A6)."""
+    cutoff = utc(meeting.cutoff_at)
+    return {
+        "record_date": meeting.record_date, "cutoff_at": cutoff, "market_tz": meeting.market_tz,
+        "ready_by": vote_season.ready_by(cutoff, meeting.market_tz) if cutoff else None,
+    }  # fmt: skip
+
+
+# --- Meetings ----------------------------------------------------------------------------------------------------
+
+_OPEN = f"(r.rec_id IS NULL OR r.status IN ({', '.join(repr(s) for s in wf.OPEN_STATUSES)}))"
+_MEETINGS = f"""
+SELECT * FROM (
+  SELECT m.meeting_id, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
+    (SELECT f.frozen_at FROM vote_meeting_freezes f
+       WHERE f.meeting_id = m.meeting_id AND f.reopened_at IS NULL ORDER BY f.version DESC LIMIT 1) AS frozen_at,
+    m.record_date, m.cutoff_at, m.market_tz,
+    (SELECT count(*) FROM vote_items i WHERE i.meeting_id = m.meeting_id) AS items,
+    (SELECT count(*) FROM vote_items i LEFT JOIN vote_recommendations r ON r.item_id = i.item_id
+       WHERE i.meeting_id = m.meeting_id AND {_OPEN}) AS open_items,
+    (SELECT count(*) FROM vote_recommendations r
+       WHERE r.meeting_id = m.meeting_id AND r.final_direction = 'against') AS against_items,
+    (SELECT count(*) FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id)
+      + (SELECT count(*) FROM vote_recommendations r WHERE r.meeting_id = m.meeting_id) AS touched
+  FROM vote_meetings m LEFT JOIN stw_companies c ON c.company_id = m.company_id
+) t
+WHERE (:all OR (touched > 0 AND open_items > 0))
+ORDER BY meeting_date DESC NULLS LAST, meeting_id
+LIMIT :limit
+"""
+
+
+def list_meetings(s: Session, status: str, limit: int) -> list[dict]:
+    out = []
+    for r in s.execute(text(_MEETINGS), {"all": status == "all", "limit": limit}).mappings():
+        row = {k: v for k, v in r.items() if k != "touched"}
+        cutoff = utc(row["cutoff_at"])
+        out.append({**row, "frozen_at": utc(row["frozen_at"]), "cutoff_at": cutoff,
+                    "ready_by": vote_season.ready_by(cutoff, row["market_tz"]) if cutoff else None})  # fmt: skip
+    return out
+
+
+def _benchmarks(s: Session, meeting: VoteMeetingModel, sector: str | None, facts: list[dict]) -> dict[str, dict]:
+    """Per numeric company fact: where its value stands among the latest grounded values of the same key at the
+    other companies of the sector. None below MIN_PEERS peers."""
+    keys = {f["fact_key"] for f in facts if f["director_name"] is None and f["fact_key"] in _NUMERIC_COMPANY_KEYS}
+    if sector is None or not keys:
+        return {}
+    rows = s.execute(
+        select(VoteGovernanceFactModel.fact_key, VoteMeetingModel.company_id, VoteGovernanceFactModel.value_num)
+        .join(VoteMeetingModel, VoteMeetingModel.meeting_id == VoteGovernanceFactModel.meeting_id)
+        .join(StwCompanyModel, StwCompanyModel.company_id == VoteMeetingModel.company_id)
+        .where(
+            VoteGovernanceFactModel.fact_key.in_(keys), VoteGovernanceFactModel.grounded.is_(True),
+            VoteGovernanceFactModel.director_name.is_(None), VoteGovernanceFactModel.value_num.is_not(None),
+            StwCompanyModel.sector == sector, VoteMeetingModel.company_id != meeting.company_id,
+        )
+        .order_by(VoteGovernanceFactModel.created_at, VoteGovernanceFactModel.fact_id)
+    )  # fmt: skip
+    latest: dict[str, dict[str, float]] = {}  # key -> company -> value; later rows win, so the latest per company
+    for key, company, value in rows:
+        latest.setdefault(key, {})[company] = value
+    out = {}
+    for fact in facts:
+        peers = list(latest.get(fact["fact_key"], {}).values()) if fact["fact_key"] in keys else []
+        value = fact["value_num"]
+        if value is not None and len(peers) >= MIN_PEERS:
+            below = sum(1 for p in peers if p < value)
+            out[fact["fact_id"]] = {"value": value, "median": statistics.median(peers), "peers": len(peers),
+                                    "percentile": round(below / len(peers) * 100)}  # fmt: skip
+    return out
+
+
+def _item_sort(item: dict) -> tuple[int, int, str]:
+    number = item["item_number"] or ""
+    return (0, int(number), number) if number.isdigit() else (1, 0, number)
+
+
+def meeting_detail(s: Session, meeting_id: str) -> dict:
+    meeting = _meeting(s, meeting_id)
+    company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
+    recs = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
+    filed: dict[str, list[dict]] = {}
+    for d in s.scalars(select(VoteDecisionModel).join(VoteItemModel, VoteItemModel.item_id == VoteDecisionModel.item_id)
+                       .where(VoteItemModel.meeting_id == meeting_id).order_by(VoteDecisionModel.decision_id)):  # fmt: skip
+        filed.setdefault(d.item_id, []).append({
+            "vote": d.vote, "vote_label": d.vote_label, "source": d.source, "shares_voted": d.shares_voted,
+            "against_management": d.against_management, "decided_by": d.decided_by,
+        })  # fmt: skip
+    items = []
+    for i in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id)):
+        kind, director = voting.classify(i.description, i.categories or [], i.proponent)
+        items.append({
+            "item_id": i.item_id, "item_number": i.item_number, "description": i.description, "kind": kind,
+            "director_name": director, "management_recommendation": i.management_recommendation,
+            "recommendation": recs.get(i.item_id), "filed_votes": filed.get(i.item_id, []),
+        })  # fmt: skip
+    facts = _facts(s, meeting_id)
+    benchmarks = _benchmarks(s, meeting, company.sector if company else None, facts)
+    return {
+        "meeting_id": meeting_id, "company_id": meeting.company_id, "company_uuid": meeting.company_uuid,
+        "company_name": company.name if company else meeting.issuer_name, "isin": meeting.isin,
+        "meeting_date": meeting.meeting_date, "meeting_type": meeting.meeting_type,
+        "frozen_at": frozen_at(s, meeting_id), **meeting_dates(meeting),
+        "items": sorted(items, key=_item_sort),
+        "facts": [{**f, "benchmark": benchmarks.get(f["fact_id"])} for f in facts],
+    }  # fmt: skip
+
+
+def _facts(s: Session, meeting_id: str) -> list[dict]:
+    q = select(VoteGovernanceFactModel).where(VoteGovernanceFactModel.meeting_id == meeting_id)
+    return [_row(f) for f in s.scalars(q.order_by(VoteGovernanceFactModel.created_at, VoteGovernanceFactModel.fact_id))]
+
+
+# --- Documents and facts -----------------------------------------------------------------------------------------
+
+
+def get_document(s: Session, document_id: str) -> dict:
+    doc = s.get(VoteDocumentModel, document_id)
+    if doc is None:
+        raise NotFound(f"Unknown document {document_id}")
+    row = _row(doc)
+    return {k: row[k] for k in ("document_id", "title", "form", "filed_at", "source_url", "text")}
+
+
+def validate_fact(fact: dict) -> None:
+    """Raises BadFact unless the key is known and the value field fits it."""
+    key = fact["fact_key"]
+    if key not in voting.FACT_KEYS:
+        raise BadFact(f"Unknown fact key '{key}'; allowed: {', '.join(voting.FACT_KEYS)}")
+    vote_season.check_fiscal_period(key, fact.get("fiscal_period"), required=key in voting.FEE_FACT_KEYS)
+    field = "value_bool" if key in voting.BOOL_FACT_KEYS else "value_text" if key in voting.TEXT_FACT_KEYS else "value_num"
+    if fact.get(field) is None:
+        raise BadFact(f"Fact '{key}' needs {field}")
+    if key in voting.DIRECTOR_FACT_KEYS and not (fact.get("director_name") or "").strip():
+        raise BadFact(f"Fact '{key}' needs director_name")
+
+
+def fact_id(meeting_id: str, fact: dict) -> str:
+    """The id of a fact made from a file or a reading: from its content, so loading it again adds nothing."""
+    key = json.dumps([meeting_id, fact.get("director_name"), fact["fact_key"], fact.get("quote")])
+    return f"vfact_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
+
+
+def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: str) -> dict:
+    """Validate and store one fact. `grounded` is true only when the quote is found in the cited document."""
+    _meeting(s, meeting_id)
+    validate_fact(fact)
+    doc = s.get(VoteDocumentModel, fact["document_id"]) if fact.get("document_id") else None
+    if fact.get("document_id") and doc is None:
+        raise BadFact(f"Unknown document {fact['document_id']}")
+    key = fact["fact_key"]
+    is_director = key in voting.DIRECTOR_FACT_KEYS
+    row = {
+        "fact_id": fact.get("fact_id") or new_id("vfact"), "meeting_id": meeting_id,
+        "director_name": fact["director_name"].strip() if is_director else None, "fact_key": key,
+        "value_num": fact.get("value_num"), "value_bool": fact.get("value_bool"), "value_text": fact.get("value_text"),
+        "fiscal_period": fact.get("fiscal_period"),
+        "document_id": fact.get("document_id"), "page": fact.get("page"), "quote": fact.get("quote"),
+        "grounded": bool(doc and fact.get("quote") and is_grounded(fact["quote"], doc.text)), "source": source,
+        "created_by": created_by, "created_at": datetime.now(UTC),
+    }  # fmt: skip
+    s.add(VoteGovernanceFactModel(**row))
+    return row
+
+
+# --- Evaluation --------------------------------------------------------------------------------------------------
+
+
+def _escalating(s: Session, company_id: str | None) -> bool:
+    if company_id is None:
+        return False
+    q = select(func.count()).where(
+        StwEngagementModel.company_id == company_id,
+        func.lower(StwEngagementModel.status).in_(("open", "stalled")),
+        func.lower(StwEngagementModel.escalation_stage).in_(voting.ESCALATION_STAGES),
+    )
+    return bool(s.scalar(q))
+
+
+def _write_event(s: Session, rec_id: str, action: str, actor: str, role: str, at: datetime, before: dict | None,
+                 after: dict) -> None:  # fmt: skip
+    """Append one event to the chain; the caller holds the advisory lock."""
+    event_id = s.scalar(text("SELECT nextval(pg_get_serial_sequence('vote_recommendation_events', 'event_id'))"))
+    prev = s.scalar(
+        select(VoteRecommendationEventModel).where(VoteRecommendationEventModel.event_id < event_id)
+        .order_by(VoteRecommendationEventModel.event_id.desc()).limit(1)
+    )  # fmt: skip
+    event = wf.make_event(_row(prev) if prev else None, event_id, rec_id, action, actor, role, at, before, after)
+    s.add(VoteRecommendationEventModel(**event))
+
+
+def evaluate_meeting(s: Session, meeting_id: str, positions: list[dict], policy_version: int, actor: str,
+                     role: str) -> dict:  # fmt: skip
+    """Evaluate every item of the meeting against the active guidelines and store what changed."""
+    _lock(s)
+    meeting = _meeting(s, meeting_id)
+    latest = latest_freeze(s, meeting_id)
+    vote_season.require_unfrozen(latest and _row(latest))
+    facts = _facts(s, meeting_id)
+    escalating = _escalating(s, meeting.company_id)
+    existing = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
+    now = datetime.now(UTC)
+    counts = {"evaluated": 0, "unchanged": 0, "skipped_approved": 0, "skipped_override": 0}
+    for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)):
+        kind, director = voting.classify(item.description, item.categories or [], item.proponent)
+        result = voting.evaluate(kind, director, facts, positions, escalating)
+        before = existing.get(item.item_id)
+        meta = {"rec_id": new_id("vrec"), "item_id": item.item_id, "meeting_id": meeting_id, "item_kind": kind, "director_name": director}
+        outcome, row = wf.after_evaluation(before, result, meta, policy_version, actor, now)
+        counts[outcome] += 1
+        if row is not None:
+            _save(s, row)
+            _write_event(s, row["rec_id"], "evaluate", actor, role, now, before, row)
+    return {**counts, "policy_version": policy_version}
+
+
+def _save(s: Session, row: dict) -> None:
+    s.merge(VoteRecommendationModel(**row))  # inserts a new recommendation, updates an existing one
+
+
+# --- Sign-off ----------------------------------------------------------------------------------------------------
+
+
+def act(s: Session, rec_id: str, action: str, actor: str, role: str, **args) -> dict:
+    """One of `override`, `reject_override`, `approve` on a recommendation; the refusal rules are in vote_workflow."""
+    _lock(s)
+    model = s.get(VoteRecommendationModel, rec_id)
+    if model is None:
+        raise NotFound(f"Unknown recommendation {rec_id}")
+    before, now = _row(model), datetime.now(UTC)
+    if action == "override":
+        after = wf.request_override(before, args["direction"], args["reason"], actor, now)
+    elif action == "reject_override":
+        after = wf.reject_override(before, actor, role, now)
+    else:
+        after = wf.approve(before, actor, role, now)
+    _save(s, after)
+    _write_event(s, rec_id, action, actor, role, now, before, after)
+    return after
+
+
+def verify_audit(s: Session) -> dict:
+    events = [_row(e) for e in s.scalars(select(VoteRecommendationEventModel))]
+    broken = wf.broken_events(events)
+    return {"valid": not broken, "events": len(events), "broken_event_ids": broken}
+
+
+def ballots_waiting(s: Session) -> int:
+    """Recommendations that wait on a person: evaluated, refer or override requested."""
+    q = select(func.count()).where(VoteRecommendationModel.status.in_(wf.OPEN_STATUSES))
+    return s.scalar(q) or 0

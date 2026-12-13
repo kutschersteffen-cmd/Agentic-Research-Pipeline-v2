@@ -9,6 +9,7 @@ import { FigureCheck } from "../../components/argus/FigureCheck";
 import { CitationPanel, SOURCE_KIND_LABEL } from "../../components/argus/CitationPanel";
 import { UniverseSelect } from "../../components/UniverseSelect";
 import { answerTableRows, copyText, cut, STATUS_WORD } from "../../lib/deskAnswer";
+import { ChatUploads } from "../../components/desk/ChatUploads";
 import { DeskChatNav } from "./DeskChatNav";
 import { ModeToggle, type DeskMode } from "./DeskStart";
 import type { DeskChat as Chat, DeskScopeItem, DeskStage, DeskTurn } from "../../types";
@@ -28,6 +29,8 @@ export function DeskChat({ chatId }: { chatId: string }) {
   const [view, setView] = useState<"answer" | "how">("answer");
   const [cited, setCited] = useState<number | null>(null);
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const copyTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
@@ -44,6 +47,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
     setScope(c.scope);
     setView("answer");
     setCited(null);
+    setSendError(null);
     const last = c.turns.at(-1);
     try { // a turn that cannot be read leaves the chat and its earlier questions on screen
       const t = last ? await api.getDeskTurn(last.id) : null;
@@ -108,7 +112,35 @@ export function DeskChat({ chatId }: { chatId: string }) {
     }
   };
 
+  // After a drop the new upload items join the scope; companies picked but not yet asked about stay.
+  const addUploads = async () => {
+    try {
+      const c = await api.getDeskChat(chatId);
+      setChat(c);
+      setScope((s) => [...s, ...c.scope.filter((x) => x.kind === "upload" && !s.some((y) => y.kind === x.kind && y.ref === x.ref))]);
+    } catch (err) {
+      setError(errorDetail(err as Error));
+    }
+  };
+
   const href = `#/argus/desk/${chatId}`;
+
+  /** Drafts fields from this question, then starts an extraction at step 3 with them and this chat's companies. */
+  const sendToExtraction = async () => {
+    setSending(true);
+    setSendError(null);
+    try {
+      const drafted = await api.draftSchema(turn!.question);
+      if (drafted.fields.length === 0) throw new Error("no fields could be drafted from this question.");
+      const fields = drafted.fields.map((f) => ({ field_id: f.field_id, name: f.name, description: f.description, type: f.data_type, unit: f.unit ?? null }));
+      const flow = await api.flowFromDesk(Number(chatId), fields);
+      window.location.hash = `#/argus/${flow.flow_id}/3`;
+    } catch (err) {
+      setSendError(`Could not send to extraction: ${errorDetail(err as Error)}`);
+    } finally {
+      setSending(false);
+    }
+  };
 
   const copy = async () => {
     window.clearTimeout(copyTimer.current);
@@ -129,6 +161,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
       <div className="desk-content">
       <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
         <div className="desk-main">
+          <ChatUploads chatId={chatId} onUploaded={addUploads} />
           <OrbChat
             context="Research Desk"
             phase={running ? "WORKING" : turn?.status === "failed" ? "FAILED" : turn ? "DONE" : "READY"}
@@ -178,6 +211,10 @@ export function DeskChat({ chatId }: { chatId: string }) {
                 </details>
               ))}
               <p><button type="button" className="secondary desk-copy" onClick={copy}>{copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy answer with sources"}</button></p>
+              <p>
+                <button type="button" className="secondary" disabled={sending} onClick={sendToExtraction}>{sending ? "Drafting fields…" : "Send to full extraction"}</button>
+              </p>
+              {sendError && <p className="error-text" role="alert">{sendError}</p>}
               <p><a href={href} ref={howLink} onClick={(e) => { e.preventDefault(); switched.current = true; setCited(null); setView("how"); }}>How was this found?</a></p>
             </article>
           )}

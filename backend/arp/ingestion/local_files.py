@@ -18,8 +18,9 @@ from pathlib import Path
 from typing import Literal
 
 import arp.compute_client as compute_client
-from arp.config import get_settings
+from arp.config import Settings, get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
 from arp.ingestion import esef
 from arp.ingestion.base import DocumentSource
@@ -27,6 +28,7 @@ from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
 from arp.ingestion.pdf_router import (
+    FAST_READER_VERSION,
     build_routing_report,
     chart_pages_of,
     checkpoint_config_hash,
@@ -65,20 +67,53 @@ _PARSER_LOGIC_VERSION = 3  # bumped: table spans from Docling's table structure 
 _plain_pdf = False
 
 
-def parser_version() -> str:
+def parser_version(settings: Settings | None = None) -> str:
     """Identifies exactly what produced a DocumentContentStore row, so a
     library upgrade (or a bump to _PARSER_LOGIC_VERSION) orphans old cache
     entries instead of silently mixing parse outputs from two different
-    parser behaviors under one key. The hybrid PDF parse (`pdf_hybrid_routing_enabled`) reads PDFs page by
+    parser behaviors under one key. The hybrid PDF parse reads PDFs page by
     page, so its output gets its own key, with the preset and the TableFormer mode it ran with. Once PDFs fall
-    back to pypdf, the version says so, so plain parses never stand in for docling's."""
-    settings = get_settings()
-    hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}" if _hybrid_on(settings) else ""
+    back to pypdf, the version says so, so plain parses never stand in for docling's. With a parse service
+    answering, a hybrid key also names the service: its pages come from there, not from this machine's parse.
+    Read it after the parse: a service that failed during it (cooldown) leaves the local key.
+    The text reader (`pdf_parser="text"`) has its own key. `settings`: the run's (None: the app's)."""
+    settings = settings if settings is not None else get_settings()
+    if settings.pdf_parser == "text":
+        return _remote_parser_version() + ("|pdf=text" if _pymupdf_importable() else "|pdf=text-pypdf")
+    hybrid = ""
+    if preset := _hybrid_preset(settings):
+        hybrid = f"|hybrid={preset}|tf={_effective_tableformer_mode()}|fast={FAST_READER_VERSION}"
+        if _parse_service_reads(settings):  # after a failed call the parse ran here: its key says so
+            hybrid += f"|compute={settings.compute_parse_url}"
     return _docling_parser_version() + hybrid + ("|pdf=pypdf" if _plain_pdf else "")
 
 
-def _hybrid_on(settings) -> bool:
-    return settings.pdf_hybrid_routing_enabled and hybrid_parser_available()
+def other_reader(settings: Settings | None) -> Settings | None:
+    """`settings` when its PDF reader is not the app's, else None: callers then parse exactly as the app does."""
+    return settings if settings is not None and settings.pdf_parser != get_settings().pdf_parser else None
+
+
+def _hybrid_preset(settings: Settings) -> str | None:
+    """The preset of the hybrid parse these settings ask for; None when Docling reads the whole document. The
+    `hybrid` reader always uses `tables`; the `docling` reader turns hybrid on with `pdf_hybrid_routing_enabled`."""
+    if not hybrid_parser_available():
+        return None
+    if settings.pdf_parser == "hybrid":
+        return "tables"
+    return settings.pdf_hybrid_preset if settings.pdf_parser == "docling" and settings.pdf_hybrid_routing_enabled else None
+
+
+def _parse_service_reads(settings: Settings) -> bool:
+    """Only the `docling` reader is sent to the compute parse service; `hybrid` and `text` parse here."""
+    return settings.pdf_parser == "docling" and compute_client.parse_available()
+
+
+def _pymupdf_importable() -> bool:
+    try:
+        import pymupdf  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 @functools.lru_cache(maxsize=1)
@@ -295,7 +330,7 @@ def _stitch_multipage_tables(spans: list[TableSpan], text: str, page_breaks: Seq
     return merged
 
 
-def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list[TableSpan]]:
     """Renders each page as markdown via Docling's layout-aware PDF
     pipeline rather than plain reading-order text -- disclosure PDFs are
     table-heavy (segment breakdowns, GHG inventories, revenue tables), and
@@ -314,13 +349,16 @@ def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     caller as a normal per-file parse error.
     """
     global _plain_pdf
-    remote = compute_client.parse_pdf(path, _remote_parser_version())
+    settings = settings if settings is not None else get_settings()
+    if settings.pdf_parser == "text":
+        return _extract_pdf_text_pages(path)
+    remote = compute_client.parse_pdf(path, _remote_parser_version()) if settings.pdf_parser == "docling" else None
     if remote is not None:
         _parse_facts.compute = True
         return remote
     if not _plain_pdf:
         try:
-            return _extract_pdf_text_local(path)
+            return _extract_pdf_text_local(path, settings)
         except (ImportError, OSError) as exc:  # no [parsing] extra, or its layout model can't be downloaded (offline)
             _plain_pdf = True
             logger.warning("Docling is not usable (%s: %s); PDFs are read as plain text with pypdf, without tables",
@@ -331,9 +369,16 @@ def _extract_pdf_text(path: Path) -> tuple[str, list[int], list[TableSpan]]:
 
 def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]]:
     """The PDF's text layer page by page with pypdf: no layout model, no tables, no OCR."""
+    return _join_pages(_pypdf_pages(path))
+
+
+def _pypdf_pages(path: Path) -> list[str]:
     from pypdf import PdfReader
 
-    parts = [page.extract_text() or "" for page in PdfReader(path).pages]
+    return [page.extract_text() or "" for page in PdfReader(path).pages]
+
+
+def _join_pages(parts: list[str]) -> tuple[str, list[int], list[TableSpan]]:
     page_breaks, cursor = [], 0
     for text in parts:
         page_breaks.append(cursor)
@@ -341,10 +386,35 @@ def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]
     return "\n\n".join(parts), page_breaks, []
 
 
-def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+def _extract_pdf_text_pages(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+    """The `text` reader: each page's text layer from PyMuPDF (pypdf without it), no layout model, no tables, no OCR.
+    A page without a text layer is empty; the parse report lists those pages."""
+    if _pymupdf_importable():
+        import pymupdf
+
+        with pymupdf.open(str(path)) as doc:
+            if doc.needs_pass and not doc.authenticate(""):
+                raise ValueError(f"PDF is encrypted with a user password: {path.name}")
+            parts = [page.get_text("text") for page in doc]
+        _parse_facts.text_reader = "pymupdf-text"
+    else:
+        parts = _pypdf_pages(path)
+        _parse_facts.text_reader = "pypdf"
+    _parse_facts.text_empty_pages = [number for number, text in enumerate(parts, start=1) if not text.strip()]
+    return _join_pages(parts)
+
+
+def _extract_pdf_text_local(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list[TableSpan]]:
     """The docling parse itself, never sent to the cloud (`arp compute check` compares against it)."""
-    if _hybrid_on(get_settings()):
-        routed = _extract_pdf_text_routed(path)
+    settings = settings if settings is not None else get_settings()
+    if preset := _hybrid_preset(settings):
+        try:
+            routed = _extract_pdf_text_routed(path, settings.model_copy(update={"pdf_hybrid_preset": preset}))
+        except (ImportError, OSError):
+            raise
+        except Exception:  # noqa: BLE001 - a classifier or PyMuPDF4LLM failure must not lose the document
+            logger.warning("Hybrid parse of %s failed; parsing the whole document with Docling.", path.name, exc_info=True)
+            routed = None
         if routed is not None:
             return routed
     doc = _convert(path)
@@ -360,14 +430,13 @@ def _extract_pdf_text_local(path: Path) -> tuple[str, list[int], list[TableSpan]
     return text, page_breaks, table_spans_from_docling(doc, text, page_breaks)
 
 
-def _extract_pdf_text_routed(path: Path) -> tuple[str, list[int], list[TableSpan]] | None:
+def _extract_pdf_text_routed(path: Path, settings: Settings) -> tuple[str, list[int], list[TableSpan]] | None:
     """The hybrid parse: blank pages are skipped, prose pages are read by PyMuPDF4LLM (C speed, no model),
     table pages go through Docling and scanned pages through Docling with OCR, in micro-batches of
     `docling_batch_pages`; every finished Docling page is checkpointed so a crashed parse resumes.
     None when PyMuPDF cannot open the file: the caller then lets Docling judge it."""
     import pymupdf
 
-    settings = get_settings()
     try:
         src = pymupdf.open(str(path))
     except Exception:  # noqa: BLE001 - not a PDF PyMuPDF reads (e.g. a stub): whole-document Docling decides
@@ -429,7 +498,7 @@ def _convert_pages(
     """Fills `page_texts` / `page_spans` for `pages` (1-indexed): from checkpoints where there are any, else
     by Docling in micro-batches. Returns the number of tables Docling found."""
     cp_dir = settings.docling_page_checkpoint_dir or (settings.document_store_dir / "parse_checkpoints")
-    cfg_hash = checkpoint_config_hash(settings.pdf_hybrid_preset, tf_mode, ocr)
+    cfg_hash = checkpoint_config_hash(settings.pdf_hybrid_preset, tf_mode, ocr, _docling_parser_version())
     pending: list[int] = []
     tables_found = 0
     for pno in pages:
@@ -540,6 +609,7 @@ def _extract_docx_text(path: Path) -> tuple[str, list[TableSpan]]:
     declaratively (no layout model), so this is fast. A .docx has no fixed
     pages, hence no page breaks: citations ground to the text, without a
     page number."""
+    check_zip(path)
     doc = _convert(path)
     text = doc.export_to_markdown()
     return text, table_spans_from_docling(doc, text)
@@ -559,6 +629,7 @@ def _extract_xlsx_text(path: Path) -> str:
     into walls of pipes."""
     from openpyxl import load_workbook
 
+    check_zip(path)
     wb = load_workbook(path, data_only=True, read_only=True)
     sections = []
     for sheet_name in wb.sheetnames:
@@ -576,14 +647,14 @@ def _extract_xlsx_text(path: Path) -> str:
     return "\n\n".join(sections)
 
 
-def parse_file_to_text_with_pages(path: Path) -> tuple[str, list[int], list[TableSpan]]:
+def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list[TableSpan]]:
     """Like parse_file_to_text, but also returns PDF page-start char
     offsets (empty for every other format) -- the raw material for
     resolving a grounded citation's exact page number in grounding.py --
-    and the Docling table spans (PDF and DOCX only)."""
+    and the Docling table spans (PDF and DOCX only). `settings`: the run's, for its PDF reader (None: the app's)."""
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        return _extract_pdf_text(path)
+        return _extract_pdf_text(path) if settings is None else _extract_pdf_text(path, settings)
     if suffix in _HTML_SUFFIXES:
         text = _extract_html_text(path)
         return text, [], extract_markdown_table_spans(text)
@@ -600,13 +671,16 @@ def parse_file_to_text_with_pages(path: Path) -> tuple[str, list[int], list[Tabl
     raise ValueError(f"Unsupported document file type: {suffix}")
 
 
-def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
+def parse_file_with_report(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list, dict]:
     """parse_file_to_text_with_pages plus a parse report: parser, version, page count, pages under 50
-    characters, OCR, Docling tables found vs kept as spans, and parse seconds."""
+    characters, OCR, Docling tables found vs kept as spans, and parse seconds. `settings`: the run's, for its PDF
+    reader; one that reads as the app does is parsed exactly as without."""
+    settings = other_reader(settings)
     _parse_facts.__dict__.clear()
     start = time.perf_counter()
     try:
-        text, page_breaks, *rest = parse_file_to_text_with_pages(path)
+        text, page_breaks, *rest = (
+            parse_file_to_text_with_pages(path) if settings is None else parse_file_to_text_with_pages(path, settings=settings))
         seconds = time.perf_counter() - start
         facts = dict(_parse_facts.__dict__)
     finally:
@@ -614,7 +688,8 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
     table_spans = rest[0] if rest else []
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        parser = "compute" if facts.get("compute") else "pypdf" if facts.get("plain") else "docling"
+        parser = ("compute" if facts.get("compute") else "pypdf" if facts.get("plain") else
+                  facts.get("text_reader", "docling"))
     elif suffix in _DOCX_SUFFIXES:
         parser = "docling"
     elif suffix in _HTML_SUFFIXES:
@@ -629,7 +704,7 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
     ends = [b - 2 for b in page_breaks[1:]] + [len(text)]  # pages are joined with "\n\n"
     report = {
         "parser": parser,
-        "parser_version": parser_version(),
+        "parser_version": parser_version(settings),
         "page_count": len(page_breaks) if suffix in _PDF_SUFFIXES else None,
         "short_pages": [i for i, (a, b) in enumerate(zip(page_breaks, ends, strict=False), 1) if len(text[a:b].strip()) < 50],
         "ocr": facts.get("ocr") if docling else None,
@@ -639,6 +714,8 @@ def parse_file_with_report(path: Path) -> tuple[str, list[int], list, dict]:
     }
     if docling and facts.get("routing") is not None:
         report["routing"] = facts["routing"]
+    if "text_empty_pages" in facts:
+        report["text_empty_pages"] = facts["text_empty_pages"]
     return text, page_breaks, table_spans, report
 
 
@@ -667,8 +744,10 @@ class LocalFileDocumentSource(DocumentSource):
         content_store: DocumentContentStore | None = None,
         max_concurrent_parses: int = 4,
         indexing_config: IndexingConfig | None = None,
+        settings: Settings | None = None,
     ) -> None:
         self.documents_dir = documents_dir
+        self._settings = settings  # the run's PDF reader; None: the app's
         self._content_store = content_store
         self._parse_sem = asyncio.Semaphore(max_concurrent_parses)
         self._indexing_config = indexing_config
@@ -691,11 +770,11 @@ class LocalFileDocumentSource(DocumentSource):
         own random default -- exactly today's behavior.
         """
         if self._content_store is not None:
-            version = parser_version()
+            version = parser_version(self._settings)
 
             def parse(path: Path) -> tuple:
-                out = parse_file_with_report(path)
-                if parser_version() != version:  # docling failed during this parse: store it under the pypdf version
+                out = parse_file_with_report(path, settings=self._settings)
+                if parser_version(self._settings) != version:  # docling failed during this parse: store it under the pypdf version
                     raise _ParsedAsPlain(out)
                 return out
 
@@ -703,7 +782,7 @@ class LocalFileDocumentSource(DocumentSource):
                 parsed = self._content_store.get_or_parse(file_path, parser_version=version, parse=parse)
             except _ParsedAsPlain as plain:
                 parsed = self._content_store.get_or_parse(
-                    file_path, parser_version=parser_version(), parse=lambda _path, result=plain.result: result)
+                    file_path, parser_version=parser_version(self._settings), parse=lambda _path, result=plain.result: result)
             doc_id = derive_doc_id(company_id, doc_type.value, parsed.content_key)
             doc_id = self._content_store.register_document(
                 doc_id=doc_id,
@@ -726,10 +805,10 @@ class LocalFileDocumentSource(DocumentSource):
                 "chart_pages": chart_pages_of(parsed.parse_report),
                 "sha256": parsed.text_sha256,
                 "content_key": parsed.content_key,
-                "parser_version": parser_version(),
+                "parser_version": parser_version(self._settings),
             }
 
-        text, page_breaks, table_spans, report = parse_file_with_report(file_path)
+        text, page_breaks, table_spans, report = parse_file_with_report(file_path, settings=self._settings)
         return {
             "full_text": text,
             "page_breaks": page_breaks,

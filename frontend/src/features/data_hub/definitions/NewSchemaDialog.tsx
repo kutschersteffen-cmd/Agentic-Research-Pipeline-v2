@@ -3,19 +3,24 @@ import { useState } from "react";
 import { api } from "../../../api/client";
 import { Modal } from "../../../components/Modal";
 import { apiMessage } from "../../../lib/apiError";
-import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
+import type { DataPointSchema, SchemaDraftKind, SchemaOverviewRow } from "../../../types";
+import { DraftProgress } from "./SchemaDrafts";
 import { copySchema, newSchemaId } from "./schemaEdit";
 
-type Route = "text" | "preset" | "copy";
-const ROUTES: [Route, string][] = [["text", "From text"], ["preset", "From a preset"], ["copy", "Copy a schema"]];
+type Route = "text" | "document" | "preset" | "copy";
+const ROUTES: [Route, string][] = [["text", "From text"], ["document", "From a document"], ["preset", "From a preset"], ["copy", "Copy a schema"]];
+const KINDS: [SchemaDraftKind, string][] = [["criteria", "Technical criteria"], ["disclosures", "Disclosure requirements"]];
 
-/** `New schema`: a name and one of three routes. A preset or a copy is saved at once as v1; a draft from text is handed to
- * `onDrafted` and saved from the editor. */
-export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted }: {
+/** `New schema`: a name and one of four routes. A preset or a copy is saved at once as v1; a draft from text is handed to
+ * `onDrafted` and saved from the editor; a document starts a draft in the background (`onDocumentStarted`) and, once it is
+ * ready while the dialog is open, `onDocumentReady` opens it in the editor. */
+export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumentStarted, onDocumentReady }: {
   rows: SchemaOverviewRow[];
   onClose: () => void;
   onCreated: (schemaId: string) => void;
   onDrafted: (schema: DataPointSchema) => void;
+  onDocumentStarted: () => void;
+  onDocumentReady: (draftId: string) => void;
 }) {
   const [name, setName] = useState("");
   const [route, setRoute] = useState<Route>("text");
@@ -23,19 +28,30 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted }: {
   const [presetId, setPresetId] = useState("");
   const [sourceId, setSourceId] = useState(rows[0]?.schema_id ?? "");
   const [sourceVersion, setSourceVersion] = useState<number | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [kind, setKind] = useState<SchemaDraftKind>("disclosures");
+  const [focus, setFocus] = useState("");
+  const [started, setStarted] = useState<{ draftId: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const presets = useQuery({ queryKey: ["presets"], queryFn: () => api.listPresets(), enabled: route === "preset" }).data ?? [];
   const id = newSchemaId(name);
   const source = rows.find((r) => r.schema_id === sourceId);
   const taken = rows.some((r) => r.schema_id === id);
-  const ready = id !== "sch_" && !taken && (route === "text" ? !!text.trim() : route === "preset" ? !!presetId : !!source);
+  const needs = { text: !!text.trim(), document: !!file, preset: !!presetId, copy: !!source }[route];
+  const ready = id !== "sch_" && !taken && needs;
 
   async function create() {
     setBusy(true);
     setError(null);
     const label = name.trim();
     try {
+      if (route === "document") {
+        const draft = await api.startSchemaDraft({ file: file!, name: label, kind, focus: focus.trim() || undefined });
+        setStarted({ draftId: draft.draft_id, title: file!.name.replace(/\.[^.]+$/, "") });
+        onDocumentStarted();
+        return;
+      }
       if (route === "text") {
         onDrafted({ ...(await api.draftSchema(text)), schema_id: id, name: label });
         return;
@@ -48,6 +64,14 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted }: {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (started) {
+    return (
+      <Modal title="New schema" onClose={onClose}>
+        <DraftProgress draftId={started.draftId} title={started.title} onReady={onDocumentReady} onClose={onClose} />
+      </Modal>
+    );
   }
 
   return (
@@ -66,6 +90,27 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted }: {
             What should it find?
             <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
+        )}
+        {route === "document" && (
+          <>
+            <label className="field-label">
+              File
+              <input type="file" accept=".pdf,.docx,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <div className="inline-fields">
+              <label className="field-label">
+                Kind
+                <select value={kind} onChange={(e) => setKind(e.target.value as SchemaDraftKind)}>
+                  {KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="field-label">
+                Focus (optional)
+                <input value={focus} maxLength={500} onChange={(e) => setFocus(e.target.value)} />
+              </label>
+            </div>
+            <p className="muted">Use standards you may share, such as EU law, TPT or TNFD. ISO texts are not licensed.</p>
+          </>
         )}
         {route === "preset" && (
           <label className="field-label">
@@ -94,7 +139,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted }: {
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="toolbar">
-          <button type="submit" disabled={!ready || busy}>{route === "text" ? "Draft schema" : "Create schema"}</button>
+          <button type="submit" disabled={!ready || busy}>{route === "text" ? "Draft schema" : route === "document" ? "Draft" : "Create schema"}</button>
           <button type="button" className="secondary" onClick={onClose}>Cancel</button>
         </div>
       </form>

@@ -57,11 +57,13 @@ phase:
   (2.15.0, `968fb31`, without its tests), because project-thread sessions start outside the repo and
   never run the plugin hook; there, type `/impeccable audit` (listed as `Agentic-Research-Pipeline-v2:impeccable`).
   `frontend-design` (Anthropic, Apache-2.0, `.claude/skills/frontend-design`) is for new UI or a reshaped screen: it asks for a
-  design plan before code. Where the spec, the agreed canvas or the existing graphite design already fixes the look, that wins.
+  design plan before code. Where the spec, the agreed canvas or the existing Marine/Schneeweiß design (`DESIGN.md`) already fixes the look, that wins.
   `hallmark` (new pages, MIT) and `unslop` (AI-looking UI, CC BY 4.0) in `.claude/skills/` run only when the owner asks for
   them by name (`/hallmark`, `/unslop`); never pick them yourself. Licence and update notes: their `NOTICE.md`.
   `modern-web-guidance` (Google Chrome, Apache-2.0, pinned 1.0.4, telemetry off) is a lookup for platform how-to (dialog,
   popover, tables, focus, scroll) before frontend HTML/CSS work; trial since 2026-12-08.
+  `web-design-guidelines` (UI checklist) and `react-best-practices` (React performance, 52 of 70 rules), both
+  Vercel, MIT, trimmed copies (`NOTICE.md`), run only in the factory UI review or when the owner names them.
 - **Review → ponytail.** Review with `/ponytail:ponytail-review` (over-engineering; `/ponytail-review` where
   the plugin hook did not run) plus
   `/code-review` (correctness). Do not use `superpowers:requesting-code-review` or
@@ -130,12 +132,18 @@ Rules:
   `transition`, `rd_lab`, `data_hub`. Domain A reaches domain B only through `arp.domains.<B>.public`, never its
   internals. Most code still lives in the legacy packages; the facades re-export it. New cross-domain wiring
   goes through `arp.platform.hooks`, registered in `wire()` (example: `register_extraction_runner`).
+- **New code goes into its domain.** Don't add a top-level package under `backend/arp/` (and no new
+  `LEGACY_DOMAINS` entry in `arch_guard.py`): a new module goes under `arp/domains/<x>/`, or under
+  `arp/platform`/`arp/core` when it is infrastructure. `argus_bench`, `run_review` and `walkthrough` move into
+  `arp/domains/argus/` with the next PR that changes them anyway; no move-only PRs.
 - **No import cycles**, at module or package level. A deferred import inside a function does not hide a cycle from
   the guard. To break one, move the shared piece down a layer or into a hook; don't add an allowlist entry.
 - **Keep features decoupled.** Where a spec says two packages stay independent (e.g. `arp.argus` and
   `arp.research_desk`), the orchestration that needs both lives in the API router, not in either package.
 - **Worker.** Schedulers and the plan worker run only in the `arp worker run` process (`arp/worker/main.py`), with a
-  Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan.
+  Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan. Work that outlives
+  a request goes through `get_job_launcher().launch(...)` (`arp/job_runtime/jobs.py`); don't add a `keep_task`
+  call. The existing ones move to a Postgres job engine (spec in progress).
 - **Database.** Postgres is the only store; `arp/db/postgres_models.py` is the canonical ORM. Every schema change is
   a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
   applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through

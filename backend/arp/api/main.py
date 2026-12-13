@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, current_user, load_users, require_role
-from arp.api.deps import settings_dep
+from arp.api.deps import get_run_store, settings_dep
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
@@ -27,14 +27,18 @@ from arp.api.routers import (
     argus_review,
     argus_schedules,
     ask,
+    audit_package,
     authority_taxonomy,
     backbone,
+    benchmarks,
     bom,
     calibration,
     capabilities,
     climate,
     companies,
     company_ledger,
+    design_studio,
+    design_studio_analytics,
     desk,
     discovery,
     documents,
@@ -62,6 +66,7 @@ from arp.api.routers import (
     run_trace,
     runs,
     schema_cases,
+    schema_drafts,
     schema_trials,
     search,
     security_master,
@@ -89,6 +94,7 @@ from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
+from arp.extraction.schema_drafts import fail_interrupted
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
@@ -135,6 +141,7 @@ async def lifespan(app: FastAPI):
         logger.warning("Test stand-ins are ON: web search, fetch and model answers come from %s", settings.standins_dir)
     if settings.auth_mode == "local":
         load_users(settings.users_file)  # a bad users file stops startup
+    fail_interrupted(settings, get_run_store())  # a draft left running by the last process lost its task
     _fill_observations(settings)
     await asyncio.to_thread(wait_for_fill)  # ~2 s on the 2,581-company showcase house, with the compact file
     yield
@@ -165,6 +172,7 @@ app.include_router(themes.router, dependencies=[Depends(authorize)])
 app.include_router(companies.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
+app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
@@ -183,19 +191,23 @@ app.include_router(tool_router.router)  # signed in by its execution token, not 
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
 app.include_router(run_trace.router, dependencies=[Depends(authorize)])
+app.include_router(audit_package.router, dependencies=[Depends(authorize)])
 app.include_router(run_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
+app.include_router(design_studio.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
+app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])

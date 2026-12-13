@@ -2,7 +2,9 @@ import { ScreenHead } from "../components/ScreenHead";
 import { useState } from "react";
 import { PortfolioPaneProvider } from "../context/PortfolioPaneContext";
 import { PersistentSelectionPane } from "../components/PersistentSelectionPane";
+import { PortfolioAnalytics } from "./portfolio-monitoring/PortfolioAnalytics";
 import { MonitoringAlerts } from "./portfolio-monitoring/MonitoringAlerts";
+import { FinancedEmissions } from "./portfolio-monitoring/FinancedEmissions";
 import { CompanyProfiles } from "./portfolio-monitoring/CompanyProfiles";
 import { AskThePortfolio } from "./portfolio-monitoring/AskThePortfolio";
 import { HoldingsIntake } from "./portfolio-monitoring/HoldingsIntake";
@@ -28,7 +30,7 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
 
   return (
     <div className="page scr-page">
-      <ScreenHead crumbs={[["Risk Monitoring"]]} title="Risk Monitoring" lead="Pick portfolios and a date. The choice applies to every tab." />
+      <ScreenHead crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">
@@ -39,6 +41,8 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
         ))}
       </nav>
 
+      {sub === "analytics" && <PortfolioAnalytics />}
+      {sub === "emissions" && <FinancedEmissions />}
       {sub === "monitoring" && <MonitoringAlerts />}
       {sub === "profiles" && <CompanyProfiles />}
       {sub === "ask" && <AskThePortfolio />}

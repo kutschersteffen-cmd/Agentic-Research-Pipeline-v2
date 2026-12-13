@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 
-_EXTRACTED_ID = re.compile(r"[a-z][a-z0-9_]*|theme:[^:\s]+|vote:[^:\s]+:[^:\s]+")
+_EXTRACTED_ID = re.compile(r"[a-z][a-z0-9_]*|theme:[^:\s]+|vote:[^:\s]+:[^:\s]+|vote_decision:[^:\s]+:[^:\s]+")
 
 
 def ensure_extracted_field(session: Session, field_id: str, definition: m.FieldDefinition) -> None:

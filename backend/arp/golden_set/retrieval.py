@@ -5,6 +5,7 @@ be compared cheaply -- except with tree_context_enabled, which builds each docum
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import statistics
@@ -19,13 +20,19 @@ from arp.extraction.pipeline import load_run_schema
 from arp.golden_set.export import final_decisions
 from arp.grounding import _normalize, _normalize_with_offsets
 from arp.ingestion.doc_tree import _walk, build_doc_tree
-from arp.ingestion.local_files import LocalFileDocumentSource, parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import (
+    LocalFileDocumentSource,
+    other_reader,
+    parse_file_to_text_with_pages,
+    parser_version,
+)
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.normalise.locale import decimal_for, detect_language
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.presets.registry import PRESETS
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDefinition
 from arp.schemas.review import DecisionKind, ReviewDecision, field_item_key, period_key
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.run_store import RunStore
@@ -116,7 +123,7 @@ class _TreeCount:
 
 async def run_retrieval_eval(
     run_store: RunStore, run_id: str, decisions: list[ReviewDecision], *, documents_dir: Path, settings: Settings,
-    count_fallback: bool = False,
+    count_fallback: bool = False, pass2_seconds: list[float] | None = None,
 ) -> dict:
     schema = load_run_schema(run_store, run_id)
     if schema is None:
@@ -130,6 +137,7 @@ async def run_retrieval_eval(
     misses: list[dict] = []
     stale = fallback = 0
     trees = _TreeCount(settings)
+    calls: list[tuple[FieldDefinition, list[SourceDocument]]] = []
     by_company: dict[str, list[GoldSpan]] = {}
     for g in gold:
         by_company.setdefault(g.company_id, []).append(g)
@@ -151,6 +159,7 @@ async def run_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(fields[field_id], documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
+            calls.append((fields[field_id], documents))
             fallback += _fell_back(explain)
             for g in field_spans:
                 rank = hit_rank(evidence, g)
@@ -158,7 +167,20 @@ async def run_retrieval_eval(
                 if rank is None:
                     misses.append({"company_id": company_id, "field_id": field_id, "doc_id": g.doc_id,
                                    "char_start": g.char_start, "char_end": g.char_end})
+    _second_pass(calls, settings, pass2_seconds)
     return _report(run_id, settings, ranks, stale, seconds, misses, trees, fallback if count_fallback else None)
+
+
+def _second_pass(calls: list[tuple[FieldDefinition, list[SourceDocument]]], settings: Settings,
+                 pass2_seconds: list[float] | None) -> None:
+    """With `pass2_seconds`: the same field_evidence calls once more, in order -- warm (documents indexed, models
+    loaded) -- and their seconds appended there. The recall numbers come from the first pass only."""
+    if pass2_seconds is None:
+        return
+    for field, documents in calls:
+        started = time.perf_counter()
+        field_evidence(field, documents, settings, explain={})
+        pass2_seconds.append(time.perf_counter() - started)
 
 
 def _report(run_id: str | None, settings: Settings, ranks: list[int | None], stale: int, seconds: list[float],
@@ -216,21 +238,23 @@ def ensure_documents(cases: list[dict], documents_file: Path, documents_dir: Pat
             raise ValueError(f"Document {document} does not match its recorded hash.")
 
 
-def _parse(path: Path, company_id: str, store: DocumentContentStore) -> SourceDocument | None:
+def _parse(path: Path, company_id: str, store: DocumentContentStore, settings: Settings | None = None) -> SourceDocument | None:
     """The parser the labels were made with. Cases name files directly under `<company_id>/`, not under a
     doc-type folder as the app's local source reads them, so the file is parsed here -- through the content
     store, so a repeat run skips the parse, and with the app's deterministic doc_id, so hybrid embeddings
-    (keyed on chunk ids built from it) are reused too."""
+    (keyed on chunk ids built from it) are reused too. `settings`: the profile's, for its PDF reader."""
     if not path.exists():
         return None
-    parsed = store.get_or_parse(path, parser_version=parser_version(), parse=parse_file_to_text_with_pages)
+    own = other_reader(settings)
+    parse = parse_file_to_text_with_pages if own is None else functools.partial(parse_file_to_text_with_pages, settings=own)
+    parsed = store.get_or_parse(path, parser_version=parser_version(own), parse=parse)
     doc_type = DocType.SUSTAINABILITY_REPORT
     language = detect_language(parsed.full_text)
     return SourceDocument(
         doc_id=derive_doc_id(company_id, doc_type.value, parsed.content_key), company_id=company_id,
         doc_type=doc_type, title=path.name, local_path=str(path), full_text=parsed.full_text,
         page_breaks=parsed.page_breaks, table_spans=parsed.table_spans, language=language, decimal=decimal_for(language),
-        content_key=parsed.content_key, parser_version=parser_version(),  # the key the app stores its tree under
+        content_key=parsed.content_key, parser_version=parser_version(own),  # the key the app stores its tree under
     )
 
 
@@ -239,7 +263,8 @@ def _contains(chunk_text: str, span_text: str) -> bool:
 
 
 async def run_cases_retrieval_eval(
-    cases_file: Path, *, documents_dir: Path, settings: Settings, count_fallback: bool = False
+    cases_file: Path, *, documents_dir: Path, settings: Settings, count_fallback: bool = False,
+    pass2_seconds: list[float] | None = None,
 ) -> dict:
     """Cases mode: gold spans are text in a committed cases file, so CI can run it without a reviewed run (Postgres
     is still needed: the content store opens its document registry there, and hybrid retrieval keeps embeddings there).
@@ -253,13 +278,14 @@ async def run_cases_retrieval_eval(
     misses: list[dict] = []
     stale = fallback = 0
     trees = _TreeCount(settings)
+    calls: list[tuple[FieldDefinition, list[SourceDocument]]] = []
     store = content_store_for(settings)
     by_company: dict[str, list[dict]] = {}
     for c in cases:
         by_company.setdefault(c["company_id"], []).append(c)
     for company_id, company_cases in by_company.items():
         names = dict.fromkeys(c["document"] for c in company_cases)
-        parsed = [await asyncio.to_thread(_parse, documents_dir / company_id / name, company_id, store) for name in names]
+        parsed = [await asyncio.to_thread(_parse, documents_dir / company_id / name, company_id, store, settings) for name in names]
         documents = [d for d in parsed if d is not None]
         await trees.add(documents)
         by_title = {d.title: d for d in documents}
@@ -276,6 +302,7 @@ async def run_cases_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(field, documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
+            calls.append((field, documents))
             fallback += _fell_back(explain)
             for span in live:
                 rank = next((i for i, e in enumerate(evidence) if e.doc_id == doc.doc_id and _contains(e.text, span)), None)
@@ -283,4 +310,5 @@ async def run_cases_retrieval_eval(
                 if rank is None:
                     misses.append({"case_id": c["case_id"], "company_id": company_id, "field_id": field.field_id,
                                    "document": c["document"], "span_text": span})
+    _second_pass(calls, settings, pass2_seconds)
     return _report(None, settings, ranks, stale, seconds, misses, trees, fallback if count_fallback else None)

@@ -1,8 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
-import { listAllRuns } from "../lib/poll";
-import { queryKeys } from "../lib/queryClient";
+import { runListQuery, waitingQuery } from "../lib/sharedQueries";
 import { plainKey, type KeyHints } from "../lib/keys";
 import { dropOverlay, pushOverlay, topOverlay } from "../lib/overlays";
 import { markHref } from "../lib/waitChart";
@@ -18,12 +16,8 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "
  * received is left out, never shown as zero. `home`: a mark of the chart chooses its item on Home instead of leaving.
  * `asking`: a question is out in the Ask drawer, an agent at work that is no run, so it counts as one. */
 export function StatusLine({ keys, home, asking = false }: { keys: KeyHints; home: boolean; asking?: boolean }) {
-  const waiting = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
-  const runs = useQuery({
-    queryKey: queryKeys.allRuns,
-    queryFn: listAllRuns,
-    refetchInterval: (q) => (q.state.data?.some((r) => ACTIVE_STATUSES.has(r.status)) ? 3000 : 15000),
-  });
+  const waiting = useQuery(waitingQuery);
+  const runs = useQuery(runListQuery);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = () => {

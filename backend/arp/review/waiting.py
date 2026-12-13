@@ -16,6 +16,6 @@ class WaitingCounts(BaseModel):
     total: int
 
 
-def waiting_counts(run_store: RunStore, principal: Principal, pending_drafts: int = 0) -> WaitingCounts:
+def waiting_counts(run_store: RunStore, principal: Principal, pending_drafts: int = 0, ballots: int = 0) -> WaitingCounts:
     review = len(list_open_items(run_store, principal))
-    return WaitingCounts(review=review, decisions=pending_drafts, ballots=0, total=review + pending_drafts)
+    return WaitingCounts(review=review, decisions=pending_drafts, ballots=ballots, total=review + pending_drafts + ballots)

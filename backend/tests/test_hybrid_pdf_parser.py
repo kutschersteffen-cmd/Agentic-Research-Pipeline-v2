@@ -676,3 +676,17 @@ def test_page_breaks_are_one_per_page_on_every_route(monkeypatch, tmp_path):
     assert all(b <= len(text) for b in page_breaks)
     assert text[page_breaks[2]:].lstrip().startswith("Section 3")  # page 3 starts exactly at its break
     assert text[page_breaks[4]:].lstrip().startswith("Section 5")
+
+
+def test_a_router_failure_falls_back_to_whole_document_docling(monkeypatch, tmp_path):
+    _install_stub_docling(monkeypatch)
+    monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
+    monkeypatch.setenv("ARP_DOCLING_PAGE_CHECKPOINT_DIR", str(tmp_path / "cp"))
+    get_settings.cache_clear()
+
+    def boom(*_a, **_k):
+        raise RuntimeError("PyMuPDF4LLM exploded")
+
+    monkeypatch.setattr(local_files, "extract_fast_pages", boom)
+    _, _, _, report = parse_file_with_report(_build_mixed_10page_pdf(tmp_path / "boom.pdf"))
+    assert report["parser"] == "docling" and report.get("routing") is None

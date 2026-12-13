@@ -153,7 +153,7 @@ def _datapoint(store, key: str, field: str, value, source: str, observed_at="202
                                                   source=source, observed_at=observed_at))
 
 
-def _portfolio(store, pid: str, positions: list[tuple[str, str | None, float]]) -> None:
+def _portfolio(store, pid: str, positions: list[tuple[str, str | None, float]], *, snap=SNAP) -> None:
     """positions: (security_id, universe company id or None, market value EUR)."""
     from arp.schemas.common import CompanyRef
     from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
@@ -163,7 +163,7 @@ def _portfolio(store, pid: str, positions: list[tuple[str, str | None, float]]) 
         if company:
             store.save_company(CompanyRef(company_id=company, name=company))
         store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=company))
-    store.save_snapshot(pid, SNAP, [Holding(holder_id=pid, security_id=sid, as_of_date=SNAP, market_value_eur=mv)
+    store.save_snapshot(pid, snap, [Holding(holder_id=pid, security_id=sid, as_of_date=snap, market_value_eur=mv)
                                     for sid, _c, mv in positions])
 
 
@@ -684,20 +684,124 @@ def _walk(key: str, disclosed: int) -> dict:
 
 
 @pytest.fixture
-def assessed(pg, engine):
+def assessed(pg, engine, run_store):
     """K1 and K2 are companies, K3 is not; the newest non-trial run scores all three at 75, an older run K1 at 11 and
     a newer trial run K2 at 99."""
     from arp.domains.transition.public import RunTransitionSource
     from arp.platform.semantic.registry import register_semantic_adapters
+    from arp.schemas.common import JobStatus, RunManifest
 
     c1, c2 = _company(pg, "K1", "C1"), _company(pg, "K2", "C2")
-    store = _run_store({
+    runs = {
         "old": ("2026-01-01T00:00:00+00:00", {}, [_walk("K1", 11)]),
         "main": ("2026-02-01T00:00:00+00:00", {}, [_walk("K1", 75), _walk("K2", 75), _walk("K3", 75)]),
         "trial": ("2026-03-01T00:00:00+00:00", {"trial": True}, [_walk("K2", 99)]),
-    })
-    register_semantic_adapters(TransitionSource=RunTransitionSource(pg, run_store=store))
+    }
+    for rid, (created, params, rows) in runs.items():
+        run_store.save_manifest(RunManifest(run_id=rid, run_type="transition_plan", status=JobStatus.COMPLETED,
+                                            created_at=created, params=params))
+        for row in rows:
+            run_store.append_result(rid, row)
+    register_semantic_adapters(TransitionSource=RunTransitionSource(pg, run_store=run_store))
     return c1, c2
+
+
+@pytest.mark.parametrize(("as_of", "snapshot"), [
+    ("2026-02-01", "2026-01-15"),
+    ("2026-01-15", "2026-02-01"),
+    (None, "2026-01-15"),
+])
+def test_transition_gather_uses_the_earlier_cutoff(assessed, as_of, snapshot):
+    from arp.platform.semantic.query_engine import _gather
+
+    c1, _ = assessed
+    facts = _gather([c1], ["tp_walk_share_pct"], period_end=None, as_of=as_of, snapshot_date=snapshot)
+    assert [(f.value, f.source) for f in facts] == [(11, "run:old")]
+
+
+def test_transition_aggregate_uses_the_snapshot_known_by_the_utc_cutoff(client, assessed, engine):
+    _portfolio(engine, "p1", [("SEC_A", "K1", 100)], snap="2026-01-15")
+    body = {"portfolio_ids": ["p1"], "metric_id": "tp_walk_share_pct", "as_of": "2026-02-01"}
+    assert _post(client, "aggregate-holdings", body).json()["value"] == 11
+    body["as_of"] = "2026-01-14T23:00:00-01:00"
+    assert _post(client, "aggregate-holdings", body).json()["value"] == 11
+
+
+def test_transition_aggregate_requires_holdings_grant(local_client, assessed, engine):
+    _portfolio(engine, "p1", [("SEC_A", "K1", 100)], snap="2026-01-15")
+    body = {"portfolio_ids": ["p1"], "metric_id": "tp_walk_share_pct", "as_of": "2026-02-01"}
+    response = local_client.post("/api/semantic/query/aggregate-holdings", json=body,
+                                 headers={"Authorization": "Bearer viewer-a"})
+    assert response.status_code == 403
+
+
+@pytest.mark.parametrize("as_of", ["2026-01-15T00:00:00", "2026-02-30"])
+def test_transition_queries_reject_ambiguous_or_invalid_dates(client, assessed, as_of):
+    body = {"field_ids": ["tp_walk_share_pct"], "as_of": as_of}
+    assert _post(client, "facts", body).status_code == 422
+
+
+@pytest.mark.parametrize(("as_of", "expected"), [
+    ("2025-12-31", []),
+    ("2026-01-15", [(11, "run:old")]),
+    ("2026-02-01T01:00:00+01:00", [(75, "run:main")]),
+])
+def test_transition_facts_use_an_inclusive_utc_cutoff(client, assessed, as_of, expected):
+    c1, _ = assessed
+    result = _post(client, "facts", {
+        "company_ids": [c1], "field_ids": ["tp_walk_share_pct"], "as_of": as_of,
+    }).json()
+    assert [(row["value"], row["source"]) for row in result["rows"]] == expected
+    assert result["provenance"]["missing_count"] == 1 - len(expected)
+
+
+def test_dated_transition_facts_share_one_assessment_for_all_metrics(client, assessed):
+    from arp.domains.transition.semantic import TP_COLUMNS
+
+    _, c2 = assessed
+    body = {"field_ids": list(TP_COLUMNS), "as_of": "2026-01-31T23:59:59Z"}
+    rows = _post(client, "facts", body).json()["rows"]
+    assert {row["field_id"] for row in rows} == set(TP_COLUMNS)
+    assert {row["source"] for row in rows} == {"run:old"}
+    assert _post(client, "facts", {**body, "company_ids": [c2]}).json()["rows"] == []
+    assert _post(client, "facts", {**body, "trust_floor": "published"}).json()["rows"] == []
+
+
+def test_transition_facts_do_not_backfill_metrics_from_an_older_assessment(client, assessed, run_store):
+    from arp.schemas.common import JobStatus, RunManifest
+
+    c1, _ = assessed
+    run_store.save_manifest(RunManifest(run_id="missing", run_type="transition_plan", status=JobStatus.COMPLETED,
+                                        created_at="2026-02-02T00:00:00Z"))
+    run_store.append_result("missing", {"company_id": "K1", "disclosed_count": 1})
+    result = _post(client, "facts", {
+        "company_ids": [c1], "field_ids": ["tp_walk_share_pct", "tp_indicators_disclosed"], "as_of": "2026-02-02",
+    }).json()
+    assert [(row["field_id"], row["value"], row["source"]) for row in result["rows"]] == [
+        ("tp_indicators_disclosed", 1, "run:missing"),
+    ]
+
+
+def test_transition_run_order_uses_instants_then_run_id(pg):
+    from arp.domains.transition.public import RunTransitionSource
+
+    c1 = _company(pg, "K1", "C1")
+    store = _run_store({
+        "a": ("2026-01-01T01:00:00+01:00", {}, [_walk("K1", 11)]),
+        "z": ("2026-01-01T00:00:00Z", {}, [_walk("K1", 12)]),
+        "later": ("2026-01-01T12:00:00Z", {}, [_walk("K1", 30)]),
+    })
+    source = RunTransitionSource(pg, run_store=store)
+    facts = source.plan_metrics([c1], ["tp_walk_share_pct"], as_of=datetime(2026, 1, 1, tzinfo=UTC))
+    assert [f.value for f in facts] == [12]
+
+
+def test_period_filter_keeps_only_the_ordinary_fact(pg, client, assessed):
+    c1, _ = assessed
+    _seed_fields(pg)
+    _fact(pg, c1, 4, kind="extraction", status="approved")
+    body = {"company_ids": [c1], "field_ids": ["t_capex", "tp_walk_share_pct"], "period_end": "2025-12-31"}
+    assert [r["value"] for r in _post(client, "facts", body).json()["rows"]] == [4]
 
 
 def test_tp_metrics_without_company_ids_cover_every_assessed_company(client, assessed):  # AC-23
@@ -736,6 +840,18 @@ def test_each_group_is_a_share_of_its_own_portfolio(client, weights):  # AC-26
     body = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": weights}, group_by="portfolio_id")
     assert {g["key"]: g["value"] for g in body["groups"]} == {"P": 30.0, "Q": 100.0}
     assert body["value"] == pytest.approx(400 / 11)  # 400 of the 1100 in both portfolios
+
+
+def test_weights_are_shares_of_all_picked_portfolios_so_groups_add_up_to_100(pg, client, weights):
+    body = _weight(client, portfolio_ids=["P", "Q"], group_by="company_id")
+    assert sorted(g["value"] for g in body["groups"]) == pytest.approx([400 / 11, 700 / 11])
+    assert sum(g["value"] for g in body["groups"]) == pytest.approx(100.0) == pytest.approx(body["value"])
+    assert _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": weights})["value"] == pytest.approx(400 / 11)
+    assert _weight(client, portfolio_ids=["Q"], filters={"company_id": weights})["value"] == 100.0
+    b = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": _company(pg, "comp_b", "B")})["value"]
+    assert b == pytest.approx(700 / 11)
+    # a portfolio_id filter narrows the total like group_by portfolio_id does
+    assert _weight(client, portfolio_ids=["P", "Q"], filters={"portfolio_id": "P", "company_id": weights})["value"] == 30.0
 
 
 def test_a_weight_with_no_holdings_is_null(client, weights):

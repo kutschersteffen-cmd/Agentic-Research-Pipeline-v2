@@ -46,6 +46,7 @@ class RelationKind(StrEnum):
     PARENT_OF = "PARENT_OF"
     FLOWS_TO = "FLOWS_TO"
     IN_SECTOR = "IN_SECTOR"
+    CLASSIFIED_AS = "CLASSIFIED_AS"
     SUBJECT_TO_BARRIER = "SUBJECT_TO_BARRIER"
     ORIGINATED_FROM = "ORIGINATED_FROM"
     DEFINED_BY = "DEFINED_BY"
@@ -139,6 +140,8 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
     (R.PARENT_OF, E.COMPANY, E.COMPANY, ["share_pct", "effective_date", "published_at"], "company_relations", True),
     (R.FLOWS_TO, E.VALUE_CHAIN_SECTOR, E.VALUE_CHAIN_SECTOR, ["upstream", "downstream"], "EXIOBASE value_chain", True),
     (R.IN_SECTOR, E.COMPANY, E.SECTOR, ["scheme"], "companies + IssuerSectorStore + crosswalk", False),
+    *((R.CLASSIFIED_AS, kind, E.SECTOR, ["scheme", "match", "status"], "theme_node_codes", False)
+      for kind in (E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL)),
     (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"], "barrier_facts", False),
     (R.ORIGINATED_FROM, E.THEME_DOSSIER, E.EMERGING_THEME_CANDIDATE, [], "Dossier", False),
     (R.DEFINED_BY, E.THEME_DOSSIER, E.TAXONOMY, [], "Dossier", False),

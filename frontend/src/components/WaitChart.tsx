@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
-import { listAllRuns } from "../lib/poll";
 import { itemTitle } from "../lib/itemTitle";
-import { queryKeys } from "../lib/queryClient";
+import { useRunProgress } from "../lib/runList";
+import { reviewItemsQuery, runListQuery, waitingQuery } from "../lib/sharedQueries";
 import { runTitle, stepBar } from "../lib/runningNow";
 import { DAYS, chartDays, dayLabel, waitLanes, type Lane } from "../lib/waitChart";
 import type { ReviewItem, RunManifest } from "../types";
 import { AgentMark } from "./AgentMark";
 import "../styles/waitChart.css";
 
-const REFRESH_MS = 3000;
-
 /** A running run in the today column: the agent mark and its step, as Running now shows it. */
 function WaitRun({ run }: { run: RunManifest }) {
-  const progress = useQuery({ queryKey: ["run", "progress", run.run_id], queryFn: () => api.getRunProgress(run.run_id), refetchInterval: REFRESH_MS });
+  const progress = useRunProgress(run);
   return (
     <a className="wait-run" href={runTitle(run).href}>
       <AgentMark size={16} working named />
@@ -54,9 +51,9 @@ function LaneRow({ lane, stewardship, today, onMark }: { lane: Lane; stewardship
  * for each open review item on the day its run started, and the runs working today. It exists only while open. */
 export function WaitChart({ onMark, onClose }: { onMark: (item: ReviewItem) => void; onClose: () => void }) {
   const [now] = useState(() => new Date());
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
-  const runs = useQuery({ queryKey: queryKeys.allRuns, queryFn: listAllRuns }).data ?? null;
-  const waiting = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() }).data;
+  const items = useQuery(reviewItemsQuery).data ?? [];
+  const runs = useQuery(runListQuery).data ?? null;
+  const waiting = useQuery(waitingQuery).data;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();

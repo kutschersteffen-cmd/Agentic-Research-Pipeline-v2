@@ -2295,6 +2295,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .argus-profile-list li { display: grid; gap: 2px; }
 .argus-profile-list [aria-current="true"] { font-weight: 600; }
+.argus-profiles .card > select { margin-top: var(--s-4); max-width: 100%; }
+.argus-profile-test { margin-top: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
+.argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
 .argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
 .argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
 .argus-profile-pick { max-width: 32rem; }
@@ -3069,6 +3072,12 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .orb-chat-form input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 .orb-chat-form input::placeholder { color: var(--muted); }
 .orb-chat-form button { margin: 0; min-width: 72px; }
+.orb-chat-say { margin: 0; }
+.argus-schema > .orb-chat { margin: var(--s-4) 0; }
+.argus-schema .orb-chat-stage { height: 140px; }
+/* Blue means an agent is working: the phase dot follows the Orb. */
+.orb-chat-stage:has(.orb[data-orb-state="working"]) .orb-chat-phase i { background: var(--arp-run); }
+@media (max-width: 480px) { .argus-schema .orb-chat-stage .hub-ask-cap { display: none; } }
 .desk-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
 .desk-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1_5); min-width: 0; }
 .desk-chip { display: inline-flex; align-items: center; gap: var(--s-1); padding: 2px 4px 2px 12px; border: 1px solid color-mix(in srgb, var(--high) 60%, transparent); border-radius: var(--r-pill); font-size: var(--text-sm); }
@@ -3306,7 +3315,15 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .pm-cli { display: flex; gap: var(--s-2); align-items: center; margin-top: var(--s-3); min-width: 0; }
 .pm-cli code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: var(--text-xs); padding: var(--s-1) var(--s-2); background: var(--well); border-radius: var(--r-md); }
 .pm-search { max-width: 20rem; margin-bottom: var(--s-2); }
+/* The issuer table: a fixed box that scrolls inside, one fixed row height (--pm-row-h, set by the page), rows
+   drawn only where in view (lib/useWindowedRows). A cut issuer name ends in "…" and has its full name in title. */
+.pm-ledger { height: 540px; max-height: 70vh; overflow: auto; }
+.pm-ledger .data-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
+.pm-ledger :is(th, td) { box-sizing: border-box; height: var(--pm-row-h); padding-block: 0; vertical-align: middle; white-space: nowrap; }
+.pm-ledger th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 .pm-ledger td { font-variant-numeric: tabular-nums; }
+.pm-ledger td a { display: block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
+.pm-ledger .pm-spacer td { height: 0; padding: 0; border: 0; }
 .pm-status { display: inline-flex; gap: var(--s-1); }
 .pm-ledger th .link-button { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
 .pm-ask form { display: flex; gap: var(--s-2); flex-wrap: wrap; }
@@ -3445,6 +3462,8 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-source-viewer { min-width: 0; }
 .argus-source-viewer .toolbar { flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .argus-source-zoom { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-2); }
+.argus-source-zoom button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
+.argus-source-toggle { flex: none; white-space: nowrap; margin: 0; }
 .argus-source-page { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--s-3) 0 0; padding: var(--s-4); max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: inherit; line-height: 1.5; }
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
 .argus-run-walk td, .argus-run-walk th { white-space: nowrap; }

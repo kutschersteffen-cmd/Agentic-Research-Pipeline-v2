@@ -158,13 +158,21 @@ class Settings(BaseSettings):
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
     reground_sample_size: int = Field(default=20, ge=0)
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
+    max_download_bytes: int = Field(default=200_000_000, description="Largest single document a crawl or discovery download keeps, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
+    desk_uploads_dir: Path = Field(
+        default=REPO_ROOT / "data" / "desk_uploads",
+        description="Reports uploaded into Research Desk chats, as <dir>/<chat id>/<upload id>/<file name>.",
+    )
     cache_dir: Path = Field(default=REPO_ROOT / "backend" / ".cache")
     document_store_dir: Path = Field(
         default=REPO_ROOT / "backend" / ".document_store",
         description="SQLite content-addressed cache of parsed document text; see arp.storage.document_store.",
     )
+    argus_bench_cases: Path | None = Field(default=None, description="Cases file a profile test measures against; default: the retrieval golden set.")
+    argus_bench_documents_dir: Path | None = Field(default=None, description="Where a profile test finds the case documents; default: documents/ beside the cases file.")
+    argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
@@ -194,9 +202,16 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
-    pdf_hybrid_preset: Literal["high_recall", "balanced"] = Field(
+    pdf_parser: Literal["docling", "hybrid", "text"] = Field(
+        default="docling",
+        description="Which reader parses PDFs (a settings profile can choose it per run, spec argus-profile-keys): "
+        "docling = Docling (or the hybrid parse when pdf_hybrid_routing_enabled is on); hybrid = the hybrid parse with "
+        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR).",
+    )
+    pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",
-        description="Sensitivity preset for classifying PDF pages as table_heavy vs text_only.",
+        description="Which PDF pages count as table pages: high_recall (almost every designed page), balanced, or tables "
+        "(3 lines with 2 numbers or 5 aligned rows; measured to send 20-35 % of pages to Docling).",
     )
     docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
         default="auto",
@@ -273,6 +288,10 @@ class Settings(BaseSettings):
         "(~0.57 GB) and scoring 40 chunks took ~47 s on a 4-core CPU; if it can't load, retrieval order is kept.",
     )
     rerank_candidates: int = Field(default=40, description="How many top-ranked chunks the reranker rescoring sees.")
+    evidence_rerank_top: int = Field(
+        default=30, ge=5, le=200,
+        description="How many top fused passages the evidence service's rerank stage (evidence_profile=rerank) sees.",
+    )
     retrieval_field_query_enabled: bool = Field(
         default=False,
         description="Extraction fields rank embeddings and the reranker against the field's name, description and "
@@ -392,6 +411,10 @@ class Settings(BaseSettings):
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
     schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
+    job_slots: int = Field(default=8, ge=1, description="Jobs one `arp worker run` process runs at once (ARP_JOB_SLOTS).")
+    job_lease_seconds: float = Field(default=60, gt=0, description="How long a running job's lease lasts without a heartbeat; after that another worker takes the job over (ARP_JOB_LEASE_SECONDS).")
+    job_heartbeat_seconds: float = Field(default=15, gt=0, description="How often a worker renews its jobs' leases and looks for expired ones; at most a third of the lease (ARP_JOB_HEARTBEAT_SECONDS).")
+    jobs_in_process: bool = Field(default=False, description="Tests only: the API runs the jobs it enqueued itself, through the same claim, instead of waiting for `arp worker run` (ARP_JOBS_IN_PROCESS).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
     sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of an exploration's tool token, longer than its 60 s run; at most 120 s.")
     exploration_max_cost_usd: float = Field(
@@ -567,10 +590,13 @@ class Settings(BaseSettings):
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
     theme_tracking_query_terms_per_activity: int = Field(
-        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+        default=2, description="Seed keywords per activity of a tracked theme put in its radar query; 0 adds none."
     )
-    theme_tracking_max_query_terms: int = Field(
-        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    theme_tracking_max_queries: int = Field(
+        default=40, ge=0, description="Cap on the number of extra radar queries, one per tracked theme; 0 adds none."
+    )
+    theme_tracking_max_terms_per_query: int = Field(
+        default=8, ge=0, description="Cap on the terms in one tracked theme's radar query (its terms are joined with OR); 0 adds none."
     )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,
@@ -685,6 +711,9 @@ class Settings(BaseSettings):
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
     )
+    retention_desk_uploads_days: int = Field(
+        default=30, ge=1, description="Research Desk uploads not saved to a company are deleted after this many days."
+    )
     trace_retention_days: int = Field(
         default=365, ge=0,
         description="Model calls of extraction runs (prompts, answers, chunks) older than this are deleted nightly by the "
@@ -724,6 +753,12 @@ class Settings(BaseSettings):
     @property
     def gemini_available(self) -> bool:
         return self.gemini_use_vertex or bool(self.gemini_api_key) or bool(self.gemini_token_provider)
+
+    @model_validator(mode="after")
+    def _heartbeat_inside_lease(self) -> "Settings":
+        if self.job_heartbeat_seconds > self.job_lease_seconds / 3:
+            raise ValueError("job_heartbeat_seconds must be at most job_lease_seconds / 3")
+        return self
 
     @model_validator(mode="after")
     def _vertex_needs_project(self) -> "Settings":

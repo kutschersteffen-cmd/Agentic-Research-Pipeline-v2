@@ -1,6 +1,7 @@
 // Tech-look quick fixes (design review, 2026-11-29): the pages they touch, against stubbed APIs.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { centreStep } from "../src/pages/ProcessHub";

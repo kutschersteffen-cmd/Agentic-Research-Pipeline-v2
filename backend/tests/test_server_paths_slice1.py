@@ -63,8 +63,10 @@ def env(pg, tmp_path, monkeypatch):
         recorded.append("x")
         raise HTTPException(409, "recorded")
 
-    for mod in (extraction, identity):
-        monkeypatch.setattr(mod, "schedule_llm_run", record)
+    monkeypatch.setattr(identity, "schedule_llm_run", record)
+    monkeypatch.setattr(extraction, "create_extraction_run", record)  # the last step before the run's job is queued
+    for client_factory in ("build_llm_client", "build_verifier_llm_client"):
+        monkeypatch.setattr(extraction, client_factory, lambda *_a, **_k: None)
     monkeypatch.setattr(discovery, "create_discovery_run", record)
     monkeypatch.setattr(emerging_themes, "create_emerging_themes_run", record)
     monkeypatch.setattr(taxonomies, "get_llm_client", record)
