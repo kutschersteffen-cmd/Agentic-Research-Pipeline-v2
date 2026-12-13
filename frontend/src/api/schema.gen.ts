@@ -1816,7 +1816,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Companies */
+        /**
+         * List Companies
+         * @description Companies that have data; `registry=true` lists every registry company, with or without data.
+         */
         get: operations["list_companies_api_desk_companies_get"];
         put?: never;
         post?: never;
@@ -27544,6 +27547,7 @@ export interface operations {
             query?: {
                 q?: string;
                 limit?: number;
+                registry?: boolean;
             };
             header?: never;
             path?: never;
