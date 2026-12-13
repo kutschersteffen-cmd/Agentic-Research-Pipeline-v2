@@ -15,6 +15,9 @@ vi.mock("../src/lib/reviewer", async (importOriginal) => ({
   useMe: () => ({ user_id: "u", name: "U", role }),
 }));
 
+HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
+HTMLDialogElement.prototype.close = function close() { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
+
 const render = (ui: ReactElement) => plainRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const BM = "bm_000000000001";
 
@@ -194,6 +197,61 @@ describe("Benchmark steps", () => {
       { provider_code: "S1", field_id: "f_s1", tolerance_pct: 2.5, scale: 1, confirmed: true },
       { provider_code: "S2", field_id: null, tolerance_pct: 1, scale: 1, confirmed: false },
     ] });
+  });
+
+  describe("draft from the methodology document", () => {
+    const ready = (over: object = {}) => view({ upload, draft_id: "dr_1", ...over });
+    const draftIs = (status: string, message = "") =>
+      vi.spyOn(api, "getSchemaDraft").mockResolvedValue({ draft_id: "dr_1", status, message, name: "Pilot schema" } as never);
+
+    it("starts a draft from the dialog and keeps its id on the benchmark (AC-50)", async () => {
+      const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }), [`PATCH /api/benchmarks/${BM}`]: ready() });
+      const start = vi.spyOn(api, "startSchemaDraft").mockResolvedValue({ draft_id: "dr_1", run_id: "r", schema_id: "sch_x" });
+      draftIs("running");
+      render(<Definitions benchmarks={[BM, "2"]} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Draft from the methodology document" }));
+      expect((screen.getByLabelText("Schema name") as HTMLInputElement).value).toBe("Pilot schema");
+      expect((screen.getByLabelText("Kind") as HTMLSelectElement).selectedOptions[0].textContent).toBe("Disclosure requirements");
+      const pdf = new File(["x"], "method.pdf", { type: "application/pdf" });
+      fireEvent.change(screen.getByLabelText("File", { selector: "input" }), { target: { files: [pdf] } });
+      fireEvent.click(screen.getByRole("button", { name: "Draft" }));
+      await waitFor(() => expect(start).toHaveBeenCalledWith({ file: pdf, name: "Pilot schema", kind: "disclosures", focus: undefined }));
+      await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ draft_id: "dr_1" }));
+      expect(await screen.findByText("Drafting…")).toBeTruthy();
+    });
+
+    it("links a finished draft to the Workbench with a return address (AC-50)", async () => {
+      stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
+      draftIs("done");
+      render(<Definitions benchmarks={[BM, "2"]} />);
+      const link = await screen.findByRole("link", { name: "Review in Schema Workbench" });
+      expect(link.getAttribute("href")).toBe(`#/definitions/extraction?draft=dr_1&return=%23%2Fdefinitions%2Fbenchmarks%2F${BM}%2F2`);
+    });
+
+    it("says why a draft failed (AC-52)", async () => {
+      stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
+      draftIs("failed", "The document has no text.");
+      render(<Definitions benchmarks={[BM, "2"]} />);
+      expect(await screen.findByText("Drafting failed: The document has no text.")).toBeTruthy();
+    });
+
+    it("picks the saved schema once and drops schema and draft from the address (AC-51)", async () => {
+      const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: ready(), [`PATCH /api/benchmarks/${BM}`]: ready({ schema_id: "sch_a", mapping }) });
+      draftIs("saved");
+      window.location.hash = `/definitions/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
+      render(<Definitions benchmarks={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
+      await waitFor(() => expect(window.location.hash).toBe(`#/definitions/benchmarks/${BM}/2`));
+      expect(calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ schema_id: "sch_a" }]);
+    });
+
+    it("offers a viewer no draft button, but still shows the draft's state", async () => {
+      role = "viewer";
+      stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
+      draftIs("running");
+      render(<Definitions benchmarks={[BM, "2"]} />);
+      expect(await screen.findByText("Drafting…")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Draft from the methodology document" })).toBeNull();
+    });
   });
 
   it("step 2 is read-only for a viewer (AC-45b)", async () => {
