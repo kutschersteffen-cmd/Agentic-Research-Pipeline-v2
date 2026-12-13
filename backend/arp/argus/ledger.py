@@ -62,7 +62,14 @@ class _Cell(NamedTuple):
     canonical_unit: str | None
 
 
-def _accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]) -> dict | None:
+def review_state(run_store: RunStore, run_id: str) -> tuple[dict[str, dict], set[str], set[str]]:
+    """What `accepted_field` needs of a run: its final decisions by item key, the queued item keys, the decided item keys."""
+    decided = effective_decisions(run_store, run_id)
+    queued = {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")}
+    return decided, queued, {d["item_key"] for d in run_store.read_decisions(run_id)}
+
+
+def accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set[str], decided_keys: set[str]) -> dict | None:
     """The field as a person accepted it (an edit or correction merged over it), or None while nobody has accepted it."""
     key = results_field_key(record, f)
     if f.get("route") not in ("review", "hold") and key not in queued and key not in decided_keys:
@@ -83,14 +90,12 @@ def _accepted_field(record: dict, f: dict, decided: dict[str, dict], queued: set
 
 def _run_values(run_store: RunStore, run_id: str, company_id: str):
     """`(field_id, field_name, year, value, unit, canonical value, canonical unit)` of every accepted value of the company in one run."""
-    decided = effective_decisions(run_store, run_id)
-    queued = {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")}
-    decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
+    review = review_state(run_store, run_id)
     for record in run_store.read_results(run_id):
         if str(record.get("company_id", "")).lower() != company_id.lower():
             continue
         for f in record.get("fields", []):
-            a = _accepted_field(record, f, decided, queued, decided_keys)
+            a = accepted_field(record, f, *review)
             if a is None or a.get("value") is None or not a.get("period_end"):
                 continue
             yield (a["field_id"], a.get("field_name") or a["field_id"], str(a["period_end"])[:4], a["value"], a.get("unit"),

@@ -904,7 +904,7 @@ export interface paths {
         /**
          * Run Wide Walkthrough
          * @description The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
-         *     the seconds each value spent.
+         *     the seconds each value spent. The filters narrow `cells` only (at most 2,000); the tiles stay whole-run figures.
          */
         get: operations["run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get"];
         put?: never;
@@ -1733,7 +1733,8 @@ export interface paths {
         };
         /**
          * Get Document Page
-         * @description One page of a PDF as a PNG, so the review screen can draw the cited span on it.
+         * @description One page of a PDF as a PNG, so the review screen can draw the cited span on it; `size=thumb` is the small image
+         *     of a thumbnail strip. A stored page never changes, so the browser may keep it for a day.
          */
         get: operations["get_document_page_api_documents__company_id___doc_type___filename__pages__page__get"];
         put?: never;
@@ -18753,10 +18754,16 @@ export interface components {
         RunWalkthroughOut: {
             /** Cells */
             cells: components["schemas"]["WalkCell"][];
+            /** Companies */
+            companies: components["schemas"]["WalkCompany"][];
             /** Cost Usd */
             cost_usd: number;
             /** Disagreed */
             disagreed: number;
+            /** Fields */
+            fields: components["schemas"]["WalkField"][];
+            /** Matching */
+            matching: number;
             /** Reads */
             reads: {
                 [key: string]: number | null;
@@ -18767,6 +18774,8 @@ export interface components {
             seconds: number;
             /** Tokens */
             tokens: number;
+            /** Truncated */
+            truncated: boolean;
             /** Values */
             values: number;
         };
@@ -21760,18 +21769,41 @@ export interface components {
             company: string | null;
             /** Company Id */
             company_id: string | null;
+            /** Cost Usd */
+            cost_usd: number | null;
             /** Field */
             field: string | null;
             /** Field Id */
             field_id: string | null;
+            /** Grouped */
+            grouped: boolean;
             /** Period End */
             period_end: string | null;
             /** Seconds */
             seconds: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "needs_you" | "rejected" | "not_found";
             /** Steps */
             steps: {
                 [key: string]: number;
             };
+        };
+        /** WalkCompany */
+        WalkCompany: {
+            /** Company */
+            company: string | null;
+            /** Company Id */
+            company_id: string | null;
+        };
+        /** WalkField */
+        WalkField: {
+            /** Field */
+            field: string | null;
+            /** Field Id */
+            field_id: string | null;
         };
         /**
          * WalkOrTalk
@@ -23969,7 +24001,12 @@ export interface operations {
     };
     run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get: {
         parameters: {
-            query?: never;
+            query?: {
+                company?: string | null;
+                field?: string | null;
+                status?: ("accepted" | "needs_you" | "rejected" | "not_found") | null;
+                min_cost?: number | null;
+            };
             header?: never;
             path: {
                 run_id: string;
@@ -25549,7 +25586,9 @@ export interface operations {
     };
     get_document_page_api_documents__company_id___doc_type___filename__pages__page__get: {
         parameters: {
-            query?: never;
+            query?: {
+                size?: "full" | "thumb";
+            };
             header?: never;
             path: {
                 company_id: string;

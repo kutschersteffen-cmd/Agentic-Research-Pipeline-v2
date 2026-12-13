@@ -458,7 +458,8 @@ def test_old_trace_without_scores(tmp_path, pg):  # AC-22, AC-23
     _scored_run(store, "extraction_unscored", old)
     body = _ok(store, "extraction_unscored", "f1", content=_content(tmp_path), period_end="2025-12-31")
     assert body["retrieval"] is None and body["near_misses"] == []
-    assert body["passages"] == [{"rank": 1, **_span(0, 10), "doc_title": "ESG", "text": KDOC.full_text[0:10]}]
+    assert body["passages"] == [{"rank": 1, **_span(0, 10), "doc_title": "ESG", "text": KDOC.full_text[0:10],
+                                 "page_start": None, "page_end": None, "pdf": None}]  # walkthrough-pages: no pages stored
 
 
 def test_seconds_pass_through(tmp_path, pg):  # step-timing AC-7, AC-8

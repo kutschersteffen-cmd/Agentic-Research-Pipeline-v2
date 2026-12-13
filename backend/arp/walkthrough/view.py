@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from arp.core.safe_path import safe_id
 from arp.extraction.pipeline import _moved_from
 from arp.ingestion.local_files import parser_version
+from arp.ingestion.outline import pages_in, text_page_breaks
 from arp.job_runtime.trace import read_trace
 from arp.presets import transition_plan_actions as plan_preset
 from arp.review.context import _text, run_field_names
@@ -71,15 +73,47 @@ def _document(content_store, doc_id: str) -> dict:
     return {"title": ref.title, "content_key": ref.content_key, "parser_version": parser_version()} if ref else {}
 
 
-def _passages(entry: dict, record: dict, content_store, key: str = "passages", first_rank: int = 1) -> list[dict]:
+def _is_html(ref) -> bool:
+    return (ref.local_path or ref.source_url or "").lower().split("?")[0].endswith((".htm", ".html", ".xhtml"))
+
+
+def _pdf_ref(ref, documents_dir: Path, page_breaks: list[int]) -> dict | None:
+    """The page-image address of a registered PDF (a file strictly under `documents_dir`), else None."""
+    if ref is None or not ref.local_path or not ref.local_path.lower().endswith(".pdf"):
+        return None
+    name = Path(ref.local_path).name
+    path = (documents_dir / ref.company_id / ref.doc_type / name).resolve()
+    if not path.is_relative_to(documents_dir.resolve()) or not path.is_file():
+        return None
+    pages = len([b for b in page_breaks if b > 0]) + 1 if page_breaks else None
+    return {"company_id": ref.company_id, "doc_type": ref.doc_type, "filename": name, "pages": pages}
+
+
+def _page_info(content_store, documents_dir: Path, doc_id: str, text) -> dict:
+    """What a document adds to each of its passages: the page-break offsets that give a pre-pages trace its pages,
+    and the `pdf` address. Computed once per document, not once per passage."""
+    ref = content_store.resolve_document(doc_id) if content_store is not None else None
+    breaks = text.page_breaks if text else []
+    pdf_breaks = breaks
+    if text and not breaks and ref is not None and _is_html(ref):
+        breaks = text_page_breaks(text.full_text)
+    return {"breaks": breaks, "pdf": _pdf_ref(ref, documents_dir, pdf_breaks)}
+
+
+def _passages(entry: dict, record: dict, content_store, documents_dir: Path, key: str = "passages",
+              first_rank: int = 1) -> list[dict]:
     docs = {d.get("doc_id"): d for d in record.get("documents", [])}
     out, loaded = [], {}  # per request: each document's text is loaded once, not once per passage
     for i, p in enumerate(entry.get(key) or []):
         if p["doc_id"] not in loaded:
             doc = docs.get(p["doc_id"]) or _document(content_store, p["doc_id"])
-            loaded[p["doc_id"]] = doc, _text(content_store, doc)
-        doc, t = loaded[p["doc_id"]]
-        out.append({"rank": i + first_rank, **p, "doc_title": doc.get("title"),
+            text = _text(content_store, doc)
+            loaded[p["doc_id"]] = doc, text, _page_info(content_store, documents_dir, p["doc_id"], text)
+        doc, t, info = loaded[p["doc_id"]]
+        # a trace written after pages were kept holds them; an older one gets them from the stored text
+        found = pages_in(info["breaks"], p["char_start"], p["char_end"])
+        out.append({"rank": i + first_rank, "page_start": found[0], "page_end": found[1], **p,
+                    "doc_title": doc.get("title"), "pdf": info["pdf"],
                     "text": t.full_text[p["char_start"]:p["char_end"]] if t else None})
     return out
 
@@ -146,13 +180,13 @@ def build_walkthrough(run_store, content_store, settings, *, run_id: str, compan
         "recorded": recorded,
         "trace_run_id": trace_run_id,
         "rows": rows,
-        "passages": _passages(entry, trace_record, content_store),
+        "passages": _passages(entry, trace_record, content_store, settings.documents_dir),
         "retrieval": entry.get("retrieval"),
         "seconds": entry.get("seconds") or {},
         "gate": entry.get("gate"),
-        "gate_dropped": _passages(entry, trace_record, content_store, "gate_dropped"),
+        "gate_dropped": _passages(entry, trace_record, content_store, settings.documents_dir, "gate_dropped"),
         # near-misses rank on from the last passage: 12 passages -> 13, 14, 15
-        "near_misses": _passages(entry, trace_record, content_store, "near_misses", len(entry.get("passages", [])) + 1),
+        "near_misses": _passages(entry, trace_record, content_store, settings.documents_dir, "near_misses", len(entry.get("passages", [])) + 1),
         **{k: entry.get(k) for k in ("extractor", "verifier", "adjudicator", "vision", "skipped")},
         "not_recorded_reason": None if recorded else _not_recorded_reason(run_store, settings, trace_run_id, company_id),
     }

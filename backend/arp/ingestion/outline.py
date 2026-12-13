@@ -46,6 +46,18 @@ def page_at(starts: list[int], offset: int) -> int:
     return bisect.bisect_right(starts, offset) + 1
 
 
+def pages_in(page_breaks: list[int], char_start: int, char_end: int) -> tuple[int | None, int | None]:
+    """First and last page (1-indexed) of the span [char_start, char_end); (None, None) when there are no page breaks."""
+    if not page_breaks:
+        return None, None
+    starts = [b for b in page_breaks if b > 0]
+    return page_at(starts, char_start), page_at(starts, max(char_start, char_end - 1))
+
+
+def pages_of(doc: SourceDocument, char_start: int, char_end: int) -> tuple[int | None, int | None]:
+    return pages_in(doc.page_breaks, char_start, char_end)
+
+
 def page_count(doc: SourceDocument) -> int:
     return len(page_starts(doc)) + 1
 

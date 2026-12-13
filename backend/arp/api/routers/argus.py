@@ -38,7 +38,7 @@ from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, co
 from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
 from arp.argus.run_list import RunListStatus, run_list
-from arp.argus.run_walkthrough import run_walkthrough
+from arp.argus.run_walkthrough import CellFilter, run_walkthrough
 from arp.argus.source_view import search_document, source_passages
 from arp.argus.start import StartError, start_request
 from arp.config import Settings
@@ -154,6 +154,19 @@ class WalkCell(BaseModel):
     period_end: str | None
     seconds: float
     steps: dict[str, float]
+    status: Literal["accepted", "needs_you", "rejected", "not_found"]
+    cost_usd: float | None  # the field's trace cost; None without a trace or from before step costs
+    grouped: bool  # extracted by a group call, so `cost_usd` is the shared call
+
+
+class WalkCompany(BaseModel):
+    company_id: str | None
+    company: str | None
+
+
+class WalkField(BaseModel):
+    field_id: str | None
+    field: str | None
 
 
 class RunWalkthroughOut(BaseModel):
@@ -165,6 +178,10 @@ class RunWalkthroughOut(BaseModel):
     disagreed: int
     cells: list[WalkCell]
     reads: dict[str, float | None]  # the step tally's read-node seconds per company; None where it kept none
+    matching: int  # cells that pass the filters; `cells` holds at most MAX_CELLS of them
+    truncated: bool
+    companies: list[WalkCompany]  # every company and field of the run, so the filter lists do not shrink
+    fields: list[WalkField]
 
 
 class PassagePage(BaseModel):
@@ -481,10 +498,14 @@ def list_argus_runs(
 
 
 @router.get("/runs/{run_id}/walkthrough")
-async def run_wide_walkthrough(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RunWalkthroughOut:
+async def run_wide_walkthrough(
+    run_id: str, company: str | None = None, field: str | None = None,
+    status: Literal["accepted", "needs_you", "rejected", "not_found"] | None = None, min_cost: float | None = Query(None, ge=0),
+    run_store: RunStore = Depends(get_run_store),
+) -> RunWalkthroughOut:
     """The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and
-    the seconds each value spent."""
-    walk = await run_in_threadpool(run_walkthrough, run_store, run_id)
+    the seconds each value spent. The filters narrow `cells` only (at most 2,000); the tiles stay whole-run figures."""
+    walk = await run_in_threadpool(run_walkthrough, run_store, run_id, CellFilter(company, field, status, min_cost))
     if walk is None:
         raise HTTPException(404, "Run not found")
     return RunWalkthroughOut(**walk)
