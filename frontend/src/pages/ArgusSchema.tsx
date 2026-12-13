@@ -203,11 +203,15 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     setOverrides(NO_OVERRIDES);
     act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
   };
-  /** Ask ARP's + Add: the field joins the unsaved draft, started from the shown schema or, with none, a new one named after the ask. */
-  const addAskedField = (field: FieldDefinition, asked: string) =>
+  /** Ask ARP's + Add: the fields join the unsaved draft, started from the shown schema or, with none, a new one named after
+   *  the ask. A rule comes along only when every field it reads is in the draft, so Save never meets an unknown field. */
+  const addAskedFields = (added: FieldDefinition[], asked: string) =>
     setEditing((now) => {
       const base = now ?? schema ?? { schema_id: newSchemaId(), name: asked.slice(0, 60) || "New schema", description: "", fields: [], created_at: new Date().toISOString(), version: 1, release_flag: false };
-      return { ...base, fields: [...base.fields, field] };
+      const fields = [...base.fields, ...added.map((f) => ({ ...f, rules: [] }))];
+      const ids = new Set(fields.map((f) => f.field_id));
+      const rules = new Map(added.map((f) => [f.field_id, (f.rules ?? []).filter((r) => ruleInputs(r).every((i) => ids.has(i)))]));
+      return { ...base, fields: fields.map((f) => (rules.has(f.field_id) ? { ...f, rules: rules.get(f.field_id) ?? [] } : f)) };
     });
   const evidenceValue = () => (evidence.trim() ? Number(evidence) : null);
   const shown = editing ?? schema;
@@ -239,7 +243,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           </p>
         </section>
       )}
-      <SchemaAsk flowId={id} profile={picked?.name ?? "Standard"} disabled={busy} onAddField={addAskedField} onUseProfile={pickProfile} />
+      <SchemaAsk flowId={id} profile={picked?.name ?? "Standard"} disabled={busy} have={(editing ?? schema)?.fields.map((f) => f.name) ?? []} onAddFields={addAskedFields} onUseProfile={pickProfile} />
       <div className="argus-schema-cols">
         <section className="card argus-schema-pick" aria-label="What to extract">
           <h2>Saved schemas</h2>

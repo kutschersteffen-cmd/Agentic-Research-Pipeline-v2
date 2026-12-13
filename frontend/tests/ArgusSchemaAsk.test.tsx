@@ -117,6 +117,38 @@ describe("Step 3 Ask ARP", () => {
     expect((register.mock.calls[0][0] as DataPointSchema).fields.map((f) => f.name)).toEqual(["Total capex", "Grid capex", "Opex"]);
   });
 
+  it("keeps a rule only when every field it reads is in the draft, so Save never meets an unknown field", async () => {
+    const reads = (name: string, other: string) => ({ ...addAction(name), rules: [{ rule_id: `r_${name}`, kind: "series", field: `fld_${other}`, years: 3 }] });
+    vi.spyOn(api, "flowAssist").mockResolvedValue(answer("m", [reads("Grid capex", "Opex"), addAction("Opex")]) as never);
+    const { register } = step3();
+    await ask("capex");
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add Grid capex" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save as v2" }));
+    await waitFor(() => expect(register).toHaveBeenCalledTimes(1));
+    expect((register.mock.calls[0][0] as DataPointSchema).fields[1].rules).toEqual([]); // Opex was not added
+    cleanup();
+    sessionStorage.clear();
+    register.mockClear();
+    const second = step3();
+    await ask("capex");
+    fireEvent.click(await screen.findByRole("button", { name: "Add all" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save as v2" }));
+    await waitFor(() => expect(second.register).toHaveBeenCalled());
+    expect((second.register.mock.calls[0][0] as DataPointSchema).fields[1].rules).toHaveLength(1); // both fields are in
+  });
+
+  it("shows Added for a name already in the draft, and offers it again after Cancel", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue(answer("m", [addAction("Grid capex")]) as never);
+    step3();
+    await ask("grid capex");
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add Grid capex" }));
+    await screen.findByRole("button", { name: "Added Grid capex" });
+    await ask("grid capex again"); // a second answer offering the same field
+    expect(((await screen.findByRole("button", { name: "Added Grid capex" })) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("button", { name: "+ Add Grid capex" })).toBeTruthy();
+  });
+
   it("with no schema chosen the draft is a new schema named after the ask (AC-30c)", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue(answer("m", [addAction("Grid capex")]) as never);
     const { register } = step3(flow({ schema_choice: null }));
