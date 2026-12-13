@@ -357,7 +357,7 @@ function App() {
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
+        <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>

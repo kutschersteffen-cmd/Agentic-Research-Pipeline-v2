@@ -1,21 +1,23 @@
 /* The context panel (spec context-panel): the right column of the app grid from 1600 px, over the page below it.
    Colours are the sidebar's: --arp-rail and --arp-line. The selected tab is underlined in ink, no bar on one side of a box. */
 .ctx-panel { position: sticky; top: 0; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; background: var(--arp-rail); border-left: 1px solid var(--arp-line); color: var(--text); }
-.ctx-panel button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+/* The panel's own buttons start bare; the buttons a page puts in its head and tabs keep their own look. */
+.ctx-close, .ctx-tabs button, .ask-tab button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
 .ctx-grip { position: absolute; top: 0; bottom: 0; left: -3px; z-index: 1; width: 7px; cursor: col-resize; touch-action: none; }
 .ctx-grip:hover, .ctx-grip:focus-visible { background: var(--arp-sel); outline: none; }
 
-.ctx-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--arp-line); }
+.ctx-head { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; max-height: 60%; overflow-y: auto; gap: 12px; padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--arp-line); }
 .ctx-head > div { flex: 1; min-width: 0; }
 .ctx-head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head p { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-head > .ctx-actions { flex: 1 1 100%; min-width: 0; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 5px; color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
 
 .ctx-tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--arp-line); }
 .ctx-tabs button { height: 36px; padding: 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; }
-.ctx-tabs button:hover { color: var(--text); }
+.ctx-tabs button:hover, .ctx-tabs button:focus { background: none; color: var(--text); }
 .ctx-tabs button[aria-selected="true"] { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
 
 .ctx-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
@@ -28,3 +30,9 @@
   .ctx-panel { z-index: 65; width: 100%; box-shadow: none; }
   .ctx-grip { display: none; }
 }
+
+/* Lines of a trace tab and the pages that fill the panel (Checks). */
+.ctx-empty { margin: 16px; }
+.ctx-trace { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
+.ctx-trace li { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); }
+.ctx-trace .mono { color: var(--arp-ink); }
