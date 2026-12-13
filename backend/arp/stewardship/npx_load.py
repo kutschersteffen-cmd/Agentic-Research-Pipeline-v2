@@ -13,7 +13,7 @@ import hashlib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from arp.core.errors import ClientInputError
@@ -213,7 +213,8 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
 
 
 def _record_rows(s, ledger: list[dict]) -> None:
-    """Upsert one `vote_npx_rows` row per CSV row, so a re-run rewrites the same rows."""
+    """Replace the `vote_npx_rows` of every file read by one row per CSV row, so a re-run rewrites the same rows and a
+    shorter file leaves no old tail behind."""
     decision_ids = dict(s.execute(select(VoteDecisionModel.external_id, VoteDecisionModel.decision_id).where(VoteDecisionModel.source == SOURCE)).all())
     rows = [
         {"file": r["file"], "line": r["line"], "status": "accepted" if reason is None else "quarantined", "reason": reason,
@@ -222,6 +223,7 @@ def _record_rows(s, ledger: list[dict]) -> None:
     ]  # fmt: skip
     if not rows:
         return
+    s.execute(delete(VoteNpxRowModel).where(VoteNpxRowModel.file.in_({r["file"] for r in rows})))
     stmt = pg_insert(VoteNpxRowModel)
     s.execute(stmt.on_conflict_do_update(index_elements=["file", "line"], set_={c: stmt.excluded[c] for c in ("status", "reason", "decision_id")}), rows)
 

@@ -64,6 +64,8 @@ def npx_coverage_cmd() -> None:
     with transaction(require_dsn(get_settings())) as s:
         cover = vote_shadow.npx_coverage(s)
     typer.echo(vote_season.ledger_line(cover["rows"], cover["accepted"], cover["by_reason"]))
+    if not cover["rows"]:
+        typer.echo("No N-PX rows are recorded: run `arp stewardship load-npx <dir>` (also on a database from before slice 1b).", err=True)
 
 
 @stewardship_app.command("seed-expectations")

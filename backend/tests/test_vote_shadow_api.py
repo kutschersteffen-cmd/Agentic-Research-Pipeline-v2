@@ -337,6 +337,9 @@ def test_every_npx_row_is_recorded_with_its_reason(db, tmp_path, capsys):  # AC-
     assert one(db, "SELECT count(*) FROM vote_npx_rows r LEFT JOIN vote_decisions d ON d.decision_id = r.decision_id WHERE r.status = 'accepted' AND d.decision_id IS NULL") == 0
     load_npx(tmp_path, dsn)
     assert one(db, "SELECT count(*) FROM vote_npx_rows") == 8  # a re-run adds none
+    (tmp_path / "t.csv").write_text(NPX_HEAD + "".join(rows[:3]), encoding="utf-8")
+    load_npx(tmp_path, dsn)
+    assert one(db, "SELECT count(*) FROM vote_npx_rows") == 3  # a shorter file leaves no old tail
 
 
 def test_coverage_line_of_the_cli(db, monkeypatch):  # AC-133
