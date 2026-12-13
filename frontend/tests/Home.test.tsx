@@ -57,8 +57,8 @@ describe("Home head and workspace rows (spec app-a1b-layout, slice 1)", () => {
     expect(h1.querySelector("span")?.textContent).toBe("267");
     expect(document.querySelector(".home-lead")?.textContent).toBe("The oldest since 29 November, in Argus View. No agent running.");
     const actions = [...document.querySelectorAll(".home-head a, .home-head button")];
-    expect(actions.map((a) => a.textContent)).toEqual(["New extraction"]);
-    expect(actions[0].getAttribute("href")).toBe("#/argus/new");
+    expect(actions.map((a) => a.textContent)).toEqual(["Ask ARP /", "New extraction"]); // slice 2 adds Ask ARP (AC-57)
+    expect(actions[1].getAttribute("href")).toBe("#/argus/new");
     expect(screen.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
   });
 
