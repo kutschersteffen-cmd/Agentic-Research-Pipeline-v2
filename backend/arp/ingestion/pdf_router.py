@@ -37,10 +37,11 @@ _CHART_TEXT_RE = re.compile(
 
 @dataclass(frozen=True, slots=True)
 class HybridPresetConfig:
-    numeric_density_threshold: float
+    numeric_density_threshold: float | None
     min_numeric_tokens: int
     min_aligned_rows: int
-    min_vector_lines: int
+    min_vector_lines: int | None
+    min_numeric_rows: int | None = None  # lines with at least 2 financial numbers; None: this rule is off
 
 
 PRESET_CONFIGS: dict[str, HybridPresetConfig] = {
@@ -56,6 +57,15 @@ PRESET_CONFIGS: dict[str, HybridPresetConfig] = {
         min_aligned_rows=7,
         min_vector_lines=8,
     ),
+    # Measured on the retrieval golden set (spec parser-routing): a fifth to a third of the pages to Docling instead
+    # of nearly all, no gold span lost. Drawings alone no longer make a table: designed reports have ~170 per page.
+    "tables": HybridPresetConfig(
+        numeric_density_threshold=None,
+        min_numeric_tokens=0,
+        min_aligned_rows=5,
+        min_vector_lines=None,
+        min_numeric_rows=3,
+    ),
 }
 
 
@@ -69,6 +79,7 @@ class PageRoute:
     numeric_tokens: int = 0
     numeric_density: float = 0.0
     aligned_rows: int = 0
+    numeric_rows: int = 0
     vector_lines: int = 0
     decorative_photo: bool = False
 
@@ -159,6 +170,16 @@ def _count_aligned_rows(words: list[tuple]) -> int:
     return aligned
 
 
+def _count_numeric_rows(words: list[tuple]) -> int:
+    """Lines (words grouped by y) that hold at least two financial numbers: a table row, whatever its layout."""
+    numbers_by_y: dict[int, int] = {}
+    for w in words:
+        if _is_financial_number(str(w[4])):
+            y_bin = round(float(w[1]) / 4.0) * 4
+            numbers_by_y[y_bin] = numbers_by_y.get(y_bin, 0) + 1
+    return sum(1 for n in numbers_by_y.values() if n >= 2)
+
+
 def classify_pdf_page(page: Any, cfg: HybridPresetConfig, page_number: int = 1) -> PageRoute:
     """Classify one 1-indexed PyMuPDF page with strict precedence:
     empty -> decorative_photo -> scanned -> table_heavy -> text_only, plus orthogonal chart_candidate.
@@ -203,11 +224,17 @@ def classify_pdf_page(page: Any, cfg: HybridPresetConfig, page_number: int = 1) 
     numeric_tokens = sum(1 for w in words if _is_financial_number(str(w[4])))
     numeric_density = numeric_tokens / max(1, token_count)
     aligned_rows = _count_aligned_rows(words)
+    numeric_rows = _count_numeric_rows(words)
 
     is_table = (
-        (numeric_density >= cfg.numeric_density_threshold and numeric_tokens >= cfg.min_numeric_tokens)
+        (
+            cfg.numeric_density_threshold is not None
+            and numeric_density >= cfg.numeric_density_threshold
+            and numeric_tokens >= cfg.min_numeric_tokens
+        )
         or aligned_rows >= cfg.min_aligned_rows
-        or vector_lines >= cfg.min_vector_lines
+        or (cfg.min_vector_lines is not None and vector_lines >= cfg.min_vector_lines)
+        or (cfg.min_numeric_rows is not None and numeric_rows >= cfg.min_numeric_rows)
     )
     route: PageRouteKind = "table_heavy" if is_table else "text_only"
     return PageRoute(
@@ -219,6 +246,7 @@ def classify_pdf_page(page: Any, cfg: HybridPresetConfig, page_number: int = 1) 
         numeric_tokens=numeric_tokens,
         numeric_density=numeric_density,
         aligned_rows=aligned_rows,
+        numeric_rows=numeric_rows,
         vector_lines=vector_lines,
     )
 
@@ -326,6 +354,7 @@ def build_routing_report(
         "table_heavy": sum(1 for r in routes if r.route == "table_heavy"),
         "scanned": sum(1 for r in routes if r.route == "scanned"),
         "empty": sum(1 for r in routes if r.route == "empty"),
+        "docling_pages": sum(1 for r in routes if r.route in ("table_heavy", "scanned")),
         "scanned_pages": sorted(r.page_number for r in routes if r.route == "scanned"),
         "empty_pages": sorted(r.page_number for r in routes if r.route == "empty"),
         "fallback_pages": sorted(dict.fromkeys(fallback_pages)),
