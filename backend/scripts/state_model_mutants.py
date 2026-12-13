@@ -22,9 +22,10 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES = (
+BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS = (
     f"tests/state_models/test_{name}.py"
-    for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests", "theme_node_codes"))
+    for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests", "theme_node_codes", "frameworks"))
+FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
@@ -62,6 +63,10 @@ BUGS: list[dict] = [
     {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
     {"id": "PT5-2", "file": PROFILE_TEST, "find": "if _age(test) >= STALE_AFTER:", "replace": "if False:", "test": PROFILE},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
+    {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
+    {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
+    {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},
     {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
     {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
     {"id": "RS3-1", "file": RR_STORE, "find": '(cur := StoredReview.model_validate(current)).status == "running" and not', "replace": '(cur := StoredReview.model_validate(current)).status == "never" and not', "test": RUN_REVIEW},
@@ -88,7 +93,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

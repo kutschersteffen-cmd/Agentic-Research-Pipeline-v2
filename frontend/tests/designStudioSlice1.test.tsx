@@ -76,8 +76,8 @@ describe("Design Studio workspace entry", () => {
 });
 
 describe("Design Studio placeholders", () => {
-  it("name the page and say the next update brings it (AC-8)", () => {
-    for (const [params, h1] of [[["frameworks"], "Frameworks"], [["frameworks", "new"], "New framework"], [["rules"], "Rules"]] as const) {
+  it("name the page and say the next update brings it (AC-8; the frameworks pages are real since slice 2)", () => {
+    for (const [params, h1] of [[["rules"], "Rules"]] as const) {
       render(<TransitionWorkbench params={[...params]} />);
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(h1);
       expect(screen.getByText("This page comes with the next Design Studio update.")).toBeTruthy();

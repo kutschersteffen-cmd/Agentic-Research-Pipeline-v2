@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { ThemeEvidenceList } from "../../../components/TrackedThemeDetail";
 import { roleText } from "../../../lib/themeTracking";
 import type { S } from "../../../types";
-import { SERIES_LABEL, ledgerHref, pctText, relationText, valueText } from "./ledgerFormat";
+import { graphUrl } from "../../../lib/themeGraphView";
+import { SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, valueText } from "./ledgerFormat";
 
 type OnFact = (factId: number, opener: HTMLElement) => void;
 type Row = S["ValueRow"];
@@ -26,9 +27,9 @@ function Value({ row, onFact }: { row: Row | null; onFact: OnFact }) {
   );
 }
 
-function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
+function Table({ caption, head, className, children }: { caption: string; head: string[]; className?: string; children: ReactNode }) {
   return (
-    <div className="table-wrap">
+    <div className={className ? `table-wrap ${className}` : "table-wrap"}>
       <table className="data-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -79,10 +80,31 @@ function TrackedThemes({ themes }: { themes: S["TrackedThemeLine"][] }) {
   );
 }
 
+/** The company's verdicts on theme graph nodes in its newest run per taxonomy (spec ontology-context, slice 4). */
+function ThemeExposures({ rows }: { rows: S["ExposureRow"][] }) {
+  return (
+    <Section title="Theme exposures">
+      <Table className="ledger-exposures" caption="Theme exposures" head={["Theme", "Activity", "Verdict", "Share", "Basis", "Evidence", "Run"]}>
+        {rows.map((r) => (
+          <tr key={`${r.run_id}:${r.node_id}`}>
+            <td>{r.taxonomy_id} v{r.taxonomy_version}</td>
+            <td><a href={graphUrl(r.taxonomy_id, r.taxonomy_version, r.node_id)}>{r.node_name}</a></td>
+            <td>{r.verdict}</td>
+            <td className="mono">{exposureShareText(r)}</td>
+            <td>{r.basis ?? "—"}</td>
+            <td>{sourceCountText(r.evidence_count)}</td>
+            <td><a className="mono" href={`#/theme/${encodeURIComponent(r.run_id)}`}>{r.run_id}</a></td>
+          </tr>
+        ))}
+      </Table>
+    </Section>
+  );
+}
+
 function Activities({ c }: { c: S["ActivitiesContent"] }) {
   return (
     <>
-      {!c.classifications.length && !c.themes.length && !c.tracked_themes.length && <p className="muted">{NONE}</p>}
+      {!c.classifications.length && !c.themes.length && !c.tracked_themes.length && !c.exposures.length && <p className="muted">{NONE}</p>}
       {c.classifications.length > 0 && (
         <Section title="Classifications">
           <Table caption="Classifications" head={["Scheme", "Code", "Share", "Basis", "Source"]}>
@@ -98,6 +120,7 @@ function Activities({ c }: { c: S["ActivitiesContent"] }) {
           </Table>
         </Section>
       )}
+      {c.exposures.length > 0 && <ThemeExposures rows={c.exposures} />}
       {c.themes.length > 0 && (
         <Section title="Theme runs">
           <ul className="ledger-list">
