@@ -320,3 +320,22 @@ def test_the_prompt_is_bounded_and_a_left_out_fact_cannot_be_cited(env):  # AC-4
     left_out = SuggestionDraft(kind="settings", title="t", why="w", evidence=[facts[-1].id], expected_effect="e",
                                settings={"passages_per_field": 4})
     assert check_drafts(ctx, [left_out]) == ([], 1)
+
+
+def test_an_old_task_cannot_overwrite_a_newer_review(env):
+    from arp.run_review.store import ReviewStore, StoredReview
+    store = ReviewStore(env.dsn)
+    old, _ = store.start(RUN)
+    doc = JsonDocumentRepo(env.dsn, NAMESPACE)
+    stale = doc.get(RUN) | {"started_at": minutes_ago(16)}
+    doc.put(RUN, stale)
+    new, started = store.start(RUN)
+    assert started and new.started_at != stale["started_at"]
+    store.finish(StoredReview(run_id=RUN, status="done", started_at=stale["started_at"], suggestions=[]))
+    assert store.read(RUN).status == "running" and store.read(RUN).started_at == new.started_at
+    assert old.started_at != new.started_at
+
+
+def test_a_started_at_without_a_time_zone_still_reads(env):
+    JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, {"run_id": RUN, "status": "running", "started_at": "2020-01-01T00:00:00"})
+    assert env.client.get(URL).json()["status"] == "failed"

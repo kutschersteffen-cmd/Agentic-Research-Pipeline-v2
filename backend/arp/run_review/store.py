@@ -61,8 +61,10 @@ class SuggestionStateError(Exception):
 
 
 def _stale(review: StoredReview, now: datetime) -> bool:
-    return (review.status == "running" and review.started_at is not None
-            and now - datetime.fromisoformat(review.started_at) > STALE_AFTER)
+    if review.status != "running" or review.started_at is None:
+        return False
+    started = datetime.fromisoformat(review.started_at)
+    return now - (started if started.tzinfo else started.replace(tzinfo=UTC)) > STALE_AFTER
 
 
 def as_read(review: StoredReview, now: datetime | None = None) -> StoredReview:

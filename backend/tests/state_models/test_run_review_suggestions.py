@@ -63,8 +63,8 @@ class RunReviewMachine(RuleBasedStateMachine):
     @rule(drafts=st.integers(0, 8))
     def the_review_task_finishes(self, drafts):
         standin = {"output": {"suggestions": [
-            {"kind": "documents", "title": f"d{n}", "why": "w", "evidence": ["run:values"], "expected_effect": "e", "company_key": f"c{n}"}
-            for n in range(1, drafts + 1)]}}
+            {"kind": "documents", "title": f"d{n}", "why": "w", "evidence": ["run:values" if n % 3 else "nope"], "expected_effect": "e",
+             "company_key": f"c{n}"} for n in range(1, drafts + 1)]}}  # every third draft cites a fact that does not exist
         (self.folder / "model").mkdir(exist_ok=True)
         (self.folder / "model" / "RunReviewDrafts.json").write_text(json.dumps(standin))
         asyncio.run(self._run_task())
