@@ -44,9 +44,10 @@ def db_init_postgres() -> None:
     _upgrade_or_exit(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
         rekey_company_ids(conn)
+    exposures = sync_all_exposures(_run_store(), quiet=True)  # fills what runs made before the table existed
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
+    typer.echo(f"  Theme exposures: {exposures}")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
-    typer.echo(f"  Theme exposures: {sync_all_exposures(_run_store(), quiet=True)}")  # fills what runs made before the table existed
 
 
 @db_app.command("check-postgres")
