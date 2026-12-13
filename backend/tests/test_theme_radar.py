@@ -289,3 +289,70 @@ def test_old_candidate_without_action_strength_loads(env):  # AC-80
 
     old = CompanyExposure.model_validate({"company_id": "x", "role": "adopter", "role_rationale": "r", "momentum": 1.4})
     assert (old.action_strength, old.source_count) == (None, 0)
+
+
+def _decision_queries(client):
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
+    queries = []
+
+    def record(conn, cursor, statement, params, context, many):
+        if statement.startswith("SELECT") and "FROM review_decisions" in statement:
+            queries.append(params)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        return _themes(client), queries
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+
+
+@pytest.mark.parametrize(("runs", "promote"), [(0, False), (1, False), (1, True), (2, False)])
+def test_decision_query_budget(env, runs, promote):
+    client, store, run_store = env
+    period = "2026-W40"
+    clusters = [TopicCluster(cluster_id=f"c{i}", period=period, representative_label=f"L{i}", mention_count=3)
+                for i in range(100)]
+    store.save_period(period, clusters)
+    if runs:
+        for i, c in enumerate(clusters):
+            _candidate(store, f"t{i}", f"T{i}", c.cluster_id, f"run{i % runs}", "2026-10-01T00:00:00Z")
+    if promote:
+        _decide(run_store, "run0", "t0", "promote")
+    themes, queries = _decision_queries(client)
+    assert len(themes) == 100
+    assert len(queries) == runs
+    if promote:
+        assert themes["c0"]["status"] == "promoted"
+        _decide(run_store, "run0", "t0", "reject")
+        assert _themes(client)["c0"]["status"] == "rejected"
+
+
+def test_decisions_are_scoped_to_latest_run_per_lineage(env):
+    client, store, run_store = env
+    _fixture_h(store)
+    _candidate(store, "t0", "Older", "b42", "old", "2026-10-14T00:00:00Z")
+    _candidate(store, "t0", "Latest", "b45", "new", "2026-11-03T00:00:00Z")
+    _candidate(store, "t0", "Other", "c41", "other", "2026-10-07T00:00:00Z")
+    _decide(run_store, "old", "t0", "reject")
+    _decide(run_store, "new", "t0", "promote")
+    themes, queries = _decision_queries(client)
+    by_label = {t["label"]: t["status"] for t in themes.values()}
+    assert by_label["Latest"] == "promoted"
+    assert by_label["Other"] == "candidate"
+    assert len(queries) == 2
+    assert all("old" not in params.values() for params in queries)
+
+
+def test_decision_read_error_is_not_an_empty_map(env, monkeypatch):
+    _, store, run_store = env
+    _fixture_h(store)
+    _candidate(store, "t0", "Bravo", "b42", "r", "2026-10-14T00:00:00Z")
+
+    def fail(_):
+        raise TimeoutError
+
+    monkeypatch.setattr(run_store, "read_decisions", fail)
+    with pytest.raises(TimeoutError):
+        radar.build_radar(store, run_store)
