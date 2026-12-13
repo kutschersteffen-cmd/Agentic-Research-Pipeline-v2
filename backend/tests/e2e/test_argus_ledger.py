@@ -12,8 +12,8 @@ pytestmark = [
 LEDGER = {
     "company_id": "rwe", "name": "RWE", "ticker": "RWEG", "lei": "529900ABCDEFGHIJC940", "isin": None, "cik": None, "country": "DE", "sector": "Utilities",
     "rows": [
-        {"field": "Total capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887}, "change": "+5 %", "last_run": "29 Nov"},
-        {"field": "Total R&D spend", "values": {"2023": 33, "2024": 41, "2025": None}, "change": None, "last_run": "12 Oct"},
+        {"field": "Total capex", "field_id": "capex", "values": {"2023": 8690, "2024": 11320, "2025": 11887}, "change": "+5 %", "last_run": "29 Nov"},
+        {"field": "Total R&D spend", "field_id": "rnd", "values": {"2023": 33, "2024": 41, "2025": None}, "change": None, "last_run": "12 Oct"},
     ],
     "runs": [{"run_id": "r2", "label": "Capex v2", "date": "29 Nov"}, {"run_id": "r1", "label": "Capex v1", "date": "12 Oct"}],
 }
@@ -48,11 +48,11 @@ def test_the_company_switch_opens_the_ledger_of_the_pick(page):  # noqa: F811
 @pytest.mark.parametrize("width", [390, 1440])
 def test_a_long_indicator_question_leaves_the_years_in_view(page, width):  # noqa: F811
     long_q = "Does the company report an absolute greenhouse gas emission reduction target for the company, its subsidiaries and " * 2
-    ledger = {**LEDGER, "rows": [{"field": "A_headline_1", "values": {"2023": 1, "2024": 2, "2025": 3}, "change": "+50 %", "last_run": "29 Nov"}]}
+    ledger = {**LEDGER, "rows": [{"field": "A_headline_1", "field_id": "A_headline_1", "values": {"2023": 1, "2024": 2, "2025": 3}, "change": "+50 %", "last_run": "29 Nov"}]}
     page.route("**/api/argus/ledger/rwe", lambda route: route.fulfill(json=ledger))
     page.route("**/api/transition-plan/indicators", lambda route: route.fulfill(json=[{"identifier": "A_headline_1", "question": long_q}]))
     _open(page, "/#/argus/ledger/rwe", width, 900)
     page.get_by_text("Does the company report").wait_for()
-    cell = page.get_by_role("cell", name="3", exact=True).bounding_box()
+    cell = page.get_by_role("cell", name="A_headline_1 2025", exact=True).bounding_box()  # a value cell is named by its button
     wrap = page.locator(".argus-ledger-values .table-wrap").bounding_box()
     assert cell["x"] >= wrap["x"] and cell["x"] + cell["width"] <= wrap["x"] + wrap["width"] + 1, (cell, wrap)

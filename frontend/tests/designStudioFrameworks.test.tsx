@@ -7,7 +7,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { BLANK_FIELDS, parseList, thenText, weightTotal, whenText, type Framework, type ScoringRule } from "../src/lib/frameworks";
+import { parseList, thenText, weightTotal, whenText, type Framework, type ScoringRule } from "../src/lib/frameworks";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
@@ -21,7 +21,8 @@ const DEFAULT_SCORING = {
 const doc = (over: Partial<Framework> = {}): Framework => ({
   framework_id: "fw_000000000001", version: 1, name: "Climate transition", theme: { source: "blank", framework_id: null, taxonomy_id: null, taxonomy_version: null, version: null },
   description: "", standards: ["ISSB S2"], sectors: ["Power"], regions: [], unit: "tCO2e", schema_id: "transition_plan_indicators",
-  pillars: { regulation: [], technology: [], demand: [], economics: [] }, scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [],
+  pillars: { regulation: [], technology: [], demand: [], economics: [] }, pillar_map: {}, project_id: "climate_transition",
+  scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [],
   status: "live", author: "system", created_at: "2026-12-12T10:00:00.000000+00:00", submitted_at: null, ratified_by: "system", ratified_at: "2026-12-12T10:00:00.000000+00:00",
   ...over,
 });
@@ -66,7 +67,7 @@ beforeEach(() => {
     if (u.endsWith("/api/design-studio/frameworks") && method === "GET") return json({ frameworks: stored.map((f) => ({ ...f, live_version: f.status === "live" ? f.version : null })) });
     if (u.endsWith("/api/design-studio/frameworks") && method === "POST") {
       bodies.create = body;
-      const created = doc({ ...body, framework_id: "fw_00000000abcd", status: "draft", author: `${role}1`, ratified_by: null, ratified_at: null, scoring: DEFAULT_SCORING as Framework["scoring"], pillars: BLANK_FIELDS.pillars, rule_ids: [], schema_id: null });
+      const created = doc({ ...body, framework_id: "fw_00000000abcd", status: "draft", author: `${role}1`, ratified_by: null, ratified_at: null, scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [], schema_id: null });
       stored.push(created);
       return json(created, 201);
     }
@@ -136,15 +137,35 @@ describe("Framework builder", () => {
     expect(screen.getByRole("button", { name: /2 Schema/ }).getAttribute("aria-current")).toBe("step");
   });
 
-  it("saves a criterion typed under Regulation when Next is pressed", async () => {
-    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+  it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {
+    // Replaces "saves a criterion typed under Regulation": criteria are edited on the Barriers page now (spec design-studio-part2, decision 18).
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null, pillars: { regulation: ["Water permits"], technology: [], demand: [], economics: [] } })];
     renderAt("/transition/frameworks/fw_000000000001");
     fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
     const regulation = within(await screen.findByRole("region", { name: "Regulation" }));
-    fireEvent.click(regulation.getByRole("button", { name: "Add criterion" }));
-    fireEvent.change(regulation.getByLabelText("Regulation criterion 1"), { target: { value: "Water permits" } });
+    expect(regulation.getByText("Water permits")).toBeTruthy();
+    expect(regulation.queryByRole("button", { name: "Add criterion" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Edit on the Barriers page" }).getAttribute("href")).toBe("#/transitionBarrier?fw=fw_000000000001");
     fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
-    await waitFor(() => expect(bodies.put?.pillars.regulation).toEqual(["Water permits"]));
+    await screen.findByText("Total 100");
+    expect(bodies.put).toBeUndefined();
+  });
+
+  it("adds a rule that reads feasibility", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "feasibility" } });
+    expect(within(screen.getByLabelText("Field")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Feasibility", "Blocked share"]);
+    fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "lt" } });
+    fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "45" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add this rule" }));
+    const added = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[2];
+    expect(within(added).getByText("Feasibility < 45")).toBeTruthy();
+    expect(within(added).getByText("Subtract 10")).toBeTruthy();
   });
 
   it("shows the weight total in amber when it is not 100 and adds a rule that can move to the top", async () => {
@@ -225,6 +246,7 @@ describe("lib/frameworks", () => {
     const names = { waci: "Weighted average carbon intensity" };
     expect(whenText(rule({}), names)).toBe("Weighted average carbon intensity > 600");
     expect(whenText(rule({ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks" }), names)).toBe("Any pillar = blocks");
+    expect(whenText(rule({ reads: "feasibility", field: "blocked_share_pct", comparator: "gte", value: 50 }), names)).toBe("Blocked share ≥ 50");
     expect(whenText(rule({ reads: "indicator", field: "tp_target_scope", comparator: "missing", value: null }), { tp_target_scope: "Target scope" })).toBe("Target scope is missing");
     expect(thenText(rule({ action: "set_grade", amount: "C" }))).toBe("Set the grade to C");
     expect(thenText(rule({ action: "cap", amount: 55 }))).toBe("Cap the score at 55");

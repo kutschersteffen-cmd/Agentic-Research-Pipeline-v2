@@ -121,14 +121,9 @@ def _recent_timings(run_store: RunStore, max_runs: int = 10) -> list[dict]:
     out = []
     runs = sorted(run_store.list_runs("extraction"), key=lambda m: m.created_at, reverse=True)
     for manifest in [m for m in runs if not m.params.get("trial")][:max_runs]:
-        folder = run_store.run_dir(manifest.run_id) / "traces"
-        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-            try:
-                fields = json.loads(path.read_text()).get("fields", {})
-            except (OSError, ValueError):
-                continue
+        for run_trace in run_store.read_traces(manifest.run_id):
             out += [{"seconds": e["seconds"], "extractor": e["extractor"], "verifier": e["verifier"]}
-                    for e in fields.values()
+                    for e in run_trace.get("fields", {}).values()
                     if e.get("seconds") and (e.get("extractor") or {}).get("input_tokens") and e.get("verifier")]
     return out
 

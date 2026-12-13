@@ -1,6 +1,9 @@
 // Argus company ledger (spec argus-target-state, slice 7): values by year, the runs that hold them, CSV, company switch.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
+import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
@@ -11,8 +14,8 @@ import type { ArgusFlow, Ledger } from "../src/types";
 const LEDGER: Ledger = {
   company_id: "rwe", name: "RWE", ticker: null, lei: null, isin: null, cik: null, country: null, sector: null,
   rows: [
-    { field: "Total capex", values: { "2023": 8690, "2024": 11320, "2025": 11887 }, change: "+5 %", last_run: "29 Nov" },
-    { field: "Total R&D spend", values: { "2023": 33, "2024": 41, "2025": null }, change: null, last_run: "12 Oct" },
+    { field: "Total capex", field_id: "capex", values: { "2023": 8690, "2024": 11320, "2025": 11887 }, change: "+5 %", last_run: "29 Nov" },
+    { field: "Total R&D spend", field_id: "rnd", values: { "2023": 33, "2024": 41, "2025": null }, change: null, last_run: "12 Oct" },
   ],
   runs: [{ run_id: "r2", label: "Capex v2", date: "29 Nov" }, { run_id: "r1", label: "Capex v1", date: "12 Oct" }],
 };
@@ -41,7 +44,7 @@ describe("Argus company ledger", () => {
       ["Total capex", "8,690", "11,320", "11,887", "+5 %"],
       ["Total R&D spend", "33", "41", "open", "–"],
     ]);
-    expect(screen.getByRole("img", { name: "2023: 8,690, 2024: 11,320, 2025: 11,887" })).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull(); // the chart lives in the context panel, once a value is picked
   });
 
   it("has the tabs Values and Runs only, and the Runs tab links each run to its review", async () => {
@@ -88,7 +91,7 @@ describe("Argus company ledger", () => {
 
   it("shows a transition-plan indicator's question beside its id, after the figures", async () => {
     vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: [
-      { field: "A_headline_1", values: { "2025": true }, change: null, last_run: "29 Nov" },
+      { field: "A_headline_1", field_id: "A_headline_1", values: { "2025": true }, change: null, last_run: "29 Nov" },
       LEDGER.rows[0],
     ] });
     vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([{ identifier: "A_headline_1", question: "Does the company report an absolute target?" }] as never);
@@ -168,6 +171,84 @@ describe("Argus company ledger: Ratings", () => {
     const box = await section();
     expect((await box.findByRole("alert")).textContent).toContain("Ratings are down");
     expect(screen.getByRole("table", { name: "Approved values over time" })).toBeTruthy();
+  });
+});
+
+describe("Ledger values in the context panel", () => {
+  const SOURCE = {
+    run_id: "r2", field_id: "capex", period_end: "2025-12-31", value: 11887, unit: "EUR million", reported_value: 11.887, reported_unit: "EUR billion",
+    evidence: [{ doc_id: "d1", doc_type: "report", title: "RWE report", company_id: "rwe", source_filename: "rwe.pdf", page: 41, quote: "Capex was 11 887", char_start: 5, char_end: 21, page_start: 0, page_text: "See: Capex was 11 887 in total." }],
+  };
+  const CALL = { call_id: 1, stage: "extract", model: "claude-sonnet-5-5", seconds: 3.2, cost_usd: 0.04, created_at: "2026-12-13T05:47:10Z", error: null };
+  function mount() {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue(LEDGER);
+    const source = vi.spyOn(api, "getLedgerSource").mockResolvedValue(SOURCE as never);
+    const calls = vi.spyOn(api, "getRunCalls").mockResolvedValue([CALL] as never);
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusLedger companyId="rwe" /></PanelHost></QueryClientProvider>);
+    return { source, calls };
+  }
+  const head = () => document.querySelector<HTMLElement>(".ctx-head")!;
+
+  it("shows the company name and no tab content until a cell is pressed", async () => {
+    mount();
+    await screen.findByRole("heading", { level: 1, name: "RWE" });
+    await waitFor(() => expect(head().querySelector("h2")?.textContent).toBe("RWE"));
+    expect(head().parentElement!.querySelectorAll("[role=tabpanel]")).toHaveLength(0);
+  });
+
+  it("opens the cell's value, chart, cited page and model calls in the panel", async () => {
+    const { source, calls } = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Total capex 2025" }));
+    await waitFor(() => expect(head().textContent).toContain("11,887 EUR million"));
+    expect(head().querySelector("h2")?.textContent).toBe("Total capex · 2025");
+    expect(screen.getByRole("button", { name: "Total capex 2025" }).getAttribute("aria-current")).toBe("true"); // the table marks the year the panel shows
+    expect(screen.getByRole("button", { name: "Total capex 2024" }).getAttribute("aria-current")).toBeNull();
+    expect(source).toHaveBeenCalledWith("rwe", "capex", "2025");
+    expect(head().querySelectorAll("svg[role=img] circle")).toHaveLength(3);
+    await waitFor(() => expect(document.querySelector("mark.rv-mark")?.textContent).toBe("Capex was 11 887"));
+    await waitFor(() => expect(calls).toHaveBeenCalledWith("r2", { company_id: "rwe", field_id: "capex" }));
+    expect((await screen.findByRole("tabpanel", { name: "trace" })).textContent).toContain("Extract");
+  });
+
+  it("opens the newest value of a row from its field name, with a dot per year that has a number", async () => {
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Total R&D spend" }));
+    await waitFor(() => expect(head().querySelector("h2")?.textContent).toBe("Total R&D spend · 2024"));
+    expect(head().querySelectorAll("svg[role=img] circle")).toHaveLength(2); // a dot per year that has a number
+  });
+
+  it("leaves the unit out of a yes/no value", async () => {
+    mount();
+    vi.spyOn(api, "getLedgerSource").mockResolvedValue({ ...SOURCE, value: true, reported_value: true, unit: "€ million" } as never);
+    fireEvent.click(await screen.findByRole("button", { name: "Total capex 2025" }));
+    await waitFor(() => expect(head().querySelector("p")?.textContent).toBe("true"));
+  });
+
+  it("renders a ledger whose rows carry no field_id, with nothing picked", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: LEDGER.rows.map(({ field_id: _gone, ...row }) => row) } as never);
+    vi.spyOn(api, "getLedgerSource").mockResolvedValue(SOURCE as never);
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusLedger companyId="rwe" /></PanelHost></QueryClientProvider>);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("RWE");
+    expect([...document.querySelectorAll(".argus-ledger-kpis > div")].map((d) => d.textContent)).toEqual(["Approved values2", "Runs2", "Last run29 Nov"]);
+    expect(document.querySelector("tr[aria-selected=true]")).toBeNull();
+  });
+
+  it("says why the source could not be read", async () => {
+    mount();
+    vi.spyOn(api, "getLedgerSource").mockRejectedValue(new Error("No value for this field and year"));
+    fireEvent.click(await screen.findByRole("button", { name: "Total capex 2024" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("No value for this field and year");
+  });
+
+  it("has no side column, puts Ratings between the KPIs and the sections, and leaves an open cell as plain text", async () => {
+    mount();
+    await screen.findByRole("heading", { level: 1, name: "RWE" });
+    expect(document.querySelector(".argus-ledger-side")).toBeNull();
+    const order = [".argus-ledger-kpis", ".argus-ledger-ratings", "[aria-label='Ledger sections']"].map((q) => document.querySelector(q)!);
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const open = screen.getAllByText("open").find((e) => e.tagName === "TD")!;
+    expect(within(open).queryByRole("button")).toBeNull();
   });
 });
 

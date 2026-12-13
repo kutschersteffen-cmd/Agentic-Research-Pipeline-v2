@@ -20,7 +20,12 @@ export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", che
 export type PanelSelection = {
   title: string;
   detail?: string;
+  /** Decision controls and the like, in the head under the title. */
   actions?: ReactNode;
+  /** A small chart under the title (the ledger value's years). */
+  chart?: ReactNode;
+  /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
+  ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
 };
 
@@ -129,6 +134,9 @@ export function useContextPanel() {
 
 /** What a page needs from the panel: to publish its selection. Pages rendered without the app shell publish into nothing. */
 export const PanelSelectionContext = createContext<(selection: PanelSelection | null) => void>(() => undefined);
+
+/** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
+export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
 
 /** Publish this page's selection to the panel while the page is shown (`null`: nothing selected). Memoise the selection:
  * a new object on every render would publish on every render. */

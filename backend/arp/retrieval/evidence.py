@@ -10,11 +10,16 @@ from __future__ import annotations
 import math
 import os
 import re
+from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from functools import lru_cache
+from itertools import accumulate
+from threading import Lock
 from typing import Literal
 
+import Stemmer
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, select, tuple_
 
@@ -197,13 +202,46 @@ def _matched_synonym_phrases(req: EvidenceRequest) -> list[str]:
     return out
 
 
-def _safe_tsquery_for_token(token: str) -> str | None:
+_STEMMERS = (Stemmer.Stemmer("english"), Stemmer.Stemmer("german"))
+_STEMMER_LOCK = Lock()  # a Stemmer has internal state and fields are searched on several threads
+
+
+GERMAN_ENDINGS = ("en", "ung", "ern", "keit", "heit")
+
+
+@lru_cache(maxsize=4096)
+def _stems(word: str) -> tuple[str, ...]:
+    """The English and German Snowball stems a word also searches by, as prefixes: only for a word of 5+ letters, and only
+    a stem of 5+ characters that is shorter than the word and its prefix (`emissions` -> `emiss`, `emission`). The German
+    stemmer cuts English words deeper (`interest` -> `inter`, `offsets` -> `offs`): its stem counts only when it is not
+    shorter than the English one, or the word looks German (an umlaut or a German ending)."""
+    low = word.lower()
+    if len(low) < 5 or not low.isalpha():
+        return ()
+    with _STEMMER_LOCK:
+        english, german = (stemmer.stemWord(low) for stemmer in _STEMMERS)
+
+    def usable(stem: str) -> bool:
+        return len(stem) >= 5 and stem != low and low.startswith(stem)
+
+    stems = [english] if usable(english) else []
+    if usable(german) and german != english and (len(german) >= len(english) or not low.isascii() or low.endswith(GERMAN_ENDINGS)):
+        stems.append(german)
+    return tuple(stems)
+
+
+def _word_terms(word: str) -> set[str]:
+    """The tsquery terms of one word standing on its own: its UK/US spellings, and `<stem>:*` for each stem."""
+    return {*expand_tsquery_word(word), *(f"{s}:*" for s in _stems(word))}
+
+
+def _safe_tsquery_for_token(token: str, stems: bool = False) -> str | None:
     parts = sanitize_tsquery_phrase(token)
     if not parts:
         return None
     if len(parts) == 1:
-        variants = expand_tsquery_word(parts[0])
-        return " | ".join(sorted(set(variants))) if variants else None
+        variants = _word_terms(parts[0]) if stems else set(expand_tsquery_word(parts[0]))
+        return " | ".join(sorted(variants)) if variants else None
     return " <-> ".join(parts)
 
 
@@ -220,20 +258,20 @@ def _tsquery(req: EvidenceRequest) -> str | None:
     terms: set[str] = set()
     for text in (req.query, *req.queries):
         for w in _content_words(text):
-            terms.update(expand_tsquery_word(w))
+            terms.update(_word_terms(w))
     for phrase in req.keywords:
         parts = sanitize_tsquery_phrase(phrase)
         if len(parts) > 1:
             terms.add(_phrase_tsquery(parts))
         elif len(parts) == 1 and parts[0] not in STOPWORDS and len(parts[0]) > 1:
-            terms.update(expand_tsquery_word(parts[0]))
+            terms.update(_word_terms(parts[0]))
     for phrase in _matched_synonym_phrases(req):
         parts = [w for w in sanitize_tsquery_phrase(phrase) if w not in STOPWORDS and len(w) > 1]
         if len(parts) > 1:
             clauses = [f"({' | '.join(sorted(set(expand_tsquery_word(w))))})" for w in parts]
             terms.add(f"({' & '.join(clauses)})")
         elif len(parts) == 1:
-            terms.update(expand_tsquery_word(parts[0]))
+            terms.update(_word_terms(parts[0]))
     return " | ".join(sorted(terms)) or None
 
 
@@ -272,14 +310,19 @@ def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
         return []
     token_ts = {w: _safe_tsquery_for_token(w) for w in weights}
     active_tokens = [w for w, ts in token_ts.items() if ts is not None]
+    stemmed = [w for w in active_tokens if _stems(w)]
     c, s = DocumentChunkModel, DocumentSectionModel
     with transaction(dsn) as session:
         total = session.scalar(select(func.count()).where(*_scope(req)).select_from(c))
         if active_tokens:
-            counts_row = session.execute(
-                select(*(func.count().filter(_matches(token_ts[w])) for w in active_tokens)).where(*_scope(req))
-            ).one()
-            doc_freq = dict(zip(active_tokens, counts_row, strict=True))
+            counts_row = session.execute(select(
+                *(func.count().filter(_matches(token_ts[w])) for w in active_tokens),
+                *(func.count().filter(_matches(_safe_tsquery_for_token(w, stems=True))) for w in stemmed),
+            ).where(*_scope(req))).one()
+            doc_freq = dict(zip(active_tokens, counts_row, strict=False))
+            # a word's idf counts the chunks with the exact word (stems would lower it: recall@5 fell on the gold set),
+            # and only a word no chunk holds exactly takes the count with stems, so its prefix hits do not score as rare
+            doc_freq |= {w: doc_freq[w] or n for w, n in zip(stemmed, counts_row[len(active_tokens):], strict=True)}
         else:
             doc_freq = {}
         rows = session.execute(select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text)
@@ -295,18 +338,43 @@ def _row_tokens(text: str) -> Counter[str]:
     return Counter(toks)
 
 
+class _Hits:
+    """A chunk's token counts, read by weight key. `of(keys)` is the count of each key's exact token; a chunk with none of
+    them falls back to the tokens starting with a key's stem (a chunk the search fetched only through a stem is no longer
+    dropped), so a chunk holding an exact word scores as it would without stems (measured: counting stem hits next to
+    exact ones cost recall@5 on the gold set)."""
+
+    def __init__(self, counts: Counter[str]) -> None:
+        self.counts = counts
+        self.tokens = sorted(counts)
+        self.running = list(accumulate((counts[t] for t in self.tokens), initial=0))
+
+    def of(self, keys: Iterable[str]) -> dict[str, int]:
+        exact = {key: self.counts[key] for key in keys}
+        return exact if any(exact.values()) else {key: self.count_with_stems(key) for key in exact}
+
+    def count_with_stems(self, key: str) -> int:
+        stems = _stems(key)
+        if not stems:
+            return self.counts[key]
+        prefix = min(stems, key=len)  # both stems prefix the key, so the shorter prefixes the other too
+        # tokens are sorted: those starting with `prefix` lie between it and `prefix` + the highest code point
+        return self.running[bisect_left(self.tokens, prefix + "\U0010ffff")] - self.running[bisect_left(self.tokens, prefix)]
+
+
 def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total: int) -> list[_Match]:
     """`rows` (chunks that match) scored by BM25 over financial tokens, best first."""
     if not rows:
         return []
     counts = [_row_tokens(row.text) for row in rows]
+    hits = [_Hits(count) for count in counts]
     lengths = [sum(count.values()) for count in counts]
     average = sum(lengths) / len(lengths) or 1.0
     idf = {w: math.log(1 + (total - n + 0.5) / (n + 0.5)) for w, n in doc_freq.items()}
     found = []
-    for row, count, length in zip(rows, counts, lengths, strict=True):
+    for row, hit, length in zip(rows, hits, lengths, strict=True):
         norm = BM25_K1 * (1 - BM25_B + BM25_B * length / average)
-        score = sum(weights[w] * idf[w] * count[w] * (BM25_K1 + 1) / (count[w] + norm) for w in weights if count[w])
+        score = sum(weights[w] * idf[w] * n * (BM25_K1 + 1) / (n + norm) for w, n in hit.of(weights).items() if n)
         if score > 0:
             found.append(_Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
                                 Scores(fulltext=score), text=row.text))
@@ -393,8 +461,8 @@ def _subquery_fulltext_order(found: list[_Match], query_text: str) -> list[_Matc
         return found
     scored: list[tuple[int, float, _Match]] = []
     for m in found:
-        counts = _row_tokens(m.text)
-        hits = sum(counts[t] for t in q_tokens)
+        hit = _Hits(_row_tokens(m.text))
+        hits = sum(hit.count_with_stems(t) for t in q_tokens)
         if hits > 0:
             scored.append((hits, m.scores.fulltext or 0.0, m))
     scored.sort(key=lambda item: (-item[0], -item[1], item[2].chunk_id))

@@ -62,6 +62,8 @@ export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
 export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
+/** The value one ledger cell shows with the cited pages of the run that wins it. */
+export type LedgerSource = Omit<Served<S["LedgerSource"]>, "evidence"> & { evidence: EvidenceSpan[] };
 export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
@@ -500,6 +502,11 @@ export interface WalkthroughPassage {
   char_end: number;
   /** null when the document text is not available. */
   text: string | null;
+  /** The PDF pages the passage spans; null when the document has no page breaks (absent in answers before pages). */
+  page_start?: number | null;
+  page_end?: number | null;
+  /** The page-image address of the registered PDF, else null. */
+  pdf?: { company_id: string; doc_type: string; filename: string; pages: number | null } | null;
   /** How retrieval scored it; only the scores that were computed. Absent in traces before they were recorded. */
   scores?: WalkthroughScores;
 }

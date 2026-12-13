@@ -298,6 +298,8 @@ def _cli(*args):
 
 def test_cli_compares_every_combination(pg, tmp_path, local, monkeypatch):  # AC-14, AC-15, AC-15b, AC-15d
     monkeypatch.setenv("ARP_DOCUMENT_STORE_DIR", str(tmp_path / "store"))
+    # a rerank row now really reranks (spec extraction-precision): the colbert scorer is a stand-in
+    monkeypatch.setattr(rerank, "_cloud_scores", lambda query, texts, key: [float(i) for i in range(len(texts))])
     cases, out = _write_cases(tmp_path), tmp_path / "out.json"
     result = _cli("--cases", str(cases), "--hybrid", "--embed-model", "minilm,e5-large", "--rerank-model", "off,colbert",
                   "--out", str(out))
@@ -306,7 +308,7 @@ def test_cli_compares_every_combination(pg, tmp_path, local, monkeypatch):  # AC
     prefixes = ["embed=minilm rerank=off", "embed=minilm rerank=colbert", "embed=e5-large rerank=off",
                 "embed=e5-large rerank=colbert"]
     assert [ln.split(":")[0] for ln in lines] == prefixes
-    # the evidence service ignores embed_model and rerank_model (profiles pick the stages), so no field falls back
+    # the evidence service ignores embed_model (profiles pick the stages); the stand-in reranker answers, so no field falls back
     assert [ln.rsplit("; ", 1)[1] for ln in lines] == ["fallback 0 field(s)."] * 4
     reports = json.loads(out.read_text())
     assert [r["fallback_fields"] for r in reports] == [0, 0, 0, 0]

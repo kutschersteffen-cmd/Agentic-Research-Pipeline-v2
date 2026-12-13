@@ -15,7 +15,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import ROLE_RANK, Principal, current_user, require_role
 from arp.api.deps import (
     get_document_content_store,
     get_edgar_source,
@@ -25,6 +25,8 @@ from arp.api.deps import (
     settings_dep,
 )
 from arp.api.routers import extraction
+from arp.api.routers.argus_profiles import profile_store
+from arp.api.routers.desk import recent_chats
 from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.api.run_scheduling import keep_task
 from arp.argus import assist as assist_cards
@@ -34,7 +36,7 @@ from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
-from arp.argus.ledger import Ledger, LedgerCompany, build_ledger, search_companies
+from arp.argus.ledger import Ledger, LedgerCompany, LedgerSource, build_ledger, company_known, ledger_source, search_companies
 from arp.argus.ledger_grid import MAX_GRID_COMPANIES, LedgerGrid, build_grid, grid_csv
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
@@ -587,6 +589,34 @@ def list_argus_runs(
     return {"runs": rows[cursor:end], "next_cursor": end if end < len(rows) else None}
 
 
+class OverviewChat(BaseModel):
+    chat_id: int
+    title: str
+    updated_at: datetime
+    turns: int
+
+
+class ArgusOverview(BaseModel):
+    runs: list[dict]
+    flows: list[ArgusFlow]
+    recent_chats: list[OverviewChat]
+    profile: dict[str, str]
+
+
+@router.get("/overview")
+def argus_overview(
+    user: Principal = Depends(current_user), run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store), profiles: ProfileStore = Depends(profile_store),
+) -> ArgusOverview:
+    """What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files."""
+    chats = recent_chats(user, 5) if ROLE_RANK[user.role] >= ROLE_RANK["analyst"] else []
+    return ArgusOverview(
+        runs=run_list(run_store.list_runs("extraction"), None), flows=flows.list(),
+        recent_chats=[OverviewChat(chat_id=c["id"], title=c["title"], updated_at=c["updated_at"], turns=c["turns"]) for c in chats],
+        profile={"name": profiles.default().name},
+    )
+
+
 @router.get("/runs/{run_id}/walkthrough")
 async def run_wide_walkthrough(
     run_id: str, company: str | None = None, field: str | None = None,
@@ -1061,3 +1091,17 @@ def get_ledger(company_id: str, run_store: RunStore = Depends(get_run_store)) ->
     if ledger is None:
         raise HTTPException(404, "Company not found")
     return ledger
+
+
+@router.get("/ledger/{company_id}/source", dependencies=[Depends(current_user)])
+def get_ledger_source(
+    company_id: str, field_id: str, year: int, run_store: RunStore = Depends(get_run_store),
+    content_store: DocumentContentStore = Depends(get_document_content_store),
+) -> LedgerSource:
+    """The value one ledger cell shows with the page it was read from: the run that wins that year and its citations."""
+    if company_known(run_store, company_id) is None:
+        raise HTTPException(404, "Company not found")
+    source = ledger_source(run_store, company_id, field_id, str(year), content_store)
+    if source is None:
+        raise HTTPException(404, "No value for this field and year")
+    return source

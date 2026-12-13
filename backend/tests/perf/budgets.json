@@ -51,6 +51,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/argus/overview": {
+    "flat": true,
+    "max_sql": 4
+  },
   "GET /api/argus/profiles": {
     "flat": true,
     "max_sql": 1
@@ -104,9 +108,13 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/design-studio/framework-templates": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/design-studio/frameworks": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/design-studio/screen-rules": {
     "flat": true,
@@ -135,6 +143,10 @@
   "GET /api/dossiers": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/drivers": {
+    "flat": true,
+    "max_sql": 2
   },
   "GET /api/emerging-themes/health": {
     "flat": true,
@@ -621,9 +633,8 @@
       "limit": 5000,
       "trust_floor": "include_simulated"
     },
-    "flat": false,
-    "max_sql": 910,
-    "until": "stewardship-speed"
+    "flat": true,
+    "max_sql": 12
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

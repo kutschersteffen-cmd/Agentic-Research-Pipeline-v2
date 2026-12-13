@@ -64,33 +64,36 @@ def three_kinds():
     return runs
 
 
-def _card(page, run_id):
-    return page.locator(".review-item", has_text=run_id)
+# What the Field column of each seeded item reads (context-panel AC-27: Needs you is the Review table).
+FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex", "Found document": "Document discovery · Found document"}
 
 
-def test_one_queue_lists_a_conflict_a_found_document_and_a_value(page, three_kinds):  # AC-53
-    page.goto(f"{URL}/#/review")
+def _rows(page, run_id=None):
+    return page.locator(".rv-row[role=button]", has_text=FIELD[run_id]) if run_id else page.locator(".rv-row[role=button]")
+
+
+def test_one_table_lists_a_conflict_a_found_document_and_a_value(page, three_kinds):  # AC-53
     for label, run_id in three_kinds.items():
-        card = _card(page, run_id)
-        card.first.wait_for()
-        assert card.count() == 1, run_id
-        assert f"· {label} ·" in card.inner_text(), (label, card.inner_text())
+        page.goto(f"{URL}/#/review/{'discovery' if label == 'Found document' else 'extraction'}/{run_id}")  # Show starts on that run
+        _rows(page, label).first.wait_for()
+        assert _rows(page).count() == 1, run_id
+        assert FIELD[label] in _rows(page, label).first.inner_text(), label
     assert page.console_errors == []
 
 
-def test_tape_reader_is_the_queue_and_j_k_step_through_the_same_items(page, three_kinds):  # AC-54
+def test_tape_reader_is_the_review_table_and_j_k_step_through_the_same_items(page, three_kinds):  # AC-54
     page.goto(f"{URL}/#/tape")
     page.wait_for_url("**/#/review")
-    for run_id in three_kinds.values():
-        _card(page, run_id).first.wait_for()
-    cards = page.locator(".review-item")
-    total = cards.count()
+    for label in three_kinds:
+        _rows(page, label).first.wait_for()
+    total = _rows(page).count()
     seen = set()
-    for _ in range(total):  # J from the top visits every card once, so it reaches each seeded one
+    _rows(page).first.focus()
+    for _ in range(total):  # J from the first row visits every row once, so it reaches each seeded one
+        chosen = page.locator(".rv-row[aria-current=true]").inner_text()
+        seen |= {label for label, field in FIELD.items() if field in chosen}
         page.keyboard.press("j")
-        focused = page.evaluate("document.activeElement?.closest('.review-item')?.innerText ?? ''")
-        seen |= {r for r in three_kinds.values() if r in focused}
-    assert seen == set(three_kinds.values())
-    page.keyboard.press("k")  # K steps back: still on a queue card
-    assert page.evaluate("!!document.activeElement?.closest('.review-item')")
+    assert seen == set(three_kinds)
+    page.keyboard.press("k")  # K steps back: still on a row
+    assert page.locator(".rv-row[aria-current=true]").count() == 1
     assert page.console_errors == []

@@ -41,7 +41,7 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
         ))}
       </nav>
 
-      {sub === "analytics" && <PortfolioAnalytics />}
+      {sub === "analytics" && <PortfolioAnalytics onSendUniverse={onSendUniverse} />}
       {sub === "emissions" && <FinancedEmissions />}
       {sub === "monitoring" && <MonitoringAlerts />}
       {sub === "profiles" && <CompanyProfiles />}

@@ -20,10 +20,11 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
           <h2>{selection?.title ?? title}</h2>
           {selection?.detail && <p>{selection.detail}</p>}
         </div>
-        {selection?.actions}
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
+        {selection?.actions && <div className="ctx-actions">{selection.actions}</div>}
+        {selection?.chart && <div className="ctx-chart">{selection.chart}</div>}
       </header>
       <div className="ctx-tabs" role="tablist" aria-label="Panel">
         {tabs.map((t) => (
@@ -31,7 +32,7 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {tab === "ask" ? <AskTab chat={chat} /> : selection?.tabs[tab]}
+        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : selection?.tabs[tab]}
       </div>
     </aside>
   );

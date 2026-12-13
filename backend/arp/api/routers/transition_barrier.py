@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, get_run_store, settings_dep
 from arp.config import Settings
-from arp.job_runtime.jobs import get_job_launcher
+from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.transition_barrier import (
     BarrierCriterion,
     BarrierScore,
@@ -41,7 +41,6 @@ from arp.transition_barrier.ratings import Ratings
 from arp.transition_barrier.refresh.pipeline import (
     RefreshDisabledError,
     create_refresh_run,
-    execute_refresh_run,
 )
 from arp.transition_barrier.refresh.router import coverage_summary
 from arp.transition_barrier.staleness import build_staleness_report, staleness_days
@@ -148,9 +147,7 @@ async def start_refresh_run(
     except RefreshDisabledError as exc:
         raise HTTPException(409, str(exc)) from exc
 
-    get_job_launcher().launch(
-        run_id, lambda: execute_refresh_run(run_id, settings=settings, run_store=run_store), run_store=run_store
-    )
+    enqueue_other(run_store, "transition_refresh_run", run_id, settings)
     return {"run_id": run_id, "source_count": coverage_summary()["automatable"]}
 
 

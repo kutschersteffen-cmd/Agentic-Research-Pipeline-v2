@@ -7,7 +7,7 @@
 .rv-head h1 b { color: var(--arp-navy); font-weight: 400; }
 .rv-need { margin: 0; white-space: nowrap; color: var(--arp-amber); font: 13px var(--font-mono); }
 
-.rv-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); align-items: start; }
+.rv-body { min-width: 0; }
 .rv-main { display: grid; gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .rv-pills button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
@@ -46,11 +46,15 @@
 .rv-field dt { color: var(--arp-ink3); }
 .rv-field dd { margin: 0; color: var(--arp-ink2); }
 
-.rv-side { display: grid; gap: 14px; min-width: 0; padding: 16px 24px 24px; border-left: 1px solid var(--arp-line); }
-.rv-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.rv-side-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
-.rv-side-head h2 span { color: var(--arp-ink3); font-weight: 400; }
-.rv-value { margin: 0; font: 500 20px var(--font-mono); white-space: nowrap; }
+/* The panel head's controls and the tabs the chosen item fills (spec context-panel, slice 2). */
+.rv-head-controls { display: grid; gap: 12px; min-width: 0; padding-top: 12px; }
+.rv-checks { display: grid; gap: 16px; padding: 16px; }
+.rv-checks h3 { margin: 0 0 6px; color: var(--arp-ink3); font: 400 13px var(--font-display); }
+.rv-checks ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.rv-checks li { padding: 3px 0; color: var(--arp-ink2); }
+.rv-checks .mono { margin: 0; font-size: 13px; }
+.rv-source { padding: 16px; }
+.ctx-body .rv-ask { margin: 16px 16px 0; }
 .rv-actions, .rv-override { display: flex; flex-wrap: wrap; gap: 8px; }
 .rv-actions button, .rv-override button, .rv-open { height: 34px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: 5px; background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; cursor: pointer; }
 .rv-actions .rv-ghost, .rv-override .rv-ghost, .rv-open { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
@@ -76,14 +80,9 @@
 .rv-passages button > span:first-child { white-space: nowrap; }
 .rv-passage-quote { overflow: hidden; font-family: var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
 
-/* 1024 px and less: the item sits under the table. */
-@media (max-width: 1279px) {
-  .rv-body { grid-template-columns: minmax(0, 1fr); }
-  .rv-side { border-left: 0; border-top: 1px solid var(--arp-line); }
-}
 /* Phone: the table keeps company, value and reason, and the page head gives way to the phone bar. */
 @media (max-width: 640px) {
-  .rv-main, .rv-side { padding-inline: 16px; }
+  .rv-main { padding-inline: 16px; }
   .rv-row { grid-template-columns: minmax(70px, 1fr) minmax(60px, 1fr) minmax(90px, 1.2fr); }
   .rv-row > :nth-child(2), .rv-row > :nth-child(3), .rv-row > :nth-child(5), .rv-row > :nth-child(6) { display: none; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }

@@ -81,13 +81,17 @@ def test_ac62c_export_keeps_the_observations_in_the_database_and_out_of_the_fold
         assert (legacy / "f1.jsonl").exists()
 
 
-def _old_pack(source_dsn: str, path: Path) -> None:
-    """A package as made before the observations moved: a dump at the earlier revision, `simulated_observations` set."""
+def _old_pack(source_dsn: str, path: Path, run_files: dict[str, str] | None = None) -> None:
+    """A package as made before the observations moved: a dump at the earlier revision, `simulated_observations` set.
+    `run_files` (path under the run folder -> text) go into the package's runs_dir folder."""
     sql = demo_pack.subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", demo_pack._libpq(source_dsn)],
                                    capture_output=True, text=True, check=True).stdout
-    manifest = {"alembic_revision": "0016_run_trace", "folders": {}, "simulated_observations": True, "documents_from_blobs": {}, "counts": {}}
+    manifest = {"alembic_revision": "0016_run_trace", "folders": {"runs_dir": "/pack/runs"} if run_files else {},
+                "simulated_observations": True, "documents_from_blobs": {}, "counts": {}}
+    members = [("db.sql", sql), ("manifest.json", json.dumps(manifest))]
+    members += [(f"folders/runs_dir/{rel}", text_) for rel, text_ in (run_files or {}).items()]
     with tarfile.open(path, "w:gz") as tar:
-        for name, data in (("db.sql", sql), ("manifest.json", json.dumps(manifest))):
+        for name, data in members:
             raw = data.encode()
             info = tarfile.TarInfo(f"demo-pack/{name}")
             info.size = len(raw)
@@ -101,11 +105,20 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0023_jobs"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0025_run_artifacts"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
         assert _count(target) == written
+
+
+def test_ac90_an_import_copies_the_old_run_files_into_the_run_tables(tmp_path, monkeypatch):
+    with _database("0016_run_trace") as source, _database(None) as target:
+        demo_pack._psql(source, "insert into runs (run_id, run_type, status) values ('r_old', 'extraction', 'completed')")
+        _old_pack(source, tmp_path / "old.tar.gz", {"r_old/traces/c1.json": json.dumps({"fields": {}})})
+        monkeypatch.setenv("ARP_POSTGRES_DSN", target)
+        assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "old.tar.gz") == 0
+        assert demo_pack._psql(target, "select run_id || '/' || company_key from run_traces") == "r_old/c1"
 
 
 def _runs(dsn: str, rows: list[tuple[str, str, str | None]]) -> None:

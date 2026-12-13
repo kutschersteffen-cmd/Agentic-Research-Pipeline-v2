@@ -95,14 +95,20 @@ def _grounded(value: dict | None) -> list[dict]:
     return [c for c in (value or {}).get("citations", []) if c.get("grounded") and c.get("char_start") is not None]
 
 
+def field_documents(row: dict | None, value: dict | None) -> list[dict]:
+    """The documents a results row cites for one of its values (old rows carry no documents list)."""
+    docs = [dict(d) for d in (row or {}).get("documents", [])]
+    for c in _grounded(value):
+        if c["doc_id"] not in {d["doc_id"] for d in docs}:
+            docs.append({k: c.get(k) for k in (*_DOC_KEYS, "content_key", "parser_version")})
+    return docs
+
+
 def _documents(item: ReviewItem, row: dict | None, value: dict | None, content_store) -> list[dict]:
     if item.kind is ReviewItemKind.QUARANTINED_DOCUMENT:
         docs = [dict(item.payload)]
     elif item.kind in _FIELD_KINDS:
-        docs = [dict(d) for d in (row or {}).get("documents", [])]
-        for c in _grounded(value):  # old rows carry no documents list
-            if c["doc_id"] not in {d["doc_id"] for d in docs}:
-                docs.append({k: c.get(k) for k in (*_DOC_KEYS, "content_key", "parser_version")})
+        docs = field_documents(row, value)
     else:
         return []
     for d in docs:
@@ -111,7 +117,8 @@ def _documents(item: ReviewItem, row: dict | None, value: dict | None, content_s
     return docs
 
 
-def _evidence(value: dict | None, docs: list[dict], content_store) -> list[dict]:
+def field_evidence(value: dict | None, docs: list[dict], content_store) -> list[dict]:
+    """One entry per grounded citation of the value: the quote, its page and the page text."""
     by_id = {d["doc_id"]: d for d in docs}
     out = []
     for c in _grounded(value):
@@ -249,7 +256,7 @@ def build_context(
         "item": item.model_dump(mode="json"),
         "field_definition": field_definition,
         "value": value,
-        "evidence": _evidence(value, docs, content_store),
+        "evidence": field_evidence(value, docs, content_store),
         "documents": docs,
         "failed_checks": [
             {"check_id": c.check_id, "severity": c.severity, "plain": CHECK_WORDS.get(c.check_id, c.detail), "detail": c.detail}

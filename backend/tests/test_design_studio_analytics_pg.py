@@ -164,3 +164,88 @@ def test_a_security_linked_to_a_company_without_a_universe_alias_still_groups_by
     engine.save_snapshot("P9", "2026-06-30", [Holding(holder_id="P9", security_id="SEC_ISO", as_of_date="2026-06-30", market_value_eur=7.0)])
     rows = _analytics(api, portfolio_ids=["P9"]).json()["rows"]
     assert [(r["key"], r["label"], r["values"]["market_value_eur"]) for r in rows] == [(cid, "Iso Co", 7.0)]
+
+
+# --- slice 6: filter by screen rules, save as a universe, hand off to a programme (AC-110..118) ---
+
+RULES = f"{URL}/screen-rules"
+
+
+def _ratified_rule(api, name, metric_id, threshold, comparator="gt") -> str:
+    _as(ANALYST)
+    doc = api.post(RULES, json={"name": name, "metric_id": metric_id, "comparator": comparator, "threshold": threshold}).json()
+    _as(APPROVER)
+    assert api.post(f"{RULES}/{doc['rule_id']}/ratify").status_code == 200
+    _as(DEV)
+    return doc["rule_id"]
+
+
+def test_rules_filter_company_rows_any_or_all(api):
+    a = _ratified_rule(api, "big", "market_value_eur", 40)
+    b = _ratified_rule(api, "many", "holding_count", 1)
+    both = _analytics(api, rule_ids=[a, b], match="all").json()
+    assert [r["label"] for r in both["rows"]] == ["A Co"] and both["rows"][0]["matched_rule_ids"] == [a, b]
+    assert both["rows_before_filter"] == 3 and list(both["rows"][0]["values"]) == ["market_value_eur"]
+    either = _analytics(api, rule_ids=[a, b]).json()
+    assert [(r["label"], r["matched_rule_ids"]) for r in either["rows"]] == [("A Co", [a, b]), ("B Co", [a])]
+    assert [m["metric_id"] for m in either["metrics"]] == ["market_value_eur"]
+
+
+def test_the_unresolved_row_is_never_a_match(pg, engine, api):  # noqa: F811
+    _portfolio(engine, "P3", [("SEC_X", None, 500.0), ("SEC_Y", "comp_a", 100.0)])
+    big = _ratified_rule(api, "big", "market_value_eur", 40)
+    body = _analytics(api, portfolio_ids=["P3"], rule_ids=[big]).json()
+    assert [r["label"] for r in body["rows"]] == ["A Co"] and body["rows_before_filter"] == 2
+
+
+def test_rules_need_company_rows_and_ratified_rules(api):
+    a = _ratified_rule(api, "big", "market_value_eur", 40)
+    res = _analytics(api, rule_ids=[a], group_by="sector")
+    assert (res.status_code, res.json()["detail"]) == (422, "Rules filter company rows only.")
+    _as(ANALYST)
+    draft = api.post(RULES, json={"name": "d", "metric_id": "market_value_eur", "comparator": "gt", "threshold": 1}).json()["rule_id"]
+    for bad in (draft, "srule_nope"):
+        res = _analytics(api, rule_ids=[a, bad])
+        assert (res.status_code, res.json()["detail"]) == (422, f"Only ratified screen rules can be used: {bad}.")
+
+
+def _house(monkeypatch, *universe_ids):
+    from arp.api.routers import design_studio_send as send
+
+    monkeypatch.setattr(send.stewardiq, "load_sample", lambda: {"issuers": [{"issuer_id": i, "name": i.title()} for i in universe_ids]})
+
+
+def test_universe_maps_registry_ids_and_reports_the_ones_without_a_universe_id(api, world, monkeypatch):
+    monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})
+    stray = "00000000-0000-0000-0000-000000000001"
+    ok = api.post(f"{URL}/universe", json={"company_ids": [world["a"], stray, world["b"]], "name": "mine"})
+    assert (ok.status_code, ok.json()) == (201, {"path": "/u/mine", "company_count": 2, "skipped": [stray]})
+    none = api.post(f"{URL}/universe", json={"company_ids": [stray], "name": "mine"})
+    assert (none.status_code, none.json()["detail"]) == (422, "None of these companies has a universe id.")
+
+
+def test_handoff_proposes_members_once_and_reports_the_rest(api, world, monkeypatch):
+    _house(monkeypatch, "comp_a", "comp_b")
+    stray = "00000000-0000-0000-0000-000000000001"
+    ids = [world["a"], world["g"], stray]
+    first = api.post(f"{URL}/handoff", json={"company_ids": ids, "programme_name": "Coal exit"})
+    assert first.status_code == 201
+    body = first.json()
+    assert (body["programme_name"], body["added"], body["already"], body["skipped"]) == ("Coal exit", ["comp_a"], [], [world["g"], stray])
+    again = api.post(f"{URL}/handoff", json={"company_ids": ids, "programme_name": "coal EXIT"}).json()
+    assert (again["programme_id"], again["added"], again["already"]) == (body["programme_id"], [], ["comp_a"])
+    members = api.get(f"/api/stewardship/programmes/{body['programme_id']}").json()["members"]
+    assert [(m["issuer_id"], m["status"]) for m in members] == [("comp_a", "proposed")]
+
+
+def test_handoff_refusals(api, world, monkeypatch):
+    _house(monkeypatch, "comp_a")
+    ids = [world["a"]]
+    res = api.post(f"{URL}/handoff", json={"company_ids": ids})
+    assert res.status_code == 422
+    res = api.post(f"{URL}/handoff", json={"company_ids": ids, "programme_id": "nope"})
+    assert (res.status_code, res.json()["detail"]) == (404, "unknown programme nope")
+    res = api.post(f"{URL}/handoff", json={"company_ids": [world["g"]], "programme_name": "Never made"})
+    assert (res.status_code, res.json()["detail"]) == (422, "None of these companies is in the house universe.")
+    assert "Never made" not in [p["name"] for p in api.get("/api/stewardship/programmes").json()["programmes"]]
+    assert api.post(f"{URL}/handoff", json={"company_ids": []}).status_code == 422
