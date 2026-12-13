@@ -274,3 +274,26 @@ def test_the_ontology_has_the_driver_and_affects(world):  # AC-18
 def test_upgrade_creates_the_tables(pg):  # AC-1
     with transaction() as s:
         assert s.execute(text("select to_regclass('drivers'), to_regclass('driver_links')")).one() == ("drivers", "driver_links")
+
+
+def test_import_skips_a_link_that_is_not_an_object_and_refuses_links_that_is_not_a_list(world, tmp_path, monkeypatch):
+    monkeypatch.setattr("arp.cli.drivers._taxonomy_store", lambda: world.store)
+    folder = tmp_path / "F"
+    folder.mkdir()
+    (folder / "01.json").write_text(json.dumps({**CBAM, "links": ["oops", {"target": "node"}]}))
+    r = CliRunner().invoke(cli, ["drivers", "import", str(folder), "--by", "U1"])
+    assert r.exit_code == 0, r.output
+    lines = r.stdout.splitlines()
+    assert lines[0] == "01.json: drv_cbam created, 0 links proposed, 2 skipped"
+    assert lines[2].startswith("skipped: 01.json link 1: link: ") and lines[3].startswith("skipped: 01.json link 2: direction: ")
+    (folder / "01.json").write_text(json.dumps({**CBAM, "key": "other", "links": {"a": 1}}))
+    r = CliRunner().invoke(cli, ["drivers", "import", str(folder), "--by", "U1"])
+    assert (r.exit_code, r.stderr.strip()) == (1, "01.json: links must be a list")
+
+
+def test_source_and_evidence_keep_only_url_quote_and_location(world):
+    c = world.client
+    r = c.post("/api/drivers", json={**CBAM, "source": {**S, "note": "x"}})
+    assert r.json()["source"] == S
+    r = c.post("/api/drivers/drv_cbam/links", json=node_link(world, evidence={**S, "note": "x"}))
+    assert r.json()["evidence"] == S

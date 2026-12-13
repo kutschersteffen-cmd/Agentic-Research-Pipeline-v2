@@ -167,24 +167,24 @@ def _check_enum(field: str, value: str, allowed: tuple[str, ...]) -> None:
         raise Invalid(f"unknown {field} {value}")
 
 
-def _check_source(source: dict[str, Any], message: str) -> None:
-    if not all(isinstance(source.get(k), str) and source[k].strip() for k in _EVIDENCE_KEYS) or not source["url"].startswith("https://"):
+def _clean_source(source: dict[str, Any], message: str) -> dict[str, Any]:
+    """The source or evidence object cut to `url`, `quote` and `location`, so an extra key is dropped, not stored.
+    Refuses it with `message` when one of the three is blank or the url is not `https://`."""
+    clean = {k: source.get(k) for k in _EVIDENCE_KEYS}
+    if not all(isinstance(v, str) and v.strip() for v in clean.values()) or not clean["url"].startswith("https://"):
         raise Invalid(message)
-    # `source` and `evidence` hold exactly the three fields, so a typo cannot hide a missing one
-    for extra in set(source) - set(_EVIDENCE_KEYS):
-        del source[extra]
+    return clean
 
 
-def _check_fields(*, stage: str | None, jurisdiction: str | None, title: str | None, source: dict[str, Any] | None) -> None:
-    """The checks `POST` and `PATCH` share, in the spec's order (kind is checked by the caller)."""
+def _check_fields(*, stage: str | None, jurisdiction: str | None, title: str | None, source: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The checks `POST` and `PATCH` share, in the spec's order (kind is checked by the caller); returns the cleaned source."""
     if stage is not None:
         _check_enum("stage", stage, STAGES)
     if jurisdiction is not None and jurisdiction not in JURISDICTIONS:
         raise Invalid(f"unknown jurisdiction {jurisdiction}")
     if title is not None and not 1 <= len(title.strip()) <= 200:
         raise Invalid("title must be 1 to 200 characters")
-    if source is not None:
-        _check_source(source, "source needs url, quote and location")
+    return None if source is None else _clean_source(source, "source needs url, quote and location")
 
 
 def _counts(session: Session, ids: list[str]) -> dict[str, tuple[int, int]]:
@@ -247,14 +247,14 @@ def create_driver(body: DriverIn, creator: str) -> Driver:
     if not _KEY.fullmatch(body.key):
         raise Invalid("bad key")
     _check_enum("kind", body.kind, KINDS)
-    _check_fields(stage=body.stage, jurisdiction=body.jurisdiction, title=body.title, source=body.source)
+    source = _check_fields(stage=body.stage, jurisdiction=body.jurisdiction, title=body.title, source=body.source)
     driver_id = f"drv_{body.key}"
     with transaction() as session:
         if session.get(DriverModel, driver_id) is not None:
             raise Conflict("driver exists")
         row = DriverModel(
             driver_id=driver_id, kind=body.kind, title=body.title.strip(), summary=body.summary,
-            jurisdiction=body.jurisdiction, stage=body.stage, stage_date=body.stage_date, source=body.source,
+            jurisdiction=body.jurisdiction, stage=body.stage, stage_date=body.stage_date, source=source,
             keywords=body.keywords, created_by=creator, created_at=datetime.now(UTC))
         session.add(row)
         try:
@@ -271,9 +271,9 @@ def update_driver(driver_id: str, body: DriverPatch, editor: str) -> Driver:
         row = _driver(session, driver_id)
         if "kind" in sent:
             raise Invalid("kind cannot change")
-        _check_fields(stage=body.stage, jurisdiction=body.jurisdiction, title=body.title, source=body.source)
+        source = _check_fields(stage=body.stage, jurisdiction=body.jurisdiction, title=body.title, source=body.source)
         for field in sent - {"kind"}:
-            value = getattr(body, field)
+            value = source if field == "source" else getattr(body, field)
             if value is None and field != "stage_date":
                 raise Invalid(f"{field} cannot be null")
             setattr(row, field, value.strip() if field == "title" else value)
@@ -333,14 +333,14 @@ def propose_driver_link(store: TaxonomyStore, driver_id: str, body: DriverLinkIn
         _check_enum("band", body.band, BANDS)
         if not body.rationale.strip():
             raise Invalid("a link needs a rationale")
-        _check_source(body.evidence, "evidence needs url, quote and location")
+        evidence = _clean_source(body.evidence, "evidence needs url, quote and location")
         by_node = body.target == "node"
         row = DriverLinkModel(
             link_id=new_id("drl"), driver_id=driver_id, target=body.target,
             taxonomy_id=body.taxonomy_id if by_node else None, taxonomy_version=body.version if by_node else None,
             node_id=body.node_id if by_node else None, scheme=None if by_node else body.scheme,
             code=None if by_node else body.code, direction=body.direction, mechanism=body.mechanism, band=body.band,
-            rationale=body.rationale, evidence=body.evidence, status="proposed", proposed_by=proposer,
+            rationale=body.rationale, evidence=evidence, status="proposed", proposed_by=proposer,
             proposed_at=datetime.now(UTC))
         if _live_link(session, driver_id, body):
             raise Conflict("link exists")
@@ -369,6 +369,15 @@ def review_driver_link(body: DriverLinkReviewIn, reviewer: str) -> DriverLink:
         return _link_record(session, row)
 
 
+def _detail(error: ThemeGraphError | ValidationError) -> str:
+    """The message of a refused driver or link: the check's own, or the first field a body is missing or has wrong."""
+    if isinstance(error, ThemeGraphError):
+        return str(error)
+    first = error.errors()[0]
+    where = ".".join(str(p) for p in first["loc"]) or "link"
+    return f"{where}: {first['msg']}"
+
+
 def _read_driver_file(path: Path) -> tuple[DriverIn, list[dict[str, Any]]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -377,11 +386,12 @@ def _read_driver_file(path: Path) -> tuple[DriverIn, list[dict[str, Any]]]:
     if not isinstance(data, dict):
         raise Invalid("a driver file holds one JSON object")
     links = data.pop("links", [])
+    if not isinstance(links, list):
+        raise Invalid("links must be a list")
     try:
         return DriverIn.model_validate(data), links
     except ValidationError as e:
-        first = e.errors()[0]
-        raise Invalid(f"{'.'.join(str(p) for p in first['loc'])}: {first['msg']}") from e
+        raise Invalid(_detail(e)) from e
 
 
 def import_drivers(store: TaxonomyStore, folder: Path, by: str) -> DriverImportResult:
@@ -407,8 +417,7 @@ def import_drivers(store: TaxonomyStore, folder: Path, by: str) -> DriverImportR
                 file_proposed += 1
             except (ThemeGraphError, ValidationError) as e:
                 file_skipped += 1
-                detail = str(e) if isinstance(e, ThemeGraphError) else f"{e.errors()[0]['loc'][-1]}: {e.errors()[0]['msg']}"
-                skipped.append(f"skipped: {path.name} link {i}: {detail}")
+                skipped.append(f"skipped: {path.name} link {i}: {_detail(e)}")
         proposed, skips = proposed + file_proposed, skips + file_skipped
         lines.append(f"{path.name}: drv_{body.key} {state}, {file_proposed} links proposed, {file_skipped} skipped")
     lines.append(f"imported {created} drivers ({present} already present), {proposed} links proposed, {skips} skipped")
