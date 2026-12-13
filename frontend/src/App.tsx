@@ -21,10 +21,10 @@ import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { AskDrawer } from "./components/AskDrawer";
 import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
 import { ARGUS_SCREENS } from "./lib/sidebar";
-import type { ReviewableRunKind, SchemaRef } from "./types";
+import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
-import { api } from "./api/client";
-import { listAllRuns } from "./lib/poll";
+import { useRunBeat } from "./lib/runList";
+import { runListQuery, waitingQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
@@ -187,14 +187,14 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
   }, [route, queryClient]);
 
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.recentRuns });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
     };
     window.addEventListener("arp:decided", onDecided);
@@ -203,16 +203,9 @@ function App() {
 
   // Counts on the "Needs you" items, refreshed on every navigation and after
   // every decision. Failure leaves them off rather than showing a zero nobody measured.
-  const waitingQuery = useQuery({
-    queryKey: queryKeys.waiting,
-    queryFn: () => api.getWaiting(),
-  });
-  const waiting = waitingQuery.isError ? null : (waitingQuery.data ?? null);
-  const recentRunsQuery = useQuery({
-    queryKey: queryKeys.recentRuns,
-    queryFn: async () => [...(await listAllRuns())].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50),
-  });
-  const recentRuns = recentRunsQuery.data ?? [];
+  const waitingState = useQuery(waitingQuery);
+  const waiting = waitingState.isError ? null : (waitingState.data ?? null);
+  const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
   const hub = hubOf(active);
   // The tab title names the screen, for browser tabs and screen readers.
@@ -365,9 +358,13 @@ function App() {
   );
 }
 
+/** The palette's recent runs: the 50 touched last. */
+const newestRuns = (runs: RunManifest[]) => [...runs].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 50);
+
 /** Opening ARP lands on the landing page; any other address opens the app as before. */
 export function AppEntry() {
   const { pathname } = useLocation();
+  useRunBeat();
   return entryTab(`#${pathname}`) === "welcome" ? <Landing /> : <App />;
 }
 
