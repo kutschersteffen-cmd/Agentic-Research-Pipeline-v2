@@ -16,6 +16,7 @@ Review UI code against a fixed rule list and report findings as `file:line`.
 
 Where a rule clashes with this repo, the repo wins: `DESIGN.md`, the spec's acceptance table,
 `docs/CODE_STYLE.md` and Steffen's design rules (sentence case, Marine/Schneeweiß tokens, no
-one-sided accent bars). A rule hit that the spec asks for is not a finding.
+one-sided accent bars), and no new dependencies (read `priority` as `fetchpriority="high"`; skip the
+`nuqs` hint, the hash router holds URL state). A rule hit that the spec asks for is not a finding.
 
 In the factory UI review, accessibility and focus failures are `blocking`; the rest are `optional`.

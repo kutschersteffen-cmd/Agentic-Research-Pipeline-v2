@@ -7,9 +7,10 @@
 `LICENSE` file, so the standard MIT text is in `LICENSE` next to this file.
 
 Left out, because they need Next.js, server rendering, SWR or a new dependency, or clash with our
-one-barrel-per-domain rule: `server-*` (10), `rendering-hydration-no-flicker`,
+one-barrel-per-domain rule (`bundle-barrel-imports` would read as one): `server-*` (10), `rendering-hydration-no-flicker`,
 `rendering-hydration-suppress-warning`, `rendering-script-defer-async`, `client-swr-dedup`,
-`async-api-routes`, `async-dependencies`, `bundle-barrel-imports`, `bundle-defer-third-party`; also
+`async-api-routes`, `async-dependencies`, `bundle-defer-third-party`, and `bundle-barrel-imports`
+(about third-party library barrels, which Vite tree-shakes in production builds); also
 `REFERENCE.md` (all 70 rules compiled). `SKILL.md` is rewritten: narrow trigger, repo rules win,
 blocking/optional split.
 

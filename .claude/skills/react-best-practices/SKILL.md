@@ -13,7 +13,8 @@ a style preference is not. Never ask for `useMemo`/`memo` without a measured or 
 
 Repo rules win where they clash: one barrel per domain (`frontend/src/features/<domain>/index.ts`),
 data through TanStack Query and the typed client, no new dependencies. Where a rule shows
-`next/dynamic`, read it as `React.lazy` + `Suspense`.
+`next/dynamic`, read it as `React.lazy` + `Suspense`. Where a rule uses `useSWRSubscription`, read it as one
+module-level listener shared through a ref-counted subscribe; don't add `swr`.
 
 ## Rules (`rules/<id>.md`)
 
