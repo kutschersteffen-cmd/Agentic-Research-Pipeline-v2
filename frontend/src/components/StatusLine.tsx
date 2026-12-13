@@ -5,6 +5,7 @@ import { plainKey, type KeyHints } from "../lib/keys";
 import { dropOverlay, pushOverlay, topOverlay } from "../lib/overlays";
 import { markHref } from "../lib/waitChart";
 import type { ReviewItem } from "../types";
+import { AgentMark } from "./AgentMark";
 import { WaitChart } from "./WaitChart";
 import { ACTIVE_STATUSES } from "../lib/runs";
 
@@ -12,8 +13,9 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "
 
 /** The bar at the bottom of every app page (spec app-a1b-layout, slices 1 and 3): what waits (a button that opens the wait
  * chart, also `W`), how many agents run, when the runs were last fetched, and the keys of the page. A figure nobody
- * received is left out, never shown as zero. `home`: a mark of the chart chooses its item on Home instead of leaving. */
-export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
+ * received is left out, never shown as zero. `home`: a mark of the chart chooses its item on Home instead of leaving.
+ * `onOpenPanel` is given while the context panel is closed: it adds the button that opens it. */
+export function StatusLine({ keys, home, asking = false, onOpenPanel }: { keys: KeyHints; home: boolean; asking?: boolean; onOpenPanel?: () => void }) {
   const waiting = useQuery(waitingQuery);
   const runs = useQuery(runListQuery);
   const [open, setOpen] = useState(false);
@@ -54,7 +56,7 @@ export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
     else window.location.hash = markHref(item);
   };
   const total = waiting.data?.total;
-  const running = runs.data?.filter((r) => ACTIVE_STATUSES.has(r.status)).length;
+  const running = runs.data && runs.data.filter((r) => ACTIVE_STATUSES.has(r.status)).length + (asking ? 1 : 0);
   return (
     <footer className="app-status">
       {total !== undefined && (
@@ -66,11 +68,12 @@ export function StatusLine({ keys, home }: { keys: KeyHints; home: boolean }) {
       )}
       {running !== undefined && (
         <span className="app-status-agents" data-running={running > 0 || undefined}>
-          {running > 0 && <span className="pulse" aria-hidden="true" />}
+          {running > 0 && <AgentMark size={16} working named />}
           {running === 0 ? "No agent running" : `${running} ${running === 1 ? "agent" : "agents"} running`}
         </span>
       )}
       {runs.data && <span className="app-status-sync">last sync {clock(runs.dataUpdatedAt)}</span>}
+      {onOpenPanel && <button type="button" className="app-status-open" onClick={onOpenPanel}>Open panel</button>}
       <span className="app-status-keys">
         {keys.map(([k, does], i) => (
           <Fragment key={does}>

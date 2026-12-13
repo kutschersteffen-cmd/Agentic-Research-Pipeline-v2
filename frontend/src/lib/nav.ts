@@ -30,7 +30,8 @@ const RETIRED: [string, string][] = [
 const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["portfolioMonitor", "portfolio-monitoring/emissions"],
-  ["stewardiq/war-room", "issuerWarRoom"],
+  ["stewardiq/war-room", "issuer360"],
+  ["issuerWarRoom", "issuer360"],
   ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];

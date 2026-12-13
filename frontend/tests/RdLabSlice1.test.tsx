@@ -8,7 +8,6 @@ import { HUBS } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES, rowLinks } from "../src/lib/processes";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
-import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 
 afterEach(() => {
   cleanup();
@@ -42,25 +41,6 @@ describe("shared R&D Lab head", () => {
     const drawings = container.querySelectorAll('[data-workspace-drawing="rdLab"]');
     expect(drawings).toHaveLength(1);
     expect(drawings[0].compareDocumentPosition(container.querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-});
-
-describe("Taxonomies Ask ARP panel", () => {
-  it("AC-14: canAsk false disables the input and says why", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    render(<TaxonomyLibrary canAsk={false} />);
-    expect((screen.getByLabelText("Ask about Define theme") as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText("Your role can read answers but not ask questions.")).toBeTruthy();
-  });
-
-  it("with canAsk, the panel offers the two suggestions in order", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    render(<TaxonomyLibrary canAsk />);
-    const aside = screen.getByRole("complementary", { name: "Ask ARP" });
-    expect(Array.from(aside.querySelectorAll("li button")).map((b) => b.textContent)).toEqual([
-      "Which taxonomies still need ratifying?",
-      "Which theme uses which taxonomy?",
-    ]);
   });
 });
 

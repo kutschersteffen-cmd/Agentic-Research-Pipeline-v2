@@ -32,10 +32,11 @@ const ICONS: Record<string, string> = {
   "#/argus/ratings": "M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4-2.9-2.8 4-.6z",
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
+  "#/proxybeacon": "M2.5 8.5h11v5h-11zM6 8.5v-1M10 8.5v-1M9.5 2.5 6.5 6.2l2.4.9 3-3.7z",
   "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",
-  "#/issuerWarRoom": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
+  "#/issuer360": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
   "#/stewardship/mandates": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3",
   "#/stewardship/reporting": "M2.5 3h11v8h-11zM8 11v2.5M5.5 13.5h5M5 8.5 7 6.5l1.5 1.5L11 5.5",
   "#/stewardship/workbench": "M2.5 4h7M2.5 8h5M2.5 12h3M12 3.5v9M10 10.5l2 2 2-2",
@@ -117,9 +118,10 @@ export function ThemeToggle() {
   );
 }
 
-/** The app's navigation: one sidebar (240 px; icons only from 1279 px down; a drawer behind a phone bar at 640 px and less).
- * `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). */
-export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYou: number | null; onSearch: () => void }) {
+/** The app's navigation: one sidebar (240 px; icons only from 1279 px down, or when collapsed; a drawer behind a phone bar at 640 px
+ * and less). `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). `onCollapse`
+ * switches between the two forms; it is missing where the sidebar has only one. */
+export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: { hash: string; needsYou: number | null; onSearch: () => void; onCollapse?: () => void; collapsed: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
   // Signed in, the verified name is the reviewer: flows that still send the typed name (voting) record it.
@@ -242,6 +244,14 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
             {!me && <ReviewerField hint={false} />}
             <SignedInAs />
             <ThemeToggle />
+            {onCollapse && (
+              <button type="button" className="app-collapse" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-keyshortcuts="Control+B" onClick={onCollapse}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2.5 2.5h11v11h-11zM6 2.5v11" />
+                  <path d={collapsed ? "M8.5 6.5 10 8l-1.5 1.5" : "M10 6.5 8.5 8 10 9.5"} />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </nav>

@@ -164,10 +164,12 @@ class TurnStore:
     def threads(self, user_id: str) -> list[dict]:
         """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50. Only each
         thread's first and last turn are read."""
+        own = [(thread_id, thread["turn_ids"]) for thread_id, thread in self._threads.list_items()
+               if thread["turn_ids"] and thread["asked_by"] == user_id]
+        turns = self._turns.get_many([i for _, ids in own for i in (ids[0], ids[-1])])
         found = []
-        for thread_id, thread in self._threads.list_items():
-            ids = thread["turn_ids"]
-            ends = self._load([ids[0], ids[-1]]) if ids and thread["asked_by"] == user_id else []
+        for thread_id, ids in own:
+            ends = [turns[i] for i in (ids[0], ids[-1]) if i in turns]
             if ends:
                 first, last = ends[0], ends[-1]
                 question = first["question"]

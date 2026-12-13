@@ -26,8 +26,8 @@ def test_ac11_two_column_head(page, path):  # noqa: F811
 @pytest.mark.parametrize("path,width", [("/#/stewardiq", 1099), ("/#/review", 1440)])
 def test_ac11b_stacked_below_1100_and_elsewhere(page, path, width):  # noqa: F811
     _open(page, path, width)
-    head = path == "/#/stewardiq"  # a workspace page has the shared head, the others a plain h1 and lede
-    h1, intro = _box(page.locator(".wk-head h1" if head else ".page > h1")), _box(page.locator(".wk-head-purpose" if head else ".page > h1 + p"))
+    head = path == "/#/stewardiq"  # a workspace page has the shared head, Needs you (the Review screen) its head and help line
+    h1, intro = _box(page.locator(".wk-head h1" if head else ".rv-head h1")), _box(page.locator(".wk-head-purpose" if head else ".rv-main > .help-text"))
     assert intro["y"] >= h1["y"] + h1["height"] - 0.5, (h1, intro)
 
 

@@ -148,6 +148,28 @@ def _launch_home() -> Path:
     return Path(value).expanduser() if value else Path.home() / ".arp"
 
 
+def _index_stale(settings: Settings) -> bool:
+    """Brings the document index of the restored documents up to the current chunker (stored vectors are reused where
+    the embedded text did not change); prints one `ok|FAIL document index` line. False when indexing raised."""
+    from arp.retrieval.content_store_factory import content_store_for
+    from arp.retrieval.index import index_rows, stale_rows
+    from arp.retrieval.sections import CHUNKER_VERSION
+
+    try:
+        rows = stale_rows(settings)
+        counts = index_rows(settings, content_store_for(settings), rows, embed=True) if rows else None
+    except Exception as exc:  # noqa: BLE001 - any failure (usually the MiniLM model) is one FAIL line; the import goes on
+        print(f"FAIL document index: {exc}; run python -m arp documents index --stale once the MiniLM model is available")
+        return False
+    if counts is None:
+        print(f"ok document index: current (chunker {CHUNKER_VERSION})")
+        return True
+    left_out = f"; {counts.unreadable} unreadable" if counts.unreadable else ""
+    print(f"ok document index: {counts.documents} documents brought to chunker {CHUNKER_VERSION} "
+          f"({counts.vectors_reused} vectors reused, {counts.vectors_embedded} embedded){left_out}")
+    return True
+
+
 def import_pack(settings: Settings, archive: Path) -> int:
     dsn = settings.postgres_dsn
     if shutil.which("psql") is None:
@@ -204,7 +226,7 @@ def import_pack(settings: Settings, archive: Path) -> int:
             home.mkdir(parents=True, exist_ok=True)
             shutil.copy2(tarball, home / tarball.name)
             print(f"ok pyodide: {home / tarball.name}")
-    failed = False
+    failed = not _index_stale(settings)
     for table, expected in manifest["counts"].items():
         n = int(_psql(dsn, f"select count(*) from {table}"))
         ok = n == expected and n > 0

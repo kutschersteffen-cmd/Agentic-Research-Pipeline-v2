@@ -6,6 +6,7 @@ import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
+import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
 import type {
   AgentSkill,
@@ -732,6 +733,7 @@ export const api = {
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
   flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
+  runAssist: (runId: string) => request<FlowAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/assist`, { method: "POST" }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
@@ -973,6 +975,9 @@ export const api = {
   getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
   getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
   addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
+  listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
+    request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
+  getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
   getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
   getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>

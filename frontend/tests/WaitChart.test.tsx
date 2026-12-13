@@ -102,6 +102,11 @@ describe("wait chart sheet", () => {
     expect(marks[0].getAttribute("aria-label")).toBe("Co k1 · revenue, waiting since 2 Dec");
     await waitFor(() => expect(sheet.querySelectorAll("a.wait-run")).toHaveLength(2));
     expect([...sheet.querySelectorAll("a.wait-run")].map((a) => a.textContent)).toEqual(["companies 2/5", "companies 3/10"]);
+    for (const run of sheet.querySelectorAll("a.wait-run")) {
+      expect(run.querySelectorAll("svg.agent-mark.work")).toHaveLength(1);
+      expect(run.querySelector("svg.agent-mark")?.getAttribute("width")).toBe("16");
+      expect(run.querySelector(".pulse")).toBeNull();
+    }
   });
 
   it("closes with Escape, returning focus to the button, and toggles with W (AC-64)", async () => {

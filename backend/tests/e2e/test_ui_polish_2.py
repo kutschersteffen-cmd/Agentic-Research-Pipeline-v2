@@ -5,6 +5,7 @@ import os
 import pytest
 
 from arp.config import Settings
+from tests.e2e import PANEL_CLOSED
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
@@ -21,6 +22,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+        page.add_init_script(PANEL_CLOSED)
         page.set_default_timeout(10_000)
         yield page
         browser.close()
@@ -91,8 +93,10 @@ def test_ac5_heading_weights(page):
 
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
-    # The Argus Overview's chat card replaced the start page's waiting card (spec app-layout-linear 3.3).
-    assert _style(page.locator(".ov-chat"), "borderTopColor") == "rgb(42, 51, 69)"  # Marine card edge #2A3345 (--arp-cardEdge, spec app-layout-linear)
+    # The context panel (spec context-panel) replaced the Argus Overview's chat card: its edge is the same Marine hairline.
+    page.keyboard.press("Control+Alt+b")
+    page.get_by_role("complementary", name="Context").wait_for()
+    assert _style(page.locator(".ctx-panel"), "borderLeftColor") == "rgb(34, 42, 56)"  # Marine line #222A38 (--arp-line)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
     field.wait_for()

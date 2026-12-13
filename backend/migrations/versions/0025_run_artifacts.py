@@ -3,8 +3,8 @@
 Spec: docs/superpowers/specs/2026-12-13-postgres-job-engine.md. Idempotent (also as offline SQL): a table or index that
 exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
-Revision ID: 0024_run_artifacts
-Revises: 0023_jobs
+Revision ID: 0025_run_artifacts
+Revises: 0024_drivers
 Create Date: 2026-12-13
 """
 
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0024_run_artifacts"
-down_revision: str | Sequence[str] | None = "0023_jobs"
+revision: str = "0025_run_artifacts"
+down_revision: str | Sequence[str] | None = "0024_drivers"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

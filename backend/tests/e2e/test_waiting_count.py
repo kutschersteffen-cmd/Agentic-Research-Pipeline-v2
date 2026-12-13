@@ -34,8 +34,8 @@ def test_review_queue_names_other_parts(page):  # noqa: F811
     _waiting(page, 0, 15, 3)
     _open(page, "/#/review")
     a = page.get_by_role("link", name="15 stewardship decisions also wait, in Steward Workflow →")
-    b = page.get_by_role("link", name="3 ballots also wait, in Proxy Voting →")
-    assert a.get_attribute("href") == "#/stewardship" and b.get_attribute("href") == "#/voting"
+    b = page.get_by_role("link", name="3 ballots also wait, in ProxyBeacon →")
+    assert a.get_attribute("href") == "#/stewardship" and b.get_attribute("href") == "#/proxybeacon"
 
 
 def test_review_queue_no_note(page):  # noqa: F811

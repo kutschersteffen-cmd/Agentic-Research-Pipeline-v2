@@ -104,7 +104,7 @@ export const alsoWaiting = (w: Waiting): { text: string; href: string }[] =>
   sane(w)
     ? [
         { n: w.decisions, one: "stewardship decision", many: "stewardship decisions", place: "Steward Workflow", href: "#/stewardship" },
-        { n: w.ballots, one: "ballot", many: "ballots", place: "Proxy Voting", href: "#/voting" },
+        { n: w.ballots, one: "ballot", many: "ballots", place: "ProxyBeacon", href: "#/proxybeacon" },
       ]
         .filter((p) => p.n > 0)
         .map((p) => ({ text: `${counted(p.n, p.one, p.many)} also ${p.n === 1 ? "waits" : "wait"}, in ${p.place} →`, href: p.href }))
