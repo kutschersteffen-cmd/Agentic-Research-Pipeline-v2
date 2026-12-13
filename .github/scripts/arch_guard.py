@@ -69,6 +69,7 @@ SHARED = "shared"
 LEGACY_DOMAINS: dict[str, str] = {
     # argus: document extraction, review and XBRL facts
     "argus": "argus",
+    "argus_bench": "argus",
     "checks": "argus",
     "extraction": "argus",
     "planning": "argus",
