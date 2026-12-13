@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx
 
+from arp.checks.climate_math import ghg_values_by_year
 from arp.checks.cross_source import Reference
 from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
@@ -60,6 +61,19 @@ from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 logger = logging.getLogger(__name__)
 
 
+_GHG_TABLE_KEYS = {f"tp_h_scope{n}_emissions": f"scope{n}_mt" for n in (1, 2, 3)}
+
+
+def _ghg_table_values(kept: list[SourceDocument]) -> dict[str, dict[int, float]]:
+    """Scope 1/2/3 per year from the kept documents' GHG tables, in MtCO2e; the first document with a value wins."""
+    out: dict[str, dict[int, float]] = {}
+    for d in kept:
+        for key, years in ghg_values_by_year(d.full_text, d.table_spans).items():
+            for year, value in years.items():
+                out.setdefault(key, {}).setdefault(year, value)
+    return out
+
+
 def build_references(
     fields: list[ExtractedField],
     *,
@@ -69,6 +83,7 @@ def build_references(
     company_id: str,
     issuer_key: str,
     specs: dict[str, FieldDefinition],
+    table_values: dict[str, dict[int, float]] | None = None,
 ) -> dict[str, list[Reference]]:
     """E39: other-source values per item key. A tagged field is checked against the text value an
     earlier run extracted; an extracted one against the filer's tagged fact (SEC or ESEF) for the same period."""
@@ -94,6 +109,11 @@ def build_references(
                     refs.append(Reference(source="tagged", value=fact.value, unit=fact.unit))
                 elif c.value is not None and not c.ambiguous:
                     refs.append(Reference(source="tagged", value=c.value, unit=spec.unit))
+        scope_key = _GHG_TABLE_KEYS.get(f.field_id)
+        if scope_key and table_values:
+            mt = table_values.get(scope_key, {}).get(int(f.period_end[:4]))
+            if mt is not None:
+                refs.append(Reference(source="table", value=mt * 1_000_000, unit="tCO2e"))
         if key in published:
             refs.append(Reference(source="published", value=published[key][0], unit=published[key][1]))
     return {k: v for k, v in out.items() if v}
@@ -580,6 +600,7 @@ async def _extract_company(
             references=build_references(
                 fields, facts=facts, history=history, published=published,
                 company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
+                table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
             ),
         ),
     )
