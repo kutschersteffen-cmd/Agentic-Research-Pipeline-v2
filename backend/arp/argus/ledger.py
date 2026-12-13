@@ -139,6 +139,11 @@ def _change(last, before) -> str | None:
     return f"{int(math.copysign(math.floor(abs(pct) + 0.5), pct)):+d} %"
 
 
+def _ref_cell(by_year: dict[str, _Cell], last_year: str) -> _Cell:
+    """The cell a row's unit is taken from: its value in the newest year of the whole ledger, else its own newest."""
+    return by_year.get(last_year) or by_year[max(by_year)]
+
+
 def _in_one_unit(by_year: dict[str, _Cell], ref: _Cell) -> tuple[dict[str, object], bool]:
     """The year values in the unit of `ref` (the newest value), converted through the canonical value when a year
     was reported in another unit (EUR billion against EUR million); `False` when one cannot be converted, then
@@ -206,8 +211,8 @@ def ledger_source(run_store: RunStore, company_id: str, field_id: str, year: str
     cell = by_year.get(year)
     if cell is None:
         return None
-    last_year = max(y for c in cells.values() for y in c)  # the year the rows' unit is taken from, as build_ledger does
-    value, unit, _ = _shown(cell, by_year.get(last_year) or by_year[max(by_year)])
+    last_year = max(y for c in cells.values() for y in c)
+    value, unit, _ = _shown(cell, _ref_cell(by_year, last_year))
     a = cell.accepted
     return LedgerSource(
         run_id=cell.run_id, field_id=field_id, period_end=a.get("period_end"), value=value, unit=unit,
@@ -225,7 +230,7 @@ def build_ledger(run_store: RunStore, company_id: str) -> Ledger | None:
     rows = []
     for field_id, by_year in cells.items():
         last_year = years[-1]
-        shown, comparable = _in_one_unit(by_year, by_year.get(last_year) or by_year[max(by_year)])
+        shown, comparable = _in_one_unit(by_year, _ref_cell(by_year, last_year))
         before = shown.get(str(int(last_year) - 1))
         rows.append(LedgerRow(
             field=names[field_id], field_id=field_id, values={y: shown.get(y) for y in years},

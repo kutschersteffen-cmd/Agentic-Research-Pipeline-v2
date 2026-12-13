@@ -201,6 +201,8 @@ describe("Ledger values in the context panel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Total capex 2025" }));
     await waitFor(() => expect(head().textContent).toContain("11,887 EUR million"));
     expect(head().querySelector("h2")?.textContent).toBe("Total capex · 2025");
+    expect(screen.getByRole("button", { name: "Total capex 2025" }).getAttribute("aria-current")).toBe("true"); // the table marks the year the panel shows
+    expect(screen.getByRole("button", { name: "Total capex 2024" }).getAttribute("aria-current")).toBeNull();
     expect(source).toHaveBeenCalledWith("rwe", "capex", "2025");
     expect(head().querySelectorAll("svg[role=img] circle")).toHaveLength(3);
     await waitFor(() => expect(document.querySelector("mark.rv-mark")?.textContent).toBe("Capex was 11 887"));
@@ -213,6 +215,13 @@ describe("Ledger values in the context panel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Total R&D spend" }));
     await waitFor(() => expect(head().querySelector("h2")?.textContent).toBe("Total R&D spend · 2024"));
     expect(head().querySelectorAll("svg[role=img] circle")).toHaveLength(2); // a dot per year that has a number
+  });
+
+  it("leaves the unit out of a yes/no value", async () => {
+    mount();
+    vi.spyOn(api, "getLedgerSource").mockResolvedValue({ ...SOURCE, value: true, reported_value: true, unit: "€ million" } as never);
+    fireEvent.click(await screen.findByRole("button", { name: "Total capex 2025" }));
+    await waitFor(() => expect(head().querySelector("p")?.textContent).toBe("true"));
   });
 
   it("says why the source could not be read", async () => {

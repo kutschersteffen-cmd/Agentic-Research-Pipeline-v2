@@ -44,6 +44,7 @@
 .argus-ledger tr[aria-selected="true"] td { background: var(--arp-sel); }
 
 .argus-ledger td .argus-ledger-cell { min-height: 0; margin: 0; padding: 2px 4px; border: 0; border-radius: 4px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
+.argus-ledger td .argus-ledger-cell[aria-current="true"] { background: var(--arp-hover); color: var(--arp-ink); font-weight: 600; }
 .argus-ledger td .argus-ledger-cell:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .argus-ledger-ratings { margin-top: 16px; }
 

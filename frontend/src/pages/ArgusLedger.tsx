@@ -103,7 +103,7 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: Pick 
                     return (
                       <td key={y} className={open ? "num await-text" : "num mono"}>
                         {open ? cellText(r.values[y]) : (
-                          <button type="button" className="argus-ledger-cell" aria-label={`${r.field} ${y}`} onClick={() => onPick({ fieldId: r.field_id, year: y })}>{cellText(r.values[y])}</button>
+                          <button type="button" className="argus-ledger-cell" aria-label={`${r.field} ${y}`} aria-current={picked?.fieldId === r.field_id && picked.year === y ? "true" : undefined} onClick={() => onPick({ fieldId: r.field_id, year: y })}>{cellText(r.values[y])}</button>
                         )}
                       </td>
                     );
@@ -180,7 +180,7 @@ function LedgerChart({ row, years }: { row: Row; years: string[] }) {
 }
 
 /** The value of a ledger cell as the source answer reads it: `12.5 Mt CO2e`. */
-const valueText = (s: LedgerSource) => [cellText(s.value), s.unit].filter(Boolean).join(" ");
+const valueText = (s: LedgerSource) => [cellText(s.value), typeof s.value === "boolean" ? null : s.unit].filter(Boolean).join(" "); // a yes/no has no unit
 
 /** The cited page of the picked value, the same pane Review shows. */
 function LedgerSourceTab({ source, error }: { source: LedgerSource | null; error: string | null }) {
