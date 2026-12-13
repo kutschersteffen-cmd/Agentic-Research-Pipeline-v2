@@ -62,11 +62,19 @@ def footnotes_for_chunk(doc: SourceDocument, chunk_text: str, char_start: int, *
         return []
     if is_table:
         return list(page_fns.values())
-    matched: list[str] = []
-    for marker, line in page_fns.items():
-        if marker in chunk_text or (marker.endswith((")", ".")) and marker[:-1] in chunk_text):
-            matched.append(line)
-    return matched
+    return [line for marker, line in page_fns.items() if _cites_marker(chunk_text, marker)]
+
+
+_SUPERSCRIPTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _cites_marker(text: str, marker: str) -> bool:
+    """A footnote marker is cited as `(1)`, `[1]`, `1)` or a superscript, never as a digit inside a number or year."""
+    if not marker[0].isdigit():
+        return marker in text
+    n = marker.rstrip(").")
+    cited = rf"(?:[(\[]{n}[)\]]|(?<![\w.,/%°-]){n}\)|{n.translate(_SUPERSCRIPTS)})"
+    return re.search(cited, text) is not None
 
 
 def extract_esrs_refs(text: str) -> list[str]:

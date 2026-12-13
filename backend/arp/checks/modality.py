@@ -42,6 +42,10 @@ _NEGATION_RE = re.compile(
     re.IGNORECASE,
 )
 
+# A question asking for "reasons for the exclusion" or starting "If X is reported, does ..." is answered Yes by
+# "Category 11 is not applicable" or "credits are not used": the negation check would block a correct Yes.
+_ALLOWS_NEGATIVE_DISCLOSURE_RE = re.compile(r"\bexclu\w+|^\s*if\b", re.IGNORECASE)
+
 _CONDITIONAL_RE = re.compile(
     r"\b(?:"
     r"subject to|contingent upon|depends on|dependent on|provided that|assuming"
@@ -165,6 +169,12 @@ def check_boolean_modality(spec: FieldDefinition, field: ExtractedField, _ctx: C
         if c.grounded and (c.span_text or c.quote or "").strip()
     ]
     if field.value_state != ValueState.FOUND or field.value is not True or not grounded_quotes:
+        return [
+            CheckResult(check_id="modality.negation_contradiction", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.BLOCK),
+            CheckResult(check_id="modality.aspiration_only_walk", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.WARN),
+        ]
+
+    if _ALLOWS_NEGATIVE_DISCLOSURE_RE.search(spec.description):  # a stated exclusion or non-use is itself the answer
         return [
             CheckResult(check_id="modality.negation_contradiction", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.BLOCK),
             CheckResult(check_id="modality.aspiration_only_walk", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.WARN),
