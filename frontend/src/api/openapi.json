@@ -53791,6 +53791,43 @@
     ]
    }
   },
+  "/api/observations/{observation_id}/audit-package.zip": {
+   "get": {
+    "operationId": "get_observation_package_api_observations__observation_id__audit_package_zip_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "observation_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Observation Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Observation Package",
+    "tags": [
+     "audit package"
+    ]
+   }
+  },
   "/api/outputs": {
    "get": {
     "operationId": "list_outputs_api_outputs_get",
@@ -59192,6 +59229,41 @@
     "summary": "Read Attempts",
     "tags": [
      "run trace"
+    ]
+   }
+  },
+  "/api/runs/{run_id}/audit-package.zip": {
+   "get": {
+    "operationId": "get_run_package_api_runs__run_id__audit_package_zip_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run Package",
+    "tags": [
+     "audit package"
     ]
    }
   },
