@@ -322,6 +322,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turn-threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Turn Threads
+         * @description The signed-in person's `POST /api/agent/turns` threads, newest first, at most 50 (the Ask drawer's Chats).
+         */
+        get: operations["list_turn_threads_api_agent_turn_threads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turn-threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Turn Thread */
+        get: operations["get_turn_thread_api_agent_turn_threads__thread_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns": {
         parameters: {
             query?: never;
@@ -784,6 +821,30 @@ export interface paths {
         /** Make Default */
         put: operations["make_default_api_argus_profiles__name__default_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/profiles/{name}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Profile Test
+         * @description The profile's last test next to the default profile's.
+         */
+        get: operations["get_profile_test_api_argus_profiles__name__test_get"];
+        put?: never;
+        /**
+         * Start Profile Test
+         * @description Measures the profile (the bench, with a stored parse) in the background; poll `GET .../test`.
+         */
+        post: operations["start_profile_test_api_argus_profiles__name__test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10890,6 +10951,60 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** BenchExtraction */
+        BenchExtraction: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Auto Accepted */
+            auto_accepted: number;
+            /** Correct */
+            correct: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Expected */
+            expected: number;
+            /**
+             * Failed Companies
+             * @default 0
+             */
+            failed_companies: number;
+            /** Precision */
+            precision: number | null;
+            /** Review Rate */
+            review_rate: number;
+            /** Seconds Per Field */
+            seconds_per_field: number | null;
+        };
+        /** BenchReport */
+        BenchReport: {
+            /** Documents */
+            documents: number;
+            extraction: components["schemas"]["BenchExtraction"] | null;
+            /** Gold Spans */
+            gold_spans: number;
+            /** K */
+            k: number;
+            /** Lost Spans */
+            lost_spans: number;
+            /** Median Seconds Per Field */
+            median_seconds_per_field: number | null;
+            /** Pages */
+            pages: number;
+            /** Parse Seconds */
+            parse_seconds: number | null;
+            /** Profile */
+            profile: string;
+            /** Recall At 5 */
+            recall_at_5: number | null;
+            /** Recall At K */
+            recall_at_k: number | null;
+            /** Seconds Per Page */
+            seconds_per_page: number | null;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+        };
         /** Benchmark */
         Benchmark: {
             /** Median */
@@ -17060,6 +17175,28 @@ export interface components {
             /** Send Below Score */
             send_below_score: number;
         };
+        /** ProfileTest */
+        ProfileTest: {
+            /** Error */
+            error?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Profile */
+            profile: string;
+            report?: components["schemas"]["BenchReport"] | null;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+        };
+        /** ProfileTestView */
+        ProfileTestView: {
+            profile: components["schemas"]["ProfileTest"] | null;
+            standard: components["schemas"]["ProfileTest"] | null;
+        };
         /** ProfileUpdate */
         ProfileUpdate: {
             settings: components["schemas"]["ProfileSettings"];
@@ -21795,6 +21932,19 @@ export interface components {
              */
             kind: "deck" | "rfp" | "storyline";
         };
+        /** TurnThread */
+        TurnThread: {
+            /** Thread Id */
+            thread_id: string;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+            /** Updated At */
+            updated_at: string;
+            /** Workspace */
+            workspace: string;
+        };
         /** UncoveredSector */
         UncoveredSector: {
             /** Nace2 Codes */
@@ -23485,6 +23635,57 @@ export interface operations {
             };
         };
     };
+    list_turn_threads_api_agent_turn_threads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnThread"][];
+                };
+            };
+        };
+    };
+    get_turn_thread_api_agent_turn_threads__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_agent_turn_api_agent_turns_post: {
         parameters: {
             query?: never;
@@ -24387,6 +24588,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_test_api_argus_profiles__name__test_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileTestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_profile_test_api_argus_profiles__name__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileTest"];
+                };
             };
             /** @description Validation Error */
             422: {

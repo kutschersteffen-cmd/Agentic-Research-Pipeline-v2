@@ -165,6 +165,9 @@ class Settings(BaseSettings):
         default=REPO_ROOT / "backend" / ".document_store",
         description="SQLite content-addressed cache of parsed document text; see arp.storage.document_store.",
     )
+    argus_bench_cases: Path | None = Field(default=None, description="Cases file a profile test measures against; default: the retrieval golden set.")
+    argus_bench_documents_dir: Path | None = Field(default=None, description="Where a profile test finds the case documents; default: documents/ beside the cases file.")
+    argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
