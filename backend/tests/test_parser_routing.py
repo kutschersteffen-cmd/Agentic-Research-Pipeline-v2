@@ -145,7 +145,8 @@ def test_the_parse_report_counts_pages_per_route_and_keeps_one_page_break_per_pa
 def pdf_set(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_HYBRID_RETRIEVAL_ENABLED", "false")
     monkeypatch.setenv("ARP_RERANK_ENABLED", "false")
-    monkeypatch.setattr(bench, "_warm_up", lambda settings: None)
+    monkeypatch.setattr(bench, "_warm_parser", lambda: None)
+    monkeypatch.setattr(bench, "_warm_embedder", lambda: None)
     docs = tmp_path / "set" / "documents" / "acme"
     docs.mkdir(parents=True)
     _four_page_pdf(docs / "report.pdf", tmp_path)
