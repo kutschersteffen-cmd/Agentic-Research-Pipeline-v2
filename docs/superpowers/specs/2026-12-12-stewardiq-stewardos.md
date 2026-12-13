@@ -728,8 +728,9 @@ voting platform (decision 1 stands).
   `policy_direction` (the guidelines' own result), not the live rows. After the freeze the policy result cannot be
   recomputed (`evaluate` answers 409 "Meeting is frozen"); overrides, rejections and approvals keep working on the live
   rows under four-eyes, so refer items still get decided and readiness (A6) still counts, and they leave the snapshot
-  untouched. A changed agenda item or a supplement reopens the meeting with a reason; the next freeze is a new version
-  and the old one stays (slice 1b "Freeze routes"); reopening is an API action in this amendment, without a button.
+  untouched. When an agenda item changes or a supplement arrives, an analyst reopens the meeting with a reason
+  (nothing reopens it automatically); the next freeze is a new version, the old one stays, and Shadow and audit shows
+  how many meetings were reopened (slice 1b "Freeze routes"); reopening is an API action in this amendment, without a button.
   Comparing the specialists' final directions is not part of this amendment. Filed votes stay visible
   before the freeze (N-PX is public); the freeze time is the evidence of what was known first.
 - **A4 Disagreement classes.** Every disagreement of a comparison gets one class: `factual_error` (the
@@ -743,11 +744,14 @@ voting platform (decision 1 stands).
   `audit.non_audit_fees` uses their ratio instead of the `non_audit_to_audit_fee_ratio` fact; when their periods
   differ, the ratio is suppressed: the check is `missing` with both facts in `fact_ids` (both citations show), and
   the item becomes `refer`.
-- **A6 Record date and cutoff.** Meetings get `record_date` (date) and `cutoff_at` (time, UTC), set by an analyst;
-  N-PX meetings have neither. `ready_by` = `cutoff_at` minus two business days (Monday to Friday, no holiday
-  calendar, same time of day). An item is **ready in time** when its recommendation is `approved` with `approved_at`
-  ≤ `ready_by`. The KPI is the share of ready-in-time items over the items of meetings whose `ready_by` has passed;
-  target 95 %. In the replay of past meetings it shows "–" until an analyst sets a cutoff.
+- **A6 Record date and cutoff.** Meetings get `record_date` (date), `cutoff_at` (UTC; the earliest applicable
+  deadline) and `market_tz` (IANA name, null = UTC), set by an analyst; N-PX meetings have none of them. `ready_by` =
+  `cutoff_at` counted back two business days (Monday to Friday; no holiday calendar exists in v2) in `market_tz`, at
+  the same local time of day, expressed in UTC; it is computed, not stored. An item is **ready in time** when its
+  recommendation is `approved` with `approved_at` ≤ `ready_by`. The KPI is the share of ready-in-time items over the
+  items of meetings whose `ready_by` has passed, except items whose first recommendation was created after `ready_by`
+  (counted and shown as late); target 95 %. In the replay, items evaluated now are late once a cutoff is set, so the
+  KPI then shows only the late count.
 - **A7 Every N-PX row counted.** Each CSV row the loader reads is recorded once as `accepted` or `quarantined` with a
   reason, so rows = accepted + quarantined. Quarantine reasons, first that applies: `no_vote` (`how_voted` empty),
   `unknown_vote` (a value the loader maps to `other`), `duplicate_row` (identical in every column to an earlier row
@@ -781,11 +785,14 @@ labelled "Illustrative draft" (A10); and a withdrawal of an approved decision, b
 `vote_governance_facts.fiscal_period TEXT NULL`, the CHECK `ck_fields_field_id` dropped and recreated with the extra
 alternative `vote_decision:[^:[:space:]]+:[^:[:space:]]+` (A8), and four tables:
 
-- `vote_meeting_freezes`: `meeting_id` PK FK `vote_meetings`, `frozen_at`, `frozen_by`, `policy_version`, `snapshot`
-  (JSONB), `sha256`.
-- `vote_shadow_disagreements`: `item_id` FK `vote_items`, `source` (`npx` or a provider name), `proposed_class`,
+- `vote_meeting_freezes`: `meeting_id` FK `vote_meetings`, `version` (1, 2, …), `frozen_at`, `frozen_by`,
+  `policy_version`, `snapshot` (JSONB), `sha256`, `change_reason` (null for version 1), `reopened_at`, `reopened_by`
+  (null until reopened); PK (`meeting_id`, `version`).
+- `vote_shadow_disagreements`: `item_id` FK `vote_items`, `source` (`npx` or a provider name), `version` (the freeze
+  version compared), `proposed_class`,
   `proposed_by`, `proposed_at`, `reason`, `fact_id` (null allowed), `document_id` (null allowed), `page` (null
-  allowed), `decided_class`, `decided_by`, `decided_at`, `decision_reason`; PK (`item_id`, `source`).
+  allowed), `decided_class`, `decided_by`, `decided_at`, `decision_reason`; PK (`item_id`, `source`, `version`). Routes read and write the rows of
+  the latest freeze version, so a class given under version 1 does not carry over to version 2.
 - `vote_npx_rows`: `file`, `line`, `status` (`accepted` | `quarantined`), `reason` (null when accepted),
   `decision_id` (null when the row wrote no decision); PK (`file`, `line`).
 - `vote_provider_recommendations`: `provider`, `file`, `line`, `isin`, `meeting_date`, `proposal_text`,
@@ -818,8 +825,8 @@ non_audit_fees". Facts in responses carry `fiscal_period`.
   least 20 characters") on a frozen meeting, for a changed agenda item or a supplement: the freeze stays stored as it
   is, the meeting counts as not frozen (`frozen_at` null, `evaluate` works again, comparisons skip it), and the next
   freeze stores version n + 1 with `change_reason` = that reason. 409 "Meeting is not frozen" otherwise.
-  `vote_meeting_freezes` therefore has PK (`meeting_id`, `version`) and the columns `change_reason` (null for version 1)
-  and `reopened_at`, `reopened_by` (null until reopened). Comparisons use the latest version of a frozen meeting.
+  Reopen answers 200 with the same body as `GET /meetings/{id}/freeze` (latest version, `reopened_at` and
+  `reopened_by` set). Nothing reopens a meeting automatically. Comparisons use the latest version of a frozen meeting.
 - Freeze, reopen, dates and disagreement-class actions write no `vote_recommendation_events`; the freeze rows and the
   disagreement rows are their record.
 - `GET /meetings/{meeting_id}/freeze` (viewer) → `{meeting_id, frozen_at, frozen_by, policy_version, sha256,
@@ -828,21 +835,20 @@ non_audit_fees". Facts in responses carry `fiscal_period`.
   oldest first; 404 "Meeting was never frozen" when there is no freeze.
 - On a frozen meeting, `POST /meetings/{id}/evaluate` answers 409 "Meeting is frozen"; override, reject-override and
   approve work as in slice 1 and never change the freeze row.
-- `GET /meetings` and `GET /meetings/{id}` carry `frozen_at` (null when not frozen), `record_date`, `cutoff_at` and
-  `ready_by` (null without `cutoff_at`).
+- `GET /meetings` and `GET /meetings/{id}` carry `frozen_at` (null when not frozen), `record_date`, `cutoff_at`,
+  `market_tz` and `ready_by` (null without `cutoff_at`).
 
 **Dates.** `PUT /meetings/{meeting_id}/dates {record_date, cutoff_at}` (analyst or higher) replaces the three fields
 `record_date`, `cutoff_at` and `market_tz` (a missing key is null; `market_tz` null means UTC; an unknown IANA name →
-422 "Unknown time zone '<name>'") → 200 with the meeting. `cutoff_at` is the earliest applicable deadline; `ready_by`
-is counted back two business days in `market_tz` (Monday to Friday; v2 has no holiday calendar, so holidays are not
-skipped) and stored back as UTC. Once a stored `ready_by` has passed, the dates are locked: 409 "Dates are
-locked once ready_by has passed". Each must lie before 00:00 UTC of the meeting date: 422 "record_date must be before the meeting
+422 "Unknown time zone '<name>'") → 200 with the meeting; `ready_by` as in A6. Once a stored `ready_by` has passed, the dates are locked: 409 "Dates are
+locked once ready_by has passed". Each must lie before 00:00 of the meeting date in `market_tz` (UTC when null): 422 "record_date must be before the meeting
 date" / "cutoff_at must be before the meeting date". `GET /readiness` (viewer) → `{meetings, items, ready, ready_pct,
 late, automatic: {items, ready}, specialist: {items, ready}, target_pct}` over the meetings whose `ready_by` ≤ now:
 an item whose first recommendation was created after `ready_by` is **late**: it is counted in `late` and left out of
 everything else (flagged, not silently a miss); `items` = the other items, `ready` = those ready in time (A6),
 `ready_pct` = ready / items × 100, one decimal (null when `items` is 0); `automatic` and `specialist` split `items`
-and `ready` by whether the item's `policy_direction` is `refer` (specialist) or not (automatic); `target_pct` 95.
+and `ready` by whether the item's `policy_direction` is `refer` (specialist) or not (automatic); an item without a
+recommendation counts in `items` and in `specialist`, never ready; `target_pct` 95.
 
 **Comparison.** `GET /check?meeting_id=&source=` replaces slice 4's definition of the same route; `source` is `npx`
 (default) or a provider name. Only frozen meetings count. For `npx` the compared value of an item is the filed vote
@@ -850,7 +856,7 @@ in `vote_decisions` whose decision is not linked to a quarantined `vote_npx_rows
 accepted provider recommendation. Of an item's compared values only `for`, `against`, `withhold` and `abstain` count, with
 `withhold` mapped to `against`; the item counts once when exactly one distinct value remains after that mapping, else not at all. `abstain`
 never agrees. The compared value is matched against
-`policy_direction` **in the snapshot**. Response: `{source, frozen_meetings, checked, agreement_pct, not_checkable,
+`policy_direction` **in the snapshot**. Response: `{source, frozen_meetings, reopened_meetings, checked, agreement_pct, not_checkable,
 disagreements, by_class}`; `checked` = counted items whose snapshot `policy_direction` is not `refer`;
 `agreement_pct` = agreeing / `checked` × 100, one decimal, null when `checked` is 0; `not_checkable` = counted items
 whose snapshot direction is `refer`; `disagreements` = the counted items whose snapshot `policy_direction` is not `refer` and whose compared value
@@ -858,7 +864,8 @@ does not agree, as `[{item_id, company_name, item_number, filed, policy,
 issue_ids, proposed_class, class, class_status}]` with `filed` = the compared value (for a provider too), `issue_ids`
 = fired positions in the snapshot, `class_status` `open` | `proposed` | `decided`, `class` = the decided class or
 null; `by_class` = `{factual_error, policy_difference, timing, judgment, open}` counted over `disagreements`
-(decided class, else `open`). `frozen_meetings` counts frozen meetings within the filter. A provider `source` with no rows in
+(decided class, else `open`). `frozen_meetings` counts frozen meetings within the filter, `reopened_meetings` those of them whose latest version is
+above 1; each `disagreements` entry also carries `version`. A provider `source` with no rows in
 `vote_provider_recommendations` → 404 "No provider recommendations for '<source>'"; `npx` never answers 404. Provider
 values of a meeting that is not frozen are not returned by any route (blind comparison).
 
@@ -898,9 +905,11 @@ when a `human_decision` exists, a second observation `vote_decision:<meeting>:<p
 confidence null, routed to review like the first. `to_observations` passes `errors` to `_voting`. No run type produces
 `proxy_voting` results in v2 today; this keeps the mapping right for when one does.
 
-**State rules** (new model `backend/tests/state_models/test_vote_shadow.py`): F1 after a freeze, no sequence of
-evaluate, override, reject-override or approve changes a stored freeze row (other than setting `reopened_at` and `reopened_by` once) or, while the meeting is
-frozen, the `policy_direction` and `trace` of its recommendations; F2 a
+**State rules** (new model `backend/tests/state_models/test_vote_shadow.py`): F1 after any sequence of freeze,
+reopen, evaluate, override, reject-override and approve, a stored freeze version's `snapshot`, `sha256`, `frozen_at`,
+`frozen_by`, `policy_version` and `change_reason` never change, only reopen sets `reopened_at` and `reopened_by`, once,
+on the latest version, and while the meeting is frozen its recommendations' `policy_direction` and `trace` never
+change; F4 a meeting's freeze versions are 1…n without gaps and none is ever deleted; F2 a
 decided disagreement class never changes; F3 a disagreement class is never decided by its proposer.
 
 ### Changes to slice 2
@@ -908,9 +917,9 @@ decided disagreement class never changes; F3 a disagreement class is never decid
 The extraction schema gains the company fields `audit_fees`, `non_audit_fees` and `fees_fiscal_period`;
 `arp voting facts` stores the two fee facts with `fiscal_period` = `fees_fiscal_period` (a fee value without a period
 is dropped). `backend/tests/golden/proxy_governance_facts/cases.json` gains the three fee fields for both documents,
-with values from the filings, and AC-31's threshold stays 0.9. `data/voting/proxy_2026/facts.json` carries `fiscal_period` on fee facts and `documents.json` may carry
-`record_date` per meeting, which `arp voting load-demo` sets. Whichever of slices 1b and 2 reaches `main` second
-makes these changes.
+with values from the filings, and AC-31's threshold stays 0.9. `data/voting/proxy_2026/facts.json` carries `fiscal_period` on fee facts and each `facts.json` meeting (named by `isin` +
+`meeting_date`, as its facts are) may carry `record_date`, which `arp voting load-demo` sets on that meeting. Whichever of slices 1b and 2 reaches `main` second
+makes these changes; rows with Slice "1b/2" run in that PR and are skipped in the other.
 
 ### Changes to slice 3 (Ballots and grounding)
 
@@ -922,8 +931,8 @@ makes these changes.
 - **Dates.** Under the Items heading a line "Record date <d Mon yyyy> · cutoff <d Mon yyyy, HH:mm> UTC · ready by
   <d Mon yyyy, HH:mm> UTC", "Record date not set" and "cutoff not set" when null, and the ready-by part left out while `cutoff_at` is null;
   analysts and
-  approvers get a link "Set dates" that opens a date input and a date-time input (UTC) with "Save", calling
-  `PUT /dates`; a refusal shows its message under the inputs.
+  approvers get a link "Set dates" that opens a date input, a date-time input (UTC) and a time-zone input (IANA
+  name, prefilled with the stored `market_tz`, empty = UTC) with "Save", sending all three fields to `PUT /dates`; a refusal shows its message under the inputs.
 - **Freeze.** A button "Freeze recommendations" (analyst or approver) beside "Evaluate meeting", disabled with
   "Evaluate every item first" until every item has a recommendation. Clicking asks "Freeze <company> · <d Mon yyyy>?
   Its policy results can no longer change." with "Freeze" and "Cancel". Once frozen, the line "Frozen <d Mon yyyy,
@@ -935,9 +944,11 @@ makes these changes.
 
 - **KPI strip**: the agreement figure comes from `GET /check` (source `npx`) as before; a new figure "<ready_pct> %"
   over "ready 2 business days before cutoff, target 95 %" (plus " · <late> late" when `late` > 0) from
-  `GET /readiness`, amber when below 95, and "–" over
-  "ready 2 business days before cutoff, no cutoff passed yet" when `items` is 0. Slice 5's figure comes after it.
-- **Shadow and audit**, from the top: a line "Frozen meetings: <frozen_meetings>" and, when it is 0, "Only frozen
+  `GET /readiness`, amber when below 95; "–" over
+  "ready 2 business days before cutoff, no cutoff passed yet" when `meetings` is 0, and "–" over "ready 2 business days
+  before cutoff, <late> late, none on time to count" when `meetings` > 0 and `items` is 0. Slice 5's figure comes after it.
+- **Shadow and audit**, from the top: a line "Frozen meetings: <frozen_meetings> · reopened after a freeze:
+  <reopened_meetings>" and, when it is 0, "Only frozen
   meetings are compared. Freeze a meeting in Ballots and grounding first."; a line "Compared under guidelines
   version 0, an illustrative draft." when any compared snapshot has `policy_version` 0; section "Against filed votes
   (N-PX)" with "Agreement <p> %", "Not checkable: <n>", the class summary "Factual error <n> · Policy difference <n>
@@ -1265,7 +1276,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-116 | 1b | e2e stack (N-PX ledger loaded) | `GET /meetings/<Nucor 2026-05-14>` and `GET /meetings/<Kinder Morgan 2026-05-13>` | Every item that AC-5b and AC-5c name still has `kind` `director_election` with the same `director_name` | holdout |
 | AC-118 | 1b | Evaluated | analyst1 overrides `M1-6` with `against` and a 25-character reason | 200; `status` `override_requested`, `final_direction` `against`, `policy_direction` `refer`, `override_by` `analyst1` | holdout |
 | AC-119 | 1b | AC-118 done | approver1 `POST /recommendations/<M1-6>/reject-override` | 200; `status` `refer`, `final_direction` `refer`, `override_by` null | holdout |
-| AC-120 | 1b | Evaluated | `GET /meetings?status=open` | Contains `M1` with `items` 7, `open_items` 7, `against_items` 2 | holdout |
+| AC-120 | 1b | Evaluated | `GET /meetings?status=open` | Contains `M1` with `items` 7, `open_items` 7, `against_items` 2; no meeting without facts and recommendations | holdout |
 | AC-121 | 1b | Evaluated | analyst1 `POST /meetings/M1/freeze` | 201; `frozen_by` `analyst1`, `policy_version` 0, `items` 7, `version` 1, `sha256` 64 lowercase hex characters | holdout |
 | AC-122 | 1b | Frozen | `GET /meetings/M1/freeze`, then the test computes SHA-256 of `json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` | `valid` true; the computed hash equals `sha256`; `snapshot` has 7 entries sorted by `item_id` | holdout |
 | AC-123 | 1b | Frozen | By SQL the test sets `policy_direction` of the `M1-1` entry in `vote_meeting_freezes.snapshot` to `for`, then `GET /meetings/M1/freeze` | `valid` false | holdout |
@@ -1313,7 +1324,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-159b | 1b | Frozen, F-filed; approver1 proposed a class for item 1 (body of AC-155) | approver1 decides it (body of AC-159) | 403 "Four-eyes rule: decide disagreement class needs an approver who is not an author" | holdout |
 | AC-160 | 1b | AC-155 done | approver1 decides `factual_error` | 200; `GET /check?meeting_id=M1` item 1 `class` `factual_error`, `proposed_class` `policy_difference`, `class_status` `decided`; `by_class` `{factual_error: 1, policy_difference: 0, timing: 0, judgment: 0, open: 0}` | holdout |
 | AC-161 | 1b | AC-160 done | approver2 decides item 1 again; analyst1 proposes for item 1 again | 409 "Disagreement class already decided"; 409 "Class already proposed" | holdout |
-| AC-162 | 1b | `backend/tests/state_models/test_vote_shadow.py` | `python scripts/state_model_mutants.py --only F1`, `--only F2`, `--only F3` | Each run prints `<id>-<n>: caught` for every planted bug of that rule | unit |
+| AC-162 | 1b | `backend/tests/state_models/test_vote_shadow.py` | `python scripts/state_model_mutants.py --only F1` … `--only F4` | Each run prints `<id>-<n>: caught` for every planted bug of that rule | unit |
 | AC-163 | 1b | Slice-1b branch | `arp db upgrade` twice on an empty database, then `cd backend && alembic heads` | Both upgrades succeed; exactly one head | unit |
 | AC-164 | 3 | Evaluated, analyst1 | Journey: open `#/proxybeacon?meeting=M1`, click "Freeze recommendations", then "Freeze" in the question | A line "Frozen <d Mon yyyy, HH:mm> UTC by analyst1 · SHA-256 <first 4>…<last 4>" with the hash of `GET /meetings/M1/freeze`; no "Evaluate meeting" and no "Freeze recommendations"; item 6's detail shows "Frozen: policy result fixed" and still "Override"; the Meetings column shows "Frozen" for Test Corp; after a reload all of it holds | holdout |
 | AC-165 | 3 | F-meeting, F-facts, nothing evaluated, analyst1 | Open `#/proxybeacon?meeting=M1` | "Freeze recommendations" is disabled with "Evaluate every item first" | holdout |
@@ -1337,7 +1348,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-182 | 6 | Evaluated | Journey: open `#/issuer360/CU1`, click "Open in ProxyBeacon" | Before the click "Meetings and recommendations" shows "14 May 2025" with "7 ballot items, 2 against" and a 7-row item table whose row 1 shows "against"; after it the address is `#/proxybeacon?meeting=M1` and Test Corp is the selected meeting | holdout |
 | AC-183 | 8 | AC-118 done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: refer → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` | holdout |
 | AC-184 | 8 | AC-183 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` has status `refer` and `final_direction` `refer`; after a reload the row is still gone | holdout |
-| AC-185 | 3 | Evaluated, analyst1 | Journey: open `#/proxybeacon?meeting=M1`, "Set dates", record date 17 Mar 2025, cutoff 12 May 2025 16:00, "Save" | The Items heading line reads "Record date 17 Mar 2025 · cutoff 12 May 2025, 16:00 UTC · ready by 8 May 2025, 16:00 UTC"; after a reload the same; before saving it read "Record date not set · cutoff not set" | holdout |
+| AC-185 | 3 | Evaluated, analyst1 | Journey: open `#/proxybeacon?meeting=M1`, "Set dates", record date 17 Mar 2025, cutoff 12 May 2025 16:00, "Save" | The Items heading line reads "Record date 17 Mar 2025 · cutoff 12 May 2025, 16:00 UTC · ready by 8 May 2025, 16:00 UTC"; after a reload the same; before saving it read "Record date not set · cutoff not set"; a `market_tz` "America/New_York" put through the API beforehand is prefilled and still stored after the save | holdout |
 | AC-186 | 3 | Guidelines version 1 (the draft unchanged) saved by approver1 and activated by approver2 before any evaluation; then Evaluated | Open `#/proxybeacon?meeting=M1`, pick item 3 | No "Illustrative draft" anywhere on the page | holdout |
 | AC-187 | 3 | `#/proxybeacon` with a frozen meeting and the dates form open, at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | The freeze line, the dates line and "Illustrative draft" fit without horizontal scroll at 390 px; "Illustrative draft" is muted ink, not amber; the freeze question names the meeting | evaluator |
 | AC-188 | 4 | `#/proxybeacon/shadow` after AC-173 and AC-175, at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll at 390 px; amber only on "Open", "Proposed: …", the "recommendations to decide" figure when > 0, the readiness figure below 95 % and "Broken at event …"; the class form is readable without a card frame | evaluator |
@@ -1347,16 +1358,19 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-191 | 1b | Engine unit fixture: no categories | Classify "ELECTION OF AUDITOR", "Appoint PricewaterhouseCoopers as Auditor", "ELECTION OF BOARD MEMBERS - KATE SWANN" | `auditor_ratification`, `auditor_ratification`, `other` | unit |
 | AC-192 | 1b | Engine unit fixture: `auditor_ratification` with grounded `audit_fees` 0 (FY2025) and `non_audit_fees` 2 (FY2025) | Evaluate | `audit.non_audit_fees` `missing`, reason "audit_fees must be above 0"; `refer` | unit |
 | AC-193 | 1b | Unit (Postgres): the AC-136 vote stored through `run_store.record_company_result` | Read `fields` and `observations` | Both field ids `vote:<m>:<p>` and `vote_decision:<m>:<p>` exist; no CHECK violation | unit |
-| AC-194 | 2 | Stand-in extraction returning `audit_fees` 10, `non_audit_fees` 2 with `fees_fiscal_period` "FY2025", and a second run without `fees_fiscal_period` | `arp voting facts --meeting <id> --document <id>` each time | First run: both fee facts stored with `fiscal_period` "FY2025"; second run: no fee fact stored | unit |
-| AC-195 | 2 | A load-demo folder whose `documents.json` gives the meeting a `record_date` "2026-03-16" | `arp voting load-demo <dir>` | That meeting's `record_date` is "2026-03-16" | unit |
+| AC-194 | 1b/2 | Stand-in extraction returning `audit_fees` 10, `non_audit_fees` 2 with `fees_fiscal_period` "FY2025", and a second run without `fees_fiscal_period` | `arp voting facts --meeting <id> --document <id>` each time | First run: both fee facts stored with `fiscal_period` "FY2025"; second run: no fee fact stored | unit |
+| AC-195 | 1b/2 | A load-demo folder whose `facts.json` gives the meeting (by `isin` + `meeting_date`) a `record_date` "2026-03-16" | `arp voting load-demo <dir>` | That meeting's `record_date` is "2026-03-16" | unit |
 | AC-196 | 3 | Evaluated, viewer1 | Open `#/proxybeacon?meeting=M1` | No "Set dates" and no "Freeze recommendations" | holdout |
 | AC-197 | 3 | Evaluated, analyst1 | Journey: "Set dates", cutoff 14 May 2025 09:00, "Save" | "cutoff_at must be before the meeting date" under the inputs; after a reload the line still reads "Record date not set · cutoff not set" | holdout |
 | AC-198 | 4 | `#/proxybeacon/policy`, `/shadow` and `#/whatif` at 1440 and 390 px, Marine and Schneeweiß, after AC-173 | Evaluator looks | No horizontal scroll at 390 px; thresholds and "What changes" without card frames; amber only on the "recommendations to decide" figure when > 0, the readiness figure below 95 %, the class cells "Open" and "Proposed: …" and "Broken at event …" | evaluator |
 | AC-199 | 1b | Engine unit fixture: no categories | Classify "Appoint Statutory Auditor Mizuno, Akihisa", "Appoint PwC as Auditors for the Sustainability Reporting", "Reappoint KPMG LLP as Auditors" | `other`, `other`, `auditor_ratification` | unit |
-| AC-200 | 1b | Frozen | analyst1 `POST /meetings/M1/reopen {reason: "Supplement of 2 May changes item 6 text"}`, then `GET /meetings/M1` and `GET /check?meeting_id=M1` (with F-filed) | 200; `frozen_at` null; `/check` `frozen_meetings` 0, `checked` 0 | holdout |
+| AC-200 | 1b | Frozen, F-filed | analyst1 `POST /meetings/M1/reopen {reason: "Supplement of 2 May changes item 6 text"}`, then `GET /meetings/M1` and `GET /check?meeting_id=M1` | 200 with `version` 1 and `reopened_by` `analyst1`; `frozen_at` null; `/check` `frozen_meetings` 0, `checked` 0 | holdout |
 | AC-201 | 1b | AC-200 done | analyst1 evaluates `M1`, then freezes it again | Evaluate 200; freeze 201 with `version` 2; `GET /meetings/M1/freeze` `version` 2, `versions` has 2 entries, the second with `change_reason` "Supplement of 2 May changes item 6 text", the first with `reopened_at` set and its own `sha256` unchanged | holdout |
 | AC-202 | 1b | Frozen | analyst1 reopens with reason "too short" | 422 "reason needs at least 20 characters"; still frozen | holdout |
 | AC-203 | 1b | Evaluated, F-provider, not frozen | `GET /check?meeting_id=M1&source=ISS` | `frozen_meetings` 0, `checked` 0, `disagreements` [] (no ISS value before the freeze) | holdout |
 | AC-204 | 1b | F-meeting | analyst1 `PUT /meetings/M1/dates {cutoff_at: "2025-05-12T03:00:00Z", market_tz: "America/New_York"}` | 200; `ready_by` "2025-05-09T03:00:00Z" (Sunday 11 May 23:00 New York → Thursday 8 May 23:00 New York) | holdout |
 | AC-205 | 1b | F-meeting | analyst1 `PUT /meetings/M1/dates {cutoff_at: "2025-05-12T16:00:00Z", market_tz: "Mars/Olympus"}` | 422 "Unknown time zone 'Mars/Olympus'" | holdout |
-| AC-206 | 1b | Frozen | `GET /audit/verify` and the count of `vote_recommendation_events` before and after the freeze | Same count before and after; `valid` true | holdout |
+| AC-206 | 1b | Evaluated | Count `vote_recommendation_events`, analyst1 freezes `M1`, count again, `GET /audit/verify` | Same count before and after; `valid` true | holdout |
+| AC-207 | 1b | F-meeting | analyst1 `PUT /meetings/M1/dates {cutoff_at: "2025-05-14T03:59:00Z", market_tz: "America/New_York"}` | 200 (23:59 on 13 May in New York is before the meeting day there) | holdout |
+| AC-208 | 1b | AC-160 done (class decided under version 1); analyst1 reopens `M1`, evaluates and freezes it again | `GET /check?meeting_id=M1` | Item 1 `version` 2, `class_status` `open`, `class` null; `reopened_meetings` 1 | holdout |
+| AC-209 | 4 | AC-148b data | Open `#/proxybeacon` | "–" over "ready 2 business days before cutoff, 7 late, none on time to count" | holdout |
