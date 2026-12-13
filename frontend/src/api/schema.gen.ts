@@ -832,6 +832,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/profiles/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_argus_profiles_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles/{name}": {
         parameters: {
             query?: never;
@@ -11032,6 +11049,10 @@ export interface components {
             recall_at_5: number | null;
             /** Recall At K */
             recall_at_k: number | null;
+            /** Routing */
+            routing?: {
+                [key: string]: number;
+            } | null;
             /** Seconds Per Page */
             seconds_per_page: number | null;
             /** Settings */
@@ -17015,6 +17036,8 @@ export interface components {
          * @description What step 3 changed for one run on top of its profile: any of the profile's settings.
          */
         ProfileOverrides: {
+            /** Adjudicator Model */
+            adjudicator_model?: string | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
@@ -17025,15 +17048,27 @@ export interface components {
             model?: string | null;
             /** Ocr */
             ocr?: ("auto" | "always" | "off") | null;
+            /** Parser */
+            parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Rerank Candidates */
+            rerank_candidates?: number | null;
+            /** Reranker */
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Run Review */
             run_review?: boolean | null;
+            /** Search */
+            search?: ("words" | "words_and_meaning") | null;
             /** Send Below Score */
             send_below_score?: number | null;
+            /** Verifier Model */
+            verifier_model?: string | null;
         };
         /** ProfileSettings */
         ProfileSettings: {
+            /** Adjudicator Model */
+            adjudicator_model?: string | null;
             /** Batch Size */
             batch_size: number;
             /** Cost Limit Usd */
@@ -17050,12 +17085,28 @@ export interface components {
              * @enum {string}
              */
             ocr: "auto" | "always" | "off";
+            /** Parser */
+            parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Rerank Candidates */
+            rerank_candidates?: number | null;
+            /** Reranker */
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Run Review */
             run_review: boolean;
+            /** Search */
+            search?: ("words" | "words_and_meaning") | null;
             /** Send Below Score */
             send_below_score: number;
+            /** Verifier Model */
+            verifier_model?: string | null;
+        };
+        /** ProfileTemplate */
+        ProfileTemplate: {
+            /** Name */
+            name: string;
+            settings: components["schemas"]["ProfileSettings"];
         };
         /** ProfileTest */
         ProfileTest: {
@@ -20577,6 +20628,10 @@ export interface components {
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
             evidence_max_chunks?: number | null;
+            /** Evidence Profile */
+            evidence_profile?: ("fulltext" | "lean" | "rerank") | null;
+            /** Evidence Rerank Top */
+            evidence_rerank_top?: number | null;
             /** Extraction Group Size */
             extraction_group_size?: number | null;
             /** Grounding Fuzzy Threshold */
@@ -20587,6 +20642,8 @@ export interface components {
             llm_model?: string | null;
             /** Llm Verifier Model */
             llm_verifier_model?: string | null;
+            /** Pdf Parser */
+            pdf_parser?: ("docling" | "hybrid" | "text") | null;
             /** Pre Content Search Enabled */
             pre_content_search_enabled?: boolean | null;
             /** Pre Document Mgmt Enabled */
@@ -20597,6 +20654,8 @@ export interface components {
             pre_parse_index_enabled?: boolean | null;
             /** Rerank Enabled */
             rerank_enabled?: boolean | null;
+            /** Rerank Model */
+            rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
@@ -20941,6 +21000,11 @@ export interface components {
             citations?: components["schemas"]["SourceCitation"][];
             /** Name */
             name: string;
+        };
+        /** TemplateList */
+        TemplateList: {
+            /** Templates */
+            templates: components["schemas"]["ProfileTemplate"][];
         };
         /** TemplateRequest */
         TemplateRequest: {
@@ -24444,6 +24508,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_argus_profiles_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
                 };
             };
         };

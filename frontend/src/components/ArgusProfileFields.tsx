@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { modePatch } from "../lib/argusProfiles";
+import { type FormKey, modePatch } from "../lib/argusProfiles";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
-type Key = keyof ArgusProfileSettings;
+type Key = FormKey;
 type Patch = Partial<ArgusProfileSettings>;
 const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
 const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;

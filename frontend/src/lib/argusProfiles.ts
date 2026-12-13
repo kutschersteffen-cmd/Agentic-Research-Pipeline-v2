@@ -4,10 +4,14 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSet
 
 export const NO_OVERRIDES: ArgusProfileOverrides = {
   mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null,
+  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null,
 };
 
+/** The settings the form has rows for; the PDF reader, search and reranker keys come with spec argus-profile-keys, slice 2. */
+export type FormKey = Exclude<keyof ArgusProfileSettings, "parser" | "search" | "reranker" | "rerank_candidates" | "verifier_model" | "adjudicator_model">;
+
 /** Where each setting sits on the Extraction settings page; step 3 lists the same rows flat. */
-export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[] = [
+export const SECTIONS: { title: string; keys: FormKey[] }[] = [
   { title: "READING", keys: ["ocr"] },
   { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "passages_per_field", "batch_size"] },
   { title: "CHECKING", keys: ["send_below_score", "run_review"] },
