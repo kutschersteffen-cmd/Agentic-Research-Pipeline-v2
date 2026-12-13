@@ -723,7 +723,8 @@ export const api = {
     request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
-  getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
+  getRunWalkthrough: (runId: string, q: { company?: string; field?: string; status?: string; min_cost?: string } = {}) =>
+    request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough${buildQuery(q)}`),
   getItemPassages: (runId: string, itemKey: string) =>
     request<ItemPassages>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/passages`),
   searchItemDocument: (runId: string, itemKey: string, docId: string, q: string) =>

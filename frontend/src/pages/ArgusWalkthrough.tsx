@@ -6,11 +6,12 @@ import { valueLabel } from "../lib/fieldValue";
 import { listAllRuns } from "../lib/poll";
 import { runTypeLabel } from "../lib/runs";
 import { decodeEntities } from "../lib/entities";
-import { allCitations, fmt, markQuotes, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
+import { allCitations, fmt, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
 import { errorDetail } from "../lib/barrier";
 import { ArgusRunWalkthrough } from "./ArgusRunWalkthrough";
+import { Evidence } from "../components/WalkthroughEvidence";
 import { notesInWords, reasonSentences } from "../lib/routeReasons";
-import type { Correction, ExtractedField, RunManifest, Walkthrough, WalkthroughPassage } from "../types";
+import type { Correction, ExtractedField, RunManifest, Walkthrough } from "../types";
 
 type Obj = Record<string, unknown>;
 type Rec = { company_id: string; name?: string; schema_id?: string; needs_review?: boolean; fields?: ExtractedField[] };
@@ -58,7 +59,7 @@ const runLabel = (r: RunManifest) =>
 /** Argus › Walkthrough: every step one stored value went through, from document to route. Reads only. */
 export function ArgusWalkthrough({ params, search = "" }: { params: string[]; search?: string }) {
   if (params[0] === "run") return <WholeRun />; // the run list
-  if (params.length === 1) return <WholeRun runId={params[0]} />;
+  if (params.length === 1) return <WholeRun runId={params[0]} search={search} />;
   return <OneValue params={params} search={search} />;
 }
 
@@ -73,7 +74,7 @@ function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
 }
 
 /** #/argus/walkthrough/<run>: what the run spent, and where; #/argus/walkthrough/run lists the runs. */
-function WholeRun({ runId }: { runId?: string }) {
+function WholeRun({ runId, search = "" }: { runId?: string; search?: string }) {
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
   useEffect(() => {
     if (runId) return;
@@ -83,7 +84,7 @@ function WholeRun({ runId }: { runId?: string }) {
     <div className="page">
       <h1>Walkthrough</h1>
       <Switch whole runId={runId} />
-      {runId ? <ArgusRunWalkthrough runId={runId} /> : (
+      {runId ? <ArgusRunWalkthrough runId={runId} search={search} /> : (
         <ul aria-label="Runs">
           {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argus/walkthrough/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
           {runs?.length === 0 && <li className="muted">No extraction run yet.</li>}
@@ -283,68 +284,6 @@ function StepBody({ s, w, row, quotes, needsReview }: { s: Step; w: Walkthrough;
     default:
       return null;
   }
-}
-
-/** Find evidence: how the passages were ranked, the passages with their scores, and the ones just below the cut. */
-function Evidence({ w, quotes }: { w: Walkthrough; quotes: string[] }) {
-  const near = w.near_misses ?? [];
-  return (
-    <>
-      {w.retrieval && retrievalLine(w.retrieval) && <p className="wt-line mono wt-scores">{retrievalLine(w.retrieval)}</p>}
-      {gateLine(w.retrieval?.gate) && <p className="wt-line mono wt-scores">{gateLine(w.retrieval?.gate)}</p>}
-      {scoresMissing(w) && <p className="wt-line muted">Scores were not recorded for this run.</p>}
-      <Passages passages={w.passages} quotes={quotes} />
-      {(w.gate_dropped ?? []).length > 0 && (
-        <details className="wt-near">
-          <summary>Dropped by the gate ({w.gate_dropped!.length})</summary>
-          <ol className="wt-passages">
-            {w.gate_dropped!.map((p) => <PassageItem key={`g${p.rank}`} p={p} quotes={[]} />)}
-          </ol>
-        </details>
-      )}
-      {near.length > 0 && (
-        <details className="wt-near">
-          <summary>Just missed ({near.length})</summary>
-          <ol className="wt-passages">
-            {near.map((p) => <PassageItem key={p.rank} p={p} quotes={[]} />)}
-          </ol>
-        </details>
-      )}
-    </>
-  );
-}
-
-function PassageItem({ p, quotes }: { p: WalkthroughPassage; quotes: string[] }) {
-  const scores = scoreText(p.scores);
-  return (
-    <li>
-      <p className="wt-line mono wt-scores">
-        {p.rank} · {p.doc_title ?? p.doc_id} · {p.section ?? "no section"} · characters {p.char_start.toLocaleString("en-US")}–{p.char_end.toLocaleString("en-US")}
-        {scores && ` · ${scores}`}
-      </p>
-      {p.text == null ? (
-        <p className="wt-line muted">Text not available</p>
-      ) : (
-        <blockquote className="wt-passage">
-          {markQuotes(decodeEntities(p.text), quotes.map(decodeEntities)).map((x, i) => (x.mark ? <mark key={i}>{x.text}</mark> : <span key={i}>{x.text}</span>))}
-        </blockquote>
-      )}
-    </li>
-  );
-}
-
-function Passages({ passages, quotes }: { passages: WalkthroughPassage[]; quotes: string[] }) {
-  const [all, setAll] = useState(false);
-  return (
-    <>
-      <ol className="wt-passages">
-        {(all ? passages : passages.slice(0, 2)).map((p) => <PassageItem key={p.rank} p={p} quotes={quotes} />)}
-      </ol>
-      {!all && passages.length > 2 && (
-        <button type="button" className="link-button" onClick={() => setAll(true)}>Show the other {passages.length - 2} passages</button>
-      )}
-    </>
-  );
 }
 
 const TABS = [{ id: "summary", label: "Summary" }, { id: "full", label: "Full answer" }, { id: "json", label: "JSON" }];
