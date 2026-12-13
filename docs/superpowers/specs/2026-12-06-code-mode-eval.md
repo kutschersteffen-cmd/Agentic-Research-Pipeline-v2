@@ -115,9 +115,11 @@ whatever the group's real share is.
   nothing changes.
 - **D8 Portfolio weight is a share.** `aggregate_holdings` with `portfolio_weight_pct` (`sum`) answers the summed
   market value of the holdings it covers divided by the total market value of all holdings (same snapshot, before
-  `filters`) of the portfolios that hold at least one of those holdings, times 100; `null` when there are no
-  holdings or that total is 0. For each group the same, over the group's holdings and their portfolios. An
-  unfiltered portfolio still answers 100.0.
+  `filters`) of the picked portfolios (`portfolio_ids`, else all), times 100; `null` when there are no holdings or that
+  total is 0. For each group the same, over the group's holdings, so the groups add up to the value; only
+  `group_by: "portfolio_id"` divides each group by its own portfolio. An unfiltered scope still answers 100.0.
+  (Amended by design-studio-redesign: the total used to be that of the portfolios that hold at least one of the
+  holdings, which gave rows over different totals when several portfolios were picked.)
 
 - **D9 Running the eval.** Not in CI (CI has no demo pack). By hand: import the demo pack (`python
   scripts/demo_pack.py import <arpv2-demo-pack.tar.gz>` into an empty database, see the arp-demo-data README),
