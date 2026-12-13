@@ -15,7 +15,8 @@ from arp.api.auth import authorize, current_user
 from arp.api.main import app
 from arp.config import get_settings
 from arp.core.auth import Principal
-from arp.domains.transition.frameworks import default_scoring
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.domains.transition.frameworks import default_scoring, version_key
 from arp.domains.transition.handoffs import live_grades, ratified_grades
 
 FW = "/api/design-studio/frameworks"
@@ -318,3 +319,20 @@ def test_a_copy_gets_its_own_project_and_a_new_version_keeps_it(client):
     assert copy["project_id"] != fw["project_id"] and copy["pillars"] == {"regulation": [], "technology": [], "demand": [], "economics": []}
     v2 = client.post(f"{FW}/{fw['framework_id']}/versions", headers=as_("analyst1")).json()
     assert v2["project_id"] == fw["project_id"] and v2["pillars"]["regulation"] == ["Carbon price"]
+
+
+def test_a_framework_from_before_slice_7_gets_its_project_even_when_edited_first(client):
+    doc = client.post(FW, json={"name": "Older", "theme": {"source": "blank"}}, headers=as_("analyst1")).json()
+    repo = JsonDocumentRepo(get_settings().postgres_dsn, "design_studio_frameworks")
+    repo.update(version_key(doc["framework_id"], 1), lambda cur: {k: v for k, v in cur.items() if k not in ("project_id", "pillar_map")})
+    res = client.put(f"{FW}/{doc['framework_id']}/versions/1", json={"description": "x"}, headers=as_("analyst1"))
+    assert res.status_code == 200 and res.json()["project_id"].startswith("prj_") and res.json()["pillar_map"] == {}
+
+
+def test_the_stored_inputs_of_a_custom_framework_are_read_once_per_request(client, monkeypatch):
+    from arp.domains.transition import framework_companies
+
+    fw, calls, real = f2(client), [], framework_companies.stored_inputs
+    monkeypatch.setattr(framework_companies, "stored_inputs", lambda project_id: calls.append(project_id) or real(project_id))
+    assert client.get(f"{FW}/{fw['framework_id']}/companies").status_code == 200
+    assert len(calls) == 1

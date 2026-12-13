@@ -34,19 +34,22 @@ class FrameworkStore:
         return self._with_project(framework_id, sorted(({"pillar_map": {}, **doc} for doc in found), key=lambda d: d["version"]))
 
     def _with_project(self, framework_id: str, docs: list[dict]) -> list[dict]:
-        """A framework made before slice 7 gets its project on first read: Climate transition the flagship one, any
-        other a new custom project. The first version decides, so two first reads agree."""
+        """Back-fill on first read: a framework made before slice 7 gets its project, Climate transition the flagship one,
+        any other a new custom project. The first version decides, so two first reads agree."""
         if not docs or all(doc.get("project_id") for doc in docs):
             return docs
-        first = docs[0]
-        project_id = first.get("project_id")
-        if not project_id:
-            wanted = FLAGSHIP if framework_id == CLIMATE_ID else create_project(first["name"], "custom", "system")["project_id"]
-            project_id = self.repo.update(version_key(framework_id, first["version"]),
-                                          lambda cur: cur if cur.get("project_id") else {**cur, "project_id": wanted})["project_id"]
-        return [doc if doc.get("project_id") == project_id else self.repo.update(
-            version_key(framework_id, doc["version"]), lambda cur: {**cur, "project_id": cur.get("project_id") or project_id})
-            for doc in docs]
+        project_id = docs[0].get("project_id") or self._first_project(framework_id, docs[0])
+        for i, doc in enumerate(docs):
+            if doc.get("project_id") != project_id:
+                filled = self.repo.update(version_key(framework_id, doc["version"]),
+                                          lambda cur: {**cur, "project_id": cur.get("project_id") or project_id})
+                docs[i] = {"pillar_map": {}, **filled}
+        return docs
+
+    def _first_project(self, framework_id: str, first: dict) -> str:
+        wanted = FLAGSHIP if framework_id == CLIMATE_ID else create_project(first["name"], "custom", "system")["project_id"]
+        return self.repo.update(version_key(framework_id, first["version"]),
+                                lambda cur: cur if cur.get("project_id") else {**cur, "project_id": wanted})["project_id"]
 
     def _shown(self, docs: list[dict]) -> list[dict]:
         """The documents as served: `pillars` lists the criterion names of the framework's project, per pillar."""
@@ -141,7 +144,8 @@ class FrameworkStore:
                 raise NotFound(f"Unknown framework version: {framework_id} v{version}.")
             return change(current)
 
-        return self._shown([{"pillar_map": {}, **self.repo.update(version_key(framework_id, version), updater)}])[0]
+        self.repo.update(version_key(framework_id, version), updater)
+        return self.get(framework_id, version)
 
     def edit(self, framework_id: str, version: int, patch: dict, user: Principal, taxonomy_known: TaxonomyKnown,
              rule_known: RuleKnown | None = None) -> dict:
