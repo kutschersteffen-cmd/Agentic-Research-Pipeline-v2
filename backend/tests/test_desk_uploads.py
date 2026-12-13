@@ -389,7 +389,9 @@ def test_a_given_up_upload_that_is_already_ready_stays_ready(env):  # AC-57
         assert s.get(m.DeskUpload, row["id"]).status == "ready"
 
 
-def test_the_sweep_fails_old_reading_uploads_that_no_job_names(env, pg):  # AC-56
+def test_the_sweep_fails_old_reading_uploads_that_no_job_names(env, pg, monkeypatch):  # AC-56
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "false")  # the queued job stays queued: nothing runs it and fails the upload first
+    get_settings.cache_clear()
     cid = env.chat()
     now = datetime.now(UTC)
     with transaction() as s:
