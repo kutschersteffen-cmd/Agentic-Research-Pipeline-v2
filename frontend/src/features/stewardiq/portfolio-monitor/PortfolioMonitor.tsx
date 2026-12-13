@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { useWindowedRows } from "../../../lib/useWindowedRows";
 import { ChartSpecView } from "./ChartSpecView";
 import {
   formatEur,
@@ -17,6 +18,10 @@ import {
 type Filters = { asset_class: string; sector: string; region: string; hotspots_only: boolean };
 
 const NO_FILTERS: Filters = { asset_class: "", sector: "", region: "", hotspots_only: false };
+
+/** Height of every issuer row and of the header row, in px: the table draws only the rows in view. */
+const ROW_HEIGHT = 40;
+const LEDGER_COLUMNS = 10;
 
 const SORTABLE: [SortKey, string][] = [
   ["exposure_eur", "Exposure"],
@@ -57,6 +62,10 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
 
   const data = monitor.data;
   const ledger = useMemo(() => (data ? sortIssuers(searchIssuers(data.issuers, search), sort) : []), [data, search, sort]);
+  const rows = useWindowedRows(ledger.length, ROW_HEIGHT);
+  const { scrollToTop } = rows;
+  // A new filter, search, sort or portfolio starts the issuer table at its top.
+  useEffect(scrollToTop, [scrollToTop, filters, search, sort, portfolioId]);
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const options = all.data;
 
@@ -150,10 +159,17 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <div className="table-wrap pm-ledger">
-                <table className="data-table">
+              <div
+                className="table-wrap pm-ledger"
+                ref={rows.boxRef}
+                role="region"
+                aria-label="Issuers table"
+                tabIndex={0}
+                style={{ "--pm-row-h": `${ROW_HEIGHT}px` } as CSSProperties}
+              >
+                <table className="data-table" aria-rowcount={ledger.length + 1}>
                   <thead>
-                    <tr>
+                    <tr aria-rowindex={1}>
                       <th>Issuer</th>
                       <th>Sector</th>
                       <th>Region</th>
@@ -170,9 +186,10 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
                     </tr>
                   </thead>
                   <tbody>
-                    {ledger.map((i) => (
-                      <tr key={i.company_id}>
-                        <td><a href={`#/companies/${encodeURIComponent(i.company_id)}`}>{i.issuer_name}</a></td>
+                    <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.before }}><td colSpan={LEDGER_COLUMNS} /></tr>
+                    {ledger.slice(rows.start, rows.end).map((i, n) => (
+                      <tr key={i.company_id} aria-rowindex={rows.start + n + 2}>
+                        <td><a href={`#/companies/${encodeURIComponent(i.company_id)}`} title={i.issuer_name}>{i.issuer_name}</a></td>
                         <td>{i.sector}</td>
                         <td>{i.region}</td>
                         <td>{formatEur(i.exposure_eur)}</td>
@@ -189,6 +206,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
                         </td>
                       </tr>
                     ))}
+                    <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.after }}><td colSpan={LEDGER_COLUMNS} /></tr>
                   </tbody>
                 </table>
               </div>
