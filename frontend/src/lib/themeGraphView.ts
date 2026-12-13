@@ -5,6 +5,7 @@ export type GraphEdge = S["GraphEdge"];
 export type GraphEntry = S["GraphEntry"];
 export type TraceNode = S["TraceNode"];
 export type TraceResponse = S["TraceResponse"];
+export type NodeCode = S["NodeCode"];
 export type Direction = "up" | "down" | "both";
 
 /** The node kind in words, as the side panel and the cards say it. */
@@ -112,4 +113,15 @@ export function queueItems(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?
     ...open(g.edges).map((e): QueueItem => ({ id: e.edge_id, kind: "Link", label: `${names.get(e.from_node_id)} ${e.relation} ${names.get(e.to_node_id)}`, source: e.sources[0] })),
     ...open(g.entries ?? []).map((e): QueueItem => ({ id: e.entry_id, kind: "Entry", label: `${e.kind} on ${e.node_id ? names.get(e.node_id) : "the theme"}`, source: e.sources[0] })),
   ];
+}
+
+/** The Codes row of the node panel, one line per linked code: approved first, then proposed, rejected left out
+ * (spec ontology-context, slice 4). Without linked codes the node's own free-text codes, marked as not checked. */
+export function codeLines(codes: NodeCode[], industryCodes: GraphNode["industry_codes"]): string[] {
+  const shown = codes.filter((c) => c.status !== "rejected");
+  if (!shown.length) return industryCodes.length ? [`${industryCodes.map((c) => `${c.scheme} ${c.code}`).join(", ")} (not checked)`] : [];
+  const rank = (c: NodeCode) => (c.status === "approved" ? 0 : 1);
+  return [...shown]
+    .sort((a, b) => rank(a) - rank(b) || a.scheme.localeCompare(b.scheme) || a.code.localeCompare(b.code))
+    .map((c) => `${c.scheme} ${c.code}${c.label ? ` · ${c.label}` : ""}${c.match === "exact" ? "" : ` (${c.match})`}${c.status === "proposed" ? " proposed" : ""}`);
 }

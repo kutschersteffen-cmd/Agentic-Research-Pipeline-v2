@@ -13,12 +13,12 @@ from pydantic import BaseModel
 from arp.api.routers import semantic
 from arp.platform.semantic import openapi_sdk
 
-ELEVEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/describe-ontology",
-        "/api/semantic/query/facts", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
+TWELVE = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/describe-ontology",
+        "/api/semantic/query/facts", "/api/semantic/query/ontology-context", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
         "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship", "/api/semantic/query/theme-graph",
         "/api/semantic/query/themes",
         "/api/semantic/query/traverse-relations"]
-PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "query_facts": "QueryFacts",
+PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "ontology_context": "OntologyContext", "query_facts": "QueryFacts",
          "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship", "query_theme_graph": "QueryThemeGraph",
          "query_themes": "QueryThemes",
          "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
@@ -41,10 +41,10 @@ def _app() -> FastAPI:
     return app
 
 
-def test_artifacts_cover_exactly_the_eleven_agent_semantic_routes():  # AC-28, AC-19
+def test_artifacts_cover_exactly_the_twelve_agent_semantic_routes():  # AC-28, AC-19
     out = openapi_sdk.build_artifacts(_app().openapi())
     assert set(out) == {"allowed_paths", "am_sdk"}
-    assert out["allowed_paths"] == ELEVEN
+    assert out["allowed_paths"] == TWELVE
     assert "/api/x" not in out["allowed_paths"] and "x_op" not in out["am_sdk"]
 
 
@@ -55,10 +55,10 @@ def test_the_app_registers_its_schema_and_the_catalog_matches_it():
     openapi_sdk.register_openapi(app.openapi)
     ops = [o["operation_id"] for o in openapi_sdk.operations(app.openapi())]
     assert ops == sorted(c.id for c in catalog() if c.lane == "sandbox")
-    assert openapi_sdk.artifacts()["allowed_paths"] == ELEVEN
+    assert openapi_sdk.artifacts()["allowed_paths"] == TWELVE
 
 
-def test_am_sdk_has_the_same_eleven_operations_and_compiles(tmp_path):  # hardened-execution-sandbox AC-4
+def test_am_sdk_has_the_same_twelve_operations_and_compiles(tmp_path):  # hardened-execution-sandbox AC-4
     out = openapi_sdk.build_artifacts(_app().openapi())
     path = tmp_path / "am_sdk.py"
     path.write_text(out["am_sdk"])

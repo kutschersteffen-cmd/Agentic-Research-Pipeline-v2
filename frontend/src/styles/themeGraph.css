@@ -73,6 +73,7 @@
 .tg-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1_5) var(--s-4); }
 .tg-facts dt { color: var(--muted); }
 .tg-facts dd { margin: 0; }
+.tg-facts dd div + div { margin-top: var(--s-1); }
 @media (max-width: 760px) { .tg-panel { flex-basis: 100%; } .tg-stage { padding: var(--s-3); } }
 
 .tg-review { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-3) 0; }

@@ -3,6 +3,7 @@ newest finished run of that taxonomy. Older runs' rows stay stored and are not s
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 from sqlalchemy import select
@@ -14,6 +15,14 @@ from arp.db.postgres_models import CompanyThemeExposureModel as Exposure
 _FINISHED = (RunStatus.COMPLETED, RunStatus.PARTIALLY_COMPLETED)
 
 
+def _of_newest_run(rows: list[Exposure], group: Callable[[Exposure], object]) -> list[Exposure]:
+    """From rows sorted newest run first within each group, the rows of each group's newest run."""
+    newest: dict[object, str] = {}
+    for row in rows:
+        newest.setdefault(group(row), row.run_id)
+    return [row for row in rows if row.run_id == newest[group(row)]]
+
+
 def current_exposures(session: Session, company_id: UUID) -> list[Exposure]:
     """The company's rows of the newest `completed` or `partially_completed` run per taxonomy, any verdict, any node.
     "Newest" is the largest `runs.created_at`, ties broken by `run_id` descending."""
@@ -21,7 +30,18 @@ def current_exposures(session: Session, company_id: UUID) -> list[Exposure]:
         select(Exposure).join(Run, Run.run_id == Exposure.run_id)
         .where(Exposure.company_id == company_id, Run.status.in_(_FINISHED))
         .order_by(Exposure.taxonomy_id, Run.created_at.desc(), Run.run_id.desc())).all()
-    newest: dict[str, str] = {}
-    for row in rows:  # sorted newest run first within a taxonomy
-        newest.setdefault(row.taxonomy_id, row.run_id)
-    return [row for row in rows if row.run_id == newest[row.taxonomy_id]]
+    return _of_newest_run(rows, lambda row: row.taxonomy_id)
+
+
+def node_exposures(session: Session, taxonomy_id: str, version: int, node_id: str) -> list[Exposure]:
+    """The `include` rows on one node: each company's newest finished run on that taxonomy version decides (Decision 4,
+    restricted to the version), so a company whose newest run only excludes the node is not listed."""
+    on_node = select(Exposure.company_id).where(
+        Exposure.taxonomy_id == taxonomy_id, Exposure.taxonomy_version == version, Exposure.node_id == node_id)
+    rows = session.scalars(
+        select(Exposure).join(Run, Run.run_id == Exposure.run_id)
+        .where(Exposure.taxonomy_id == taxonomy_id, Exposure.taxonomy_version == version,
+               Exposure.company_id.in_(on_node), Run.status.in_(_FINISHED))
+        .order_by(Exposure.company_id, Run.created_at.desc(), Run.run_id.desc())).all()
+    return [row for row in _of_newest_run(rows, lambda row: row.company_id)
+            if row.node_id == node_id and row.verdict == "include"]
