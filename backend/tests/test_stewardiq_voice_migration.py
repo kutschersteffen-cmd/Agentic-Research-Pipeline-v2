@@ -433,12 +433,22 @@ def test_ac6_new_tables_have_exactly_the_spec_columns(head_db):
         assert _columns(head_db, table) == NEW_TABLE_COLUMNS[table], table
 
 
+# Columns later revisions add to these tables (0022_vote_shadow_season), after the ones this spec adds.
+LATER_COLUMNS = {
+    "vote_meetings": [
+        ("record_date", "date", "YES", None, "NEVER"),
+        ("cutoff_at", "timestamp with time zone", "YES", None, "NEVER"),
+        ("market_tz", "text", "YES", None, "NEVER"),
+    ],
+}
+
+
 @needs_pg
 def test_ac7_existing_tables_keep_their_columns_then_get_the_added_ones(head_db, sem_db):
     assert set(ADDED_TABLE_COLUMNS) == set(EXTENDED_TABLES)
     assert sum(len(cols) for cols in ADDED_TABLE_COLUMNS.values()) == 59
     for table in EXTENDED_TABLES:
-        assert _columns(head_db, table) == _columns(sem_db, table) + ADDED_TABLE_COLUMNS[table], table
+        assert _columns(head_db, table) == _columns(sem_db, table) + ADDED_TABLE_COLUMNS[table] + LATER_COLUMNS.get(table, []), table
 
 
 @needs_pg

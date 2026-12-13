@@ -3,8 +3,9 @@
 
 `<dir>/documents.json` lists `{file, isin, title, form, filed_at, source_url}` for each `<dir>/documents/<file>` (an
 .htm proxy statement). `<dir>/facts.json` lists `{isin, meeting_date, file, director_name?, fact_key, value_num |
-value_bool | value_text, page, quote}`: the meeting is the N-PX `vote_meetings` row of that ISIN and date, the
-document the `file` of documents.json. Ids come from the content, so re-running loads nothing twice."""
+value_bool | value_text, page, quote, fiscal_period?, record_date?}`: the meeting is the N-PX `vote_meetings` row of that ISIN and date, the
+document the `file` of documents.json. A `record_date` sets that of the meeting (entries of one meeting must agree).
+Ids come from the content, so re-running loads nothing twice."""
 
 from __future__ import annotations
 
@@ -88,11 +89,16 @@ def load_demo(directory: Path, dsn: str) -> dict[str, int]:
     """Create the documents and facts not stored yet; returns the created counts."""
     created = {"documents": 0, "facts": 0}
     meetings: dict[tuple[str, str], str] = {}
+    record_dates: dict[str, date] = {}
     with transaction(dsn) as s:
         documents, created["documents"] = _documents(s, directory)
         for fact in json.loads((directory / "facts.json").read_text()):
             when = (fact["isin"], fact["meeting_date"])
             meeting_id = meetings[when] = meetings.get(when) or _meeting(s, *when)
+            if fact.get("record_date"):
+                record_date = date.fromisoformat(fact["record_date"])
+                if record_dates.setdefault(meeting_id, record_date) != record_date:
+                    raise ClientInputError(f"Conflicting record_date for {fact['isin']} {fact['meeting_date']}")
             key = json.dumps([meeting_id, fact.get("director_name"), fact["fact_key"], fact.get("quote")])
             fact_id = f"vfact_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
             if s.get(VoteGovernanceFactModel, fact_id) is not None:
@@ -100,4 +106,6 @@ def load_demo(directory: Path, dsn: str) -> dict[str, int]:
             vote_store.new_fact(s, meeting_id, {**fact, "fact_id": fact_id, "document_id": documents[fact["file"]]}, "demo", "system")
             s.flush()
             created["facts"] += 1
+        for meeting_id, record_date in record_dates.items():
+            s.get(VoteMeetingModel, meeting_id).record_date = record_date
     return created
