@@ -224,6 +224,15 @@ describe("Ledger values in the context panel", () => {
     await waitFor(() => expect(head().querySelector("p")?.textContent).toBe("true"));
   });
 
+  it("renders a ledger whose rows carry no field_id, with nothing picked", async () => {
+    vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, rows: LEDGER.rows.map(({ field_id: _gone, ...row }) => row) } as never);
+    vi.spyOn(api, "getLedgerSource").mockResolvedValue(SOURCE as never);
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusLedger companyId="rwe" /></PanelHost></QueryClientProvider>);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("RWE");
+    expect([...document.querySelectorAll(".argus-ledger-kpis > div")].map((d) => d.textContent)).toEqual(["Approved values2", "Runs2", "Last run29 Nov"]);
+    expect(document.querySelector("tr[aria-selected=true]")).toBeNull();
+  });
+
   it("says why the source could not be read", async () => {
     mount();
     vi.spyOn(api, "getLedgerSource").mockRejectedValue(new Error("No value for this field and year"));

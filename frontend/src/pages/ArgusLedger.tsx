@@ -92,7 +92,7 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: Pick 
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.field_id} aria-selected={r.field_id === picked?.fieldId}>
+                <tr key={r.field_id} aria-selected={picked !== null && r.field_id === picked.fieldId}>
                   <td className="argus-ledger-field">
                     <button type="button" className="link-button" title={questions.get(r.field) ?? r.field} onClick={() => onPick({ fieldId: r.field_id, year: newestYear(r, years) })}>
                       {questions.get(r.field) ? <>{questions.get(r.field)} <span className="mono muted">{r.field}</span></> : r.field}
@@ -103,7 +103,7 @@ function LedgerTable({ ledger, picked, onPick }: { ledger: Ledger; picked: Pick 
                     return (
                       <td key={y} className={open ? "num await-text" : "num mono"}>
                         {open ? cellText(r.values[y]) : (
-                          <button type="button" className="argus-ledger-cell" aria-label={`${r.field} ${y}`} aria-current={picked?.fieldId === r.field_id && picked.year === y ? "true" : undefined} onClick={() => onPick({ fieldId: r.field_id, year: y })}>{cellText(r.values[y])}</button>
+                          <button type="button" className="argus-ledger-cell" aria-label={`${r.field} ${y}`} aria-current={picked !== null && picked.fieldId === r.field_id && picked.year === y ? "true" : undefined} onClick={() => onPick({ fieldId: r.field_id, year: y })}>{cellText(r.values[y])}</button>
                         )}
                       </td>
                     );
