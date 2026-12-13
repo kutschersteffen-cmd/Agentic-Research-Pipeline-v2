@@ -228,16 +228,20 @@ def test_a_company_with_two_universe_ids_gets_one_key_however_it_is_found(env):
     assert by_lei["detected_company_id"] == by_name["detected_company_id"] == "acme"
 
 
-def test_the_issuer_named_most_often_wins_over_a_customer_named_once(env):
+def test_the_issuer_named_most_often_wins_over_a_customer_named_once(env, monkeypatch):
     with transaction() as s:
         customer = m.Company(name="Northwind Grid Holdings")
         s.add(customer)
         s.flush()
         s.add(m.CompanyIdentifier(company_id=customer.id, scheme="UNIVERSE", value="northwind"))
-    pages = ["Acme Power annual report 2025", "Acme Power\nour largest customer, Northwind Grid Holdings"]
-    assert env.ready(env.chat(), data=pdf(*pages))["detected_company_id"] == "acme"
-    one_each = env.ready(env.chat(), data=pdf("Acme Power report", "customer Northwind Grid Holdings"))
-    assert one_each["detected_company_id"] == "northwind"  # a tie goes to the longer name
+    texts = {"issuer.pdf": "Acme Power annual report 2025\f\nAcme Power\nour largest customer, Northwind Grid Holdings",
+             "tie.pdf": "Acme Power report\f\ncustomer Northwind Grid Holdings"}
+    # the text is fixed here: a layout-aware parser (docling, in CI) may break up lines of a drawn test PDF
+    monkeypatch.setattr(uploads, "parse_file_to_text_with_pages", lambda path: (
+        texts[path.name].replace("\f", ""), [0, texts[path.name].index("\f")], []))
+    cid = env.chat()
+    assert env.ready(cid, "issuer.pdf")["detected_company_id"] == "acme"
+    assert env.ready(cid, "tie.pdf")["detected_company_id"] == "northwind"  # a tie goes to the longer name
 
 
 def test_an_upload_is_searched_only_by_its_own_chat_and_never_filed_under_a_company(env):
