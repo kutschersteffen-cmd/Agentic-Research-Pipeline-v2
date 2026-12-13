@@ -5,7 +5,9 @@ import { apiMessage } from "../lib/apiError";
 import { useMe } from "../lib/reviewer";
 import { setPendingRatingName } from "../lib/ratingBoard";
 import { ScreenHead } from "../components/ScreenHead";
+import { RatingApprove } from "./RatingApprove";
 import { RatingBoard } from "./RatingBoard";
+import { RatingVerdict } from "./RatingVerdict";
 
 function NewRating() {
   const [asking, setAsking] = useState(false);
@@ -56,10 +58,14 @@ export function RatingsList() {
   );
 }
 
-/** What follows `#/argus/ratings`: nothing is the list, `new` an unsaved board, `{id}/v/{n}` a saved version. */
+/** What follows `#/argus/ratings`: nothing is the list, `new` an unsaved board, `{id}/v/{n}` a saved version, with `/approve` its approve screen and `/company/{issuer_ref}` a verdict. */
 export function RatingsRoute({ params }: { params: string[] }) {
   if (params.length === 0) return <RatingsList />;
   if (params.length === 1 && params[0] === "new") return <RatingBoard ratingId={null} version={null} />;
   if (params.length === 3 && params[1] === "v" && /^\d+$/.test(params[2])) return <RatingBoard key={`${params[0]}/${params[2]}`} ratingId={params[0]} version={Number(params[2])} />;
+  const key = `${params[0]}/${params[2]}`;
+  const at = params.length >= 4 && params[1] === "v" && /^\d+$/.test(params[2]);
+  if (at && params.length === 4 && params[3] === "approve") return <RatingApprove key={key} ratingId={params[0]} version={Number(params[2])} />;
+  if (at && params.length === 5 && params[3] === "company") return <RatingVerdict key={key} ratingId={params[0]} version={Number(params[2])} issuerRef={params[4]} />;
   return <div className="page"><p className="muted">There is no such rating screen. <a href="#/argus/ratings">Back to Ratings</a></p></div>;
 }
