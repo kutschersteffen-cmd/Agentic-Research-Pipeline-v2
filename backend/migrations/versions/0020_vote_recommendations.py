@@ -4,8 +4,8 @@ vote_recommendation_events.
 Spec: docs/superpowers/specs/2026-12-12-stewardiq-stewardos.md. Idempotent (also as offline SQL): a table or index
 that exists is left alone. Imports nothing from `arp`, so later model changes cannot change this revision.
 
-Revision ID: 0019_vote_recommendations
-Revises: 0018_section_hits_observation
+Revision ID: 0020_vote_recommendations
+Revises: 0019_company_theme_exposures
 Create Date: 2026-12-12
 """
 
@@ -17,8 +17,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0019_vote_recommendations"
-down_revision: str | Sequence[str] | None = "0018_section_hits_observation"
+revision: str = "0020_vote_recommendations"
+down_revision: str | Sequence[str] | None = "0019_company_theme_exposures"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

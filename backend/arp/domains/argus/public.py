@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arp.argus.flows import FlowStore
+from arp.checks.modality import classify_modality
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction import pipeline as _extraction_pipeline
@@ -45,6 +46,7 @@ __all__ = [
     "XbrlFactSource",
     "build_walkthrough",
     "bulk_accept",
+    "classify_modality",
     "create_extraction_run",
     "decide",
     "execute_extraction_run",
