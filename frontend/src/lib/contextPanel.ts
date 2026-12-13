@@ -3,8 +3,10 @@ import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
 import { useNarrow } from "./useNarrow";
 
-/** The context panel on the right of every app page (spec context-panel). From 1280 px it is a column of the page grid and
- * its open state is remembered; below that it lies over the page, starts closed and `Escape` closes it. */
+/** The context panel on the right of every app page (spec context-panel). From 1600 px it is a column of the page grid and
+ * its open state is remembered; below that it lies over the page, starts closed and `Escape` closes it.
+ * The sidebar can collapse from 1280 px (`WIDE`). */
+const DOCKED = "(min-width: 1600px)";
 const WIDE = "(min-width: 1280px)";
 export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
@@ -49,12 +51,12 @@ export type ContextPanelState = ReturnType<typeof useContextPanel>;
 
 /** The panel's width, open state, tab and selection, kept in the app shell so they survive page changes. */
 export function useContextPanel() {
-  const wide = useNarrow(WIDE);
+  const docked = useNarrow(DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
-  const [overlay, setOverlay] = useState(false); // below 1280 px: open now, never remembered
+  const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
   const [chosen, setChosen] = useState<PanelTab | null>(null);
   const [selection, setSelection] = useState<PanelSelection | null>(null);
-  const shown = wide ? prefs.open : overlay;
+  const shown = docked ? prefs.open : overlay;
   const returnTo = useRef<HTMLElement | null>(null);
 
   const update = useCallback((next: Partial<Prefs>) => {
@@ -64,7 +66,7 @@ export function useContextPanel() {
       return merged;
     });
   }, []);
-  const setOpen = useCallback((open: boolean) => (wide ? update({ open }) : setOverlay(open)), [wide, update]);
+  const setOpen = useCallback((open: boolean) => (docked ? update({ open }) : setOverlay(open)), [docked, update]);
 
   const show = useCallback((tab?: PanelTab) => {
     if (tab) setChosen(tab);
@@ -91,7 +93,7 @@ export function useContextPanel() {
   }, [shown, show, hide]);
 
   // Over the page, Esc closes it, but only when it is the overlay opened last (the wait chart may sit above it).
-  const lying = shown && !wide;
+  const lying = shown && !docked;
   useEffect(() => {
     if (!lying) return;
     pushOverlay("panel");
@@ -108,7 +110,7 @@ export function useContextPanel() {
   }, [lying, hide]);
 
   return {
-    wide, shown, width: prefs.width, chosen, selection,
+    docked, shown, width: prefs.width, chosen, selection,
     show, hide, setSelection,
     setTab: setChosen,
     setWidth: (px: number) => update({ width: clampWidth(px) }),

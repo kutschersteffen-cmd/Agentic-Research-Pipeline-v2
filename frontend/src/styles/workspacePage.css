@@ -70,7 +70,7 @@ a.wsp-step:hover { background: var(--arp-hover); }
 .wsp-failed, .wsp-finished { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--arp-ink2); }
 .wsp-failed span { color: var(--arp-red); }
 
-/* 641 to 1279 px, and wider with the context panel open: the page then has about 600 to 1000 px */
+/* 641 to 1279 px, and wider with the context panel docked (1600 px and more): the page then has about 920 px or more */
 @media (min-width: 641px) and (max-width: 1279px) {
   .wsp { --side: 320px; }
   .wsp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }

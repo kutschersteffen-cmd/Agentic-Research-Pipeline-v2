@@ -4,7 +4,7 @@
 .app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); --pad-b: 80px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
 .app-shell-linear { --nav-w: 240px; }
 .app-shell-nav-icons { --nav-w: 64px; }
-/* The context panel (spec context-panel) is a third column from 1280 px; below that it lies over the page. */
+/* The context panel (spec context-panel) is a third column from 1600 px; below that it lies over the page. */
 .app-shell-ctx { grid-template-columns: var(--nav-w) minmax(0, 1fr) var(--ctx-w); }
 .app-shell-linear .app-main { width: 100%; min-height: 100vh; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x) 0; }
 

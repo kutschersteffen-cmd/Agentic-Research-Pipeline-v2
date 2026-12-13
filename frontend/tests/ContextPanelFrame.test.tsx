@@ -1,4 +1,4 @@
-// The context panel's frame (spec context-panel, slice 1): from 1280 px a column of the page that remembers its width and open state,
+// The context panel's frame (spec context-panel, slice 1): from 1600 px a column of the page that remembers its width and open state,
 // the keys, the sidebar collapse, the tabs a page's selection adds, and the entry point of the `Ask about …` buttons.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
@@ -14,10 +14,11 @@ import { useAskChat } from "../src/lib/useAskChat";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const WIDE = "(min-width: 1280px)";
+const DOCKED = "(min-width: 1600px)";
 
 /** A window of `width` px: the media queries the shell asks answer by it. */
 function viewport(width: number) {
-  const matches = (q: string) => (q === WIDE ? width >= 1280 : q === "(min-width: 641px) and (max-width: 1279px)" ? width >= 641 && width < 1280 : false);
+  const matches = (q: string) => (q === DOCKED ? width >= 1600 : q === WIDE ? width >= 1280 : q === "(min-width: 641px) and (max-width: 1279px)" ? width >= 641 && width < 1280 : false);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: matches(q), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
 }
 const mount = (path = "/history") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
@@ -46,8 +47,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("from 1280 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
-  beforeEach(() => viewport(1440));
+describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
+  beforeEach(() => viewport(1700));
 
   it("is a column of the page, 440 px wide, open by default, with only the Ask tab and the page title", async () => {
     mount();
@@ -155,9 +156,9 @@ describe("the sidebar collapse (AC-8, AC-9, AC-9b)", () => {
   });
 });
 
-describe("below 1280 px (AC-13)", () => {
+describe.each([1440, 1024])("below 1600 px, at %i px (AC-13)", (width) => {
   it("starts closed whatever is stored, lies over the page after /, closes on Escape and never writes open", () => {
-    viewport(1024);
+    viewport(width);
     localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
     mount();
     expect(panel()).toBeNull();
@@ -191,7 +192,7 @@ describe("tabs from a page's selection", () => {
   const tabs = () => within(panel()!).getAllByRole("tab").map((t) => t.textContent);
 
   it("shows the head, one tab per thing it has in the order Source, Checks, Trace, then Ask, and the first one selected", () => {
-    viewport(1440);
+    viewport(1700);
     render(<Harness selection={SELECTION} />);
     expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Acme · Scope 1");
     expect(panel()!.textContent).toContain("12.5 Mt");
@@ -203,7 +204,7 @@ describe("tabs from a page's selection", () => {
   });
 
   it("keeps the chosen tab for a new selection that has it, else the first tab, and falls back to the page title and Ask alone", () => {
-    viewport(1440);
+    viewport(1700);
     const { rerender } = render(<Harness selection={SELECTION} />);
     fireEvent.click(screen.getByRole("tab", { name: "Trace" }));
     rerender(<Harness selection={{ title: "Next", tabs: { source: <p>other page</p>, trace: <p>other calls</p> } }} />);
