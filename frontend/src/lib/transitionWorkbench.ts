@@ -75,7 +75,7 @@ export interface Pathway {
   proposed: (Proposal & { low_carbon_capex_pct?: number }) | null;
 }
 
-export interface CompanyRow {
+interface CompanyRow {
   issuer_ref: string;
   company: string;
   sector: string | null;

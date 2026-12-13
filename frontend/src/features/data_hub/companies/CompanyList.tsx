@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { DataHubHead } from "../../../components/DataHubHead";
 import type { S } from "../../../types";
 import { CompanyLedgerView } from "./CompanyLedgerView";
 import { PAGE, canShowMore, companyList } from "./api";
@@ -51,8 +52,11 @@ export function CompanyList() {
   }
 
   return (
-    <div className="page ledger-page">
-      <h1>Companies</h1>
+    <div className="page scr-page scr-flat ledger-page">
+      <DataHubHead
+        title="Companies"
+        lead={list.data && <span role="status">{list.data.total} {list.data.total === 1 ? "company" : "companies"}, largest revenue first</span>}
+      />
       <form className="inline-fields ledger-filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <label className="field-label inline-label">
           Search
@@ -68,9 +72,6 @@ export function CompanyList() {
       </form>
       {list.isError && <p className="error-text" role="alert">{list.error.message}</p>}
       {!list.data && !list.isError && <p className="muted" role="status">Loading…</p>}
-      {list.data && (
-        <p className="muted" role="status">{list.data.total} {list.data.total === 1 ? "company" : "companies"}, largest revenue first</p>
-      )}
       <div className={open ? "ledger-split ledger-split-open" : "ledger-split"}>
         {rows && (rows.length === 0 ? <p className="muted">No company matches.</p> : (
           <div className="ledger-list-pane">
