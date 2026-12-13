@@ -236,4 +236,4 @@ def test_company_upload_only_on_step_1_and_document_upload_only_on_step_2(page):
         company_upload[route] = page.get_by_role("region", name="Add companies").count()
         file_inputs[route] = page.locator("main input[type=file]").count()
     assert [r for r, n in company_upload.items() if n] == [f"argus/{fid}/1"]
-    assert [r for r, n in file_inputs.items() if n] == [f"argus/{fid}/1", f"argus/{fid}/2", "argus"]  # step 2's are document uploads; the Overview's Research Desk card has a drop zone (spec desk-uploads-ledger, slice 3)
+    assert [r for r, n in file_inputs.items() if n] == [f"argus/{fid}/1", f"argus/{fid}/2"]  # step 2's are document uploads

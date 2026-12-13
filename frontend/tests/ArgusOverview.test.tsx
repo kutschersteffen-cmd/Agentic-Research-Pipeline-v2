@@ -15,7 +15,7 @@ const manifest = (run_id: string, status: string, created_at = "2026-12-06T10:00
 const flow = (o: Record<string, unknown> = {}) => ({ flow_id: "F1", run_id: null, step: 2, companies: [{ name: "Aven Grid" }, { name: "Nordwerk" }, { name: "Third" }], started_from: "Typed", started_by: "u1", started_by_name: "Alice", created_at: "2026-12-05T09:00:00Z", ...o }) as unknown as ArgusDraft;
 const item = (run_id: string, key: string) => ({ run_id, run_type: "extraction", kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null, payload: { name: "RWE AG", field_id: "capex" } });
 
-interface Stub { calls?: unknown[]; runs?: ListedRun[][]; flows?: unknown[]; chats?: { chat_id: number; title: string }[]; schedules?: unknown[] | "fail"; manifests?: unknown[]; items?: unknown[]; posts?: string[]; gets?: string[] }
+interface Stub { calls?: unknown[]; runs?: ListedRun[][]; flows?: unknown[]; schedules?: unknown[] | "fail"; manifests?: unknown[]; items?: unknown[]; posts?: string[]; gets?: string[] }
 function stub(o: Stub = {}) {
   const pages = o.runs ?? [[listed(), listed({ run_id: "r2", status: "review", review_count: 3 }), listed({ run_id: "r3", status: "completed" })]];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,9 +31,11 @@ function stub(o: Stub = {}) {
     }
     if (url.pathname.endsWith("/calls")) return json(o.calls ?? []);
     switch (url.pathname) {
-      case "/api/argus/overview": return json({ runs: pages.flat(), flows: o.flows ?? [flow(), flow({ flow_id: "F2", run_id: "r1" })],
-        recent_chats: (o.chats ?? []).map((c) => ({ ...c, updated_at: "2026-12-13T10:00:00Z", turns: 1 })), profile: { name: "Deep" } });
-      case "/api/argus/flows": return json({ flows: o.flows ?? [flow(), flow({ flow_id: "F2", run_id: "r1" })] }); // the item panel looks a run's flow up
+      case "/api/argus/runs": {
+        const at = Number(url.searchParams.get("cursor") ?? 0);
+        return json({ runs: pages[at] ?? [], next_cursor: at + 1 < pages.length ? at + 1 : null });
+      }
+      case "/api/argus/flows": return json({ flows: o.flows ?? [flow(), flow({ flow_id: "F2", run_id: "r1" })] });
       case "/api/argus/schedules": return o.schedules === "fail" ? json({ detail: "x" }, 404) : json(o.schedules ?? [{ schedule_id: "S1", name: "Weekly capex", schedule: "weekly Mon 07:00", enabled: true, next_run_at: "2026-12-14T06:00:00Z", last_run_id: null }]);
       case "/api/runs": return json({ runs: o.manifests ?? [manifest("r1", "running"), manifest("r2", "completed"), manifest("r4", "failed")] });
       case "/api/review/items": return json({ items: o.items ?? [item("r2", "b"), item("r2", "a")] });
@@ -56,7 +58,7 @@ describe("Argus Overview page", () => {
     await waitFor(() => expect(screen.getByText("1 runs active · 2 values need you · 1 stopped")).toBeTruthy());
   });
 
-  it("AC-40: pills with counts over all runs, drafts with a company and schedules", async () => {
+  it("AC-40: pills with counts over all pages, drafts with a company and schedules", async () => {
     stub({ runs: [[listed()], [listed({ run_id: "r2", status: "review", review_count: 3 })], [listed({ run_id: "r3", status: "completed" })]] });
     mount();
     const all = await screen.findByRole("button", { name: /All runs/ });
@@ -69,32 +71,6 @@ describe("Argus Overview page", () => {
     expect(screen.getByRole("button", { name: /^Drafts/ }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("F1")).toBeTruthy();
     expect(screen.queryByText("r1")).toBeNull();
-  });
-
-  it("AC-44: the head links to the profile; AC-39: the Research Desk card lists the 3 newest chats", async () => {
-    stub({ chats: ["Alpha", "Bravo", "Charlie", "Delta"].map((t, i) => ({ chat_id: i + 1, title: `${t} chat` })) });
-    mount();
-    expect((await screen.findByRole("link", { name: "Profile: Deep" })).getAttribute("href")).toBe("#/argus/settings");
-    const card = within(screen.getByRole("region", { name: "Research Desk" }));
-    expect(card.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/argus/desk/")).map((a) => [a.textContent, a.getAttribute("href")]))
-      .toEqual([["Alpha chat", "#/argus/desk/1"], ["Bravo chat", "#/argus/desk/2"], ["Charlie chat", "#/argus/desk/3"]]);
-    expect(card.getByRole("link", { name: "All chats" }).getAttribute("href")).toBe("#/argus/desk");
-  });
-
-  it("AC-40: no chats, no Recent block; AC-41/42: a typed question is handed to the Desk, a blank one is not", async () => {
-    stub();
-    mount();
-    const card = within(await screen.findByRole("region", { name: "Research Desk" }));
-    expect(card.queryByText("Recent")).toBeNull();
-    const box = card.getByRole("textbox", { name: "Ask Research Desk" });
-    fireEvent.change(box, { target: { value: "   " } });
-    fireEvent.submit(box.closest("form")!);
-    expect(window.location.hash).toBe("");
-    fireEvent.change(box, { target: { value: "Which utilities name a coal exit year?" } });
-    fireEvent.submit(box.closest("form")!);
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/desk"));
-    expect(sessionStorage.getItem("arp.desk.question")).toBe("Which utilities name a coal exit year?");
-    sessionStorage.removeItem("arp.desk.question");
   });
 
   it("AC-41: Resume on an interrupted run posts one resume", async () => {

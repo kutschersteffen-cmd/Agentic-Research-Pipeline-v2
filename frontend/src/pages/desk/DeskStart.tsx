@@ -8,7 +8,7 @@ import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { UniverseSelect } from "../../components/UniverseSelect";
 import { FileDropZone } from "../../components/desk/FileDropZone";
-import { DESK_QUESTION_KEY, startChatWithFiles } from "../../lib/deskUploads";
+import { startChatWithFiles } from "../../lib/deskUploads";
 import { DeskChatNav } from "./DeskChatNav";
 import type { DeskCompanies, DeskScopeItem } from "../../types";
 import "../../styles/rdLabDesk.css";
@@ -69,13 +69,6 @@ export function DeskStart() {
       return () => { live = false; };
     }
   }, [flowId, runId]);
-
-  useEffect(() => { // a question typed on the Argus Overview
-    const asked = sessionStorage.getItem(DESK_QUESTION_KEY);
-    if (asked === null) return;
-    sessionStorage.removeItem(DESK_QUESTION_KEY);
-    setPrefill({ text: asked });
-  }, []);
 
   useEffect(() => {
     api.listDeskCompanies("", 100).then((r) => setWithRisks(r.items.filter((c) => c.risk_factors > 0)), () => setWithRisks([]));

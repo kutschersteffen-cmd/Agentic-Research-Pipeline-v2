@@ -185,18 +185,13 @@ def create_chat(body: DeskChatIn, user: Principal = Depends(_analyst)) -> dict:
         return {"id": chat.id, "title": chat.title, "created_at": chat.created_at}
 
 
-def recent_chats(user: Principal, limit: int) -> list[dict]:
-    """The user's own chats, newest first, with their turn counts."""
+@router.get("/chats", response_model=list[DeskChatListItem])
+def list_chats(user: Principal = Depends(_analyst)) -> list[dict]:
     turns = select(func.count(m.DeskTurn.id)).where(m.DeskTurn.chat_id == m.DeskChat.id).scalar_subquery()
     with transaction() as s:
         rows = s.execute(select(m.DeskChat, turns).where(m.DeskChat.owner_id == user.user_id)
-                         .order_by(m.DeskChat.updated_at.desc(), m.DeskChat.id.desc()).limit(limit)).all()
+                         .order_by(m.DeskChat.updated_at.desc(), m.DeskChat.id.desc()).limit(20)).all()
         return [{"id": c.id, "title": c.title, "updated_at": c.updated_at, "turns": n} for c, n in rows]
-
-
-@router.get("/chats", response_model=list[DeskChatListItem])
-def list_chats(user: Principal = Depends(_analyst)) -> list[dict]:
-    return recent_chats(user, 20)
 
 
 @router.get("/chats/{chat_id}", response_model=DeskChatOut)
