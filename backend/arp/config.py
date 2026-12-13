@@ -570,10 +570,13 @@ class Settings(BaseSettings):
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
     theme_tracking_query_terms_per_activity: int = Field(
-        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+        default=2, description="Seed keywords per activity of a tracked theme put in its radar query; 0 adds none."
     )
-    theme_tracking_max_query_terms: int = Field(
-        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    theme_tracking_max_queries: int = Field(
+        default=40, ge=0, description="Cap on the number of extra radar queries, one per tracked theme; 0 adds none."
+    )
+    theme_tracking_max_terms_per_query: int = Field(
+        default=8, ge=0, description="Cap on the terms in one tracked theme's radar query (its terms are joined with OR); 0 adds none."
     )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,

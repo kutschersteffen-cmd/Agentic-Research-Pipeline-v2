@@ -18,6 +18,7 @@ from arp.db.postgres_models import (
     ThemeGraphModel,
     ThemeGraphNodeModel,
     ThemeKnowledgeEntryModel,
+    ThemeNodeCodeModel,
 )
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_graph_models import (
@@ -175,6 +176,19 @@ def _drop_removed_activities(session: Session, taxonomy: Taxonomy) -> list[str]:
     return removed
 
 
+def _carry_approved_codes(session: Session, taxonomy: Taxonomy, from_version: int) -> None:
+    """Copies the approved code links of the nodes the new version kept, with new ids (spec ontology-context, Decision 12)."""
+    link, node = ThemeNodeCodeModel, ThemeGraphNodeModel
+    columns = [c.key for c in inspect(link).column_attrs]
+    kept = select(node.node_id).where(in_graph(node, taxonomy))
+    rows = session.scalars(select(link).where(
+        link.taxonomy_id == taxonomy.taxonomy_id, link.taxonomy_version == from_version, link.status == "approved",
+        link.node_id.in_(kept)))
+    session.add_all([
+        link(**{c: getattr(row, c) for c in columns} | {"code_id": new_id("tgc"), "taxonomy_version": taxonomy.version})
+        for row in rows])
+
+
 def _add_missing_activities(session: Session, taxonomy: Taxonomy, now: datetime) -> list[ThemeGraphNodeModel]:
     """Adds a node and its theme edge for every activity of the taxonomy that has no live node; returns the nodes."""
     node = ThemeGraphNodeModel
@@ -210,6 +224,8 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
                 _copy_rows(session, model, key, earlier, taxonomy.version)
         created += _add_missing_activities(session, taxonomy, now)
         removed = _drop_removed_activities(session, taxonomy)
+        if earlier is not None:
+            _carry_approved_codes(session, taxonomy, earlier)
         return InitResult(created_nodes=[n.node_id for n in created], removed_nodes=removed, copied_from_version=earlier)
 
 

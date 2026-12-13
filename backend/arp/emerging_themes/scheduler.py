@@ -28,8 +28,8 @@ from arp.universe import load_company_universe
 logger = logging.getLogger(__name__)
 
 
-def _tracked_terms(settings: Settings) -> list[str]:
-    """Extra search terms from the tracked themes' definitions (spec theme-tracking); none on any error."""
+def _tracked_terms(settings: Settings) -> list[list[str]]:
+    """Extra search queries (a group of terms each) from the tracked themes' definitions; none on any error."""
     provider = get_query_terms_provider()
     if provider is None:
         return []
@@ -44,7 +44,7 @@ def default_sources(
     settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> list[MentionSource]:
     """Phase 1's three no-API-key sources -- see docs for why UK NSM/EU
-    ESAP connectors aren't included here yet (Phase 2). The EDGAR and GDELT sources also search the tracked themes' terms."""
+    ESAP connectors aren't included here yet (Phase 2). The EDGAR and GDELT sources also search one query per tracked theme."""
     extra = _tracked_terms(settings)
     return [
         EdgarFullTextSearchSource(
