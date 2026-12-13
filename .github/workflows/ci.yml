@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "47 4 * * *"  # nightly full run on main, the only main run of Python 3.12/3.14
 
 # A push to a PR cancels that PR's older CI run. On main the running run always finishes (Main guard needs it),
 # but only the newest waiting push queues behind it: older waiting main runs are dropped, so a burst of merges
@@ -183,11 +185,12 @@ jobs:
 
   # The corporate Jupyter runs Python 3.14 (3.12 as fallback, the newest pgserver supports); the jobs above stay on 3.11.
   # Tests only: lint, dead code, contract and coverage do not depend on the version. On a PR they run only when the
-  # dependencies or this file change (`pyversions`); every push to main runs them, and Main guard catches a break there.
+  # dependencies or this file change (`pyversions`); on main only in the nightly scheduled run, not on every merge
+  # (40-65 min each; 3.11 still runs on every merge). A nightly break shows as a red scheduled CI run.
   backend-python:
     name: Backend tests (Python ${{ matrix.python }})
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' && needs.changes.outputs.pyversions != 'false' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.backend != 'false' && needs.changes.outputs.pyversions != 'false' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
