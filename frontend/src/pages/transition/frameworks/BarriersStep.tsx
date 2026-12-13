@@ -1,29 +1,24 @@
-import { PILLARS } from "../../../lib/frameworks";
-import type { StepProps } from "./ThemeStep";
+import { PILLARS, type Pillars } from "../../../lib/frameworks";
 
-/** Step 3: the four barrier pillars, each with the criteria that decide whether the theme is feasible. */
-export function BarriersStep({ fields, set, locked }: StepProps) {
-  const change = (key: (typeof PILLARS)[number][0], list: string[]) => set({ pillars: { ...fields.pillars, [key]: list } });
+/** Step 3: the four barrier pillars with the criteria of the framework's project. They are read here and edited, rated
+ * and ratified on the Barriers page. */
+export function BarriersStep({ pillars, frameworkId }: { pillars: Pillars | undefined; frameworkId: string | undefined }) {
   return (
     <div className="fw-pillars">
       {PILLARS.map(([key, label]) => {
-        const criteria = fields.pillars[key];
+        const criteria = pillars?.[key] ?? [];
         return (
           <section key={key} aria-label={label}>
             <h2>{label}</h2>
-            <ul>
-              {criteria.map((text, i) => (
-                <li key={i}>
-                  <input aria-label={`${label} criterion ${i + 1}`} value={text} disabled={locked}
-                    onChange={(e) => change(key, criteria.map((c, j) => (j === i ? e.target.value : c)))} />
-                  {!locked && <button type="button" className="secondary" aria-label={`Remove criterion ${i + 1} from ${label}`} onClick={() => change(key, criteria.filter((_, j) => j !== i))}>Remove</button>}
-                </li>
-              ))}
-            </ul>
-            {!locked && <button type="button" className="secondary" onClick={() => change(key, [...criteria, ""])}>Add criterion</button>}
+            {criteria.length === 0 ? <p className="muted">No criteria yet.</p> : (
+              <ul>
+                {criteria.map((text, i) => <li key={i}>{text}</li>)}
+              </ul>
+            )}
           </section>
         );
       })}
+      {frameworkId && <p><a href={`#/transitionBarrier?fw=${frameworkId}`}>Edit on the Barriers page</a></p>}
     </div>
   );
 }

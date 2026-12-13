@@ -10,7 +10,7 @@ from arp.schemas.common import now_iso
 # Sector-pillar code, e.g. "PWR-T1", "OGU-D1". The source data mixed hyphens
 # and underscores (shipping used SHP_T1); normalised to hyphens on import and
 # pinned here so the inconsistency cannot come back.
-CRITERION_CODE_PATTERN = r"^[A-Z]{3}-[TRD]\d+$"
+CRITERION_CODE_PATTERN = r"^[A-Z]{3}-[TRDE]\d+$"
 
 
 class Region(StrEnum):

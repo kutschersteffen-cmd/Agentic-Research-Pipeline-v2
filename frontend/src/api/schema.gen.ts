@@ -834,6 +834,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Argus Overview
+         * @description What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files.
+         */
+        get: operations["argus_overview_api_argus_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles": {
         parameters: {
             query?: never;
@@ -1599,6 +1619,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Company Drivers */
+        get: operations["read_company_drivers_api_companies__ref__drivers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/facts": {
         parameters: {
             query?: never;
@@ -1783,6 +1820,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/framework-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Framework Templates */
+        get: operations["framework_templates_api_design_studio_framework_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/frameworks": {
         parameters: {
             query?: never;
@@ -1812,6 +1866,163 @@ export interface paths {
         get: operations["get_framework_api_design_studio_frameworks__framework_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assessments */
+        get: operations["list_assessments_api_design_studio_frameworks__framework_id__assessments_get"];
+        put?: never;
+        /** Run Assessment */
+        post: operations["run_assessment_api_design_studio_frameworks__framework_id__assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment */
+        get: operations["get_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Assessment */
+        get: operations["export_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand Off Grades */
+        post: operations["hand_off_grades_api_design_studio_frameworks__framework_id__assessments__assessment_id__handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/barriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Framework Barriers */
+        get: operations["framework_barriers_api_design_studio_frameworks__framework_id__barriers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/barriers/criteria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Barrier Criterion */
+        post: operations["add_barrier_criterion_api_design_studio_frameworks__framework_id__barriers_criteria_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Companies */
+        get: operations["list_companies_api_design_studio_frameworks__framework_id__companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/companies/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Company */
+        get: operations["get_company_api_design_studio_frameworks__framework_id__companies__ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/companies/{ref}/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Scoring
+         * @description The company's detail under `scoring` instead of the live one. Nothing is stored.
+         */
+        post: operations["try_scoring_api_design_studio_frameworks__framework_id__companies__ref__try_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1904,6 +2115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose To Programme */
+        post: operations["propose_to_programme_api_design_studio_handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -1950,6 +2178,23 @@ export interface paths {
         put?: never;
         /** Ratify Screen Rule */
         post: operations["ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/universe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Company Universe */
+        post: operations["save_company_universe_api_design_studio_universe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2654,6 +2899,23 @@ export interface paths {
         head?: never;
         /** Update Driver */
         patch: operations["update_driver_api_drivers__driver_id__patch"];
+        trace?: never;
+    };
+    "/api/drivers/{driver_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Impact */
+        get: operations["read_impact_api_drivers__driver_id__impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/drivers/{driver_id}/links": {
@@ -6485,6 +6747,27 @@ export interface paths {
          * @description Compact entity, edge and trust-tier schema, optionally for one entity kind.
          */
         post: operations["describe_ontology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/driver-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Driver Impact
+         * @description A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies
+         *     exposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only.
+         */
+        post: operations["driver_impact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11193,10 +11476,21 @@ export interface components {
              * @enum {string}
              */
             group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /**
+             * Match
+             * @default any
+             * @enum {string}
+             */
+            match: "any" | "all";
             /** Metric Ids */
             metric_ids: string[];
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /**
+             * Rule Ids
+             * @default []
+             */
+            rule_ids: string[];
         };
         /** AnalyticsResponse */
         AnalyticsResponse: {
@@ -11545,6 +11839,21 @@ export interface components {
             step: number;
             /** Updated At */
             updated_at: string;
+        };
+        /** ArgusOverview */
+        ArgusOverview: {
+            /** Flows */
+            flows: components["schemas"]["ArgusFlow"][];
+            /** Profile */
+            profile: {
+                [key: string]: string;
+            };
+            /** Recent Chats */
+            recent_chats: components["schemas"]["OverviewChat"][];
+            /** Runs */
+            runs: {
+                [key: string]: unknown;
+            }[];
         };
         /** ArpCell */
         ArpCell: {
@@ -13508,6 +13817,26 @@ export interface components {
             /** Share Pct */
             share_pct: number | null;
         };
+        /** CompanyDriver */
+        CompanyDriver: {
+            /** Driver Id */
+            driver_id: string;
+            /** Hits */
+            hits: components["schemas"]["DriverHit"][];
+            /** Kind */
+            kind: string;
+            /** Stage */
+            stage: string;
+            /** Title */
+            title: string;
+        };
+        /** CompanyDrivers */
+        CompanyDrivers: {
+            /** Company Id */
+            company_id: string;
+            /** Drivers */
+            drivers: components["schemas"]["CompanyDriver"][];
+        };
         /** CompanyError */
         CompanyError: {
             /** Error */
@@ -15222,6 +15551,158 @@ export interface components {
             updated_by: string | null;
         };
         /**
+         * DriverHit
+         * @description `exposure`: through a node (node fields and exposure share set). `classification`: through a code link
+         *     (`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0).
+         */
+        DriverHit: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "weak" | "medium" | "strong";
+            /** Basis */
+            basis: string | null;
+            /** Code */
+            code: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "positive" | "negative";
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id: string | null;
+            /** Node Name */
+            node_name: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Scheme */
+            scheme: string | null;
+            /** Share */
+            share: number | null;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "exposure" | "classification";
+            /** Step */
+            step: number;
+            /** Taxonomy Id */
+            taxonomy_id: string | null;
+            /** Taxonomy Version */
+            taxonomy_version: number | null;
+        };
+        /** DriverImpact */
+        DriverImpact: {
+            /** Companies */
+            companies: components["schemas"]["DriverImpactCompany"][];
+            /**
+             * Companies More
+             * @description Companies left out after the first 200.
+             */
+            companies_more: number;
+            /** Driver Id */
+            driver_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["DriverImpactNode"][];
+        };
+        /** DriverImpactCompany */
+        DriverImpactCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Hits */
+            hits: components["schemas"]["DriverHit"][];
+            /** Name */
+            name: string;
+        };
+        /** DriverImpactNode */
+        DriverImpactNode: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "weak" | "medium" | "strong";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "positive" | "negative";
+            /** Link Id */
+            link_id: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Node Id */
+            node_id: string;
+            /** Node Kind */
+            node_kind: string;
+            /** Node Name */
+            node_name: string;
+            /**
+             * Step
+             * @description 0 for a linked node, 1 or 2 for a node reached along the flow edges.
+             */
+            step: number;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Taxonomy Version */
+            taxonomy_version: number;
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "node" | "code" | "flow";
+        };
+        /** DriverImpactRequest */
+        DriverImpactRequest: {
+            /**
+             * Company Id
+             * @description A company: the drivers that reach it.
+             */
+            company_id?: string | null;
+            /**
+             * Driver Id
+             * @description A driver: the nodes and companies its approved links reach.
+             */
+            driver_id?: string | null;
+        };
+        /**
+         * DriverImpactResponse
+         * @description With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`.
+         */
+        DriverImpactResponse: {
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["DriverImpactCompany"][];
+            /**
+             * Companies More
+             * @default 0
+             */
+            companies_more: number;
+            /** Company Id */
+            company_id?: string | null;
+            /** Driver Id */
+            driver_id?: string | null;
+            /**
+             * Drivers
+             * @default []
+             */
+            drivers: components["schemas"]["CompanyDriver"][];
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: components["schemas"]["DriverImpactNode"][];
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+        };
+        /**
          * DriverIn
          * @description `POST /api/drivers` body. Enumerated fields are plain strings so a bad value gets the spec's own message.
          */
@@ -16464,12 +16945,203 @@ export interface components {
             /** Profile */
             profile?: string | null;
         };
+        /** FrameworkActionPillar */
+        FrameworkActionPillar: {
+            /** Criterion Code */
+            criterion_code: string | null;
+            /** Rating */
+            rating: ("supports" | "partly" | "blocks") | null;
+        };
+        /** FrameworkActionPillars */
+        FrameworkActionPillars: {
+            demand: components["schemas"]["FrameworkActionPillar"];
+            economics: components["schemas"]["FrameworkActionPillar"];
+            regulation: components["schemas"]["FrameworkActionPillar"];
+            technology: components["schemas"]["FrameworkActionPillar"];
+        };
+        /** FrameworkActionRow */
+        FrameworkActionRow: {
+            /** Environment */
+            environment: number | null;
+            /** Feasibility */
+            feasibility: number | null;
+            /** Funded */
+            funded: boolean;
+            /** Name */
+            name: string | null;
+            pillars: components["schemas"]["FrameworkActionPillars"];
+            /** Promised Abatement Share */
+            promised_abatement_share: number | null;
+            /** Readiness */
+            readiness: number;
+            /** Region */
+            region: string | null;
+            /** Status */
+            status: string | null;
+        };
+        /** FrameworkAssessment */
+        FrameworkAssessment: {
+            /** Assessment Id */
+            assessment_id: string;
+            /** Companies */
+            companies: components["schemas"]["FrameworkCompanyRow"][];
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Framework Id */
+            framework_id: string;
+            /** Version */
+            version: number;
+        };
+        /** FrameworkAssessmentList */
+        FrameworkAssessmentList: {
+            /** Assessments */
+            assessments: components["schemas"]["FrameworkAssessmentSummary"][];
+        };
+        /** FrameworkAssessmentSummary */
+        FrameworkAssessmentSummary: {
+            /** Assessment Id */
+            assessment_id: string;
+            /** Company Count */
+            company_count: number;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Version */
+            version: number;
+        };
+        /** FrameworkBarrierCell */
+        FrameworkBarrierCell: {
+            /** Proposed Rating */
+            proposed_rating: string | null;
+            /** Rating */
+            rating: string | null;
+            /** Status */
+            status: string;
+        };
+        /** FrameworkBarriers */
+        FrameworkBarriers: {
+            /** Cells */
+            cells: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["FrameworkBarrierCell"];
+                };
+            };
+            /** Criteria */
+            criteria: components["schemas"]["FrameworkCriterion"][];
+            /** Framework Id */
+            framework_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Regions */
+            regions: string[];
+        };
+        /** FrameworkCompanyDetail */
+        FrameworkCompanyDetail: {
+            /** Actions */
+            actions: components["schemas"]["FrameworkActionRow"][];
+            /** Blocked Share Pct */
+            blocked_share_pct: number | null;
+            /** Capped */
+            capped: boolean;
+            /** Company */
+            company: string;
+            /** Components */
+            components: components["schemas"]["FrameworkComponentScore"][];
+            /** Conclusion */
+            conclusion: string;
+            /** Credibility */
+            credibility: number | null;
+            /** Credibility Tier */
+            credibility_tier: ("Advanced" | "Intermediate" | "Basic") | null;
+            /** Feasibility */
+            feasibility: number | null;
+            /** Feasibility Tier */
+            feasibility_tier: ("High" | "Moderate" | "Low") | null;
+            /** Final Score */
+            final_score: number | null;
+            /** Grade */
+            grade: string | null;
+            /** Issuer Ref */
+            issuer_ref: string;
+            pillars: components["schemas"]["FrameworkPillarRatings"];
+            /** Provisional */
+            provisional: boolean;
+            /** Region */
+            region: string | null;
+            /** Rules */
+            rules: components["schemas"]["FrameworkRuleTrace"][];
+            /** Sector */
+            sector: string | null;
+            /** Stewardiq Grade */
+            stewardiq_grade: string | null;
+        };
+        /** FrameworkCompanyList */
+        FrameworkCompanyList: {
+            /** Companies */
+            companies: components["schemas"]["FrameworkCompanyRow"][];
+            /** Framework Id */
+            framework_id: string;
+            /** Version */
+            version: number;
+        };
+        /** FrameworkCompanyRow */
+        FrameworkCompanyRow: {
+            /** Blocked Share Pct */
+            blocked_share_pct: number | null;
+            /** Capped */
+            capped: boolean;
+            /** Company */
+            company: string;
+            /** Conclusion */
+            conclusion: string;
+            /** Credibility */
+            credibility: number | null;
+            /** Credibility Tier */
+            credibility_tier: ("Advanced" | "Intermediate" | "Basic") | null;
+            /** Feasibility */
+            feasibility: number | null;
+            /** Feasibility Tier */
+            feasibility_tier: ("High" | "Moderate" | "Low") | null;
+            /** Final Score */
+            final_score: number | null;
+            /** Grade */
+            grade: string | null;
+            /** Issuer Ref */
+            issuer_ref: string;
+            pillars: components["schemas"]["FrameworkPillarRatings"];
+            /** Provisional */
+            provisional: boolean;
+            /** Region */
+            region: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Stewardiq Grade */
+            stewardiq_grade: string | null;
+        };
+        /** FrameworkComponentScore */
+        FrameworkComponentScore: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Score */
+            score: number | null;
+            /** Weight */
+            weight: number;
+        };
         /** FrameworkCreate */
         FrameworkCreate: {
             /** Description */
             description?: string | null;
             /** Name */
             name: string;
+            /** Pillar Map */
+            pillar_map?: {
+                [key: string]: string;
+            } | null;
             pillars?: components["schemas"]["FrameworkPillars"] | null;
             /** Regions */
             regions?: string[] | null;
@@ -16486,15 +17158,36 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** FrameworkCriterion */
+        FrameworkCriterion: {
+            /** Code */
+            code: string;
+            /** Criterion */
+            criterion: string;
+            /** Pillar */
+            pillar: string | null;
+            /** Proposed */
+            proposed: {
+                [key: string]: unknown;
+            } | null;
+            /** Sector */
+            sector: string;
+            /** Status */
+            status: string;
+        };
         /**
          * FrameworkEdit
-         * @description The eleven editable fields; a field that is not sent stays as it is.
+         * @description The editable fields; a field that is not sent stays as it is. `pillars` is read-only: sending it is a 422.
          */
         FrameworkEdit: {
             /** Description */
             description?: string | null;
             /** Name */
             name?: string | null;
+            /** Pillar Map */
+            pillar_map?: {
+                [key: string]: string;
+            } | null;
             pillars?: components["schemas"]["FrameworkPillars"] | null;
             /** Regions */
             regions?: string[] | null;
@@ -16511,14 +17204,43 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** FrameworkHandoffRequest */
+        FrameworkHandoffRequest: {
+            /** Issuer Refs */
+            issuer_refs?: string[] | null;
+        };
+        /** FrameworkHandoffResult */
+        FrameworkHandoffResult: {
+            /** Handoff Id */
+            handoff_id: string;
+            /** Sent */
+            sent: {
+                [key: string]: string;
+            };
+            /** Skipped */
+            skipped: components["schemas"]["FrameworkSkipped"][];
+        };
         /** FrameworkList */
         FrameworkList: {
             /** Frameworks */
             frameworks: components["schemas"]["FrameworkSummary"][];
         };
+        /** FrameworkPillarRatings */
+        FrameworkPillarRatings: {
+            /** Any Pillar */
+            any_pillar: ("supports" | "partly" | "blocks") | null;
+            /** Demand */
+            demand: ("supports" | "partly" | "blocks") | null;
+            /** Economics */
+            economics: ("supports" | "partly" | "blocks") | null;
+            /** Regulation */
+            regulation: ("supports" | "partly" | "blocks") | null;
+            /** Technology */
+            technology: ("supports" | "partly" | "blocks") | null;
+        };
         /**
          * FrameworkPillars
-         * @description The four barrier pillars the house uses; criteria are free text.
+         * @description The four barrier pillars the house uses, with the names of the criteria of the framework's project; read-only.
          */
         FrameworkPillars: {
             /** Demand */
@@ -16530,6 +17252,19 @@ export interface components {
             /** Technology */
             technology?: string[];
         };
+        /** FrameworkRuleTrace */
+        FrameworkRuleTrace: {
+            /** Fired */
+            fired: boolean;
+            /** Index */
+            index: number;
+            /** Score After */
+            score_after: number | null;
+            /** Score Before */
+            score_before: number | null;
+            /** Text */
+            text: string;
+        };
         /** FrameworkScoring */
         FrameworkScoring: {
             /** Components */
@@ -16538,6 +17273,13 @@ export interface components {
             grades: components["schemas"]["ScoringGrade"][];
             /** Rules */
             rules: components["schemas"]["ScoringRule"][];
+        };
+        /** FrameworkSkipped */
+        FrameworkSkipped: {
+            /** Issuer Ref */
+            issuer_ref: string;
+            /** Reason */
+            reason: string;
         };
         /** FrameworkSummary */
         FrameworkSummary: {
@@ -16553,7 +17295,13 @@ export interface components {
             live_version: number | null;
             /** Name */
             name: string;
+            /** Pillar Map */
+            pillar_map?: {
+                [key: string]: string;
+            };
             pillars: components["schemas"]["FrameworkPillars"];
+            /** Project Id */
+            project_id: string;
             /** Ratified At */
             ratified_at: string | null;
             /** Ratified By */
@@ -16582,6 +17330,25 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FrameworkTemplate */
+        FrameworkTemplate: {
+            /** Name */
+            name: string;
+            pillars: components["schemas"]["FrameworkPillars"];
+            /** Sectors */
+            sectors: string[];
+            /** Standards */
+            standards: string[];
+            /** Template Id */
+            template_id: string;
+            /** Unit */
+            unit: string;
+        };
+        /** FrameworkTemplateList */
+        FrameworkTemplateList: {
+            /** Templates */
+            templates: components["schemas"]["FrameworkTemplate"][];
+        };
         /** FrameworkTheme */
         FrameworkTheme: {
             /** Framework Id */
@@ -16599,6 +17366,10 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** FrameworkTryRequest */
+        FrameworkTryRequest: {
+            scoring: components["schemas"]["FrameworkScoring"];
+        };
         /** FrameworkVersion */
         FrameworkVersion: {
             /** Author */
@@ -16611,7 +17382,13 @@ export interface components {
             framework_id: string;
             /** Name */
             name: string;
+            /** Pillar Map */
+            pillar_map?: {
+                [key: string]: string;
+            };
             pillars: components["schemas"]["FrameworkPillars"];
+            /** Project Id */
+            project_id: string;
             /** Ratified At */
             ratified_at: string | null;
             /** Ratified By */
@@ -17033,6 +17810,28 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoffRequest */
+        HandoffRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Programme Name */
+            programme_name?: string | null;
+        };
+        /** HandoffResponse */
+        HandoffResponse: {
+            /** Added */
+            added: string[];
+            /** Already */
+            already: string[];
+            /** Programme Id */
+            programme_id: string;
+            /** Programme Name */
+            programme_name: string;
+            /** Skipped */
+            skipped: string[];
         };
         /** HeldIn */
         HeldIn: {
@@ -18517,6 +19316,15 @@ export interface components {
              */
             sector: string;
         };
+        /** NewFrameworkCriterion */
+        NewFrameworkCriterion: {
+            /** Criterion */
+            criterion: string;
+            /** Pillar */
+            pillar: string;
+            /** Sector */
+            sector: string;
+        };
         /** NewIndicator */
         NewIndicator: {
             /** Category */
@@ -19154,6 +19962,20 @@ export interface components {
             direction: string;
             /** Reason */
             reason: string;
+        };
+        /** OverviewChat */
+        OverviewChat: {
+            /** Chat Id */
+            chat_id: number;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** Passage */
         Passage: {
@@ -22290,7 +23112,8 @@ export interface components {
         };
         /**
          * ScoringRule
-         * @description One when-then rule: reads an indicator, a catalog metric or a barrier pillar, then acts on the score or grade.
+         * @description One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts
+         *     on the score or grade.
          */
         ScoringRule: {
             /**
@@ -22311,7 +23134,7 @@ export interface components {
              * Reads
              * @enum {string}
              */
-            reads: "indicator" | "metric" | "barrier";
+            reads: "indicator" | "metric" | "barrier" | "feasibility";
             /** Value */
             value?: string | number | null;
         };
@@ -24752,13 +25575,14 @@ export interface components {
             /** Sector */
             sector: string;
         };
-        /** UniverseRequest */
-        UniverseRequest: {
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "sample" | "portfolio";
+        /** UniverseResponse */
+        UniverseResponse: {
+            /** Company Count */
+            company_count: number;
+            /** Path */
+            path: string;
+            /** Skipped */
+            skipped: string[];
         };
         /** UnmatchedIssuer */
         UnmatchedIssuer: {
@@ -25797,6 +26621,13 @@ export interface components {
             /** Reporting Year */
             reporting_year: number;
         };
+        /** UniverseRequest */
+        arp__api__routers__design_studio_send__UniverseRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Name */
+            name: string;
+        };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
             /**
@@ -25847,6 +26678,14 @@ export interface components {
             portfolio_ids?: string[];
             /** Question */
             question: string;
+        };
+        /** UniverseRequest */
+        arp__api__routers__stewardship_policies__UniverseRequest: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sample" | "portfolio";
         };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
@@ -27436,6 +28275,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRole"][];
+                };
+            };
+        };
+    };
+    argus_overview_api_argus_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusOverview"];
                 };
             };
         };
@@ -29051,6 +29910,37 @@ export interface operations {
             };
         };
     };
+    read_company_drivers_api_companies__ref__drivers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDrivers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_company_facts_api_companies__ref__facts_get: {
         parameters: {
             query?: {
@@ -29399,6 +30289,26 @@ export interface operations {
             };
         };
     };
+    framework_templates_api_design_studio_framework_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkTemplateList"];
+                };
+            };
+        };
+    };
     list_frameworks_api_design_studio_frameworks_get: {
         parameters: {
             query?: never;
@@ -29472,6 +30382,333 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FrameworkVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assessments_api_design_studio_frameworks__framework_id__assessments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkAssessmentList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_assessment_api_design_studio_frameworks__framework_id__assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkAssessment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkAssessment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_off_grades_api_design_studio_frameworks__framework_id__assessments__assessment_id__handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkHandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkHandoffResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    framework_barriers_api_design_studio_frameworks__framework_id__barriers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkBarriers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_barrier_criterion_api_design_studio_frameworks__framework_id__barriers_criteria_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFrameworkCriterion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkCriterion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_companies_api_design_studio_frameworks__framework_id__companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkCompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_api_design_studio_frameworks__framework_id__companies__ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkCompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_scoring_api_design_studio_frameworks__framework_id__companies__ref__try_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkTryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkCompanyDetail"];
                 };
             };
             /** @description Validation Error */
@@ -29678,6 +30915,39 @@ export interface operations {
             };
         };
     };
+    propose_to_programme_api_design_studio_handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_screen_rules_api_design_studio_screen_rules_get: {
         parameters: {
             query?: never;
@@ -29778,6 +31048,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreenRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_company_universe_api_design_studio_universe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__design_studio_send__UniverseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseResponse"];
                 };
             };
             /** @description Validation Error */
@@ -31203,6 +32506,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Driver"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_impact_api_drivers__driver_id__impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                driver_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverImpact"];
                 };
             };
             /** @description Validation Error */
@@ -38305,6 +39639,39 @@ export interface operations {
             };
         };
     };
+    driver_impact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverImpactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverImpactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     query_facts: {
         parameters: {
             query?: never;
@@ -40722,7 +42089,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UniverseRequest"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_policies__UniverseRequest"];
             };
         };
         responses: {

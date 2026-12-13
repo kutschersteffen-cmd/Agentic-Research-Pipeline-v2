@@ -136,6 +136,13 @@ def ontology_context(req: qe.OntologyContextRequest) -> qe.OntologyContextRespon
     return _run(qe.ontology_context, req, registry.get("ThemeSource"))
 
 
+@query_router.post("/driver-impact", operation_id="driver_impact", response_model=qe.DriverImpactResponse)
+def driver_impact(req: qe.DriverImpactRequest) -> qe.DriverImpactResponse:
+    """A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies
+    exposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only."""
+    return _run(qe.driver_impact, req, registry.get("ThemeSource"))
+
+
 @query_router.post("/search-sections", operation_id="search_sections", response_model=section_search.SearchSectionsResponse)
 def search_sections(req: section_search.SearchSectionsRequest) -> section_search.SearchSectionsResponse:
     """Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,

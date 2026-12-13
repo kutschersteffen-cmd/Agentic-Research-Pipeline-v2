@@ -66,3 +66,9 @@ export function noteSentence(note: string): string {
   const m = /^cannot convert '(.+)' to '(.+)' \([a-z_]+\)$/.exec(note);
   return m ? `The unit "${m[1]}" could not be converted to ${m[2]}.` : note;
 }
+
+/** A reason code in words with a capital first letter: `verifier_disagrees` reads `The verifier disagrees`. */
+export function reasonWords(code: string): string {
+  const words = ROUTE_REASON[code] ?? code.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

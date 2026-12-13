@@ -4,7 +4,8 @@ its three routes, with the model stand-in."""
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -38,7 +39,14 @@ from tests.run_review_support import (
 
 pytestmark = pytest.mark.usefixtures("pg")
 URL = f"/api/runs/{RUN}/review-suggestions"
-DAY = datetime.now(__import__("zoneinfo").ZoneInfo("Europe/Berlin")).date().isoformat()
+
+
+@pytest.fixture
+def day(monkeypatch):
+    """The review's Berlin date, with the store's clock frozen so a midnight between test and code cannot split them."""
+    now = datetime.now(UTC)
+    monkeypatch.setattr("arp.run_review.store.now_iso", lambda: now.isoformat())
+    return now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
 
 
 class Env:
@@ -115,7 +123,7 @@ def test_unknown_run_finished_run_and_role(env):  # AC-3, AC-4, AC-5
     assert env.client.get(URL).json()["status"] == "none"
 
 
-def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-9, AC-10, AC-39
+def test_a_settings_suggestion_becomes_a_profile_action(env, day):  # AC-6, AC-7, AC-9, AC-10, AC-39
     before = [p.name for p in ProfileStore(env.dsn).list()]
     env.standin(settings_draft())
     env.as_(ANALYST)
@@ -126,7 +134,7 @@ def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-
     s = body["suggestions"][0]
     assert (s["id"], s["kind"], s["state"]) == ("s1", "settings", "open")
     assert (s["action"]["method"], s["action"]["path"]) == ("POST", "/api/argus/profiles")
-    name = f"Standard · review {DAY}"
+    name = f"Standard · review {day}"
     assert (s["action"]["body"]["name"], s["action"]["label"]) == (name, f"Create profile {name}")
     expected = standard_settings().model_dump() | {"passages_per_field": 4}
     assert s["action"]["body"]["settings"] == expected
@@ -135,11 +143,11 @@ def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-
     assert [p.name for p in ProfileStore(env.dsn).list()] == before  # nothing created (AC-9)
 
 
-def test_the_profile_name_gets_a_number_when_taken(env):  # AC-8
+def test_the_profile_name_gets_a_number_when_taken(env, day):  # AC-8
     store = ProfileStore(env.dsn)
-    store.create(f"Standard · review {DAY}", standard_settings())
+    store.create(f"Standard · review {day}", standard_settings())
     body = env.review(settings_draft())
-    assert body["suggestions"][0]["action"]["body"]["name"] == f"Standard · review {DAY} 2"
+    assert body["suggestions"][0]["action"]["body"]["name"] == f"Standard · review {day} 2"
 
 
 @pytest.mark.parametrize(("cited", "href", "texts"), [

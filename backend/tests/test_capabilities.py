@@ -11,7 +11,7 @@ from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_planner import SYSTEM, step_schemas
 from tests.plan_fixtures import plan, ref, step, universe
 
-SANDBOX = ["aggregate_holdings", "describe_ontology", "ontology_context", "query_facts", "query_operations",
+SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_facts", "query_operations",
            "query_stewardship", "query_theme_graph", "query_themes", "resolve_entities", "search_metrics", "search_sections",
            "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution",
@@ -23,9 +23,9 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
     assert resp.status_code == 200
     body = resp.json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ["query_transition_plan"]  # agent-turn-router AC-1
-    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:12])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[12:18])
-    assert body[18]["lane"] == "router"
+    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:13])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[13:19])
+    assert body[19]["lane"] == "router"
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")

@@ -86,3 +86,11 @@
 .scr-icon .scr-drawing { display: block; width: 100%; height: 100%; }
 @media (max-width: 640px) { .scr-title:has(> .scr-icon) { flex-direction: row; flex-wrap: wrap; } .scr-title:has(> .scr-icon) > .scr-title-text { flex: 1 1 0; min-width: 0; } .scr-icon { width: 56px; height: 44px; } }
 .scr-icon .ws-drawing { width: 100%; height: 100%; }
+
+/* Screens with no box frames (spec legacy-screens-linear): a section is its title, its content and hairlines between rows.
+   `.scr-flat` goes next to `.scr-page` and leaves `.scr-page .card` (Design Studio) as it is. */
+.scr-page.scr-flat .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0 0 28px; }
+.scr-page.scr-flat .table-wrap { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0 0 20px; }
+.scr-page.scr-flat .ledger { background: none; border: 0; border-radius: 0; padding: 0; }
+.scr-page.scr-flat .ledger-side { padding-left: 20px; border-left: 1px solid var(--arp-line); }
+@media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
