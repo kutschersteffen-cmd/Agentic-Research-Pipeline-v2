@@ -7,11 +7,11 @@ license: Complete terms in LICENSE.txt
 # Frontend Design
 
 > **ARPv2 override (local).** For any v2 screen the existing design system wins over everything below: Marine (dark) /
-> Schneeweiß (light), Geist + Geist Mono, the A1+ B layout, and `DESIGN.md`. Do not pick a new palette, typeface or
-> "bold, unexpected" look for v2. Steffen's rules: no thick bar or stripe on one side of a box, card, chip or selected
+> Schneeweiß (light), Geist + Geist Mono, the A1+ B layout (`docs/superpowers/specs/2026-12-12-app-a1b-layout.md`), and `DESIGN.md`. Do not pick a new palette, typeface or
+> "bold, unexpected" look for v2. the owner's rules: no thick bar or stripe on one side of a box, card, chip or selected
 > row (mark state with a dot, a background or a full thin border); no blinking cursors; boxes only for specific
 > aspects (decision, live agent box, chat), no equal card grids; amber = a person must act, blue = an agent works,
-> grey = settled. The distinctive-look guidance below applies only to new standalone pages the owner asked for.
+> grey/ink = settled. The distinctive-look guidance below applies only to new standalone pages the owner asked for.
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
 
