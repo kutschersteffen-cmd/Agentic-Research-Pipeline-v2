@@ -1,6 +1,6 @@
 # Provider benchmark: compare ARP's extraction with a data provider's values
 
-Status: Approved 2026-12-13 (self-approved after 5 spec-critic rounds, 59 findings fixed; decision 12 added from the owner's implementation plan; owner instruction 2026-12-13 00:01
+Status: Approved 2026-12-13 (self-approved after 5 spec-critic rounds, 59 findings fixed; decision 12 added from the owner's implementation plan; no-document pairing rule added from the slice 1 review; owner instruction 2026-12-13 00:01
 Berlin: "implement everything we discussed and merge when all checks are green"; placement from the owner's card
 "Definitionen, eigener Tab")
 Slug: `provider-benchmark`
@@ -106,7 +106,11 @@ code beyond this spec; its own spec covers the data, the field list and the SEC 
    observation of that run for the company and the mapped field with `basis = ''` whose `period_end` satisfies
    |`period_end` − P| ≤ 92 days: the smallest distance first, then the later `period_end`, then the newest
    `created_at`. When none, the newest observation of that run with `period_end` null counts if the run's reporting
-   year equals P's year. (Trial runs are not special: a benchmark's flows start ordinary runs.) ARP has a value when that observation's
+   year equals P's year. (Trial runs are not special: a benchmark's flows start ordinary runs.) A paired observation
+   with `value_state` `not_found` counts as no observation (outcome `no_result`, decision 8) when ARP did not read a
+   document for it, read from the company's `run_results` row of that run (an `ExtractionRecord`): its `documents`
+   list is empty (no document found, or every document held; `held_documents` then says which), or that field's
+   `not_found_reason` is `held`, or the run has no `run_results` row for the company. No extraction change is needed: `run_results` already holds both. ARP has a value when that observation's
    `value_state` is `found` or `zero`; the provider has one when the cell was not blank.
 8. **Outcomes.** `equal` (both have a value and they agree), `different` (both, they disagree), `arp_only`,
    `provider_only` (provider has a value, ARP's paired observation is `not_found` or `not_applicable`), `no_result`
@@ -209,7 +213,9 @@ an Argus flow. `ArgusFlow` gets `started_from` value `"Benchmark"` and `benchmar
   coverage ≥ `pass_coverage`, null when either is null. All rounded to 4 decimals. `rows` = one per (company, confirmed mapped row) for which the load holds a provider observation of
   that row's code for the period (a blank cell counts): `{company_id, company_name, provider_code, field_id, outcome, provider_value, provider_unit, arp, class, stage}`,
   `arp` = `{value, unit, value_state, period_end, page, quote, doc_id, item_key}` or null when the run has no
-  observation; `page`/`quote`/`doc_id` from the observation's first `primary` citation, `item_key` from its review
+  observation or decision 7 discards it; `arp_reason` = `no_documents` (the result's `documents` is empty and
+  `held_documents` too), `documents_held` (`documents` empty, `held_documents` not), `field_held` (`not_found_reason`
+  `held`), `no_result_row` (no `run_results` row for the company: failed or not run) or null; `page`/`quote`/`doc_id` from the observation's first `primary` citation, `item_key` from its review
   item. `company_id` is the register's company UUID as text here, in the CSV and in `PUT .../classes`. `run` = that
   run's entry from `runs`. `provider_value` is the stored value before `scale`. Rows sorted by company name, then
   mapping order.
@@ -261,7 +267,8 @@ an Argus flow. `ArgusFlow` gets `started_from` value `"Benchmark"` and `benchmar
   the line `Pass: agreement ≥ <pass_agreement %> and coverage ≥ <pass_coverage %>.`; outcome filter buttons
   `Differences` (default: different, ARP only, provider only, no result), `Equal`, `Both
   empty`, `All`; the rows table `Company`, `Field`, `Provider`, `ARP`, `Source`, `Class`. `ARP` shows the value with
-  unit, or `not found`, `not applicable`, `no result` (arp null; never shown as not found). `Source` shows `p. <page>: "<quote>"` and a link
+  unit, or `not found`, `not applicable`, or for arp null `no result` followed by ` (no document)`, ` (documents held)`,
+  ` (value held)` or ` (company not extracted)` by `arp_reason` (never shown as not found). `Source` shows `p. <page>: "<quote>"` and a link
   `Open in Argus` → `#/argus/review/<encodeURIComponent(run_id)>/<encodeURIComponent(item_key)>` (as `DecisionPanel`) when `item_key` is set. `Class` is a select (`–`, `ARP
   wrong`, `Provider wrong`, `Definition`, `Period or scope`) on difference rows, saved on change; with `ARP wrong` a second select `Stage` (`–`, `Document`, `Parsing`,
   `Ranking`, `Extraction`, `Verification`) appears beside it. `Export CSV` downloads
@@ -308,7 +315,7 @@ Comparison fixture K: benchmark B with F1-style provider values for `SCOPE1` on 
 blank, C4 50, C5 blank), mapping `SCOPE1` → `scope1_emissions` confirmed, tolerance 1, scale 1; one flow (reporting
 year 2024) whose run R holds `scope1_emissions` observations dated 2024-12-31: C1 `found` 1205, C2 `found` 1100 unit `t`
 (citation doc D, page 14, quote `Scope 1: 1,100 t`, role `primary`, linked to a review item), C3 `found` 7, C4
-`not_found`, none for C5; every numeric ARP observation in K and its variants has `canonical_value` equal to its
+`not_found` (its `run_results` row has one document and that field's `not_found_reason` `passages_silent`), none for C5; every numeric ARP observation in K and its variants has `canonical_value` equal to its
 `value` unless a row says otherwise. Runs and their observations may be seeded straight into Postgres (`runs`,
 `field_observations`, `value_citations`, `review_items`, `review_item_observations`) with the flow's `run_id` set in
 `app_documents`; no model is needed.
@@ -352,6 +359,7 @@ year 2024) whose run R holds `scope1_emissions` observations dated 2024-12-31: C
 | AC-25 | fixture K | `GET .../comparison?run_id=R` | rows in company-name order Alpha (C1) `equal`, Beta (C2) `different`, Delta (C4) `provider_only`, Epsilon (C5) `both_empty`, Gamma (C3) `arp_only`; field counts `{equal 1, different 1, arp_only 1, provider_only 1, no_result 0, both_empty 1}`, `agreement` 0.5, `agreement_low` 0.0945, `agreement_high` 0.9055, `coverage` 0.6667, `pass` false; C5's `arp` null; C4's `arp.value_state` `not_found` | holdout |
 | AC-25b | fixture K plus provider `SCOPE1` 80 for C6 (`Zeta NV`, ISIN `US0000000006`), no R observation for C6 | compare | C6 `no_result`, `arp` null; counts `no_result` 1; `coverage` 0.5 (2 / 4) | holdout |
 | AC-25c | fixture K, B with `pass_agreement` 0.5 and `pass_coverage` 0.6 (`PATCH`); then `PATCH {"pass_coverage": 1.5}` | compare | `pass` true; `422` `Thresholds are between 0 and 1.` | holdout |
+| AC-25d | fixture K plus provider `SCOPE1` values for C6 (as in AC-25b, 60) and C7 (`Eta Oy`, ISIN `US0000000007`, 70) and C8 (`Theta Ltd`, ISIN `US0000000008`, 90); R has `not_found` observations of `scope1_emissions` for C6, C7 and C8; `run_results` rows: C6 `documents` [] and `held_documents` []; C7 `documents` [] and `held_documents` [one]; C8 `documents` [one] with the field's `not_found_reason` `held` | compare | C6, C7, C8 each `no_result` with `arp` null and `arp_reason` `no_documents`, `documents_held`, `field_held`; C4 (a `run_results` row with one document, `not_found_reason` `passages_silent`) stays `provider_only`; step 4 shows C7's ARP cell `no result (documents held)` | holdout |
 | AC-26 | K variant: C1 provider 0 and ARP `zero` 0; C2 provider 0 and ARP 0.001 | compare | C1 `equal`; C2 `different` | holdout |
 | AC-27 | K variant: scale 0.01, C1 provider 45, ARP `canonical_value` 0.452, tolerance 1 | compare | C1 `equal` | holdout |
 | AC-27b | K variant: C1 ARP `found`, `canonical_value` null, `value` `"1203"` | compare | C1 `different` | holdout |
@@ -398,5 +406,5 @@ Must not change: Argus flows not from a benchmark (AC-53); the Extraction tab of
 review items and company facts of non-`prov:` fields on upload or classification (AC-7, AC-8, AC-37). The provider
 loader itself is not changed, so STRATA and ESG intake loads behave as before (their existing tests stay green).
 
-Slices: AC-1–40 slice 1 (with AC-3b, 5b, 5c, 12b, 16b, 19b, 20b, 21b, 22b, 22c, 27b, 28a–c, 31b, 35b, 35c, 35d, 36b, 25b, 25c, 39a); AC-41–49, AC-45b, AC-48b
+Slices: AC-1–40 slice 1 (with AC-3b, 5b, 5c, 12b, 16b, 19b, 20b, 21b, 22b, 22c, 27b, 28a–c, 31b, 35b, 35c, 35d, 36b, 25b, 25c, 25d, 39a); AC-41–49, AC-45b, AC-48b
 and AC-53–55 slice 2; AC-50–52 slice 3.
