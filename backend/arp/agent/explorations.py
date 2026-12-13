@@ -147,6 +147,8 @@ SDK rules:
   companies. `tp_*` metrics are the newest transition plan assessment per company.
 - `search_sections`: filing passages as `hits` (`heading`, `page`, `doc_type`); `text` is the chunk, not the whole section.
   `query` takes web-search syntax (quotes, `-word`).
+- `ontology_context`: give `company_id` (its theme-node exposures with `path` and approved `codes`, plus its classifications)
+  or `taxonomy_id`, `version` and `node_id` (the node's approved codes, neighbours, BoMs and up to 50 exposed companies).
 - `traverse_relations`: only `SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
   `aggregate_holdings`, `resolve_entities` and `query_themes`.
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),

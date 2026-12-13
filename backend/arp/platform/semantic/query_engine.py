@@ -943,3 +943,102 @@ def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:
     if req.company_ids:
         check_company_ids(req.company_ids)
     return source.query_themes(req)
+
+
+# --- ontology_context (spec ontology-context, slice 3) ---------------------------------------------------------
+
+
+class OntologyContextRequest(BaseModel):
+    company_id: UUID | None = Field(None, description="A company: its theme-node exposures and classifications.")
+    taxonomy_id: str | None = Field(None, description="With `version` and `node_id`: one theme graph node.")
+    version: int | None = None
+    node_id: str | None = None
+
+
+class OntologyCode(BaseModel):
+    scheme: str
+    code: str
+    label: str | None = Field(description="The backbone label; None when the code left the backbone.")
+    match: Literal["exact", "broader", "narrower", "related"]
+
+
+class CompanyNodeExposure(BaseModel):
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    verdict: Literal["include", "exclude", "uncertain"]
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+    path: list[str] = Field(description="Node names from the theme to this node; empty when it is not approved or cannot reach the theme.")
+    codes: list[OntologyCode]
+
+
+class CompanyClassificationSummary(BaseModel):
+    scheme: str
+    code: str
+    share_pct: float | None
+    basis: str
+
+
+class OntologyNode(BaseModel):
+    node_id: str
+    kind: str
+    name: str
+    definition: str
+    status: str
+
+
+class OntologyNeighbour(BaseModel):
+    relation: str
+    direction: Literal["out", "in"]
+    node_id: str
+    name: str
+    kind: str
+
+
+class OntologyBom(BaseModel):
+    bom_id: str
+    label: str
+    line_count: int = Field(description="Approved lines only.")
+
+
+class NodeCompany(BaseModel):
+    company_id: str
+    name: str
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+
+
+class OntologyContextResponse(BaseModel):
+    """`kind` "company" fills company_id, name, exposures and classifications; "node" fills the other fields."""
+
+    kind: Literal["company", "node"]
+    company_id: str | None = None
+    name: str | None = None
+    exposures: list[CompanyNodeExposure] = []
+    classifications: list[CompanyClassificationSummary] = []
+    node: OntologyNode | None = None
+    codes: list[OntologyCode] = []
+    neighbours: list[OntologyNeighbour] = []
+    boms: list[OntologyBom] = []
+    companies: list[NodeCompany] = []
+    provenance: ProvenanceEnvelope
+
+
+def ontology_context(req: OntologyContextRequest, source: Any) -> OntologyContextResponse:
+    """The ontology around a company or a theme graph node, read through the registered `ThemeSource`."""
+    node_fields = (req.taxonomy_id, req.version, req.node_id)
+    by_company = req.company_id is not None and all(f is None for f in node_fields)
+    if not (by_company or (req.company_id is None and all(f is not None for f in node_fields))):
+        raise SemanticQueryError("give company_id, or taxonomy_id with version and node_id")
+    resp = source.ontology_context(req)
+    involved = [str(req.company_id)] if by_company else [c.company_id for c in resp.companies]
+    resp.provenance.restricted_issuers = _restricted(involved)
+    return resp
