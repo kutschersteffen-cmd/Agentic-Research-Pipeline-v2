@@ -709,8 +709,8 @@ export const api = {
   },
   findFlowDocuments: (flowId: string, companyId?: string) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/find`, { method: "POST", ...(companyId ? { body: JSON.stringify({ company_id: companyId }) } : {}) }),
-  flowAssist: (flowId: string, step: 1 | 2 | 5) =>
-    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify({ step }) }),
+  flowAssist: (flowId: string, step: 1 | 2 | 3 | 5, message?: string) =>
+    request<FlowAssist>(`/api/argus/flows/${encodeURIComponent(flowId)}/assist`, { method: "POST", body: JSON.stringify(message ? { step, message } : { step }) }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
   getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
