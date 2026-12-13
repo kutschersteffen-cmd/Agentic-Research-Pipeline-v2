@@ -4,7 +4,7 @@ import { markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, record
 import type { Walkthrough } from "../src/types.ts";
 
 /** What App's parseHash hands the page: the hash after the tab, split on "/", each part decoded. */
-const routeParams = (href: string) => href.replace("#/argusWalkthrough/", "").split("/").map(decodeURIComponent);
+const routeParams = (href: string) => href.replace("#/argus/walkthrough/", "").split("/").map(decodeURIComponent);
 
 const passage = (rank: number) => ({ rank, doc_id: "doc_1", doc_title: "10-K 2025", section: "MD&A", char_start: rank * 100, char_end: rank * 100 + 90, text: `passage ${rank}` });
 
@@ -37,16 +37,18 @@ test("href round-trips through the route params, with unspecified and a basis ho
   ];
   for (const [runId, companyId, item, periodEnd, basis] of cases) {
     const href = walkthroughHref(runId, companyId, item, periodEnd, basis);
-    assert.ok(href.startsWith("#/argusWalkthrough/"), href);
+    assert.ok(href.startsWith("#/argus/walkthrough/"), href);
     assert.deepEqual(parseWalkthroughParams(routeParams(href)), {
       runId, companyId, item,
       periodEnd: periodEnd === undefined ? undefined : periodEnd ?? "unspecified",
       basis: basis ?? undefined,
     });
   }
-  assert.equal(walkthroughHref("r", "c", "f", "2025-12-31"), "#/argusWalkthrough/r/c/f/2025-12-31");
-  assert.equal(walkthroughHref("r", "c", "f", null), "#/argusWalkthrough/r/c/f/unspecified");
-  assert.equal(walkthroughHref("r", "c", "f", "2030-12-31", "action:3"), "#/argusWalkthrough/r/c/f/2030-12-31?basis=action:3");
+  assert.equal(walkthroughHref("r", "c", "f", "2025-12-31"), "#/argus/walkthrough/r/c/f/2025-12-31");
+  assert.equal(walkthroughHref("r", "c", "f", null), "#/argus/walkthrough/r/c/f/unspecified");
+  assert.equal(walkthroughHref("r", "c", "f", "2030-12-31", "action:3"), "#/argus/walkthrough/r/c/f/2030-12-31?basis=action:3");
+  // The router puts the query in location.search, not in the path parts.
+  assert.equal(parseWalkthroughParams(["r", "c", "f", "2030-12-31"], "?basis=action:3").basis, "action:3");
   assert.deepEqual(parseWalkthroughParams([]), { runId: undefined, companyId: undefined, item: undefined, periodEnd: undefined, basis: undefined });
 });
 
@@ -161,20 +163,20 @@ const PLAN = "sch_transition_plan_actions";
 
 test("row links: the field's period, unspecified without one, basis only on a plan list row (AC-50, AC-52, AC-61)", () => {
   const f = (field_id: string, period_end: string | null, basis: string | null = null) => ({ field_id, period_end, basis });
-  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("tc_capex_total", "2025-12-31")), "#/argusWalkthrough/r/cat/tc_capex_total/2025-12-31");
-  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("tc_capex_total", null)), "#/argusWalkthrough/r/cat/tc_capex_total/unspecified");
+  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("tc_capex_total", "2025-12-31")), "#/argus/walkthrough/r/cat/tc_capex_total/2025-12-31");
+  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("tc_capex_total", null)), "#/argus/walkthrough/r/cat/tc_capex_total/unspecified");
   // another schema's basis is part of the value, not the route
-  assert.equal(rowWalkthroughHref("r", { company_id: "cat", schema_id: "sch_x" }, f("tc_capex_total", "2025-12-31", "consolidated")), "#/argusWalkthrough/r/cat/tc_capex_total/2025-12-31");
+  assert.equal(rowWalkthroughHref("r", { company_id: "cat", schema_id: "sch_x" }, f("tc_capex_total", "2025-12-31", "consolidated")), "#/argus/walkthrough/r/cat/tc_capex_total/2025-12-31");
   const plan = { company_id: "cat", schema_id: PLAN };
-  assert.equal(rowWalkthroughHref("r", plan, f("ta_action_text", "2030-12-31", "action:3")), "#/argusWalkthrough/r/cat/ta_action_text/2030-12-31?basis=action:3");
-  assert.equal(rowWalkthroughHref("r", plan, f("ta_operates_eu", "2025-12-31", "action:3")), "#/argusWalkthrough/r/cat/ta_operates_eu/2025-12-31");
+  assert.equal(rowWalkthroughHref("r", plan, f("ta_action_text", "2030-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_action_text/2030-12-31?basis=action:3");
+  assert.equal(rowWalkthroughHref("r", plan, f("ta_operates_eu", "2025-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_operates_eu/2025-12-31");
   // a review item knows no schema: only a list basis (`action:`, `region:`, `target:`, `phaseout:`) marks a plan row
-  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("ta_target_pct", null, "target:1")), "#/argusWalkthrough/r/cat/ta_target_pct/unspecified?basis=target:1");
+  assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("ta_target_pct", null, "target:1")), "#/argus/walkthrough/r/cat/ta_target_pct/unspecified?basis=target:1");
 });
 
 test("record links: a section route with no period (AC-53, AC-59, AC-60)", () => {
-  assert.equal(recordWalkthroughHref("r", "cat", "capex"), "#/argusWalkthrough/r/cat/capex");
-  assert.equal(recordWalkthroughHref("r", "cat", "disclosures"), "#/argusWalkthrough/r/cat/disclosures");
+  assert.equal(recordWalkthroughHref("r", "cat", "capex"), "#/argus/walkthrough/r/cat/capex");
+  assert.equal(recordWalkthroughHref("r", "cat", "disclosures"), "#/argus/walkthrough/r/cat/disclosures");
 });
 
 test("an empty quote marks nothing", () => {

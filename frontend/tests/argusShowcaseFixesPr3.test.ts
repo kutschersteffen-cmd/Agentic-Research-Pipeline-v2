@@ -70,7 +70,7 @@ test("AC-122: a value with no period end reads —", () => {
 
 test("AC-113, AC-150: every value row links the walkthrough of the run that extracted it", () => {
   const [row] = resultRows([record("msft", [field("capex")], "run_2026_11_10")], []);
-  assert.equal(row.walkthrough, "#/argusWalkthrough/run_2026_11_10/msft/capex/2025-12-31");
+  assert.equal(row.walkthrough, "#/argus/walkthrough/run_2026_11_10/msft/capex/2025-12-31");
   const stop = { item_key: "d", kind: "other", run_id: "r", run_type: "extraction", payload: { company_id: "d" }, state: "pending",
     escalated: false, high_risk: false, decision: null } as never;
   assert.equal(resultRows([], [stop])[0].walkthrough, undefined); // a company-level row has no value to walk through
