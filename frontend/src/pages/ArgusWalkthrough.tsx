@@ -56,22 +56,23 @@ const runLabel = (r: RunManifest) =>
     .filter(Boolean).join(" · ");
 
 /** Argus › Walkthrough: every step one stored value went through, from document to route. Reads only. */
-export function ArgusWalkthrough({ params }: { params: string[] }) {
-  if (params[0] === "run") return <WholeRun runId={params[1]} />;
-  return <OneValue params={params} />;
+export function ArgusWalkthrough({ params, search = "" }: { params: string[]; search?: string }) {
+  if (params[0] === "run") return <WholeRun />; // the run list
+  if (params.length === 1) return <WholeRun runId={params[0]} />;
+  return <OneValue params={params} search={search} />;
 }
 
 /** The switch between the whole run and one value. */
 function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
   return (
     <div className="argus-chips" role="group" aria-label="Walkthrough of">
-      <a className="argus-chip" aria-current={whole ? "true" : undefined} href={"#/argusWalkthrough/run" + (runId ? "/" + encodeURIComponent(runId) : "")}>Whole run</a>
-      <a className="argus-chip" aria-current={whole ? undefined : "true"} href="#/argusWalkthrough">One value</a>
+      <a className="argus-chip" aria-current={whole ? "true" : undefined} href={"#/argus/walkthrough/" + (runId ? encodeURIComponent(runId) : "run")}>Whole run</a>
+      <a className="argus-chip" aria-current={whole ? undefined : "true"} href="#/argus/walkthrough">One value</a>
     </div>
   );
 }
 
-/** #/argusWalkthrough/run/<run>: what the run spent, and where. */
+/** #/argus/walkthrough/<run>: what the run spent, and where; #/argus/walkthrough/run lists the runs. */
 function WholeRun({ runId }: { runId?: string }) {
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
   useEffect(() => {
@@ -84,7 +85,7 @@ function WholeRun({ runId }: { runId?: string }) {
       <Switch whole runId={runId} />
       {runId ? <ArgusRunWalkthrough runId={runId} /> : (
         <ul aria-label="Runs">
-          {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argusWalkthrough/run/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
+          {(runs ?? []).map((r) => <li key={r.run_id}><a href={"#/argus/walkthrough/" + encodeURIComponent(r.run_id)}>{runLabel(r)}</a></li>)}
           {runs?.length === 0 && <li className="muted">No extraction run yet.</li>}
         </ul>
       )}
@@ -92,8 +93,8 @@ function WholeRun({ runId }: { runId?: string }) {
   );
 }
 
-function OneValue({ params }: { params: string[] }) {
-  const route = parseWalkthroughParams(params);
+function OneValue({ params, search }: { params: string[]; search: string }) {
+  const route = parseWalkthroughParams(params, search);
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
   const [runId, setRunId] = useState(route.runId ?? "");
   const [records, setRecords] = useState<Rec[] | null>(null);

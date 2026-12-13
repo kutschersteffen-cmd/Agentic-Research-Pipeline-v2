@@ -34,8 +34,24 @@ const MOVED: [string, string][] = [
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 
-/** Where an old link to a removed or moved screen (or any path under it) lands, else null. */
-export function redirectHash(hash: string): string | null {
+const OLD_WALKTHROUGH = "#/argusWalkthrough";
+
+/** `#/argusWalkthrough[/run[/<run>] | /<run>[/<company>…]]` as it is now: under `#/argus/walkthrough`, where the whole run is
+ * `<run>` alone and the run list is `run`. Segments are kept as they were written, and so is the query. */
+function walkthroughMoved(path: string, query: string): string | null {
+  if (path !== OLD_WALKTHROUGH && !path.startsWith(`${OLD_WALKTHROUGH}/`)) return null;
+  const parts = path.slice(OLD_WALKTHROUGH.length).split("/").filter(Boolean);
+  const rest = parts[0] === "run" && parts.length > 1 ? parts.slice(1, 2) : parts;
+  return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
+}
+
+/** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
+ * only the walkthrough keeps it. */
+export function redirectHash(full: string): string | null {
+  const q = full.indexOf("?");
+  const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
+  const walkthrough = walkthroughMoved(hash, query);
+  if (walkthrough) return walkthrough;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

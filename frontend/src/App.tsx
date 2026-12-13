@@ -58,7 +58,6 @@ const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
   { id: "argus", label: "Argus View" },
-  { id: "argusWalkthrough", label: "Walkthrough" },
   { id: "transitionIntel", label: "Design Studio" },
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
@@ -108,6 +107,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
+  { label: "Walkthrough", href: "#/argus/walkthrough" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -145,8 +145,8 @@ function buildPath(tab: TabId, ...params: string[]) {
 function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
-  const initialTarget = redirectHash(`#${location.pathname}`);
-  const initialPath = initialTarget ? initialTarget.slice(1) : location.pathname;
+  const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
+  const initialPath = initialTarget ? initialTarget.slice(1).split("?")[0] : location.pathname;
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
@@ -157,7 +157,7 @@ function App() {
   // The pathname last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
   useLayoutEffect(() => {
-    const target = redirectHash(`#${location.pathname}`);
+    const target = redirectHash(`#${location.pathname}${location.search}`);
     if (target) {
       routerNavigate(target.slice(1), { replace: true });
       return;
@@ -172,7 +172,7 @@ function App() {
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
-  }, [location.pathname, routerNavigate]);
+  }, [location.pathname, location.search, routerNavigate]);
 
   // An announcement belongs to the screen it was made on: another screen starts with an empty live region.
   useEffect(() => {
@@ -312,12 +312,13 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
+        {active === "argus" && route.params[0] === "walkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params.slice(1)} search={location.search} />}
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
         {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusOverview />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} />}
         {active === "search" && <Search />}
@@ -351,7 +352,6 @@ function App() {
         {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
-        {active === "argusWalkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}

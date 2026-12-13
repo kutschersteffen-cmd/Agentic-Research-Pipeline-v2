@@ -81,7 +81,7 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
         "New extraction"
       ],
       [
-        "#/argusWalkthrough",
+        "#/argus/walkthrough",
         "Walkthrough"
       ]
     ],

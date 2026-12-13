@@ -584,7 +584,7 @@ export const api = {
   documentRawUrl: (companyId: string, docType: string, filename: string) =>
     `${API_BASE}/api/documents/${encodeURIComponent(companyId)}/${encodeURIComponent(docType)}/${encodeURIComponent(filename)}/raw`,
   /** documentRawUrl's PDF, one page as a PNG (for FileImg) and the boxes around `q` on it. */
-  documentPageUrl: (rawUrl: string, page: number) => `${rawUrl.split("#")[0].replace(/\/raw$/, "")}/pages/${page}`,
+  documentPageUrl: (rawUrl: string, page: number, size?: "thumb") => `${rawUrl.split("#")[0].replace(/\/raw$/, "")}/pages/${page}${size ? `?size=${size}` : ""}`,
   documentPageBoxes: (rawUrl: string, page: number, q: string) =>
     request<{ boxes: PageBox[] }>(
       `${rawUrl.split("#")[0].replace(/\/raw$/, "").slice(API_BASE.length)}/pages/${page}/boxes?q=${encodeURIComponent(q)}`,

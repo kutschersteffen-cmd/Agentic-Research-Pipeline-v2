@@ -160,5 +160,5 @@ test("each Argus route marks one tab", () => {
   assert.equal(argusTab("argus", ["desk", "7"]), "desk");
   assert.equal(argusTab("argus", ["ledger", "rwe"]), "ledger");
   assert.equal(argusTab("argus", ["settings"]), "settings");
-  assert.equal(argusTab("argusWalkthrough", ["run", "r1"]), "walkthrough");
+  assert.equal(argusTab("argus", ["walkthrough", "run", "r1"]), "walkthrough");
 });

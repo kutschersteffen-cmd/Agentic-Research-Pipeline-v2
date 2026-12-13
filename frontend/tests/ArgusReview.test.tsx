@@ -22,7 +22,7 @@ const context = (item: ReviewItem) => ({
   field_definition: { field_id: `f_${item.item_key}`, name: "Scope 1 emissions", description: "Direct GHG emissions", extraction_instructions: "Take the group total", unit: "tCO2e", rules: [] },
 }) as unknown as ItemContext;
 
-function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown = context) {
+function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown = context, flows: unknown[] = []) {
   const decisions: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
@@ -30,6 +30,7 @@ function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown
     if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
     if (path === "/api/runs") return json({ runs: [run] });
     if (path === "/api/review/items") return json({ items });
+    if (path === "/api/argus/flows") return json({ flows });
     const m = /^\/api\/review\/runs\/[^/]+\/items\/([^/]+)\/(context|decision)$/.exec(path);
     if (m && m[2] === "context") return json(contextOf(items.find((i) => i.item_key === m[1])!));
     if (m && m[2] === "decision") {
@@ -144,6 +145,23 @@ describe("Review decisions", () => {
     const mark = await screen.findByText(/Scope 1 was 61.4 \(a\)/, { selector: "mark" });
     expect(mark.className).toBe("rv-mark");
     expect(screen.getByRole("region", { name: "Source" }).textContent).toContain("Before.");
+  });
+});
+
+describe("Review: open the full document", () => {
+  it("AC-27b: an item with a cited document and a flow of its run links to the item's source page", async () => {
+    stub(ITEMS, context, [{ flow_id: "fl1", run_id: "R" }]);
+    mount();
+    const link = await screen.findByRole("link", { name: "Open full document" });
+    expect(link.getAttribute("href")).toBe("#/argus/fl1/5/a/source");
+  });
+
+  it("AC-27b: no flow of the run, no link", async () => {
+    stub(ITEMS, context, [{ flow_id: "fl9", run_id: "other" }]);
+    mount();
+    await screen.findByRole("region", { name: "Source" });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole("link", { name: "Open full document" })).toBeNull();
   });
 });
 

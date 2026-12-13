@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { PdfPageView } from "../components/PdfPageView";
 import { detailHref, keepPick } from "../lib/argusDetail";
+import { reviewHref } from "../lib/argusFlow";
+import { ZOOM } from "../lib/pageZoom";
 import type { ArgusFlow as Flow, ItemPassages, ItemSource } from "../types";
 import { useResultRows } from "./argusResultsData";
 
-const ZOOM = { min: 50, max: 200, step: 10, start: 110 };
 const go = (href: string) => {
   window.location.hash = href;
 };
@@ -45,7 +47,10 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<{ page: number; offset: number }[]>([]);
   const [at, setAt] = useState(0);
+  const [view, setView] = useState<"page" | "text">("page");
   const docId = found?.doc_id;
+  const isPdf = !!found?.source_filename?.toLowerCase().endsWith(".pdf");
+  const showPage = isPdf && view === "page"; // not a PDF: the page text only
 
   useEffect(() => {
     if (!runId) return;
@@ -61,13 +66,13 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
   }, [runId, itemKey]);
 
   useEffect(() => {
-    if (!runId || !docId) return;
+    if (!runId || !docId || showPage) return;
     let live = true;
     api.getItemSource(runId, itemKey, docId, page).then((t) => live && setText(t), (e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
-  }, [runId, itemKey, docId, page]);
+  }, [runId, itemKey, docId, page, showPage]);
 
   useEffect(() => {
     if (!runId || !docId || !query.trim()) {
@@ -89,7 +94,7 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
     };
   }, [runId, itemKey, docId, query]);
 
-  const back = <a className="argus-detail-back" href={detailHref(flow.flow_id, itemKey)}>← Value</a>;
+  const back = <a className="argus-detail-back" href={reviewHref(flow.run_id!, itemKey)}>← Value</a>;
   if (!rows) return <p className="muted" role="status">Loading…</p>;
   if (!row || error || !found) return <section className="argus-source-page-view" aria-label="Source"><p>{back}</p><p className={error ? "error-text" : "muted"} role={error ? "alert" : "status"}>{error || (row ? "Loading…" : "This value is not in the flow's run.")}</p></section>;
 
@@ -127,23 +132,37 @@ export function ArgusSource({ flow, itemKey }: { flow: Flow; itemKey: string }) 
         </aside>
         <div className="argus-source-viewer">
           <div className="toolbar source-pagebar">
-            <button type="button" className="secondary" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
-            <span className="source-pagebar-page">p. {page}{pages ? ` / ${pages}` : ""}</span>
-            <button type="button" className="secondary" aria-label="Next page" disabled={pages != null && page >= pages} onClick={() => setPage(page + 1)}>›</button>
-            <span className="argus-source-zoom">
-              <button type="button" className="secondary" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(Math.max(ZOOM.min, zoom - ZOOM.step))}>−</button>
-              <span aria-live="polite">{zoom} %</span>
-              <button type="button" className="secondary" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(Math.min(ZOOM.max, zoom + ZOOM.step))}>+</button>
-            </span>
+            {!showPage && (
+              <>
+                <button type="button" className="secondary" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
+                <span className="source-pagebar-page">p. {page}{pages ? ` / ${pages}` : ""}</span>
+                <button type="button" className="secondary" aria-label="Next page" disabled={pages != null && page >= pages} onClick={() => setPage(page + 1)}>›</button>
+                <span className="argus-source-zoom">
+                  <button type="button" className="secondary" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(Math.max(ZOOM.min, zoom - ZOOM.step))}>−</button>
+                  <span aria-live="polite">{zoom} %</span>
+                  <button type="button" className="secondary" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(Math.min(ZOOM.max, zoom + ZOOM.step))}>+</button>
+                </span>
+              </>
+            )}
+            {isPdf && <button type="button" className="secondary" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
             <label className="argus-filter">
               <input type="search" aria-label="Search the document" placeholder="Search the document…" value={query} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && matches.length > 0 && (e.preventDefault(), move((at + 1) % matches.length))} />
             </label>
             {query.trim() && <span className="muted" aria-live="polite">{matches.length > 0 ? `${at + 1} of ${matches.length}` : "no match"}</span>}
           </div>
-          <pre className="argus-source-page" style={{ fontSize: `${zoom / 100}em` }} aria-label={`Page ${page}`}>
-            {text && text.page === page ? <Marked text={text.page_text} q={query} current={matches[at]?.page === page ? onPage : null} /> : "Loading…"}
-          </pre>
+          {showPage ? (
+            <PdfPageView
+              rawUrl={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}
+              page={page} pages={pages} onPage={setPage} zoom={zoom} onZoom={setZoom}
+              mark={query.trim() || pick?.quote || found.passages.find((p) => p.used)?.quote}
+              thumbs={found.passages.map((p) => p.page)}
+            />
+          ) : (
+            <pre className="argus-source-page" style={{ fontSize: `${zoom / 100}em` }} aria-label={`Page ${page}`}>
+              {text && text.page === page ? <Marked text={text.page_text} q={query} current={matches[at]?.page === page ? onPage : null} /> : "Loading…"}
+            </pre>
+          )}
         </div>
       </div>
     </section>

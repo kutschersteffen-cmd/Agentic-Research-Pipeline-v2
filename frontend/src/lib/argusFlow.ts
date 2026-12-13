@@ -34,6 +34,9 @@ export const SETUP_CHAIN: { step: SetupStep; label: string }[] = [
 ];
 export const setupHref = (flowId: string, step: SetupStep) => (step === "settings" ? settingsHref(flowId) : flowHref(flowId, step));
 
+/** The Review screen of a run, on one item when given. */
+export const reviewHref = (runId: string, item?: string) => `#/argus/review/${encodeURIComponent(runId)}${item ? `/${encodeURIComponent(item)}` : ""}`;
+
 /** What `#/argus/<flow_id>/<param>[/<item>]` shows: a setup step, or (for the retired steps 4 and 5) where the flow's run is now. */
 export function setupTarget(
   param: string | undefined, flow: { flow_id: string; run_id?: string | null; step?: number }, item?: string,
@@ -43,7 +46,7 @@ export function setupTarget(
   if (param === "1" || param === "2" || param === "3") return { step: Number(param) as SetupStep };
   const run = flow.run_id ? encodeURIComponent(flow.run_id) : null;
   if (param === "4") return { to: run ? `#/argus/monitor/${run}` : flowHref(flow.flow_id, 3) };
-  if (param === "5" || param === "review") return { to: run ? `#/argus/review/${run}${item ? `/${encodeURIComponent(item)}` : ""}` : flowHref(flow.flow_id, 3) };
+  if (param === "5" || param === "review") return { to: flow.run_id ? reviewHref(flow.run_id, item) : flowHref(flow.flow_id, 3) };
   return { to: flowHref(flow.flow_id, Math.min(Math.max(flow.step ?? 1, 1), 3)) }; // a step that does not exist: the furthest one reached
 }
 
