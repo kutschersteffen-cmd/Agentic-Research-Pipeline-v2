@@ -306,9 +306,6 @@ def get_deck_html(report_id: str, store: ReportingStore = Depends(get_reporting_
         images = store.load_report_images(report_id, request)
     except ImageError as exc:  # the export fails on the same report
         raise HTTPException(409, str(exc)) from exc
-    except FileNotFoundError:  # a stored image's file is gone; never say where it was
-        gone = next(e.name for e in request.images if store.read_report_image(report_id, e.name) is None)
-        raise HTTPException(409, f"image '{gone}' is missing from report '{report_id}'") from None
     html = render_deck_html(deck, request.datasets, house_tokens(request, store), mode=request.layout.theme, images=images,
                             cover_image=request.deck.cover_image)
     return HTMLResponse(html, headers={"Content-Security-Policy": _DECK_CSP})

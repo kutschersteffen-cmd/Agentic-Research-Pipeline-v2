@@ -6,7 +6,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from arp.core.jsonl_io import append_jsonl
-from arp.core.zip_guard import check_zip
+from arp.core.zip_guard import UnsafeArchiveError, check_zip
 from arp.storage.locks import KeyedLock
 
 INTAKE_LOG = "_intake.jsonl"
@@ -71,10 +71,9 @@ def check_intake(path: Path, content_key: str, *, seen: dict[str, str]) -> Intak
             ok = zipfile.is_zipfile(path)
             if ok:
                 check_zip(path)  # before testzip() inflates every member
-            if ok:
                 with zipfile.ZipFile(path) as z:
                     ok = z.testzip() is None
-        except ValueError as exc:  # the decompressed-size cap
+        except UnsafeArchiveError as exc:  # the decompressed-size cap
             return IntakeResult(IntakeState.QUARANTINED, str(exc))
         except Exception:  # noqa: BLE001
             ok = False

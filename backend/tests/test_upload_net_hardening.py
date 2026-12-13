@@ -532,3 +532,38 @@ async def test_discovery_passes_the_cap(tmp_path, pg, monkeypatch):  # AC-42
     assert url in kept.docs()
     capped = await discover(tmp_path / "b", pg, monkeypatch, search={ANNUAL_Q: [url]}, max_download_bytes=100)
     assert url not in capped.docs()
+
+
+# ---- review follow-ups --------------------------------------------------------------------------
+
+
+def test_benchmark_source_xlsx_bomb_is_unreadable():
+    from arp.provider_benchmark.files import BenchmarkError, parse_file
+
+    with pytest.raises(BenchmarkError, match="could not be read"):
+        parse_file(_bomb(_xlsx()), "b.xlsx", None)
+
+
+async def test_renderer_runs_no_script_so_no_popup_and_no_websocket(server, tmp_path):
+    url, hits = server
+    port = url.rsplit(":", 1)[1]
+    html = (f"<html><body><section class=\"slide\" style=\"width:100px;height:100px\"><script>"
+            f"window.open('{url}/popup'); new WebSocket('ws://127.0.0.1:{port}/ws');</script></section></body></html>")
+    await write_pngs(html, tmp_path)
+    assert isinstance(await measure(html), list)
+    assert hits == []
+
+
+def test_raw_document_with_a_non_latin_name_does_not_fail(tmp_path):
+    from arp.api.deps import settings_dep
+
+    folder = tmp_path / "docs" / "acme" / "other"
+    folder.mkdir(parents=True)
+    (folder / "Bericht €.pdf").write_bytes(b"%PDF-1.4")
+    app.dependency_overrides[settings_dep] = lambda: Settings(documents_dir=tmp_path / "docs")
+    try:
+        r = TestClient(app).get("/api/documents/acme/other/Bericht €.pdf/raw")
+    finally:
+        app.dependency_overrides.pop(settings_dep, None)
+    assert r.status_code == 200
+    assert r.headers["content-disposition"] == "inline; filename=\"Bericht _.pdf\"; filename*=UTF-8''Bericht%20%E2%82%AC.pdf"

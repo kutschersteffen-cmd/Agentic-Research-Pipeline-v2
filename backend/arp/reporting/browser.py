@@ -59,7 +59,9 @@ async def _page(html: str, scale: float = 1.0):
                 f"or point ARP_CHROMIUM_PATH at an existing Chromium binary. ({str(e).splitlines()[0]})"
             ) from e
         try:
-            page = await browser.new_page(viewport={"width": t.width, "height": t.height}, device_scale_factor=scale)
+            page = await browser.new_page(
+                viewport={"width": t.width, "height": t.height}, device_scale_factor=scale, java_script_enabled=False,  # no popup, no WebSocket
+            )
             await page.route("**/*", lambda route: route.abort())  # offline: fonts and images are `data:` URLs
             await page.set_content(html)
             await page.evaluate("document.fonts.ready")
