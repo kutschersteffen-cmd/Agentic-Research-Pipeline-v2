@@ -15,15 +15,16 @@ try:
 except ImportError:  # optional extra: arp[parsing]
     pypdfium2_lock = threading.Lock()
 
-_SCALE = 2.0  # 144 dpi: table digits stay legible, the image stays under the model's size limit
+FULL_SCALE = 2.0  # 144 dpi: table digits stay legible, the image stays under the model's size limit
+THUMB_SCALE = 0.25  # 18 dpi: a strip thumbnail, a few KB
 _MAX_BOXES = 20
 _MARKDOWN = re.compile(r"[|*#]+")
 _NUMBER = re.compile(r"\d+(?:[.,'\u00a0 ]\d{3})*(?:[.,]\d+)?")  # "1 234,5" is one number, "1 1,234" two
 _YEAR = re.compile(r"(19|20)\d\d")
 
 
-def render_page(pdf_path: str, page: int) -> bytes | None:
-    """1-indexed `page` as PNG bytes; None when the page doesn't exist."""
+def render_page(pdf_path: str, page: int, scale: float = FULL_SCALE) -> bytes | None:
+    """1-indexed `page` as PNG bytes (`scale` 1.0 = 72 dpi); None when the page doesn't exist."""
     import pypdfium2  # docling's own PDF backend, so always installed
 
     with pypdfium2_lock:  # pdfium is not thread-safe; docling's own lock also guards its parses
@@ -32,7 +33,7 @@ def render_page(pdf_path: str, page: int) -> bytes | None:
             if not 1 <= page <= len(pdf):
                 return None
             buf = io.BytesIO()
-            pdf[page - 1].render(scale=_SCALE).to_pil().save(buf, format="PNG")
+            pdf[page - 1].render(scale=scale).to_pil().save(buf, format="PNG")
             return buf.getvalue()
         finally:
             pdf.close()
