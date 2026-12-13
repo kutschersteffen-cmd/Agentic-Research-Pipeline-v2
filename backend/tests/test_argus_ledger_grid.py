@@ -166,3 +166,45 @@ def test_company_ids_use_the_newest_runs_spelling_in_companies_and_cells(env):
     body = _cells(client, year=2025)
     assert [c["company_id"] for c in body["companies"]] == ["RWE"]
     assert {c["company_id"] for c in body["cells"]} == {"RWE"}
+
+
+def _scan_counter(monkeypatch):
+    """The run ids the grid had to read, in order."""
+    from arp.argus import ledger_grid
+
+    read: list[str] = []
+    real = ledger_grid._run_candidates
+    monkeypatch.setattr(ledger_grid, "_run_candidates", lambda store, m, year: read.append(m.run_id) or real(store, m, year))
+    return read
+
+
+def test_a_run_is_read_once_until_one_of_its_rows_changes(env, monkeypatch):
+    client, store = env
+    read = _scan_counter(monkeypatch)
+    f = _field(11, route="review")
+    _run(store, "R1", "2026-10-01T00:00:00+00:00", [f])
+    _run(store, "R2", "2026-11-01T00:00:00+00:00", [_field(22, field_id="x", name="X")], company_id="eon", name="E.ON")
+    first = _cells(client, year=2025)
+    assert _cells(client, year=2025) == first and sorted(read) == ["R1", "R2"]  # the second call read nothing
+    assert _cells(client, year=2025, fields="x", companies="eon")["cells"][0]["value"] == 22 and len(read) == 2  # filters need no read
+
+    _decide(store, "R1", f, "approve")  # a decision: only its run is read again, and the cell changes
+    assert {c["field_id"]: c["status"] for c in _cells(client, year=2025)["cells"]}["capex"] == "approved"
+    assert read[2:] == ["R1"]
+
+    store.append_result("R2", {"company_id": "eon", "name": "E.ON", "issuer_key": "ik-eon", "fields": [_field(5, field_id="y", name="Y")]})
+    assert {c["field_id"] for c in _cells(client, year=2025)["cells"]} == {"capex", "x", "y"}
+    assert read[3:] == ["R2"]
+
+
+def test_a_flow_year_and_a_new_run_are_picked_up(env, pg, tmp_path, monkeypatch):
+    client, store = env
+    read = _scan_counter(monkeypatch)
+    _run(store, "R1", "2026-10-01T00:00:00+00:00", [_field(1, year=None)])
+    assert _cells(client)["years"] == [2025]  # no flow: the year before the run
+    FlowStore(pg, tmp_path / "imports").save(
+        ArgusFlow(flow_id="f1", created_at="t", updated_at="t", started_by="u", started_by_name="U", run_id="R1", reporting_year=2023))
+    assert _cells(client)["years"] == [2023] and read == ["R1", "R1"]  # the flow's year changed the cache key
+
+    _run(store, "R2", "2026-11-01T00:00:00+00:00", [_field(2, "2024", "z", "Z")], company_id="eon", name="E.ON")
+    assert _cells(client)["companies_total"] == 1 and read[2:] == ["R2"]  # R1 stayed cached

@@ -12,6 +12,7 @@ import uuid
 
 from sqlalchemy import select
 
+from arp.core.csv_safe import csv_text
 from arp.db.postgres_models import AssessmentIssuerScoreModel, AssessmentSnapshotModel
 from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import company_audit
@@ -21,7 +22,7 @@ from arp.domains.transition.projects import get_project
 from arp.domains.transition.scorecard.definition import ScorecardDefinition, scale_of
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
 from arp.domains.transition.scorecards import latest_ratified
-from arp.domains.transition.store import Forbidden, Invalid, NotFound, csv_text, now, tx
+from arp.domains.transition.store import Forbidden, Invalid, NotFound, now, tx
 
 CSV_TAIL = ("abatement_on_l_or_m_tech_pct", "coverage_pct", "override_status")
 

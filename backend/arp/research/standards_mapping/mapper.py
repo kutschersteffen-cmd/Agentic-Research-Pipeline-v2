@@ -6,6 +6,7 @@ import io
 from pathlib import Path
 
 from arp.config import Settings
+from arp.core.csv_safe import csv_row
 from arp.core.nace import nace2_to_isic4, sector_nace2_codes
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.core_sectors import classify_theme_core_sectors
@@ -121,9 +122,9 @@ def format_standards_csv(theme: ThemeDefinition) -> str:
     for activity in theme.activities:
         mapping = activity.standards_mapping
         if mapping is None:
-            writer.writerow([activity.activity_id, activity.name, ";".join(activity.core_sectors), "", "", "", "", "", "", ""])
+            writer.writerow(csv_row([activity.activity_id, activity.name, ";".join(activity.core_sectors), "", "", "", "", "", "", ""]))
             continue
-        writer.writerow(
+        writer.writerow(csv_row(
             [
                 activity.activity_id,
                 activity.name,
@@ -136,5 +137,5 @@ def format_standards_csv(theme: ThemeDefinition) -> str:
                 " | ".join(m.rationale for m in mapping.gics if m.rationale),
                 ";".join(mapping.unmapped_sectors),
             ]
-        )
+        ))
     return buf.getvalue()
