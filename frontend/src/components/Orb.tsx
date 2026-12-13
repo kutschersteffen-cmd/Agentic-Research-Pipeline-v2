@@ -17,7 +17,7 @@ import {
 } from "../lib/orbMotion";
 import type { OrbScene } from "../orb/orbScene";
 
-export type OrbPlace = "landing" | "start" | "workspace" | "agent";
+export type OrbPlace = "landing" | "start" | "workspace";
 
 interface Props {
   place: OrbPlace;
@@ -27,7 +27,7 @@ interface Props {
   label?: boolean;
   /** The ring around the core pulses while the Orb is otherwise idle (landing: "Open ARP" hovered or focused). */
   speaking?: boolean;
-  /** Agent screen: an ask is in flight. */
+  /** An ask is in flight: the Orb speaks. */
   working?: boolean;
 }
 
@@ -70,7 +70,6 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
 
   useEffect(() => {
     const el = root.current!;
-    const agent = place === "agent";
     const pin = pinnedLevel(read(() => localStorage, PIN_KEY));
     // With a pin the session level is neither read nor written.
     const stored = pin ?? pinnedLevel(read(() => sessionStorage, SESSION_KEY));
@@ -79,7 +78,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       setMode("still");
       return;
     }
-    const level: OrbLevel = agent ? "low" : (stored ?? "high");
+    const level: OrbLevel = stored ?? "high";
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" });
     if (!gl) {
@@ -96,7 +95,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     let last = -1;
     let failed = 0;
     let logged = false;
-    const rule = agent || pin ? null : new QualityRule(level);
+    const rule = pin ? null : new QualityRule(level);
     let quality = level as OrbQuality;
     const clock = new OrbClock(intro);
     clockRef.current = clock;
@@ -165,7 +164,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       if (ev.started) scene.transform();
       if (ev.committed) scene.commit();
       try {
-        scene.frame(Math.min(dt, MAX_STEP), clock.phase, voice.current && (clock.phase === "speaking" || agent));
+        scene.frame(Math.min(dt, MAX_STEP), clock.phase, voice.current && clock.phase === "speaking");
         failed = 0;
       } catch (error) {
         if (!logged) console.error("Orb frame failed", error);
@@ -211,7 +210,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
     const onMove = (e: PointerEvent) => {
-      if (!scene || agent) return;
+      if (!scene) return;
       const [x, y] = local(e);
       over = scene.pointer(x, y, true);
       const h = hint.current;
@@ -226,7 +225,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       if (hint.current) hint.current.hidden = true;
     };
     const onClick = (e: MouseEvent) => {
-      if (!scene || agent) return;
+      if (!scene) return;
       const [x, y] = local(e as PointerEvent);
       scene.pointer(x, y, true);
       if (clock.click()) {
@@ -292,11 +291,9 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
           {PHASE_LABEL[live.phase]}
         </span>
       )}
-      {place !== "agent" && (
-        <span ref={hint} className="orb-hint" aria-hidden="true" hidden>
-          Click to transform
-        </span>
-      )}
+      <span ref={hint} className="orb-hint" aria-hidden="true" hidden>
+        Click to transform
+      </span>
     </>
   );
 }
