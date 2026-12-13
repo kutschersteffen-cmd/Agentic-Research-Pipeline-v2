@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from arp.db.models import Run, RunStatus
 from arp.db.postgres_models import CompanyThemeExposureModel as Exposure
+from arp.db.postgres_models import ThemeGraphNodeModel as Node
 
 _FINISHED = (RunStatus.COMPLETED, RunStatus.PARTIALLY_COMPLETED)
 
@@ -24,13 +25,18 @@ def _of_newest_run(rows: list[Exposure], group: Callable[[Exposure], object]) ->
 
 
 def current_exposures(session: Session, company_id: UUID) -> list[Exposure]:
-    """The company's rows of the newest `completed` or `partially_completed` run per taxonomy, any verdict, any node.
-    "Newest" is the largest `runs.created_at`, ties broken by `run_id` descending."""
+    """The company's rows of the newest `completed` or `partially_completed` run per taxonomy, any verdict, on any node
+    that is not `rejected` (the ledger and `ontology_context` both read this, so they agree).
+    "Newest" is the largest `runs.created_at`, ties broken by `run_id` descending; the newest run is picked before
+    rejected nodes are dropped, so a run whose only rows sit on rejected nodes still hides the older ones."""
     rows = session.scalars(
         select(Exposure).join(Run, Run.run_id == Exposure.run_id)
         .where(Exposure.company_id == company_id, Run.status.in_(_FINISHED))
         .order_by(Exposure.taxonomy_id, Run.created_at.desc(), Run.run_id.desc())).all()
-    return _of_newest_run(rows, lambda row: row.taxonomy_id)
+    rejected = set(session.execute(select(Node.taxonomy_id, Node.taxonomy_version, Node.node_id).where(
+        Node.status == "rejected", Node.node_id.in_({row.node_id for row in rows}))))
+    return [row for row in _of_newest_run(rows, lambda row: row.taxonomy_id)
+            if (row.taxonomy_id, row.taxonomy_version, row.node_id) not in rejected]
 
 
 def node_exposures(session: Session, taxonomy_id: str, version: int, node_id: str) -> list[Exposure]:

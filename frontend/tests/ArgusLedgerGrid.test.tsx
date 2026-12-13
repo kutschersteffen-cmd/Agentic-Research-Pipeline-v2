@@ -41,7 +41,7 @@ describe("ledger grid", () => {
     const coal = within(table).getByRole("row", { name: /Coal exit year/ });
     expect([...coal.children].map((c) => c.textContent)).toEqual(["Coal exit year", "not found", "—"]);
     expect(within(coal).getByRole("img", { name: "Needs you" })).toBeTruthy();
-    expect([...screen.getByRole("list", { name: "Legend" }).children].map((li) => li.textContent?.trim())).toEqual(["Approved", "Needs you", "Calculated", "Not disclosed"]);
+    expect([...screen.getByRole("list", { name: "Legend" }).children].map((li) => li.textContent?.trim())).toEqual(["Approved", "Needs you", "Calculated", "Not disclosed", "Unreviewed"]);
     expect(screen.getByText("— means this field was not extracted for that company yet.")).toBeTruthy();
     expect(getGrid).toHaveBeenCalledWith({ year: null, fields: null });
   });
@@ -131,5 +131,7 @@ describe("ledger grid helpers", () => {
   it("writes a cell as stored, with its unit", () => {
     expect(cellText(cell("x", "approved", true))).toBe("true");
     expect(cellText(cell("x", "approved", 0, "%"))).toBe("0 %");
+    expect(cellText(cell("x", "unreviewed", null))).toBe("not found (unreviewed)");
+    expect(cellText(cell("x", "unreviewed", 5, "%"))).toBe("5 %");
   });
 });

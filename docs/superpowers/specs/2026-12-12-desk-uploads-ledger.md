@@ -315,10 +315,11 @@ results record `r` and field `f` of such a run gives one candidate for the cell 
    - final with `reject` and `reason_code` `not_disclosed`: `not_disclosed`, value `null`;
    - any other state (pending, first_done, escalated, disagreed): `needs_you`, value `f.value`.
 3. When the deciding candidate has no decision row, its field gives the status: an open review item of that run for the `item_key` (`f.route` in `review`, `hold`): `needs_you`;
-   else `f.value_state` in `found`, `zero`: `approved`; else (`not_found`, `not_applicable`): `not_disclosed`, value
-   `null`.
-4. An `approved` cell becomes `calculated` when the deciding run's schema (`load_run_schema`) gives that field a
-   `derived_rule` (only boolean fields can have one today).
+   else `unreviewed`, value `f.value` when `f.value_state` is `found` or `zero`, else `null`. `approved` and
+   `not_disclosed` mean a person decided; an auto-accepted answer, found or not found (also `no_passage`), is only
+   `unreviewed`.
+4. An `approved` cell, or an `unreviewed` one with a value, becomes `calculated` when the deciding run's schema
+   (`load_run_schema`) gives that field a `derived_rule` (only boolean fields can have one today).
 
 Except for a final `correct`, `unit` is `f.unit` of the deciding run. Values keep their stored JSON type, in their
 own currency and unit (no conversion).
@@ -330,7 +331,7 @@ Response `200`:
  "companies": [{"company_id": "str", "name": "str"}], "companies_total": 0,
  "fields": [{"field_id": "str", "name": "str"}],
  "cells": [{"company_id": "str", "field_id": "str", "year": 2025, "value": "str|number|bool|null",
-            "unit": "str|null", "status": "approved|needs_you|calculated|not_disclosed",
+            "unit": "str|null", "status": "approved|needs_you|calculated|not_disclosed|unreviewed",
             "run_id": "str", "item_key": "str"}]}
 ```
 
@@ -355,11 +356,11 @@ extracted values across companies. Pick a company above for its history.` Below:
   with its `fields[].field_id` in order), `Year` (`select` of `years`),
   `Filter companies` (text, client-side, keeps the columns whose name contains it, case-insensitive), and a checkbox
   `Only what needs me` (client-side: every cell that is not `needs_you` shows empty).
-- A legend: `Approved`, `Needs you`, `Calculated`, `Not disclosed`, each with its dot.
+- A legend: `Approved`, `Needs you`, `Calculated`, `Not disclosed`, `Unreviewed`, each with its dot.
 - A link `Download CSV` to `/api/argus/ledger-grid.csv?year=<year>` (plus `&fields=<ids>` with a schema chosen).
 - The grid: a `table` with caption `Values for <year>`, a header cell `Field`, one column per company (its name, a
   link to `#/argus/ledger/` + `encodeURIComponent(company_id)`), one row per field. A cell shows the value as stored, a space and the unit
-  when it has one; `not disclosed` for `not_disclosed`; `not found` for a `needs_you` cell with value `null`; and a
+  when it has one; `not disclosed` for `not_disclosed`; `not found` for a `needs_you` cell with value `null`; `not found (unreviewed)` for an `unreviewed` cell with value `null`; and a
   dot with the status label as its accessible name (`span.ledger-dot` with `aria-label`). A pair with no cell shows
   `—`. Under the table: `— means this field was not extracted for that company yet.` When `companies_total` > 200:
   `Showing 200 of <n> companies. Filter or pick a schema to see the rest.`
@@ -367,7 +368,7 @@ extracted values across companies. Pick a company above for its history.` Below:
   row and the `Field` column stay in place while it scrolls. At 390 px the page itself does not scroll sideways.
 
 **Dots** are 8 px circles: `approved` filled `--text`, `calculated` a 1 px `--text` outline, no fill, `needs_you`
-amber fill (`--warn`), `not_disclosed` muted outline (`--muted`). No blue: no agent works here.
+amber fill (`--warn`), `not_disclosed` muted outline (`--muted`), `unreviewed` muted fill (`--muted`). No blue: no agent works here.
 
 **Source panel.** Clicking a cell with a value or status opens an `aside` with `aria-label="Source"` beside the grid
 (over it below 1100 px, closed by `Close` or Escape, focus back on the cell): `<company> · <field>`, the year, the
@@ -498,7 +499,7 @@ through the app's `RunStore` into that fresh database.
 | AC-47 | 4 | company `rwe` (name `RWE`, results records with `issuer_key` `rwe-issuer`) with Total capex, unit `EUR m`: run R1 (12 Oct) value 11 320, 2024, final `approve`; run R2 (29 Nov) value 11 887, 2025, final `approve`; field `Coal exit year` in R2 routed `review`, 2025, no decision | `GET /api/argus/ledger-grid?year=2025` | `cells` holds `{"company_id": "rwe", "field_id": "<capex id>", "year": 2025, "value": 11887, "status": "approved", "run_id": "R2", …}` and the coal exit cell with `status` `needs_you`; `years` `[2025, 2024]` | holdout |
 | AC-48 | 4 | company `rwe`, field `capex`, 2025: run R1 value 100 with a final `approve`; newer run R2 value 120 with a final `reject`, reason `not_disclosed`, decided after R1's `approve` | `GET /api/argus/ledger-grid?year=2025` | the cell is `"value": null`, `"status": "not_disclosed"`, `"run_id": "R2"` | holdout |
 | AC-48b | 4 | as AC-48, but R2's final `reject` has reason `wrong_value` | `GET /api/argus/ledger-grid?year=2025` | the cell is `"value": 100`, `"status": "approved"`, `"run_id": "R1"` | holdout |
-| AC-48c | 4 | R1 2025 capex 100 with a final `approve` decided 2026-01-10; run R3 created 2026-02-01 with capex 110, 2025, `value_state` `found`, never routed, no decision | `GET /api/argus/ledger-grid?year=2025` | the cell is `"value": 110`, `"status": "approved"`, `"run_id": "R3"` | holdout |
+| AC-48c | 4 | R1 2025 capex 100 with a final `approve` decided 2026-01-10; run R3 created 2026-02-01 with capex 110, 2025, `value_state` `found`, never routed, no decision | `GET /api/argus/ledger-grid?year=2025` | the cell is `"value": 110`, `"status": "unreviewed"`, `"run_id": "R3"` | holdout |
 | AC-49 | 4 | R2 has a final `correct` (one decision row, `second_required` false) with `corrected_value` `{"value": 12000, "unit": "EUR m"}`; a boolean field with a `derived_rule` found `true` and never routed | `GET /api/argus/ledger-grid?year=2025` | the corrected cell `value` 12000, `unit` `EUR m`, `status` `approved`; the boolean cell `status` `calculated` | holdout |
 | AC-50 | 4 | the fixtures of AC-47 | `GET /api/argus/ledger/rwe` and `GET /api/argus/ledger?q=rw` | both answers equal the JSON the test-writer recorded for these fixtures on `main` `bc51aac`, stored with the test (regression) | holdout |
 | AC-51 | 4 | the AC-47 fixtures written to the e2e stack's RunStore; `#/argus/ledger/rwe` | the page loads | the one-company page shows as before: `Approved values over time`, the `Runs` tab, `Switch company: name, ticker, LEI` (regression of `argus-target-state` AC-52, AC-54) | holdout |
