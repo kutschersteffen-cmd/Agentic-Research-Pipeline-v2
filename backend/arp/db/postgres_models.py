@@ -1568,6 +1568,82 @@ class ThemeNodeCodeModel(Base):
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class DriverModel(Base):
+    """A regulation, policy, technology step or market change that moves themes (spec theme-drivers, slice 1). A driver
+    is not reviewed; its links are (`DriverLinkModel`)."""
+
+    __tablename__ = "drivers"
+    __table_args__ = (
+        CheckConstraint("kind IN ('regulation', 'policy', 'technology', 'market')", name="ck_drivers_kind"),
+        CheckConstraint("stage IN ('proposed', 'adopted', 'in_effect', 'ended')", name="ck_drivers_stage"),
+    )
+
+    driver_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    jurisdiction: Mapped[str] = mapped_column(Text, nullable=False)
+    stage: Mapped[str] = mapped_column(Text, nullable=False)
+    stage_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    keywords: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=sql_text("'[]'::jsonb"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DriverLinkModel(Base):
+    """One reviewed link from a driver to a theme graph node or to a backbone code, with direction, mechanism and band
+    (spec theme-drivers, slice 1). `scheme` and `code` are not a foreign key: `arp backbone import` re-inserts the
+    backbone."""
+
+    __tablename__ = "driver_links"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        Index("ix_driver_links_driver", "driver_id"),
+        Index("uq_driver_links_node", "driver_id", "taxonomy_id", "taxonomy_version", "node_id", "direction", unique=True,
+              postgresql_where=sql_text("target = 'node' AND status <> 'rejected'")),
+        Index("uq_driver_links_code", "driver_id", "scheme", "code", "direction", unique=True,
+              postgresql_where=sql_text("target = 'code' AND status <> 'rejected'")),
+        CheckConstraint("target IN ('node', 'code')", name="ck_driver_links_target"),
+        CheckConstraint(
+            "(target = 'node' AND taxonomy_id IS NOT NULL AND taxonomy_version IS NOT NULL AND node_id IS NOT NULL"
+            " AND scheme IS NULL AND code IS NULL)"
+            " OR (target = 'code' AND scheme IS NOT NULL AND code IS NOT NULL AND taxonomy_id IS NULL"
+            " AND taxonomy_version IS NULL AND node_id IS NULL)", name="ck_driver_links_target_fields"),
+        CheckConstraint("direction IN ('positive', 'negative')", name="ck_driver_links_direction"),
+        CheckConstraint("mechanism IN ('demand', 'cost', 'supply', 'ban', 'subsidy', 'competition')",
+                        name="ck_driver_links_mechanism"),
+        CheckConstraint("band IN ('weak', 'medium', 'strong')", name="ck_driver_links_band"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_driver_links_status"),
+        CheckConstraint("status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_by <> proposed_by)",
+                        name="ck_driver_links_four_eyes"),
+    )
+
+    link_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    driver_id: Mapped[str] = mapped_column(Text, ForeignKey("drivers.driver_id"), nullable=False)
+    target: Mapped[str] = mapped_column(Text, nullable=False)
+    taxonomy_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    taxonomy_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    node_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    scheme: Mapped[str | None] = mapped_column(Text, nullable=True)
+    code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    direction: Mapped[str] = mapped_column(Text, nullable=False)
+    mechanism: Mapped[str] = mapped_column(Text, nullable=False)
+    band: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    proposed_by: Mapped[str] = mapped_column(Text, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class PortfolioEventModel(Base):
     """One line of an append-only portfolio log (spec postgres-only-state, slice 3). `stream` is `alert` (scope_id =
     the alert scope), `governance`, `holdings_audit`, `news` or `risk_flag` (company_id); `payload` is the JSON object

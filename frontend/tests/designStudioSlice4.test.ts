@@ -17,8 +17,9 @@ test("the old Portfolio Monitor addresses land on the Financed emissions tab", (
 
 test("StewardIQ links the tab, and the tab shows Design Studio's sidebar", () => {
   const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
-  assert.deepEqual(steward.screens[0], ["#/portfolio-monitoring/emissions", "Portfolio Monitor"]);
-  assert.equal(steward.row?.[0], "#/portfolio-monitoring/emissions");
+  // ProxyBeacon (spec stewardiq-stewardos, slice 3) leads both lists; Portfolio Monitor follows it.
+  assert.deepEqual(steward.screens[1], ["#/portfolio-monitoring/emissions", "Portfolio Monitor"]);
+  assert.equal(steward.row?.[1], "#/portfolio-monitoring/emissions");
   for (const hash of ["#/portfolio-monitoring", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/monitoring"]) {
     assert.equal(workspaceOfRoute(hash), "transitionIntel", hash);
   }

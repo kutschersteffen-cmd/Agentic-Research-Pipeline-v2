@@ -16,6 +16,10 @@ from arp.ingestion.outline import OutlineEntry, heading_path, outline, page_at, 
 from arp.schemas.common import SourceDocument
 
 CHUNKER_VERSION = "2"
+# Chunker versions whose stored MiniLM vector a chunk may reuse when its embedded string has no footnotes (a re-index
+# after a bump then embeds only the footnoted chunks). A bump that changes `embedded_string` for a chunk WITHOUT
+# footnotes must set this to ().
+VECTOR_REUSE_FROM = ("1",)
 # company_id of a chat-only document (a Research Desk upload): no cross-company search may return its chunks
 CHAT_ONLY_PREFIX = "desk_chat_"
 MAX_TOKENS = 128  # of the embedded string, [CLS] and [SEP] included

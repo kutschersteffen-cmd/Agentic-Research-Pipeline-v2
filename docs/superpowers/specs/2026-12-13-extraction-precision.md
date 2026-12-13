@@ -43,17 +43,26 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
    - For each word `_tsquery` adds on its own (a query or sub-query content word, or a one-word keyword or synonym),
      when the lower-cased word is at least 5 characters and all `str.isalpha()`: take its English and its German
      Snowball stem (`Stemmer.Stemmer("english")`, `Stemmer.Stemmer("german")`, from `pystemmer`, already a core
-     dependency). A stem is used when it has at least 4 characters, differs from the lower-cased word, and is a prefix
+     dependency). A stem is used when it has at least 5 characters, differs from the lower-cased word, and is a prefix
      of the lower-cased word (so for `umsatzerlöse` the German stem `umsatzerlos` is not used, the English stem
-     `umsatzerlös` is). `_tsquery` adds `<stem>:*` for each
+     `umsatzerlös` is). Amendment 2026-12-13 (review of the slice 1 PR: recall@5 fell from 51.5 % to 48.5 %, the German
+     stemmer cuts English words deeper, `interest` -> `inter`, `offsets` -> `offs`, `units` -> `unit`): the minimum
+     was 4, and the German stem is used only when it is not shorter than the English stem, or the word has a
+     non-ASCII letter or ends in `en`, `ung`, `ern`, `keit` or `heit`. Stemmer calls are serialised by a lock (a
+     `Stemmer` has internal state and fields are searched on several threads). `_tsquery` adds `<stem>:*` for each
      stem used. Words of multi-word phrases stay exact. Examples: `emissions` adds `emiss:*` and `emission:*`;
      `emission` adds only `emiss:*`; `investments` adds `invest:*` and `investment:*`.
-   - `_safe_tsquery_for_token` adds the same prefix terms for its word, so a term's document frequency counts the
-     chunks the search fetches. `expand_tsquery_word` (UK/US spellings) does not change.
-   - `_bm25` keeps its signature. It counts a lower-cased chunk token as a hit for a weight key when the token equals
-     the key or starts with one of the stems the same rule gives for that key. Term weights stay per key. So a chunk
-     fetched only through a stem term is no longer dropped with score 0. `_subquery_fulltext_order` uses the same hit
-     rule.
+   - A word's document frequency (its idf in `_bm25`) counts the chunks that hold the exact word (and its UK/US
+     spelling), not its stems (amended 2026-12-13). Only a word no chunk holds exactly takes the count with its stems,
+     so its prefix hits do not score as rare. `expand_tsquery_word` (UK/US spellings) does not change.
+   - `_bm25` keeps its signature. A chunk's hits per weight key are its exact token counts. Only a chunk with none of
+     the keys as an exact token counts, for each key, the lower-cased tokens that start with one of the stems the same
+     rule gives for that key (amended 2026-12-13). Term weights stay per key. So a chunk fetched only through a stem term
+     is no longer dropped with score 0, and a chunk holding an exact word scores as it did before the stems.
+     `_subquery_fulltext_order` counts a chunk's hits with the stems. Measured on the retrieval gold set (CI parse, 68
+     spans, reproduced locally with docling): merge base recall@5 51.5 % and recall@12 75.0 %; stem hits counted next to
+     exact ones 47.1 % and 73.5 % (the first version 48.5 % and 75.0 %); stem hits only for chunks without an exact hit
+     51.5 % and 75.0 %. Stems in the candidate query alone (exact scoring) also gave 51.5 % and 75.0 %.
    - `keyword_tsquery` and `keywords_match` build on `_tsquery`, so the keyword filter of
      `extraction/preview_hits.py` matches word forms too.
 
@@ -122,7 +131,7 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
 | AC-4b | 1 | the settings of AC-1 | `document_evidence(documents, query, keywords, settings, explain=e)` | the reranker stand-in was not called; `e["method"] == "lean"` (other callers unchanged) | unit |
 | AC-4c | 1 | an Argus profile with `reranker: "off"` (spec `argus-profile-keys`), run in mode `max` | the run's effective `Settings` (`MODES["max"].apply`, then the profile's `StepSettings.apply`, as in `api/routers/extraction.py`), then `field_evidence` with them | `rerank_enabled is False`; the reranker stand-in was not called | unit |
 | AC-5 | 1 | `EvidenceRequest(company_id="c", query="emissions")` | `_tsquery(req)` | the OR terms contain `emissions`, `emiss:*` and `emission:*` | unit |
-| AC-5b | 1 | `EvidenceRequest(company_id="c", query="emission")`; then `query="Umsatzerlöse"` | `_tsquery(req)` | the first contains `emiss:*` and not `emission:*`; the second contains `umsatzerlös:*` and not `umsatzerlos:*` | unit |
+| AC-5b | 1 | `EvidenceRequest(company_id="c", query="emission")`; then `query="Umsatzerlöse"`; then `query="interest offsets units"` | `_tsquery(req)` | the first contains `emiss:*` and not `emission:*`; the second contains `umsatzerlös:*` and not `umsatzerlos:*`; the third contains `offset:*` and none of `inter:*`, `offs:*`, `unit:*` | unit |
 | AC-6 | 1 | `EvidenceRequest(company_id="c", query="", keywords=["net zero", "CO2"])` | `_tsquery(req)` | contains the phrase term `net <-> zero`; no `:*` term (phrases stay exact, `co2` is not letters only) | unit |
 | AC-7 | 1 | Postgres with one indexed document whose only matching text is `Unsere Emissionen sanken.` | `find_evidence` with `query="emission"`, profile `fulltext` | that chunk is returned (on the merge base it is not) | holdout |
 | AC-8 | 1 | Postgres with two indexed documents of one sentence each, `Die Emissionen des Konzerns sanken im Jahr 2024 deutlich.` and `Scope 1 emissions and emission targets.` | `find_evidence` with both `doc_ids`, `query="emissions"`, profile `fulltext`, `k=2` | both passages returned; the `Scope 1` one ranked first | holdout |

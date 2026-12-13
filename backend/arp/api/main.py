@@ -44,6 +44,7 @@ from arp.api.routers import (
     documents,
     dossier_research,
     dossiers,
+    drivers,
     emerging_themes,
     engagement,
     extraction,
@@ -207,6 +208,7 @@ app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(drivers.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])

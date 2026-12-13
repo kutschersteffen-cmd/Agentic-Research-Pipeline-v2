@@ -2,7 +2,8 @@
 // thread's stream and stage, and Turn into a deck… from an ask, an exploration and a plan.
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQuery as render } from "./withQuery";
 import { Agent } from "../src/pages/Agent";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import type { Selection } from "../src/lib/agent";
@@ -367,4 +368,26 @@ it("Report Builder opens the report named in the address", async () => {
   });
   render(<ReportBuilder openId={R} />);
   await waitFor(() => expect(calls.some((c) => c.key === `GET /api/reports/${R}`)).toBe(true));
+});
+
+describe("Agent screen polling (spec frontend-polling)", () => {
+  it("re-reads the waiting count once per 3 s beat while a plan runs, through the shared query (AC-22)", async () => {
+    const plan = {
+      id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [], calls: [], previous_scripts: [],
+      approved_by: "alice", approved_at: "2026-11-29T00:00:00Z", created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
+    };
+    const calls = routeFetch(agentRoutes({
+      "GET /api/plans/p1": () => plan,
+      "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
+    }));
+    const waiting = () => calls.filter((c) => c.key === "GET /api/waiting").length;
+    const timers = vi.spyOn(window, "setInterval");
+    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
+    await waitFor(() => expect(waiting()).toBe(1));
+    // The running plan's 3 s timer: run it three times, as 9 s would.
+    await waitFor(() => expect(timers.mock.calls.some(([, ms]) => ms === 3000)).toBe(true));
+    const beat = timers.mock.calls.find(([, ms]) => ms === 3000)![0] as () => void;
+    for (let i = 0; i < 3; i++) await act(async () => beat());
+    await waitFor(() => expect(waiting()).toBe(4));
+  });
 });

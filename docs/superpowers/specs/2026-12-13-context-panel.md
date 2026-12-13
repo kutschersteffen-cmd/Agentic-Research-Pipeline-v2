@@ -1,6 +1,6 @@
 # One context panel: navigation left, work in the middle, the selection explained on the right
 
-Status: Approved 2026-12-13 10:44 Berlin (owner card tap; spec-critic: 4 rounds, all findings fixed)
+Status: Approved 2026-12-13 10:44 Berlin (owner card tap; spec-critic: 4 rounds, all findings fixed). Amended 2026-12-13 (owner card tap): the panel is a column and open by default from 1600 px, not 1280 px (below it opens as an overlay on click), because most pages still switch layout on the window width.
 Slug: `context-panel`
 Risk: `risk:normal` for every slice (frontend; slice 3 adds one read-only API route and one field on a response model;
 no schema or migration change)
@@ -50,14 +50,14 @@ This spec builds one **context panel** on the right of every app page and moves 
 1. **Tab names are English** like the rest of the app copy: `Source`, `Checks`, `Trace`, `Ask` (the wireframe's German
    `Quelle`, `Prüfung`, `Verlauf`, `Fragen`). A page shows only the tabs its selection has (table below); `Ask` is on
    every page.
-2. **Open by default from 1280 px.** At a viewport of 1280 px or wider the panel is a column of the page grid: the main
+2. **Open by default from 1600 px.** At a viewport of 1600 px or wider the panel is a column of the page grid: the main
    area ends where the panel starts, nothing lies under it, and `Escape` does not close it (Review and Overview use
-   `Escape` themselves). Below 1280 px the panel lies over the main area, starts closed whatever `open` says, and
+   `Escape` themselves). Below 1600 px the panel lies over the main area, starts closed whatever `open` says (it opens on a click on `Open panel`, `Ctrl+Alt+B` or `/`), and
    `Escape` closes it; opening or closing it there does not write `open`. At 600 px or narrower it is as wide as the
    viewport.
 3. **Width.** 440 px at first; the handle on its left edge drags it between 320 and 720 px; with the handle focused
    `ArrowLeft` / `ArrowRight` widen / narrow it by 16 px. Width and open state are kept in `localStorage["arp.ctxPanel"]`
-   as `{"width": <px>, "open": <bool>}` and apply on every page (the open state from 1280 px, see 2).
+   as `{"width": <px>, "open": <bool>}` and apply on every page (the open state from 1600 px, see 2).
 4. **Keys.** `Ctrl+B` collapses / expands the sidebar; `Ctrl+Alt+B` closes / opens the panel; `/` opens the panel on the
    `Ask` tab with the question field focused (as it opened the drawer). The status line's key hint `/ ask` stays.
 5. **Sidebar collapse, from 1280 px only.** A button `Collapse sidebar` / `Expand sidebar` at the foot of the sidebar
@@ -130,10 +130,11 @@ This spec builds one **context panel** on the right of every app page and moves 
   panel on `Ask` and sends, as it did with the drawer. The `.ask-panel` rules outside `pinnedAsk.css` (`.ov-chat .ask-panel` in
   `styles/argusOverview.css`, `.hub-ws-main .ask-panel` in `index.css`) go too. `.ask-panel-dot` stays (ThemeDossiers'
   banner and R&D Lab pages use it): its base rule moves from `pinnedAsk.css` to `index.css`.
-- **Layout.** From 1280 px `.app-shell-linear` has three columns: sidebar (240 px, or 64 px collapsed), main
+- **Layout.** From 1600 px `.app-shell-linear` has three columns: sidebar (240 px, or 64 px collapsed), main
   (`minmax(0, 1fr)`), panel (its width); the panel is `position: sticky; top: 0; height: 100vh` and its tab panel
-  scrolls inside, so it stays in view while the main area scrolls. Below 1280 px the panel is `position: fixed; top: 0;
-  right: 0; bottom: 0`, above the main area (where the drawer sat).
+  scrolls inside, so it stays in view while the main area scrolls. Below 1600 px the panel is `position: fixed; top: 0;
+  right: 0; bottom: 0`, above the main area (where the drawer sat). While the panel is a column the shell has the class `app-shell-ctx` (three-column grid); it is absent when the panel is
+  closed or an overlay.
 - **Sidebar collapse** adds the class `app-shell-nav-icons` to the shell, which applies the existing 641–1279 px
   icon-only rules at any width.
 - **Passages fix** (it lives in the Source pane that slice 2 moves): a passage button shows `p. <page>`, the quote on one
@@ -222,7 +223,7 @@ This spec builds one **context panel** on the right of every app page and moves 
 ## Acceptance
 
 Settings for every row: e2e stack (`backend/scripts/e2e_stack.sh up`; it holds no Argus runs or ledger, so rows that
-need them intercept the API as named); viewport 1440 × 900 unless given; `localStorage` empty at start unless given;
+need them intercept the API as named); viewport 1680 × 900 unless given (the panel is open by default from 1600 px); `localStorage` empty at start unless given;
 signed in as `t_approver1`; browser time zone `Europe/Berlin`; where a row asks a question, `POST /api/agent/turns` is
 intercepted to answer one turn (`thread_id` `T1`, answer `A`). "AC-72 data" means app-layout-linear AC-72's intercepts
 (run R, 4 value items) with these additions: item 1's payload `company_id` `C1`, `field_id` `F1`; item 2's context
@@ -233,9 +234,9 @@ with name `Acme`, runs `R1` (`1 Dec`) and `R2` (`2 Nov`), and one row `field` `S
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
-| AC-1 | 1 | — | Open `#/history` | One `aside.ctx-panel` labelled `Context`; its width is 440 ± 0.5 px; its right edge at 1440 ± 0.5; `main#main`'s right edge at 1000 ± 1; the tablist holds exactly one tab, `Ask`, selected | holdout |
-| AC-1b | 1 | Viewport 1440 × 600 | Open `#/history`, scroll the window to its end | The panel's top is 0 ± 0.5 and its bottom 600 ± 0.5 | holdout |
-| AC-2 | 1 | — | Open `#/history`, press `Close panel` | No `aside.ctx-panel` in the DOM; `main#main`'s right edge at 1440 ± 1; the status line holds a button `Open panel`; `localStorage["arp.ctxPanel"]` parses to `open: false` | holdout |
+| AC-1 | 1 | — | Open `#/history` | One `aside.ctx-panel` labelled `Context`; its width is 440 ± 0.5 px; its right edge at 1680 ± 0.5; `main#main`'s right edge at 1240 ± 1; the tablist holds exactly one tab, `Ask`, selected | holdout |
+| AC-1b | 1 | Viewport 1680 × 600 | Open `#/history`, scroll the window to its end | The panel's top is 0 ± 0.5 and its bottom 600 ± 0.5 | holdout |
+| AC-2 | 1 | — | Open `#/history`, press `Close panel` | No `aside.ctx-panel` in the DOM; `main#main`'s right edge at 1680 ± 1; the status line holds a button `Open panel`; `localStorage["arp.ctxPanel"]` parses to `open: false` | holdout |
 | AC-3 | 1 | `localStorage["arp.ctxPanel"]` = `{"width":440,"open":false}` | Open `#/home` | No `aside.ctx-panel`; press `Open panel`: the panel is there, 440 ± 0.5 px, and the key parses to `open: true` | holdout |
 | AC-4 | 1 | — | Open `#/history`, drag `div.ctx-grip` 200 px to the left | The panel is 640 ± 2 px wide; `aria-valuenow` of the grip is the width rounded; after a reload it is still 640 ± 2 | holdout |
 | AC-5 | 1 | — | Drag the grip 600 px left, then (new page load) 600 px right | Widths 720 ± 0.5 then 320 ± 0.5 | holdout |
@@ -255,11 +256,12 @@ with name `Acme`, runs `R1` (`1 Dec`) and `R2` (`2 Nov`), and one row `field` `S
 | AC-12c | 1 | Panel open on `Ask`, one answered question asked on `#/home` | Go to `#/rdLab` | The context line still reads `Everything you can see` and `Home`; press `Use this page`: `Theme Lab` and `Workspace` | holdout |
 | AC-12d | 1 | The shell's chat holds one answered question | Call decision 7 (b)'s entry point with context `{"workspace":"argus","run_id":"R","company_id":"C1"}` and text `About Acme, Scope 1, 2025: ` | The panel is open on `Ask`; the chat has no turns; the composer holds that text and has focus; the next ask posts that context; the earlier chat is listed under `Chats` | unit |
 | AC-13 | 1 | Viewport 1024 × 800, `localStorage["arp.ctxPanel"]` = `{"width":440,"open":true}` | Open `#/history` | No `aside.ctx-panel`; press `/`: the panel shows, `position` computed `fixed`, right edge 1024 ± 0.5, `main#main` keeps its width from before; `Escape`: the panel is gone; the key still parses to `open: true` | holdout |
+| AC-13b | 1 | Viewport 1440 × 900, `localStorage` empty | Open `#/history` | No `aside.ctx-panel`; `div.app-shell-linear` has no class `app-shell-ctx`; `main#main`'s right edge at 1440 ± 1; `document.documentElement.scrollWidth` ≤ 1440; the status line holds a button `Open panel`. Press it: the panel shows, `position` computed `fixed`, right edge 1440 ± 0.5, `main#main` keeps its width from before; `Escape`: the panel is gone; `localStorage["arp.ctxPanel"]` still holds no `open: true` | holdout |
 | AC-14 | 1 | Viewport 390 × 844 | Press `/` on `#/home` | The panel is 390 ± 0.5 px wide; `document.documentElement.scrollWidth` ≤ 390 | holdout |
 | AC-15 | 1 | — | Open `#/welcome`, press `/` | No `aside.ctx-panel` (the landing page has no app shell) | holdout |
 | AC-16 | 1 | Chat with one answered question in `Ask` on `#/home` | Go to `#/history` | The panel still shows that question and answer | holdout |
 | AC-17 | 1 | — | Open `#/history` in Marine and in Schneeweiß | `aside.ctx-panel`'s computed `background-color` equals a probe styled `background: var(--arp-rail)`; its `border-left-color` equals a probe styled `color: var(--arp-line)`; `border-left-width` 1px | holdout |
-| AC-17b | 1 | 1440 and 1680, Marine and Schneeweiß | Compare `#/history` with the panel open on `Ask`, and `#/argus/review` (slice 2 on) with an item chosen, against the wireframe | Three columns as in the wireframe; no thick one-sided bar; the selected tab underlined in ink | evaluator |
+| AC-17b | 1 | 1680 and 1920, Marine and Schneeweiß | Compare `#/history` with the panel open on `Ask`, and `#/argus/review` (slice 2 on) with an item chosen, against the wireframe | Three columns as in the wireframe; no thick one-sided bar; the selected tab underlined in ink | evaluator |
 | AC-18 | 1 | AC-72 data; item 1's context has 3 `evidence` entries and its `value.citations` 3 matching entries with `passage_id` `chk_doc_0a1b2c3d4e5f6a7b8c9d_000412` and `match_score` 0.81 | Open `#/argus/review/R`, read the Passages list of item 1 | Each passage button's `p. …`, quote and score spans have pairwise non-intersecting bounding boxes; the button's text does not contain `chk_`; its `title` contains `chk_doc_0a1b2c3d4e5f6a7b8c9d_000412` | holdout |
 | AC-19 | 1 | Slice 1 PR head | Run the repo's frontend and backend suites | All pass; every changed test is listed in the PR with its AC row and asserts something slice 1 removes or moves | unit |
 | AC-19b | 2 | Slice 2 PR head | The same | The same, for slice 2 | unit |
@@ -283,7 +285,7 @@ with name `Acme`, runs `R1` (`1 Dec`) and `R2` (`2 Nov`), and one row `field` `S
 | AC-32 | 2 | `GET /api/review/items` with 2 `transition_barrier_derivation` items of run B | Open `#/review` | A button `Bulk accept (2)` whose top is above the table's top | holdout |
 | AC-33 | 2 | AC-72 data plus one item of kind `conflict` in run R | Choose it on `#/argus/review/R` | No link `Decide in Needs you →`; the panel head's `button[data-decision]` values are exactly `reject`, `approve`, `escalate` | holdout |
 | AC-34 | 2 | app-layout-linear AC-73, AC-74, AC-78, AC-79, AC-80 | Run them with the source pane read inside the `Source` tab | They pass | holdout |
-| AC-35 | 2 | Demo pack imported, Marine and Schneeweiß, 1440 | Decide three items on `#/review` with keys only (`J`, `A`, `R`) | Each decision is one request; the focus stays in the table; the amber count in the sidebar's `Needs you` drops by 3 after the next poll | evaluator |
+| AC-35 | 2 | Demo pack imported, Marine and Schneeweiß, 1680 | Decide three items on `#/review` with keys only (`J`, `A`, `R`) | Each decision is one request; the focus stays in the table; after the next poll the amber count in the sidebar's `Needs you` has dropped by the number of those items that became final (under four-eyes review an item first decided by this person stays open for a second reviewer, so the count may not drop) | evaluator |
 | AC-36 | 3 | A `RunStore` fixture with company C and two runs with accepted values for field `F` (`Scope 1`) | `build_ledger` | Every row has `field_id`; the `Scope 1` row's is `F` | unit |
 | AC-37 | 3 | The same; run R2 (newer) reported 2025 = 12.5 `Mt CO2e`, run R1 reported 2024 = 11 000 000 `t CO2e` with canonical values | `GET /api/argus/ledger/C/source?field_id=F&year=2024` | 200; `run_id` `R1`; `value` 11.0 and `unit` `Mt CO2e` (the ledger cell); `reported_value` 11000000, `reported_unit` `t CO2e`; `evidence` holds the fixture's quote and page | unit |
 | AC-37b | 3 | The same; run R1's 2024 value has no canonical value | `…/source?field_id=F&year=2024` | `value` and `unit` equal `reported_value` and `reported_unit` | unit |
@@ -308,7 +310,7 @@ with name `Acme`, runs `R1` (`1 Dec`) and `R2` (`2 Nov`), and one row `field` `S
 | AC-51b | 4 | The same | Select `Trace` | 20 lines; the last is the newest of the 25 calls | holdout |
 | AC-52 | 4 | The same | Press `Escape` with the focus in the run list | The panel head shows that smallest-`item_key` item again | holdout |
 | AC-53 | 4 | The same | Press the `4 to review` link of run R | The page is `#/argus/review/R` | holdout |
-| AC-54 | 4 | 1440, Marine and Schneeweiß, demo pack imported | Use Monitor and Overview with the panel, compare with the wireframe's Monitor view | Trace lines readable, the current line highlighted, no blinking cursor | evaluator |
+| AC-54 | 4 | 1680, Marine and Schneeweiß, demo pack imported | Use Monitor and Overview with the panel, compare with the wireframe's Monitor view | Trace lines readable, the current line highlighted, no blinking cursor | evaluator |
 | AC-54b | 1 | — | Open `#/themes` | An input labelled `Ask about Themes` outside `aside.ctx-panel` (the banner stays) | holdout |
 | AC-55 | 1 | `GET /api/review/items` with AC-72's 4 items, `GET /api/runs` with run R | Open `#/home` | Home's decision panel with a button `Approve` is in `main#main` (Home unchanged) | holdout |
 | AC-56 | 1 | — | Read the status line on `#/history` | Its key hints end with `/ ask` | holdout |
