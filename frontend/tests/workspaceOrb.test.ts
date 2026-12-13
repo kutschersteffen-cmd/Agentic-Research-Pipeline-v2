@@ -72,8 +72,10 @@ test("eo_ac56_sends_trimmed", () => {
 });
 
 test("eo_ac57_58_agent_orb", () => {
-  assert.match(agent, /<div className="agent-head">\s*<Orb place="agent" working=\{asking !== null\} \/>\s*<h1>Agent<\/h1>/);
-  assert.match(css, /\.agent-head > \.orb \{ flex: none; width: 56px; height: 56px; \}/);
+  // spec orb-drawn, slice 2: the title carries the agent mark, not the live Orb
+  assert.match(agent, /<div className="agent-head">\s*<AgentMark size=\{56\} named working=\{asking !== null\} \/>\s*<h1>Agent<\/h1>/);
+  assert.doesNotMatch(agent, /<Orb /);
+  assert.doesNotMatch(css, /\.agent-head > \.orb/);
 });
 
 test("eo_ac47_pixel_titles", () => {

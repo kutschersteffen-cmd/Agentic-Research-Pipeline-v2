@@ -22,10 +22,11 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, FRAMEWORKS, SCREEN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "frameworks", "screen_rules"))
+BATCH, REVIEW, PLAN, RUN_REVIEW, FRAMEWORKS, SCREEN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "frameworks", "screen_rules"))
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 SR_RULES = "arp/domains/transition/screen_rules.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
+RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
@@ -51,6 +52,10 @@ BUGS: list[dict] = [
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
+    {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
+    {"id": "RS3-1", "file": RR_STORE, "find": '(cur := StoredReview.model_validate(current)).status == "running" and not', "replace": '(cur := StoredReview.model_validate(current)).status == "never" and not', "test": RUN_REVIEW},
+    {"id": "RS4-1", "file": RR_STORE, "find": "STALE_AFTER = timedelta(minutes=15)", "replace": "STALE_AFTER = timedelta(minutes=1500)", "test": RUN_REVIEW},
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
@@ -76,7 +81,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, FRAMEWORKS, SCREEN):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, FRAMEWORKS, SCREEN):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

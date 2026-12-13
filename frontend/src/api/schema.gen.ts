@@ -5652,6 +5652,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/review-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review Suggestions */
+        get: operations["get_review_suggestions_api_runs__run_id__review_suggestions_get"];
+        put?: never;
+        /**
+         * Post Review Suggestions
+         * @description Starts the review as a task; read it with GET until `status` is `done` or `failed`. A review that is already
+         *     running is returned unchanged.
+         */
+        post: operations["post_review_suggestions_api_runs__run_id__review_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/review-suggestions/{suggestion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Review Suggestion
+         * @description Records that the person applied or dismissed the suggestion; it applies nothing itself.
+         */
+        patch: operations["patch_review_suggestion_api_runs__run_id__review_suggestions__suggestion_id__patch"];
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -9433,6 +9475,22 @@ export interface components {
             citation: string;
             /** Wording */
             wording: string;
+        };
+        /** Action */
+        Action: {
+            /** Body */
+            body?: {
+                [key: string]: unknown;
+            } | null;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "POST" | "LINK";
+            /** Path */
+            path: string;
         };
         /** ActionOut */
         ActionOut: {
@@ -13558,6 +13616,15 @@ export interface components {
          * @enum {string}
          */
         EscalationStage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
+        /** Evidence */
+        Evidence: {
+            /** Href */
+            href?: string | null;
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
         /** EvidenceRef */
         EvidenceRef: {
             /** Char End */
@@ -15639,6 +15706,13 @@ export interface components {
             value: string | number | boolean | null;
             /** Why */
             why: string;
+        };
+        /** LookedAt */
+        LookedAt: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
         };
         /** Mandate */
         Mandate: {
@@ -19009,6 +19083,30 @@ export interface components {
              */
             values: number;
         };
+        /** RunReviewSuggestions */
+        RunReviewSuggestions: {
+            /** Cost By Stage */
+            cost_by_stage: components["schemas"]["StageCostRow"][];
+            /** Dropped */
+            dropped: number;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Looked At */
+            looked_at: components["schemas"]["LookedAt"][];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "running" | "done" | "failed";
+            /** Suggestions */
+            suggestions: components["schemas"]["Suggestion"][];
+        };
         /** RunStageProgress */
         RunStageProgress: {
             /** Done Fields */
@@ -20335,6 +20433,19 @@ export interface components {
              */
             urls: string[];
         };
+        /** StageCostRow */
+        StageCostRow: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Label */
+            label: string;
+            /** Seconds */
+            seconds: number;
+            /** Stage */
+            stage: string;
+        };
         /** StalenessReport */
         StalenessReport: {
             /** As Of */
@@ -20552,6 +20663,43 @@ export interface components {
             fir_theme: string;
             /** Issue Id */
             issue_id: string;
+        };
+        /** Suggestion */
+        Suggestion: {
+            action: components["schemas"]["Action"];
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Expected Effect */
+            expected_effect: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fields" | "settings" | "definition" | "documents";
+            /**
+             * State
+             * @default open
+             * @enum {string}
+             */
+            state: "open" | "applied" | "dismissed";
+            /** State At */
+            state_at?: string | null;
+            /** State By */
+            state_by?: string | null;
+            /** Title */
+            title: string;
+            /** Why */
+            why: string;
+        };
+        /** SuggestionStateRequest */
+        SuggestionStateRequest: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "applied" | "dismissed";
         };
         /** TableRef */
         TableRef: {
@@ -33415,6 +33563,104 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_suggestions_api_runs__run_id__review_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReviewSuggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_review_suggestions_api_runs__run_id__review_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReviewSuggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_review_suggestion_api_runs__run_id__review_suggestions__suggestion_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
                 };
             };
             /** @description Validation Error */
