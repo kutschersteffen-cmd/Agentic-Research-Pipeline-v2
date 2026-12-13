@@ -103,10 +103,10 @@ test("wc_waiting_badge_rejects_bad_input", () => {
 test("wc_also_waiting", () => {
   assert.deepEqual(alsoWaiting(W(0, 15, 3)), [
     { text: "15 stewardship decisions also wait, in Steward Workflow →", href: "#/stewardship" },
-    { text: "3 ballots also wait, in Proxy Voting →", href: "#/voting" },
+    { text: "3 ballots also wait, in ProxyBeacon →", href: "#/proxybeacon" },
   ]);
   assert.deepEqual(alsoWaiting(W(1, 1, 0)), [{ text: "1 stewardship decision also waits, in Steward Workflow →", href: "#/stewardship" }]);
-  assert.deepEqual(alsoWaiting(W(0, 0, 1)), [{ text: "1 ballot also waits, in Proxy Voting →", href: "#/voting" }]);
+  assert.deepEqual(alsoWaiting(W(0, 0, 1)), [{ text: "1 ballot also waits, in ProxyBeacon →", href: "#/proxybeacon" }]);
   assert.deepEqual(alsoWaiting(W(5, 0, 0)), []);
 });
 const T = ["Engage", "Vote", "Track"];

@@ -33,6 +33,7 @@ import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, Argu
 import {
   EngagementDashboard,
   Issuer360,
+  ProxyBeacon,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -91,6 +92,7 @@ const TABS = [
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
+  { id: "proxybeacon", label: "ProxyBeacon" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -352,6 +354,7 @@ function App() {
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />

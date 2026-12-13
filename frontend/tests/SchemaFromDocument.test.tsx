@@ -158,6 +158,16 @@ describe("Drafts section and a draft in the workbench", () => {
     expect(within(section).getAllByRole("link")).toHaveLength(1);
   });
 
+  it("lists the ten newest drafts and counts the rest", async () => {
+    open("", Array.from({ length: 12 }, (_, i) => row({ draft_id: `sdr_${i}`, name: `Draft ${String(i).padStart(2, "0")}`, created_at: `2026-12-13T00:${String(i).padStart(2, "0")}:00Z` })));
+    const section = await screen.findByRole("region", { name: "Drafts" });
+    const names = within(section).getAllByRole("listitem").map((li) => li.textContent);
+    expect(names).toHaveLength(10);
+    expect(names[0]).toBe("Draft 11, ready to review");
+    expect(names[9]).toBe("Draft 02, ready to review");
+    expect(within(section).getByText("and 2 more")).toBeTruthy();
+  });
+
   it("has no Drafts section without drafts", async () => {
     open("");
     await screen.findByText("Existing");
@@ -174,6 +184,23 @@ describe("Drafts section and a draft in the workbench", () => {
     expect(link.getAttribute("href")).toContain("/api/extraction/schema-drafts/sdr_aaaaaaaaaaaa/document");
     fireEvent.click(screen.getByRole("button", { name: /Field f2/ }));
     expect(within(await screen.findByRole("region", { name: "Sources" })).getByText('"Plain html quote"')).toBeTruthy();
+  });
+
+  it("puts the report line under the schema name, not above it", async () => {
+    vi.spyOn(api, "getSchemaDraft").mockResolvedValue(draft());
+    open("?draft=sdr_aaaaaaaaaaaa");
+    const report = await screen.findByText("2 fields from 1 parts; 0 merged, 0 dropped without a matching quote");
+    const name = screen.getByText(/Alpha · schema v1/);
+    expect(name.compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("gives a viewer no Save button and no editable fields on a draft", async () => {
+    role = "viewer";
+    vi.spyOn(api, "getSchemaDraft").mockResolvedValue(draft());
+    open("?draft=sdr_aaaaaaaaaaaa");
+    expect(await screen.findByText("Analysts and approvers save drafts.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save new draft version" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
   it("names a truncated draft's cut", () => {
