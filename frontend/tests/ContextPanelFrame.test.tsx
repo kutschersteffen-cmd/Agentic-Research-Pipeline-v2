@@ -70,6 +70,14 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(screen.queryByRole("button", { name: "Open panel" })).toBeNull();
   });
 
+  it("keeps keyboard focus in reach: on Open panel after closing, on the selected tab after opening", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open panel" })));
+    fireEvent.click(screen.getByRole("button", { name: "Open panel" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Ask" })));
+  });
+
   it("starts closed when the stored state says so, and Escape does not close it", async () => {
     localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: false }));
     mount("/home");

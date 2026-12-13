@@ -75,10 +75,8 @@ a.wsp-step:hover { background: var(--arp-hover); }
   .wsp { --side: 320px; }
   .wsp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 1280px) {
-  .app-shell-ctx .wsp { --side: 320px; }
-  .app-shell-ctx .wsp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.app-shell-ctx .wsp { --side: 320px; }
+.app-shell-ctx .wsp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* 640 px and less: the head stacks, what needs you comes before the bands, one column of cards */
 @media (max-width: 640px) {

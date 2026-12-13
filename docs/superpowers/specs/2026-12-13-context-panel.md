@@ -133,7 +133,8 @@ This spec builds one **context panel** on the right of every app page and moves 
 - **Layout.** From 1600 px `.app-shell-linear` has three columns: sidebar (240 px, or 64 px collapsed), main
   (`minmax(0, 1fr)`), panel (its width); the panel is `position: sticky; top: 0; height: 100vh` and its tab panel
   scrolls inside, so it stays in view while the main area scrolls. Below 1600 px the panel is `position: fixed; top: 0;
-  right: 0; bottom: 0`, above the main area (where the drawer sat).
+  right: 0; bottom: 0`, above the main area (where the drawer sat). While the panel is a column the shell has the class `app-shell-ctx` (three-column grid); it is absent when the panel is
+  closed or an overlay.
 - **Sidebar collapse** adds the class `app-shell-nav-icons` to the shell, which applies the existing 641–1279 px
   icon-only rules at any width.
 - **Passages fix** (it lives in the Source pane that slice 2 moves): a passage button shows `p. <page>`, the quote on one

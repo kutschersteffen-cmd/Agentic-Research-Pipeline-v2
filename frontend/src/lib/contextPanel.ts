@@ -27,6 +27,14 @@ export type PanelSelection = {
 type Prefs = { width: number; open: boolean };
 const DEFAULT: Prefs = { width: 440, open: true };
 
+/** The button that opened the panel is gone once it shows, and the panel's own buttons are gone once it closes: keyboard focus would
+ * fall to the top of the page. When it did, put it on `selector` after the next render. */
+function focusIfLost(selector: string) {
+  requestAnimationFrame(() => {
+    if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>(selector)?.focus();
+  });
+}
+
 const clampWidth = (px: number) => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(px)));
 
 function readPrefs(): Prefs {
@@ -73,11 +81,13 @@ export function useContextPanel() {
     if (shown) return;
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOpen(true);
+    focusIfLost('.ctx-tabs [aria-selected="true"]');
   }, [shown, setOpen]);
   const hide = useCallback(() => {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
+    focusIfLost(".app-status-open");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.
