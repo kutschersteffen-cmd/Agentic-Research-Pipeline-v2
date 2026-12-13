@@ -3,13 +3,13 @@ import { useState } from "react";
 import { api } from "../../../api/client";
 import { Modal } from "../../../components/Modal";
 import { apiMessage } from "../../../lib/apiError";
-import type { DataPointSchema, SchemaDraftKind, SchemaOverviewRow } from "../../../types";
+import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
+import { DocumentFields } from "./DocumentFields";
 import { DraftProgress } from "./SchemaDrafts";
-import { copySchema, newSchemaId } from "./schemaEdit";
+import { NO_DOCUMENT, copySchema, newSchemaId } from "./schemaEdit";
 
 type Route = "text" | "document" | "preset" | "copy";
 const ROUTES: [Route, string][] = [["text", "From text"], ["document", "From a document"], ["preset", "From a preset"], ["copy", "Copy a schema"]];
-const KINDS: [SchemaDraftKind, string][] = [["criteria", "Technical criteria"], ["disclosures", "Disclosure requirements"]];
 
 /** `New schema`: a name and one of four routes. A preset or a copy is saved at once as v1; a draft from text is handed to
  * `onDrafted` and saved from the editor; a document starts a draft in the background (`onDocumentStarted`) and, once it is
@@ -28,9 +28,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
   const [presetId, setPresetId] = useState("");
   const [sourceId, setSourceId] = useState(rows[0]?.schema_id ?? "");
   const [sourceVersion, setSourceVersion] = useState<number | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [kind, setKind] = useState<SchemaDraftKind>("disclosures");
-  const [focus, setFocus] = useState("");
+  const [document, setDocument] = useState(NO_DOCUMENT);
   const [started, setStarted] = useState<{ draftId: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +36,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
   const id = newSchemaId(name);
   const source = rows.find((r) => r.schema_id === sourceId);
   const taken = rows.some((r) => r.schema_id === id);
-  const needs = { text: !!text.trim(), document: !!file, preset: !!presetId, copy: !!source }[route];
+  const needs = { text: !!text.trim(), document: !!document.file, preset: !!presetId, copy: !!source }[route];
   const ready = id !== "sch_" && !taken && needs;
 
   async function create() {
@@ -47,8 +45,8 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
     const label = name.trim();
     try {
       if (route === "document") {
-        const draft = await api.startSchemaDraft({ file: file!, name: label, kind, focus: focus.trim() || undefined });
-        setStarted({ draftId: draft.draft_id, title: file!.name.replace(/\.[^.]+$/, "") });
+        const draft = await api.startSchemaDraft({ file: document.file!, name: label, kind: document.kind, focus: document.focus.trim() || undefined });
+        setStarted({ draftId: draft.draft_id, title: document.file!.name.replace(/\.[^.]+$/, "") });
         onDocumentStarted();
         return;
       }
@@ -91,27 +89,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
             <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         )}
-        {route === "document" && (
-          <>
-            <label className="field-label">
-              File
-              <input type="file" accept=".pdf,.docx,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
-            <div className="inline-fields">
-              <label className="field-label">
-                Kind
-                <select value={kind} onChange={(e) => setKind(e.target.value as SchemaDraftKind)}>
-                  {KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-              <label className="field-label">
-                Focus (optional)
-                <input value={focus} maxLength={500} onChange={(e) => setFocus(e.target.value)} />
-              </label>
-            </div>
-            <p className="muted">Use standards you may share, such as EU law, TPT or TNFD. ISO texts are not licensed.</p>
-          </>
-        )}
+        {route === "document" && <DocumentFields value={document} onChange={setDocument} />}
         {route === "preset" && (
           <label className="field-label">
             Preset

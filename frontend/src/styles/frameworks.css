@@ -17,6 +17,8 @@
 .fw-step h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .fw-fields { display: grid; gap: 16px; max-width: 560px; }
 .fw-fields .field-label, .fw-rule-form .field-label { display: grid; gap: 6px; font-size: 14px; color: var(--arp-ink2); }
+.fw-draft { display: grid; gap: 8px; justify-items: start; }
+.fw-draft p { margin: 0; }
 .fw-switch { display: flex; flex-wrap: wrap; gap: 4px; }
 .fw-switch button[aria-pressed="true"] { background: var(--arp-sel); }
 .fw-pick { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; max-width: 560px; }
