@@ -16,6 +16,8 @@ from arp.ingestion.outline import OutlineEntry, heading_path, outline, page_at, 
 from arp.schemas.common import SourceDocument
 
 CHUNKER_VERSION = "2"
+# company_id of a chat-only document (a Research Desk upload): no cross-company search may return its chunks
+CHAT_ONLY_PREFIX = "desk_chat_"
 MAX_TOKENS = 128  # of the embedded string, [CLS] and [SEP] included
 _PROBE_CHARS = 2000  # text this long that already exceeds MAX_TOKENS tells the size of a longer one without encoding it
 
