@@ -200,7 +200,7 @@ async def test_plan_documents_recorded(tmp_path, fake_llm):  # AC-41, AC-66
     assert len({r["basis"] for r in rows}) == 2
     trace = json.loads(_trace_file(store, run_id, "c").read_text())
     entry = trace["plans"]["P1"]
-    assert entry["passages"] and all(set(p) == KEYS for p in entry["passages"])
+    assert entry["passages"] and all(set(p) == KEYS | {"page_start", "page_end"} and p["page_start"] == 1 for p in entry["passages"])  # walkthrough-pages: pages
     assert entry["extractor"]["answer"] == plan.model_dump(mode="json")
     assert set(entry["extractor"]) == {"model", "prompt_version", "answer", "input_tokens", "output_tokens", "cost_usd"}  # usage: step-timing spec
     assert llm.calls.count("PlanDraft") == 1
