@@ -50,6 +50,7 @@ from tests.schedule_store import FakeScheduleStore
 
 T0 = datetime(2000, 1, 1, tzinfo=UTC)
 UA = "Acme research@acme.example"
+pytestmark = pytest.mark.usefixtures("offline_dns")  # default_sources builds the RSS source, which the SSRF hook guards
 
 
 def item(u: str, t: str, x: str, s: MentionSourceType = MentionSourceType.GDELT, **kw) -> RawMention:

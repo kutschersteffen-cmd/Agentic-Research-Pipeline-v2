@@ -158,6 +158,7 @@ class Settings(BaseSettings):
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
     reground_sample_size: int = Field(default=20, ge=0)
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
+    max_download_bytes: int = Field(default=200_000_000, description="Largest single document a crawl or discovery download keeps, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
     desk_uploads_dir: Path = Field(

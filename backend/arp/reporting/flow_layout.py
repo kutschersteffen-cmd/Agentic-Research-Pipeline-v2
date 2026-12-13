@@ -182,7 +182,7 @@ async def layout_flows(deck: Deck, tokens: Tokens, mode: Mode = "light") -> tupl
     body, mono = _fonts(tokens)
     html = f"<!doctype html><html><head><style>{_font_faces([body, mono], tokens.font_dir)}</style></head><body></body></html>"
     findings = []
-    async with _page(html) as page:
+    async with _page(html, javascript=True) as page:
         await page.add_script_tag(path=str(ELK_JS))
         for i in todo:
             slide = deck.slides[i]
