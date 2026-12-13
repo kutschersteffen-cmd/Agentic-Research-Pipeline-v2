@@ -36,3 +36,4 @@
 .co-pillars { grid-auto-flow: column; justify-content: start; gap: 24px; margin: 0; }
 .co-pillars .pd { margin-right: 4px; vertical-align: -1px; }
 @media (max-width: 760px) { .co-pillars { grid-auto-flow: row; } }
+.try-company { margin-top: 24px; }

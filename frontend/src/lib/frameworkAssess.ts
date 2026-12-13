@@ -5,8 +5,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { API_BASE } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { S, Served } from "../types";
-import { frameworksApi, PILLARS, type FrameworkSummary } from "./frameworks";
+import { frameworksApi, PILLARS, type FrameworkSummary, type Scoring } from "./frameworks";
+
 import { PROJECT as CLIMATE_PROJECT } from "./transitionWorkbench";
+
+/** The Scorecard Builder, a tab of the Scoring screen that stays as it was (spec design-studio-part2, slice 11). */
+export const SCORECARD_BUILDER_HREF = "#/transition/scorecard?tab=builder";
 
 export type CompanyRow = Served<S["FrameworkCompanyRow"]>;
 export type CompanyDetail = Served<S["FrameworkCompanyDetail"]>;
@@ -24,6 +28,8 @@ export const assessApi = {
   companies: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/companies", id(framework_id))) as Served<S["FrameworkCompanyList"]>,
   company: async (framework_id: string, ref: string) =>
     unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/companies/{ref}", { params: { path: { framework_id, ref } } })) as CompanyDetail,
+  tryScoring: async (framework_id: string, ref: string, scoring: Scoring) =>
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/try", { params: { path: { framework_id, ref } }, body: { scoring } })) as CompanyDetail,
   run: async (framework_id: string) => unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments", id(framework_id))) as SavedAssessment,
   handoff: async (framework_id: string, assessment_id: string) =>
     unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff", { params: { path: { framework_id, assessment_id } }, body: { issuer_refs: null } })) as HandoffResult,

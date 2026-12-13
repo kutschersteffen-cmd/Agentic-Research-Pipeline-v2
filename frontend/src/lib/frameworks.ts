@@ -24,7 +24,8 @@ const served = <T>(x: T) => x as Served<T>;
 
 export const frameworksApi = {
   list: async () => served(unwrap(await typedApi.GET("/api/design-studio/frameworks"))).frameworks,
-  get: async (id: string) => served(unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}", { params: { path: { framework_id: id } } }))),
+  get: async (id: string, version?: number) =>
+    served(unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}", { params: { path: { framework_id: id }, query: version == null ? undefined : { version } } }))),
   create: async (f: Fields) => {
     const { name, theme, description, standards, sectors, regions, unit } = f;
     return served(unwrap(await typedApi.POST("/api/design-studio/frameworks", { body: { name, theme, description, standards, sectors, regions, unit } })));

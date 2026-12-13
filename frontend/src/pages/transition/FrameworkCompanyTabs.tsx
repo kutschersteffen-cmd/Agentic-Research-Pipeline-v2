@@ -1,26 +1,33 @@
 import { PILLARS } from "../../lib/frameworks";
 import { cellHref } from "../../lib/frameworkBarriers";
-import { oneDecimal, ratingWord, type CompanyDetail } from "../../lib/frameworkAssess";
+import { SCORECARD_BUILDER_HREF, oneDecimal, ratingWord, type CompanyDetail } from "../../lib/frameworkAssess";
 import "../../styles/planAssessment.css";
 
 /** The tabs of the company screen that read the framework's engine (spec design-studio-part2, slice 9). */
 
 const readiness = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-/** Credibility, one line per fired rule, the final score, the grade and the conclusion, then the components and the pillars. */
-export function Overview({ d }: { d: CompanyDetail }) {
+/** Credibility, one line per fired rule, the final score, then the grade and the conclusion. */
+export function ScoreLine({ d }: { d: CompanyDetail }) {
   const fired = d.rules.filter((r) => r.fired);
+  return (
+    <>
+      <ul className="co-score" aria-label="Score">
+        <li>Credibility {oneDecimal(d.credibility)}</li>
+        {fired.map((r) => <li key={r.index}>{r.text}: {oneDecimal(r.score_before)} → {oneDecimal(r.score_after)}</li>)}
+        <li>Final {oneDecimal(d.final_score)}</li>
+      </ul>
+      <p>Grade {d.grade ?? "—"} · {d.conclusion}{d.provisional && <span className="pa-tag">Provisional</span>}</p>
+    </>
+  );
+}
+
+/** The score line, then the components and the pillars. */
+export function Overview({ d }: { d: CompanyDetail }) {
   const unscored = d.components.every((c) => c.score == null);
   return (
     <>
-      <div className="card ti-card">
-        <ul className="co-score" aria-label="Score">
-          <li>Credibility {oneDecimal(d.credibility)}</li>
-          {fired.map((r) => <li key={r.index}>{r.text}: {oneDecimal(r.score_before)} → {oneDecimal(r.score_after)}</li>)}
-          <li>Final {oneDecimal(d.final_score)}</li>
-        </ul>
-        <p>Grade {d.grade ?? "—"} · {d.conclusion}{d.provisional && <span className="pa-tag">Provisional</span>}</p>
-      </div>
+      <div className="card ti-card"><ScoreLine d={d} /></div>
       <div className="card ti-card">
         <h2>Components</h2>
         <div className="table-wrap">
@@ -35,7 +42,7 @@ export function Overview({ d }: { d: CompanyDetail }) {
         </div>
         {unscored
           ? <p className="muted">No component has points yet; credibility uses walk and talk.</p>
-          : <p className="muted">Component points come from the <a href="#/transition/scorecard">Scorecard Builder</a>.</p>}
+          : <p className="muted">Component points come from the <a href={SCORECARD_BUILDER_HREF}>Scorecard Builder</a>.</p>}
       </div>
       <div className="card ti-card">
         <h2>Pillars</h2>

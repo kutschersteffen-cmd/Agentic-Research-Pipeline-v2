@@ -88,6 +88,11 @@ beforeEach(() => {
       if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
       if (tail === "return") { target.status = "draft"; return json(target); }
     }
+    if (u.endsWith("/companies")) return json({ framework_id: "fw_000000000001", version: 1, companies: [{ issuer_ref: "f2a", company: "F2 Alpha" }] });
+    if (u.endsWith("/companies/f2a/try")) {
+      bodies.try = body;
+      return json({ issuer_ref: "f2a", company: "F2 Alpha", credibility: 70, final_score: 60, grade: "B", conclusion: "Weak plan", provisional: false, rules: [], components: [], actions: [], pillars: {} });
+    }
     if (u.endsWith("/barriers")) return json({ framework_id: "x", project_id: "p", regions: [], criteria: barrierRows, cells: {} });
     if (u.endsWith("/api/extraction/schema-drafts")) return json({ drafts: [] });
     if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "transition_plan_indicators", name: "Transition plan indicators", workspace: "Transition", latest_version: 1, latest_released_version: 1, state: "released", field_count: 3, read_only: false }]);
@@ -182,6 +187,18 @@ describe("Framework builder", () => {
     const added = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[2];
     expect(within(added).getByText("Feasibility < 45")).toBeTruthy();
     expect(within(added).getByText("Subtract 10")).toBeTruthy();
+  });
+
+  it("tries the draft's scoring on a company without saving it (AC-271)", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    await screen.findByRole("option", { name: "F2 Alpha" });
+    fireEvent.change(screen.getByLabelText("Try it on a company"), { target: { value: "f2a" } });
+    const score = await screen.findByRole("list", { name: "Score" });
+    expect(score.textContent?.endsWith("Final 60.0")).toBe(true);
+    expect(Object.keys((bodies.try as { scoring: object }).scoring)).toEqual(["components", "rules", "grades"]);
+    expect(calls.filter((c) => c.startsWith("PUT"))).toEqual([]);
   });
 
   it("shows the weight total in amber when it is not 100 and adds a rule that can move to the top", async () => {

@@ -253,7 +253,7 @@ describe("Policies & Pathways", () => {
 
 describe("Later screens and helpers", () => {
   it("shows the next-in-plan card and a not-found card", async () => {
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
     cleanup();
     renderAt("/transition/nope");
