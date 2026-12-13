@@ -240,8 +240,8 @@ def _safe_tsquery_for_token(token: str) -> str | None:
     if not parts:
         return None
     if len(parts) == 1:
-        variants = _word_terms(parts[0])
-        return " | ".join(sorted(variants)) if variants else None
+        variants = expand_tsquery_word(parts[0])  # exact words only: a stem's matches would lower the word's idf
+        return " | ".join(sorted(set(variants))) if variants else None
     return " <-> ".join(parts)
 
 

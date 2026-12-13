@@ -52,8 +52,11 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
      `Stemmer` has internal state and fields are searched on several threads). `_tsquery` adds `<stem>:*` for each
      stem used. Words of multi-word phrases stay exact. Examples: `emissions` adds `emiss:*` and `emission:*`;
      `emission` adds only `emiss:*`; `investments` adds `invest:*` and `investment:*`.
-   - `_safe_tsquery_for_token` adds the same prefix terms for its word, so a term's document frequency counts the
-     chunks the search fetches. `expand_tsquery_word` (UK/US spellings) does not change.
+   - `_safe_tsquery_for_token` does not change (amended 2026-12-13): a term's document frequency counts the chunks that
+     hold the exact word (and its UK/US spelling), not its stems. Measured on the retrieval gold set with the
+     slice's first version (stems in the frequency too, local parse, 31 spans): recall@5 58.1 % -> 54.8 %; without
+     them 58.1 %, as on the merge base, because a stem's matches would lower the word's idf. `expand_tsquery_word`
+     (UK/US spellings) does not change either.
    - `_bm25` keeps its signature. It counts a lower-cased chunk token as a hit for a weight key when the token equals
      the key or starts with one of the stems the same rule gives for that key. Term weights stay per key. So a chunk
      fetched only through a stem term is no longer dropped with score 0. `_subquery_fulltext_order` uses the same hit
