@@ -1,6 +1,7 @@
 // Research Desk target state (spec rd-lab-target-state, slice 3): chat list, answer table, copy, try chips, universe picker.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
 
@@ -83,7 +84,7 @@ describe("chat list", () => {
 
   it("says so when there are no chats (AC-39)", async () => {
     routeFetch({ "GET /api/desk/chats": () => [], "GET /api/desk/companies*": () => ({ items: [], total: 0 }), "GET /api/outputs*": () => ({ outputs: [] }) });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "Chats" });
     expect(await within(nav).findByRole("heading", { name: "Chats (0)" })).toBeTruthy();
     expect(screen.getAllByText("No chats yet.")).toHaveLength(1);
@@ -171,7 +172,7 @@ describe("start page", () => {
 
   it("fills the ask box from a try chip without sending (AC-76, AC-77)", async () => {
     const calls = routeFetch(startRoutes);
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const chips = ["Which utilities name a coal exit year?", "Compare green capex share 2024 vs 2025", "Who mentions hydrogen DRI?"];
     for (const t of chips) expect(screen.getByRole("button", { name: t })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Who mentions hydrogen DRI?" }));
@@ -191,7 +192,7 @@ describe("start page", () => {
       "PUT /api/desk/chats/9/scope": () => ({ scope: [] }),
       "POST /api/desk/chats/9/turns": () => ({ turn_id: 1, chat_id: 9 }),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const select = (await screen.findByRole("combobox", { name: "Pick a saved universe" })) as HTMLSelectElement;
     await waitFor(() => expect(select.disabled).toBe(false));
     fireEvent.change(select, { target: { value: "_universes/eu.csv" } });
@@ -216,7 +217,7 @@ describe("start page", () => {
 describe("page head", () => {
   it("shows the R&D Lab drawing before the title on the start page and the chat page (AC-65)", async () => {
     routeFetch({ ...chatRoutes, "GET /api/desk/companies*": () => ({ items: [], total: 0 }) });
-    const { unmount } = render(<DeskStart />);
+    const { unmount } = render(<MemoryRouter><DeskStart /></MemoryRouter>);
     for (const _ of [0, 1]) {
       const h1 = await screen.findByRole("heading", { level: 1, name: "Research Desk" });
       const drawings = document.querySelectorAll('[data-workspace-drawing="rdLab"]');
