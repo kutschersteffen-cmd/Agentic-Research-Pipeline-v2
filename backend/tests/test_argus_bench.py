@@ -49,7 +49,8 @@ def small_set(pg, tmp_path, monkeypatch):
         return path.read_text(), PAGES, []
 
     monkeypatch.setattr(local_files, "parse_file_to_text_with_pages", parse)  # what `parse_file_with_report` calls
-    monkeypatch.setattr(bench, "_warm_up", lambda settings: None)
+    monkeypatch.setattr(bench, "_warm_parser", lambda: None)
+    monkeypatch.setattr(bench, "_warm_embedder", lambda: None)
     return cases, calls
 
 

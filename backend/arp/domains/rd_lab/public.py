@@ -27,6 +27,7 @@ from arp.domains.rd_lab.theme_catalog import (
 from arp.domains.rd_lab.theme_catalog import (
     Row as CatalogRow,
 )
+from arp.domains.rd_lab.theme_catalog_adopt import adopt_folder
 from arp.domains.rd_lab.theme_catalog_draft import (
     DRAFT_METHODS as CATALOG_DRAFT_METHODS,
 )
@@ -80,12 +81,14 @@ from arp.domains.rd_lab.theme_tracking import (
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
+from arp.research.theme_exposures import NotSynced, sync_after_finish, sync_run_exposures, theme_run_ids
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "adopt_folder",
     "activity_words",
     "Bom",
     "BomLine",
@@ -95,6 +98,7 @@ __all__ = [
     "CatalogError",
     "CatalogRow",
     "Direction",
+    "NotSynced",
     "EdgeIn",
     "EntryIn",
     "Graph",
@@ -152,8 +156,11 @@ __all__ = [
     "seed_rows",
     "show_bom",
     "suggest_merges",
+    "sync_after_finish",
+    "sync_run_exposures",
     "taxonomy_rows",
     "theme_detail",
+    "theme_run_ids",
     "theme_trends",
     "trace_graph",
     "track_after_scan",
