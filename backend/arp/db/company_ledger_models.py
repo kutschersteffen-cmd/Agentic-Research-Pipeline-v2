@@ -154,9 +154,30 @@ class TrackedThemeLine(BaseModel):
     evidence: list[ThemeEvidence]
 
 
+class ExposureRow(BaseModel):
+    """A company's verdict on one theme graph node in its newest run of a taxonomy (spec ontology-context). Shares are
+    fractions from 0 to 1."""
+
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    activity_id: str
+    verdict: str
+    exposure_estimate: str
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    role: str | None
+    run_id: str
+    evidence_count: int
+
+
 class ActivitiesContent(BaseModel):
     classifications: list[ClassificationRow]
     themes: list[ThemeRun]
+    exposures: list[ExposureRow] = []
     tracked_themes: list[TrackedThemeLine] = []
 
 

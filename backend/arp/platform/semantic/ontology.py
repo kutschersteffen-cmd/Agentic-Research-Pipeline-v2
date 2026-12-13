@@ -40,6 +40,7 @@ class RelationKind(StrEnum):
     HAS_FACT = "HAS_FACT"
     CITES = "CITES"
     EXPOSED_TO_THEME = "EXPOSED_TO_THEME"
+    EXPOSED_TO_NODE = "EXPOSED_TO_NODE"
     SUPPLIES_TO = "SUPPLIES_TO"
     PPA_SUPPLIES_TO = "PPA_SUPPLIES_TO"
     PARENT_OF = "PARENT_OF"
@@ -130,6 +131,8 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
     (R.CITES, E.FACT, E.DOCUMENT, ["page", "quote", "grounded"], "value_citations", False),
     (R.EXPOSED_TO_THEME, E.COMPANY, E.TAXONOMY, ["layer", "exposure_tier", "revenue_share"],
      "derived: theme run include verdicts + theme_graph_edges", False),
+    (R.EXPOSED_TO_NODE, E.COMPANY, E.BUSINESS_ACTIVITY, ["verdict", "share", "share_low", "share_high", "basis", "run_id"],
+     "company_theme_exposures", False),
     (R.SUPPLIES_TO, E.COMPANY, E.COMPANY, ["revenue_share", "effective_date", "published_at"],
      "company_relations", True),
     (R.PPA_SUPPLIES_TO, E.COMPANY, E.COMPANY, ["share_pct", "effective_date", "published_at"],
