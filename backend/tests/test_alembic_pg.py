@@ -37,7 +37,7 @@ RUN_TRACE_REV = "0016_run_trace"
 PORTFOLIO_REV = "0017_portfolio_records"
 SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
-HEAD_REV = EXPOSURES_REV
+HEAD_REV = "0020_theme_node_codes"
 COMPANY_CLASS_TABLES = {"company_classifications", "company_relations"}
 THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
 DOCUMENT_INDEX_TABLES = {"document_sections", "document_chunks", "section_hits"}
@@ -63,7 +63,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == SECTION_HITS_REV
+    assert head_script.down_revision == EXPOSURES_REV
+    assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
     assert script.get_revision(SECTION_HITS_REV).down_revision == PORTFOLIO_REV
     assert script.get_revision(PORTFOLIO_REV).down_revision == RUN_TRACE_REV
     assert script.get_revision(RUN_TRACE_REV).down_revision == BOM_REV
@@ -211,7 +212,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation -> 0019_company_theme_exposures.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation -> 0019_company_theme_exposures -> 0020_theme_node_codes.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 

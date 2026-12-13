@@ -7097,6 +7097,41 @@
     "title": "CloseRequest",
     "type": "object"
    },
+   "CodeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "node_id",
+     "scheme",
+     "code",
+     "match"
+    ],
+    "title": "CodeIn",
+    "type": "object"
+   },
    "CodeRef": {
     "properties": {
      "code": {
@@ -7113,6 +7148,34 @@
      "label"
     ],
     "title": "CodeRef",
+    "type": "object"
+   },
+   "CodeReviewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "code_id": {
+      "title": "Code Id",
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code_id",
+     "decision"
+    ],
+    "title": "CodeReviewIn",
     "type": "object"
    },
    "ColumnKind": {
@@ -18517,6 +18580,123 @@
     "title": "NextMeeting",
     "type": "object"
    },
+   "NodeCode": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "code_id": {
+      "title": "Code Id",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "match": {
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "scheme": {
+      "title": "Scheme",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "seed",
+       "user"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code_id",
+     "node_id",
+     "scheme",
+     "code",
+     "match",
+     "status",
+     "source",
+     "proposed_by",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason"
+    ],
+    "title": "NodeCode",
+    "type": "object"
+   },
    "NodeIn": {
     "additionalProperties": false,
     "properties": {
@@ -23931,6 +24111,7 @@
      "PARENT_OF",
      "FLOWS_TO",
      "IN_SECTOR",
+     "CLASSIFIED_AS",
      "SUBJECT_TO_BARRIER",
      "ORIGINATED_FROM",
      "DEFINED_BY",
@@ -58235,6 +58416,218 @@
      }
     },
     "summary": "Read",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/codes": {
+   "get": {
+    "operationId": "codes_api_theme_graph__taxonomy_id___version__codes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "node_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Node Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "proposed",
+          "approved",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NodeCode"
+         },
+         "title": "Response Codes Api Theme Graph  Taxonomy Id   Version  Codes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Codes",
+    "tags": [
+     "theme-graph"
+    ]
+   },
+   "post": {
+    "operationId": "propose_code_api_theme_graph__taxonomy_id___version__codes_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Code",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/codes/review": {
+   "post": {
+    "operationId": "review_code_api_theme_graph__taxonomy_id___version__codes_review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NodeCode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review Code",
     "tags": [
      "theme-graph"
     ]
