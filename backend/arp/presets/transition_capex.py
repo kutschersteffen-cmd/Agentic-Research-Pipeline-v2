@@ -33,9 +33,10 @@ _LOWCARBON = (
     "definition counts only if it states what it includes."
 )
 
-# Total R&D has one meaning, so the filer's tagged figure replaces the model's reading. tc_capex_total gets no tag: the field is the
-# company's own (often EU Taxonomy) capex denominator, which cash-flow PP&E purchases would replace wrongly.
-_XBRL_TAGS = {"tc_rnd_total": [f"us-gaap:{t}" for t in RND_TAGS] + ["ifrs-full:ResearchAndDevelopmentExpense"]}
+# US GAAP expenses R&D, so the us-gaap tag is the total and replaces the model's reading. No ifrs-full tag (IAS 38 expensed R&D leaves
+# out capitalised development), and none on tc_capex_total (the company's own, often EU Taxonomy, capex denominator) or revenue_total
+# (filers tag contract revenue as a component of total revenue): see spec extraction-precision, amendments.
+_XBRL_TAGS = {"tc_rnd_total": [f"us-gaap:{t}" for t in RND_TAGS]}
 
 # (field_id, name, type, definition, extra instructions, enum values, seed keywords)
 _FIELDS = [

@@ -242,24 +242,27 @@ def _classify_ghg_row(low: str) -> str | None:
 
 _YEAR_RE = re.compile(r"(?<!\d)20\d\d(?!\d)")
 _RANGE_TAIL_RE = re.compile(r"[/\-\u2013]\d")
-# In this order within one text: the first group with a hit decides (so "ktCO2e" is not read as "tCO2e").
+# Tried in this order within one text, the first group with a hit decides (so "ktCO2e" is not read as "tCO2e"). Words are bounded;
+# "Mt" is megatonnes only in that exact case and "MTCO2e" is US metric tons, so a lone "mt" names no unit.
 _UNIT_TERMS = (
-    (1.0, ("million", "megatonne", "mtco", "mt co")),
-    (0.001, ("thousand", "kilotonne", "kilo ton", "'000 t", "000 t", "ktco", "kt co")),
-    (0.000001, ("tco2", "t co2", "tonnes", "tons")),
+    (1.0, re.compile(r"(?i:\bmillion\b|\bmegatonnes?\b|\bmio\b|\bmn\b|\bmln\b)|\bMt(?:\s?CO|\b)")),
+    (0.001, re.compile(r"(?i:\bthousand\b|\bkilotonnes?\b|\bkilo ton|\btsd\b|'000 t|\b000 t|\bkt\s?CO|\bkt\b)")),
+    (0.000001, re.compile(r"(?i:\bt\s?CO2|\btonnes\b|\btons\b|\(t\))|\bMTCO")),
 )
+_NOT_AN_ABSOLUTE_ROW = re.compile(r"intensity|\bper\b|/", re.I)
+_NOT_A_YEAR_COLUMN = re.compile(r"%|\bchange\b|\bvs\.?\b|\u0394|\bdelta\b|\byoy\b", re.I)
 _GHG_KEYS = {"scope1_mt": "scope1_mt", "scope2_mt": "scope2_mt", "scope2_loc": "scope2_mt", "scope3_mt": "scope3_mt"}
 
 
 def _named_unit_to_mt(text: str) -> float | None:
-    low = text.lower()
-    return next((mult for mult, terms in _UNIT_TERMS if any(t in low for t in terms)), None)
+    return next((mult for mult, pattern in _UNIT_TERMS if pattern.search(text)), None)
 
 
 def _column_year(col_label: str | None) -> int | None:
-    """The one calendar year a column header names; `2023/24`, `2023-24`, two years or none give None."""
-    years = list(_YEAR_RE.finditer(col_label or ""))
-    if len(years) != 1 or _RANGE_TAIL_RE.match((col_label or "")[years[0].end() :]):
+    """The one calendar year a column header names; `2023/24`, `2023-24`, two years, a change column or none give None."""
+    label = col_label or ""
+    years = list(_YEAR_RE.finditer(label))
+    if len(years) != 1 or _RANGE_TAIL_RE.match(label[years[0].end() :]) or _NOT_A_YEAR_COLUMN.search(label):
         return None
     return int(years[0].group(0))
 
@@ -271,11 +274,12 @@ def ghg_values_by_year(text: str, tables: list[TableSpan]) -> dict[str, dict[int
     by_kind: dict[str, dict[int, float]] = {}
     for table in tables:
         for cell in table.cells:
-            kind = _classify_ghg_row((cell.row_label or "").lower())
+            row = cell.row_label or ""
+            kind = _classify_ghg_row(row.lower())
             year = _column_year(cell.col_label)
-            if kind not in _GHG_KEYS or year is None:
+            if kind not in _GHG_KEYS or year is None or _NOT_AN_ABSOLUTE_ROW.search(row):
                 continue
-            mult = next((m for t in (cell.row_label, table.caption, table.unit_note) if (m := _named_unit_to_mt(t or "")) is not None), None)
+            mult = next((m for t in (row, table.caption, table.unit_note) if (m := _named_unit_to_mt(t or "")) is not None), None)
             value = _parse_number(text[cell.char_start : cell.char_end])
             if mult is None or value is None:
                 continue

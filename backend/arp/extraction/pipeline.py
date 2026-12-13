@@ -109,8 +109,11 @@ def build_references(
                     refs.append(Reference(source="tagged", value=fact.value, unit=fact.unit))
                 elif c.value is not None and not c.ambiguous:
                     refs.append(Reference(source="tagged", value=c.value, unit=spec.unit))
-        if (mt := (table_values or {}).get(_GHG_TABLE_KEYS.get(f.field_id, ""), {}).get(int(f.period_end[:4]))) is not None:
-            refs.append(Reference(source="table", value=mt * 1_000_000, unit="tCO2e"))
+        scope_key = _GHG_TABLE_KEYS.get(f.field_id)
+        if scope_key and table_values:
+            mt = table_values.get(scope_key, {}).get(int(f.period_end[:4]))
+            if mt is not None:
+                refs.append(Reference(source="table", value=mt * 1_000_000, unit="tCO2e"))
         if key in published:
             refs.append(Reference(source="published", value=published[key][0], unit=published[key][1]))
     return {k: v for k, v in out.items() if v}
@@ -597,7 +600,7 @@ async def _extract_company(
             references=build_references(
                 fields, facts=facts, history=history, published=published,
                 company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
-                table_values=_ghg_table_values(kept),
+                table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
             ),
         ),
     )

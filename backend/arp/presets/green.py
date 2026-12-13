@@ -12,9 +12,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from arp.ingestion.xbrl import REVENUE_TAGS
 from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
-from arp.xbrl_pipeline.required import IFRS_REVENUE_TAGS
 
 GREEN_TABLE = "green_categories_v1"
 SCHEMA_ID = "sch_green_lowcarbon"
@@ -59,17 +57,12 @@ def _green_rules() -> str:
     return " Green category rules: " + " ".join(_rules(c) for c in load_green_categories() if c.kind == "green")
 
 
-# The filer's tagged consolidated revenue replaces the model's reading of the revenue total (spec extraction-precision).
-_REVENUE_XBRL = [f"us-gaap:{t}" for t in REVENUE_TAGS] + [f"ifrs-full:{t}" for t in IFRS_REVENUE_TAGS]
-
-
 # v2: high_risk=True (blind verification); a released field must bump its version to change
-def _money(field_id: str, name: str, description: str, instructions: str, keywords: list[str], xbrl_tags: list[str] | None = None,
-           **checks) -> FieldDefinition:
+def _money(field_id: str, name: str, description: str, instructions: str, keywords: list[str], **checks) -> FieldDefinition:
     return FieldDefinition(
         field_id=field_id, name=name, description=description, data_type=FieldDataType.CURRENCY_AMOUNT,
-        extraction_instructions=instructions, seed_keywords=keywords, required=False, high_risk=True,
-        version=2 + bool(xbrl_tags), xbrl_tags=xbrl_tags or [], check_config=CheckConfig(non_negative=True, **checks),
+        extraction_instructions=instructions, seed_keywords=keywords, required=False, high_risk=True, version=2,
+        check_config=CheckConfig(non_negative=True, **checks),
     )
 
 
@@ -90,7 +83,7 @@ def _metric_fields(m: str) -> list[FieldDefinition]:
         _money(total, f"Total {word}", f"Total {word} for the fiscal year: the denominator of the green share.",
                f"{common} Use the total the company divides by for its green share; otherwise the consolidated total. "
                f"Not restricted by category: it is the denominator for {_TABLE_REF}.",
-               [f"total {m}", word], xbrl_tags=_REVENUE_XBRL if m == "revenue" else None),
+               [f"total {m}", word]),
         _money(gtotal, f"Green {word}",
                f"All {word} meeting the green include rules of {GREEN_TABLE}, whether or not EU Taxonomy-aligned.",
                f"{common} The sum of the green categories. Where the company's own green figure contains excluded items "

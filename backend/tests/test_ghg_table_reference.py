@@ -77,15 +77,32 @@ def test_table_reference_only_for_the_row_year():  # AC-15, AC-16
     assert _build([_field("2024-12-31", "tp_h_scope2_emissions")], {"scope1_mt": {2024: 2.5}}) == {}
 
 
-def test_preset_tags():  # AC-10
+def test_preset_tags():  # AC-10, as amended: only tc_rnd_total is tagged, us-gaap only
     rev = {f.field_id: f for f in PRESETS["sch_green_lowcarbon"]().fields}
     cap = {f.field_id: f for f in PRESETS["sch_transition_capex"]().fields}
-    assert rev["revenue_total"].xbrl_tags[0] == "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
-    assert "ifrs-full:Revenue" in rev["revenue_total"].xbrl_tags and rev["revenue_total"].version == 3
-    assert rev["capex_total"].xbrl_tags == [] and rev["capex_total"].version == 2
+    assert rev["revenue_total"].xbrl_tags == [] and rev["revenue_total"].version == 2
     assert cap["tc_rnd_total"].xbrl_tags[0] == "us-gaap:ResearchAndDevelopmentExpense" and cap["tc_rnd_total"].version == 2
-    assert cap["tc_rnd_total"].xbrl_tags[-1] == "ifrs-full:ResearchAndDevelopmentExpense"
+    assert all(t.startswith("us-gaap:") for t in cap["tc_rnd_total"].xbrl_tags)
     assert cap["tc_capex_total"].xbrl_tags == [] and cap["tc_capex_total"].version == 1
+
+
+@pytest.mark.parametrize("caption, row, cell, expected", [
+    ("GHG emissions (MTCO2e)", "Scope 1", "2500000", 2.5),  # US metric tons, not megatonnes
+    ("GHG emissions (Mio. t CO2e)", "Scope 1", "2.5", 2.5),
+    ("GHG emissions (mn tCO2e)", "Scope 1", "2.5", 2.5),
+    ("GHG emissions (Tsd. t CO2e)", "Scope 1", "2500", 2.5),
+    ("GHG emissions", "Scope 1", "2.5", None),
+    ("insgesamt CO2e (t)", "Scope 1", "2500000", 2.5),
+    ("GHG emissions (mt)", "Scope 1", "2.5", None),  # a lone lower-case mt names no unit
+])
+def test_unit_terms_are_bounded_and_case_aware(caption, row, cell, expected):
+    got = _values({row: {"2024": cell}}, caption=caption)
+    assert (got["scope1_mt"][2024] if got else None) == expected
+
+
+def test_intensity_rows_and_change_columns_are_skipped():
+    rows = {"Scope 1 intensity (tCO2e per EUR million revenue)": {"2024": "120"}, "Scope 1": {"% change 2024": "-3", "2024": "2.5"}}
+    assert _values(rows) == {"scope1_mt": {2024: 2.5}}
 
 
 pytestmark_pg = pytest.mark.usefixtures("pg")
