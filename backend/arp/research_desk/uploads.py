@@ -233,18 +233,29 @@ def _key_by_identifier(scheme: str, candidates: list[str]) -> str | None:
 
 
 def _key_by_name(head: str) -> str | None:
+    """The company whose name is found most often as whole words (the issuer repeats its name, a customer is named once).
+    Longer names match first and text they cover does not count for a shorter one ("Acme Power" is not also "Acme").
+    A tie goes to the longer name; two companies still tied give None."""
     lowered = head.lower()
-    hits = []  # (name length, key) of every registry name found as whole words
+    owners: dict[str, set[str]] = {}  # name -> keys of the companies with that name
     for key, name in registry_keys().values():
         n = name.lower()
-        # the substring test is a cheap filter before the whole-word regex
-        if len(n) >= MIN_NAME_CHARS and n in lowered and re.search(rf"(?<!\w){re.escape(n)}(?!\w)", lowered):
-            hits.append((len(n), key))
-    if not hits:
+        if len(n) >= MIN_NAME_CHARS and n in lowered:  # a cheap filter before the regex
+            owners.setdefault(n, set()).add(key)
+    covered: list[tuple[int, int]] = []
+    score: dict[str, tuple[int, int]] = {}  # key -> (matches, name length)
+    for n in sorted(owners, key=len, reverse=True):
+        for hit in re.finditer(rf"(?<!\w){re.escape(n)}(?!\w)", lowered):
+            if any(hit.start() < end and start < hit.end() for start, end in covered):
+                continue
+            covered.append(hit.span())
+            for key in owners[n]:
+                score[key] = (score.get(key, (0, len(n)))[0] + 1, len(n))
+    if not score:
         return None
-    longest = max(size for size, _ in hits)
-    winners = {key for size, key in hits if size == longest}
-    return winners.pop() if len(winners) == 1 else None
+    best = max(score.values())
+    winners = [key for key, value in score.items() if value == best]
+    return winners[0] if len(winners) == 1 else None
 
 
 # --- saving, and use in a turn -----------------------------------------------------------------------------------

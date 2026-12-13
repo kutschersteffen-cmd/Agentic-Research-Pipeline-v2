@@ -219,6 +219,18 @@ def test_the_longest_name_wins_and_two_companies_with_it_mean_none(env):
     assert env.ready(cid, data=pdf("Acme Power report"))["detection"] == "none"
 
 
+def test_the_issuer_named_most_often_wins_over_a_customer_named_once(env):
+    with transaction() as s:
+        customer = m.Company(name="Northwind Grid Holdings")
+        s.add(customer)
+        s.flush()
+        s.add(m.CompanyIdentifier(company_id=customer.id, scheme="UNIVERSE", value="northwind"))
+    pages = ["Acme Power annual report 2025", "Acme Power\nour largest customer, Northwind Grid Holdings"]
+    assert env.ready(env.chat(), data=pdf(*pages))["detected_company_id"] == "acme"
+    one_each = env.ready(env.chat(), data=pdf("Acme Power report", "customer Northwind Grid Holdings"))
+    assert one_each["detected_company_id"] == "northwind"  # a tie goes to the longer name
+
+
 def test_an_upload_is_searched_only_by_its_own_chat_and_never_filed_under_a_company(env):
     a = env.chat()
     uid = env.ready(a, "acme-report.pdf", pdf(f"Annual report {LEI}", CAPEX))["id"]

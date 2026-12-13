@@ -70,7 +70,7 @@ def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
         stmt = (select(Chunk, Section.heading, Section.heading_path, rank.label("rank"))
                 .join(Section, Section.section_id == Chunk.section_id)
                 .where(Chunk.chunker_version == CHUNKER_VERSION, Chunk.tsv.op("@@")(query),
-                        ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX)))
+                        ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)))
         if company_filter is not None:
             stmt = stmt.where(Chunk.company_id.in_(company_filter))
         if req.doc_types:
