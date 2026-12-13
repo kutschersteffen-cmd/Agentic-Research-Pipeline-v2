@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import bisect
 import mimetypes
 from pathlib import Path
 from typing import Literal
@@ -258,20 +257,19 @@ def get_cached_document_passages(row_id: int, store: DocumentContentStore = Depe
         raise HTTPException(404, "Cached document not found")
     doc_type = _enrich_cached_rows([{"content_key": content.content_key}], store)[0]["doc_type"] or DocType.ANNUAL_REPORT_10K
     text, breaks = content.full_text, content.page_breaks or []
-    doc = SourceDocument(company_id="cache", doc_type=doc_type, title="", full_text=text)
-    page = (lambda offset: bisect.bisect_right(breaks, offset) + 1) if breaks else (lambda offset: None)
+    starts = [b for b in breaks if b > 0]  # parsers store page 1's start (0) too; it is no break
+    doc = SourceDocument(company_id="cache", doc_type=doc_type, title="", full_text=text, page_breaks=breaks)
     passages = [
         Passage(index=i, char_start=c.char_start, char_end=c.char_end, chars=c.char_end - c.char_start,
-                page_start=page(c.char_start), page_end=page(max(c.char_start, c.char_end - 1)),
-                section=c.section, speaker=c.speaker)
+                page_start=c.page_start, page_end=c.page_end, section=c.section, speaker=c.speaker)
         for i, c in enumerate(chunk_document(doc), start=1)
     ]
-    bounds = [0, *breaks, len(text)]
+    bounds = [0, *starts, len(text)]
     empty = [n for n in range(1, len(bounds)) if breaks and not text[bounds[n - 1]:bounds[n]].strip()]
     transcript = doc_type == DocType.EARNINGS_TRANSCRIPT
     return DocumentPassages(
         chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=DEFAULT_OVERLAP_CHARS,
-        page_count=len(breaks) + 1 if breaks else None, passages=passages,
+        page_count=len(starts) + 1 if breaks else None, passages=passages,
         summary=PassageSummary(
             passages=len(passages), short=sum(p.chars < SHORT_PASSAGE_CHARS for p in passages),
             no_section=0 if transcript else sum(p.section is None for p in passages), empty_pages=empty,

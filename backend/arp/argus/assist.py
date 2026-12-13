@@ -1,4 +1,4 @@
-"""Ask ARP cards on Argus steps 1, 2 and 5: what needs a look, as facts and buttons the server computes.
+"""Ask ARP cards on Argus steps 1, 2 and 5 (step 3 is in assist_step_three.py): what needs a look, as facts and buttons the server computes.
 
 The model only words a paragraph from these facts (arp/argus/assist_text.py); every count and every button comes
 from here, so a card never offers what the server cannot do."""
@@ -11,14 +11,19 @@ from pydantic import BaseModel
 
 from arp.argus.documents import FlowFile
 from arp.argus.rows import FlowRow
+from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.rules import FieldRule
 
 CONFIDENT = 0.8  # a value at or above this score, with one passage and no verifier disagreement, only needs a yes
 
 
 class AssistAction(BaseModel):
-    kind: Literal["edit_company", "find_documents"]
+    kind: Literal["edit_company", "find_documents", "add_field", "use_profile"]
     label: str
-    company_id: str
+    company_id: str | None = None  # edit_company, find_documents
+    field: FieldDefinition | None = None  # add_field, with the rules that came with it
+    rules: list[FieldRule] = []
+    profile: str | None = None  # use_profile
 
 
 class AssistCard(BaseModel):

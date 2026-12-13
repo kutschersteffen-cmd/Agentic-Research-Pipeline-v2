@@ -22,14 +22,19 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS = (
+BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT = (
     f"tests/state_models/test_{name}.py"
-    for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests", "theme_node_codes", "frameworks"))
+    for name in (
+        "batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests",
+        "theme_node_codes", "frameworks", "schema_draft",
+    )
+)
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
 GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/domains/rd_lab/theme_graph_review.py"
+DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
 
@@ -74,6 +79,8 @@ BUGS: list[dict] = [
     {"id": "C1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": CODES},
     {"id": "C2-1", "file": GRAPH_CODES, "find": "            elif key in linked:", "replace": "            elif False:", "test": CODES},
     {"id": "C3-1", "file": GRAPH_CODES, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": CODES},
+    {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
+    {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
 ]
 # fmt: on
 
@@ -93,7 +100,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
