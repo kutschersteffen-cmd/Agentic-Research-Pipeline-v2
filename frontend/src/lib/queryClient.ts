@@ -2,10 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 
 export const queryKeys = {
   waiting: ["waiting"] as const,
-  recentRuns: ["runs", "recent"] as const,
   allRuns: ["runs", "all"] as const,
   reviewItems: ["review", "items"] as const,
   turnThreads: ["agent", "turn-threads"] as const,
+  simulatedSchema: ["climate", "simulated-schema"] as const,
+  runProgress: (runId: string) => ["run", runId, "progress"] as const,
 };
 
 export function createQueryClient(): QueryClient {

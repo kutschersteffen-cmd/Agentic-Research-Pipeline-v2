@@ -7,12 +7,14 @@ import { plainKey } from "../lib/keys";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useRuns } from "../lib/hubData";
 import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { neighbour } from "../lib/rowFocus";
 import { OPEN_ONLY, itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { itemTitle } from "../lib/itemTitle";
 import type { ItemDecisionBody, ReviewItem } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
 /** #/argus/review[/<run id>[/<item key>]]: the open values of a run (or of every Argus run), one table, one item decided at a time. */
@@ -25,10 +27,10 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const list = useQuery({
-    queryKey: [...queryKeys.reviewItems, "argus", runId],
-    queryFn: () => api.listReviewItems(runId ?? undefined).then((r) => (runId ? r.items : r.items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type)))),
-  });
+  // Without a run id: the review items every screen shares, filtered here. With one: that run's own list.
+  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId, select: argusItems });
+  const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
+  const list = runId ? own : shared;
   // Newest run first when there is no run id.
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
   const open = useMemo(

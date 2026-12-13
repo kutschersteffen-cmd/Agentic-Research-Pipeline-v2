@@ -2,15 +2,17 @@ import { useEffect, useRef } from "react";
 import { api } from "../api/client";
 import type { RunManifest } from "../types";
 
+const hidden = () => document.visibilityState === "hidden";
+
 /** setTimeout for a poll loop: a tick that falls due while the tab is hidden
  * waits for the tab to be visible again, then runs at once. Returns a cancel. */
 export function pollAfter(fn: () => void, ms: number): () => void {
   const onVisible = () => {
-    if (document.hidden) return;
+    if (hidden()) return;
     document.removeEventListener("visibilitychange", onVisible);
     fn();
   };
-  const timer = window.setTimeout(() => (document.hidden ? document.addEventListener("visibilitychange", onVisible) : fn()), ms);
+  const timer = window.setTimeout(() => (hidden() ? document.addEventListener("visibilitychange", onVisible) : fn()), ms);
   return () => {
     window.clearTimeout(timer);
     document.removeEventListener("visibilitychange", onVisible);
@@ -48,13 +50,33 @@ export function usePoll(fn: () => unknown, ms: number, enabled = true) {
   }, [enabled, ms]);
 }
 
-let inflight: Promise<RunManifest[]> | null = null;
-/** Every run. Callers asking at the same moment (the nav counts and the start
- * page on load) share one request. */
-export function listAllRuns(): Promise<RunManifest[]> {
-  return (inflight ??= (api.listRuns() as Promise<{ runs: RunManifest[] }>)
-    .then((r) => r.runs)
-    .finally(() => {
-      inflight = null;
-    }));
+/** Every run (`GET /api/runs`). Readers go through `runListQuery`, so one request serves all of them. */
+export async function listAllRuns(): Promise<RunManifest[]> {
+  return ((await api.listRuns()) as { runs: RunManifest[] }).runs;
+}
+
+const beats = new Map<string, { holders: number; stop: () => void }>();
+/** One poll loop per `key`, however many components hold it: `tick` runs `ms` after the last one settled, paused while the
+ * tab is hidden. The loop ends with its last holder. Returns the release. */
+export function holdBeat(key: string, ms: number, tick: () => Promise<unknown>): () => void {
+  let beat = beats.get(key);
+  if (!beat) {
+    let live = true;
+    let cancel = () => {};
+    const run = async () => {
+      await tick().catch(() => undefined);
+      if (live) cancel = pollAfter(run, ms);
+    };
+    cancel = pollAfter(run, ms);
+    beat = { holders: 0, stop: () => { live = false; cancel(); } };
+    beats.set(key, beat);
+  }
+  const mine = beat;
+  mine.holders++;
+  return () => {
+    if (--mine.holders === 0) {
+      mine.stop();
+      beats.delete(key);
+    }
+  };
 }

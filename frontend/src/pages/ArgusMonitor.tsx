@@ -5,6 +5,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { FileLink } from "../components/FileLink";
 import { label } from "../lib/argusStart";
 import { activatable } from "../lib/activatable";
+import { useRunProgress } from "../lib/runList";
 import { POLL_MS, useArgusRun } from "../lib/useArgusRun";
 import {
   GLYPH, STAGES, STAGE_LABEL, STATUS_WORD, clock, companyStatus, isActive, runPercent, stageLine, tokenText,
@@ -40,7 +41,7 @@ export function ArgusMonitor({ runId }: { runId: string | null }) {
 function MonitorRun({ run, refetchRun }: { run: RunManifest; refetchRun: () => Promise<unknown> }) {
   const active = isActive(run);
   const every = active ? POLL_MS : false;
-  const progress = useQuery({ queryKey: ["run", run.run_id, "progress"], queryFn: () => api.getRunProgress(run.run_id), refetchInterval: every });
+  const progress = useRunProgress(run);
   const attempts = useQuery({ queryKey: ["run", run.run_id, "attempts"], queryFn: () => api.getRunAttempts(run.run_id), refetchInterval: every });
   const items = useQuery({ queryKey: ["review", "items", run.run_id], queryFn: () => api.listReviewItems(run.run_id), refetchInterval: every });
   const [chosen, setChosen] = useState<string | null>(null);

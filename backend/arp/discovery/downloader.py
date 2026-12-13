@@ -40,6 +40,30 @@ _EXT_BY_CONTENT_TYPE = {
 }
 
 
+class DownloadTooLarge(Exception):
+    pass
+
+
+async def _get_capped(client: httpx.AsyncClient, url: str, headers: dict, max_bytes: int) -> tuple[httpx.Response, bytes]:
+    """GET `url`, reading at most `max_bytes` of the body. The returned response is closed (status, headers,
+    history and url are still readable); an error status gets no body read."""
+    async with client.stream("GET", url, headers=headers) as resp:
+        if not resp.is_success:
+            return resp, b""
+        try:
+            declared = int(resp.headers.get("content-length", ""))
+        except ValueError:
+            declared = 0
+        if declared > max_bytes:
+            raise DownloadTooLarge(f"larger than {max_bytes} bytes")
+        body = bytearray()
+        async for chunk in resp.aiter_bytes():
+            body += chunk
+            if len(body) > max_bytes:
+                raise DownloadTooLarge(f"larger than {max_bytes} bytes")
+        return resp, bytes(body)
+
+
 def _still_stored(prior: DiscoveredDocument, store) -> bool:
     """The known document's blob and working copy both still exist; a store error counts as missing."""
     try:
@@ -66,6 +90,7 @@ async def download_documents(
     rights_tag: str = "public_disclosure",
     transport: httpx.AsyncBaseTransport | None = None,
     known: dict[str, DiscoveredDocument] | None = None,
+    max_bytes: int = 200_000_000,
 ) -> list[DiscoveredDocument]:
     """Downloads each candidate link into
     `documents_dir/<company_id>/<doc_type>/<slug>` and returns the resulting
@@ -77,6 +102,9 @@ async def download_documents(
     A URL in `known` (the change detector's manifest) is fetched with its stored
     ETag / Last-Modified; on `304` the stored entry is reused when its blob and
     working copy are still there, else the URL is fetched again in full.
+
+    A body over `max_bytes` is refused while it streams: the candidate is skipped like a failed download
+    (no blob, no working copy, no capture record).
     """
     discovered: list[DiscoveredDocument] = []
     rejected_shas = {d.sha256 for d in (known or {}).values() if d.review == "rejected" and d.sha256}
@@ -103,7 +131,7 @@ async def download_documents(
             if prior and prior.http_last_modified:
                 conditional["If-Modified-Since"] = prior.http_last_modified
             try:
-                resp = await client.get(candidate.url, headers=conditional)
+                resp, content = await _get_capped(client, candidate.url, conditional, max_bytes)
                 if resp.status_code == 304:
                     if prior is None:
                         logger.info("Skipping %s: 304 to a request without conditional headers", candidate.url)
@@ -126,13 +154,12 @@ async def download_documents(
                             prior.model_copy(update={"capture_id": record.capture_id, "discovered_at": now_iso(), "alias_of": None})
                         )
                         continue
-                    resp = await client.get(candidate.url)  # stored copy gone: fetch it in full
+                    resp, content = await _get_capped(client, candidate.url, {}, max_bytes)  # stored copy gone: fetch it in full
                 resp.raise_for_status()
-            except (httpx.HTTPError, UnsafeURLError) as exc:
+            except (httpx.HTTPError, UnsafeURLError, DownloadTooLarge) as exc:
                 logger.info("Failed to download %s: %s", candidate.url, exc)
                 continue
 
-            content = resp.content
             content_key = hashlib.sha256(content).hexdigest()
             record = CaptureRecord(
                 trigger=trigger,

@@ -6,6 +6,7 @@ from datetime import date, datetime
 
 import openpyxl
 
+from arp.core.zip_guard import check_zip
 from arp.schemas.reporting import ColumnKind, DatasetColumn, QuantitativeDataset
 
 
@@ -65,6 +66,7 @@ def parse_csv_dataset(name: str, content: bytes) -> QuantitativeDataset:
 
 
 def parse_xlsx_dataset(name: str, content: bytes) -> QuantitativeDataset:
+    check_zip(content)
     wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     ws = wb.active
     rows_iter = ws.iter_rows(values_only=True)

@@ -11,6 +11,7 @@ from pathlib import Path, PurePath
 from sqlalchemy import select
 
 from arp.core.errors import ClientInputError
+from arp.core.zip_guard import UnsafeArchiveError
 from arp.db import models as m
 from arp.ingestion import local_files
 from arp.rfp.text import DRAFTED, EDITED, STALE_SOURCE
@@ -44,6 +45,8 @@ def parse(name: str, data: bytes) -> tuple[str, list[int]]:
             raise ClientInputError(f"{name} has no text layer; upload the original document.")
         try:
             text, page_breaks, _ = local_files.parse_file_to_text_with_pages(path)
+        except UnsafeArchiveError:  # the client sees the guard's message
+            raise
         except Exception:  # a damaged or renamed file is the uploader's to fix, not a server error
             raise ClientInputError(f"{name} could not be read; upload the original document.") from None
     return text, page_breaks
