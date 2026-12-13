@@ -60,8 +60,9 @@ export function Issuer360({ params }: { params: string[] }) {
       </div>
       {issuers.isError && <p className="error-text" role="alert">{(issuers.error as Error).message}</p>}
       {issuers.isPending && <p className="muted" role="status">Loading…</p>}
-      {ready && rows.length === 0 && <p className="muted">None yet.</p>}
-      {rows.length > 0 && (
+      {ready && rows.length === 0 && !cuuid && <p className="muted">None yet.</p>}
+      {/* A dossier in the address opens even for a company the list does not know (no engagement, no open meeting). */}
+      {(rows.length > 0 || cuuid) && (
         <div className="i360-grid">
           <section aria-labelledby="i360-companies">
             <h2 id="i360-companies">Companies ({rows.length})</h2>

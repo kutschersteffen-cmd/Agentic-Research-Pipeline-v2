@@ -73,6 +73,13 @@ describe("Issuer 360", () => {
     expect(window.location.hash).toBe("#/issuer360");
   });
 
+  it("opens the dossier of a company in the address even when the lists do not know it (AC-80, AC-82)", async () => {
+    stub();
+    show([U]);
+    expect(await screen.findByRole("heading", { level: 2, name: "Test Corp" })).toBeTruthy();
+    expect(screen.getByText("Companies (0)")).toBeTruthy();
+  });
+
   it("opens the first company by name and counts the distinct companies (AC-78)", async () => {
     stub({ issuers: [issuer(V, "Zeta Ltd", 1)], open: [MEETING] });
     window.location.hash = "#/issuer360";
