@@ -132,12 +132,18 @@ Rules:
   `transition`, `rd_lab`, `data_hub`. Domain A reaches domain B only through `arp.domains.<B>.public`, never its
   internals. Most code still lives in the legacy packages; the facades re-export it. New cross-domain wiring
   goes through `arp.platform.hooks`, registered in `wire()` (example: `register_extraction_runner`).
+- **New code goes into its domain.** Don't add a top-level package under `backend/arp/` (and no new
+  `LEGACY_DOMAINS` entry in `arch_guard.py`): a new module goes under `arp/domains/<x>/`, or under
+  `arp/platform`/`arp/core` when it is infrastructure. `argus_bench`, `run_review` and `walkthrough` move into
+  `arp/domains/argus/` with the next PR that changes them anyway; no move-only PRs.
 - **No import cycles**, at module or package level. A deferred import inside a function does not hide a cycle from
   the guard. To break one, move the shared piece down a layer or into a hook; don't add an allowlist entry.
 - **Keep features decoupled.** Where a spec says two packages stay independent (e.g. `arp.argus` and
   `arp.research_desk`), the orchestration that needs both lives in the API router, not in either package.
 - **Worker.** Schedulers and the plan worker run only in the `arp worker run` process (`arp/worker/main.py`), with a
-  Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan.
+  Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan. Work that outlives
+  a request goes through `get_job_launcher().launch(...)` (`arp/job_runtime/jobs.py`); don't add a `keep_task`
+  call. The existing ones move to a Postgres job engine (spec in progress).
 - **Database.** Postgres is the only store; `arp/db/postgres_models.py` is the canonical ORM. Every schema change is
   a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
   applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through
