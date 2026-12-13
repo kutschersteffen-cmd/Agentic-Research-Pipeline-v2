@@ -58,6 +58,13 @@ def test_a_portfolio_scope_narrows_rows_and_a_second_measure_joins_by_key(api):
         ("A Co", 66.67, 1.0), ("B Co", 33.33, 1.0)]
 
 
+def test_portfolio_weight_is_of_the_whole_picked_scope_so_the_rows_add_up_to_100(api):
+    rows = _analytics(api, metric_ids=["portfolio_weight_pct"]).json()["rows"]
+    assert [(r["label"], r["values"]["portfolio_weight_pct"]) for r in rows] == [("A Co", 60.0), ("B Co", 25.0), ("G Co", 15.0)]
+    own = _analytics(api, metric_ids=["portfolio_weight_pct"], group_by="portfolio_id").json()["rows"]
+    assert [(r["label"], round(r["values"]["portfolio_weight_pct"], 2)) for r in own] == [("P1", 100.0), ("P2", 100.0)]
+
+
 def test_group_by_portfolio_uses_the_portfolio_name_and_as_of_picks_a_snapshot(api):
     assert [r["label"] for r in _analytics(api, group_by="portfolio_id").json()["rows"]] == ["P1", "P2"]
     early = _analytics(api, group_by="portfolio_id", as_of="2026-01-31").json()
