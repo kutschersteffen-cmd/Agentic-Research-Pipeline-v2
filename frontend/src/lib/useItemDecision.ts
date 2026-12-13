@@ -13,7 +13,7 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
   const [error, setError] = useState<string | null>(null);
   const note = useRef("");
   const itemKey = item && `${item.run_id}/${item.item_key}`;
-  useEffect(() => { note.current = ""; }, [itemKey]); // the note belongs to the item it was typed for
+  useEffect(() => { note.current = ""; setError(null); }, [itemKey]); // the note and a refusal belong to the item they were for
 
   async function run(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
     if (!item || !ctx || busy) return;

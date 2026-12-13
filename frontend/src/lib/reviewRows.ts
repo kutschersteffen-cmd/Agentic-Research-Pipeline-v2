@@ -56,6 +56,9 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   };
 }
 
+/** Approved once by the signed-in person: the second decision has to come from someone else. */
+export const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
+
 /** The panel head of a value: `<company> · <field>` over `<period> · <value> · <reason>`. */
 export const valueHead = (r: ReviewRow) => ({ title: `${r.company} · ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period} · `}${r.value} · ${r.reason}` });
 

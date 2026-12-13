@@ -123,6 +123,16 @@ describe("Argus Overview page", () => {
     expect(screen.getAllByRole("listitem").map((l) => l.textContent).filter((t) => /^0\d · /.test(t ?? "")).map((t) => /^0\d · [A-Z][a-z]+/.exec(t ?? "")?.[0])).toEqual(["01 · Plan", "02 · Cite", "03 · Approve"]);
   });
 
+  it("skips a value the signed-in person approved once: it waits for a second reviewer, so Approve would only fail", async () => {
+    const hits: string[] = [];
+    const mine = { ...item("r2", "a"), state: "first_done", decision: { mine: true } };
+    stub({ manifests: [manifest("r2", "completed")], items: [mine, item("r2", "b")], gets: hits });
+    mount();
+    await screen.findByRole("complementary", { name: "Context" });
+    await waitFor(() => expect(hits[0]).toBe("/api/review/runs/r2/items/b/context"));
+    expect(hits).not.toContain("/api/review/runs/r2/items/a/context");
+  });
+
   it("has no chat window and no Chat with documents button: the panel's Ask tab asks about Argus View (context-panel AC-11)", async () => {
     stub();
     mount();

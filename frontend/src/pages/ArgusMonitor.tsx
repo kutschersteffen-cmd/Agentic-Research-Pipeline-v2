@@ -59,8 +59,8 @@ function MonitorRun({ run, refetchRun }: { run: RunManifest; refetchRun: () => P
   const selection = useMemo<PanelSelection | null>(() => company ? {
     title: company.name,
     detail: `${company.percent === null ? "—" : `${Math.round(company.percent)}%`} · ${reviews} to review`,
-    tabs: { trace: <CallTrace key={company.company_id} runId={run.run_id} companyId={company.company_id} live={active} /> },
-  } : null, [company, reviews, run.run_id, active]);
+    tabs: { trace: <CallTrace key={company.company_id} runId={run.run_id} companyId={company.company_id} live={run.status === "running"} /> },
+  } : null, [company, reviews, run.run_id, run.status]);
   useContextSelection(selection);
 
   async function act(fn: () => Promise<unknown>) {

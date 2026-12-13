@@ -13,7 +13,7 @@ import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
-import { itemsFor, reviewRow, valueHead, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { itemsFor, reviewRow, valueHead, waitsForSecond, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -26,9 +26,6 @@ const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
 const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
-
-/** Approved once by the signed-in person: the second decision has to come from someone else. */
-const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
 
 function rowOf(i: ReviewItem): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i) && { reason: "Waiting for a second reviewer" }) };

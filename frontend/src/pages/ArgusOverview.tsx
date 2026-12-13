@@ -15,7 +15,7 @@ import { useRuns } from "../lib/hubData";
 import { PROMISES } from "../lib/landing";
 import { usePoll } from "../lib/poll";
 import { queryKeys } from "../lib/queryClient";
-import { reasonCodes, reviewRow, valueHead } from "../lib/reviewRows";
+import { reasonCodes, reviewRow, valueHead, waitsForSecond } from "../lib/reviewRows";
 import { reasonWords } from "../lib/routeReasons";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useItemDecision } from "../lib/useItemDecision";
@@ -84,7 +84,7 @@ export function ArgusOverview() {
     argusRuns.filter((r) => r.status === "running" || r.status === "pending").length, needYou,
     argusRuns.filter((r) => ["failed", "cancelled", "partially_completed"].includes(r.status)).length,
   );
-  const oldest = oldestItem(items.data ?? [], ARGUS_RUN_TYPES, new Map((manifests ?? []).map((r) => [r.run_id, r.created_at])));
+  const oldest = oldestItem((items.data ?? []).filter((i) => !waitsForSecond(i)), ARGUS_RUN_TYPES, new Map((manifests ?? []).map((r) => [r.run_id, r.created_at])));
 
   const picked = rows.find((r) => r.run && r.id === pickedId) ?? null;
   useOverviewPanel(picked, items.data, oldest, () => void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems }));
