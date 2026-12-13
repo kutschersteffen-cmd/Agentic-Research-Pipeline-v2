@@ -36,6 +36,7 @@ def db_init_postgres() -> None:
     settings = get_settings()
     from sqlalchemy import make_url
 
+    from arp.cli._shared import _run_store
     from arp.db.company_rekey import rekey_company_ids
     from arp.db.migrations import current_revision
     from arp.db.postgres import get_engine
@@ -45,6 +46,7 @@ def db_init_postgres() -> None:
         rekey_company_ids(conn)
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
+    typer.echo(f"  Theme exposures: {sync_all_exposures(_run_store(), quiet=True)}")  # fills what runs made before the table existed
 
 
 @db_app.command("check-postgres")
@@ -262,7 +264,6 @@ def exposures_sync(
     """Stores the company exposures of a finished theme run per theme graph node, replacing the run's earlier rows.
     Safe to repeat."""
     from arp.cli._shared import _run_store
-    from arp.db.session import transaction
     from arp.domains.rd_lab import public as rd_lab
 
     if (run is None) == (not all_runs):
@@ -276,6 +277,14 @@ def exposures_sync(
             typer.echo(str(exc), err=exc.refused)
             raise typer.Exit(1 if exc.refused else 0) from exc
         return
+    typer.echo(sync_all_exposures(store))
+
+
+def sync_all_exposures(store, *, quiet: bool = False) -> str:
+    """Syncs every theme run, oldest first, echoing one line per run unless `quiet`; returns the summary line."""
+    from arp.db.session import transaction
+    from arp.domains.rd_lab import public as rd_lab
+
     with transaction(store.dsn) as session:
         run_ids = rd_lab.theme_run_ids(session)
     synced = skipped = total = 0
@@ -286,12 +295,13 @@ def exposures_sync(
             line, written = str(exc), None
         except Exception as exc:  # noqa: BLE001 - one run's failure must not stop the others
             line, written = f"run {run_id}: not synced: {exc}", None
-        typer.echo(line)
+        if not quiet:
+            typer.echo(line)
         if written is None:
             skipped += 1
         else:
             synced, total = synced + 1, total + written
-    typer.echo(f"synced {synced} runs, {total} exposures; skipped {skipped} runs")
+    return f"synced {synced} runs, {total} exposures; skipped {skipped} runs"
 
 
 @db_app.command("upgrade")
