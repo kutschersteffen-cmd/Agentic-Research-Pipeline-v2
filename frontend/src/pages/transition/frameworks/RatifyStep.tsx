@@ -8,7 +8,7 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act }
 }) {
   const status = version?.status ?? "draft";
   const mine = !version || version.author === me?.user_id;
-  const summary = `${fields.name || "New framework"} v${version?.version ?? 1}: schema ${schemaName ?? "none"}, ${criteriaCount(fields.pillars)} barrier criteria, ${fields.scoring.rules.length} rules.`;
+  const summary = `${fields.name || "New framework"} v${version?.version ?? 1}: schema ${schemaName ?? "none"}, ${version ? criteriaCount(version.pillars) : 0} barrier criteria, ${fields.scoring.rules.length} rules.`;
   return (
     <section className="card fw-decision" aria-label="Ratify and publish">
       <p>{summary}</p>

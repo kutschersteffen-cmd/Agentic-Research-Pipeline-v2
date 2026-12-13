@@ -12,7 +12,7 @@ break: it is not a proof.
 | `test_plan_steps.py` | plan steps with a review gate | P1..P6 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
-| `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete) | FW1..FW4 |
+| `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete) | FW1..FW5 |
 | `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_screen_rules.py` | Design Studio screen rules (draft, ratify, delete) | SR1..SR2 |
