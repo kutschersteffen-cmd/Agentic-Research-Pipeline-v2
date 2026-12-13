@@ -1,0 +1,13 @@
+{
+  "kind": "criteria",
+  "fields": [
+    {"name": "Generates electricity using solar PV technology", "match_all": ["solar"]},
+    {"name": "Generates electricity from wind power", "match_all": ["wind"]},
+    {"name": "Climate change adaptation: complies with Appendix A", "match_all": ["adaptation"]},
+    {"name": "Uses equipment of high durability and recyclability", "match_all": ["durab"]},
+    {"name": "Offshore wind: noise (Descriptor 11)", "match_all": ["noise"]},
+    {"name": "Offshore wind: biodiversity and seabed integrity (Descriptors 1 and 6)", "match_all": ["seabed"]}
+  ],
+  "min_recall": 0.8,
+  "excluded_pages": []
+}

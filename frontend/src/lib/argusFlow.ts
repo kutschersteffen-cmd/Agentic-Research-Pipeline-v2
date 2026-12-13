@@ -101,6 +101,8 @@ export const docTypeLabel = (code: string) => DOC_TYPES.find(([c]) => c === code
 export const newFieldId = () =>
   `fld_${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
+export const newSchemaId = () => newFieldId().replace("fld_", "sch_");
+
 /** What Release asks before it releases: a released version cannot be taken back. */
 export const releaseQuestion = (name: string, version: number, companies: number) =>
   `Release ${name} v${version}? A released version cannot be changed or withdrawn.` +

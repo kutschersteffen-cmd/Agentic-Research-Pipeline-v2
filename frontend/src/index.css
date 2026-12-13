@@ -3069,6 +3069,12 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .orb-chat-form input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 .orb-chat-form input::placeholder { color: var(--muted); }
 .orb-chat-form button { margin: 0; min-width: 72px; }
+.orb-chat-say { margin: 0; }
+.argus-schema > .orb-chat { margin: var(--s-4) 0; }
+.argus-schema .orb-chat-stage { height: 140px; }
+/* Blue means an agent is working: the phase dot follows the Orb. */
+.orb-chat-stage:has(.orb[data-orb-state="working"]) .orb-chat-phase i { background: var(--arp-run); }
+@media (max-width: 480px) { .argus-schema .orb-chat-stage .hub-ask-cap { display: none; } }
 .desk-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
 .desk-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1_5); min-width: 0; }
 .desk-chip { display: inline-flex; align-items: center; gap: var(--s-1); padding: 2px 4px 2px 12px; border: 1px solid color-mix(in srgb, var(--high) 60%, transparent); border-radius: var(--r-pill); font-size: var(--text-sm); }

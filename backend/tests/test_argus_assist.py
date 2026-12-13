@@ -89,8 +89,8 @@ def test_a_model_failure_leaves_the_template(client, fid, settings, tmp_path):  
     assert body["message"] == body["template"]
 
 
-def test_only_steps_one_two_and_five_have_a_card(client, fid):
-    assert assist(client, fid, 3).status_code == 422
+def test_only_steps_one_two_three_and_five_have_a_card(client, fid):
+    assert assist(client, fid, 4).status_code == 422
     assert assist(client, "nope", 1).status_code == 404
 
 
