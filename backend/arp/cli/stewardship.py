@@ -55,6 +55,19 @@ def load_npx_cmd(directory: Path = typer.Argument(..., help="Folder with the N-P
     typer.echo(f"meetings {counts['meetings']}, items {counts['items']}, decisions {counts['decisions']} created")
 
 
+@stewardship_app.command("npx-coverage")
+def npx_coverage_cmd() -> None:
+    """Count the N-PX rows the loader read: accepted, or quarantined with their reasons."""
+    from arp.db.session import transaction
+    from arp.domains.stewardiq import vote_season, vote_shadow
+
+    with transaction(require_dsn(get_settings())) as s:
+        cover = vote_shadow.npx_coverage(s)
+    typer.echo(vote_season.ledger_line(cover["rows"], cover["accepted"], cover["by_reason"]))
+    if not cover["rows"]:
+        typer.echo("No N-PX rows are recorded: run `arp stewardship load-npx <dir>` (also on a database from before slice 1b).", err=True)
+
+
 @stewardship_app.command("seed-expectations")
 def seed_expectations_cmd() -> None:
     """Insert the 12 default house expectations (two per programme); re-running adds nothing."""

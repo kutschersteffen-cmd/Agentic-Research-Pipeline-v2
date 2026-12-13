@@ -58,6 +58,29 @@ def test_voting_field_id():
     assert o.field_id == "vote:M1:3" and o.value == "for"
 
 
+def _vote(**extra):
+    proposal = {"company_id": "acme", "meeting_id": "M1", "proposal_number": "3", "type": "other", "sponsor": "Management", "resolution_text": "t"}
+    return {"proposal": proposal, "policy_recommendation": {"vote": "for", "confidence": 0.8}, **extra}
+
+
+def test_vote_without_meeting_id_is_quarantined_not_dropped():  # AC-135
+    vote = _vote()
+    del vote["proposal"]["meeting_id"]
+    errors: list[dict] = []
+    assert to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False, errors=errors) == []
+    assert errors == [{"kind": "quarantined", "reason": "no_meeting_id", "raw": vote["proposal"]}]
+    vote["proposal"].update(meeting_id="M1", proposal_number="")
+    to_observations("proxy_voting", CID, "r1", {"votes": [vote]}, trial=False, errors=errors)
+    assert errors[-1]["reason"] == "no_proposal_number"
+
+
+def test_human_decision_is_a_separate_observation():  # AC-136, AC-137
+    one = to_observations("proxy_voting", CID, "r1", {"votes": [_vote()]}, trial=False)
+    assert [(o.field_id, o.value, o.confidence) for o in one] == [("vote:M1:3", "for", 0.8)]  # AC-137
+    both = to_observations("proxy_voting", CID, "r1", {"votes": [_vote(human_decision={"vote": "against"})]}, trial=False)
+    assert [(o.field_id, o.value, o.confidence, o.route.value) for o in both] == [("vote:M1:3", "for", 0.8, "review"), ("vote_decision:M1:3", "against", None, "review")]
+
+
 def test_unsafe_id_segment_is_sanitised():
     row = {"company_matches": [{"activity_id": "a b:c", "verdict": "include", "exposure_estimate": "high",
                                 "confidence": 0.8}]}

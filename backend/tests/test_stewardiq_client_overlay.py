@@ -11,12 +11,14 @@ from contextlib import contextmanager
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, make_url, pool, text
+from sqlalchemy import create_engine, event, make_url, pool, text
 
 from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_engagement_store
 from arp.api.main import app
 from arp.config import get_settings
+from arp.db.engine import get_engine
+from arp.domains.stewardiq import overlay as overlay_mod
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import IssueStatus
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
@@ -310,3 +312,68 @@ def test_ac26_ac27_unknown_exception_and_bad_body(db):
     _fixture(db)
     assert _decide("approver1", "cexc_000000000000", "adopt").status_code == 404
     assert _decide("approver1", "cexc_000000000000", "maybe").status_code == 422
+
+
+def _seed_held(dsn: str, companies: int, clients: int = 1) -> None:
+    """`clients` client mandates, each holding the same `companies` companies."""
+    store = _store()
+    for i in range(companies):
+        store.save_company(CompanyRef(company_id=f"n{i}", name=f"Company {i}"))
+        store.save_security(
+            SecurityRef(security_id=f"sn{i}", name=f"Company {i}", asset_class="equity", currency="EUR", company_id=f"n{i}")
+        )
+    for c in range(clients):
+        store.save_portfolio(Portfolio(portfolio_id=f"pn{c}", name=f"pn{c}", tags=[f"client:cl{c}"]))
+        store.save_snapshot(
+            f"pn{c}",
+            "2026-06-30",
+            [
+                Holding(holder_id=f"pn{c}", security_id=f"sn{i}", as_of_date="2026-06-30", market_value_eur=10.0 + i)
+                for i in range(companies)
+            ],
+        )
+
+
+def _statements(dsn: str, call) -> int:
+    """SQL statements `call(store)` sends."""
+    store, engine, seen = _store(), get_engine(dsn), []
+
+    def count(conn, cursor, statement, parameters, context, executemany):  # noqa: ARG001
+        seen.append(statement)
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        call(store)
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+    return len(seen)
+
+
+def _statements_for(db, call, **seed) -> int:
+    engine = create_engine(db, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text(TRUNCATE))
+    engine.dispose()
+    _seed_held(db, **seed)
+    return _statements(db, call)
+
+
+def test_ac1_mandates_statement_count_does_not_grow_with_companies(db):
+    few = _statements_for(db, overlay_mod.list_mandates, companies=5)
+    many = _statements_for(db, overlay_mod.list_mandates, companies=10)
+    assert few == many > 0
+
+
+def test_ac1b_mandates_statement_count_does_not_grow_with_mandates(db):
+    one = _statements_for(db, overlay_mod.list_mandates, companies=5, clients=1)
+    three = _statements_for(db, overlay_mod.list_mandates, companies=5, clients=3)
+    assert one == three > 0
+
+
+def test_ac2_overlay_statement_count_does_not_grow_with_companies(db):
+    def house(store):
+        overlay_mod.overlay(store, db, [], "house")
+
+    few = _statements_for(db, house, companies=5)
+    many = _statements_for(db, house, companies=10)
+    assert few == many > 0

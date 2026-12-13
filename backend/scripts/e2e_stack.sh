@@ -6,7 +6,10 @@
 # Postgres: the CI service, or `bash .claude/hooks/ensure-deps.sh postgres` in a cloud session.
 #
 #   bash backend/scripts/e2e_stack.sh up     # prints ARP_E2E_URL=... once both answer
-#   bash backend/scripts/e2e_stack.sh restart-api  # restarts only the API; returns once /api/health answers
+#   bash backend/scripts/e2e_stack.sh restart-api  # restarts the API (and the jobs worker, if one runs); returns once /api/health answers
+#   bash backend/scripts/e2e_stack.sh restart-api-only  # restarts the API alone: a running worker and its jobs are left alone
+#   bash backend/scripts/e2e_stack.sh stop-worker   # the jobs worker stops (SIGTERM); queued jobs wait for start-worker
+#   bash backend/scripts/e2e_stack.sh start-worker
 #   bash backend/scripts/e2e_stack.sh down
 #
 # shortcut: writes demo data into the repo's default data dirs (gitignored); give each run its own
@@ -34,6 +37,43 @@ start_api() {  # from backend/, with the environment exported above plus the san
   fi
   nohup uvicorn arp.api.main:app --host 127.0.0.1 --port 8000 >"$state/api.log" 2>&1 &
   echo $! >"$state/api.pid"
+}
+
+start_worker() {  # the jobs-only worker (`arp worker run --jobs-only`): API environment, no schedulers; from backend/
+  if [ -z "${ARP_SANDBOX_SHARED_SECRET:-}" ] && [ -f "$state/sandbox_secret" ]; then
+    export ARP_SANDBOX_SHARED_SECRET=$(cat "$state/sandbox_secret")
+  fi
+  nohup python3 -m arp worker run --jobs-only >"$state/worker.log" 2>&1 &
+  echo $! >"$state/worker.pid"
+  sleep 1
+  kill -0 "$(cat "$state/worker.pid")" 2>/dev/null || { echo "worker did not start; last log lines:" >&2; tail -20 "$state/worker.log" >&2; return 1; }
+}
+
+stop_worker() {  # SIGTERM, up to 10 s for it to exit, then SIGKILL
+  [ -f "$state/worker.pid" ] || return 0
+  pid=$(cat "$state/worker.pid")
+  kill "$pid" 2>/dev/null || true
+  for _ in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
+  rm -f "$state/worker.pid"
+}
+
+restart_api() {  # no seeding, no frontend build; vite preview keeps running. Start-up waits up to 60 s for the observation fill
+  if [ -f "$state/api.pid" ]; then
+    pid=$(cat "$state/api.pid")
+    kill "$pid" 2>/dev/null || true
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.1; done
+  fi
+  if curl -sf http://127.0.0.1:8000/api/health >/dev/null; then  # else the new API cannot bind and health answers from the old one
+    echo "An API this script did not start ($state/api.pid) still answers on :8000; stop it first" >&2
+    exit 1
+  fi
+  cd "$root/backend"
+  start_api
+  for _ in $(seq 1 1200); do curl -sf http://127.0.0.1:8000/api/health >/dev/null && return 0; sleep 0.1; done
+  echo "API did not answer at http://127.0.0.1:8000/api/health; last log lines:" >&2
+  tail -20 "$state/api.log" >&2
+  exit 1
 }
 
 start_sandbox() {  # the sandbox proxy (sandbox/server.mjs, :8790): an empty environment apart from PATH, HOME, its backend
@@ -68,7 +108,9 @@ case "${1:-up}" in
     arp db init-postgres >/dev/null
     arp portfolio seed-demo >/dev/null
     arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed N-PX votes the voting recommendations are checked against
+    arp voting load-demo "$root/data/voting/proxy_2026/" >/dev/null  # the 2026 proxy statements of Kinder Morgan and Nucor with their facts
     start_api
+    start_worker
     cd "$root/frontend"
     node_modules/.bin/vite build >"$state/build.log" 2>&1
     nohup node_modules/.bin/vite preview --host localhost --port 5173 --strictPort >"$state/web.log" 2>&1 &
@@ -78,24 +120,28 @@ case "${1:-up}" in
     wait_for http://127.0.0.1:8790/health Sandbox "$state/sandbox.log"
     echo "ARP_E2E_URL=http://localhost:5173"
     ;;
-  restart-api)  # no seeding, no frontend build; vite preview keeps running. Start-up waits up to 60 s for the observation fill
-    if [ -f "$state/api.pid" ]; then
-      pid=$(cat "$state/api.pid")
-      kill "$pid" 2>/dev/null || true
-      while kill -0 "$pid" 2>/dev/null; do sleep 0.1; done
-    fi
-    if curl -sf http://127.0.0.1:8000/api/health >/dev/null; then  # else the new API cannot bind and health answers from the old one
-      echo "An API this script did not start ($state/api.pid) still answers on :8000; stop it first" >&2
-      exit 1
-    fi
+  restart-api)  # the API, and the worker too when one runs, so a changed environment reaches both; a stopped worker stays stopped
+    had_worker=false
+    [ -f "$state/worker.pid" ] && had_worker=true
+    $had_worker && stop_worker
+    restart_api
     cd "$root/backend"
-    start_api
-    for _ in $(seq 1 1200); do curl -sf http://127.0.0.1:8000/api/health >/dev/null && exit 0; sleep 0.1; done
-    echo "API did not answer at http://127.0.0.1:8000/api/health; last log lines:" >&2
-    tail -20 "$state/api.log" >&2
-    exit 1
+    $had_worker && start_worker
+    exit 0
+    ;;
+  restart-api-only)
+    restart_api
+    ;;
+  stop-worker)
+    stop_worker
+    ;;
+  start-worker)
+    cd "$root/backend"
+    [ -f "$state/worker.pid" ] && kill -0 "$(cat "$state/worker.pid")" 2>/dev/null && exit 0
+    start_worker
     ;;
   down)
+    stop_worker
     for p in api web sandbox; do
       [ -f "$state/$p.pid" ] && kill "$(cat "$state/$p.pid")" 2>/dev/null || true
     done
@@ -106,5 +152,5 @@ case "${1:-up}" in
     fi
     rm -f "$state"/{api,web,sandbox}.pid
     ;;
-  *) echo "Usage: $0 up|restart-api|down" >&2; exit 2 ;;
+  *) echo "Usage: $0 up|restart-api|restart-api-only|stop-worker|start-worker|down" >&2; exit 2 ;;
 esac

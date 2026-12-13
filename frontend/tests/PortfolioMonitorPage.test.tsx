@@ -185,3 +185,63 @@ describe("ChartSpecView", () => {
     expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
   });
 });
+
+describe("PortfolioMonitor issuer table with 2,600 issuers", () => {
+  const MANY = Array.from({ length: 2600 }, (_, n) => issuer(`Issuer ${String(n + 1).padStart(4, "0")}`, 10_000 - n));
+  const ledgerBox = () => screen.getByRole("region", { name: "Issuers table" });
+  const dataRows = () => issuerRows();
+  const scrollBox = (top: number) => {
+    ledgerBox().scrollTop = top;
+    fireEvent.scroll(ledgerBox());
+  };
+
+  it("draws only the rows in view and keeps the scrollbar true to all of them", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor(MANY) }));
+    renderPage();
+    await screen.findByRole("link", { name: "Issuer 0001" });
+    expect(dataRows().length).toBeLessThanOrEqual(60);
+    const table = within(ledgerBox()).getByRole("table");
+    expect(table.getAttribute("aria-rowcount")).toBe("2601");
+    expect(dataRows()[0].getAttribute("aria-rowindex")).toBe("2");
+    expect(screen.queryByRole("link", { name: "Issuer 2600" })).toBeNull();
+    // 2,600 rows of 40 px stand in for the rows that are not drawn.
+    const heights = Array.from(table.querySelectorAll<HTMLElement>("tr.pm-spacer")).map((tr) => Number.parseInt(tr.style.height, 10));
+    expect(heights[0] + heights[1] + dataRows().length * 40).toBe(2600 * 40);
+
+    scrollBox(2600 * 40);
+    const last = await screen.findByRole("link", { name: "Issuer 2600" });
+    expect(last.closest("tr")?.getAttribute("aria-rowindex")).toBe("2601");
+    expect(screen.queryByRole("link", { name: "Issuer 0001" })).toBeNull();
+    expect(dataRows().length).toBeLessThanOrEqual(60);
+  });
+
+  it("goes back to the top and draws the first rows after a search, a sort or a filter", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor(MANY) }));
+    renderPage();
+    await screen.findByRole("link", { name: "Issuer 0001" });
+
+    scrollBox(2600 * 40);
+    await screen.findByRole("link", { name: "Issuer 2600" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search issuers" }), { target: { value: "Issuer 25" } });
+    expect(ledgerBox().scrollTop).toBe(0);
+    expect(names()[0]).toBe("Issuer 2500");
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search issuers" }), { target: { value: "" } });
+    scrollBox(2600 * 40);
+    await screen.findByRole("link", { name: "Issuer 2600" });
+    fireEvent.click(screen.getByRole("button", { name: /^Exposure/ }));
+    expect(ledgerBox().scrollTop).toBe(0);
+    expect(names()[0]).toBe("Issuer 2600");
+
+    scrollBox(2600 * 40);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hotspots only" }));
+    expect(ledgerBox().scrollTop).toBe(0);
+  });
+
+  it("gives a cut issuer name its full text as title", async () => {
+    const long = "Issuer 0002 " + "x".repeat(108);
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor([issuer(long, 5)]) }));
+    renderPage();
+    expect((await screen.findByRole("link", { name: long })).getAttribute("title")).toBe(long);
+  });
+});

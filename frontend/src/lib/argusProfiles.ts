@@ -1,4 +1,4 @@
-import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSettings } from "../types.ts";
+import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTest, StepSettings } from "../types.ts";
 
 // Argus settings profiles (#/argus/settings and step 3): what a flow's profile and its overrides come to.
 
@@ -7,16 +7,18 @@ export const NO_OVERRIDES: ArgusProfileOverrides = {
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null,
 };
 
-/** The settings the form has rows for; the PDF reader, search and reranker keys come with spec argus-profile-keys, slice 2. */
-export type FormKey = Exclude<keyof ArgusProfileSettings, "parser" | "search" | "reranker" | "rerank_candidates" | "verifier_model" | "adjudicator_model">;
-
 /** Where each setting sits on the Extraction settings page; step 3 lists the same rows flat. */
-export const SECTIONS: { title: string; keys: FormKey[] }[] = [
-  { title: "READING", keys: ["ocr"] },
-  { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "passages_per_field", "batch_size"] },
-  { title: "CHECKING", keys: ["send_below_score", "run_review"] },
+export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[] = [
+  { title: "READING", keys: ["parser", "ocr"] },
+  { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "search", "reranker", "rerank_candidates", "passages_per_field", "batch_size"] },
+  { title: "CHECKING", keys: ["verifier_model", "adjudicator_model", "send_below_score", "run_review"] },
   { title: "LIMITS", keys: ["cost_limit_usd"] },
 ];
+
+/** The choices of the three keys that pick one of a few: value and label. A key left `null` is "App setting". */
+export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"]] as const;
+export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
+export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;
 
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */
 export function modePatch(mode: ArgusProfileSettings["mode"], modes: Record<string, StepSettings> | null): Partial<ArgusProfileSettings> {
@@ -64,4 +66,24 @@ export function copyName(name: string, taken: string[]): string {
     const next = `${name.slice(0, 60 - ` copy ${i}`.length)} copy ${i}`;
     if (!taken.includes(next)) return next;
   }
+}
+
+const percent = (r: number | null) => (r === null ? "n/a" : `${(r * 100).toFixed(1)}%`);
+
+/** One line of a profile's test: what it measured, or where it stands. The profile's own line starts `Last test:` once it has
+ * a result; the default profile's line starts with that profile's name (`owner`). */
+export function testLine(test: ArgusProfileTest | null, owner?: string): string {
+  const body = testBody(test);
+  if (owner) return `${owner}: ${body}`;
+  return test?.status === "done" && test.report ? `Last test: ${body}` : body;
+}
+
+function testBody(test: ArgusProfileTest | null): string {
+  if (!test) return "Not tested yet.";
+  if (test.status === "running") return "Testing…";
+  if (test.status === "failed" || !test.report) return `Test failed: ${test.error ?? "no report"}`;
+  const r = test.report;
+  const speed = r.seconds_per_page === null ? "cached" : r.seconds_per_page.toFixed(2);
+  const when = test.finished_at ? ` (${new Date(test.finished_at).toLocaleString()})` : "";
+  return `${speed} s/page, ${r.lost_spans} spans lost, recall@${r.k} ${percent(r.recall_at_k)}${when}`;
 }

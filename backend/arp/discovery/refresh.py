@@ -14,9 +14,6 @@ from arp.schemas.discovery import DocumentEvent, DocumentEventType
 
 if TYPE_CHECKING:
     from arp.config import Settings
-    from arp.ingestion.registry import DocumentSourceRegistry
-    from arp.job_runtime.jobs import LocalJobLauncher
-    from arp.schemas.datapoints import DataPointSchema
     from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
@@ -36,34 +33,16 @@ def _universe(settings: Settings) -> dict[str, CompanyRef]:
         return {}
 
 
-def _job(run_id: str, schema: DataPointSchema, companies: list[CompanyRef], settings: Settings,
-         run_store: RunStore, registry: DocumentSourceRegistry):
-    async def job() -> None:
-        from arp.llm.factory import build_llm_client, build_verifier_llm_client
-        from arp.platform.hooks import get_extraction_runner
-        from arp.retrieval.registry_factory import _xbrl_source
-
-        _, execute_extraction_run = get_extraction_runner()
-        await execute_extraction_run(
-            run_id, schema, companies, llm=build_llm_client(settings), verifier_llm=build_verifier_llm_client(settings),
-            registry=registry, settings=settings, run_store=run_store, xbrl_source=_xbrl_source(settings),
-        )
-
-    return job
-
-
 async def refresh_on_events(
     events: list[DocumentEvent],
     *,
     settings: Settings,
     run_store: RunStore,
-    registry: DocumentSourceRegistry,
-    launcher: LocalJobLauncher | None = None,
     parent: tuple[str, str, str] | None = None,
     company_hint: CompanyRef | None = None,
 ) -> list[str]:
-    """Starts and launches the refresh runs for `events`; returns their run ids. `registry` is the
-    document-source registry the runs extract from; schemas come from the schema registry.
+    """Starts the refresh runs for `events` (one queued job each); returns their run ids. Schemas come from the schema
+    registry; a job builds the document sources it reads from.
     `parent` = (company_id, schema_id, run_id) of the extraction run whose Document management
     step found the documents: that run already uses them, so its own pair is recorded, not run."""
     if not (settings.event_refresh_enabled and settings.event_refresh_schema_ids):
@@ -72,7 +51,7 @@ async def refresh_on_events(
     if not events:
         return []
     from arp.db.fields import SchemaRegistry, UnreleasedFieldError
-    from arp.job_runtime.jobs import get_job_launcher
+    from arp.job_runtime.jobs import enqueue_new_run
     from arp.platform.hooks import get_extraction_runner
 
     create_extraction_run, _ = get_extraction_runner()
@@ -83,7 +62,6 @@ async def refresh_on_events(
         except KeyError:
             logger.warning("Refresh: schema %s not found, skipped", schema_id)
 
-    launcher = launcher or get_job_launcher()
     universe = _universe(settings)
     fired_path = settings.event_refresh_state_dir / "fired.jsonl"
     # ponytail: no await between reading fired.jsonl and appending to it, so one event loop never
@@ -119,7 +97,7 @@ async def refresh_on_events(
             runs_today += 1
             append_jsonl(fired_path, {"company_id": key[0], "schema_id": key[1], "sha256": sha,
                                       "run_id": run_id, "fired_at": datetime.now(UTC).isoformat()})
-            launcher.launch(run_id, _job(run_id, schema, [company], settings, run_store, registry), run_store=run_store)
+            enqueue_new_run(run_store, run_id, settings)
             run_ids.append(run_id)
     return run_ids
 
@@ -131,12 +109,9 @@ def refresh_hook(settings: Settings, run_store: RunStore | None = None, *, paren
         return None
 
     async def on_events(events: list[DocumentEvent], company: CompanyRef | None = None) -> None:
-        from arp.retrieval.content_store_factory import content_store_for
-        from arp.retrieval.registry_factory import build_registry
         from arp.storage.run_store import RunStore
 
-        registry = build_registry(settings, content_store_for(settings))
         store = run_store or RunStore(require_dsn(settings), settings.runs_dir)
-        await refresh_on_events(events, settings=settings, run_store=store, registry=registry, parent=parent, company_hint=company)
+        await refresh_on_events(events, settings=settings, run_store=store, parent=parent, company_hint=company)
 
     return on_events

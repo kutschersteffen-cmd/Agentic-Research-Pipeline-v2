@@ -38,8 +38,12 @@ PORTFOLIO_REV = "0017_portfolio_records"
 SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
-HEAD_REV = "0021_vote_recommendations"
-VOTE_TABLES = {"vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events"}
+VOTE_REV = "0021_vote_recommendations"
+HEAD_REV = "0023_jobs"
+VOTE_TABLES = {
+    "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
+    "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
+}  # fmt: skip
 COMPANY_CLASS_TABLES = {"company_classifications", "company_relations"}
 THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
 DOCUMENT_INDEX_TABLES = {"document_sections", "document_chunks", "section_hits"}
@@ -65,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == THEME_CODES_REV
+    assert head_script.down_revision == "0022_vote_shadow_season"
+    assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
     assert script.get_revision(SECTION_HITS_REV).down_revision == PORTFOLIO_REV
@@ -215,7 +220,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation -> 0019_company_theme_exposures -> 0020_theme_node_codes -> 0021_vote_recommendations.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation -> 0019_company_theme_exposures -> 0020_theme_node_codes -> 0021_vote_recommendations -> 0022_vote_shadow_season -> 0023_jobs.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
@@ -246,6 +251,8 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             assert section_hits_ix["ix_section_hits_observation"] == ["observation_id", "section_id"]
             assert "company_theme_exposures" in insp.get_table_names()
             assert set(insp.get_table_names()) >= VOTE_TABLES
+            assert {"record_date", "cutoff_at", "market_tz"} <= {c["name"] for c in insp.get_columns("vote_meetings")}
+            assert "fiscal_period" in {c["name"] for c in insp.get_columns("vote_governance_facts")}
 
             scan_cols = {c["name"]: c for c in insp.get_columns("signal_scans")}
             assert set(scan_cols) == {

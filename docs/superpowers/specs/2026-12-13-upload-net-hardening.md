@@ -3,6 +3,8 @@
 Status: Approved. Self-approved by thread "Härte Uploads und Netzzugriffe" on 2026-12-13 under the owner's standing rule
 (spec approval after all spec-critic findings are resolved; six critic passes, 40 findings, all fixed as suggested). The
 owner chose this work on 2026-12-13 ("Beides jetzt per Factory" on the architecture-review card).
+Amendment 1 (2026-12-13, from the review of PR #538): benchmark source upload in change 2, JavaScript off in change 3,
+change 8 and rows AC-49..AC-51; the missing-image message in change 7 now comes from `load_report_images`.
 Slug: `upload-net-hardening`
 Risk: `risk:normal` (no table, no Alembic revision, no new dependency; changes 1 to 6 make a bad input fail earlier;
 change 7 makes `GET …/deck/html` render images and template fonts as the export does, and adds a 409 and a CSP header)
@@ -37,12 +39,16 @@ Uploaded Office files, fetched web pages and the deck renderer each trust input 
    `_ZIP_SUFFIXES`, not only `.zip`), `stewardship/intake_excel.read_workbook`, `reporting/datasets.parse_tabular_upload`
    (`.xlsx`, `.xlsm`), the template upload `POST /api/reports/templates` (`.pptx`), `ingestion/local_files`
    (`.docx`, `.xlsx`, `.xlsm`; this covers Desk uploads, RFP reference documents and schema drafts), and the RFP routes
-   `POST /api/rfp/library/import` and `POST /api/rfp/projects` (before anything is stored). `rfp/documents.parse`
+   `POST /api/rfp/library/import` and `POST /api/rfp/projects` (before anything is stored), and the provider benchmark
+   source upload `POST /api/benchmarks/{benchmark_id}/source` (`.xlsx`, in `provider_benchmark/files._cells`; a bomb gets
+   that route's existing 422 `The file could not be read.`). `rfp/documents.parse`
    lets `UnsafeArchiveError` through instead of wrapping it into its generic "could not be read" message, so the
    client sees the guard's message.
 3. **Offline renderer.** `reporting/browser._page` aborts every network request the page makes (`page.route("**/*")`
    aborting all). `data:` and `about:` URLs are not network requests, so fonts and images (both embedded as `data:`)
-   still load. `measure`, `write_pdf` and `write_pngs` all go through `_page`.
+   still load. The page also runs with JavaScript disabled (`java_script_enabled=False`), so a `<script>` in deck HTML
+   cannot open a popup or a WebSocket, which `page.route` does not see. `measure`, `write_pdf` and `write_pngs` all go
+   through `_page`.
 4. **Capped downloads.** New setting `max_download_bytes` (env `ARP_MAX_DOWNLOAD_BYTES`, default 200,000,000).
    `download_documents` gets the keyword `max_bytes: int = 200_000_000`; its callers (`discovery/pipeline.py`,
    `extraction/pre_steps.py`) pass `settings.max_download_bytes`. It streams every GET it makes (the first fetch and the full re-fetch after a `304` whose stored
@@ -67,14 +73,19 @@ Uploaded Office files, fetched web pages and the deck renderer each trust input 
    `house_pipeline.render_house_outputs`: `tokens=house_tokens(request, store)`,
    `images=store.load_report_images(report_id, request)`, `cover_image=request.deck.cover_image`. The route keeps its own
    step that empties a chart slot whose `dataset_id` is no longer in `request.datasets`. When
-   `load_report_images` raises `ImageError` (an image the request names was never stored), the route answers 409 with
-   `detail` = the exception's message (`image '<name>' was never stored with report '<id>'`). When it raises
-   `FileNotFoundError` (a stored image's file is gone), the route answers 409 with
-   `detail` = `image '<name>' is missing from report '<id>'`, never a server path. The export fails on the same reports.
+   `load_report_images` raises `ImageError`, the route answers 409 with `detail` = the exception's message: an image the
+   request names was never stored gives `image '<name>' was never stored with report '<id>'`; a stored image whose file
+   is gone gives `image '<name>' is missing from report '<id>'` (`load_report_images` raises that as `ImageError`
+   itself, never with a server path). The export fails on the same reports.
    The response carries
    `Content-Security-Policy: default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; frame-ancestors 'self'`.
    The Refine and Present views load this HTML through `fetch` into an `iframe srcDoc` whose sandbox has no
    `allow-scripts`; the header protects a direct open of the URL and changes nothing in those views.
+
+8. **Non-Latin file names in `/raw` (amendment, review of PR #538).** `GET /api/documents/{company_id}/{doc_type}/{filename}/raw`
+   builds `Content-Disposition` as `inline; filename="<name>"` when the name is ASCII with no `"` or `\`; otherwise as
+   `inline; filename="<ASCII fallback, other characters as _>"; filename*=UTF-8''<percent-encoded name>` (RFC 5987), so a
+   name such as `Bericht €.pdf` no longer answers 500.
 
 ## Decision taken by default
 
@@ -155,6 +166,9 @@ Rows that use a mock transport for a fetch that the SSRF hook guards name it in 
 | AC-46 | resolver stub; `download_documents(..., max_bytes=1000, transport=mock)`; the mock answering 200 with exactly 1,000 bytes of `%PDF-…` | `download_documents` | returns one `DiscoveredDocument` (a body at the cap is kept) | holdout |
 | AC-47 | a bomb `.zip` (holding only `bomb.bin`) in a documents folder | `check_intake(path, key, seen={})` | state `QUARANTINED`, reason `unreadable file: decompressed size too large` | holdout |
 | AC-48 | `ARP_MAX_DOWNLOAD_BYTES=1000`; resolver stub; the extraction pre-step `extraction/pre_steps._document_mgmt` run for one company whose one candidate answers 200 with 5,000 bytes (httpx mocked in `arp.discovery.downloader`) | the pre-step finishes | no document is downloaded for that URL; one INFO line contains `larger than 1000 bytes` | unit |
+| AC-49 | a bomb `.xlsx` | `arp.provider_benchmark.files.parse_file(data, "b.xlsx", None)` | raises `BenchmarkError` with status 422 and message `The file could not be read.` | unit |
+| AC-50 | a local HTTP server on `127.0.0.1` that counts requests; HTML with one `<section class="slide">` holding a `<script>` that calls `window.open("http://127.0.0.1:<port>/popup")` and opens `new WebSocket("ws://127.0.0.1:<port>/ws")` | `write_pngs(html, out_dir)`, then `measure(html)` | the server counts 0 requests; `measure` returns a list | unit |
+| AC-51 | a stored document `Bericht €.pdf` under `documents_dir/acme/other/` | `GET /api/documents/acme/other/Bericht €.pdf/raw` | 200; header `content-disposition` = `inline; filename="Bericht _.pdf"; filename*=UTF-8''Bericht%20%E2%82%AC.pdf` | unit |
 
 Must not change: a bomb `.zip` is quarantined as today (AC-47); valid Office files are accepted (AC-6, AC-10, AC-43, AC-44); `data:` images still render in the PNG (AC-20);
 ordinary file names pass (AC-28); the holdings and ESEF guards keep
