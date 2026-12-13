@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ReviewBox, type Decision } from "./ThemeGraphReview";
-import { KIND_LABEL, type GraphEdge, type GraphNode } from "../lib/themeGraphView";
+import { KIND_LABEL, codeLines, type GraphEdge, type GraphNode, type NodeCode } from "../lib/themeGraphView";
 
 const STATUS_LABEL = { approved: "Approved", proposed: "Proposed", rejected: "Rejected" } as const;
 
@@ -9,14 +9,17 @@ interface Props {
   distance: number | null;
   edges: GraphEdge[];
   names: Map<string, string>;
+  /** The code links of this node, any status. */
+  codes?: NodeCode[];
   /** Given to approvers only: approve or reject a proposed node or link by its id. */
   onReview?: (itemId: string, decision: Decision, reason: string) => Promise<unknown>;
 }
 
 /** What is known about the focus node, with every link that touches it (structure and negative links included). */
-export function ThemeGraphPanel({ node, distance, edges, names, onReview }: Props) {
+export function ThemeGraphPanel({ node, distance, edges, names, codes = [], onReview }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const quote = node.sources[0]?.quote;
+  const codeRows = codeLines(codes, node.industry_codes);
   return (
     <aside className="tg-panel" aria-label="Node details">
       <p className="tg-panel-kind">
@@ -26,7 +29,7 @@ export function ThemeGraphPanel({ node, distance, edges, names, onReview }: Prop
       {node.definition && <p>{node.definition}</p>}
       <dl className="tg-facts">
         <dt>Codes</dt>
-        <dd>{node.industry_codes.length ? node.industry_codes.map((c) => `${c.scheme} ${c.code}`).join(", ") : "—"}</dd>
+        <dd>{codeRows.length ? codeRows.map((line) => <div key={line}>{line}</div>) : "—"}</dd>
         <dt>Steps to the theme</dt>
         <dd>{distance ?? "—"}</dd>
         <dt>Source quote</dt>

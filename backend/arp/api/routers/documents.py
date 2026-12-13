@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import bisect
 import mimetypes
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -15,7 +15,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.documents import get_document
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
-from arp.ingestion.pdf_page import find_boxes, render_page
+from arp.ingestion.pdf_page import FULL_SCALE, THUMB_SCALE, find_boxes, render_page
 from arp.retrieval.index import sections_of_document
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore, files_on_disk
@@ -156,13 +156,16 @@ def _pdf_path(settings: Settings, company_id: str, doc_type: DocType, filename: 
 
 @router.get("/{company_id}/{doc_type}/{filename}/pages/{page}")
 def get_document_page(
-    company_id: str, doc_type: DocType, filename: str, page: int, settings: Settings = Depends(settings_dep)
+    company_id: str, doc_type: DocType, filename: str, page: int, settings: Settings = Depends(settings_dep),
+    size: Literal["full", "thumb"] = "full",
 ) -> Response:
-    """One page of a PDF as a PNG, so the review screen can draw the cited span on it."""
-    png = render_page(str(_pdf_path(settings, company_id, doc_type, filename)), page)
+    """One page of a PDF as a PNG, so the review screen can draw the cited span on it; `size=thumb` is the small image
+    of a thumbnail strip. A stored page never changes, so the browser may keep it for a day."""
+    scale = THUMB_SCALE if size == "thumb" else FULL_SCALE
+    png = render_page(str(_pdf_path(settings, company_id, doc_type, filename)), page, scale)
     if png is None:
         raise HTTPException(404, "Page not found")
-    return Response(png, media_type="image/png")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/{company_id}/{doc_type}/{filename}/pages/{page}/boxes")
@@ -254,20 +257,19 @@ def get_cached_document_passages(row_id: int, store: DocumentContentStore = Depe
         raise HTTPException(404, "Cached document not found")
     doc_type = _enrich_cached_rows([{"content_key": content.content_key}], store)[0]["doc_type"] or DocType.ANNUAL_REPORT_10K
     text, breaks = content.full_text, content.page_breaks or []
-    doc = SourceDocument(company_id="cache", doc_type=doc_type, title="", full_text=text)
-    page = (lambda offset: bisect.bisect_right(breaks, offset) + 1) if breaks else (lambda offset: None)
+    starts = [b for b in breaks if b > 0]  # parsers store page 1's start (0) too; it is no break
+    doc = SourceDocument(company_id="cache", doc_type=doc_type, title="", full_text=text, page_breaks=breaks)
     passages = [
         Passage(index=i, char_start=c.char_start, char_end=c.char_end, chars=c.char_end - c.char_start,
-                page_start=page(c.char_start), page_end=page(max(c.char_start, c.char_end - 1)),
-                section=c.section, speaker=c.speaker)
+                page_start=c.page_start, page_end=c.page_end, section=c.section, speaker=c.speaker)
         for i, c in enumerate(chunk_document(doc), start=1)
     ]
-    bounds = [0, *breaks, len(text)]
+    bounds = [0, *starts, len(text)]
     empty = [n for n in range(1, len(bounds)) if breaks and not text[bounds[n - 1]:bounds[n]].strip()]
     transcript = doc_type == DocType.EARNINGS_TRANSCRIPT
     return DocumentPassages(
         chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=DEFAULT_OVERLAP_CHARS,
-        page_count=len(breaks) + 1 if breaks else None, passages=passages,
+        page_count=len(starts) + 1 if breaks else None, passages=passages,
         summary=PassageSummary(
             passages=len(passages), short=sum(p.chars < SHORT_PASSAGE_CHARS for p in passages),
             no_section=0 if transcript else sum(p.section is None for p in passages), empty_pages=empty,

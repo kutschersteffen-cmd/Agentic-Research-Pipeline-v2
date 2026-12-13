@@ -1,11 +1,13 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { CompanyTransition } from "./CompanyTransition";
 import { EvidenceAudit } from "./EvidenceAudit";
+import { Frameworks } from "./frameworks/Frameworks";
 import { PlanAnalysis } from "./PlanAnalysis";
 import { PlanIndicators } from "./PlanIndicators";
 import { PolicyPathways } from "./PolicyPathways";
 import { Assessments } from "./Assessments";
 import { SchemaStudio } from "./SchemaStudio";
+import { Rules } from "./rules/Rules";
 import { ScorecardBuilder } from "./ScorecardBuilder";
 
 /** The Transition Intel workbench (`#/transition/<screen>/...`, spec transition-intel-workbench §1). */
@@ -19,6 +21,8 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "scorecard") return <ScorecardBuilder />;
   if (screen === "assessments") return <Assessments />;
   if (screen === "schemas") return <SchemaStudio />;
+  if (screen === "frameworks") return <Frameworks params={rest} />;
+  if (screen === "rules") return <Rules />;
   return (
     <div className="page ti-page scr-page">
       <ScreenHead crumbs={[["Not found"]]} title="Not found" />

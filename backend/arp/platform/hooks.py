@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 CreateExtractionFn = Callable[..., str]
 ExecuteExtractionFn = Callable[..., Awaitable[str]]
@@ -68,13 +69,13 @@ def get_theme_tracker() -> ThemeTracker | None:
     return _theme_tracker
 
 
-QueryTermsProvider = Callable[..., list[str]]
+QueryTermsProvider = Callable[..., list[list[str]]]
 
 _query_terms_provider: QueryTermsProvider | None = None
 
 
 def register_query_terms_provider(fn: QueryTermsProvider) -> None:
-    """Register `fn(settings) -> list[str]`: extra search terms the radar's EDGAR and GDELT sources add to their defaults."""
+    """Register `fn(settings) -> list[list[str]]`: extra queries (a group of terms each) the radar's EDGAR and GDELT sources add to their defaults."""
     global _query_terms_provider
     _query_terms_provider = fn
 
@@ -82,3 +83,19 @@ def register_query_terms_provider(fn: QueryTermsProvider) -> None:
 def get_query_terms_provider() -> QueryTermsProvider | None:
     """The registered provider, or None before `wire()` (default terms only then)."""
     return _query_terms_provider
+
+
+ExposureSync = Callable[[Any, str], None]
+
+_exposure_sync: ExposureSync | None = None
+
+
+def register_exposure_sync(fn: ExposureSync) -> None:
+    """Register `fn(run_store, run_id)`: stores a finished theme run's company exposures per theme graph node."""
+    global _exposure_sync
+    _exposure_sync = fn
+
+
+def get_exposure_sync() -> ExposureSync | None:
+    """The registered sync, or None before `wire()` (no exposures are stored then)."""
+    return _exposure_sync

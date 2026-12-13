@@ -160,11 +160,18 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
+    desk_uploads_dir: Path = Field(
+        default=REPO_ROOT / "data" / "desk_uploads",
+        description="Reports uploaded into Research Desk chats, as <dir>/<chat id>/<upload id>/<file name>.",
+    )
     cache_dir: Path = Field(default=REPO_ROOT / "backend" / ".cache")
     document_store_dir: Path = Field(
         default=REPO_ROOT / "backend" / ".document_store",
         description="SQLite content-addressed cache of parsed document text; see arp.storage.document_store.",
     )
+    argus_bench_cases: Path | None = Field(default=None, description="Cases file a profile test measures against; default: the retrieval golden set.")
+    argus_bench_documents_dir: Path | None = Field(default=None, description="Where a profile test finds the case documents; default: documents/ beside the cases file.")
+    argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
@@ -188,6 +195,35 @@ class Settings(BaseSettings):
     )
 
     document_cache_enabled: bool = Field(default=True)
+    pdf_hybrid_routing_enabled: bool = Field(
+        default=False,
+        description="Hybrid PDF parse: prose pages through PyMuPDF4LLM, table pages and scans through Docling (with OCR "
+        "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
+        "Off: Docling reads the whole document. A compute service must run with the same setting.",
+    )
+    pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
+        default="high_recall",
+        description="Which PDF pages count as table pages: high_recall (almost every designed page), balanced, or tables "
+        "(3 lines with 2 numbers or 5 aligned rows; measured to send 20-35 % of pages to Docling).",
+    )
+    docling_tableformer_mode: Literal["auto", "fast", "accurate"] = Field(
+        default="auto",
+        description="Docling TableFormer mode for the hybrid parse: auto uses fast on a CPU and accurate on a CUDA GPU.",
+    )
+    docling_batch_pages: int = Field(
+        default=8,
+        ge=1,
+        le=64,
+        description="Maximum number of PDF pages processed in a single Docling micro-batch.",
+    )
+    docling_page_checkpoint_dir: Path | None = Field(
+        default=None,
+        description="Directory for per-page atomic Docling checkpoints; defaults to document_store_dir/parse_checkpoints.",
+    )
+    docling_keep_checkpoints: bool = Field(
+        default=False,
+        description="Keep per-page Docling checkpoints on disk after a full PDF parse completes.",
+    )
     vision_fallback_enabled: bool = Field(
         default=False,
         description="When an extracted value's citation fails the text grounding check, render the cited PDF page "
@@ -286,10 +322,11 @@ class Settings(BaseSettings):
         le=250,
         description="Texts per Gemini embedding call. Lower it (down to 1) if a gateway rejects batched calls.",
     )
-    rerank_model: Literal["cross-encoder", "colbert"] = Field(
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] = Field(
         default="cross-encoder",
-        description="Which reranker runs when rerank_enabled: the bge-reranker cross-encoder (arp-models, else local "
-        "CPU) or mLateOn ColBERT (arp-models only; without it retrieval order is kept).",
+        description="Which reranker runs when rerank_enabled: auto picks minilm-en for local CPU English and "
+        "cross-encoder otherwise; cross-encoder uses bge-reranker; minilm-en uses ms-marco-MiniLM-L-6-v2; "
+        "colbert runs on arp-models only.",
     )
     # Cloud Run GPU services (arp/compute/). Empty = compute locally.
     compute_parse_url: str | None = Field(default=None, description="arp-parse service URL: PDF parsing on a GPU.")
@@ -538,10 +575,13 @@ class Settings(BaseSettings):
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
     theme_tracking_query_terms_per_activity: int = Field(
-        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+        default=2, description="Seed keywords per activity of a tracked theme put in its radar query; 0 adds none."
     )
-    theme_tracking_max_query_terms: int = Field(
-        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    theme_tracking_max_queries: int = Field(
+        default=40, ge=0, description="Cap on the number of extra radar queries, one per tracked theme; 0 adds none."
+    )
+    theme_tracking_max_terms_per_query: int = Field(
+        default=8, ge=0, description="Cap on the terms in one tracked theme's radar query (its terms are joined with OR); 0 adds none."
     )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,
@@ -655,6 +695,9 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    retention_desk_uploads_days: int = Field(
+        default=30, ge=1, description="Research Desk uploads not saved to a company are deleted after this many days."
     )
     trace_retention_days: int = Field(
         default=365, ge=0,

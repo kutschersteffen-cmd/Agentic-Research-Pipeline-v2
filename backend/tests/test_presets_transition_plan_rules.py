@@ -89,6 +89,7 @@ def test_versions():  # AC-4
     for s in _SNAPSHOT:
         want = (2 if s["field_id"] in _RULES else s["version"]) + (s["field_id"] in REQUIRES_YES)  # +1 for the requires rule
         want += fields[s["field_id"]].seed_keywords != s["seed_keywords"]  # +1 for the guideline include-terms
+        want += 1  # +1 for search_queries, esrs_refs, indicator_kind (the 64 indicators)
         assert fields[s["field_id"]].version == want, s["field_id"]
     assert all(fields[h[0]].version == 1 for h in _HELPERS)
 

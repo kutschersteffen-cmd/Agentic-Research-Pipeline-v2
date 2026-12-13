@@ -15,7 +15,9 @@ from arp.core.model_registry import entry
 from arp.ingestion.outline import OutlineEntry, heading_path, outline, page_at, page_starts
 from arp.schemas.common import SourceDocument
 
-CHUNKER_VERSION = "1"
+CHUNKER_VERSION = "2"
+# company_id of a chat-only document (a Research Desk upload): no cross-company search may return its chunks
+CHAT_ONLY_PREFIX = "desk_chat_"
 MAX_TOKENS = 128  # of the embedded string, [CLS] and [SEP] included
 _PROBE_CHARS = 2000  # text this long that already exceeds MAX_TOKENS tells the size of a longer one without encoding it
 
@@ -25,6 +27,71 @@ _ROMAN = r"(?:xx|xix|xviii|xvii|xvi|xv|xiv|xiii|xii|xi|x|ix|viii|vii|vi|v|iv|iii
 _LABEL = re.compile(rf"^(?:{_WORDS}\s*)?(?:\d+(?:\.\d+)*|{_ROMAN})[a-z]?(?=[.:)\s–—]|-(?:\s|$))[.:)\-–—\s]*")
 _NOT_LETTERS = re.compile(r"[\W\d_]+")
 _SENTENCE_END = re.compile(r"""[.!?]["')\]]*\s+|\n[ \t]*\n\s*""")
+_FOOTNOTE_RE = re.compile(r"^\s*(\d+[.)]|[*†‡])\s+(.+)")
+_ESRS_REF_RE = re.compile(
+    r"(?<!\w)(?:ESRS\s+(E[1-5]|S[1-4]|G1|BP|GOV|SBM|IRO)(?:[-–](\d+))?|"
+    r"(E[1-5]|S[1-4]|G1|BP|GOV|SBM|IRO)[-–](\d+)|"
+    r"(EU\s+Taxonomy))(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def extract_page_footnotes(page_text: str) -> dict[str, str]:
+    """Scan the last 10 non-empty lines of a page for numbered/symbol footnotes."""
+    tail = page_text[-6000:]  # the last 10 lines are all that is read; no HTML/text document is split per chunk
+    non_empty = [ln.strip() for ln in tail.splitlines() if ln.strip()]
+    footnotes: dict[str, str] = {}
+    for line in non_empty[-10:]:
+        m = _FOOTNOTE_RE.match(line)
+        if m:
+            footnotes[m.group(1)] = line
+    return footnotes
+
+
+def _page_slice(doc: SourceDocument, char_start: int) -> str:
+    if not doc.page_breaks:
+        return doc.full_text
+    idx = max(0, bisect.bisect_right(doc.page_breaks, char_start) - 1)
+    start = doc.page_breaks[idx]
+    end = doc.page_breaks[idx + 1] if idx + 1 < len(doc.page_breaks) else len(doc.full_text)
+    return doc.full_text[start:end]
+
+
+def footnotes_for_chunk(doc: SourceDocument, chunk_text: str, char_start: int, *, is_table: bool = False) -> list[str]:
+    """Return page footnotes bound to a chunk (all page footnotes for tables; marker-referenced ones for prose)."""
+    page_fns = extract_page_footnotes(_page_slice(doc, char_start))
+    if not page_fns:
+        return []
+    if is_table:
+        return list(page_fns.values())
+    return [line for marker, line in page_fns.items() if _cites_marker(chunk_text, marker)]
+
+
+_SUPERSCRIPTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _cites_marker(text: str, marker: str) -> bool:
+    """A footnote marker is cited as `(1)`, `[1]`, `1)` or a superscript, never as a digit inside a number or year."""
+    if not marker[0].isdigit():
+        return marker in text
+    n = marker.rstrip(").")
+    cited = rf"(?:[(\[]{n}[)\]]|(?<![\w.,/%°-]){n}\)|{n.translate(_SUPERSCRIPTS)})"
+    return re.search(cited, text) is not None
+
+
+def extract_esrs_refs(text: str) -> list[str]:
+    """Extract normalized statutory ESRS & EU Taxonomy references in first-appearance order."""
+    seen: list[str] = []
+    for m in _ESRS_REF_RE.finditer(text):
+        if m.group(5):
+            tag = "EU Taxonomy"
+        else:
+            code = (m.group(1) or m.group(3)).upper()
+            num = m.group(2) or m.group(4)
+            tag = f"ESRS {code}-{num}" if num else f"ESRS {code}"
+        if tag not in seen:
+            seen.append(tag)
+    return seen
 
 
 def section_role(heading: str) -> str:
@@ -94,9 +161,12 @@ def _tokenizer():
     return tok
 
 
-def embedded_string(path: list[str], text: str) -> str:
-    """What the embedding model reads for a chunk: its heading path, a newline, the text."""
-    return " > ".join(path) + "\n" + text
+def embedded_string(path: list[str], text: str, footnotes: list[str] | None = None) -> str:
+    """What the embedding model reads for a chunk: its heading path, a newline, the text, and optional footnotes."""
+    base = " > ".join(path) + "\n" + text
+    if footnotes:
+        return base + "\nFootnotes: " + " ".join(footnotes)
+    return base
 
 
 def chunks_of(doc: SourceDocument, sections: list[Section]) -> list[Chunk]:

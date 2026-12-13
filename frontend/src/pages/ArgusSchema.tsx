@@ -3,11 +3,12 @@ import { api } from "../api/client";
 import { BatchToggle } from "../components/BatchToggle";
 import { ruleMarkers, RulesList } from "../components/RulesList";
 import { ArgusProfileFields } from "../components/ArgusProfileFields";
+import { SchemaAsk } from "../components/argus/SchemaAsk";
 import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
 import { errorDetail } from "../lib/barrier";
 import { NO_OVERRIDES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
 import { ruleInputs, sameRule } from "../lib/ruleSentence";
-import { bumpChangedFields, canStart, draftHint, flowHref, lastRunText, newDocsLine, newFieldId, newestVersions, presetCountText, releaseQuestion, startLabel } from "../lib/argusFlow";
+import { bumpChangedFields, canStart, draftHint, flowHref, lastRunText, newDocsLine, newFieldId, newSchemaId, newestVersions, presetCountText, releaseQuestion, startLabel } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, StepSettings, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
@@ -197,6 +198,21 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   const saveOverrides = (o: ArgusProfileOverrides) => {
     if (picked && (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, o))) act(() => api.patchArgusFlow(id, { settings: profileChoice(picked.name, o) }));
   };
+  /** Picks a profile for this run, dropping the run's overrides (the PROFILE select and Ask ARP's Use button). */
+  const pickProfile = (name: string) => {
+    setOverrides(NO_OVERRIDES);
+    act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
+  };
+  /** Ask ARP's + Add: the fields join the unsaved draft, started from the shown schema or, with none, a new one named after
+   *  the ask. A rule comes along only when every field it reads is in the draft, so Save never meets an unknown field. */
+  const addAskedFields = (added: FieldDefinition[], asked: string) =>
+    setEditing((now) => {
+      const base = now ?? schema ?? { schema_id: newSchemaId(), name: asked.slice(0, 60) || "New schema", description: "", fields: [], created_at: new Date().toISOString(), version: 1, release_flag: false };
+      const fields = [...base.fields, ...added.map((f) => ({ ...f, rules: [] }))];
+      const ids = new Set(fields.map((f) => f.field_id));
+      const rules = new Map(added.map((f) => [f.field_id, (f.rules ?? []).filter((r) => ruleInputs(r).every((i) => ids.has(i)))]));
+      return { ...base, fields: fields.map((f) => (rules.has(f.field_id) ? { ...f, rules: rules.get(f.field_id) ?? [] } : f)) };
+    });
   const evidenceValue = () => (evidence.trim() ? Number(evidence) : null);
   const shown = editing ?? schema;
   const keptBy = new Map<string, number>();
@@ -227,6 +243,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           </p>
         </section>
       )}
+      <SchemaAsk flowId={id} profile={picked?.name ?? "Standard"} disabled={busy} have={(editing ?? schema)?.fields.map((f) => f.name) ?? []} onAddFields={addAskedFields} onUseProfile={pickProfile} />
       <div className="argus-schema-cols">
         <section className="card argus-schema-pick" aria-label="What to extract">
           <h2>Saved schemas</h2>
@@ -418,12 +435,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
             <>
               <label className="field-label argus-profile-pick">
                 PROFILE
-                <select id="argus-profile" value={picked.name} disabled={busy}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setOverrides(NO_OVERRIDES);
-                    act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
-                  }}>
+                <select id="argus-profile" value={picked.name} disabled={busy} onChange={(e) => pickProfile(e.target.value)}>
                   {(profiles ?? []).map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
                 </select>
               </label>

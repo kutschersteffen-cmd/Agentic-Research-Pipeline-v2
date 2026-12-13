@@ -34,6 +34,15 @@ export function valueText(value: unknown, unit: string | null): string {
 
 export const pctText = (p: number): string => `${p.toFixed(1)}%`;
 
+/** A theme exposure's share (a fraction): `20–45 %` for a range, `34 %` for a point, `—` for none (spec ontology-context). */
+export function exposureShareText(r: Pick<S["ExposureRow"], "share" | "share_low" | "share_high">): string {
+  const whole = (f: number) => Math.round(f * 100);
+  if (r.share_low != null && r.share_high != null) return `${whole(r.share_low)}–${whole(r.share_high)} %`;
+  return r.share != null ? `${whole(r.share)} %` : "—";
+}
+
+export const sourceCountText = (n: number): string => (n === 0 ? "—" : `${n} ${n === 1 ? "source" : "sources"}`);
+
 /** `10-K FY2025`; the year is left out when the filing has none. */
 export const filingText = (f: S["Filing"]): string => [f.doc_type, f.fiscal_year != null && `FY${f.fiscal_year}`].filter(Boolean).join(" ");
 

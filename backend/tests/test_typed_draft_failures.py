@@ -139,3 +139,4 @@ async def test_failed_extraction_skips_the_verifier():  # review finding: no val
                                            confidence_review_threshold=0.6)
     assert (fields[0].value_state, verifier.calls) == ("not_found", 0)
     assert "extraction_failed" in fields[0].review_reasons
+    assert fields[0].not_found_reason == "extraction_failed"  # not "passages_silent": the passages were never read

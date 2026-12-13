@@ -1,4 +1,4 @@
-import type { DataPointSchema, FieldDefinition, FieldRule } from "../../../types";
+import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraft } from "../../../types";
 
 /** The transition rule book's mirror in the register: shown, never edited here. */
 export const RULEBOOK_SCHEMA_ID = "sch_transition_rulebook";
@@ -121,4 +121,26 @@ export function copySchema(source: DataPointSchema, schemaId: string, name: stri
     ...source, schema_id: schemaId, name, version: 1, release_flag: false, released_by: null, released_at: null,
     fields: source.fields.map((f) => ({ ...renameReferences(f, rename), version: 1, status: "draft" as const, effective_from: null })),
   };
+}
+
+// Schema from a document (spec schema-from-document): addresses and the report line of a draft.
+
+export const draftHref = (draftId: string) => `#/definitions/extraction?draft=${encodeURIComponent(draftId)}`;
+
+/** The hash address to go to after a draft is saved: `returnTo` with `schema` and `draft` added to its query, or null when
+ * there is no `returnTo` or it is not an address inside this app. */
+export function returnAddress(returnTo: string | null, schemaId: string, draftId: string): string | null {
+  if (!returnTo || !/^#?\/(?!\/)/.test(returnTo)) return null;
+  const address = returnTo.replace(/^#/, "");
+  const cut = address.indexOf("?");
+  const params = new URLSearchParams(cut < 0 ? "" : address.slice(cut + 1));
+  params.set("schema", schemaId);
+  params.set("draft", draftId);
+  return `${cut < 0 ? address : address.slice(0, cut)}?${params}`;
+}
+
+/** The line above a draft's fields: how many fields, from how many parts, and what the checks left out. */
+export function reportLine(report: NonNullable<SchemaDraft["report"]>): string {
+  const base = `${report.fields} fields from ${report.windows} parts; ${report.merged} merged, ${report.dropped_unverified} dropped without a matching quote`;
+  return report.truncated ? `${base}; cut at 300 fields` : base;
 }

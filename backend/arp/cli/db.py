@@ -36,6 +36,7 @@ def db_init_postgres() -> None:
     settings = get_settings()
     from sqlalchemy import make_url
 
+    from arp.cli._shared import _run_store
     from arp.db.company_rekey import rekey_company_ids
     from arp.db.migrations import current_revision
     from arp.db.postgres import get_engine
@@ -43,7 +44,9 @@ def db_init_postgres() -> None:
     _upgrade_or_exit(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
         rekey_company_ids(conn)
+    exposures = sync_all_exposures(_run_store(), quiet=True)  # fills what runs made before the table existed
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
+    typer.echo(f"  Theme exposures: {exposures}")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 
 
@@ -238,6 +241,68 @@ def companies_show(ref: str) -> None:
             typer.echo(f"unknown company {ref}", err=True)
             raise typer.Exit(1)
         typer.echo("\n".join(show_lines(session, company_id, date.today())))
+
+
+exposures_app = typer.Typer(help="Company exposure per theme graph node, from finished theme runs.")
+db_app.add_typer(exposures_app, name="exposures")
+
+
+def _sync_one(run_id: str, run_store) -> tuple[str, int]:
+    """Sync one run in its own transaction: the line to print and the exposures written. NotSynced goes up."""
+    from arp.db.session import transaction
+    from arp.domains.rd_lab import public as rd_lab
+
+    with transaction(run_store.dsn) as session:
+        counts = rd_lab.sync_run_exposures(session, run_store, run_id)
+    return counts.line(run_id), counts.written
+
+
+@exposures_app.command("sync")
+def exposures_sync(
+    run: str | None = typer.Option(None, "--run", help="Sync one theme run."),
+    all_runs: bool = typer.Option(False, "--all", help="Sync every theme run, oldest first."),
+) -> None:
+    """Stores the company exposures of a finished theme run per theme graph node, replacing the run's earlier rows.
+    Safe to repeat."""
+    from arp.cli._shared import _run_store
+    from arp.domains.rd_lab import public as rd_lab
+
+    if (run is None) == (not all_runs):
+        typer.echo("give --run or --all", err=True)
+        raise typer.Exit(2)
+    store = _run_store()
+    if run is not None:
+        try:
+            typer.echo(_sync_one(run, store)[0])
+        except rd_lab.NotSynced as exc:
+            typer.echo(str(exc), err=exc.refused)
+            raise typer.Exit(1 if exc.refused else 0) from exc
+        return
+    typer.echo(sync_all_exposures(store))
+
+
+def sync_all_exposures(store, *, quiet: bool = False) -> str:
+    """Syncs every theme run, oldest first, echoing one line per run unless `quiet`; returns the summary line."""
+    from arp.db.session import transaction
+    from arp.domains.rd_lab import public as rd_lab
+
+    with transaction(store.dsn) as session:
+        run_ids = rd_lab.theme_run_ids(session)
+    synced = skipped = total = 0
+    for run_id in run_ids:
+        try:
+            line, written = _sync_one(run_id, store)
+        except rd_lab.NotSynced as exc:
+            line, written = str(exc), None
+        except Exception as exc:  # noqa: BLE001 - one run's failure must not stop the others
+            line, written = f"run {run_id}: not synced: {exc}", None
+        if not quiet:
+            typer.echo(line)
+        if written is None:
+            skipped += 1
+        else:
+            synced, total = synced + 1, total + written
+    return f"synced {synced} runs, {total} exposures; skipped {skipped} runs"
 
 
 @db_app.command("upgrade")

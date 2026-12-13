@@ -24,7 +24,7 @@ describe("run-wide walkthrough", () => {
 
   it("shows five tiles and a table of seconds, field by company", async () => {
     vi.spyOn(api, "getRunWalkthrough").mockResolvedValue(walk);
-    render(<ArgusWalkthrough params={["run", "r1"]} />);
+    render(<ArgusWalkthrough params={["r1"]} />);
     const tiles = await screen.findAllByText(/^(VALUES|TIME|TOKENS|COST|SECOND MODEL DISAGREED)$/);
     expect(tiles.map((t) => t.parentElement?.textContent)).toEqual(["VALUES 60", "TIME 7 m 42 s", "TOKENS 1.18 M", "COST $6.12", "SECOND MODEL DISAGREED 7"]);
     const table = screen.getByRole("table", { name: "Seconds per value" });
@@ -35,7 +35,7 @@ describe("run-wide walkthrough", () => {
 
   it("opens the steps of a value under the table, Read from the step tally", async () => {
     vi.spyOn(api, "getRunWalkthrough").mockResolvedValue(walk);
-    render(<ArgusWalkthrough params={["run", "r1"]} />);
+    render(<ArgusWalkthrough params={["r1"]} />);
     fireEvent.click(await screen.findByRole("button", { name: "48 s" }));
     const steps = screen.getByRole("region", { name: "Steps of this value" });
     expect([...steps.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Read 14 s", "Find passages 5 s", "Extract 20 s", "Check 10 s", "Combine 3 s"]);

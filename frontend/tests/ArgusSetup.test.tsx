@@ -42,6 +42,25 @@ describe("setupTarget", () => {
   });
 });
 
+describe("ArgusFlow source page", () => {
+  const withRun = flow({ run_id: "R", step: 5 });
+  it("AC-27b: /5/<item>/source shows the source page of the item, not Review", async () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(withRun as never);
+    vi.spyOn(api, "getExtractionResults").mockReturnValue(new Promise(() => {}) as never);
+    vi.spyOn(api, "listReviewItems").mockReturnValue(new Promise(() => {}) as never);
+    window.location.hash = "#/argus/F/5/K/source";
+    render(<ArgusFlow flowId="F" param="5" itemKey="K" view="source" />);
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(window.location.hash).toBe("#/argus/F/5/K/source");
+  });
+  it("AC-27b: any other step-5 hash still goes to Review", async () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(withRun as never);
+    window.location.hash = "#/argus/F/5/K/detail";
+    render(<ArgusFlow flowId="F" param="5" itemKey="K" view="detail" />);
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/review/R/K"));
+  });
+});
+
 describe("New extraction setup", () => {
   it("AC-54: the chain reads Settings, Companies, Documents, Schema and marks the current step", async () => {
     stubSettings();

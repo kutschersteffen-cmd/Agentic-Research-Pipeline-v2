@@ -22,6 +22,8 @@ def passage(chunk: DocumentChunk, scores: dict | None = None) -> dict:
         "char_end": chunk.char_end,
         "section": chunk.section,
     }
+    if chunk.page_start is not None:  # absent in traces before pages were kept, and for documents without pages
+        out["page_start"], out["page_end"] = chunk.page_start, chunk.page_end
     if scores is not None:  # retrieval scores (select_relevant_chunks' explain); absent in traces before they existed
         out["scores"] = scores
     return out

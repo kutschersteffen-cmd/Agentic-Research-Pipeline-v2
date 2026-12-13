@@ -141,7 +141,7 @@ async def test_the_manifest_lists_the_documents_read(api, run_store, settings, f
     documents = api.get(f"/api/runs/{run_id}").json()["documents"]
     assert len(documents) == 2
     for d in documents:
-        assert d["indexed"] is True and d["chunker_version"] == "1" and d["embed_model"] == "minilm"
+        assert d["indexed"] is True and d["chunker_version"] == "2" and d["embed_model"] == "minilm"
         assert d["content_key"] and d["parser_version"] == "none"
 
 

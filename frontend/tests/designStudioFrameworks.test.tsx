@@ -1,0 +1,231 @@
+// Design Studio frameworks (spec design-studio-redesign, slice 2): the list page and the six-step builder against an
+// in-memory stand-in for /api/design-studio/frameworks, plus the pure helpers in lib/frameworks.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { AppEntry } from "../src/App";
+import { setToken } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { BLANK_FIELDS, parseList, thenText, weightTotal, whenText, type Framework, type ScoringRule } from "../src/lib/frameworks";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
+
+const DEFAULT_SCORING = {
+  components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
+    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+  rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
+  grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
+};
+const doc = (over: Partial<Framework> = {}): Framework => ({
+  framework_id: "fw_000000000001", version: 1, name: "Climate transition", theme: { source: "blank", framework_id: null, taxonomy_id: null, taxonomy_version: null, version: null },
+  description: "", standards: ["ISSB S2"], sectors: ["Power"], regions: [], unit: "tCO2e", schema_id: "transition_plan_indicators",
+  pillars: { regulation: [], technology: [], demand: [], economics: [] }, scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [],
+  status: "live", author: "system", created_at: "2026-12-12T10:00:00.000000+00:00", submitted_at: null, ratified_by: "system", ratified_at: "2026-12-12T10:00:00.000000+00:00",
+  ...over,
+});
+
+let role = "analyst";
+let stored: Framework[];
+const calls: string[] = [];
+const bodies: Record<string, any> = {};
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
+function renderAt(path: string) {
+  setToken(`t_${role}_${Math.random()}`);
+  return render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Where />
+        <AppEntry />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const newest = (id: string) => stored.filter((f) => f.framework_id === id).sort((a, b) => b.version - a.version)[0];
+
+beforeEach(() => {
+  role = "analyst";
+  stored = [doc()];
+  calls.length = 0;
+  for (const k of Object.keys(bodies)) delete bodies[k];
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal("matchMedia", vi.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })));
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const u = urlOf(input).replace(/^https?:\/\/[^/]+/, "");
+    const method = (input instanceof Request ? input.method : init?.method) ?? "GET";
+    const text = input instanceof Request ? await input.clone().text() : init?.body ? String(init.body) : "";
+    const body = text ? JSON.parse(text) : null;
+    calls.push(`${method} ${u}`);
+    if (u.includes("/api/me")) return json({ user_id: `${role}1`, name: role, role });
+    if (u.endsWith("/api/design-studio/frameworks") && method === "GET") return json({ frameworks: stored.map((f) => ({ ...f, live_version: f.status === "live" ? f.version : null })) });
+    if (u.endsWith("/api/design-studio/frameworks") && method === "POST") {
+      bodies.create = body;
+      const created = doc({ ...body, framework_id: "fw_00000000abcd", status: "draft", author: `${role}1`, ratified_by: null, ratified_at: null, scoring: DEFAULT_SCORING as Framework["scoring"], pillars: BLANK_FIELDS.pillars, rule_ids: [], schema_id: null });
+      stored.push(created);
+      return json(created, 201);
+    }
+    const one = u.match(/frameworks\/(fw_\w+)(\/versions(?:\/(\d+))?(?:\/(\w+))?)?$/);
+    if (one) {
+      const [, id, versions, v, tail] = one;
+      if (!versions) return json(newest(id));
+      if (versions && !v && method === "POST") {
+        const next = doc({ ...newest(id), version: newest(id).version + 1, status: "draft", author: `${role}1`, ratified_by: null });
+        stored.push(next);
+        return json(next, 201);
+      }
+      const target = stored.find((f) => f.framework_id === id && f.version === Number(v))!;
+      if (method === "PUT") { bodies.put = body; Object.assign(target, body); return json(target); }
+      if (tail === "submit") { bodies.submit = true; target.status = "to_ratify"; return json(target); }
+      if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
+      if (tail === "return") { target.status = "draft"; return json(target); }
+    }
+    if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "transition_plan_indicators", name: "Transition plan indicators", workspace: "Transition", latest_version: 1, latest_released_version: 1, state: "released", field_count: 3, read_only: false }]);
+    if (u.endsWith("/api/extraction/presets")) return json([{ preset_id: "transition_plan_indicators", name: "Transition plan indicators", field_count: 3 }, { preset_id: "green_capex", name: "Green capex", field_count: 4 }]);
+    if (u.includes("/api/extraction/schemas/")) return json({ schema_id: "transition_plan_indicators", name: "Transition plan indicators", description: "", created_at: "", fields: [{ field_id: "tp_target_scope", name: "Target scope" }] });
+    if (u.endsWith("/api/semantic/metrics")) return json([{ field_id: "waci", name: "Weighted average carbon intensity", retired: false, domain: "climate" }]);
+    if (u.endsWith("/api/taxonomies")) return json({ taxonomies: [{ taxonomy_id: "tax_water", name: "Water stress", version: 2, status: "ratified" }] });
+    return json([]);
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+describe("Frameworks list", () => {
+  it("shows the live Climate transition row and a New framework button for an analyst", async () => {
+    renderAt("/transition/frameworks");
+    expect(await screen.findByRole("heading", { level: 1, name: "Frameworks" })).toBeTruthy();
+    const row = (await screen.findByRole("link", { name: "Climate transition" })).closest("tr")!;
+    expect(within(row).getByText("v1, Live")).toBeTruthy();
+    expect(await within(row).findByText("Transition plan indicators")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "New framework" }));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/new"));
+  });
+
+  it("offers no New framework button to a viewer", async () => {
+    role = "viewer";
+    renderAt("/transition/frameworks");
+    await screen.findByRole("link", { name: "Climate transition" });
+    expect(screen.queryByRole("button", { name: "New framework" })).toBeNull();
+  });
+});
+
+describe("Framework builder", () => {
+  it("creates a framework from the first step and moves the address to its id", async () => {
+    renderAt("/transition/frameworks/new");
+    expect(await screen.findByRole("heading", { level: 1, name: "New framework" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /1 Theme/ }).getAttribute("aria-current")).toBe("step");
+    fireEvent.click(screen.getByRole("button", { name: "From Theme Lab" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use" }));
+    fireEvent.change(screen.getByLabelText("Sectors"), { target: { value: "Power, Steel," } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_00000000abcd"));
+    expect(bodies.create).toMatchObject({ name: "Water stress", sectors: ["Power", "Steel"], theme: { source: "theme_lab", taxonomy_id: "tax_water", taxonomy_version: 2 } });
+    expect(bodies.create.scoring).toBeUndefined();
+    expect(await screen.findByLabelText("Schema")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /2 Schema/ }).getAttribute("aria-current")).toBe("step");
+  });
+
+  it("saves a criterion typed under Regulation when Next is pressed", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
+    const regulation = within(await screen.findByRole("region", { name: "Regulation" }));
+    fireEvent.click(regulation.getByRole("button", { name: "Add criterion" }));
+    fireEvent.change(regulation.getByLabelText("Regulation criterion 1"), { target: { value: "Water permits" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
+    await waitFor(() => expect(bodies.put?.pillars.regulation).toEqual(["Water permits"]));
+  });
+
+  it("shows the weight total in amber when it is not 100 and adds a rule that can move to the top", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    expect((await screen.findByText("Total 100")).getAttribute("data-warn")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Ambition weight"), { target: { value: "35" } });
+    expect(screen.getByText("Total 110").getAttribute("data-warn")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "metric" } });
+    await screen.findByRole("option", { name: "Weighted average carbon intensity" });
+    fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "gt" } });
+    fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
+    const add = screen.getByRole("button", { name: "Add this rule" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "600" } });
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
+    fireEvent.click(screen.getByRole("button", { name: "Move rule 2 up" }));
+    const first = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[1];
+    expect(within(first).getByText("Weighted average carbon intensity > 600")).toBeTruthy();
+    expect(within(first).getByText("Subtract 10")).toBeTruthy();
+  });
+
+  it("locks a live version, hides the add buttons and starts a new version on request", async () => {
+    renderAt("/transition/frameworks/fw_000000000001");
+    const button = await screen.findByRole("button", { name: "Edit as new version" });
+    expect(screen.getByLabelText("Name")).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: /4 Scoring/ }));
+    expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
+    fireEvent.click(button);
+    await waitFor(() => expect(calls).toContain("POST /api/design-studio/frameworks/fw_000000000001/versions"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edit as new version" })).toBeNull());
+  });
+
+  it("submits a draft, then shows the waiting line to its author", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null, sectors: ["Power"] })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    expect(await screen.findByText("Climate transition v1: schema Transition plan indicators, 0 barrier criteria, 1 rules.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Submit for ratification" }));
+    expect(await screen.findByText("Waiting for a second person to ratify.")).toBeTruthy();
+  });
+
+  it("lets a second approver ratify and then reads the live line", async () => {
+    role = "approver";
+    stored = [doc({ status: "to_ratify", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    expect(await screen.findByRole("button", { name: "Return to author" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ratify" }));
+    expect(await screen.findByText("Live since 2026-12-13, ratified by approver1.")).toBeTruthy();
+  });
+
+  it("does not let an approver ratify their own submission", async () => {
+    role = "approver";
+    stored = [doc({ status: "to_ratify", author: "approver1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    expect(await screen.findByText("Waiting for a second person to ratify.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ratify" })).toBeNull();
+  });
+});
+
+describe("lib/frameworks", () => {
+  const rule = (over: Partial<ScoringRule>): ScoringRule => ({ reads: "metric", field: "waci", comparator: "gt", value: 600, action: "subtract", amount: 10, ...over });
+  it("reads a comma list, trimmed and without empty parts", () => {
+    expect(parseList(" Power, Steel,, ")).toEqual(["Power", "Steel"]);
+  });
+  it("adds the component weights", () => {
+    expect(weightTotal(DEFAULT_SCORING as Framework["scoring"])).toBe(100);
+  });
+  it("words a rule's condition and action", () => {
+    const names = { waci: "Weighted average carbon intensity" };
+    expect(whenText(rule({}), names)).toBe("Weighted average carbon intensity > 600");
+    expect(whenText(rule({ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks" }), names)).toBe("Any pillar = blocks");
+    expect(whenText(rule({ reads: "indicator", field: "tp_target_scope", comparator: "missing", value: null }), { tp_target_scope: "Target scope" })).toBe("Target scope is missing");
+    expect(thenText(rule({ action: "set_grade", amount: "C" }))).toBe("Set the grade to C");
+    expect(thenText(rule({ action: "cap", amount: 55 }))).toBe("Cap the score at 55");
+  });
+});

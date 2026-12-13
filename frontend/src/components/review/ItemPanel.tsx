@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api } from "../../api/client";
+import { sourceHref } from "../../lib/argusDetail";
 import { aroundQuote, passageLines, type ReviewRow } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext } from "../../types";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
 
-/** The quoted passage in its page text, marked, with a stepper over the item's passages and a zoom. */
-function SourcePane({ ctx }: { ctx: ItemContext }) {
+/** The id of the Argus flow that started `runId`, else null (also while it is being read or when the list cannot be). */
+function useFlowOfRun(runId: string): string | null {
+  const [flowId, setFlowId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setFlowId(null);
+    api.listArgusFlows().then((r) => live && setFlowId(r.flows.find((f) => f.run_id === runId)?.flow_id ?? null), () => {});
+    return () => {
+      live = false;
+    };
+  }, [runId]);
+  return flowId;
+}
+
+/** The quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
+ * `fullHref` is the item's document on a page of its own. */
+function SourcePane({ ctx, fullHref }: { ctx: ItemContext; fullHref: string | null }) {
   const lines = passageLines(ctx);
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
@@ -29,6 +46,7 @@ function SourcePane({ ctx }: { ctx: ItemContext }) {
         <button type="button" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.step)}>−</button>
         <span aria-live="polite">{zoom} %</span>
         <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
+        {fullHref && <a className="rv-open" href={fullHref}>Open full document</a>}
       </div>
       <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
         {line ? (
@@ -93,6 +111,8 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
   onOverride: (value: string) => void;
   onCloseOverride: () => void;
 }) {
+  const flowId = useFlowOfRun(row.item.run_id);
+  const fullHref = flowId && ctx && ctx.evidence.length > 0 ? sourceHref(flowId, row.item.item_key) : null;
   return (
     <aside className="rv-side" aria-label="Item">
       <header className="rv-side-head">
@@ -111,7 +131,7 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
       {loadFailed && <p className="rv-error" role="alert">Could not load this item.</p>}
-      {ctx ? <SourcePane ctx={ctx} /> : <p className="rv-empty" role="status">Loading…</p>}
+      {ctx ? <SourcePane ctx={ctx} fullHref={fullHref} /> : <p className="rv-empty" role="status">Loading…</p>}
     </aside>
   );
 }

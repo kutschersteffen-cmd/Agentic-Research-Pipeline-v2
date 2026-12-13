@@ -294,7 +294,10 @@ arp db check-postgres                 # read-only; non-zero exit when not curren
 
 Re-run `arp db init-postgres` after every upgrade. It applies the pending Alembic
 revisions (the same as `arp db upgrade`) and links holdings, securities and
-published facts to companies registered since (idempotent); it never drops
+published facts to companies registered since (idempotent), and stores the
+company exposures of every theme run per theme graph node (`arp db exposures
+sync --all`, the same call; run it by hand after `arp db upgrade`, or after
+a graph is added for the taxonomy version of an older run); it never drops
 anything. A database that has ARP tables but no Alembic revision is refused with
 a message; if it already has the current schema, `arp db stamp-head` records
 that. The test

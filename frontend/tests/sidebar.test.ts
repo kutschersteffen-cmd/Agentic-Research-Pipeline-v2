@@ -47,7 +47,7 @@ test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
 test("sidebar_workspace_of_a_route", () => {
-  for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "argus"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
+  for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "transitionIntel"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
     ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/definitions/extraction/sch_a", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
 });
 
@@ -58,6 +58,7 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
   assert.equal(currentHref("#/argus/ledger/RWE", ARGUS), "#/argus/ledger");
+  assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);
 });

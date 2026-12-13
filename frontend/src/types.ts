@@ -30,6 +30,8 @@ export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
 export type AgentTurn = Served<S["AgentTurn"]>;
+/** One chat in the Ask drawer's list (`GET /api/agent/turn-threads`). */
+export type TurnThread = Served<S["TurnThread"]>;
 export type AgentSkill = S["SkillOut"];
 export type TurnContext = S["TurnContext"];
 /** One ask thread in the Agent screen's list (`GET /api/agent/ask-threads`). */
@@ -53,8 +55,11 @@ export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
 export type RunReview = Served<S["RunReview"]>;
+export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
+export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
+export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type CompanyProgress = Served<S["CompanyProgress"]>;
@@ -92,6 +97,7 @@ export type DeskChat = Served<S["DeskChatOut"]>;
 export type DeskChatCreated = Served<S["DeskChatCreated"]>;
 export type DeskScopeItem = Served<S["DeskScopeItem"]>;
 export type DeskCompanies = Served<S["DeskCompanies"]>;
+export type DeskUpload = Served<S["DeskUploadOut"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
 export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
@@ -322,6 +328,8 @@ export interface FieldDefinition {
   check_config?: S["CheckConfig"];
   derived_rule?: S["DerivedRule"] | null;
   planned_field_id?: string | null;
+  /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
+  source_refs?: S["SourceRef"][];
 }
 
 export type SchemaRef = S["SchemaRef"];
@@ -337,6 +345,11 @@ export interface DataPointSchema {
   released_by?: string | null;
   released_at?: string | null;
 }
+
+/** A schema drafted from a document (`GET /api/extraction/schema-drafts/{id}`); `schema` is there from `done` on. */
+export type SchemaDraft = Omit<Served<S["Draft"]>, "schema"> & { schema: DataPointSchema | null };
+export type SchemaDraftRow = Served<S["DraftRow"]>;
+export type SchemaDraftKind = "criteria" | "disclosures";
 
 /** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list shows it. */
 export interface SchemaOverviewRow {
@@ -419,7 +432,7 @@ export interface ExtractedField {
   conflicting_sources: boolean;
   value_state?: "found" | "not_found" | "not_applicable" | "zero";
   /** Why a not-found row was not found; absent on runs from before A3. */
-  not_found_reason?: "no_passage" | "passages_silent" | "held" | null;
+  not_found_reason?: "no_passage" | "passages_silent" | "held" | "extraction_failed" | null;
   unit?: string | null;
   canonical_value?: string | number | null;
   canonical_unit?: string | null;

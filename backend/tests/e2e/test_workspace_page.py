@@ -34,7 +34,7 @@ def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
     assert box.get_by_role("heading").inner_text().startswith("Runs this month")
 
 
-def test_ask_opens_in_a_popover_and_escape_closes_it(page):  # noqa: F811  AC-47, AC-51
+def test_ask_opens_the_drawer_and_escape_closes_it(page):  # noqa: F811  AC-47, AC-51; the drawer replaced the popover (app-a1b-layout AC-55)
     _open(page, "/#/rdLab", 1440, 900)
     assert page.get_by_role("complementary", name="Ask ARP").count() == 0
     page.get_by_role("button", name="Ask about Theme Lab").click()

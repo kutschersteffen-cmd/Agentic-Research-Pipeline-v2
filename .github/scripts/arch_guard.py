@@ -69,11 +69,13 @@ SHARED = "shared"
 LEGACY_DOMAINS: dict[str, str] = {
     # argus: document extraction, review and XBRL facts
     "argus": "argus",
+    "argus_bench": "argus",
     "checks": "argus",
     "extraction": "argus",
     "planning": "argus",
     "presets": "argus",
     "review": "argus",
+    "run_review": "argus",
     "universe_workbench": "argus",
     "walkthrough": "argus",
     "xbrl_pipeline": "argus",
@@ -100,6 +102,7 @@ LEGACY_DOMAINS: dict[str, str] = {
     "catalog": "data_hub",
     "holdings": "data_hub",
     "portfolio": "data_hub",
+    "provider_benchmark": "data_hub",
     "publish": "data_hub",
     "showcase": "data_hub",
     "smart_search": "data_hub",

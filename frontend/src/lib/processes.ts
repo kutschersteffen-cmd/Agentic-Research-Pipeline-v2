@@ -108,7 +108,7 @@ export const WORKSPACES: Workspace[] = [
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
     screens: [
       ["#/argus/new", "New extraction"],
-      ["#/argusWalkthrough", "Walkthrough"],
+      ["#/argus/walkthrough", "Walkthrough"],
     ],
     // Walkthrough is the Argus page's "How it works" link; Needs you is in the top bar.
     row: ["#/argus/new"],
@@ -134,24 +134,37 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Monitor holdings and assess climate and transition risk.",
+    purpose: "Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
-    // The seven workbench screens in workflow order, Risk Monitoring under More (spec transition-intel-workbench §1).
+    // Frameworks first, then Portfolio analytics, the schema, plan and scoring screens (spec design-studio-redesign slice 1).
     screens: [
-      ["#/transition/plans", "Plan Analysis"],
-      ["#/transition/pathways", "Policies & Pathways"],
+      ["#/transition/frameworks", "Frameworks"],
+      ["#/portfolio-monitoring", "Portfolio analytics"],
+      ["#/transition/schemas", "Extraction Schemas"],
       ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/plans", "Plan Analysis"],
+      ["#/transitionBarrier", "Transition Barriers"],
+      ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/transition/scorecard", "Scorecard"],
+      ["#/transition/rules", "Rules"],
       ["#/transition/assessments", "Assessments & Rankings"],
-      ["#/transition/schemas", "Extraction Schemas"],
-      ["#/portfolio-monitoring", "Risk Monitoring"],
-      ["#/transitionBarrier", "Transition Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/plans", "#/transition/pathways", "#/transition/indicators", "#/transition/evidence", "#/transition/scorecard", "#/transition/assessments", "#/transition/schemas"],
-    more: ["#/portfolio-monitoring"],
+    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules", "#/transition/assessments"],
+    more: ["#/argus/new/transition_plan"],
     processes: [
+      {
+        id: "framework",
+        title: "Implement a theme",
+        cadence: "When a theme is ready in Theme Lab",
+        outcome: "A ratified framework that ARP can assess companies with.",
+        steps: [
+          { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
+          { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
+          { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
+        ],
+      },
       {
         id: "monitor",
         title: "Monthly monitoring",
@@ -160,7 +173,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Every threshold breach and news controversy on a holding is an alert with an owner.",
         steps: [
           { tab: "portfolio-monitoring", sub: "holdings", label: "Holdings Intake", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Monitoring & Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
+          { tab: "portfolio-monitoring", sub: "monitoring", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
           { tab: "stewardship", sub: "workbench", label: "Steward · Workbench", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
       },
@@ -170,7 +183,7 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Annual, plus ad hoc before committees",
         outcome: "A tiered list of issuers to engage, each with a walk-vs-talk verdict and sector context.",
         steps: [
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Risk Monitoring", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
+          { tab: "portfolio-monitoring", sub: "monitoring", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
           { tab: "stewardship", sub: "workbench", label: "Steward · Workbench", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Selection workbench" },

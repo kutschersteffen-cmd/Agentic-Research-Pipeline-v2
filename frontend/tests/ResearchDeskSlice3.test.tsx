@@ -1,6 +1,7 @@
 // Research Desk slice 3 (spec research-desk-wave1): saved rows as sources and the saved company data panel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
 
@@ -80,7 +81,7 @@ describe("DeskStart saved company data", () => {
         { company_id: "beta", name: "Beta Grid", reports: 1, reviewed_values: 0, xbrl_first_year: null, xbrl_last_year: null },
       ] }),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const panel = screen.getByRole("region", { name: "Saved company data" });
     expect(await within(panel).findByText("2 reports · 36 reviewed values · XBRL facts 2019–2025")).toBeTruthy();
     expect(within(panel).getByText("1 reports · 0 reviewed values")).toBeTruthy();
@@ -98,7 +99,7 @@ describe("DeskStart saved company data", () => {
       "GET /api/desk/chats": () => [],
       "GET /api/desk/companies*": () => json({ detail: "down" }, 500),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     expect(await screen.findByText("Saved company data could not load.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -141,7 +142,7 @@ describe("10-K risk factors in the Desk", () => {
         { company_id: "beta", name: "Beta Grid", reports: 1, reviewed_values: 0, risk_factors: 0, xbrl_first_year: null, xbrl_last_year: null },
       ] }),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const panel = screen.getByRole("region", { name: "Saved company data" });
     expect(await within(panel).findByText("0 reports · 0 reviewed values · 3 10-K risks")).toBeTruthy();
     expect(within(panel).getByText("1 reports · 0 reviewed values")).toBeTruthy();

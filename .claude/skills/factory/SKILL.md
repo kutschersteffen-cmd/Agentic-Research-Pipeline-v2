@@ -146,8 +146,10 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      and verifier rules, comment headed `Security review (factory)`.
    - **UI review**, only if the PR touches `frontend/src/**`: *"UI review of PR #<n>. You did not write
      it. Start the app (`.claude/CLAUDE.md`, Browser flow), screenshot each changed page with
-     Playwright, run `/impeccable:impeccable audit`. Post one comment headed `UI review (factory)`:
-     accessibility failures and broken layout under `blocking`, the rest `optional`. Don't push or
+     Playwright, run `/impeccable:impeccable audit`, then the `web-design-guidelines` and
+     `react-best-practices` skills on the changed files under `frontend/src/`. Post one comment headed
+     `UI review (factory)`: accessibility failures, broken layout and the blocking cases those two skills
+     name under `blocking`, the rest `optional`. Don't push or
      approve."*
    - **Evaluator** (skip if no `evaluator` rows): *"Run the evaluator skill on PR #<n>."*
      A later push that changes `backend/arp/` or `frontend/src/` re-runs it once CI is green again:

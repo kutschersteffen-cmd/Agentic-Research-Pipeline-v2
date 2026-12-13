@@ -287,8 +287,13 @@ buttons. Unless the version is a `draft` and the viewer is its author, every `in
 
 - It calls `aggregate_holdings` once per metric with the same `portfolio_ids`, `group_by` and `as_of`, the caller's
   principal and the default trust floor, and joins the groups by `key`; a key one metric lacks has `null` for it.
+- A holding's company is its security's registry company (`securities.company_uuid`) when set, otherwise the company
+  its universe id (`UNIVERSE` alias) names; one with neither groups as `(unresolved)`.
 - `label`: for `company_id` the registry company's name (`describe_companies`, as `PortfolioHoldingsSource` uses it);
   for `portfolio_id` the portfolio's name; otherwise the key. Key `(unresolved)` has label `Unresolved`.
+- `portfolio_weight_pct` with `group_by` other than `portfolio_id` is the group's market value over the market value of all
+  picked portfolios (not over the portfolios that hold the group), so the rows add up to 100 %; grouped by portfolio each
+  row is that portfolio's own weight, 100 %.
 - `rows` sort by the first metric's value descending, `null` last, then `label` ascending.
 - `covered_weight_pct` is `provenance.covered_weight_pct` of that metric's call (may be `null`).
 - Caller without `holdings_reader` → `403`, detail `Requires role 'holdings_reader'`. Unknown metric → `422`, detail

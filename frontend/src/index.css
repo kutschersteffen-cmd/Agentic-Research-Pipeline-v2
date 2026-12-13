@@ -190,6 +190,10 @@
   --arp-green: #6FD08C;
   --arp-run: #8FB4F0;
   --arp-run-wash: rgb(143 180 240 / 0.10);
+  /* The drawn Orb (DESIGN.md, The Orb Colour Rule): flat ink, hot where a line is brightest; --orb-working is the agent mark's core while an agent works. */
+  --orb-ink: #6FBFC2;
+  --orb-hot: #DDFBFB;
+  --orb-working: var(--arp-run);
   --arp-navy: #A9C3EE;
   --arp-segEdge: #465266;
   --arp-segLine: #606E87;
@@ -267,6 +271,9 @@
   --arp-green: #1B7F31;
   --arp-run: #2A4FB0;
   --arp-run-wash: rgb(42 79 176 / 0.07);
+  --orb-ink: #24505A;
+  --orb-hot: #071426;
+  --orb-working: var(--arp-run);
   --arp-navy: #1F3A8A;
   --arp-segEdge: #B5C6D4;
   --arp-segLine: #7D8FA1;
@@ -1917,9 +1924,16 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 @media (max-width: 760px) { .hub-flow-zoom button { min-width: 44px; min-height: 44px; } }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
 .argus-head h1 { padding-bottom: 6px; font-family: var(--font-pixel); font-weight: 400; font-size: var(--head-fs, clamp(48px, 6.4vw, 92px)); line-height: 0.94; overflow-wrap: break-word; }
-/* The Agent screen's Orb: 56 × 56px before the title. */
-.agent-head > .orb { flex: none; width: 56px; height: 56px; }
-.agent-head > .orb + h1 { margin-right: auto; }
+/* The Agent screen's mark: 56 × 56px before the title. */
+.agent-head > .agent-mark { flex: none; }
+.agent-head > .agent-mark + h1 { margin-right: auto; }
+/* The agent mark (DESIGN.md, The agent mark): the orbit turns, the core pulses while an agent works. */
+.agent-mark-orbit { transform-origin: 100px 100px; animation: agent-mark-turn 48s linear infinite; }
+.agent-mark.work .agent-mark-orbit { animation-duration: 9s; }
+.agent-mark.work [data-part="core"] { transform-origin: 100px 100px; animation: agent-mark-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes agent-mark-turn { to { transform: rotate(360deg); } }
+@keyframes agent-mark-pulse { to { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .agent-mark-orbit, .agent-mark.work [data-part="core"] { animation: none; } }
 
 /* Sidebar colour-theme switch: System / Light / Dark. */
 .theme-switch { display: flex; margin: auto var(--s-2) 0; padding: var(--s-0_5); gap: var(--s-0_5); border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: var(--well); }
@@ -2629,8 +2643,6 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 /* The Orb's box is the largest square that fits the stage, at most 600px (radius 300px). */
 .landing-stage { position: relative; container-type: size; min-height: 480px; display: grid; place-items: center; }
 .landing-stage .orb { width: min(100cqw, 100cqh, 600px); height: min(100cqw, 100cqh, 600px); }
-/* The landing Orb is composited onto the page ground inside its canvas (Orb.tsx), so the canvas takes no filter or blend. */
-.landing .orb > canvas, :root[data-theme="light"] .landing .orb > canvas { filter: none; mix-blend-mode: normal; opacity: 1; }
 .landing-promises { margin: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); padding: 22px 0 30px; border-top: 1px solid var(--arp-line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .landing-promises div { display: flex; flex-direction: column; gap: 6px; }
 .landing-promises .landing-n { font-family: var(--font-mono); font-size: 13px; color: var(--arp-teal); }
@@ -2656,15 +2668,18 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 }
 
 /* The Orb (components/Orb.tsx). Its canvas or still fills the square box; the phase label and the hover
-   hint are siblings that the surrounding stage positions. The Orb's colours stay inside the canvas and the
-   label's square (DESIGN.md, The Orb Colour Rule). */
+   hint are siblings that the surrounding stage positions. The Orb is drawn onto its surface colour inside the
+   canvas (Orb.tsx), so the canvas takes no filter or blend (DESIGN.md, The Orb Colour Rule). */
 .orb { position: relative; touch-action: pan-y; }
 .orb > canvas, .orb > img { display: block; width: 100%; height: 100%; }
-/* The Orb renders on opaque black; "lighten" lets the graphite page show through its black. */
-.orb > canvas, .orb > img { mix-blend-mode: lighten; }
-.orb[data-orb-mode="live"]:not([data-orb="agent"]) { cursor: pointer; }
+/* Both stills are rendered in still mode; the one for the theme shows. They carry the page ground, so a card on another surface sees only the circle. */
+.orb > img { clip-path: circle(50%); }
+.orb > img.orb-still-light { display: none; }
+:root[data-theme="light"] .orb > img.orb-still-light { display: block; }
+:root[data-theme="light"] .orb > img.orb-still-dark { display: none; }
+.orb[data-orb-mode="live"] { cursor: pointer; }
 .orb-label { position: absolute; right: 0; bottom: var(--s-4); display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
-.orb-label i { width: 8px; height: 8px; }
+.orb-label i { width: 8px; height: 8px; background: var(--orb-ink); }
 .orb-hint { position: absolute; z-index: 3; transform: translate(16px, -50%); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); white-space: nowrap; pointer-events: none; }
 .orb-hint[hidden] { display: none; }
 
@@ -3054,6 +3069,12 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .orb-chat-form input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 .orb-chat-form input::placeholder { color: var(--muted); }
 .orb-chat-form button { margin: 0; min-width: 72px; }
+.orb-chat-say { margin: 0; }
+.argus-schema > .orb-chat { margin: var(--s-4) 0; }
+.argus-schema .orb-chat-stage { height: 140px; }
+/* Blue means an agent is working: the phase dot follows the Orb. */
+.orb-chat-stage:has(.orb[data-orb-state="working"]) .orb-chat-phase i { background: var(--arp-run); }
+@media (max-width: 480px) { .argus-schema .orb-chat-stage .hub-ask-cap { display: none; } }
 .desk-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
 .desk-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1_5); min-width: 0; }
 .desk-chip { display: inline-flex; align-items: center; gap: var(--s-1); padding: 2px 4px 2px 12px; border: 1px solid color-mix(in srgb, var(--high) 60%, transparent); border-radius: var(--r-pill); font-size: var(--text-sm); }
@@ -3430,6 +3451,8 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-source-viewer { min-width: 0; }
 .argus-source-viewer .toolbar { flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .argus-source-zoom { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-2); }
+.argus-source-zoom button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; }
+.argus-source-toggle { flex: none; white-space: nowrap; margin: 0; }
 .argus-source-page { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--s-3) 0 0; padding: var(--s-4); max-height: 75vh; overflow: auto; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: inherit; line-height: 1.5; }
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
 .argus-run-walk td, .argus-run-walk th { white-space: nowrap; }
@@ -3455,9 +3478,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
 :root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
 :root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
-/* The Orb is drawn light-on-black. On a light page it is inverted (dark lines on white, hue turned back) and
-   multiplied into the page, so it reads as a line drawing on the paper. */
-:root[data-theme="light"] .orb > canvas, :root[data-theme="light"] .orb > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; opacity: 0.8; }
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }

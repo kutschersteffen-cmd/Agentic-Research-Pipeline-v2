@@ -7,6 +7,7 @@ import { centreStep } from "../src/pages/ProcessHub";
 import { WorkspacePage } from "../src/pages/WorkspacePage";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "../src/lib/queryClient";
+import { AskDrawerContext } from "../src/lib/useAskDrawer";
 import { WORKSPACES, type WorkspaceId } from "../src/lib/processes";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
@@ -65,16 +66,17 @@ describe("Workspace page (slice 4)", () => {
     expect(container.querySelector(".hub-step")).toBeNull();
   });
 
-  it("asks from a head button that opens the pinned chat, and has no button without the right to ask", async () => {
+  it("asks from a head button that opens the Ask drawer, and has no button without the right to ask", async () => {
     stubWorkspace();
-    const { unmount } = renderWorkspace("stewardiq", true);
+    const show = vi.fn();
+    const withDrawer = (canAsk: boolean) => render(<QueryClientProvider client={createQueryClient()}><AskDrawerContext.Provider value={{ show }}><WorkspacePage id="stewardiq" canAsk={canAsk} /></AskDrawerContext.Provider></QueryClientProvider>);
+    const { unmount } = withDrawer(true);
     expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Ask about StewardIQ" }));
-    expect(screen.getByRole("complementary", { name: "Ask ARP" })).toBeTruthy();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull(); // no popover any more (app-a1b-layout AC-55)
     unmount();
-    renderWorkspace("stewardiq");
+    withDrawer(false);
     await screen.findByRole("heading", { level: 1, name: "StewardIQ" });
     expect(screen.queryByRole("button", { name: /^Ask about/ })).toBeNull();
   });

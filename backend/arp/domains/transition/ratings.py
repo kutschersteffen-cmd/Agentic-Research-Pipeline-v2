@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 
 from arp.config import get_settings
+from arp.core.csv_safe import csv_text
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
@@ -33,7 +34,7 @@ from arp.domains.transition.scorecards import (
 )
 from arp.domains.transition.scorecards import new_version as new_scorecard_version
 from arp.domains.transition.scorecards import update_version as update_scorecard_version
-from arp.domains.transition.store import Forbidden, Invalid, NotFound, csv_text, tx
+from arp.domains.transition.store import Forbidden, Invalid, NotFound, tx
 
 RATINGS = "ratings"  # project_id of the rows kept in `scorecards`: not a Transition project, so no project check
 _METRIC_TYPES = ("number", "currency_amount", "percentage", "boolean", "enum")

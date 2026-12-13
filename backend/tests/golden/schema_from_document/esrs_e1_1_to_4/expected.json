@@ -1,0 +1,15 @@
+{
+  "kind": "disclosures",
+  "fields": [
+    {"name": "Transition plan for climate change mitigation", "match_all": ["transition plan"]},
+    {"name": "Transition plan approved by the administrative, management and supervisory bodies", "match_all": ["approv"]},
+    {"name": "Potential locked-in GHG emissions", "match_all": ["locked"]},
+    {"name": "Exclusion from the EU Paris-aligned Benchmarks", "match_all": ["paris"]},
+    {"name": "Policies related to climate change mitigation and adaptation", "match_all": ["polic"]},
+    {"name": "Actions and resources in relation to climate change policies", "match_all": ["action"]},
+    {"name": "Climate-related targets", "match_all": ["target"]},
+    {"name": "GHG emission reduction target base year and baseline value", "match_all": ["base year"]}
+  ],
+  "min_recall": 0.8,
+  "excluded_pages": [1]
+}

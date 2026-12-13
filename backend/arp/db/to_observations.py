@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date
+from urllib.parse import quote
 from uuid import UUID
 
 from arp.db.models import CitationRole, Route, SourceKind, ValueState
@@ -32,20 +33,39 @@ def theme_field_id(activity_id) -> str:
     return f"theme:{_segment(activity_id)}"
 
 
-def vote_field_id(meeting_id, proposal_number) -> str:
-    return f"vote:{_segment(meeting_id)}:{_segment(proposal_number)}"
+def _vote_segment(raw) -> str | None:
+    if type(raw) is int and raw >= 0:
+        return str(raw)
+    if not isinstance(raw, str) or not raw:
+        return None
+    # quote always preserves underscore (ambiguous in legacy IDs) and tilde.
+    return quote(raw, safe="").replace("_", "%5F").replace("~", "%7E")
+
+
+def vote_field_id(meeting_id, proposal_number) -> str | None:
+    meeting = _vote_segment(meeting_id)
+    number = _vote_segment(proposal_number)
+    return f"vote:{meeting}:{number}" if meeting and number else None
+
+
+def _proposal_field(proposal) -> str | None:
+    if not isinstance(proposal, dict):
+        return None
+    return vote_field_id(proposal.get("meeting_id"), proposal.get("proposal_number"))
 
 
 def review_target(payload: dict) -> tuple[str, str | None, str] | None:
     """(field_id, ISO period_end, basis) of the observation a review payload is about, if any."""
+    if "proposal" in payload:
+        field_id = _proposal_field(payload["proposal"])
+        if field_id is None or payload.get("field_id", field_id) != field_id:
+            return None
+        return field_id, None, ""
     if payload.get("field_id"):
         field = payload.get("field") if isinstance(payload.get("field"), dict) else {}
         return payload["field_id"], payload.get("period_end"), payload.get("basis") or field.get("basis") or ""
     if payload.get("activity_id"):
         return theme_field_id(payload["activity_id"]), None, ""
-    proposal = payload.get("proposal")
-    if isinstance(proposal, dict) and proposal.get("meeting_id") and proposal.get("proposal_number"):
-        return vote_field_id(proposal["meeting_id"], proposal["proposal_number"]), None, ""
     return None
 
 
@@ -160,12 +180,13 @@ def _voting(company_id: UUID, run_id: str, result: dict, trial: bool) -> list[Ob
     out = []
     for v in result.get("votes") or []:
         p = v.get("proposal") or {}
-        if not (p.get("meeting_id") and p.get("proposal_number")):
+        field_id = _proposal_field(p)
+        if field_id is None:
             continue
         rec = v.get("policy_recommendation") or {}
         value = (v.get("human_decision") or rec).get("vote")
         out.append(ObservationIn(
-            company_id=company_id, field_id=vote_field_id(p["meeting_id"], p["proposal_number"]), field_version=1,
+            company_id=company_id, field_id=field_id, field_version=1,
             source_kind=SourceKind.EXTRACTION, period_end=None, value=value, value_state=_state(value),
             confidence=rec.get("confidence"), route=Route.REVIEW, run_id=run_id, trial=trial,  # every vote is queued
             citations=_cited(p.get("citations")),
