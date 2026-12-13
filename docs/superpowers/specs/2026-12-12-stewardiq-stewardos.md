@@ -424,7 +424,8 @@ checked yet" when `checked` is 0), "<n>" over "significant votes" (length of `si
 **Policy and backtest** (`#/proxybeacon/policy`). Sub-line "Version <n> · active · activated by <id>. 46 positions,
 12 checked automatically. Illustrative draft, not an approved house policy." with <id> = `approved_by` of the newest
 activation, and "Version 0 · active · bundled draft. 46 positions,
-12 checked automatically. Illustrative draft, not an approved house policy." while no version was ever activated;
+12 checked automatically. Illustrative draft, not an approved house policy." while no version was ever activated; *Amended
+2026-12-13 (A10): an activated version n drops the last sentence.*
 buttons **Preview** and **Save as version** (primary). Then, in this order:
 
 1. "Live guideline check": a select of the ten positions in the table below and a number input; the line under them
@@ -715,10 +716,10 @@ voting platform (decision 1 stands).
 - **A2 Director elections by text.** The text rule of "Item kinds" (description starts with "Elect", "Re-elect" or
   "Director:") counts only when the description also contains a word starting with "director" (case ignored); the
   category `DIRECTOR ELECTIONS` still counts on its own. The auditor rule widens to the audit-firm elections it misses:
-  `auditor_ratification` = "ratif" with "auditor" or "accounting firm" (as before), or a description that starts with
-  "Elect", "Re-elect", "Appoint", "Reappoint", "Re-appoint", "Appointment of" or "Re-election of" and contains
-  "auditor" or "accounting firm" but none of "statutory auditor", "corporate auditor" and "sustainab" (individual
-  statutory auditors and sustainability assurers stay `other`). On the three N-PX files about 430 items join
+  `auditor_ratification` = a description that contains "auditor" or "accounting firm", none of "statutory auditor",
+  "corporate auditor" and "sustainab", and either "ratif" or a start with "Elect", "Re-elect", "Appoint", "Reappoint",
+  "Re-appoint", "Appointment of" or "Re-election of". The exclusions apply to "ratif" items too, so individual
+  statutory auditors, sustainability assurers and combined audit-plus-sustainability items are `other`. On the three N-PX files about 430 items join
   `auditor_ratification` this way, and about 460 items leave `director_election` (about 80 text-rule items keep it):
   chairs of the meeting, minute checkers and proxies go to `other`, auditor elections to `auditor_ratification`, and board-member
   or committee-member elections without the word "director" (about 135, mostly non-US two-tier boards) to `other`,
@@ -767,8 +768,10 @@ voting platform (decision 1 stands).
   file and table and may add columns, never rename these. Provider files are licensed data: they are loaded from a
   path given on the command line and never committed (tests use a fictional file).
 - **A10 Illustrative draft label.** Recommendations made under guidelines version 0 carry the label "Illustrative
-  draft" in the Ballots item rows and detail (slice 3), and Shadow and audit says so in one line (slice 4); nowhere
-  else.
+  draft" in the Ballots item rows and detail (slice 3), and Shadow and audit says so in one line (slice 4). Policy and
+  backtest's sub-line ends "Illustrative draft, not an approved house policy." only while version 0 is active; for an
+  activated version n it reads "Version <n> · active · activated by <id>. 46 positions, 12 checked automatically."
+  Nowhere else.
 
 **From the implementation plan** (Steffen's "ARP-Umsetzungsplan", section 4A, A01/A04, 2026-12-13): taken in are
 reopening after a supplement (new freeze version with a change reason, old one kept), the blind provider comparison,
@@ -800,7 +803,8 @@ alternative `vote_decision:[^:[:space:]]+:[^:[:space:]]+` (A8), and four tables:
   `status`, `reason`; PK (`file`, `line`).
 
 **Engine** (`arp/stewardship/voting.py`): A1 and A2 as above; for A5, `audit.non_audit_fees` on an
-`auditor_ratification` item uses the latest grounded `audit_fees` and `non_audit_fees` facts when both exist: equal
+`auditor_ratification` item uses the latest grounded `audit_fees` and `non_audit_fees` facts when both exist, first
+case that applies: `audit_fees` ≤ 0 → `missing` (below); different `fiscal_period` → `missing` (below); else equal
 `fiscal_period` → value = `non_audit_fees` / `audit_fees`, compared with `max_non_audit_to_audit_ratio`, reason
 "<ratio rounded to 2 decimals> from <fiscal_period> fees", `fact_ids` both; different → outcome `missing`, reason
 "Fee periods differ: audit_fees <p1>, non_audit_fees <p2>", `fact_ids` both; `audit_fees` ≤ 0 → outcome `missing`,
@@ -830,7 +834,8 @@ non_audit_fees". Facts in responses carry `fiscal_period`.
 - Freeze, reopen, dates and disagreement-class actions write no `vote_recommendation_events`; the freeze rows and the
   disagreement rows are their record.
 - `GET /meetings/{meeting_id}/freeze` (viewer) → `{meeting_id, frozen_at, frozen_by, policy_version, sha256,
-  snapshot, valid, version, versions}` for the latest version, with `valid` = the hash recomputed from the stored
+  snapshot, valid, version, change_reason, reopened_at, reopened_by, versions}` for the latest version (the last three
+  null until set), with `valid` = the hash recomputed from the stored
   `snapshot` equals `sha256` and `versions` = `[{version, frozen_at, frozen_by, sha256, change_reason, reopened_at}]`
   oldest first; 404 "Meeting was never frozen" when there is no freeze.
 - On a frozen meeting, `POST /meetings/{id}/evaluate` answers 409 "Meeting is frozen"; override, reject-override and
@@ -838,7 +843,7 @@ non_audit_fees". Facts in responses carry `fiscal_period`.
 - `GET /meetings` and `GET /meetings/{id}` carry `frozen_at` (null when not frozen), `record_date`, `cutoff_at`,
   `market_tz` and `ready_by` (null without `cutoff_at`).
 
-**Dates.** `PUT /meetings/{meeting_id}/dates {record_date, cutoff_at}` (analyst or higher) replaces the three fields
+**Dates.** `PUT /meetings/{meeting_id}/dates {record_date, cutoff_at, market_tz}` (analyst or higher) replaces the three fields
 `record_date`, `cutoff_at` and `market_tz` (a missing key is null; `market_tz` null means UTC; an unknown IANA name →
 422 "Unknown time zone '<name>'") → 200 with the meeting; `ready_by` as in A6. Once a stored `ready_by` has passed, the dates are locked: 409 "Dates are
 locked once ready_by has passed". Each must lie before 00:00 of the meeting date in `market_tz` (UTC when null): 422 "record_date must be before the meeting
@@ -877,7 +882,9 @@ values of a meeting that is not frozen are not returned by any route (blind comp
   `document_id` with `page` is given; 409 "Item <item_id> is not a disagreement against <source>" when the item is
   not in that comparison's `disagreements`; 409 "Class already proposed" when a row exists (a proposal is not
   changed, only decided).
-- `POST /disagreements/{item_id}/decide {source, class, reason}` → 200 with the row. Needs role approver (403
+- `POST /disagreements/{item_id}/decide {source, class, reason}` → 200 with the row. Same 422 messages as propose for
+  `class` and `reason`; 409 "No class proposed for <item_id> against <source>" when the latest freeze version has no
+  proposal for the item (also when the meeting is reopened and not frozen). Needs role approver (403
   "Requires role 'approver' for decide disagreement class"); the proposer may not decide (403 "Four-eyes rule: decide
   disagreement class needs an approver who is not an author"); 409 "Disagreement class already decided".
 
@@ -917,8 +924,9 @@ decided disagreement class never changes; F3 a disagreement class is never decid
 The extraction schema gains the company fields `audit_fees`, `non_audit_fees` and `fees_fiscal_period`;
 `arp voting facts` stores the two fee facts with `fiscal_period` = `fees_fiscal_period` (a fee value without a period
 is dropped). `backend/tests/golden/proxy_governance_facts/cases.json` gains the three fee fields for both documents,
-with values from the filings, and AC-31's threshold stays 0.9. `data/voting/proxy_2026/facts.json` carries `fiscal_period` on fee facts and each `facts.json` meeting (named by `isin` +
-`meeting_date`, as its facts are) may carry `record_date`, which `arp voting load-demo` sets on that meeting. Whichever of slices 1b and 2 reaches `main` second
+with values from the filings, and AC-31's threshold stays 0.9. `data/voting/proxy_2026/facts.json` carries `fiscal_period` on fee facts and a `facts.json` fact entry may carry `record_date`, which
+`arp voting load-demo` sets on that entry's meeting; two entries of one meeting with different `record_date` → exit 1
+"Conflicting record_date for <isin> <date>". Whichever of slices 1b and 2 reaches `main` second
 makes these changes; rows with Slice "1b/2" run in that PR and are skipped in the other.
 
 ### Changes to slice 3 (Ballots and grounding)
@@ -932,7 +940,7 @@ makes these changes; rows with Slice "1b/2" run in that PR and are skipped in th
   <d Mon yyyy, HH:mm> UTC", "Record date not set" and "cutoff not set" when null, and the ready-by part left out while `cutoff_at` is null;
   analysts and
   approvers get a link "Set dates" that opens a date input, a date-time input (UTC) and a time-zone input (IANA
-  name, prefilled with the stored `market_tz`, empty = UTC) with "Save", sending all three fields to `PUT /dates`; a refusal shows its message under the inputs.
+  name, empty = UTC), all three prefilled with the stored values (empty when null), with "Save", sending all three fields to `PUT /dates`; a refusal shows its message under the inputs.
 - **Freeze.** A button "Freeze recommendations" (analyst or approver) beside "Evaluate meeting", disabled with
   "Evaluate every item first" until every item has a recommendation. Clicking asks "Freeze <company> · <d Mon yyyy>?
   Its policy results can no longer change." with "Freeze" and "Cancel". Once frozen, the line "Frozen <d Mon yyyy,
@@ -1359,12 +1367,12 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-192 | 1b | Engine unit fixture: `auditor_ratification` with grounded `audit_fees` 0 (FY2025) and `non_audit_fees` 2 (FY2025) | Evaluate | `audit.non_audit_fees` `missing`, reason "audit_fees must be above 0"; `refer` | unit |
 | AC-193 | 1b | Unit (Postgres): the AC-136 vote stored through `run_store.record_company_result` | Read `fields` and `observations` | Both field ids `vote:<m>:<p>` and `vote_decision:<m>:<p>` exist; no CHECK violation | unit |
 | AC-194 | 1b/2 | Stand-in extraction returning `audit_fees` 10, `non_audit_fees` 2 with `fees_fiscal_period` "FY2025", and a second run without `fees_fiscal_period` | `arp voting facts --meeting <id> --document <id>` each time | First run: both fee facts stored with `fiscal_period` "FY2025"; second run: no fee fact stored | unit |
-| AC-195 | 1b/2 | A load-demo folder whose `facts.json` gives the meeting (by `isin` + `meeting_date`) a `record_date` "2026-03-16" | `arp voting load-demo <dir>` | That meeting's `record_date` is "2026-03-16" | unit |
+| AC-195 | 1b/2 | A load-demo folder whose `facts.json` fact entries for one meeting carry `record_date` "2026-03-16" | `arp voting load-demo <dir>` | That meeting's `record_date` is "2026-03-16"; a second folder where two entries of that meeting carry different `record_date` exits 1 with "Conflicting record_date for <isin> <date>" | unit |
 | AC-196 | 3 | Evaluated, viewer1 | Open `#/proxybeacon?meeting=M1` | No "Set dates" and no "Freeze recommendations" | holdout |
 | AC-197 | 3 | Evaluated, analyst1 | Journey: "Set dates", cutoff 14 May 2025 09:00, "Save" | "cutoff_at must be before the meeting date" under the inputs; after a reload the line still reads "Record date not set · cutoff not set" | holdout |
 | AC-198 | 4 | `#/proxybeacon/policy`, `/shadow` and `#/whatif` at 1440 and 390 px, Marine and Schneeweiß, after AC-173 | Evaluator looks | No horizontal scroll at 390 px; thresholds and "What changes" without card frames; amber only on the "recommendations to decide" figure when > 0, the readiness figure below 95 %, the class cells "Open" and "Proposed: …" and "Broken at event …" | evaluator |
-| AC-199 | 1b | Engine unit fixture: no categories | Classify "Appoint Statutory Auditor Mizuno, Akihisa", "Appoint PwC as Auditors for the Sustainability Reporting", "Reappoint KPMG LLP as Auditors" | `other`, `other`, `auditor_ratification` | unit |
-| AC-200 | 1b | Frozen, F-filed | analyst1 `POST /meetings/M1/reopen {reason: "Supplement of 2 May changes item 6 text"}`, then `GET /meetings/M1` and `GET /check?meeting_id=M1` | 200 with `version` 1 and `reopened_by` `analyst1`; `frozen_at` null; `/check` `frozen_meetings` 0, `checked` 0 | holdout |
+| AC-199 | 1b | Engine unit fixture: no categories | Classify "Appoint Statutory Auditor Mizuno, Akihisa", "Appoint PwC as Auditors for the Sustainability Reporting", "RATIFY DELOITTE GMBH AS AUDITOR FOR SUSTAINABILITY REPORTING FOR FISCAL YEAR 2025", "Reappoint KPMG LLP as Auditors" | `other`, `other`, `other`, `auditor_ratification` | unit |
+| AC-200 | 1b | Frozen, F-filed | analyst1 `POST /meetings/M1/reopen {reason: "Supplement of 2 May changes item 6 text"}`, then `GET /meetings/M1` and `GET /check?meeting_id=M1` | Reopen 200 with `version` 1, `reopened_by` `analyst1` and `frozen_at` = version 1's freeze time; `GET /meetings/M1` `frozen_at` null; `/check` `frozen_meetings` 0, `checked` 0 | holdout |
 | AC-201 | 1b | AC-200 done | analyst1 evaluates `M1`, then freezes it again | Evaluate 200; freeze 201 with `version` 2; `GET /meetings/M1/freeze` `version` 2, `versions` has 2 entries, the second with `change_reason` "Supplement of 2 May changes item 6 text", the first with `reopened_at` set and its own `sha256` unchanged | holdout |
 | AC-202 | 1b | Frozen | analyst1 reopens with reason "too short" | 422 "reason needs at least 20 characters"; still frozen | holdout |
 | AC-203 | 1b | Evaluated, F-provider, not frozen | `GET /check?meeting_id=M1&source=ISS` | `frozen_meetings` 0, `checked` 0, `disagreements` [] (no ISS value before the freeze) | holdout |
@@ -1374,3 +1382,9 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-207 | 1b | F-meeting | analyst1 `PUT /meetings/M1/dates {cutoff_at: "2025-05-14T03:59:00Z", market_tz: "America/New_York"}` | 200 (23:59 on 13 May in New York is before the meeting day there) | holdout |
 | AC-208 | 1b | AC-160 done (class decided under version 1); analyst1 reopens `M1`, evaluates and freezes it again | `GET /check?meeting_id=M1` | Item 1 `version` 2, `class_status` `open`, `class` null; `reopened_meetings` 1 | holdout |
 | AC-209 | 4 | AC-148b data | Open `#/proxybeacon` | "–" over "ready 2 business days before cutoff, 7 late, none on time to count" | holdout |
+| AC-210 | 1b | Unit: an N-PX fixture CSV with one row whose `how_voted` is "SPLIT" and one row with an empty `how_voted` | Load it, then `GET /npx-coverage` (or the loader's row ledger) | The "SPLIT" row is `quarantined` `unknown_vote`, the empty one `no_vote` | unit |
+| AC-211 | 1b | Unit: two meetings with ISIN `US0000000T02` on 2025-05-14, and one meeting with two items whose descriptions are "Approve Plan" and "approve  plan" | Load a provider file with one row for each case | The first row `quarantined` `several_meetings`, the second `several_items` | unit |
+| AC-212 | 1b | Evaluated, never frozen | analyst1 `POST /meetings/M1/reopen` with a 25-character reason | 409 "Meeting is not frozen" | holdout |
+| AC-213 | 1b | Frozen, F-filed, no class proposed | approver1 `POST /disagreements/M1-1/decide {source: "npx", class: "judgment", reason: <25 characters>}` | 409 "No class proposed for M1-1 against npx" | holdout |
+| AC-214 | 4 | Version 1 (the draft unchanged) saved by approver1, activated by approver2 | Open `#/proxybeacon/policy` | The sub-line reads "Version 1 · active · activated by approver2. 46 positions, 12 checked automatically." without "Illustrative draft" | holdout |
+| AC-215 | 1b | Engine unit fixture: `auditor_ratification`, grounded `audit_fees` 0 (FY2025) and `non_audit_fees` 2 (FY2024) | Evaluate | `audit.non_audit_fees` `missing`, reason "audit_fees must be above 0" (that case comes first) | unit |
