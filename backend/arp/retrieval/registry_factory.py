@@ -8,7 +8,7 @@ from arp.config import Settings, get_settings
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.esef import EsefDocumentSource
 from arp.ingestion.local_files import LocalFileDocumentSource
-from arp.ingestion.registry import DocumentSourceRegistry
+from arp.ingestion.registry import DocumentSourceRegistry, KeptDocuments
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.retrieval.content_store_factory import content_store_for
 from arp.storage.document_store import DocumentContentStore
@@ -31,6 +31,7 @@ def build_registry(settings: Settings, content_store: DocumentContentStore) -> D
                 content_store=content_store,
                 max_concurrent_parses=settings.max_concurrent_parses,
                 indexing_config=indexing_config,
+                settings=settings,
             ),
             EdgarDocumentSource(
                 settings.edgar_user_agent,
@@ -44,6 +45,15 @@ def build_registry(settings: Settings, content_store: DocumentContentStore) -> D
         ],
         settings=settings,
     )
+
+
+def registry_for_run(registry, settings: Settings):
+    """`registry` for a run that reads PDFs as the app does; for one that reads them another way (its profile's
+    `parser`), a registry built with the run's settings, keeping a `KeptDocuments`' file list."""
+    if settings.pdf_parser == get_settings().pdf_parser:
+        return registry
+    fresh = build_registry(settings, get_document_content_store())
+    return KeptDocuments(fresh, registry.only, registry.names) if isinstance(registry, KeptDocuments) else fresh
 
 
 @lru_cache

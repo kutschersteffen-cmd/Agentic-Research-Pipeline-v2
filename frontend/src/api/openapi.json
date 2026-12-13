@@ -24798,6 +24798,19 @@
    "ProfileOverrides": {
     "description": "What step 3 changed for one run on top of its profile: any of the profile's settings.",
     "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
      "batch_size": {
       "anyOf": [
        {
@@ -24866,6 +24879,22 @@
       ],
       "title": "Ocr"
      },
+     "parser": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling",
+         "hybrid",
+         "text"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser"
+     },
      "passages_per_field": {
       "anyOf": [
        {
@@ -24879,6 +24908,36 @@
       ],
       "title": "Passages Per Field"
      },
+     "rerank_candidates": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 5.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rerank Candidates"
+     },
+     "reranker": {
+      "anyOf": [
+       {
+        "enum": [
+         "off",
+         "cross-encoder",
+         "minilm-en",
+         "colbert"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reranker"
+     },
      "run_review": {
       "anyOf": [
        {
@@ -24889,6 +24948,21 @@
        }
       ],
       "title": "Run Review"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "words",
+         "words_and_meaning"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
      },
      "send_below_score": {
       "anyOf": [
@@ -24902,6 +24976,19 @@
        }
       ],
       "title": "Send Below Score"
+     },
+     "verifier_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifier Model"
      }
     },
     "title": "ProfileOverrides",
@@ -24909,6 +24996,19 @@
    },
    "ProfileSettings": {
     "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
      "batch_size": {
       "maximum": 20.0,
       "minimum": 0.0,
@@ -24949,21 +25049,95 @@
       "title": "Ocr",
       "type": "string"
      },
+     "parser": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling",
+         "hybrid",
+         "text"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser"
+     },
      "passages_per_field": {
       "maximum": 50.0,
       "minimum": 1.0,
       "title": "Passages Per Field",
       "type": "integer"
      },
+     "rerank_candidates": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 5.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rerank Candidates"
+     },
+     "reranker": {
+      "anyOf": [
+       {
+        "enum": [
+         "off",
+         "cross-encoder",
+         "minilm-en",
+         "colbert"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reranker"
+     },
      "run_review": {
       "title": "Run Review",
       "type": "boolean"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "words",
+         "words_and_meaning"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
      },
      "send_below_score": {
       "maximum": 1.0,
       "minimum": 0.0,
       "title": "Send Below Score",
       "type": "number"
+     },
+     "verifier_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifier Model"
      }
     },
     "required": [
@@ -24977,6 +25151,23 @@
      "run_review"
     ],
     "title": "ProfileSettings",
+    "type": "object"
+   },
+   "ProfileTemplate": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileSettings"
+     }
+    },
+    "required": [
+     "name",
+     "settings"
+    ],
+    "title": "ProfileTemplate",
     "type": "object"
    },
    "ProfileTest": {
@@ -35189,6 +35380,35 @@
       ],
       "title": "Evidence Max Chunks"
      },
+     "evidence_profile": {
+      "anyOf": [
+       {
+        "enum": [
+         "fulltext",
+         "lean",
+         "rerank"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Profile"
+     },
+     "evidence_rerank_top": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 5.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Rerank Top"
+     },
      "extraction_group_size": {
       "anyOf": [
        {
@@ -35250,6 +35470,22 @@
       ],
       "title": "Llm Verifier Model"
      },
+     "pdf_parser": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling",
+         "hybrid",
+         "text"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Parser"
+     },
      "pre_content_search_enabled": {
       "anyOf": [
        {
@@ -35304,6 +35540,23 @@
        }
       ],
       "title": "Rerank Enabled"
+     },
+     "rerank_model": {
+      "anyOf": [
+       {
+        "enum": [
+         "auto",
+         "cross-encoder",
+         "minilm-en",
+         "colbert"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rerank Model"
      },
      "tree_summary_model": {
       "anyOf": [
@@ -36228,6 +36481,22 @@
      "name"
     ],
     "title": "Technology",
+    "type": "object"
+   },
+   "TemplateList": {
+    "properties": {
+     "templates": {
+      "items": {
+       "$ref": "#/components/schemas/ProfileTemplate"
+      },
+      "title": "Templates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "templates"
+    ],
+    "title": "TemplateList",
     "type": "object"
    },
    "TemplateRequest": {
@@ -44576,6 +44845,27 @@
      }
     },
     "summary": "Create Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/templates": {
+   "get": {
+    "operationId": "list_templates_api_argus_profiles_templates_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Templates",
     "tags": [
      "argus"
     ]
