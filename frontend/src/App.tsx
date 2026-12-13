@@ -267,7 +267,7 @@ function App() {
   }
 
   return (
-    <AskPanelContext.Provider value={{ show: chat.show, about: chat.about }}>
+    <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
@@ -355,7 +355,7 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
+        <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>

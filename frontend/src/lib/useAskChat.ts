@@ -12,7 +12,7 @@ export type AskChatState = ReturnType<typeof useAskChat>;
 
 /** What a page needs to ask: open the panel on `Ask`, or start a chat with a given context and the composer prefilled.
  * Pages rendered without the app shell get no-ops. */
-export const AskPanelContext = createContext<{ show: () => void; about: (context: TurnContext, text: string) => void }>({ show: () => undefined, about: () => undefined });
+export const AskPanelContext = createContext<{ show: () => void; about: (context: TurnContext, text: string) => void; asking: boolean }>({ show: () => undefined, about: () => undefined, asking: false });
 
 /** The Ask chat of the context panel (spec app-a1b-layout, slice 2; spec context-panel), kept in the app shell so it survives
  * page changes and the panel closing: its context, thread, answers and draft. `hash` is the page open (`#/<route>`) and

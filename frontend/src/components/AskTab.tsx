@@ -8,6 +8,7 @@ import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
 import type { AskChatState } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
+import { AgentMark } from "./AgentMark";
 import { TurnCard } from "./TurnCard";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -19,6 +20,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
   const threads = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads() });
   return (
     <div className="ask-tab">
+      <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
       <div className="ask-tabs">
         <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
         <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
@@ -72,6 +74,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         {turns.map((t) => (
           <div key={t.turn_id} className="ask-turn">
             <p className="ask-question">{t.question}</p>
+            <p className="ask-answerer"><AgentMark size={16} named /> ARP</p>
             <TurnCard turn={t} />
           </div>
         ))}

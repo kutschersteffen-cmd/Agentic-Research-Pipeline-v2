@@ -194,6 +194,30 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     expect(posts[1]).toMatchObject({ question: "second", thread_id: "TH1" });
   });
 
+  it("shows the agent mark on the Ask tab's first line and before each answer; it works, and the status line and Home count an agent, while a question is out (AC-72)", async () => {
+    mount();
+    await screen.findByRole("heading", { level: 1 });
+    await openPanel();
+    const size = (m: Element) => [m.getAttribute("width"), m.getAttribute("height")];
+    const lineMark = () => panel()!.querySelector(".ask-tab-line > svg.agent-mark")!;
+    expect(size(lineMark())).toEqual(["24", "24"]);
+    expect(lineMark().classList.contains("work")).toBe(false);
+    expect(panel()!.querySelector(".ask-tab-line")!.textContent).toBe(" Ask ARP");
+    fireEvent.change(composer(), { target: { value: "zzqx which runs failed" } });
+    press("Enter");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(lineMark().classList.contains("work")).toBe(true);
+    await waitFor(() => expect(document.querySelector(".app-status-agents")?.textContent).toBe("1 agent running"));
+    expect(document.querySelector(".home-lead")?.textContent).toMatch(/1 agent running\.$/);
+    answer({ question: "zzqx which runs failed" });
+    await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
+    expect(lineMark().classList.contains("work")).toBe(false);
+    const answerer = panel()!.querySelector(".ask-answerer")!;
+    expect(answerer.textContent).toBe(" ARP");
+    expect(size(answerer.querySelector("svg.agent-mark")!)).toEqual(["16", "16"]);
+    expect(answerer.nextElementSibling).toBe(panel()!.querySelector("div.ask-card"));
+  });
+
   it("Shift+Enter adds a line instead of sending", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
