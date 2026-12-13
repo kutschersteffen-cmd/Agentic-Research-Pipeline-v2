@@ -35,7 +35,9 @@ BOM_REV = "0015_bom_store"
 BACKBONE_REV = "0014_classification_backbone"
 RUN_TRACE_REV = "0016_run_trace"
 PORTFOLIO_REV = "0017_portfolio_records"
-HEAD_REV = "0018_section_hits_observation"
+SECTION_HITS_REV = "0018_section_hits_observation"
+EXPOSURES_REV = "0019_company_theme_exposures"
+HEAD_REV = EXPOSURES_REV
 COMPANY_CLASS_TABLES = {"company_classifications", "company_relations"}
 THEME_GRAPH_TABLES = {"theme_graphs", "theme_graph_nodes", "theme_graph_edges", "theme_knowledge_entries"}
 DOCUMENT_INDEX_TABLES = {"document_sections", "document_chunks", "section_hits"}
@@ -61,7 +63,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == PORTFOLIO_REV
+    assert head_script.down_revision == SECTION_HITS_REV
+    assert script.get_revision(SECTION_HITS_REV).down_revision == PORTFOLIO_REV
     assert script.get_revision(PORTFOLIO_REV).down_revision == RUN_TRACE_REV
     assert script.get_revision(RUN_TRACE_REV).down_revision == BOM_REV
     assert script.get_revision(BOM_REV).down_revision == BACKBONE_REV
@@ -208,7 +211,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             existing = set(inspect(conn).get_table_names())
             assert not (M2_TABLES & existing)
 
-        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation.
+        # Upgrade 0001_baseline -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004_stewardiq_voice -> 0008_theme_graph -> 0009_company_class_relations -> 0011_document_index -> 0014_classification_backbone -> 0015_bom_store -> 0016_run_trace -> 0017_portfolio_records -> 0018_section_hits_observation -> 0019_company_theme_exposures.
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
@@ -237,6 +240,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
             assert {ix["name"] for ix in insp.get_indexes("signal_items")} >= {"ix_signal_items_item_at"}
             section_hits_ix = {ix["name"]: ix["column_names"] for ix in insp.get_indexes("section_hits")}
             assert section_hits_ix["ix_section_hits_observation"] == ["observation_id", "section_id"]
+            assert "company_theme_exposures" in insp.get_table_names()
 
             scan_cols = {c["name"]: c for c in insp.get_columns("signal_scans")}
             assert set(scan_cols) == {

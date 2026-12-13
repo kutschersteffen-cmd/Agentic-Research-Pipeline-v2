@@ -1,9 +1,8 @@
 import "../styles/workspacePage.css";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
-import { PinnedAsk } from "../components/PinnedAsk";
 import { RdLabOverview } from "../components/RdLabOverview";
 import { ThemesInProgress } from "../components/ThemesInProgress";
 import { UniverseLine } from "../components/UniverseLine";
@@ -11,19 +10,15 @@ import { WorkspaceHead } from "../components/WorkspaceHead";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
+import { AskDrawerContext } from "../lib/useAskDrawer";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { useResume } from "../lib/useResume";
 import { cardView, stepState, type Activity as StepActivity } from "../lib/workspaceCard";
 import { headPill, itemsOf, kindPills, oldestFirst, percentDone, workspaceActivity, workspaceKpis, type Kpi, type KpiId } from "../lib/workspacePage";
-import type { ReviewItem, RunManifest, StewardshipFlow, TurnContext } from "../types";
+import type { ReviewItem, RunManifest, StewardshipFlow } from "../types";
 import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./ProcessHub";
 
 // A workspace's page (spec app-layout-linear, slice 4): its head, four pills, one band per process and, beside them, what needs you.
-
-/** The agent turn router's name for each workspace (spec agent-panel D2). */
-const TURN_WORKSPACE: Record<WorkspaceId, TurnContext["workspace"]> = {
-  stewardiq: "stewardiq", argus: "argus", transitionIntel: "transition", rdLab: "rd_lab", dataHub: "data_hub",
-};
 
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
 const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [string, string]]> = {
@@ -34,8 +29,6 @@ const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [stri
   argus: [["New extraction run", "#/argus/new"], ["Open Research Desk", "#/argus/desk"]],
 };
 
-const ASK_SUGGESTIONS = ["Which runs failed?", "Which outputs has nothing used yet?", "Which issues are open?"];
-
 export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
   const { runs, error, retry } = useRuns();
@@ -45,7 +38,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
   const allItems = itemsQuery.data ?? [];
   const items = oldestFirst(itemsOf(w, allItems), runs ?? []);
   const [pressed, setPressed] = useState<KpiId>("needs");
-  const [asking, setAsking] = useState(false);
+  const ask = useContext(AskDrawerContext);
 
   const stepsRunning = w.processes.flatMap((p) => p.steps).filter((s) => !s.planned && runs && stepState(s, runs, flow, activity) === "now").length;
   const kpis = runs ? workspaceKpis(w, runs, allItems, new Date()) : null;
@@ -61,12 +54,11 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
         <a className="wsp-btn" href={primary[1]}>{primary[0]}</a>
         <a className="wsp-btn wsp-ghost" href={ghost[1]}>{ghost[0]}</a>
         {canAsk && (
-          <button type="button" className="wsp-btn wsp-ghost" aria-expanded={asking} aria-controls="wsp-ask" onClick={() => setAsking(!asking)}>
+          <button type="button" className="wsp-btn wsp-ghost" onClick={ask.show}>
             Ask about {w.short ?? w.name}
           </button>
         )}
       </WorkspaceHead>
-      {canAsk && asking && <AskPopover id={id} about={w.short ?? w.name} onClose={() => setAsking(false)} />}
 
       {error && (
         <p className="error-text" role="alert">
@@ -103,22 +95,6 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
           <NeedsYou name={w.name} items={items} loaded={itemsQuery.isSuccess} />
           {activityNow && <Activity {...activityNow} onResumed={retry} />}
         </aside>
-      </div>
-    </div>
-  );
-}
-
-/** Ask ARP under the head, for a person who may ask; Escape closes it. */
-function AskPopover({ id, about, onClose }: { id: WorkspaceId; about: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="wsp-ask-wrap">
-      <div id="wsp-ask" className="wsp-ask">
-        <PinnedAsk about={about} canAsk suggestions={ASK_SUGGESTIONS} context={{ workspace: TURN_WORKSPACE[id] }} />
       </div>
     </div>
   );

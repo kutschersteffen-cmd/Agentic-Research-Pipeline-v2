@@ -256,6 +256,14 @@
       "title": "Classifications",
       "type": "array"
      },
+     "exposures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ExposureRow"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
      "themes": {
       "items": {
        "$ref": "#/components/schemas/ThemeRun"
@@ -3487,6 +3495,195 @@
      "profile"
     ],
     "title": "BatchStartRequest",
+    "type": "object"
+   },
+   "BenchExtraction": {
+    "properties": {
+     "accuracy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accuracy"
+     },
+     "auto_accepted": {
+      "title": "Auto Accepted",
+      "type": "integer"
+     },
+     "correct": {
+      "title": "Correct",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "expected": {
+      "title": "Expected",
+      "type": "integer"
+     },
+     "failed_companies": {
+      "default": 0,
+      "title": "Failed Companies",
+      "type": "integer"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision"
+     },
+     "review_rate": {
+      "title": "Review Rate",
+      "type": "number"
+     },
+     "seconds_per_field": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds Per Field"
+     }
+    },
+    "required": [
+     "expected",
+     "correct",
+     "accuracy",
+     "auto_accepted",
+     "precision",
+     "review_rate",
+     "seconds_per_field",
+     "cost_usd"
+    ],
+    "title": "BenchExtraction",
+    "type": "object"
+   },
+   "BenchReport": {
+    "properties": {
+     "documents": {
+      "title": "Documents",
+      "type": "integer"
+     },
+     "extraction": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BenchExtraction"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gold_spans": {
+      "title": "Gold Spans",
+      "type": "integer"
+     },
+     "k": {
+      "title": "K",
+      "type": "integer"
+     },
+     "lost_spans": {
+      "title": "Lost Spans",
+      "type": "integer"
+     },
+     "median_seconds_per_field": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Seconds Per Field"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
+     "parse_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parse Seconds"
+     },
+     "profile": {
+      "title": "Profile",
+      "type": "string"
+     },
+     "recall_at_5": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall At 5"
+     },
+     "recall_at_k": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall At K"
+     },
+     "seconds_per_page": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds Per Page"
+     },
+     "settings": {
+      "additionalProperties": true,
+      "title": "Settings",
+      "type": "object"
+     }
+    },
+    "required": [
+     "profile",
+     "settings",
+     "documents",
+     "pages",
+     "parse_seconds",
+     "seconds_per_page",
+     "gold_spans",
+     "lost_spans",
+     "k",
+     "recall_at_5",
+     "recall_at_k",
+     "median_seconds_per_field",
+     "extraction"
+    ],
+    "title": "BenchReport",
     "type": "object"
    },
    "BenchmarkOut": {
@@ -12007,6 +12204,120 @@
     "title": "ExposureItem",
     "type": "object"
    },
+   "ExposureRow": {
+    "description": "A company's verdict on one theme graph node in its newest run of a taxonomy (spec ontology-context). Shares are\nfractions from 0 to 1.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "evidence_count": {
+      "title": "Evidence Count",
+      "type": "integer"
+     },
+     "exposure_estimate": {
+      "title": "Exposure Estimate",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "node_name": {
+      "title": "Node Name",
+      "type": "string"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "activity_id",
+     "verdict",
+     "exposure_estimate",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "role",
+     "run_id",
+     "evidence_count"
+    ],
+    "title": "ExposureRow",
+    "type": "object"
+   },
    "ExposureThresholds": {
     "properties": {
      "majority": {
@@ -12431,6 +12742,14 @@
       "description": "ISO date the definition took effect.",
       "title": "Effective From"
      },
+     "esrs_refs": {
+      "description": "Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
      "extraction_instructions": {
       "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
       "title": "Extraction Instructions",
@@ -12452,6 +12771,22 @@
       "default": false,
       "title": "High Risk",
       "type": "boolean"
+     },
+     "indicator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
+      "title": "Indicator Kind"
      },
      "name": {
       "title": "Name",
@@ -12506,6 +12841,14 @@
        ]
       },
       "title": "Rules",
+      "type": "array"
+     },
+     "search_queries": {
+      "description": "Declarative multi-query strings fused via RRF during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Search Queries",
       "type": "array"
      },
      "seed_keywords": {
@@ -21099,6 +21442,96 @@
     "title": "ProfileSettings",
     "type": "object"
    },
+   "ProfileTest": {
+    "properties": {
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "profile": {
+      "title": "Profile",
+      "type": "string"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BenchReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile",
+     "status",
+     "started_at"
+    ],
+    "title": "ProfileTest",
+    "type": "object"
+   },
+   "ProfileTestView": {
+    "properties": {
+     "profile": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfileTest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "standard": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfileTest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "profile",
+     "standard"
+    ],
+    "title": "ProfileTestView",
+    "type": "object"
+   },
    "ProfileUpdate": {
     "properties": {
      "settings": {
@@ -23751,6 +24184,7 @@
      "HAS_FACT",
      "CITES",
      "EXPOSED_TO_THEME",
+     "EXPOSED_TO_NODE",
      "SUPPLIES_TO",
      "PPA_SUPPLIES_TO",
      "PARENT_OF",
@@ -34110,6 +34544,39 @@
     "title": "TurnDocument",
     "type": "object"
    },
+   "TurnThread": {
+    "properties": {
+     "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "turns": {
+      "title": "Turns",
+      "type": "integer"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     },
+     "workspace": {
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "thread_id",
+     "title",
+     "workspace",
+     "updated_at",
+     "turns"
+    ],
+    "title": "TurnThread",
+    "type": "object"
+   },
    "UncoveredSector": {
     "properties": {
      "nace2_codes": {
@@ -38306,6 +38773,78 @@
     ]
    }
   },
+  "/api/agent/turn-threads": {
+   "get": {
+    "description": "The signed-in person's `POST /api/agent/turns` threads, newest first, at most 50 (the Ask drawer's Chats).",
+    "operationId": "list_turn_threads_api_agent_turn_threads_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TurnThread"
+         },
+         "title": "Response List Turn Threads Api Agent Turn Threads Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Turn Threads",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turn-threads/{thread_id}": {
+   "get": {
+    "operationId": "get_turn_thread_api_agent_turn_threads__thread_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AgentTurn"
+         },
+         "title": "Response Get Turn Thread Api Agent Turn Threads  Thread Id  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Turn Thread",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/turns": {
    "post": {
     "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.",
@@ -39576,6 +40115,90 @@
      }
     },
     "summary": "Make Default",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/{name}/test": {
+   "get": {
+    "description": "The profile's last test next to the default profile's.",
+    "operationId": "get_profile_test_api_argus_profiles__name__test_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileTestView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Profile Test",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Measures the profile (the bench, with a stored parse) in the background; poll `GET .../test`.",
+    "operationId": "start_profile_test_api_argus_profiles__name__test_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileTest"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Profile Test",
     "tags": [
      "argus"
     ]
