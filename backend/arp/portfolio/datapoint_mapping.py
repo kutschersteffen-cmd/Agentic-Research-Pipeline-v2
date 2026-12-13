@@ -17,10 +17,10 @@ def resolve_field_value(store: PortfolioStore, company_id: str, field_id: str, a
     observation known by that date. A more recent low-priority observation
     never wins over an older high-priority one.
     """
-    return _resolve(store.load_observations(company_id, field_id), as_of)
+    return resolve_observations(store.load_observations(company_id, field_id), as_of)
 
 
-def _resolve(observations: list[DataPointObservation], as_of: str | None) -> DataPointObservation | None:
+def resolve_observations(observations: list[DataPointObservation], as_of: str | None) -> DataPointObservation | None:
     if as_of:
         observations = [o for o in observations if o.observed_at[:10] <= as_of]
     if not observations:
@@ -39,7 +39,7 @@ def _resolve(observations: list[DataPointObservation], as_of: str | None) -> Dat
 def _resolve_all(store: PortfolioStore, company_ids: list[str], field_id: str, as_of: str | None):
     """(company_id, resolved observation or None) for each company, from one bulk read of the field."""
     history = store.load_field_observations(company_ids, field_id)
-    return [(cid, _resolve(history.get(cid, []), as_of)) for cid in company_ids]
+    return [(cid, resolve_observations(history.get(cid, []), as_of)) for cid in company_ids]
 
 
 def resolve_field_values_for_universe(

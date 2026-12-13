@@ -1,7 +1,6 @@
 import pytest
 
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import LegacyRunStore
 
 PAIRS = [
     ("results", "result"),
@@ -14,11 +13,9 @@ PAIRS = [
 ]
 
 
-@pytest.fixture(params=["legacy", "db"])
-def store(request, tmp_path):
-    if request.param == "legacy":
-        return LegacyRunStore(tmp_path)
-    return request.getfixturevalue("run_store")
+@pytest.fixture
+def store(run_store):
+    return run_store
 
 
 def _row(n):

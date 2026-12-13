@@ -38,7 +38,7 @@ def test_seeded_trace_written(qenv):  # noqa: F811
     companies = rs.load_companies(run_id)
     assert companies
     for c in companies:
-        data = json.loads((rs.run_dir(run_id) / "traces" / f"{c.company_id}.json").read_text())
+        data = rs.read_trace(run_id, c.company_id)
         assert list(data) == ["fields"]
         [entry] = data["fields"].values()
         assert entry["passages"] and entry["extractor"]["answer"] and entry["verifier"]
@@ -104,7 +104,7 @@ def test_seeded_items_unchanged(qenv, monkeypatch):  # noqa: F811  # AC-62 stand
         return sorted(re.sub(r"\d{4}-\d\d-\d\dT[\d:.+Z-]+", "TS", t) for t in text)
 
     assert bodies(with_trace) == bodies(without)
-    assert not (rs.run_dir(without) / "traces").exists()
+    assert rs.read_traces(without) == []
 
 
 def test_seeding_survives_a_trace_error(qenv, monkeypatch):  # noqa: F811
@@ -116,4 +116,4 @@ def test_seeding_survives_a_trace_error(qenv, monkeypatch):  # noqa: F811
     monkeypatch.setattr("arp.review.quality.field_evidence", boom)
     run_id = seed_known_answers(rs, settings, count=3, seed=3)
     assert len(rs.read_review_queue(run_id)) >= 3
-    assert not (rs.run_dir(run_id) / "traces").exists()
+    assert rs.read_traces(run_id) == []
