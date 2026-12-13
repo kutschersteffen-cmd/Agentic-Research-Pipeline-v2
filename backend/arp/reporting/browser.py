@@ -42,7 +42,8 @@ class BrowserUnavailable(NotConfigured):
 
 
 @asynccontextmanager
-async def _page(html: str, scale: float = 1.0):
+async def _page(html: str, scale: float = 1.0, *, javascript: bool = False):
+    """`javascript` only for the vendored ELK layout: the deck HTML has no script, so no popup or WebSocket is possible otherwise."""
     try:
         from playwright.async_api import Error as PlaywrightError
         from playwright.async_api import async_playwright
@@ -60,7 +61,7 @@ async def _page(html: str, scale: float = 1.0):
             ) from e
         try:
             page = await browser.new_page(
-                viewport={"width": t.width, "height": t.height}, device_scale_factor=scale, java_script_enabled=False,  # no popup, no WebSocket
+                viewport={"width": t.width, "height": t.height}, device_scale_factor=scale, java_script_enabled=javascript,
             )
             await page.route("**/*", lambda route: route.abort())  # offline: fonts and images are `data:` URLs
             await page.set_content(html)
