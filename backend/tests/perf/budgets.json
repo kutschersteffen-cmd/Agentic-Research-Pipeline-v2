@@ -468,13 +468,24 @@
       "company_id": "perf-00001"
     }
   },
+  "GET /api/stewardship/voting/audit/events": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/audit/verify": {
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/catalogue": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/stewardship/voting/check": {
     "flat": true,
     "max_sql": 5
+  },
+  "GET /api/stewardship/voting/export.csv": {
+    "skip": "needs a voting meeting; the perf seed has none"
   },
   "GET /api/stewardship/voting/meetings": {
     "flat": true,
@@ -484,7 +495,23 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/providers": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/readiness": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/stewardship/voting/rule-check": {
+    "flat": true,
+    "max_sql": 0,
+    "query": {
+      "issue_id": "board.attendance",
+      "value": "50"
+    }
+  },
+  "GET /api/stewardship/voting/significant-votes.json": {
     "flat": true,
     "max_sql": 2
   },
