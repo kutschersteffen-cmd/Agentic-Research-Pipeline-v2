@@ -21,6 +21,8 @@ import type {
   RunLogEvent,
   FlowProgress,
   RunReview,
+  RunReviewSuggestions,
+  ReviewSuggestion,
   Ledger,
   LedgerCompany,
   CompanyRating,
@@ -715,6 +717,13 @@ export const api = {
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
   getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
+  getRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`),
+  startRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`, { method: "POST" }),
+  setReviewSuggestionState: (runId: string, id: string, state: "applied" | "dismissed") =>
+    request<ReviewSuggestion>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ state }) }),
+  /** The request behind a suggestion's button, exactly as the server built it. */
+  sendSuggestionAction: (action: ReviewSuggestion["action"]) =>
+    request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
