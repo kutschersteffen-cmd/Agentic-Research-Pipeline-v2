@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import { NO_OVERRIDES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
+import { ChoiceOptions } from "../components/ArgusProfileFields";
+import { NO_OVERRIDES, PARSERS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
 import type { ModelRole } from "../lib/runTrace";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, StepSettings } from "../types";
 
@@ -28,6 +29,7 @@ export function ArgusFlowSettings({ flow, busy, act }: { flow: Flow; busy: boole
   const [overrides, setOverrides] = useState<ArgusProfileOverrides>(flow.settings.overrides ?? NO_OVERRIDES);
   const [passages, setPassages] = useState<string | null>(null); // typed, saved when the field is left
   const [cost, setCost] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,6 +79,25 @@ export function ArgusFlowSettings({ flow, busy, act }: { flow: Flow; busy: boole
                   <option value="normal">normal</option>
                   <option value="max">max</option>
                 </select>
+              </Row>
+              <Row id="set-parser" label="PDF reader" line="How a PDF is read: Text only is the fastest and reads no tables.">
+                <select id="set-parser" value={now.parser ?? ""} disabled={busy} onChange={(e) => change({ parser: (e.target.value || null) as typeof now.parser })}>
+                  <ChoiceOptions list={PARSERS} appSetting={picked.settings.parser == null} />
+                </select>
+              </Row>
+              <Row id="set-search" label="Search" line="Find passages by words only, or by words and meaning.">
+                <select id="set-search" value={now.search ?? ""} disabled={busy} onChange={(e) => change({ search: (e.target.value || null) as typeof now.search })}>
+                  <ChoiceOptions list={SEARCHES} appSetting={picked.settings.search == null} />
+                </select>
+              </Row>
+              <Row id="set-reranker" label="Reranker" line="Orders the found passages again; needs search by words and meaning.">
+                <select id="set-reranker" value={now.reranker ?? ""} disabled={busy} onChange={(e) => change({ reranker: (e.target.value || null) as typeof now.reranker })}>
+                  <ChoiceOptions list={RERANKERS} appSetting={picked.settings.reranker == null} />
+                </select>
+              </Row>
+              <Row id="set-candidates" label="Passages the reranker sees" line="Passages handed to the reranker, 5 to 200; empty is the app's setting.">
+                <input id="set-candidates" type="number" min={5} max={200} placeholder="app setting" value={candidates ?? now.rerank_candidates ?? ""} disabled={busy} onChange={(e) => setCandidates(e.target.value)}
+                  onBlur={() => { const n = number(candidates, 5, 200); const empty = candidates !== null && candidates.trim() === ""; setCandidates(null); if (n !== null || empty) change({ rerank_candidates: n }); }} />
               </Row>
               <Row id="set-passages" label="Passages per field" line="Passages each field's extractor sees, 1 to 50.">
                 <input id="set-passages" type="number" min={1} max={50} value={passages ?? now.passages_per_field} disabled={busy} onChange={(e) => setPassages(e.target.value)}
