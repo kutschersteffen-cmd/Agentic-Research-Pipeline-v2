@@ -129,10 +129,12 @@ class HoldingsSource(Protocol):
 
 @runtime_checkable
 class TransitionSource(Protocol):
-    """Transition-plan summary metrics (`tp_*`) from the newest finished assessment run per company; None for
+    """Transition-plan summary metrics (`tp_*`) from the newest finished run per company created by as_of inclusive. None for
     `company_uuids` means every company a run scored."""
 
-    def plan_metrics(self, company_uuids: list[str] | None, metric_ids: list[str]) -> list[StoredFact]: ...
+    def plan_metrics(
+        self, company_uuids: list[str] | None, metric_ids: list[str], *, as_of: datetime | None = None,
+    ) -> list[StoredFact]: ...
 
 
 @runtime_checkable

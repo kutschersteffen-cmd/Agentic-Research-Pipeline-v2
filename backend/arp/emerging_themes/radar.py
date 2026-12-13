@@ -161,13 +161,15 @@ def build_radar(topic_store: TopicStateStore, run_store: RunStore) -> dict:
         if rid is not None and (rid not in latest or cand.created_at >= latest[rid].created_at):
             latest[rid] = cand
 
+    decisions_by_run: dict[str, dict[str, dict]] = {}
     rows = []
     for rid, t in themes.items():
         cand = latest.get(rid)
         status = "none"
         if cand is not None:
-            decisions = {d["theme_id"]: d for d in run_store.read_decisions(cand.run_id)}
-            decision = decisions.get(cand.theme_id)
+            if cand.run_id not in decisions_by_run:
+                decisions_by_run[cand.run_id] = {d["theme_id"]: d for d in run_store.read_decisions(cand.run_id)}
+            decision = decisions_by_run[cand.run_id].get(cand.theme_id)
             status = _DECISION_STATUS.get(decision["action"], cand.status.value) if decision else cand.status.value
         if t["last_period"] < shown[0] and status not in ("candidate", "under_review"):
             continue

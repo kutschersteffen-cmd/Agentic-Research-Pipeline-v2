@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
+import { MemoryRouter } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
 import { StageList } from "../src/components/argus/StageList";
@@ -90,7 +91,7 @@ describe("DeskStart", () => {
       "PUT /api/desk/chats/9/scope": () => ({ scope: [] }),
       "POST /api/desk/chats/9/turns": () => ({ turn_id: 1, chat_id: 9 }),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const nav = await screen.findByRole("navigation", { name: "Chats" });
     expect(await within(nav).findByRole("link", { name: /^Older chat/ })).toHaveProperty("hash", "#/argus/desk/3");
 
@@ -118,7 +119,7 @@ describe("DeskStart", () => {
       "GET /api/desk/companies*": (url) => (url.includes("q=zz") ? { items: [], total: 0 } : { items: [{ company_id: "c1", name: "Acme" }], total: 1 }),
       "POST /api/desk/chats": () => json({ detail: "desk is off" }, 503),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     expect(await screen.findByText("No chats yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "+ Saved company" }));
     fireEvent.click(await screen.findByRole("button", { name: "Acme" }));
@@ -139,7 +140,7 @@ describe("DeskStart", () => {
       "GET /api/desk/chats": () => json({ detail: "no desk" }, 500),
       "GET /api/desk/companies*": () => json({ detail: "search down" }, 500),
     });
-    render(<DeskStart />);
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "Chats" });
     fireEvent.click(screen.getByRole("button", { name: "+ Saved company" }));
     expect(await screen.findByText(/search down/)).toBeTruthy();

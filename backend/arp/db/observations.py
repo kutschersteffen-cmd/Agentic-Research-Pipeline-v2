@@ -297,7 +297,7 @@ _DECIDED = {DecisionKind.APPROVE: FactStatus.APPROVED, DecisionKind.EDIT: FactSt
 _SKIP = object()
 
 
-def _target_observation(session: Session, run_id: str, company_id, payload: dict) -> int | None:
+def _target_observation(session: Session, run_id: str, company_id, payload: dict, observation_id=None) -> int | None:
     """The run's latest observation of the company for the (field, period, basis) the payload names."""
     from arp.db.to_observations import review_target  # imports this module
 
@@ -313,7 +313,27 @@ def _target_observation(session: Session, run_id: str, company_id, payload: dict
         FieldObservation.run_id == run_id, FieldObservation.company_id == company_id,
         FieldObservation.field_id == field_id, FieldObservation.period_end.is_not_distinct_from(period_end),
         FieldObservation.basis == basis,
+        FieldObservation.id == observation_id if observation_id is not None else true(),
     ).order_by(FieldObservation.id.desc()).limit(1))
+
+
+def _proposal_review(session, run_id, item_key, company_id, payload, observation_id):
+    """Only allow replacing the same company's proposal, even on a concurrent first insert."""
+    from arp.db.to_observations import review_target
+
+    found = _target_observation(session, run_id, company_id, payload, observation_id)
+    if found is None:
+        raise ValueError("vote_identity_conflict")
+    prior = session.execute(
+        select(ReviewItem.id, ReviewItem.payload, (ReviewItem.company_id == company_id).label("same_company"))
+        .where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key).with_for_update()
+    ).one_or_none()
+    if prior is None:
+        return found, False  # a concurrent insert must not be overwritten without validation
+    prior_proposal = {"proposal": prior.payload.get("proposal")}
+    if not prior.same_company or review_target(prior_proposal) != review_target(payload):
+        raise ValueError("vote_identity_conflict")
+    return found, ReviewItem.id == prior.id
 
 
 def queue_item(
@@ -323,13 +343,16 @@ def queue_item(
     it decides: a value item to its one observation (`observation_id`, else the run's observation of the
     field, period and basis its payload names for the item's company, else the one it had), a whole-record item (no observation, keyed by the
     company id) to every observation of its run and company routed to review. Returns the item id."""
+    can_replace = None
+    if "proposal" in payload:
+        observation_id, can_replace = _proposal_review(session, run_id, item_key, company_id, payload, observation_id)
     stmt = insert(ReviewItem).values(
         run_id=run_id, item_key=item_key, company_id=company_id, observation_id=observation_id, payload=payload,
         queued_at=queued_at,
     )
     item = session.execute(
         stmt.on_conflict_do_update(
-            constraint="uq_review_items_key",
+            constraint="uq_review_items_key", where=can_replace,
             set_={
                 "payload": stmt.excluded.payload,
                 "company_id": stmt.excluded.company_id,
@@ -337,7 +360,9 @@ def queue_item(
                 "observation_id": func.coalesce(stmt.excluded.observation_id, ReviewItem.observation_id),
             },
         ).returning(ReviewItem.id, ReviewItem.observation_id, ReviewItem.company_id, ReviewItem.payload)
-    ).one()
+    ).one_or_none()
+    if item is None:
+        raise ValueError("vote_identity_conflict")
     observation = item.observation_id
     if observation_id is None and item.company_id is not None:
         # the payload's observation for the item's company now: a re-queued key may have changed company

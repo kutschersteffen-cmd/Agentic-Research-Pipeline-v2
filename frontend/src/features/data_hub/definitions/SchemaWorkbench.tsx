@@ -75,12 +75,14 @@ export interface SchemaWorkbenchProps {
   unsaved?: DataPointSchema;
   /** The taxonomy version an R&D Lab schema was generated from; it adds the route that regenerates it with graph terms. */
   taxonomy?: { taxonomy_id: string; version: number };
-  /** Called after every save or release. */
-  onChange?: () => void;
+  /** The stored file an unsaved draft from a document was made from: each field's sources link to it. */
+  sourceFile?: { url: string; title: string };
+  /** Called after every save or release, with the schema that was saved or released. */
+  onChange?: (saved: DataPointSchema) => void;
 }
 
 /** One schema's workbench: start a version, edit its fields, release it. Used by Definitions and next to a taxonomy. */
-export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange }: SchemaWorkbenchProps) {
+export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFile, onChange }: SchemaWorkbenchProps) {
   const me = useMe();
   const client = useQueryClient();
   const [viewing, setViewing] = useState<number | null>(version ?? null);
@@ -120,7 +122,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
       after?.(saved);
       await client.invalidateQueries({ queryKey: ["schema", schemaId] });
       await client.invalidateQueries({ queryKey: ["schema-overview"] });
-      onChange?.();
+      onChange?.(saved);
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -184,7 +186,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, onChange
           <SchemaEditStep
             schema={schema} saved={!unsaved} previous={previous} fields={fields} fieldId={field?.field_id ?? ""} onField={setFieldId}
             editing={!!draft} onFields={(next: FieldDefinition[]) => setDraft({ ...(draft ?? schema), fields: next })}
-            leftOut={leftOut} onToggleTerm={toggleTerm}
+            leftOut={leftOut} onToggleTerm={toggleTerm} sourceFile={sourceFile}
           />
         </>
       )}
