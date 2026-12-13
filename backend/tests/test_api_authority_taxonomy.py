@@ -1,4 +1,3 @@
-import asyncio
 from pathlib import Path
 
 import pytest
@@ -6,13 +5,13 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps
 from arp.api.main import app
-from arp.api.routers import authority_taxonomy as authority_router
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.discovery import Candidate
 from arp.research.authority_taxonomy.extract import SourceExtraction
-from arp.runtime import schedulers
+from arp.runtime import job_handlers, schedulers
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.job_helpers import run_queued
 from tests.test_authority_taxonomy_consolidate import _act, _fake, _settings
 
 BASE = "/api/authority-taxonomy/runs"
@@ -41,22 +40,16 @@ def client(monkeypatch, tmp_path, pg):
         deps.get_run_store: lambda: store, deps.get_taxonomy_store: lambda: tax, deps.settings_dep: lambda: settings,
         deps.get_llm_client: lambda: _fake(10), schedulers.get_web_search_client: lambda: None,
     })
-    jobs: list = []
-
-    class Launcher:  # holds background steps until a test runs them with _drain
-        def launch(self, run_id, job, *, run_store=None):
-            jobs.append(job)
-
-    monkeypatch.setattr(authority_router, "get_job_launcher", Launcher)
-    c = TestClient(app)
-    c.settings, c.jobs = settings, jobs
+    monkeypatch.setattr(job_handlers, "build_llm_client", lambda _settings: _fake(10))
+    monkeypatch.setattr(job_handlers, "get_web_search_client", lambda: None)
+    c = TestClient(app)  # the queued jobs wait until a test runs them with _drain
+    c.settings, c.dsn = settings, pg
     yield c
     app.dependency_overrides.clear()
 
 
 def _drain(client):
-    while client.jobs:
-        asyncio.run(client.jobs.pop(0)())
+    run_queued(client.dsn)
 
 
 def _start(client):

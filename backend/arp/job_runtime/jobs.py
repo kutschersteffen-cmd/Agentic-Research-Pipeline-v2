@@ -112,45 +112,6 @@ def _mark_failed(run_store: RunStore, run_id: str, exc: Exception) -> None:
         logger.exception("could not record run_failed event for run %s", run_id)
 
 
-class LocalJobLauncher:
-    """Runs a run's job as a background task in this process, under the
-    run's lease. `run_store` is a factory so the app's current settings
-    decide where `runs/` is at launch time. (The extraction sites run on the job engine below;
-    the other sites move over in the next slices.)"""
-
-    def __init__(self, run_store: Callable[[], RunStore]) -> None:
-        self._run_store = run_store
-        self._tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
-
-    def launch(self, run_id: str, job: Callable[[], Awaitable[None]], *, run_store: RunStore | None = None) -> None:
-        """`run_store`, when given, is where the lease is taken (the caller's
-        own store); otherwise the factory's."""
-
-        async def _leased() -> None:
-            try:
-                with hold_run(run_store or self._run_store(), run_id):
-                    await job()
-            except Exception:  # noqa: BLE001 - nobody awaits the task
-                logger.exception("Job for run %s failed", run_id)
-
-        task = asyncio.create_task(_leased(), name=run_id)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-
-
-_launcher: LocalJobLauncher | None = None
-
-
-def get_job_launcher() -> LocalJobLauncher:
-    global _launcher
-    if _launcher is None:
-        from arp.storage.factories import get_run_store
-
-        # ponytail: a cloud_run launcher plugs in here at Cloud switch-on.
-        _launcher = LocalJobLauncher(get_run_store)
-    return _launcher
-
-
 _LEASE_GRACE = timedelta(seconds=60)  # a run is launched just after its request returns; its lease comes a moment later
 
 
@@ -264,6 +225,19 @@ def enqueue_new_run(run_store: RunStore, run_id: str, settings: Settings, **kwar
     except Exception as exc:
         from arp.job_runtime.job_manager import JobManager
 
+        JobManager(run_store).finish_run(run_id, error=f"Could not start the run: {exc}")
+        raise
+
+
+def enqueue_other(run_store: RunStore, kind: str, run_id: str, settings: Settings, params: dict | None = None) -> int:
+    """Enqueues a job of another kind for a run, with the settings the request ran under. If no job can be queued
+    nothing would ever end a run its caller has just created, so it is finished `failed` first (not when the run
+    already has a job: that one ends it)."""
+    try:
+        return enqueue(run_store.dsn, kind, {**(params or {}), "settings": settings_patch(settings)}, run_id=run_id)
+    except RunBusy:
+        raise
+    except Exception as exc:
         JobManager(run_store).finish_run(run_id, error=f"Could not start the run: {exc}")
         raise
 

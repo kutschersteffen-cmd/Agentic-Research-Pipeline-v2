@@ -1,0 +1,41 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../api/client";
+import { announce } from "./announce";
+import { itemTitle } from "./itemTitle";
+import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
+
+const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" };
+
+/** Deciding one value of an Argus run through the review decision route. `decide` keeps its identity, so a selection that calls it
+ * is not published again on every render; `note` is the text typed in the panel head, read when the decision is made. */
+export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | undefined, onDone: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const note = useRef("");
+  const itemKey = item && `${item.run_id}/${item.item_key}`;
+  useEffect(() => { note.current = ""; setError(null); }, [itemKey]); // the note and a refusal belong to the item they were for
+
+  async function run(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
+    if (!item || !ctx || busy) return;
+    setBusy(true);
+    setError(null);
+    const evidence = ctx.evidence?.[0];
+    const body: ItemDecisionBody = {
+      decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
+    };
+    if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
+    try {
+      await api.decideItem(item.run_id, item.item_key, body);
+      announce(`${SPOKEN[decision]}: ${itemTitle(item)}`);
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const latest = useRef(run);
+  latest.current = run;
+  const decide = useCallback((decision: ItemDecisionBody["decision"], extra?: Partial<ItemDecisionBody>) => latest.current(decision, extra), []);
+  return { busy, error, setError, note, decide };
+}

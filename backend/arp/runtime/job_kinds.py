@@ -9,27 +9,20 @@ from datetime import UTC, datetime
 
 from arp.argus.run_review import review_after_run
 from arp.config import get_settings
-from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, hold_run, register_kind, restore_settings
 from arp.orchestration.resume import execute_stored_run, resume_run
-from arp.retrieval.content_store_factory import content_store_for
-from arp.retrieval.registry_factory import build_registry
+from arp.runtime import job_handlers
+from arp.runtime.job_handlers import registry_for as _registry
+from arp.runtime.job_handlers import run_store_for as _run_store
 from arp.schemas.common import JobStatus
 from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 
 RUN_ATTEMPTS = 3  # a lost worker costs at most two repeats: attempts 2 and 3 resume, skipping the companies already done
+REFINE_TIMEOUT_S = 30 * 60
 _registered = False
-
-
-def _run_store(settings) -> RunStore:
-    return RunStore(require_dsn(settings), settings.runs_dir)
-
-
-def _registry(settings):
-    return build_registry(settings, content_store_for(settings))
 
 
 def _drop_retrying(run_store: RunStore, run_id: str) -> None:
@@ -117,10 +110,35 @@ def _run_job_gave_up(params: dict, error: str) -> None:
         _drop_retrying(run_store, run_id)
 
 
+def _and_run_failed(also):
+    """`on_fail` of a kind that owns a row outside `runs`: the run fails, then `also` fails that row."""
+    def on_fail(params: dict, error: str) -> None:
+        _run_job_gave_up(params, error)
+        also(params, error)
+
+    return on_fail
+
+
 def register_job_kinds() -> None:
     """Idempotent: every entrypoint calls `wire()`."""
     global _registered
     if _registered:
         return
     register_kind(JobKind("run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    # Run types that `resume_run` continues take the same job as `run` (stored execution, attempts 2 and 3 resume).
+    for name in ("theme_run", "identity_run"):
+        register_kind(JobKind(name, _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    # One attempt: a lost worker fails the run (and what hangs on it) and the user starts it again.
+    for name, body in {
+        "risk_theme_run": job_handlers.risk_theme_run, "taxonomy_research_run": job_handlers.taxonomy_research_run,
+        "dossier_research": job_handlers.dossier_research, "rfp_detect": job_handlers.rfp, "rfp_draft": job_handlers.rfp,
+        "authority_taxonomy": job_handlers.authority_taxonomy, "calibration_run": job_handlers.calibration_run,
+        "emerging_themes_run": job_handlers.emerging_themes_run,
+        "transition_refresh_run": job_handlers.transition_refresh_run,
+    }.items():
+        register_kind(JobKind(name, body, on_fail=_run_job_gave_up))
+    register_kind(JobKind("presentation", job_handlers.presentation,
+                          on_fail=_and_run_failed(job_handlers.presentation_gave_up)))
+    register_kind(JobKind("refine_turn", job_handlers.refine_turn, timeout_s=REFINE_TIMEOUT_S,
+                          on_fail=_and_run_failed(job_handlers.refine_turn_gave_up)))
     _registered = True

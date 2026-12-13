@@ -612,7 +612,7 @@ def argus_overview(
     chats = recent_chats(user, 5) if ROLE_RANK[user.role] >= ROLE_RANK["analyst"] else []
     return ArgusOverview(
         runs=run_list(run_store.list_runs("extraction"), None), flows=flows.list(),
-        recent_chats=[OverviewChat(chat_id=c["id"], **{k: c[k] for k in ("title", "updated_at", "turns")}) for c in chats],
+        recent_chats=[OverviewChat(chat_id=c["id"], title=c["title"], updated_at=c["updated_at"], turns=c["turns"]) for c in chats],
         profile={"name": profiles.default().name},
     )
 

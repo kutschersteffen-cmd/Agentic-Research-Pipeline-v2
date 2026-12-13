@@ -170,6 +170,8 @@ class ThemeSource(Protocol):
 
     def ontology_context(self, req: Any) -> Any: ...  # OntologyContextRequest -> OntologyContextResponse
 
+    def driver_impact(self, req: Any) -> Any: ...  # DriverImpactRequest -> DriverImpact or CompanyDrivers
+
 
 @runtime_checkable
 class RelationSource(Protocol):

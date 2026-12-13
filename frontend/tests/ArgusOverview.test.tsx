@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ArgusOverview } from "../src/pages/ArgusOverview";
 import { createQueryClient } from "../src/lib/queryClient";
+import { PanelHost } from "./PanelHost";
 import { headPill, listStatus, oldestItem, overviewRows, percentOf, shortDate, visibleRows, type ListedRun } from "../src/lib/argusOverview";
 import type { ArgusDraft } from "../src/types";
 
@@ -14,7 +15,7 @@ const manifest = (run_id: string, status: string, created_at = "2026-12-06T10:00
 const flow = (o: Record<string, unknown> = {}) => ({ flow_id: "F1", run_id: null, step: 2, companies: [{ name: "Aven Grid" }, { name: "Nordwerk" }, { name: "Third" }], started_from: "Typed", started_by: "u1", started_by_name: "Alice", created_at: "2026-12-05T09:00:00Z", ...o }) as unknown as ArgusDraft;
 const item = (run_id: string, key: string) => ({ run_id, run_type: "extraction", kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null, payload: { name: "RWE AG", field_id: "capex" } });
 
-interface Stub { runs?: ListedRun[][]; flows?: unknown[]; chats?: { chat_id: number; title: string }[]; schedules?: unknown[] | "fail"; manifests?: unknown[]; items?: unknown[]; posts?: string[]; gets?: string[] }
+interface Stub { calls?: unknown[]; runs?: ListedRun[][]; flows?: unknown[]; chats?: { chat_id: number; title: string }[]; schedules?: unknown[] | "fail"; manifests?: unknown[]; items?: unknown[]; posts?: string[]; gets?: string[] }
 function stub(o: Stub = {}) {
   const pages = o.runs ?? [[listed(), listed({ run_id: "r2", status: "review", review_count: 3 }), listed({ run_id: "r3", status: "completed" })]];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,9 +29,11 @@ function stub(o: Stub = {}) {
       o.gets?.push(url.pathname);
       return json({ etag: "E", value: { value: "6.5", citations: [] }, evidence: [], route_reasons: [] });
     }
+    if (url.pathname.endsWith("/calls")) return json(o.calls ?? []);
     switch (url.pathname) {
       case "/api/argus/overview": return json({ runs: pages.flat(), flows: o.flows ?? [flow(), flow({ flow_id: "F2", run_id: "r1" })],
         recent_chats: (o.chats ?? []).map((c) => ({ ...c, updated_at: "2026-12-13T10:00:00Z", turns: 1 })), profile: { name: "Deep" } });
+      case "/api/argus/flows": return json({ flows: o.flows ?? [flow(), flow({ flow_id: "F2", run_id: "r1" })] }); // the item panel looks a run's flow up
       case "/api/argus/schedules": return o.schedules === "fail" ? json({ detail: "x" }, 404) : json(o.schedules ?? [{ schedule_id: "S1", name: "Weekly capex", schedule: "weekly Mon 07:00", enabled: true, next_run_at: "2026-12-14T06:00:00Z", last_run_id: null }]);
       case "/api/runs": return json({ runs: o.manifests ?? [manifest("r1", "running"), manifest("r2", "completed"), manifest("r4", "failed")] });
       case "/api/review/items": return json({ items: o.items ?? [item("r2", "b"), item("r2", "a")] });
@@ -39,7 +42,7 @@ function stub(o: Stub = {}) {
     }
   }));
 }
-const mount = () => render(<QueryClientProvider client={createQueryClient()}><ArgusOverview /></QueryClientProvider>);
+const mount = () => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusOverview /></PanelHost></QueryClientProvider>);
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.location.hash = ""; });
 
@@ -137,17 +140,54 @@ describe("Argus Overview page", () => {
     const hits: string[] = [];
     stub({ manifests: [manifest("r2", "completed", "2026-12-01T10:00:00Z"), manifest("r9", "completed", "2026-12-03T10:00:00Z")], items: [item("r9", "a"), item("r2", "z")], gets: hits });
     mount();
-    expect(await screen.findByRole("region", { name: "Decision" })).toBeTruthy();
+    const panel = await screen.findByRole("complementary", { name: "Context" });
+    expect(within(panel).getByRole("heading", { name: "RWE AG · capex" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Approve" })).toBeTruthy();
     await waitFor(() => expect(hits[0]).toBe("/api/review/runs/r2/items/z/context"));
     expect(screen.getAllByRole("listitem").map((l) => l.textContent).filter((t) => /^0\d · /.test(t ?? "")).map((t) => /^0\d · [A-Z][a-z]+/.exec(t ?? "")?.[0])).toEqual(["01 · Plan", "02 · Cite", "03 · Approve"]);
+  });
+
+  it("skips a value the signed-in person approved once: it waits for a second reviewer, so Approve would only fail", async () => {
+    const hits: string[] = [];
+    const mine = { ...item("r2", "a"), state: "first_done", decision: { mine: true } };
+    stub({ manifests: [manifest("r2", "completed")], items: [mine, item("r2", "b")], gets: hits });
+    mount();
+    await screen.findByRole("complementary", { name: "Context" });
+    await waitFor(() => expect(hits[0]).toBe("/api/review/runs/r2/items/b/context"));
+    expect(hits).not.toContain("/api/review/runs/r2/items/a/context");
   });
 
   it("has no chat window and no Chat with documents button: the panel's Ask tab asks about Argus View (context-panel AC-11)", async () => {
     stub();
     mount();
-    await screen.findByRole("region", { name: "Decision" });
+    await screen.findByRole("complementary", { name: "Context" });
+    expect(document.querySelector(".ov-side")).toBeNull();
     expect(screen.queryByLabelText("Ask about Argus View")).toBeNull();
     expect(screen.queryByRole("button", { name: "Chat with documents" })).toBeNull();
+  });
+
+  it("pressing a run's id shows its open reasons and last 20 calls; Escape in the list brings the oldest value back (context-panel AC-51 to AC-52)", async () => {
+    const coded = (key: string, codes: string[]) => ({ ...item("r2", key), payload: { name: "RWE AG", field_id: "capex", reason_codes: codes } });
+    const calls = Array.from({ length: 25 }, (_, n) => ({ call_id: n, stage: "extract", model: "m", seconds: 1, cost_usd: 0.01, error: null, created_at: `2026-12-06T10:00:${String(n).padStart(2, "0")}Z` }));
+    stub({ items: [coded("a", ["verifier_disagrees"]), coded("b", ["verifier_disagrees"]), coded("c", ["extraction_failed"]), coded("d", ["low_confidence"])], calls, schedules: [] });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "r2" }));
+    const panel = await screen.findByRole("complementary", { name: "Context" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "r2" })).toBeTruthy());
+    const reasons = within(within(panel).getByRole("tabpanel", { name: "checks" })).getAllByRole("listitem").map((l) => l.textContent);
+    expect(reasons[0]).toBe("The verifier disagrees 2");
+    expect(reasons.slice(1).sort()).toEqual(["Extraction failed 1", "Low confidence 1"]);
+    const lines = await within(within(panel).getByRole("tabpanel", { name: "trace" })).findAllByRole("listitem");
+    expect(lines).toHaveLength(20);
+    fireEvent.keyDown(screen.getByRole("button", { name: "r2" }), { key: "Escape" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "RWE AG · capex" })).toBeTruthy());
+  });
+
+  it("a batch row's id stays plain text", async () => {
+    stub({ runs: [[listed({ run_id: undefined, batch_id: "B1", children: [listed({ run_id: "x" })] })]], schedules: [] });
+    mount();
+    await screen.findByText("B1");
+    expect(screen.queryByRole("button", { name: "B1" })).toBeNull();
   });
 
   it("says so when the schedules cannot be loaded, and keeps the runs", async () => {

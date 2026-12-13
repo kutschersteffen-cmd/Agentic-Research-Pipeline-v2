@@ -9,17 +9,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent.presentation.gather import PresentationIn, brief_title, gather
+from arp.agent.presentation.gather import PresentationIn, brief_title
 from arp.agent.presentation.sources import NOT_ACCEPTED, NOT_FOUND, SourceNotAccepted, SourceNotFound, load_source
 from arp.api.auth import ROLE_RANK, Principal, current_user
 from arp.api.deps import get_reporting_store, get_run_store, settings_dep
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
-from arp.reporting.service import ReportingService
-from arp.schemas.reporting import OutputFormat, PresentationOrigin, ReportManifest, ReportStatus
+from arp.runtime.job_handlers import mark_report_failed
+from arp.schemas.reporting import OutputFormat, PresentationOrigin, ReportManifest
 from arp.storage.reporting_store import ReportingStore
 
 logger = logging.getLogger(__name__)
@@ -64,23 +64,15 @@ class PresentationSources(BaseModel):
     theme: Literal["light", "dark"]
 
 
-def _mark_failed(store: ReportingStore, report_id: str, error: str) -> None:
-    manifest = store.load_manifest(report_id)
-    if manifest is not None and manifest.status != ReportStatus.FAILED:
-        manifest.status, manifest.error = ReportStatus.FAILED, error
-        store.save_manifest(manifest)
-
-
 @router.post("", status_code=202, response_model=PresentationStarted)
 async def create_presentation(body: PresentationIn, user: Principal = Depends(_editor),
                               store: ReportingStore = Depends(get_reporting_store), run_store=Depends(get_run_store),
                               settings: Settings = Depends(settings_dep)) -> PresentationStarted:
     """Checks the source, saves a `pending` report and answers; gathering and the storyline draft run in the background
     and end in `storyline_ready`, or `failed` with `error` set."""
-    source = None
-    if body.source is not None:
+    if body.source is not None:  # the job loads it again; this is the 404/422 before a report exists
         try:
-            source = await run_in_threadpool(load_source, body.source.kind, body.source.id, require_dsn(settings))
+            await run_in_threadpool(load_source, body.source.kind, body.source.id, require_dsn(settings))
         except SourceNotFound:
             raise HTTPException(404, NOT_FOUND) from None
         except SourceNotAccepted:
@@ -95,22 +87,14 @@ async def create_presentation(body: PresentationIn, user: Principal = Depends(_e
         store.save_manifest(manifest)
         return JobManager(run_store).create_run("presentation", {"report_id": report_id}, 0).run_id
 
-    async def run(run_id, llm, _verifier) -> None:
-        try:
-            request, usage = await gather(body, source, llm, user)
-            await ReportingService(store).create_and_plan(request, llm, report_id=report_id, presentation=origin)
-            done = store.load_manifest(report_id)
-            done.input_tokens += usage.input_tokens
-            done.output_tokens += usage.output_tokens
-            store.save_manifest(done)
-        except Exception as exc:  # noqa: BLE001 -- persisted on the report and its run, for the Agent screen to show
-            logger.warning("Presentation %s failed: %s", report_id, exc)
-            _mark_failed(store, report_id, str(exc))
-            JobManager(run_store).finish_run(run_id, error=str(exc))
-            return
-        JobManager(run_store).finish_run(run_id)
-
-    schedule_llm_run(create_fn=create, run=run)
+    try:
+        schedule_job("presentation", create_fn=create, settings=settings, run_store=run_store, params={
+            "report_id": report_id, "body": body.model_dump(mode="json"), "origin": origin.model_dump(mode="json"),
+            "user": user.model_dump(mode="json"),
+        })
+    except Exception as exc:
+        mark_report_failed(store, report_id, f"Could not start the run: {exc}")  # no job will ever finish it
+        raise
     return PresentationStarted(report_id=report_id)
 
 

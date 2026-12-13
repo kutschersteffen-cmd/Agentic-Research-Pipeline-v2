@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ArgusMonitor } from "../src/pages/ArgusMonitor";
 import { createQueryClient } from "../src/lib/queryClient";
+import { PanelHost } from "./PanelHost";
 import { clock, companyStatus, pickRun, stageLine, tokenText, type CompanyProgress, type StageProgress } from "../src/lib/runTrace";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -20,12 +21,16 @@ const progress = {
 };
 const item = (company_id: string) => ({ run_id: "R", run_type: "extraction", kind: "value", item_key: `k-${company_id}`, state: "pending", escalated: false, high_risk: false, decision: null, payload: { company_id } });
 
+const call = (n: number) => ({ call_id: n, stage: "extract", model: "claude-sonnet-5-5", seconds: 3.2, cost_usd: 0.04, error: null, created_at: `2026-12-06T10:00:0${n}Z` });
+const CALLS = [call(3), call(1), call(2)];
+
 function stub(runs: unknown[], posts: string[] = [], gets: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     const method = init?.method ?? (input instanceof Request ? input.method : "GET");
     if (method === "POST") { posts.push(url.pathname); return json({}); }
     gets.push(url.pathname);
+    if (url.pathname === "/api/runs/R/calls") return json(url.searchParams.get("company_id") === "C2" ? CALLS : []);
     if (url.pathname === "/api/runs") return json({ runs });
     if (url.pathname === "/api/runs/R/progress") return json(progress);
     if (url.pathname === "/api/runs/R/attempts") return json([{ attempt_no: 1, status: "failed", started_at: "2026-12-06T10:00:00Z", ended_at: null, resumed_from: null, principal: null }]);
@@ -40,7 +45,7 @@ function mount(runId: string | null) {
       <MemoryRouter initialEntries={[runId ? `/argus/monitor/${runId}` : "/argus/monitor"]}>
         <Hash />
         <Routes>
-          <Route path="/argus/monitor/:id?" element={<ArgusMonitor runId={runId} />} />
+          <Route path="/argus/monitor/:id?" element={<PanelHost><ArgusMonitor runId={runId} /></PanelHost>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -75,6 +80,24 @@ describe("Monitor page", () => {
     expect(screen.getByText(/stages/).closest("p")!.textContent).toContain("Nordwerk Energy");
     fireEvent.click(screen.getByRole("button", { name: "Resume from checkpoint" }));
     await waitFor(() => expect(posts).toEqual(["/api/runs/R/resume"]));
+  });
+
+  it("the chosen company is the panel's selection: its calls, newest last, the newest marked while the run works (context-panel AC-47, AC-49)", async () => {
+    stub([run()]);
+    mount("R");
+    fireEvent.click(await screen.findByText("Nordwerk Energy"));
+    const panel = await screen.findByRole("complementary", { name: "Context" });
+    await waitFor(() => expect(within(panel).getByRole("heading", { name: "Nordwerk Energy" })).toBeTruthy());
+    expect(panel.querySelector(".ctx-head p")!.textContent).toBe("40% · 0 to review");
+    const lines = await within(within(panel).getByRole("tabpanel", { name: "trace" })).findAllByRole("listitem");
+    expect(lines.map((l) => l.querySelectorAll("span")[2].textContent)).toEqual(["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-sonnet-5-5"]);
+    expect(lines.map((l) => l.classList.contains("ctx-trace-live"))).toEqual([false, false, true]);
+    cleanup();
+    stub([run({ status: "completed" })]);
+    mount("R");
+    fireEvent.click(await screen.findByText("Nordwerk Energy"));
+    const done = await screen.findAllByRole("listitem");
+    expect(done.some((l) => l.classList.contains("ctx-trace-live"))).toBe(false);
   });
 
   it("resuming a failed run reloads the run, so its polling can start again", async () => {

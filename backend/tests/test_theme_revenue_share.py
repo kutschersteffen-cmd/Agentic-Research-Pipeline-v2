@@ -187,7 +187,7 @@ def test_api_run_with_setting_on_and_no_catalogue(tmp_path, pg, monkeypatch):
     run_store = RunStore(pg, settings.runs_dir)
     taxonomy = Taxonomy(taxonomy_id="tax_t", name="T", theme=THEME, derivation_method=DerivationMethod.MANUAL, status=TaxonomyStatus.RATIFIED)
     monkeypatch.setattr(themes, "released_run_schema", lambda *_a, **_k: (taxonomy, registered_schema(A)))
-    monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_k: create_fn())
+    monkeypatch.setattr(themes, "schedule_job", lambda _kind, *, create_fn, **_k: create_fn())
     app = FastAPI()
     app.include_router(themes.router)
     app.dependency_overrides.update({

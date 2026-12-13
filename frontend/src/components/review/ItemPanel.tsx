@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
+import type { PanelSelection } from "../../lib/contextPanel";
 import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
-import type { FieldDefinition, ItemContext } from "../../types";
+import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
+import { ValueTrace } from "../TraceLines";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
 const two = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(2) : "—");
@@ -22,9 +24,21 @@ function useFlowOfRun(runId: string): string | null {
   return flowId;
 }
 
+/** The panel tabs of one review item: its source (a value of an Argus run always has one), its checks and the calls that made it (when
+ * the payload names the company and the field). */
+export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFailed: boolean, argusValue: boolean): PanelSelection["tabs"] {
+  const key = `${item.run_id}/${item.item_key}`;
+  const { company_id: companyId, field_id: fieldId } = item.payload;
+  const tabs: PanelSelection["tabs"] = {};
+  if (argusValue || (ctx?.evidence ?? []).length > 0) tabs.source = <SourceTab key={key} runId={item.run_id} itemKey={item.item_key} ctx={ctx} />;
+  tabs.checks = <ChecksTab key={key} ctx={ctx} error={loadFailed} />;
+  if (typeof companyId === "string" && typeof fieldId === "string") tabs.trace = <ValueTrace key={key} runId={item.run_id} companyId={companyId} fieldId={fieldId} />;
+  return tabs;
+}
+
 /** The panel's Source tab: the quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
  * a link opens the item's document on a page of its own. */
-export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
+function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
   return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
@@ -135,7 +149,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
 }
 
 /** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
-export function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
+function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
   if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
   const c = ctx.confidence;
