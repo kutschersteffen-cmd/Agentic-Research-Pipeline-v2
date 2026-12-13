@@ -40,5 +40,5 @@ def test_docling_check_fails_when_torchvision_does_not_load(monkeypatch):
     import pytest
 
     monkeypatch.setitem(sys.modules, "torchvision.ops", None)  # import torchvision.ops now raises ImportError
-    with pytest.raises(ImportError):
+    with pytest.raises(ImportError, match="torchvision"):
         jupyter_models.load("docling", offline=True)
