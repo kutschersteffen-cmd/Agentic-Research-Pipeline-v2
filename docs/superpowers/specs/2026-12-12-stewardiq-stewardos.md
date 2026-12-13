@@ -1,9 +1,10 @@
 # StewardIQ with the StewardOS screens: ProxyBeacon, What-If, Issuer 360, Engagements, Review Queue
 
-Status: Draft 2026-12-12, waiting for the owner (spec-critic: 3 rounds, 83 findings, all fixed)
+Status: Draft 2026-12-12, waiting for the owner (spec-critic: 3 rounds, 83 findings, all fixed). Amended 2026-12-13:
+"Schattensaison 2026" (shadow season), new slice 1b and changes to slices 2–6 and 8; see the section of that name
 Slug: `stewardiq-stewardos`
-Risk: slices 1 and 5 `risk:high` (new tables or columns, one Alembic revision each); slices 2–4 and 6–8 `risk:normal`
-Size: `XL`, eight slices, one PR each. Each slice PR says `Spec: stewardiq-stewardos` and runs the Acceptance rows of
+Risk: slices 1, 1b and 5 `risk:high` (new tables or columns, one Alembic revision each); slices 2–4 and 6–8 `risk:normal`
+Size: `XL`, nine slices (1, 1b, 2–8), one PR each. Each slice PR says `Spec: stewardiq-stewardos` and runs the Acceptance rows of
 its slice (Slice column). A row of a later slice is skipped, not failed, until that slice is on `main`.
 
 ## Summary
@@ -93,7 +94,8 @@ proxy-voting execution; this spec does not bring it back).
    N-PX "none", → `refer`). Else `for`. Covering positions without a check and with action `for`, `against` or
    `abstain` never change the result; they only show as `not_checked`. A director election with no `roles` fact runs
    only the checks for every director, and every role-dependent check shows as `missing` (reason "roles"), which makes
-   it `refer`.
+   it `refer`. *Amended 2026-12-13 (slice 1b, decision A1): only director elections and auditor ratification get an
+   automatic direction; every other kind, `other` included, is `refer`.*
 4. **Who may do what.** `analyst` and `approver` evaluate, add facts, fetch proxy statements and request overrides;
    only `approver` approves, rejects overrides and activates guideline versions. An approver may not approve a
    recommendation whose `evaluated_by` they are or whose override they requested. `evaluated_by` changes only when an
@@ -220,6 +222,8 @@ guidelines") before the existing four-eyes check; other policies keep today's be
 `ceo_pay_peer_percentile`, `prior_say_on_pay_support_pct`, `auditor_tenure_years`, `non_audit_to_audit_fee_ratio`,
 `issuance_without_preemption_pct`; director facts `independent`, `is_executive`, `mandates`, `attendance_pct`, `roles`
 (comma list of `board_chair`, `nomination_committee_chair`, `compensation_committee_chair`, `audit_committee_member`).
+*Amended 2026-12-13 (slice 1b, decision A5): two more company keys, `audit_fees` and `non_audit_fees`, and
+`fiscal_period` on facts.*
 The engine uses, per (meeting, director, key), the latest fact with `grounded` true. `grounded` is true only when the
 fact has a `document_id` and `is_grounded(quote, vote_documents.text)` holds.
 
@@ -233,7 +237,8 @@ an item when `director_name` is equal after trim and casefold. `say_on_pay` (cat
 `auditor_ratification` ("ratif" with "auditor" or "accounting firm"); `share_issuance` ("issue" or "issuance" with
 "shares"); `shareholder_proposal_environmental` | `_social` | `_governance` (proponent `shareholder` or `security
 holder`; category `ENVIRONMENT OR CLIMATE` → environmental, `HUMAN RIGHTS OR HUMAN CAPITAL/WORKFORCE` or `DIVERSITY,
-EQUITY, AND INCLUSION` → social, else governance); `other`.
+EQUITY, AND INCLUSION` → social, else governance); `other`. *Amended 2026-12-13 (slice 1b, decision A2): the text rule
+for `director_election` needs a word starting with "director" in the description.*
 
 **Checks** (position → applies to → fires `against` when; parameters from the active version; a parameter set to
 `null` turns its check into outcome `skipped`):
@@ -457,7 +462,9 @@ order. The page lists "<company>, item <n>: <from> → <to>, <ids>"; **Save as v
 "Version <n> · saved by <id> · not active"; **Activate** (approver who did not save it) makes it active; for others it
 is disabled with "Needs an approver other than <saver>".
 
-**Shadow and audit** (`#/proxybeacon/shadow`). Route `GET /api/stewardship/voting/check?meeting_id=` (optional
+**Shadow and audit** (`#/proxybeacon/shadow`). *Amended 2026-12-13: slice 1b's "Comparison" replaces the route
+definition below (frozen meetings only, snapshot directions, classes, providers), and "Changes to slice 4" adds to
+the tab.* Route `GET /api/stewardship/voting/check?meeting_id=` (optional
 filter): every filed vote in `vote_decisions` whose item has a recommendation. Only filed `for`, `against`, `withhold`
 and `abstain` count; other filed values are left out of every count. Filed `withhold` counts as `against`; filed
 `abstain` never agrees. The filed vote is compared with `policy_direction`. `checked` = counted filed votes whose
@@ -673,6 +680,292 @@ StewardIQ head, `stewardActivityWord`, which now takes `ballots` instead of pend
 `ballots`) instead of "<n> items to ratify"; the " · <n> engagements" part stays. `alsoWaiting`'s stewardship-decisions entry links
 `#/stewardship/review` and names "Review Queue". The sidebar and `WORKSPACES.stewardiq` reach the final state of "Navigation", without "More".
 
+## Amendment 2026-12-13: Schattensaison 2026 (shadow season)
+
+**Why.** The roadmap review of 2026-12-13 (Claude Doc "Roadmap-Review gegen v2 main (13.12.)",
+https://claude.ai/artifact/9g6cqSDGeUMFTkKv1VdJnF) found that slice 1 has rules, four-eyes, hash chain and trace, but
+lacks what makes a shadow season trustworthy: the internal brief is not frozen before it is compared with the filed
+votes, disagreements have no class, fee facts have no fiscal year, meetings have no record date or cutoff, N-PX rows
+can drop out of the count unseen, and items outside the two well-understood kinds get an automatic direction. This
+amendment adds **slice 1b** (backend, `risk:high`, one Alembic revision) and changes slices 2, 3, 4, 5, 6 and 8 where
+they show or count those things. It runs after slice 1 (PR #481) is on `main` and before slices 3 and 4 are built.
+
+**Owner decisions** (2026-12-13, Berlin): 06:15 "wir können die daten genau so nutzen, wie wir es möchten. Ein
+vergleich oder benchmark ist immer möglich" (ISS data may be used, also for comparison); roadmap review cards 06:35
+"Ja, vor Slice 3 und 4" (write this amendment first) and "Immer an Spezialisten (refer)" (only auditor ratification
+and director elections get an automatic direction); PR #481 card 05:50 "Allow, label it as draft" (approving under
+guidelines version 0 stays allowed, labelled "Illustrative draft").
+
+**Season.** The shadow season replays the 2026 proxy season (meetings 1 July 2025 to 30 June 2026,
+`data/voting/npx_urth/urth_npx_2026-06-30.csv`) and runs the same way on live meetings later. Nothing is sent to a
+voting platform (decision 1 stands).
+
+### Decisions of the amendment (defaults; the owner can change them in a word)
+
+- **A1 Pilot scope.** Only `director_election` and `auditor_ratification` get an automatic direction. Every other
+  kind (`say_on_pay`, `share_issuance`, the three shareholder-proposal kinds, `other`: mergers, remuneration,
+  charter changes and the rest) gets `policy_direction` `refer`, whatever its checks say. Its checks still run and
+  stay in the trace, so the specialist sees them; the trace ends with one extra entry `{issue_id: "pilot.scope",
+  outcome: "out_of_scope", reason: "Only director elections and auditor ratification get an automatic direction",
+  fact_ids: []}`. This replaces decision 3's rule "for kind `other`, management's recommendation". A specialist
+  decides such an item with an override, then an approver approves it (the slice 1 statuses are unchanged).
+  Adopted client voting overrides (slice 5) still apply to out-of-scope items: they are a human rule adopted under
+  four-eyes, not an automatic direction.
+- **A2 Director elections by text.** The text rule of "Item kinds" (description starts with "Elect", "Re-elect" or
+  "Director:") counts only when the description also contains a word starting with "director" (case ignored); the
+  category `DIRECTOR ELECTIONS` still counts on its own. The auditor rule widens to match the elections it misses:
+  `auditor_ratification` = "auditor" or "accounting firm" together with "ratif", "elect" or "appoint". On the three
+  N-PX files about 460 items leave `director_election` (about 80 text-rule items keep it): chairs of the meeting,
+  minute checkers and proxies go to `other`, auditor elections (about 70) to `auditor_ratification`, and board-member
+  or committee-member elections without the word "director" (about 135, mostly non-US two-tier boards) to `other`,
+  so a specialist decides them.
+- **A3 Freeze before compare.** A meeting's recommendations are frozen once, with time and SHA-256 hash, before any
+  comparison counts them. Shadow and audit compares only frozen meetings, and it compares the frozen snapshot's
+  `policy_direction` (the guidelines' own result), not the live rows. After the freeze the policy result cannot be
+  recomputed (`evaluate` answers 409 "Meeting is frozen"); overrides, rejections and approvals keep working on the live
+  rows under four-eyes, so refer items still get decided and readiness (A6) still counts, and they leave the snapshot
+  untouched. Comparing the specialists' final directions is not part of this amendment. Filed votes stay visible
+  before the freeze (N-PX is public); the freeze time is the evidence of what was known first.
+- **A4 Disagreement classes.** Every disagreement of a comparison gets one class: `factual_error` (the
+  recommendation rests on a wrong or missing fact), `policy_difference` (facts right, the guideline differs from
+  how the other side voted), `timing` (information that arrived after the freeze explains it) or `judgment` (a
+  case-by-case call where both are defensible). An analyst or approver proposes the class with a reason and a piece
+  of primary evidence (a governance fact, or a page of a stored document); a second person, an approver who did not
+  propose it, decides the class against that evidence and may pick another one. A decided class is final.
+- **A5 Fiscal period on fee facts.** Facts get `fiscal_period` (`FY<yyyy>`). Two new company keys, `audit_fees` and
+  `non_audit_fees` (amounts in the filing's currency), need it. When both are present and grounded,
+  `audit.non_audit_fees` uses their ratio instead of the `non_audit_to_audit_fee_ratio` fact; when their periods
+  differ, the ratio is suppressed: the check is `missing` with both facts in `fact_ids` (both citations show), and
+  the item becomes `refer`.
+- **A6 Record date and cutoff.** Meetings get `record_date` (date) and `cutoff_at` (time, UTC), set by an analyst;
+  N-PX meetings have neither. `ready_by` = `cutoff_at` minus two business days (Monday to Friday, no holiday
+  calendar, same time of day). An item is **ready in time** when its recommendation is `approved` with `approved_at`
+  ≤ `ready_by`. The KPI is the share of ready-in-time items over the items of meetings whose `ready_by` has passed;
+  target 95 %. In the replay of past meetings it shows "–" until an analyst sets a cutoff.
+- **A7 Every N-PX row counted.** Each CSV row the loader reads is recorded once as `accepted` or `quarantined` with a
+  reason, so rows = accepted + quarantined. Quarantine reasons, first that applies: `no_vote` (`how_voted` empty),
+  `unknown_vote` (a value the loader maps to `other`), `duplicate_row` (identical in every column to an earlier row
+  of the same file), `conflicting_votes` (the loader's item, i.e. meeting plus description, has rows not yet
+  quarantined with different `how_voted`; all of them are quarantined). The loader keeps writing the same meetings,
+  items and decisions as before; comparisons ignore decisions of quarantined rows.
+- **A8 Proxy-voting observations stay separate.** `arp/db/to_observations.py` `_voting` no longer drops votes
+  silently and no longer lets a human decision overwrite the recommendation: the recommendation, the human decision
+  and the filed vote (the N-PX ledger) stay three separate records, and the model's confidence stays on the
+  recommendation.
+- **A9 Provider recommendations.** A provider file (e.g. ISS recommendations) can be loaded and compared the same way
+  as N-PX, against frozen meetings only. This amendment defines the file; the provider-benchmark spec reads the same
+  file and table and may add columns, never rename these. Provider files are licensed data: they are loaded from a
+  path given on the command line and never committed (tests use a fictional file).
+- **A10 Illustrative draft label.** Recommendations made under guidelines version 0 carry the label "Illustrative
+  draft" in the Ballots item rows and detail (slice 3), and Shadow and audit says so in one line (slice 4); nowhere
+  else.
+
+### Slice 1b: shadow-season backend (`risk:high`)
+
+**Migration** (one Alembic revision after the head on `main` at build time, idempotent):
+`vote_meetings.record_date DATE NULL`, `vote_meetings.cutoff_at TIMESTAMPTZ NULL`,
+`vote_governance_facts.fiscal_period TEXT NULL`, the CHECK `ck_fields_field_id` dropped and recreated with the extra
+alternative `vote_decision:[^:[:space:]]+:[^:[:space:]]+` (A8), and four tables:
+
+- `vote_meeting_freezes`: `meeting_id` PK FK `vote_meetings`, `frozen_at`, `frozen_by`, `policy_version`, `snapshot`
+  (JSONB), `sha256`.
+- `vote_shadow_disagreements`: `item_id` FK `vote_items`, `source` (`npx` or a provider name), `proposed_class`,
+  `proposed_by`, `proposed_at`, `reason`, `fact_id` (null allowed), `document_id` (null allowed), `page` (null
+  allowed), `decided_class`, `decided_by`, `decided_at`, `decision_reason`; PK (`item_id`, `source`).
+- `vote_npx_rows`: `file`, `line`, `status` (`accepted` | `quarantined`), `reason` (null when accepted),
+  `decision_id` (null when the row wrote no decision); PK (`file`, `line`).
+- `vote_provider_recommendations`: `provider`, `file`, `line`, `isin`, `meeting_date`, `proposal_text`,
+  `recommendation` (`for`, `against`, `abstain`, `withhold` or null for "none"), `item_id` (null when not matched),
+  `status`, `reason`; PK (`file`, `line`).
+
+**Engine** (`arp/stewardship/voting.py`): A1 and A2 as above; for A5, `audit.non_audit_fees` on an
+`auditor_ratification` item uses the latest grounded `audit_fees` and `non_audit_fees` facts when both exist: equal
+`fiscal_period` → value = `non_audit_fees` / `audit_fees`, compared with `max_non_audit_to_audit_ratio`, reason
+"<ratio rounded to 2 decimals> from <fiscal_period> fees", `fact_ids` both; different → outcome `missing`, reason
+"Fee periods differ: audit_fees <p1>, non_audit_fees <p2>", `fact_ids` both; `audit_fees` ≤ 0 → outcome `missing`,
+reason "audit_fees must be above 0", `fact_ids` both. With only one or neither of the two, the
+slice 1 rule on `non_audit_to_audit_fee_ratio` applies unchanged.
+
+**Facts.** `POST /meetings/{meeting_id}/facts` takes `fiscal_period` (optional; when given it must match `FY` and four
+digits, else 422 "fiscal_period must look like FY2025"); for `audit_fees` and `non_audit_fees` it is required (422
+"fiscal_period is required for <key>"). The fact-key list grows to 16 keys, the two new ones last: the unknown-key
+message becomes "Unknown fact key '<key>'; allowed: <the 14 slice 1 keys in their order>, audit_fees,
+non_audit_fees". Facts in responses carry `fiscal_period`.
+
+**Freeze routes** (`/api/stewardship/voting`):
+
+- `POST /meetings/{meeting_id}/freeze` (analyst or higher) → 201 `{meeting_id, frozen_at, frozen_by, policy_version,
+  sha256, items}`. `snapshot` = the meeting's `vote_recommendations` rows, every column, timestamps as ISO 8601 UTC
+  strings, sorted by `item_id`; `sha256` = SHA-256 of `json.dumps(snapshot, sort_keys=True, separators=(",", ":"),
+  ensure_ascii=False)` encoded as UTF-8; `policy_version` = the highest `policy_version` in the snapshot. Refusals:
+  409 "Evaluate every item before freezing" when an item has no recommendation; 409 "Meeting is already frozen".
+- `GET /meetings/{meeting_id}/freeze` (viewer) → `{meeting_id, frozen_at, frozen_by, policy_version, sha256,
+  snapshot, valid}` with `valid` = the hash recomputed from the stored `snapshot` equals `sha256`; 404 "Meeting is not
+  frozen" otherwise.
+- On a frozen meeting, `POST /meetings/{id}/evaluate` answers 409 "Meeting is frozen"; override, reject-override and
+  approve work as in slice 1 and never change the freeze row.
+- `GET /meetings` and `GET /meetings/{id}` carry `frozen_at` (null when not frozen), `record_date`, `cutoff_at` and
+  `ready_by` (null without `cutoff_at`).
+
+**Dates.** `PUT /meetings/{meeting_id}/dates {record_date, cutoff_at}` (analyst or higher) replaces both fields (a
+missing key is null) → 200 with the meeting. Once a stored `ready_by` has passed, the dates are locked: 409 "Dates are
+locked once ready_by has passed". Each must lie before 00:00 UTC of the meeting date: 422 "record_date must be before the meeting
+date" / "cutoff_at must be before the meeting date". `GET /readiness` (viewer) → `{meetings, items, ready, ready_pct,
+target_pct}` over the meetings whose `ready_by` ≤ now: `items` = their items, `ready` = items ready in time (A6),
+`ready_pct` = ready / items × 100, one decimal (null when `items` is 0), `target_pct` 95.
+
+**Comparison.** `GET /check?meeting_id=&source=` replaces slice 4's definition of the same route; `source` is `npx`
+(default) or a provider name. Only frozen meetings count. For `npx` the compared value of an item is the filed vote
+in `vote_decisions` whose decision is not linked to a quarantined `vote_npx_rows` row; for a provider, the item's
+accepted provider recommendation. Of an item's compared values only `for`, `against`, `withhold` and `abstain` count, with
+`withhold` mapped to `against`; the item counts once when exactly one value remains, else not at all. `abstain`
+never agrees. The compared value is matched against
+`policy_direction` **in the snapshot**. Response: `{source, frozen_meetings, checked, agreement_pct, not_checkable,
+disagreements, by_class}`; `checked` = counted items whose snapshot `policy_direction` is not `refer`;
+`agreement_pct` = agreeing / `checked` × 100, one decimal, null when `checked` is 0; `not_checkable` = counted items
+whose snapshot direction is `refer`; `disagreements` = `[{item_id, company_name, item_number, filed, policy,
+issue_ids, proposed_class, class, class_status}]` with `filed` = the compared value (for a provider too), `issue_ids`
+= fired positions in the snapshot, `class_status` `open` | `proposed` | `decided`, `class` = the decided class or
+null; `by_class` = `{factual_error, policy_difference, timing, judgment, open}` counted over `disagreements`
+(decided class, else `open`). `frozen_meetings` counts frozen meetings within the filter. A `source` with no loaded
+rows → 404 "No provider recommendations for '<source>'".
+
+**Disagreement classes.**
+
+- `POST /disagreements {item_id, source, class, reason, fact_id | document_id + page}` (analyst or higher) → 201 with
+  the row. 422 "class must be factual_error, policy_difference, timing or judgment"; 422 "reason needs at least 20
+  characters"; 422 "Evidence needs a fact or a document page" when neither a `fact_id` of the item's meeting nor a
+  `document_id` with `page` is given; 409 "Item <item_id> is not a disagreement against <source>" when the item is
+  not in that comparison's `disagreements`; 409 "Class already proposed" when a row exists (a proposal is not
+  changed, only decided).
+- `POST /disagreements/{item_id}/decide {source, class, reason}` → 200 with the row. Needs role approver (403
+  "Requires role 'approver' for decide disagreement class"); the proposer may not decide (403 "Four-eyes rule: decide
+  disagreement class needs an approver who is not an author"); 409 "Disagreement class already decided".
+
+**N-PX row ledger.** `load_npx` records every CSV row it reads in `vote_npx_rows` by A7 (upsert by file name and
+line, so a re-run rewrites the same rows) ; its printed line and return value stay as they are
+(AC-52). A new command `arp stewardship npx-coverage` prints "rows <n>: accepted <a>, quarantined <q> (<reason>
+<count>, …)" from `vote_npx_rows`, with the reasons in A7's order and zero counts left out (no parentheses when
+nothing is quarantined). `GET /npx-coverage` (viewer) → `{rows, accepted, quarantined, by_reason: {no_vote,
+unknown_vote, duplicate_row, conflicting_votes}, files: [{file, rows, accepted, quarantined}]}` with files by name.
+
+**Provider file.** CSV with header `provider,isin,meeting_date,proposal_text,recommendation` (`meeting_date`
+YYYY-MM-DD; `recommendation` for, against, abstain, withhold or none, case ignored). `arp voting load-provider
+<file>` replaces the stored rows of that file name and stores one row per CSV row: the meeting is the one with that
+`isin` whose `meeting_date` falls on that date, the item the one whose description equals `proposal_text` after
+trimming, collapsing whitespace and casefolding. Quarantine reasons, first that applies: `unknown_recommendation`,
+`no_meeting`, `several_meetings`, `no_item`, `several_items`. It prints "provider <name>: rows <n>: accepted <a>,
+quarantined <q> (<reason> <count>, …)" with the reasons in that order, zero counts left out; one file holds one
+provider (a second name → exit 1 "One provider per file").
+
+**Observations** (A8, `arp/db/to_observations.py` `_voting`; builds on PR #512 if that merges first): a vote without
+`meeting_id` or `proposal_number` adds `{"kind": "quarantined", "reason": "no_meeting_id" | "no_proposal_number",
+"raw": <the proposal>}` to `errors` (stored in `run_errors` like the extraction errors); otherwise it writes the
+recommendation as field `vote:<meeting>:<proposal>` with value = `policy_recommendation.vote` and its confidence, and,
+when a `human_decision` exists, a second observation `vote_decision:<meeting>:<proposal>` with the decision's vote and
+confidence null, routed to review like the first. `to_observations` passes `errors` to `_voting`. No run type produces
+`proxy_voting` results in v2 today; this keeps the mapping right for when one does.
+
+**State rules** (new model `backend/tests/state_models/test_vote_shadow.py`): F1 after a freeze, no sequence of
+evaluate, override, reject-override or approve changes the freeze row or the `policy_direction` and `trace` of the
+meeting's recommendations; F2 a
+decided disagreement class never changes; F3 a disagreement class is never decided by its proposer.
+
+### Changes to slice 2
+
+The extraction schema gains the company fields `audit_fees`, `non_audit_fees` and `fees_fiscal_period`;
+`arp voting facts` stores the two fee facts with `fiscal_period` = `fees_fiscal_period` (a fee value without a period
+is dropped). `data/voting/proxy_2026/facts.json` carries `fiscal_period` on fee facts and `documents.json` may carry
+`record_date` per meeting, which `arp voting load-demo` sets. Whichever of slices 1b and 2 reaches `main` second
+makes these changes.
+
+### Changes to slice 3 (Ballots and grounding)
+
+- **Illustrative draft.** Each item row whose recommendation has `policy_version` 0 shows "Illustrative draft" after
+  its direction word (muted ink, not amber); its detail adds "Guidelines version 0 is an illustrative draft, not an
+  approved house policy."
+- **Outside the pilot.** The detail of an item whose trace has `pilot.scope` says "Outside the pilot: a specialist
+  decides (override, then approve)."; `pilot.scope` is not listed among the trace's positions.
+- **Dates.** Under the Items heading a line "Record date <d Mon yyyy> · cutoff <d Mon yyyy, HH:mm> UTC · ready by
+  <d Mon yyyy, HH:mm> UTC", "Record date not set" and "cutoff not set" when null, and the ready-by part left out while `cutoff_at` is null;
+  analysts and
+  approvers get a link "Set dates" that opens a date input and a date-time input (UTC) with "Save", calling
+  `PUT /dates`; a refusal shows its message under the inputs.
+- **Freeze.** A button "Freeze recommendations" (analyst or approver) beside "Evaluate meeting", disabled with
+  "Evaluate every item first" until every item has a recommendation. Clicking asks "Freeze <company> · <d Mon yyyy>?
+  Its policy results can no longer change." with "Freeze" and "Cancel". Once frozen, the line "Frozen <d Mon yyyy,
+  HH:mm> UTC by <id> · SHA-256 <first 4>…<last 4>" replaces both buttons, and every item detail adds "Frozen: policy
+  result fixed" (its override and approve actions stay). Viewers see neither "Set dates" nor "Freeze
+  recommendations". The Meetings column marks frozen meetings with "Frozen" (ink).
+
+### Changes to slice 4 (Shadow and audit, KPI strip)
+
+- **KPI strip**: the agreement figure comes from `GET /check` (source `npx`) as before; a new figure "<ready_pct> %"
+  over "ready 2 business days before cutoff, target 95 %" from `GET /readiness`, amber when below 95, and "–" over
+  "ready 2 business days before cutoff, no cutoff passed yet" when `items` is 0. Slice 5's figure comes after it.
+- **Shadow and audit**, from the top: a line "Frozen meetings: <frozen_meetings>" and, when it is 0, "Only frozen
+  meetings are compared. Freeze a meeting in Ballots and grounding first."; a line "Compared under guidelines
+  version 0, an illustrative draft." when any compared snapshot has `policy_version` 0; section "Against filed votes
+  (N-PX)" with "Agreement <p> %", "Not checkable: <n>", the class summary "Factual error <n> · Policy difference <n>
+  · Timing <n> · Judgment <n> · Open <n>" and the disagreement rows (Company, Item, Filed, Policy, Positions, Class);
+  the line "N-PX rows <rows> · accepted <accepted> · quarantined <quarantined>" (thousands with a comma) from
+  `GET /npx-coverage`; then one section "Against <provider> recommendations" per loaded provider (same layout,
+  "Filed" column titled "<provider>"), or "No provider file loaded." when there is none. Below, the audit trail as
+  in slice 4.
+- **Class cell**: "Open" in amber with a button "Propose class" (analysts and approvers), which opens a class select
+  (Factual error, Policy difference, Timing, Judgment), a reason box (button enabled at 20 characters) and an
+  evidence select listing the item's trace facts as "<fact_key> · page <n>"; then "Proposed: <class> by <id>" in amber
+  with a button "Decide" for approvers other than the proposer (class select preset to the proposal, reason box);
+  then "<class> · decided by <id>" in ink.
+- Provider sections need a provider list: `GET /providers` (viewer) → the distinct `provider` names of
+  `vote_provider_recommendations`, sorted.
+
+### Changes to slices 5, 6 and 8
+
+No new behaviour; under A1 their rows on `M1-5`, `M1-6` and the against count of `M1` change value. They are listed
+under "Retired and replaced rows".
+
+### Dependencies (amended)
+
+| Slice | Needs on `main` first |
+|---|---|
+| 1b | slice 1 |
+| 3 | slices 1, 1b and 2 |
+
+The other rows of "Dependencies" stand.
+
+### Retired and replaced rows
+
+A1 changes the direction of `M1-3`, `M1-5` and `M1-6` from `against`, `for`, `for` to `refer`, and A3 makes the
+shadow check count only frozen meetings. The rows below are retired in place (struck through) and replaced. Until
+the slice 1b PR, the old row is the one that runs; from the slice 1b PR on, the replacement runs. The slice 1b PR
+runs its own rows plus every replacement row whose slice is already on `main`; later slices run their replacement
+rows as usual.
+
+| Retired | Replaced by | What changes |
+|---|---|---|
+| AC-9a | AC-110 | `M1-3` say-on-pay: `refer` (check still fires) |
+| AC-10a | AC-111 | `M1-5` climate proposal: `refer` |
+| AC-10b | AC-112 | `M1-6` other: `refer` |
+| AC-18b | AC-118 | override on `M1-6`: `policy_direction` `refer` |
+| AC-19f | AC-119 | reject override: back to `refer` |
+| AC-22 | AC-142 | 16 fact keys |
+| AC-24b | AC-120 | `against_items` 2 |
+| AC-41b | AC-178 | rejected override shows "refer" |
+| AC-45 | AC-177 | preview journey on `audit.auditor_tenure` |
+| AC-47 | AC-128, AC-129 | frozen meetings only; 3 checked, 4 not checkable |
+| AC-48 | AC-167 | Shadow tab numbers |
+| AC-50 | AC-171 | significant votes `M1-1`, `M1-2`, `M1-6` |
+| AC-50b | AC-172 | same, without `year` |
+| AC-62 | AC-169 | KPI strip numbers |
+| AC-62b | AC-170 | Significant tab: 2 items |
+| AC-69 | AC-179 | split: `M1-5` house `refer` |
+| AC-69c | AC-180 | `M1-5` stays `refer` |
+| AC-71 | AC-181 | split CSV house direction `refer` |
+| AC-79 | AC-182 | "7 ballot items, 2 against" |
+| AC-96 | AC-183 | override title "refer → against" |
+| AC-97c | AC-184 | rejected override back to `refer` |
+
 ## Supersedes
 
 These earlier specs' rows that test the replaced screens' pages are retired in the slice that removes the page (their
@@ -690,7 +983,8 @@ backend rows stay); each slice PR lists the retired rows and the frontend test f
 
 - `GET /api/stewardship/policies/priority_weights`, `/phrase_blocklist` and `/monitoring_rules` answer as before, and
   their activation keeps today's rule (no role check).
-- The N-PX loader writes the same rows as before; the War-Room API (`/issuers…`) answers as before.
+- The N-PX loader writes the same `vote_meetings`, `vote_items` and `vote_decisions` rows and prints the same line as
+  before (slice 1b only adds `vote_npx_rows`); the War-Room API (`/issuers…`) answers as before.
 - Client exceptions of the four existing types are created and decided as before.
 - The engagement, worklist, programme, drafting, triage and portfolio-monitor routes answer as before.
 - Drafting (`#/stewardship/drafting`), Reporting (`#/stewardship/reporting`) and RFP Answers (`#/rfp`) render as
@@ -729,6 +1023,25 @@ Anna Berg `roles` `nomination_committee_chair`, `independent` true, `is_executiv
 `client_name:Insurance Group`, each holding one company of the e2e stack's portfolio data, so `GET /mandates` lists
 house, `ins`, `pfn` in that order (client mandates are sorted by id).
 
+**Shadow-season fixtures** (amendment 2026-12-13):
+
+- **Frozen** means: Evaluated, then analyst1 called `POST /meetings/M1/freeze`.
+- **F-fees**: the test first appends "Test Corp audit_fees: 10." and "Test Corp non_audit_fees: 2." to `D1`'s `text`
+  by SQL, then analyst1 posts `audit_fees` 10 and `non_audit_fees` 2 for `M1`, each with `fiscal_period` "FY2025",
+  `document_id` `D1`, `page` 12 and its quote.
+- **F-dates**: analyst1 `PUT /meetings/M1/dates {record_date: "2025-03-17", cutoff_at: "2025-05-12T16:00:00Z"}`
+  (a Monday; `ready_by` is Thursday 2025-05-08 16:00 UTC); no other meeting has a `cutoff_at`.
+- **F-provider**: by SQL `vote_meetings.isin` of `M1` = `US0000000T01`; a file `provider_test.csv` (not committed to
+  the app repo) with the header of "Provider file" and, as lines 2 to 8:
+  `ISS,US0000000T01,2025-05-14,Elect Director Anna Berg,For`;
+  `ISS,US0000000T01,2025-05-14,Elect Director Carl Dahl,Against`;
+  `ISS,US0000000T01,2025-05-14,Ratify KPMG LLP as Auditors,For`;
+  `ISS,US0000000T01,2025-05-14,  approve reverse   stock split ,For`;
+  `ISS,US0000000T01,2025-05-14,Report on Something Else,For`;
+  `ISS,US0000000T99,2025-05-14,Elect Director Anna Berg,For`;
+  `ISS,US0000000T01,2025-05-14,Report on Climate Lobbying,Maybe`; loaded with
+  `arp voting load-provider provider_test.csv`.
+
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
@@ -746,10 +1059,10 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-7b | 1 | Evaluated | `GET /meetings/M1` | `M1-1` trace has `board.tenure_refreshment` and `board.election_practices` with outcome `not_checked` | holdout |
 | AC-8a | 1 | Evaluated | `GET /meetings/M1` | `M1-2` `against`; `board.overboarding` `fired` | holdout |
 | AC-8b | 1 | Evaluated | `GET /meetings/M1` | `M1-2` `board.attendance` `fired` | holdout |
-| AC-9a | 1 | Evaluated | `GET /meetings/M1` | `M1-3` `against`; `pay.quantum` `fired` | holdout |
+| ~~AC-9a~~ | 1 | Evaluated | `GET /meetings/M1` | `M1-3` `against`; `pay.quantum` `fired` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-110* | holdout |
 | AC-9b | 1 | Evaluated | `GET /meetings/M1` | `M1-4` `for`; `audit.non_audit_fees` and `audit.auditor_tenure` both `passed` (tenure 12 ≤ the draft's limit) | holdout |
-| AC-10a | 1 | Evaluated | `GET /meetings/M1` | `M1-5` `final_direction` `for`; trace has `climate.shareholder_proposals` outcome `not_checked` | holdout |
-| AC-10b | 1 | Evaluated | `GET /meetings/M1` | `M1-6` `final_direction` `for`; trace has `general.default_management` outcome `passed` | holdout |
+| ~~AC-10a~~ | 1 | Evaluated | `GET /meetings/M1` | `M1-5` `final_direction` `for`; trace has `climate.shareholder_proposals` outcome `not_checked` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-111* | holdout |
+| ~~AC-10b~~ | 1 | Evaluated | `GET /meetings/M1` | `M1-6` `final_direction` `for`; trace has `general.default_management` outcome `passed` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-112* | holdout |
 | AC-10c | 1 | Evaluated | `GET /meetings/M1` | `M1-7` status `refer`, `final_direction` `refer`; trace has `social.shareholder_proposals` outcome `not_checked` | holdout |
 | AC-10d | 1 | Engine unit fixture: item "Election of Directors Leon J. Topalian", category `DIRECTOR ELECTIONS` | Classify | `director_election`, `director_name` "Leon J. Topalian" | unit |
 | AC-10e | 1 | Engine unit fixture: item "Elect Director Ann Lee", no facts for Ann Lee | Evaluate | `refer`; `board.overboarding` and `board.attendance` `missing` | unit |
@@ -768,13 +1081,13 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-17a | 1 | Evaluated | approver1 approves `M1-4` | 200; `status` `approved`, `approved_by` `approver1` | holdout |
 | AC-17b | 1 | AC-17a done | Evaluate again | `skipped_approved` 1; `M1-4` `approved_at` unchanged | holdout |
 | AC-18a | 1 | Evaluated | analyst1 overrides `M1-6` with `{direction: "against", reason: "too short"}` | 422 | holdout |
-| AC-18b | 1 | Evaluated | analyst1 overrides `M1-6` with `against` and a 25-character reason | 200; `status` `override_requested`, `final_direction` `against`, `policy_direction` `for`, `override_by` `analyst1` | holdout |
+| ~~AC-18b~~ | 1 | Evaluated | analyst1 overrides `M1-6` with `against` and a 25-character reason | 200; `status` `override_requested`, `final_direction` `against`, `policy_direction` `for`, `override_by` `analyst1` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-118* | holdout |
 | AC-19a | 1 | Evaluated by analyst1; approver1 requested an `against` override on `M1-6` | approver1 approves `M1-6` | 403 "Four-eyes rule: approve vote recommendation needs an approver who is not an author" | holdout |
 | AC-19b | 1 | approver1 evaluated `M1` | approver1 approves `M1-4` | 403 with the same message | holdout |
 | AC-19c | 1 | approver1 evaluated `M1` | approver2 approves `M1-4` | 200 | holdout |
 | AC-19d | 1 | Evaluated | Approve `M1-4` as actor `model` (direct call of the domain function) | Refused "Rule R1: the reserved actor 'model' cannot approve" | unit |
 | AC-19e | 1 | Evaluated | approver1 approves `M1-7` (`refer`) | 409 "A refer recommendation needs an override first" | holdout |
-| AC-19f | 1 | AC-18b done | approver1 `POST /recommendations/<M1-6>/reject-override` | 200; `status` `evaluated`, `final_direction` `for` | holdout |
+| ~~AC-19f~~ | 1 | AC-18b done | approver1 `POST /recommendations/<M1-6>/reject-override` | 200; `status` `evaluated`, `final_direction` `for` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-119* | holdout |
 | AC-19g | 1 | analyst1 evaluated `M1`; approver1 evaluates again (all unchanged) | approver1 approves `M1-4` | 200; `evaluated_by` still `analyst1` | holdout |
 | AC-19h | 1 | AC-17a done | approver2 overrides `M1-4` with `against` and a 25-character reason | 409 "Approved recommendations are final" | holdout |
 | AC-19i | 1 | AC-17a done | approver2 approves `M1-4` again | 409 "Approved recommendations are final" | holdout |
@@ -782,12 +1095,12 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-19k | 1 | F-meeting, F-facts | viewer1 `POST /meetings/M1/evaluate` | 403 "Requires role 'analyst' or higher" | holdout |
 | AC-20 | 1 | Any events written | `GET /audit/verify` | `valid` true; `events` = rows in `vote_recommendation_events`; `broken_event_ids` [] | holdout |
 | AC-21 | 1 | AC-17a done | The test changes the `before`, `actor_role` or `at` of the approve event by SQL (each separately, restoring between), then verifies | Each time `valid` false and `broken_event_ids` contains that event | holdout |
-| AC-22 | 1 | F-meeting | analyst1 posts a fact with key `ceo_tweets` | 422 "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles" | holdout |
+| ~~AC-22~~ | 1 | F-meeting | analyst1 posts a fact with key `ceo_tweets` | 422 "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles" — *Retired by slice 1b (Schattensaison 2026), replaced by AC-142* | holdout |
 | AC-23a | 1 | F-meeting | analyst1 posts Anna Berg `attendance_pct` 96, `D1`, quote "Test Corp attendance_pct for Anna Berg: 96." | 201; `grounded` true | holdout |
 | AC-23b | 1 | F-meeting | Same with quote "Anna Berg attended all meetings." | 201; `grounded` false | holdout |
 | AC-23c | 1 | F-meeting | `GET /documents/D1` | 200; `title` "Test Corp 2025 Proxy Statement"; `text` equal to D1's text | holdout |
 | AC-24 | 1 | Evaluated, no other recommendations | `GET /api/waiting` | `ballots` 7; `total` = `review` + `decisions` + 7 | holdout |
-| AC-24b | 1 | Evaluated | `GET /meetings?status=open` | Contains `M1` with `items` 7, `open_items` 7, `against_items` 3; no meeting without facts and recommendations | holdout |
+| ~~AC-24b~~ | 1 | Evaluated | `GET /meetings?status=open` | Contains `M1` with `items` 7, `open_items` 7, `against_items` 3; no meeting without facts and recommendations — *Retired by slice 1b (Schattensaison 2026), replaced by AC-120* | holdout |
 | AC-25 | 1 | `backend/tests/state_models/test_vote_recommendation.py` | `python scripts/state_model_mutants.py --only V1` … `--only V6`, one run per rule | Each run prints `<id>-<n>: caught` for every planted bug of that rule | unit |
 | AC-26 | 1 | Each slice's branch | `git grep -i -n -w "dws" -- backend/arp/stewardship backend/migrations frontend/src/features/stewardiq data/voting` | No match | holdout |
 | AC-27 | 2 | e2e stack | `GET /meetings?status=open` | Lists the Kinder Morgan meeting of 2026-05-13 and the Nucor meeting of 2026-05-14 | holdout |
@@ -808,7 +1121,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-38b | 3 | Same with 4 peers | Open item 1's detail | "Too few peers" | holdout |
 | AC-39 | 3 | Evaluated, no other recommendations | Open `#/stewardiq` | Section "Votes to decide" shows "7" and "14 May 2025" and a link "ProxyBeacon" to `#/proxybeacon` | holdout |
 | AC-40 | 3 | e2e stack | Open `#/proxybeacon` | The sidebar group "Vote" lists "ProxyBeacon" linking `#/proxybeacon` | holdout |
-| AC-41b | 3 | AC-35 done, approver2 | Journey: open `#/proxybeacon`, Test Corp, item 6, "Reject override" | Row shows "for"; after a reload still "for" | holdout |
+| ~~AC-41b~~ | 3 | AC-35 done, approver2 | Journey: open `#/proxybeacon`, Test Corp, item 6, "Reject override" | Row shows "for"; after a reload still "for" — *Retired by slice 1b (Schattensaison 2026), replaced by AC-178* | holdout |
 | AC-55 | 3 | e2e stack, F-meeting, F-facts | Journey: open `#/proxybeacon/lab`, pick "Test Corp · 14 May 2025" in the meeting select | The address is `#/proxybeacon/lab?meeting=M1`; "Test Corp 2025 Proxy Statement · 16 facts · 16 grounded"; the facts table has 16 rows, each "Verified"; after a reload the same | holdout |
 | AC-55b | 3 | e2e stack (N-PX ledger loaded), F-meeting, F-facts | Open `#/proxybeacon/lab` | The meeting select has at most the meetings of `GET /meetings?status=open` and contains "Test Corp · 14 May 2025" | holdout |
 | AC-55c | 2 | e2e stack | `GET /meetings?status=open` | The Nucor 2026-05-14 and Kinder Morgan 2026-05-13 meetings have a non-null `company_uuid`, and `companies` has a `cik` identifier for each | holdout |
@@ -824,16 +1137,16 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-43 | 4 | e2e stack | Open `#/proxybeacon/policy` | The tab "Policy and backtest" is current; the sub-line starts "Version 0 · active · bundled draft"; 46 positions in 11 groups; 12 marked "Checked"; "Social shareholder proposals" shows the action "case by case" | holdout |
 | AC-44a | 4 | Evaluated | `POST /preview` with the draft but `min_attendance_pct` 65 | `changed` has no `M1-2` entry | holdout |
 | AC-44b | 4 | Evaluated | `POST /preview` with `min_attendance_pct` 65 and `max_mandates_non_executive` 6 | `changed` has `{item_id: "M1-2", from: "against", to: "for", description: "Elect Director Carl Dahl", issue_ids: ["board.overboarding", "board.attendance"]}` | holdout |
-| AC-45 | 4 | Evaluated, analyst1 | Journey: open `#/proxybeacon/policy`, Edit `pay.quantum`, set `max_peer_percentile` 96, "Preview", then "Save as version" | Preview lists "Test Corp, item 3: against → for, pay.quantum"; then "Version 1 · saved by analyst1 · not active"; after a reload the version line still shows | holdout |
-| AC-46a | 4 | AC-45 done | analyst1 views `#/proxybeacon/policy` | "Activate" disabled with "Needs an approver other than analyst1" | holdout |
-| AC-46b | 4 | AC-45 done | Journey: approver1 opens `#/proxybeacon/policy`, clicks "Activate" on version 1 | "Version 1 · active · activated by approver1"; after a reload the same | holdout |
-| AC-47 | 4 | Evaluated, F-filed | `GET /api/stewardship/voting/check?meeting_id=M1` | `checked` 6, `agreement_pct` 66.7, `not_checkable` 1; `disagreements` for items 1 (filed `for`, policy `against`) and 5 (filed `abstain`, policy `for`) | holdout |
-| AC-48 | 4 | AC-47 data | Open `#/proxybeacon/shadow?meeting=M1` | "Agreement 66.7 %"; 2 disagreement rows; "Not checkable: 1" | holdout |
+| ~~AC-45~~ | 4 | Evaluated, analyst1 | Journey: open `#/proxybeacon/policy`, Edit `pay.quantum`, set `max_peer_percentile` 96, "Preview", then "Save as version" | Preview lists "Test Corp, item 3: against → for, pay.quantum"; then "Version 1 · saved by analyst1 · not active"; after a reload the version line still shows — *Retired by slice 1b (Schattensaison 2026), replaced by AC-177* | holdout |
+| AC-46a | 4 | AC-177 done | analyst1 views `#/proxybeacon/policy` | "Activate" disabled with "Needs an approver other than analyst1" | holdout |
+| AC-46b | 4 | AC-177 done | Journey: approver1 opens `#/proxybeacon/policy`, clicks "Activate" on version 1 | "Version 1 · active · activated by approver1"; after a reload the same | holdout |
+| ~~AC-47~~ | 4 | Evaluated, F-filed | `GET /api/stewardship/voting/check?meeting_id=M1` | `checked` 6, `agreement_pct` 66.7, `not_checkable` 1; `disagreements` for items 1 (filed `for`, policy `against`) and 5 (filed `abstain`, policy `for`) — *Retired by slice 1b (Schattensaison 2026), replaced by AC-128 and AC-129* | holdout |
+| ~~AC-48~~ | 4 | AC-47 data | Open `#/proxybeacon/shadow?meeting=M1` | "Agreement 66.7 %"; 2 disagreement rows; "Not checkable: 1" — *Retired by slice 1b (Schattensaison 2026), replaced by AC-167* | holdout |
 | AC-49 | 4 | Evaluated, AC-17a | `GET /export.csv?meeting_id=M1` | `text/csv`; the header above; 7 data rows; `M1-4` row: `for`, `approved`, `positions` empty, `approver1`; `M1-2` row `positions` `board.overboarding;board.attendance` | holdout |
-| AC-50 | 4 | Evaluated, AC-18b | `GET /significant-votes.json?year=2025` | A list whose `item_id`s are exactly `M1-1`, `M1-2`, `M1-3`, `M1-5`, `M1-6`; each entry has the 7 keys above | holdout |
-| AC-50b | 4 | Evaluated, AC-18b | `GET /significant-votes.json` (no `year`) and `?year=2024` | Without `year` the same 5 `item_id`s; with 2024 an empty list | holdout |
-| AC-62 | 4 | Evaluated, F-filed, no other recommendations | Open `#/proxybeacon` | KPI strip: "66.7 %" over "shadow agreement, 4 of 6"; "4" over "significant votes"; "7" over "recommendations to decide" in `--arp-amber` | holdout |
-| AC-62b | 4 | Evaluated | Open `#/proxybeacon`, item tab "Significant" | Count 4; the items 1, 2, 3 and 5 of Test Corp | holdout |
+| ~~AC-50~~ | 4 | Evaluated, AC-18b | `GET /significant-votes.json?year=2025` | A list whose `item_id`s are exactly `M1-1`, `M1-2`, `M1-3`, `M1-5`, `M1-6`; each entry has the 7 keys above — *Retired by slice 1b (Schattensaison 2026), replaced by AC-171* | holdout |
+| ~~AC-50b~~ | 4 | Evaluated, AC-18b | `GET /significant-votes.json` (no `year`) and `?year=2024` | Without `year` the same 5 `item_id`s; with 2024 an empty list — *Retired by slice 1b (Schattensaison 2026), replaced by AC-172* | holdout |
+| ~~AC-62~~ | 4 | Evaluated, F-filed, no other recommendations | Open `#/proxybeacon` | KPI strip: "66.7 %" over "shadow agreement, 4 of 6"; "4" over "significant votes"; "7" over "recommendations to decide" in `--arp-amber` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-169* | holdout |
+| ~~AC-62b~~ | 4 | Evaluated | Open `#/proxybeacon`, item tab "Significant" | Count 4; the items 1, 2, 3 and 5 of Test Corp — *Retired by slice 1b (Schattensaison 2026), replaced by AC-170* | holdout |
 | AC-63a | 4 | e2e stack | `GET /rule-check?issue_id=board.independence&value=45`, then `value=55` | `{issue_id: "board.independence", parameter: "min_independent_pct", limit: 50, fires: true}`; then `fires` false | holdout |
 | AC-63b | 4 | e2e stack | `GET /rule-check?issue_id=pay.say_on_pay&value=1` | 422 "No numeric check for 'pay.say_on_pay'" | holdout |
 | AC-63c | 4 | e2e stack | Journey: open `#/proxybeacon/policy`, "Live guideline check", pick `board.independence`, type 45 | "min_independent_pct 50 → Fires: against"; typing 55 shows "min_independent_pct 50 → Passes" | holdout |
@@ -849,12 +1162,12 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-68b | 5 | F-mandate | The same with `company_id` of a holding | 422 "company_id is not allowed for voting_override" | holdout |
 | AC-68c | 5 | F-mandate | The same with `theme` "climate.nothing" | 422 "Unknown voting position 'climate.nothing'" | holdout |
 | AC-68d | 5 | F-mandate | `exception_type` `exclusion_list` with a held `company_id` and `vote_direction` `for` | 422 "vote_direction is only allowed for voting_override" | holdout |
-| AC-69 | 5 | Evaluated, AC-67 done, approver1 adopted it | `GET /meetings/M1/split` | `mandates` `[ins "Insurance Group", pfn "Pension fund North"]`; `M1-5` `house` `for`, `directions` `{ins: for, pfn: against}`; every other item has both directions equal to `house` | holdout |
+| ~~AC-69~~ | 5 | Evaluated, AC-67 done, approver1 adopted it | `GET /meetings/M1/split` | `mandates` `[ins "Insurance Group", pfn "Pension fund North"]`; `M1-5` `house` `for`, `directions` `{ins: for, pfn: against}`; every other item has both directions equal to `house` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-179* | holdout |
 | AC-69b | 5 | Evaluated, AC-67 done, not decided | `GET /meetings/M1/split` | Every item's `directions` equal `house` (a pending override changes nothing) | holdout |
-| AC-69c | 5 | AC-69 data | `GET /meetings/M1` | `M1-5` `final_direction` still `for` (an override never changes the house recommendation) | holdout |
+| ~~AC-69c~~ | 5 | AC-69 data | `GET /meetings/M1` | `M1-5` `final_direction` still `for` (an override never changes the house recommendation) — *Retired by slice 1b (Schattensaison 2026), replaced by AC-180* | holdout |
 | AC-69d | 5 | F-mandate | `voting_override` with `vote_direction` "withhold" | 422 "vote_direction must be for, against or abstain" | holdout |
-| AC-70 | 5 | AC-69 data, plus an `ins` override `social.shareholder_proposals` → `abstain` adopted by approver2 | `GET /split-summary` | `split_items` 2; `pfn` `voting_overrides` 1, `split_items` 1; `ins` `voting_overrides` 1, `split_items` 1 | holdout |
-| AC-71 | 5 | AC-70 data | `GET /export-split.csv?meeting_id=M1` | `text/csv`; header `company,meeting_date,item_number,mandate,house_direction,mandate_direction`; exactly the rows `Test Corp,2025-05-14,5,Pension fund North,for,against` and `Test Corp,2025-05-14,7,Insurance Group,refer,abstain` | holdout |
+| AC-70 | 5 | AC-179 data, plus an `ins` override `social.shareholder_proposals` → `abstain` adopted by approver2 | `GET /split-summary` | `split_items` 2; `pfn` `voting_overrides` 1, `split_items` 1; `ins` `voting_overrides` 1, `split_items` 1 | holdout |
+| ~~AC-71~~ | 5 | AC-70 data | `GET /export-split.csv?meeting_id=M1` | `text/csv`; header `company,meeting_date,item_number,mandate,house_direction,mandate_direction`; exactly the rows `Test Corp,2025-05-14,5,Pension fund North,for,against` and `Test Corp,2025-05-14,7,Insurance Group,refer,abstain` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-181* | holdout |
 | AC-72 | 5 | Engine unit fixture: override on `board.attendance` and a recommendation whose `board.attendance` outcome is `skipped` | Compute the mandate direction | The recommendation's `final_direction` | unit |
 | AC-73 | 5 | Evaluated, F-mandate, analyst1 | Journey: open `#/proxybeacon/policy`, "Add voting rule" for Pension fund North, pick "Climate shareholder proposals" and "against", type a 25-character note, click "Add rule" | The mandate row shows "Waiting for a second person" in `--arp-amber`; after a reload it still does | holdout |
 | AC-73b | 5 | AC-73 done, approver1 | Journey: open `#/proxybeacon/policy`, click "Adopt" on the pending Pension fund North rule | The mandate's voting rules read "Climate shareholder proposals: against"; no "Waiting for a second person"; after a reload the same; signed in as analyst1 before the adoption, the row shows no "Adopt" | holdout |
@@ -864,7 +1177,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-77 | 5 | Slice-5 branch | `arp db upgrade` twice on an empty database, then `cd backend && alembic heads` | Both upgrades succeed; exactly one head | unit |
 | AC-78 | 6 | e2e stack, a `stw_engagements` row for `TC1` (`company_uuid` `CU1`) | Open `#/issuer360` | The address becomes `#/issuer360/<company_uuid of the first row>`; h1 "Issuer 360"; "Companies (<n>)" with n = distinct `company_uuid`s of `GET /issuers` and `GET /meetings?status=open` | holdout |
 | AC-78b | 6 | Component test: both sources answer empty lists | Render Issuer 360 at `#/issuer360` | "None yet."; the address stays `#/issuer360` | unit |
-| AC-79 | 6 | Evaluated | Journey: open `#/issuer360/CU1`, click "Open in ProxyBeacon" | Before the click "Meetings and recommendations" shows "14 May 2025" with "7 ballot items, 3 against" and a 7-row item table whose row 1 shows "against"; after it the address is `#/proxybeacon?meeting=M1` and Test Corp is the selected meeting | holdout |
+| ~~AC-79~~ | 6 | Evaluated | Journey: open `#/issuer360/CU1`, click "Open in ProxyBeacon" | Before the click "Meetings and recommendations" shows "14 May 2025" with "7 ballot items, 3 against" and a 7-row item table whose row 1 shows "against"; after it the address is `#/proxybeacon?meeting=M1` and Test Corp is the selected meeting — *Retired by slice 1b (Schattensaison 2026), replaced by AC-182* | holdout |
 | AC-80 | 6 | F-filed | Open `#/issuer360/CU1` | "Votes filed" has 7 rows | holdout |
 | AC-81 | 6 | e2e stack | Open `#/issuerWarRoom/CU1` and `#/stewardiq/war-room/CU1` | Both land on `#/issuer360/CU1` | holdout |
 | AC-82 | 6 | e2e stack, F-meeting | Click "Stage gap briefing" on `#/issuer360/CU1` | A download named "Test Corp briefing.md" whose content equals `GET /issuers/CU1/brief` | holdout |
@@ -884,15 +1197,15 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-93 | 7 | Slice-7 branch | `git ls-files frontend/src/features/stewardiq/SelectionWorkbench.tsx frontend/src/features/stewardiq/selectionApi.ts frontend/src/pages/EngagementDashboard.tsx frontend/src/pages/steward/workbench.tsx`; `npx knip` | No file listed; knip reports nothing new | unit |
 | AC-94 | 7 | e2e stack | Read the process steps of every workspace (`WORKSPACES` in `lib/processes.ts`) | No step opens `stewardship/workbench`; the steps that did open `engagements` with the label "StewardIQ · Engagements" | unit |
 | AC-95 | 7 | e2e stack; by SQL an open issue with `fir_theme` `climate_mitigation` on the record of a house-universe company X; analyst1 | Journey: open `#/engagements/universes`, click "Climate engagement programme", tick X in "Suggestions", "Propose", tick the programme, then "Confirm proposed" | The merged set lists X as "proposed", then "confirmed"; after a reload X is still "confirmed" | holdout |
-| AC-96 | 8 | AC-18b done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: for → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` | holdout |
+| ~~AC-96~~ | 8 | AC-18b done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: for → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-183* | holdout |
 | AC-96b | 8 | A pending triage item proposed by analyst1 (created the way `backend/tests/test_stewardiq_triage.py` creates one) | `GET /review-queue`, then approver1 clicks "Ratify" on it in `#/stewardship/review` | The queue has a `triage_item` with that item's `title`, `staged_by` `analyst1`; after the click `GET /triage?status=pending` no longer lists it and the row is gone | holdout |
-| AC-97 | 8 | AC-96 data, approver2 | Journey: open `#/stewardship/review`, click "Approve" on the vote override | The row leaves the list; `M1-6` has status `approved`; after a reload the row is still gone | holdout |
-| AC-97b | 8 | AC-96 data, approver2 | Journey: "Approve" on the outreach draft | The row leaves; `GET /drafts` shows the draft with `status` `approved`; after a reload the row is still gone | holdout |
-| AC-97c | 8 | AC-96 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` is `evaluated` with `final_direction` `for`; after a reload the row is still gone | holdout |
-| AC-97d | 8 | AC-96 data, approver2 | Journey: "Decline" on the client exception | The row leaves; the exception's `decision` is `decline`; after a reload the row is still gone | holdout |
-| AC-97e | 8 | AC-18b done but `M1` evaluated by approver1 and overridden by analyst1 | approver1 opens `#/stewardship/review` | The vote override row shows no "Approve" and "Needs an approver other than approver1", and does show "Reject" | holdout |
-| AC-98 | 8 | AC-96 data | approver1 opens `#/stewardship/review` | The guidelines version row shows "Needs an approver other than approver1" and no "Activate"; signed in as analyst1, every row shows "Needs an approver" or "Needs an approver other than analyst1" | holdout |
-| AC-99 | 8 | AC-96 data, approver2 | Journey: "Activate" on the guidelines version, "Adopt" on the client exception | `GET …/voting_guidelines` `active_version` 1; the exception's `decision` `adopt`; both rows gone after a reload | holdout |
+| AC-97 | 8 | AC-183 data, approver2 | Journey: open `#/stewardship/review`, click "Approve" on the vote override | The row leaves the list; `M1-6` has status `approved`; after a reload the row is still gone | holdout |
+| AC-97b | 8 | AC-183 data, approver2 | Journey: "Approve" on the outreach draft | The row leaves; `GET /drafts` shows the draft with `status` `approved`; after a reload the row is still gone | holdout |
+| ~~AC-97c~~ | 8 | AC-96 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` is `evaluated` with `final_direction` `for`; after a reload the row is still gone — *Retired by slice 1b (Schattensaison 2026), replaced by AC-184* | holdout |
+| AC-97d | 8 | AC-183 data, approver2 | Journey: "Decline" on the client exception | The row leaves; the exception's `decision` is `decline`; after a reload the row is still gone | holdout |
+| AC-97e | 8 | AC-118 done but `M1` evaluated by approver1 and overridden by analyst1 | approver1 opens `#/stewardship/review` | The vote override row shows no "Approve" and "Needs an approver other than approver1", and does show "Reject" | holdout |
+| AC-98 | 8 | AC-183 data | approver1 opens `#/stewardship/review` | The guidelines version row shows "Needs an approver other than approver1" and no "Activate"; signed in as analyst1, every row shows "Needs an approver" or "Needs an approver other than analyst1" | holdout |
+| AC-99 | 8 | AC-183 data, approver2 | Journey: "Activate" on the guidelines version, "Adopt" on the client exception | `GET …/voting_guidelines` `active_version` 1; the exception's `decision` `adopt`; both rows gone after a reload | holdout |
 | AC-100 | 8 | e2e stack | Open `#/triage`, `#/stewardiq/triage`, `#/portfolioMonitor`, `#/stewardiq/monitor` | The first two land on `#/stewardship/review`, the last two on `#/issuer360` | holdout |
 | AC-101 | 8 | e2e stack | Open `#/stewardiq` | The sidebar shows exactly the groups and links of "Navigation" in that order and no group "More" | holdout |
 | AC-102 | 8 | Evaluated, no other recommendations | Open `#/stewardiq` | The head button "Open ProxyBeacon" links `#/proxybeacon`; under the head a status word that starts with "7 votes to decide" | holdout |
@@ -908,3 +1221,97 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-52 | 1 | Slice-1 branch | `pytest backend/tests/test_stewardship_npx_load.py`, file unchanged from `main` | Passes | unit |
 | AC-53 | 1 | F-meeting, F-filed, evaluated | `GET` the War-Room of `CU1` | `votes` has 7 entries, each with `item_number`, `description`, `vote` | holdout |
 | AC-54 | 1 | Code of all slices | `git grep -n -i -E "proxyedge|broadridge|submit_vote|cast_vote" -- backend/arp frontend/src` | No match | holdout |
+| AC-110 | 1b | Evaluated | `GET /meetings/M1` | `M1-3` status `refer`, `final_direction` `refer`; its trace has `pay.quantum` `fired` and, as last entry, `pilot.scope` outcome `out_of_scope` | holdout |
+| AC-111 | 1b | Evaluated | `GET /meetings/M1` | `M1-5` status `refer`; trace has `climate.shareholder_proposals` `not_checked` and `pilot.scope` `out_of_scope` | holdout |
+| AC-112 | 1b | Evaluated | `GET /meetings/M1` | `M1-6` status `refer`; trace has `general.default_management` `passed` and `pilot.scope` `out_of_scope` | holdout |
+| AC-113 | 1b | Evaluated | `GET /meetings/M1` | `M1-1` `against`, `M1-2` `against`, `M1-4` `for`; none of the three has a `pilot.scope` entry | holdout |
+| AC-114 | 1b | Engine unit fixture: item "Authorize Issue of Shares without Pre-emptive Rights", category `CAPITAL STRUCTURE`, `issuance_without_preemption_pct` 5 | Evaluate | `refer`; `capital.share_issuance` `passed`; last entry `pilot.scope` `out_of_scope` | unit |
+| AC-115 | 1b | Engine unit fixture: no categories | Classify "ELECT CHAIR OF MEETING", "Elect Madeleine Rydberger as Chairman of Meeting", "Re-elect John Smith as Director" | `other` with `director_name` null, `other` with null, `director_election` with "John Smith" | unit |
+| AC-116 | 1b | e2e stack (N-PX ledger loaded) | `GET /meetings/<Nucor 2026-05-14>` and `GET /meetings/<Kinder Morgan 2026-05-13>` | Every item that AC-5b and AC-5c name still has `kind` `director_election` with the same `director_name` | holdout |
+| AC-118 | 1b | Evaluated | analyst1 overrides `M1-6` with `against` and a 25-character reason | 200; `status` `override_requested`, `final_direction` `against`, `policy_direction` `refer`, `override_by` `analyst1` | holdout |
+| AC-119 | 1b | AC-118 done | approver1 `POST /recommendations/<M1-6>/reject-override` | 200; `status` `refer`, `final_direction` `refer`, `override_by` null | holdout |
+| AC-120 | 1b | Evaluated | `GET /meetings?status=open` | Contains `M1` with `items` 7, `open_items` 7, `against_items` 2 | holdout |
+| AC-121 | 1b | Evaluated | analyst1 `POST /meetings/M1/freeze` | 201; `frozen_by` `analyst1`, `policy_version` 0, `items` 7, `sha256` 64 lowercase hex characters | holdout |
+| AC-122 | 1b | Frozen | `GET /meetings/M1/freeze`, then the test computes SHA-256 of `json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` | `valid` true; the computed hash equals `sha256`; `snapshot` has 7 entries sorted by `item_id` | holdout |
+| AC-123 | 1b | Frozen | By SQL the test sets `policy_direction` of the `M1-1` entry in `vote_meeting_freezes.snapshot` to `for`, then `GET /meetings/M1/freeze` | `valid` false | holdout |
+| AC-124 | 1b | F-meeting, F-facts, nothing evaluated | analyst1 `POST /meetings/M1/freeze` | 409 "Evaluate every item before freezing" | holdout |
+| AC-125 | 1b | Frozen | analyst1 freezes `M1` again | 409 "Meeting is already frozen" | holdout |
+| AC-126 | 1b | Frozen | analyst1 `POST /meetings/M1/evaluate` | 409 "Meeting is frozen"; `GET /meetings/M1` unchanged | holdout |
+| AC-126b | 1b | Frozen | analyst1 overrides `M1-6` (`against`, 25-character reason), then approver2 approves it | Both 200; `M1-6` `approved` with `final_direction` `against`; `GET /meetings/M1/freeze` still `valid` true with the `M1-6` snapshot entry at `status` `refer`, `final_direction` `refer` | holdout |
+| AC-126c | 1b | Frozen, F-filed, AC-126b done | `GET /check?meeting_id=M1` | Same as AC-129 (`checked` 3, `agreement_pct` 66.7, `not_checkable` 4) | holdout |
+| AC-127 | 1b | Evaluated | viewer1 `POST /meetings/M1/freeze` | 403 "Requires role 'analyst' or higher" | holdout |
+| AC-128 | 1b | Evaluated (not frozen), F-filed | `GET /check?meeting_id=M1` | `frozen_meetings` 0, `checked` 0, `agreement_pct` null, `not_checkable` 0, `disagreements` [] | holdout |
+| AC-129 | 1b | Frozen, F-filed | `GET /check?meeting_id=M1` | `source` "npx", `frozen_meetings` 1, `checked` 3, `agreement_pct` 66.7, `not_checkable` 4; `disagreements` exactly item 1 (`filed` `for`, `policy` `against`, `issue_ids` ["board.independence"], `class_status` `open`); `by_class` `{factual_error: 0, policy_difference: 0, timing: 0, judgment: 0, open: 1}` | holdout |
+| AC-130 | 1b | Frozen, F-filed; then by SQL `vote_recommendations.policy_direction` of `M1-2` set to `for` | `GET /check?meeting_id=M1` | Still `checked` 3, `agreement_pct` 66.7, disagreements only item 1 (the snapshot counts, not the live row) | holdout |
+| AC-131 | 1b | Frozen, F-filed; by SQL a `vote_npx_rows` row (`file` "t.csv", `line` 2, `status` `quarantined`, `reason` `conflicting_votes`) linked to the F-filed decision of `M1-1`; the test deletes that row afterwards | `GET /check?meeting_id=M1` | `checked` 2, `agreement_pct` 100.0, `disagreements` [] | holdout |
+| AC-131b | 1b | Frozen, F-filed; by SQL one more decision for `M1-1`, vote `withhold`, source `test` | `GET /check?meeting_id=M1` | Item 1 has two values (`for`, `against`) and does not count: `checked` 2, `agreement_pct` 100.0, `disagreements` [] | holdout |
+| AC-131c | 1b | Frozen, F-filed; by SQL one more decision for `M1-2`, vote `withhold`, source `test` | `GET /check?meeting_id=M1` | `withhold` maps to `against`, so item 2 still counts once: `checked` 3, `agreement_pct` 66.7 | holdout |
+| AC-132 | 1b | e2e stack | `GET /npx-coverage` | `rows` 62141, `accepted` 59580, `quarantined` 2561; `by_reason` `{no_vote: 2355, unknown_vote: 0, duplicate_row: 72, conflicting_votes: 134}`; 3 `files`, each with `rows` = `accepted` + `quarantined` | holdout |
+| AC-133 | 1b | e2e stack (N-PX loaded); then `arp stewardship load-npx data/voting/npx_urth/` run once more | `arp stewardship npx-coverage` | Exit 0; prints "rows 62141: accepted 59580, quarantined 2561 (no_vote 2355, duplicate_row 72, conflicting_votes 134)"; `vote_npx_rows` still has 62141 rows (a re-run adds none) | holdout |
+| AC-134 | 1b | e2e stack | SQL on `vote_npx_rows` | Every row has `status` `accepted` with `reason` null, or `quarantined` with a non-null `reason`; every `accepted` row has a `decision_id` that exists in `vote_decisions` | holdout |
+| AC-135 | 1b | Unit: a proxy-voting result with one vote whose proposal has no `meeting_id` | `to_observations("proxy_voting", …, errors=errors)` | No observation; `errors` == [`{"kind": "quarantined", "reason": "no_meeting_id", "raw": <that proposal>}`] | unit |
+| AC-136 | 1b | Unit: one vote with `policy_recommendation` `{vote: "for", confidence: 0.8}` and `human_decision` `{vote: "against"}` | `to_observations("proxy_voting", …)` | Two observations: `vote:<m>:<p>` value "for", confidence 0.8; `vote_decision:<m>:<p>` value "against", confidence null; both routed to review | unit |
+| AC-137 | 1b | Unit: the same vote without `human_decision` | `to_observations("proxy_voting", …)` | Exactly one observation, `vote:<m>:<p>` value "for", confidence 0.8 | unit |
+| AC-138 | 1b | F-meeting | analyst1 posts `audit_fees` 10 without `fiscal_period` | 422 "fiscal_period is required for audit_fees" | holdout |
+| AC-139 | 1b | F-meeting | analyst1 posts `board_independence_pct` 45 with `fiscal_period` "2025" | 422 "fiscal_period must look like FY2025" | holdout |
+| AC-140 | 1b | F-facts, F-fees | Evaluate, then `GET /meetings/M1` | `M1-4` `for`; `audit.non_audit_fees` `passed`, reason contains "0.2" and "FY2025", `fact_ids` = the two fee facts; the fee facts carry `fiscal_period` "FY2025", the F-facts carry null | holdout |
+| AC-141 | 1b | F-facts, F-fees but `non_audit_fees` posted with `fiscal_period` "FY2024" | Evaluate, then `GET /meetings/M1` | `M1-4` status `refer`; `audit.non_audit_fees` `missing`, reason "Fee periods differ: audit_fees FY2025, non_audit_fees FY2024", `fact_ids` = the two fee facts (the 0.4 ratio fact is not used) | holdout |
+| AC-142 | 1b | F-meeting | analyst1 posts a fact with key `ceo_tweets` | 422 "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles, audit_fees, non_audit_fees" | holdout |
+| AC-143 | 1b | F-meeting, F-dates | `GET /meetings/M1` | `record_date` "2025-03-17", `cutoff_at` "2025-05-12T16:00:00Z", `ready_by` "2025-05-08T16:00:00Z", `frozen_at` null | holdout |
+| AC-144 | 1b | F-meeting | analyst1 `PUT /meetings/M1/dates` with `cutoff_at` "2025-05-14T09:00:00Z"; then with `record_date` "2025-05-20" | 422 "cutoff_at must be before the meeting date"; then 422 "record_date must be before the meeting date" | holdout |
+| AC-145 | 1b | F-meeting | viewer1 `PUT /meetings/M1/dates` | 403 "Requires role 'analyst' or higher" | holdout |
+| AC-146 | 1b | Unit | `ready_by` for `cutoff_at` 2025-05-07T10:00Z (Wednesday) and 2025-05-11T10:00Z (Sunday) | 2025-05-05T10:00Z and 2025-05-08T10:00Z | unit |
+| AC-147 | 1b | Evaluated, F-dates, approver1 approved `M1-4` (now, after `ready_by`) | `GET /readiness` | `{meetings: 1, items: 7, ready: 0, ready_pct: 0.0, target_pct: 95}` | holdout |
+| AC-148 | 1b | AC-147 data; by SQL `approved_at` of `M1-4` set to 2025-05-08T16:00:00Z | `GET /readiness` | `ready` 1, `ready_pct` 14.3 | holdout |
+| AC-149 | 1b | Evaluated, no meeting with `cutoff_at` | `GET /readiness` | `meetings` 0, `items` 0, `ready` 0, `ready_pct` null, `target_pct` 95 | holdout |
+| AC-150 | 1b | F-meeting, F-provider file, M1's ISIN set | `arp voting load-provider provider_test.csv` | Exit 0; prints "provider ISS: rows 7: accepted 4, quarantined 3 (unknown_recommendation 1, no_meeting 1, no_item 1)"; `vote_provider_recommendations` has 7 rows for that file; the "approve reverse stock split" row has `item_id` `M1-6` | holdout |
+| AC-151 | 1b | AC-150 done | Load the same file again | The same printed line; still 7 rows for that file | holdout |
+| AC-152 | 1b | Frozen, F-provider | `GET /check?meeting_id=M1&source=ISS` | `source` "ISS", `checked` 3, `agreement_pct` 66.7, `not_checkable` 1; `disagreements` exactly item 1 with `filed` `for` | holdout |
+| AC-153 | 1b | Frozen, nothing loaded for `XYZ` | `GET /check?source=XYZ` | 404 "No provider recommendations for 'XYZ'" | holdout |
+| AC-154 | 1b | A provider file whose rows name two providers | `arp voting load-provider <file>` | Exit 1 with "One provider per file"; nothing stored for that file | holdout |
+| AC-155 | 1b | Frozen, F-filed | analyst1 `POST /disagreements {item_id: M1-1, source: "npx", class: "policy_difference", reason: <25 characters>, fact_id: <M1's board_independence_pct fact>}` | 201; `GET /check?meeting_id=M1` item 1 `class_status` `proposed`, `proposed_class` `policy_difference`, `class` null | holdout |
+| AC-156 | 1b | Frozen, F-filed | analyst1 posts the AC-155 body without `fact_id`, `document_id` and `page` | 422 "Evidence needs a fact or a document page" | holdout |
+| AC-157 | 1b | Frozen, F-filed | analyst1 posts the AC-155 body with `class` "other" | 422 "class must be factual_error, policy_difference, timing or judgment" | holdout |
+| AC-158 | 1b | Frozen, F-filed | analyst1 posts the AC-155 body for `M1-2` | 409 "Item M1-2 is not a disagreement against npx" | holdout |
+| AC-159 | 1b | AC-155 done | analyst1 `POST /disagreements/M1-1/decide {source: "npx", class: "factual_error", reason: <25 characters>}` | 403 "Requires role 'approver' for decide disagreement class" | holdout |
+| AC-159b | 1b | Frozen, F-filed; approver1 proposed a class for item 1 (body of AC-155) | approver1 decides it (body of AC-159) | 403 "Four-eyes rule: decide disagreement class needs an approver who is not an author" | holdout |
+| AC-160 | 1b | AC-155 done | approver1 decides `factual_error` | 200; `GET /check?meeting_id=M1` item 1 `class` `factual_error`, `proposed_class` `policy_difference`, `class_status` `decided`; `by_class` `{factual_error: 1, policy_difference: 0, timing: 0, judgment: 0, open: 0}` | holdout |
+| AC-161 | 1b | AC-160 done | approver2 decides item 1 again; analyst1 proposes for item 1 again | 409 "Disagreement class already decided"; 409 "Class already proposed" | holdout |
+| AC-162 | 1b | `backend/tests/state_models/test_vote_shadow.py` | `python scripts/state_model_mutants.py --only F1`, `--only F2`, `--only F3` | Each run prints `<id>-<n>: caught` for every planted bug of that rule | unit |
+| AC-163 | 1b | Slice-1b branch | `arp db upgrade` twice on an empty database, then `cd backend && alembic heads` | Both upgrades succeed; exactly one head | unit |
+| AC-164 | 3 | Evaluated, analyst1 | Journey: open `#/proxybeacon?meeting=M1`, click "Freeze recommendations", then "Freeze" in the question | A line "Frozen <d Mon yyyy, HH:mm> UTC by analyst1 · SHA-256 <first 4>…<last 4>" with the hash of `GET /meetings/M1/freeze`; no "Evaluate meeting" and no "Freeze recommendations"; item 6's detail shows "Frozen: policy result fixed" and still "Override"; the Meetings column shows "Frozen" for Test Corp; after a reload all of it holds | holdout |
+| AC-165 | 3 | F-meeting, F-facts, nothing evaluated, analyst1 | Open `#/proxybeacon?meeting=M1` | "Freeze recommendations" is disabled with "Evaluate every item first" | holdout |
+| AC-166 | 3 | Evaluated | Open `#/proxybeacon?meeting=M1`, pick item 3 | Item 3's row shows "refer" and "Illustrative draft"; its detail shows "Outside the pilot: a specialist decides (override, then approve)." and "Guidelines version 0 is an illustrative draft, not an approved house policy."; `pilot.scope` is not shown as a position | holdout |
+| AC-167 | 4 | Frozen, F-filed | Open `#/proxybeacon/shadow?meeting=M1` | "Frozen meetings: 1"; under "Against filed votes (N-PX)": "Agreement 66.7 %", "Not checkable: 4", one disagreement row (item 1, Filed "for", Policy "against", Class "Open"); "Factual error 0 · Policy difference 0 · Timing 0 · Judgment 0 · Open 1"; "Compared under guidelines version 0, an illustrative draft." | holdout |
+| AC-168 | 4 | Evaluated, F-filed, nothing frozen | Open `#/proxybeacon/shadow` | "Frozen meetings: 0", "Only frozen meetings are compared. Freeze a meeting in Ballots and grounding first." and "Agreement –, nothing checked yet" | holdout |
+| AC-169 | 4 | Frozen, F-filed, no other recommendations, no `cutoff_at` anywhere | Open `#/proxybeacon` | KPI strip: "66.7 %" over "shadow agreement, 2 of 3"; "2" over "significant votes"; "7" over "recommendations to decide" in `--arp-amber`; "–" over "ready 2 business days before cutoff, no cutoff passed yet" | holdout |
+| AC-170 | 4 | Evaluated | Open `#/proxybeacon`, item tab "Significant" | Count 2; the items 1 and 2 of Test Corp | holdout |
+| AC-171 | 4 | Evaluated, AC-118 done | `GET /significant-votes.json?year=2025` | A list whose `item_id`s are exactly `M1-1`, `M1-2`, `M1-6`; each entry has the 7 keys of slice 4 | holdout |
+| AC-172 | 4 | Evaluated, AC-118 done | `GET /significant-votes.json` (no `year`) and `?year=2024` | Without `year` the same 3 `item_id`s; with 2024 an empty list | holdout |
+| AC-173 | 4 | Frozen, F-filed, analyst1, then approver2 | Journey: open `#/proxybeacon/shadow?meeting=M1`; analyst1 clicks "Propose class" on item 1, picks "Policy difference", types a 25-character reason, picks the evidence "board_independence_pct · page 12", submits; approver2 clicks "Decide", picks "Factual error", types a 25-character reason, submits | After the first step the Class cell reads "Proposed: Policy difference by analyst1" in `--arp-amber`; after the second "Factual error · decided by approver2" in ink and the summary "Factual error 1 · Policy difference 0 · Timing 0 · Judgment 0 · Open 0"; after a reload the same | holdout |
+| AC-174 | 4 | e2e stack | Open `#/proxybeacon/shadow` | "N-PX rows 62,141 · accepted 59,580 · quarantined 2,561" | holdout |
+| AC-175 | 4 | Frozen, F-provider | Open `#/proxybeacon/shadow?meeting=M1` | A section "Against ISS recommendations" with "Agreement 66.7 %", "Not checkable: 1" and one disagreement row whose "ISS" column shows "for" | holdout |
+| AC-175b | 4 | Frozen, no row in `vote_provider_recommendations` | Open `#/proxybeacon/shadow?meeting=M1` | "No provider file loaded." and no section "Against … recommendations" | holdout |
+| AC-176 | 4 | AC-148 data | Open `#/proxybeacon` | KPI "14.3 %" over "ready 2 business days before cutoff, target 95 %" in `--arp-amber` | holdout |
+| AC-177 | 4 | Evaluated, analyst1 | Journey: open `#/proxybeacon/policy`, Edit `audit.auditor_tenure`, set `max_auditor_tenure_years` 10, "Preview", then "Save as version" | Preview lists "Test Corp, item 4: for → against, audit.auditor_tenure"; then "Version 1 · saved by analyst1 · not active"; after a reload the version line still shows | holdout |
+| AC-178 | 3 | AC-35 done, approver2 | Journey: open `#/proxybeacon`, Test Corp, item 6, "Reject override" | Row shows "refer"; after a reload still "refer" | holdout |
+| AC-179 | 5 | Evaluated, AC-67 done, approver1 adopted it | `GET /meetings/M1/split` | `mandates` `[ins "Insurance Group", pfn "Pension fund North"]`; `M1-5` `house` `refer`, `directions` `{ins: refer, pfn: against}`; every other item has both directions equal to `house` | holdout |
+| AC-180 | 5 | AC-179 data | `GET /meetings/M1` | `M1-5` `final_direction` still `refer` | holdout |
+| AC-181 | 5 | AC-179 data, plus an `ins` override `social.shareholder_proposals` → `abstain` adopted by approver2 | `GET /export-split.csv?meeting_id=M1` | `text/csv`; header `company,meeting_date,item_number,mandate,house_direction,mandate_direction`; exactly the rows `Test Corp,2025-05-14,5,Pension fund North,refer,against` and `Test Corp,2025-05-14,7,Insurance Group,refer,abstain` | holdout |
+| AC-182 | 6 | Evaluated | Journey: open `#/issuer360/CU1`, click "Open in ProxyBeacon" | Before the click "Meetings and recommendations" shows "14 May 2025" with "7 ballot items, 2 against" and a 7-row item table whose row 1 shows "against"; after it the address is `#/proxybeacon?meeting=M1` and Test Corp is the selected meeting | holdout |
+| AC-183 | 8 | AC-118 done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: refer → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` | holdout |
+| AC-184 | 8 | AC-183 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` has status `refer` and `final_direction` `refer`; after a reload the row is still gone | holdout |
+| AC-185 | 3 | Evaluated, analyst1 | Journey: open `#/proxybeacon?meeting=M1`, "Set dates", record date 17 Mar 2025, cutoff 12 May 2025 16:00, "Save" | The Items heading line reads "Record date 17 Mar 2025 · cutoff 12 May 2025, 16:00 UTC · ready by 8 May 2025, 16:00 UTC"; after a reload the same; before saving it read "Record date not set · cutoff not set" | holdout |
+| AC-186 | 3 | Guidelines version 1 (the draft unchanged) saved by approver1 and activated by approver2 before any evaluation; then Evaluated | Open `#/proxybeacon?meeting=M1`, pick item 3 | No "Illustrative draft" anywhere on the page | holdout |
+| AC-187 | 3 | `#/proxybeacon` with a frozen meeting and the dates form open, at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | The freeze line, the dates line and "Illustrative draft" fit without horizontal scroll at 390 px; "Illustrative draft" is muted ink, not amber; the freeze question names the meeting | evaluator |
+| AC-188 | 4 | `#/proxybeacon/shadow` after AC-173 and AC-175, at 1440 and 390 px, Marine and Schneeweiß | Evaluator looks | No horizontal scroll at 390 px; amber only on "Open", "Proposed: …", the readiness figure below 95 % and "Broken at event …"; the class form is readable without a card frame | evaluator |
+| ~~AC-117~~ | – | – | – | Number not used | – |
+| AC-189 | 1b | F-meeting, F-dates (its `ready_by` 2025-05-08 has passed) | analyst1 `PUT /meetings/M1/dates` with `cutoff_at` "2025-05-13T16:00:00Z" | 409 "Dates are locked once ready_by has passed"; `GET /meetings/M1` still has `cutoff_at` "2025-05-12T16:00:00Z" | holdout |
+| AC-190 | 1b | F-meeting with `vote_meetings.meeting_date` of `M1` set by SQL to 2099-06-01; analyst1 put `record_date` "2099-03-01" and `cutoff_at` "2099-05-20T16:00:00Z" | analyst1 `PUT /meetings/M1/dates {cutoff_at: "2099-05-21T16:00:00Z"}` | 200; `record_date` null (the missing key cleared it), `cutoff_at` "2099-05-21T16:00:00Z" | holdout |
+| AC-191 | 1b | Engine unit fixture: no categories | Classify "ELECTION OF AUDITOR", "Appoint PricewaterhouseCoopers as Auditor", "ELECTION OF BOARD MEMBERS - KATE SWANN" | `auditor_ratification`, `auditor_ratification`, `other` | unit |
+| AC-192 | 1b | Engine unit fixture: `auditor_ratification` with grounded `audit_fees` 0 (FY2025) and `non_audit_fees` 2 (FY2025) | Evaluate | `audit.non_audit_fees` `missing`, reason "audit_fees must be above 0"; `refer` | unit |
+| AC-193 | 1b | Unit (Postgres): the AC-136 vote stored through `run_store.record_company_result` | Read `fields` and `observations` | Both field ids `vote:<m>:<p>` and `vote_decision:<m>:<p>` exist; no CHECK violation | unit |
+| AC-194 | 2 | Stand-in extraction returning `audit_fees` 10, `non_audit_fees` 2 with `fees_fiscal_period` "FY2025", and a second run without `fees_fiscal_period` | `arp voting facts --meeting <id> --document <id>` each time | First run: both fee facts stored with `fiscal_period` "FY2025"; second run: no fee fact stored | unit |
+| AC-195 | 2 | A load-demo folder whose `documents.json` gives the meeting a `record_date` "2026-03-16" | `arp voting load-demo <dir>` | That meeting's `record_date` is "2026-03-16" | unit |
+| AC-196 | 3 | Evaluated, viewer1 | Open `#/proxybeacon?meeting=M1` | No "Set dates" and no "Freeze recommendations" | holdout |
+| AC-197 | 3 | Evaluated, analyst1 | Journey: "Set dates", cutoff 14 May 2025 09:00, "Save" | "cutoff_at must be before the meeting date" under the inputs; after a reload the line still reads "Record date not set · cutoff not set" | holdout |
