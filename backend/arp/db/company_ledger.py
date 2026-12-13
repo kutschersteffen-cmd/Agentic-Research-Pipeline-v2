@@ -22,6 +22,7 @@ from arp.db.company_ledger_models import (
     Content,
     DocumentLine,
     EngagementLine,
+    ExposureRow,
     HoldingsContent,
     LedgerHead,
     LedgerOut,
@@ -45,6 +46,9 @@ from arp.db.company_ledger_models import (
     VoteMeetingLine,
 )
 from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
+from arp.db.postgres_models import ThemeGraphNodeModel
+from arp.db.theme_exposure_read import current_exposures
+from arp.db.to_observations import theme_field_id
 
 TREND_METRICS = HEAD_METRICS
 FINANCE_METRICS = ("operating_income", "free_cash_flow", "net_debt")
@@ -119,6 +123,30 @@ def _profile(ctx: Ctx) -> ProfileContent:
                           concentration=Concentration(top_segment=figures.top_segment))
 
 
+def _exposures(ctx: Ctx) -> list[ExposureRow]:
+    """The company's `include` and `uncertain` exposures (newest run per taxonomy), largest share first."""
+    s = ctx.session
+    rows = [e for e in current_exposures(s, ctx.company_id) if e.verdict != "exclude"]
+    nodes = {(n.taxonomy_id, n.taxonomy_version, n.node_id): n.name for n in s.scalars(
+        select(ThemeGraphNodeModel).where(ThemeGraphNodeModel.node_id.in_({e.node_id for e in rows})))}
+    cites = {(run_id, field_id): n for run_id, field_id, n in s.execute(
+        select(m.FieldObservation.run_id, m.FieldObservation.field_id, func.count(m.ValueCitation.id))
+        .join(m.ValueCitation, m.ValueCitation.observation_id == m.FieldObservation.id)
+        .where(m.FieldObservation.company_id == ctx.company_id, m.FieldObservation.run_id.in_({e.run_id for e in rows}))
+        .group_by(m.FieldObservation.run_id, m.FieldObservation.field_id))}
+
+    def number(value) -> float | None:
+        return None if value is None else float(value)
+
+    out = [ExposureRow(
+        taxonomy_id=e.taxonomy_id, taxonomy_version=e.taxonomy_version, node_id=e.node_id,
+        node_name=nodes[e.taxonomy_id, e.taxonomy_version, e.node_id], activity_id=e.activity_id, verdict=e.verdict,
+        exposure_estimate=e.exposure_estimate, share=number(e.share), share_low=number(e.share_low),
+        share_high=number(e.share_high), basis=e.basis, role=e.role, run_id=e.run_id,
+        evidence_count=cites.get((e.run_id, theme_field_id(e.activity_id)), 0)) for e in rows]
+    return sorted(out, key=lambda x: (x.share is None, -(x.share or 0), x.node_name, x.taxonomy_id))
+
+
 def _activities(ctx: Ctx) -> ActivitiesContent:
     s, k = ctx.session, m.CompanyClassification
     classes = s.scalars(select(k).where(k.company_id == ctx.company_id, k.valid_to.is_(None)).order_by(k.scheme, k.code))
@@ -129,7 +157,7 @@ def _activities(ctx: Ctx) -> ActivitiesContent:
         classifications=[ClassificationRow(
             scheme=c.scheme, code=c.code, share_pct=None if c.share_pct is None else float(c.share_pct), basis=c.basis,
             source=c.source, marks=["mapped"] if c.basis == "mapped" else []) for c in classes],
-        themes=[ThemeRun(run_id=r, created_at=t) for r, t in runs])
+        themes=[ThemeRun(run_id=r, created_at=t) for r, t in runs], exposures=_exposures(ctx))
 
 
 Picked = dict[str, dict[int, view.CompanyFactRow]]  # metric -> year -> the fact shown for that year

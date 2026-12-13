@@ -82,3 +82,19 @@ def register_query_terms_provider(fn: QueryTermsProvider) -> None:
 def get_query_terms_provider() -> QueryTermsProvider | None:
     """The registered provider, or None before `wire()` (default terms only then)."""
     return _query_terms_provider
+
+
+ExposureSync = Callable[..., None]
+
+_exposure_sync: ExposureSync | None = None
+
+
+def register_exposure_sync(fn: ExposureSync) -> None:
+    """Register `fn(run_store, run_id)`: stores a finished theme run's company exposures per theme graph node."""
+    global _exposure_sync
+    _exposure_sync = fn
+
+
+def get_exposure_sync() -> ExposureSync | None:
+    """The registered sync, or None before `wire()` (no exposures are stored then)."""
+    return _exposure_sync

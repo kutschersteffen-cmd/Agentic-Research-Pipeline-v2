@@ -34,6 +34,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     ForeignKeyConstraint,
+    Identity,
     Index,
     Integer,
     Numeric,
@@ -1325,6 +1326,50 @@ class BomLineModel(Base):
     reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CompanyThemeExposureModel(Base):
+    """One company's verdict on one theme graph node in one finished theme run (spec ontology-context, slice 1).
+    Every verdict is kept, `exclude` included. Shares are fractions from 0 to 1."""
+
+    __tablename__ = "company_theme_exposures"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("run_id", "company_id", "node_id", name="uq_company_theme_exposures_run_company_node"),
+        Index("ix_company_theme_exposures_company", "company_id", "taxonomy_id"),
+        CheckConstraint("verdict IN ('include', 'exclude', 'uncertain')", name="ck_company_theme_exposures_verdict"),
+        CheckConstraint("exposure_estimate IN ('pure_play', 'significant', 'minor', 'none')",
+                        name="ck_company_theme_exposures_estimate"),
+        CheckConstraint("share IS NULL OR (share >= 0 AND share <= 1)", name="ck_company_theme_exposures_share"),
+        CheckConstraint("share_low IS NULL OR (share_low >= 0 AND share_low <= 1)",
+                        name="ck_company_theme_exposures_share_low"),
+        CheckConstraint("share_high IS NULL OR (share_high >= 0 AND share_high <= 1)",
+                        name="ck_company_theme_exposures_share_high"),
+        CheckConstraint("share_low IS NULL OR share_high IS NULL OR share_low <= share_high",
+                        name="ck_company_theme_exposures_range"),
+        CheckConstraint("basis IS NULL OR basis IN ('reported', 'catalogue', 'extracted', 'modelled', 'label')",
+                        name="ck_company_theme_exposures_basis"),
+        CheckConstraint("role IS NULL OR role IN ('maker', 'supplier', 'adopter', 'operator', 'developer')",
+                        name="ck_company_theme_exposures_role"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    company_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("companies.id"), nullable=False)
+    run_id: Mapped[str] = mapped_column(Text, ForeignKey("runs.run_id"), nullable=False)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    activity_id: Mapped[str] = mapped_column(String, nullable=False)
+    verdict: Mapped[str] = mapped_column(String, nullable=False)
+    exposure_estimate: Mapped[str] = mapped_column(String, nullable=False)
+    share: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    share_low: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    share_high: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    basis: Mapped[str | None] = mapped_column(String, nullable=True)
+    role: Mapped[str | None] = mapped_column(String, nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class PortfolioEventModel(Base):
