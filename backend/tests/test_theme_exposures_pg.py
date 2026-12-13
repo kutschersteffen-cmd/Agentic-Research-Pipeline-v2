@@ -265,6 +265,39 @@ def test_graph_start_leaves_other_taxonomies_and_trials_alone(finishing, store):
     assert stored("R2") == []
 
 
+def test_starting_the_graph_over_the_api_syncs_the_runs_that_finished_first(finishing, store, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from arp.api import deps
+    from arp.api.auth import Principal, current_user
+    from arp.api.main import app
+    from arp.schemas.taxonomy import DerivationMethod
+    from arp.storage.taxonomy_store import TaxonomyStore
+
+    taxonomies = TaxonomyStore(tmp_path / "tax")
+    acts = [ActivityDefinition(activity_id=a, name=a, tier="core", in_scope_description="i", out_of_scope_description="o")
+            for a in ("a1", "a2")]
+    tid = taxonomies.create("T", ThemeDefinition(name="T", description="d", activities=acts), DerivationMethod.MANUAL).taxonomy_id
+    make_run(store, "R", basic_matches(), params={"taxonomy_id": tid, "taxonomy_version": 1}, status="running")
+    finishing.finish_run("R")
+    assert stored() == []
+    app.dependency_overrides.update({deps.get_taxonomy_store: lambda: taxonomies, deps.get_run_store: lambda: store,
+                                     current_user: lambda: Principal(user_id="u", name="U", role="approver")})
+    try:
+        assert TestClient(app).post(f"/api/theme-graph/{tid}/1/init").status_code == 201
+    finally:
+        app.dependency_overrides.clear()
+    assert len(stored()) == 2
+
+
+def test_one_failing_run_does_not_stop_the_graph_sync(finishing, store, monkeypatch):
+    finishing.finish_run("R")
+    add_graph()
+    monkeypatch.setattr(theme_exposures, "sync_run_exposures", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert theme_exposures.sync_after_graph_init(store, "T", 1) == 0
+    assert any("exposures not synced: boom" in e["text"] for e in read_events(store, "R")[0])
+
+
 def test_finishing_without_a_graph_is_silent(finishing, store):  # AC-16b
     manifest = finishing.finish_run("R")
     assert manifest.status.value == "completed"
