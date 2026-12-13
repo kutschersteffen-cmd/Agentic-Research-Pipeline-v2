@@ -72,12 +72,13 @@ def parser_version() -> str:
     parser behaviors under one key. The hybrid PDF parse (`pdf_hybrid_routing_enabled`) reads PDFs page by
     page, so its output gets its own key, with the preset and the TableFormer mode it ran with. Once PDFs fall
     back to pypdf, the version says so, so plain parses never stand in for docling's. With a parse service
-    configured, a hybrid key also names the service: its pages come from there, not from this machine's parse."""
+    answering, a hybrid key also names the service: its pages come from there, not from this machine's parse.
+    Read it after the parse: a service that failed during it (cooldown) leaves the local key."""
     settings = get_settings()
     hybrid = ""
     if _hybrid_on(settings):
         hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}"
-        if compute_client.parse_configured():
+        if compute_client.parse_available():  # after a failed call the parse ran here: its key says so
             hybrid += f"|compute={settings.compute_parse_url}"
     return _docling_parser_version() + hybrid + ("|pdf=pypdf" if _plain_pdf else "")
 

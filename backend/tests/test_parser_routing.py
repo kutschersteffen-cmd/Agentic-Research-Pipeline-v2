@@ -11,6 +11,7 @@ import pytest
 import requests
 from typer.testing import CliRunner
 
+from arp import compute_client
 from arp.argus_bench import bench
 from arp.cli import app
 from arp.config import Settings, get_settings
@@ -196,7 +197,7 @@ def test_fetch_retries_only_rate_limits_and_server_errors(monkeypatch, capsys, f
     assert capsys.readouterr().out.strip() == ("ok model cache embed" if ok else f"FAIL model cache embed: HTTP {code}")
 
 
-def test_a_hybrid_parse_key_names_the_parse_service_only_when_one_is_configured(monkeypatch, tmp_path):
+def test_a_hybrid_parse_key_names_the_parse_service_only_while_it_answers(monkeypatch, tmp_path):
     key = tmp_path / "key.json"
     key.write_text("{}")
     monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "true")
@@ -206,6 +207,10 @@ def test_a_hybrid_parse_key_names_the_parse_service_only_when_one_is_configured(
     monkeypatch.setenv("ARP_COMPUTE_CREDENTIALS_FILE", str(key))
     get_settings.cache_clear()
     assert parser_version() == f"{local}|compute=https://parse.test" and "|hybrid=" in local
+    monkeypatch.setattr(compute_client, "_cooldown_until", {})
+    compute_client._fail("parse", "503")  # the service failed during a parse: the local hybrid parse is what got stored
+    assert parser_version() == local
+    monkeypatch.setattr(compute_client, "_cooldown_until", {})
     monkeypatch.setenv("ARP_PDF_HYBRID_ROUTING_ENABLED", "false")
     get_settings.cache_clear()
     assert parser_version() == _remote_parser_version()  # the default key does not change for a service user
