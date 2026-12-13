@@ -177,6 +177,7 @@ PRIMITIVES = {
     "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),
     "query_theme_graph": lambda args, _p: registry.get("ThemeSource").query_theme_graph(args),
     "search_sections": lambda args, _p: search_sections(args),
+    "ontology_context": lambda args, _p: qe.ontology_context(args, registry.get("ThemeSource")),
 }
 _UNPROCESSABLE = (InvalidAggregationError, qe.UnresolvedEntityReference, qe.UnknownMetricError,
                   qe.SemanticQueryError)

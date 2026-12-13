@@ -943,3 +943,103 @@ def query_themes(req: QueryThemesRequest, source: Any) -> QueryThemesResponse:
     if req.company_ids:
         check_company_ids(req.company_ids)
     return source.query_themes(req)
+
+
+# --- ontology_context (spec ontology-context, slice 3) ---------------------------------------------------------
+
+ONTOLOGY_CONTEXT_COMPANIES = 50  # node mode: companies listed per node
+
+
+class OntologyContextRequest(BaseModel):
+    company_id: UUID | None = Field(None, description="Company mode: the company's canonical UUID. Give this alone.")
+    taxonomy_id: str | None = Field(None, description="Node mode: give with `version` and `node_id`.")
+    version: int | None = None
+    node_id: str | None = None
+
+
+class OntologyCodeLink(BaseModel):
+    scheme: str
+    code: str
+    label: str | None = Field(description="The backbone label; None when the code left the backbone.")
+    match: Literal["exact", "broader", "narrower", "related"]
+
+
+class OntologyExposure(BaseModel):
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    verdict: Literal["include", "exclude", "uncertain"]
+    share: float | None = Field(description="Fraction of revenue, 0 to 1.")
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+    path: list[str] = Field(description="Node names from the theme node down to this node; empty without an approved path.")
+    codes: list[OntologyCodeLink]
+
+
+class OntologyClassification(BaseModel):
+    scheme: str
+    code: str
+    share_pct: float | None
+    basis: str
+
+
+class OntologyNode(BaseModel):
+    node_id: str
+    kind: str
+    name: str
+    definition: str
+    status: str
+
+
+class OntologyNeighbour(BaseModel):
+    relation: str
+    direction: Literal["out", "in"]
+    node_id: str
+    name: str
+    kind: str
+
+
+class OntologyBom(BaseModel):
+    bom_id: str
+    label: str
+    line_count: int = Field(description="Approved lines only.")
+
+
+class OntologyNodeCompany(BaseModel):
+    company_id: str
+    name: str
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str
+
+
+class OntologyContextResponse(BaseModel):
+    """`kind` company: `company_id`, `name`, `exposures`, `classifications`. `kind` node: `node`, `codes`,
+    `neighbours`, `boms`, `companies` (up to 50, highest share first). The other mode's fields are None."""
+
+    kind: Literal["company", "node"]
+    company_id: str | None = None
+    name: str | None = None
+    exposures: list[OntologyExposure] | None = None
+    classifications: list[OntologyClassification] | None = None
+    node: OntologyNode | None = None
+    codes: list[OntologyCodeLink] | None = None
+    neighbours: list[OntologyNeighbour] | None = None
+    boms: list[OntologyBom] | None = None
+    companies: list[OntologyNodeCompany] | None = None
+    provenance: ProvenanceEnvelope
+
+
+def ontology_context(req: OntologyContextRequest, source: Any) -> OntologyContextResponse:
+    """What the ontology says about one company or one theme graph node, through the registered `ThemeSource`."""
+    by_company = req.company_id is not None and req.taxonomy_id is None and req.version is None and req.node_id is None
+    by_node = (req.company_id is None and req.taxonomy_id is not None and req.version is not None
+               and req.node_id is not None)
+    if not (by_company or by_node):
+        raise SemanticQueryError("give company_id, or taxonomy_id with version and node_id")
+    return source.ontology_context(req)

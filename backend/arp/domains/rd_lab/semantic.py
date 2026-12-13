@@ -24,6 +24,7 @@ from arp.db import models as m
 from arp.db.companies import company_for, company_for_ref, lookup
 from arp.db.company_data import relations_at
 from arp.db.session import require_dsn, transaction
+from arp.domains.rd_lab.ontology_context import company_context, node_context
 from arp.domains.rd_lab.theme_graph import NotFound
 from arp.domains.rd_lab.theme_graph_models import QueryThemeGraphResponse
 from arp.domains.rd_lab.theme_graph_query import activity_pathways, query_graph
@@ -38,6 +39,8 @@ from arp.platform.semantic.query_engine import (
     IndirectExposure,
     NoteCitationRef,
     NoteItemSummary,
+    OntologyContextRequest,
+    OntologyContextResponse,
     QueryThemeGraphRequest,
     QueryThemesRequest,
     QueryThemesResponse,
@@ -309,6 +312,18 @@ class RdLabThemeSource:
             return query_graph(store, req, datetime.now(UTC).date())
         except NotFound as exc:
             raise UnknownEntityError(str(exc)) from None
+
+    def ontology_context(self, req: OntologyContextRequest) -> OntologyContextResponse:
+        settings = self._settings()
+        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        today = datetime.now(UTC).date()
+        with transaction(settings.postgres_dsn) as s:
+            if req.company_id is not None:
+                resp = company_context(s, store, req.company_id, today)
+            else:
+                resp = node_context(s, store, req, today)
+            _finish(resp.provenance, s, {req.company_id} if req.company_id else {uuid.UUID(c.company_id) for c in resp.companies or []})
+        return resp
 
     @staticmethod
     def _dossier(req: QueryThemesRequest, dossiers: DossierStore) -> tuple[Dossier | None, str | None]:

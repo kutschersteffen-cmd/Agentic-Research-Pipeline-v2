@@ -14,11 +14,13 @@ from arp.api.routers import semantic
 from arp.platform.semantic import openapi_sdk
 
 ELEVEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/describe-ontology",
-        "/api/semantic/query/facts", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
+        "/api/semantic/query/facts", "/api/semantic/query/ontology-context",
+        "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
         "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship", "/api/semantic/query/theme-graph",
         "/api/semantic/query/themes",
         "/api/semantic/query/traverse-relations"]
 PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "query_facts": "QueryFacts",
+         "ontology_context": "OntologyContext",
          "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship", "query_theme_graph": "QueryThemeGraph",
          "query_themes": "QueryThemes",
          "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
