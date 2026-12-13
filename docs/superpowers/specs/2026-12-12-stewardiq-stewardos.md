@@ -1,6 +1,7 @@
 # StewardIQ with the StewardOS screens: ProxyBeacon, What-If, Issuer 360, Engagements, Review Queue
 
-Status: Draft 2026-12-12, waiting for the owner (spec-critic: 3 rounds, 83 findings, all fixed). Amended 2026-12-13:
+Status: Approved 2026-12-13 (owner rule: threads self-approve once all spec-critic findings are fixed). Spec-critic: 3 rounds,
+83 findings for the original, 5 rounds, 64 findings for the amendment, all fixed. Amended 2026-12-13:
 "Schattensaison 2026" (shadow season), new slice 1b and changes to slices 2–6 and 8; see the section of that name
 Slug: `stewardiq-stewardos`
 Risk: slices 1, 1b and 5 `risk:high` (new tables or columns, one Alembic revision each); slices 2–4 and 6–8 `risk:normal`
@@ -744,7 +745,7 @@ voting platform (decision 1 stands).
   `non_audit_fees` (amounts in the filing's currency), need it. When both are present and grounded,
   `audit.non_audit_fees` uses their ratio instead of the `non_audit_to_audit_fee_ratio` fact; when their periods
   differ, the ratio is suppressed: the check is `missing` with both facts in `fact_ids` (both citations show), and
-  the item becomes `refer`.
+  the item's direction follows the slice 1 order (`against` if any other check fired, else `refer`).
 - **A6 Record date and cutoff.** Meetings get `record_date` (date), `cutoff_at` (UTC; the earliest applicable
   deadline) and `market_tz` (IANA name, null = UTC), set by an analyst; N-PX meetings have none of them. `ready_by` =
   `cutoff_at` counted back two business days (Monday to Friday; no holiday calendar exists in v2) in `market_tz`, at
@@ -1388,3 +1389,4 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-213 | 1b | Frozen, F-filed, no class proposed | approver1 `POST /disagreements/M1-1/decide {source: "npx", class: "judgment", reason: <25 characters>}` | 409 "No class proposed for M1-1 against npx" | holdout |
 | AC-214 | 4 | Version 1 (the draft unchanged) saved by approver1, activated by approver2 | Open `#/proxybeacon/policy` | The sub-line reads "Version 1 · active · activated by approver2. 46 positions, 12 checked automatically." without "Illustrative draft" | holdout |
 | AC-215 | 1b | Engine unit fixture: `auditor_ratification`, grounded `audit_fees` 0 (FY2025) and `non_audit_fees` 2 (FY2024) | Evaluate | `audit.non_audit_fees` `missing`, reason "audit_fees must be above 0" (that case comes first) | unit |
+| AC-216 | 1b | Engine unit fixture: `auditor_ratification`, grounded `audit_fees` 10 (FY2025), `non_audit_fees` 2 (FY2024), `auditor_tenure_years` 25 | Evaluate | `audit.non_audit_fees` `missing`, `audit.auditor_tenure` `fired`; direction `against` | unit |
