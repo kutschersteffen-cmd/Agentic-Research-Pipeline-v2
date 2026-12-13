@@ -4,8 +4,11 @@ theme run, rolled up from its stored match dicts on read. No model call."""
 from __future__ import annotations
 
 import json
+from typing import Literal
 
 from arp.config import Settings
+
+OverlapMode = Literal["additive", "bounds"]
 
 TIERS = ["pure_play", "majority", "partial", "ecosystem", "out", "unresolved"]
 BASES = ["reported", "catalogue", "extracted", "modelled"]  # strongest first
@@ -92,11 +95,22 @@ def _max(values) -> float | None:
     return max(values) if values else None
 
 
-def _revenue(inc: list[tuple[dict, dict]], thresholds: dict[str, float], conflict: bool) -> dict:
+def _unresolved(low: float | None = None, high: float | None = None) -> dict:
+    return {"tier": "unresolved", "share": None, "share_low": low, "share_high": high,
+            "share_basis": None, "role": None, "needs_check": True}
+
+
+def _revenue(inc: list[tuple[dict, dict]], thresholds: dict[str, float], conflict: bool, overlap: OverlapMode) -> dict:
     if conflict:
-        return {"tier": "unresolved", "share": None, "share_low": None, "share_high": None,
-                "share_basis": None, "role": None, "needs_check": True}
+        return _unresolved()
     with_share = [a for _, a in inc if a["share"] is not None]
+    if overlap == "bounds" and len(with_share) >= 2:
+        if len(with_share) != len(inc):
+            return _unresolved()
+        low = max(a["share"] if a["share_low"] is None else a["share_low"] for a in with_share)
+        high = min(sum(a["share"] if a["share_high"] is None else a["share_high"] for a in with_share), 1.0)
+        return _unresolved(low, high)
+
     share = min(sum(a["share"] for a in with_share), 1.0) if with_share else None
     low = high = None
     if any(a["basis"] == "modelled" for a in with_share):
@@ -124,7 +138,7 @@ def _revenue(inc: list[tuple[dict, dict]], thresholds: dict[str, float], conflic
 
 
 def company_row(company_id: str, name: str, matches: list[dict], activity_tiers: dict[str, str],
-                thresholds: dict[str, float]) -> dict:
+                thresholds: dict[str, float], *, overlap: OverlapMode = "additive") -> dict:
     matches, conflict = _reconcile(matches)
     acts = [_activity(m, activity_tiers) for m in matches]
     inc = [(m, a) for m, a in zip(matches, acts, strict=True) if a["verdict"] == "include"]
@@ -140,7 +154,7 @@ def company_row(company_id: str, name: str, matches: list[dict], activity_tiers:
     return {
         "company_id": company_id, "name": name, "activities": acts,
         "momentum": momentum, "momentum_band": band, "momentum_signals": signals,
-        **_revenue(inc, thresholds, conflict),
+        **_revenue(inc, thresholds, conflict, overlap),
     }
 
 
@@ -151,7 +165,8 @@ def _sort_key(r: dict):
             r["name"], r["company_id"])
 
 
-def load_run_exposure(settings: Settings, run_store, run_id: str) -> tuple[dict[str, float], list[dict]]:
+def load_run_exposure(settings: Settings, run_store, run_id: str, *,
+                      overlap: OverlapMode = "additive") -> tuple[dict[str, float], list[dict]]:
     """Thresholds and rows of a theme run. Raises LookupError (no such theme run), then ValueError (bad tier settings)."""
     manifest = run_store.load_manifest(run_id)
     if manifest is None or manifest.run_type != "theme":
@@ -166,5 +181,5 @@ def load_run_exposure(settings: Settings, run_store, run_id: str) -> tuple[dict[
     rows = []
     for c in run_store.load_companies(run_id) or []:
         matches = by_company.get(c.company_id, [])
-        rows.append(company_row(c.company_id, c.name, matches, activity_tiers, thresholds))
+        rows.append(company_row(c.company_id, c.name, matches, activity_tiers, thresholds, overlap=overlap))
     return thresholds, sorted(rows, key=_sort_key)

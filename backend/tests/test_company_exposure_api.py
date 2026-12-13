@@ -77,8 +77,9 @@ def save(store, companies, run_id="R", theme=True):
         path.write_text(ThemeDefinition(name="Electrolysers", description="d", activities=acts).model_dump_json())
 
 
-def rows(client, run_id="R"):
-    res = client.get(f"/api/themes/runs/{run_id}/exposure")
+def rows(client, run_id="R", *, overlap=None):
+    params = {} if overlap is None else {"overlap": overlap}
+    res = client.get(f"/api/themes/runs/{run_id}/exposure", params=params)
     assert res.status_code == 200, res.text
     return {r["name"]: r for r in res.json()["rows"]}, res.json()
 
@@ -218,3 +219,50 @@ def test_missing_included_identity_is_unresolved(client, run_store, identity):
     x = rows(client)[0]["X"]
     assert x["tier"] == "unresolved"
     assert x["activities"][0]["activity_id"] == ""
+
+
+def test_bounds_use_distinct_activity_endpoints(client, run_store):
+    a = reported()
+    modelled = rev("act_bop", 0.3, "modelled")
+    modelled["revenue"].update(low_pct=0.2, high_pct=0.52347)
+    b = reported("act_bop") | {"revenue_exposure": modelled}
+    missing_upper = rev("act_bop", 0.55, "modelled")
+    missing_upper["revenue"]["low_pct"] = 0.46
+    save(run_store, {
+        "X": [a, a, reported("act_bop", 0.3)],
+        "Modelled": [a, b],
+        "Missing upper": [a, b | {"revenue_exposure": missing_upper}],
+        "Capped": [reported(share=0.8), reported("act_bop", 0.6)],
+    })
+
+    by_name, _ = rows(client, overlap="bounds")
+    assert {name: (row["share_low"], row["share_high"]) for name, row in by_name.items()} == {
+        "X": (0.4, 0.7), "Modelled": (0.4, 0.9235), "Missing upper": (0.46, 0.95), "Capped": (0.8, 1.0),
+    }
+    x = by_name["X"]
+    assert x["tier"] == "unresolved"
+    assert x["needs_check"]
+    assert all(x[k] is None for k in ("share", "role", "share_basis"))
+    assert len(x["activities"]) == 2
+
+
+def test_bounds_are_unavailable_for_conflicts_or_incomplete_numeric_sets(client, run_store):
+    a, b = reported(), reported("act_bop", 0.3)
+    label = m("x", "act_svc", "include", "significant")
+    save(run_store, {"Conflict": [a, b, reported(share=0.5)], "Incomplete": [a, b, label]})
+
+    by_name, _ = rows(client, overlap="bounds")
+    for row in by_name.values():
+        assert row["tier"] == "unresolved"
+        assert row["needs_check"]
+        assert all(row[k] is None for k in ("share", "share_low", "share_high", "role", "share_basis"))
+        assert len(row["activities"]) == 3
+
+
+def test_overlap_preserves_single_contributions_and_validates_mode(client, run_store):
+    label = m("x", "act_svc", "include", "significant")
+    save(run_store, {"Out": [], "Label": [label], "Single": [reported()], "Single with label": [reported(), label]})
+
+    assert rows(client, overlap="bounds")[1] == rows(client, overlap="additive")[1] == rows(client)[1]
+    response = client.get("/api/themes/runs/R/exposure", params={"overlap": "guess"})
+    assert response.status_code == 422

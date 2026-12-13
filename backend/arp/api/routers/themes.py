@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -20,7 +21,7 @@ from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.llm.factory import batch_settings
 from arp.research.activity_generator import build_theme
-from arp.research.company_exposure import load_run_exposure
+from arp.research.company_exposure import OverlapMode, load_run_exposure
 from arp.research.exposure_layers import LayerSettingsError, load_run_layers, parse_as_of
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -472,10 +473,18 @@ class CompanyExposure(BaseModel):
 
 
 @router.get("/runs/{run_id}/exposure", response_model=CompanyExposure)
-def get_company_exposure(run_id: str, run_store: RunStore = Depends(get_run_store)) -> CompanyExposure:
+def get_company_exposure(
+    run_id: str,
+    run_store: RunStore = Depends(get_run_store),
+    *,
+    overlap: Annotated[OverlapMode, Query(description=(
+        "Use bounds only when all included shares use the same company revenue denominator and period. "
+        "The API cannot verify this assumption. Do not use bounds for mixed revenue bases or portfolio totals."
+    ))] = "additive",
+) -> CompanyExposure:
     """One row per company of a theme run: revenue share, momentum, tier and role; computed on read."""
     try:
-        thresholds, rows = load_run_exposure(Settings(), run_store, run_id)
+        thresholds, rows = load_run_exposure(Settings(), run_store, run_id, overlap=overlap)
     except LookupError as exc:
         raise HTTPException(404, exc.args[0]) from exc
     except ValueError as exc:
