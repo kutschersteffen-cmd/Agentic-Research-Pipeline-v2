@@ -8,9 +8,10 @@ import { ArgusWalkthrough } from "../src/pages/ArgusWalkthrough";
 import type { RunWalkthrough } from "../src/types";
 
 const cell = (field: string, company: string, seconds: number, steps = { find: 5, extract: 20, check: 10, combine: 3 }) =>
-  ({ field, field_id: field.toLowerCase(), company_id: company, company: company.toUpperCase(), period_end: "2025-12-31", seconds, steps });
+  ({ field, field_id: field.toLowerCase(), company_id: company, company: company.toUpperCase(), period_end: "2025-12-31", seconds, steps, status: "accepted" as const, cost_usd: null, grouped: false });
 const walk: RunWalkthrough = { run_id: "r1", values: 60, seconds: 462, tokens: 1_180_000, cost_usd: 6.12, disagreed: 7,
-  cells: [cell("Capex", "c1", 48), cell("Capex", "c2", 72), cell("Revenue", "c1", 12, { find: 1, extract: 6, check: 3, combine: 2 })], reads: { c1: 14, c2: null } };
+  cells: [cell("Capex", "c1", 48), cell("Capex", "c2", 72), cell("Revenue", "c1", 12, { find: 1, extract: 6, check: 3, combine: 2 })], reads: { c1: 14, c2: null },
+  matching: 3, truncated: false, companies: [{ company_id: "c1", company: "C1" }, { company_id: "c2", company: "C2" }], fields: [{ field_id: "capex", field: "Capex" }, { field_id: "revenue", field: "Revenue" }] };
 
 afterEach(() => {
   cleanup();

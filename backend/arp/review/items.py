@@ -39,16 +39,17 @@ def run_items(
 ) -> list[ReviewItem]:
     """Every review item of one run, in any state. `unqueued`: (key, kind, payload) rows after the queue's."""
     run_id = manifest.run_id
-    results = run_store.read_results(run_id) if manifest.run_type == "extraction" else []
+    extraction = manifest.run_type == "extraction"
     return _items(
-        run_store, manifest, principal, run_store.read_review_queue(run_id), results,
+        run_store, manifest, principal, run_store.read_review_queue(run_id),
+        run_store.read_results(run_id) if extraction else [], run_store.read_restatements(run_id) if extraction else [],
         item_states(run_store, run_id), unqueued,
     )
 
 
 def _items(
     run_store: RunStore, manifest: RunManifest, principal: Principal, queue_rows: list[dict], results: list[dict],
-    states: dict[str, ItemState], unqueued: tuple = (),
+    restatements: list[dict], states: dict[str, ItemState], unqueued: tuple = (),
 ) -> list[ReviewItem]:
     run_id, run_type = manifest.run_id, manifest.run_type
     queue = {q["item_key"]: q for q in queue_rows}  # re-queued: last row wins
@@ -59,7 +60,7 @@ def _items(
             rows += [(held_item_key(r["company_id"], d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
                      for d in r.get("held_documents", [])]
         rows += [(c["candidate_id"], ReviewItemKind.RESTATEMENT_CANDIDATE, c)
-                 for c in run_store.read_restatements(run_id)]
+                 for c in restatements]
     rows += list(unqueued)
     schema = load_run_schema(run_store, run_id)
     risky = {f.field_id for f in schema.fields if f.high_risk} if schema else set()
@@ -89,7 +90,7 @@ def list_open_items(run_store: RunStore, principal: Principal, *, run_id: str | 
     return [
         i for m in manifests
         for i in _items(
-            run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results,
+            run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results, rows[m.run_id].restatements,
             states_from_rows(m.run_type, rows[m.run_id].decisions, rows[m.run_id].cosigns),
         )
         if i.state not in FINAL_STATES
