@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import statistics
 from pathlib import Path
 
 import typer
@@ -396,6 +397,9 @@ def golden_set_retrieval(
         None, "--rerank-model", help="Comma-separated rerankers to compare: off, cross-encoder, colbert."
     ),
     out: Path = typer.Option(None, "--out", help="Also write the JSON report here (a list of reports when comparing)."),
+    timings_out: Path = typer.Option(
+        None, "--timings-out", help="Run each ranked field's evidence a second time (warm) and write the timings here (one combination)."
+    ),
 ) -> None:
     """Replays each reviewed field's evidence selection and reports how often it contains the span a
     reviewer approved (recall@5 and @evidence_max_chunks), plus seconds per field. No LLM calls, except
@@ -410,11 +414,8 @@ def golden_set_retrieval(
                  "tree_context_enabled": tree_context}
     settings = settings.model_copy(update={k: v for k, v in overrides.items() if v is not None})
     compare = embed_models is not None or rerank_models is not None
-    embeds = _choices(embed_models, "--embed-model", ("minilm", "e5-large", "bge-m3", "gemini")) or [settings.embed_model]
-    reranks = _choices(rerank_models, "--rerank-model", ("off", "cross-encoder", "colbert")) or [
-        settings.rerank_model if settings.rerank_enabled else "off"
-    ]
-    combos = [(e, r) for e in embeds for r in reranks]
+    combos = _combinations(settings, embed_models, rerank_models)
+    pass2_seconds = _pass2_seconds(timings_out, combos)
     reports: list[dict] = []
     try:
         for embed_model, rerank_model in combos:
@@ -423,7 +424,7 @@ def golden_set_retrieval(
             if cases_file is not None:
                 reports.append(asyncio.run(run_cases_retrieval_eval(
                     cases_file, documents_dir=documents_dir or cases_file.parent / "documents", settings=combo,
-                    count_fallback=compare,
+                    count_fallback=compare, pass2_seconds=pass2_seconds,
                 )))
             else:
                 run_store = _run_store()
@@ -431,7 +432,7 @@ def golden_set_retrieval(
                     run_retrieval_eval(
                         run_store, run_id, _decisions(run_store, run_id),
                         documents_dir=documents_dir or settings.documents_dir, settings=combo,
-                        count_fallback=compare,
+                        count_fallback=compare, pass2_seconds=pass2_seconds,
                     )
                 ))
     except ValueError as exc:
@@ -451,6 +452,7 @@ def golden_set_retrieval(
         typer.echo("No gold spans match the current parse." if cases_file else
                    "No approved, grounded citations that match the current parse: review some items first.", err=True)
         raise typer.Exit(1)
+    _write_timings(timings_out, settings.evidence_profile, report, pass2_seconds)
     k = settings.evidence_max_chunks
     below: list[str] = []
     for (embed_model, rerank_model), report in zip(combos, reports, strict=True):
@@ -467,6 +469,48 @@ def golden_set_retrieval(
         typer.echo(line, err=True)
     if below:
         raise typer.Exit(1)
+
+
+_EVIDENCE_BUDGET_MS = 150  # spec evidence-speed: warm `lean` evidence per field; report-only, never fails a build
+
+
+def _pass2_seconds(timings_out: Path | None, combos: list) -> list[float] | None:
+    """The list the second pass fills: None without `--timings-out`; exit 2 when it has several combinations to time."""
+    if timings_out is None:
+        return None
+    if len(combos) > 1:
+        typer.echo("--timings-out takes one combination", err=True)
+        raise typer.Exit(2)
+    return []
+
+
+def _write_timings(path: Path | None, profile: str, report: dict, pass2_seconds: list[float] | None) -> None:
+    """`perf-report/evidence.json` (nothing without `--timings-out`): pass 1 is the recall pass, pass 2 the warm
+    repeat the budget is read from."""
+    if path is None:
+        return
+    pass2 = sorted(s * 1000 for s in pass2_seconds)
+    median = round(statistics.median(pass2))
+    budgeted = profile == "lean"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "profile": profile,
+        "fields": report["fields_ranked"],
+        "pass1_median_ms": round(report["median_seconds_per_field"] * 1000),
+        "pass2_median_ms": median,
+        "pass2_p90_ms": round(pass2[int(0.9 * (len(pass2) - 1))]),
+        "budget_pass2_median_ms": _EVIDENCE_BUDGET_MS if budgeted else None,
+        "within_budget": median <= _EVIDENCE_BUDGET_MS if budgeted else None,
+    }, indent=2))
+
+
+def _combinations(settings, embed_models: str | None, rerank_models: str | None) -> list[tuple[str, str]]:
+    """Every (embedder, reranker) pair asked for; the settings' own pair when neither option is given."""
+    embeds = _choices(embed_models, "--embed-model", ("minilm", "e5-large", "bge-m3", "gemini")) or [settings.embed_model]
+    reranks = _choices(rerank_models, "--rerank-model", ("off", "cross-encoder", "colbert")) or [
+        settings.rerank_model if settings.rerank_enabled else "off"
+    ]
+    return [(e, r) for e in embeds for r in reranks]
 
 
 def _choices(value: str | None, option: str, allowed: tuple[str, ...]) -> list[str]:
