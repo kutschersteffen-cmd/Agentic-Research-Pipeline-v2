@@ -289,8 +289,9 @@ def fund_holdings(store) -> dict[str, dict]:
     if not dates:
         return {}
     names = {p.portfolio_id: p.name for p in store.list_portfolios()}
-    asset_class = {s.security_id: s.asset_class for s in store.list_securities()}
-    companies = company_by_security(store)
+    securities = store.list_securities()
+    asset_class = {s.security_id: s.asset_class for s in securities}
+    companies = company_by_security(store, securities)
     out: dict[str, dict] = {}
     for h in store.load_holdings_as_of(dates[-1]):
         if not (cid := companies.get(h.security_id)):
