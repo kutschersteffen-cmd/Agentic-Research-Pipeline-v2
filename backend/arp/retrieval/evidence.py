@@ -12,7 +12,7 @@ import os
 import re
 from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import accumulate
@@ -339,14 +339,21 @@ def _row_tokens(text: str) -> Counter[str]:
 
 
 class _Hits:
-    """A chunk's token counts, read by weight key: a key's hits are the tokens equal to it or starting with one of its stems."""
+    """A chunk's token counts, read by weight key. `of(keys)` is the count of each key's exact token; a chunk with none of
+    them falls back to the tokens starting with a key's stem (a chunk the search fetched only through a stem is no longer
+    dropped), so a chunk holding an exact word scores as it would without stems (measured: counting stem hits next to
+    exact ones cost recall@5 on the gold set)."""
 
     def __init__(self, counts: Counter[str]) -> None:
         self.counts = counts
         self.tokens = sorted(counts)
         self.running = list(accumulate((counts[t] for t in self.tokens), initial=0))
 
-    def of(self, key: str) -> int:
+    def of(self, keys: Iterable[str]) -> dict[str, int]:
+        exact = {key: self.counts[key] for key in keys}
+        return exact if any(exact.values()) else {key: self.count_with_stems(key) for key in exact}
+
+    def count_with_stems(self, key: str) -> int:
         stems = _stems(key)
         if not stems:
             return self.counts[key]
@@ -367,8 +374,7 @@ def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total
     found = []
     for row, hit, length in zip(rows, hits, lengths, strict=True):
         norm = BM25_K1 * (1 - BM25_B + BM25_B * length / average)
-        found_in_row = {w: hit.of(w) for w in weights}
-        score = sum(weights[w] * idf[w] * n * (BM25_K1 + 1) / (n + norm) for w, n in found_in_row.items() if n)
+        score = sum(weights[w] * idf[w] * n * (BM25_K1 + 1) / (n + norm) for w, n in hit.of(weights).items() if n)
         if score > 0:
             found.append(_Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
                                 Scores(fulltext=score), text=row.text))
@@ -456,7 +462,7 @@ def _subquery_fulltext_order(found: list[_Match], query_text: str) -> list[_Matc
     scored: list[tuple[int, float, _Match]] = []
     for m in found:
         hit = _Hits(_row_tokens(m.text))
-        hits = sum(hit.of(t) for t in q_tokens)
+        hits = sum(hit.count_with_stems(t) for t in q_tokens)
         if hits > 0:
             scored.append((hits, m.scores.fulltext or 0.0, m))
     scored.sort(key=lambda item: (-item[0], -item[1], item[2].chunk_id))
