@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { api } from "../../api/client";
+import { FileLink } from "../../components/FileLink";
 import { valueLabel } from "../../lib/fieldValue";
 import type { ExtractedField, FactCitation, FactTrail } from "../../types";
 import { FactStatus } from "./FactsTable";
@@ -65,6 +67,12 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
                   </>
                 )}
               </dl>
+              <FileLink
+                className="link-button" url={api.auditPackageObservationUrl(v.observation.id)}
+                name={`audit-observation-${v.observation.id}.zip`}
+              >
+                Audit package
+              </FileLink>
               {v.citations.length > 0 && (
                 <ul className="trail-citations">
                   {v.citations.map((c, i) => (

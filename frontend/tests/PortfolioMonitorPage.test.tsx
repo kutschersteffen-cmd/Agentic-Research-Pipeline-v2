@@ -72,16 +72,18 @@ const ISSUERS = [
   issuer("Beta", 100, { composite_risk_score: null }),
 ];
 
-function renderPage() {
+function renderPage(portfolioId?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PortfolioMonitor />
+      <PortfolioMonitor portfolioId={portfolioId} />
     </QueryClientProvider>,
   );
 }
 
 const names = () => screen.getAllByRole("row").slice(1).map((r) => within(r).queryAllByRole("link")[0]?.textContent).filter(Boolean);
+
+const issuerRows = () => screen.getAllByRole("row").filter((r) => within(r).queryAllByRole("link").length > 0);
 
 afterEach(() => {
   cleanup();
@@ -112,15 +114,33 @@ describe("PortfolioMonitor page", () => {
     );
     renderPage();
     await screen.findByRole("link", { name: "Alpha" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Portfolio" }), { target: { value: "p1" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Asset class" }), { target: { value: "equity" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Region" }), { target: { value: "DE" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Hotspots only" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Sector" }), { target: { value: "Utilities" } });
     expect(await screen.findByText("No issuers match these filters.")).toBeTruthy();
     expect(api.GET).toHaveBeenLastCalledWith("/api/portfolio/monitor", {
-      params: { query: { portfolio_id: "p1", asset_class: "equity", sector: "Utilities", region: "DE", hotspots_only: true } },
+      params: { query: { asset_class: "equity", sector: "Utilities", region: "DE", hotspots_only: true } },
     });
+  });
+
+  it("has no portfolio filter of its own: it sends the pane's portfolio, and shares of all financed emissions", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: monitor([issuer("Alpha", 200, { financed_emissions_ktco2e: 1.2 }), issuer("Beta", 100, { financed_emissions_ktco2e: 0.8 })]) }));
+    renderPage("p1");
+    await screen.findByRole("link", { name: "Alpha" });
+    expect(screen.getByRole("heading", { level: 2, name: "Financed emissions" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Exposure by Sector", "Programme gaps", "Issuers", "Ask the portfolio"]);
+    expect(screen.queryByRole("combobox", { name: "Portfolio" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Share" })).toBeTruthy();
+    expect(issuerRows().map((r) => within(r).getAllByRole("cell")[8].textContent)).toEqual(["60.0%", "40.0%"]);
+    expect(api.GET).toHaveBeenLastCalledWith("/api/portfolio/monitor", expect.objectContaining({ params: { query: expect.objectContaining({ portfolio_id: "p1" }) } }));
+  });
+
+  it("shows a dash as the share when the total is 0", async () => {
+    api.GET.mockImplementation(() => Promise.resolve({ data: { ...monitor([issuer("Alpha", 200, { financed_emissions_ktco2e: 0 })]), kpis: { ...monitor([]).kpis, financed_emissions_ktco2e: 0, issuer_count: 1 } } }));
+    renderPage();
+    await screen.findByRole("link", { name: "Alpha" });
+    expect(within(issuerRows()[0]).getAllByRole("cell")[8].textContent).toBe("–");
   });
 
   it("says no registry-linked holdings on an empty stack and shows errors without the status", async () => {
