@@ -19,6 +19,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.rfp import store as rfp_store
 from arp.rfp.draft import Cited, DraftOut
+from arp.runtime import job_handlers
 from arp.schemas.reporting import (
     ChartSpec,
     DatasetColumn,
@@ -90,12 +91,14 @@ def env(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_STANDINS_DIR", str(folder))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     monkeypatch.setattr(rfp_store, "today", lambda: TODAY)
     who = {"user": USERS["alice"]}
     app.dependency_overrides.pop(authorize, None)  # the real role checks, on the user below
     app.dependency_overrides[current_user] = lambda: who["user"]
     reports = ReportingStore(tmp_path / "reports", tmp_path / "tpl")
+    monkeypatch.setattr(job_handlers, "_reporting_store", lambda _settings: reports)  # the job uses the store the request did
     app.dependency_overrides[get_reporting_store] = lambda: reports
     with TestClient(app) as c:  # one event loop for the test, so a background turn keeps running
         yield Env(c, who, folder, reports)

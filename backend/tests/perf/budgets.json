@@ -598,9 +598,8 @@
       "limit": 5000,
       "trust_floor": "include_simulated"
     },
-    "flat": false,
-    "max_sql": 910,
-    "until": "stewardship-speed"
+    "flat": true,
+    "max_sql": 12
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

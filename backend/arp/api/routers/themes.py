@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_registry, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.review_endpoints import ReviewDecisionRequest, get_review_queue, submit_review
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import CATALOGUE_NOT_UPLOADED, load_saved_universe, saved_universe_file
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
@@ -23,7 +23,7 @@ from arp.research.activity_generator import build_theme
 from arp.research.company_exposure import load_run_exposure
 from arp.research.exposure_layers import LayerSettingsError, load_run_layers, parse_as_of
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-from arp.research.pipeline import create_theme_run, execute_theme_run
+from arp.research.pipeline import create_theme_run
 from arp.research.rd_exposure.resolver import RDResolverContext
 from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_company
 from arp.research.revenue_exposure.catalogue import load_catalogue
@@ -192,24 +192,7 @@ async def start_theme_run(
             field_request_budget=req.field_request_budget,
         )
 
-    async def _run(run_id: str, llm, verifier_llm) -> None:
-        await execute_theme_run(
-            run_id,
-            theme,
-            companies,
-            llm=llm,
-            verifier_llm=verifier_llm,
-            registry=registry,
-            settings=settings,
-            run_store=run_store,
-            indirect_model=indirect_model,
-            revenue_resolver=revenue_resolver,
-            rd_resolver=rd_resolver,
-        )
-
-    run_id = schedule_llm_run(
-        create_fn=_create, run=_run, settings=settings if req.batch else None, run_store=run_store
-    )
+    run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)
     return {
         "run_id": run_id,
         "company_count": len(companies),
@@ -251,16 +234,9 @@ async def start_risk_run(
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
-    async def _run(run_id: str, llm, verifier_llm) -> None:
-        theme = ThemeDefinition.model_validate_json((run_store.run_dir(run_id) / "theme.json").read_text())
-        await execute_theme_run(
-            run_id, theme, companies, llm=llm, verifier_llm=verifier_llm, registry=registry, settings=settings,
-            run_store=run_store,
-        )
-
-    run_id = schedule_llm_run(
-        create_fn=lambda: create_risk_theme_run(req.topic, req.search_terms, companies, settings, run_store),
-        run=_run, settings=settings if req.batch else None, run_store=run_store,
+    run_id = schedule_job(
+        "risk_theme_run", create_fn=lambda: create_risk_theme_run(req.topic, req.search_terms, companies, settings, run_store),
+        settings=settings, run_store=run_store,
     )
     manifest = run_store.load_manifest(run_id)
     return RiskRunStarted(run_id=run_id, theme_id=manifest.params["theme_id"], company_count=len(companies))

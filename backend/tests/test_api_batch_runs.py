@@ -16,6 +16,7 @@ from arp.extraction import pipeline
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import run_now
 from arp.llm.batching_client import BatchingLLMClient
+from arp.orchestration import resume
 from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.runtime import schedulers
 from arp.schemas.taxonomy import DerivationMethod
@@ -37,20 +38,12 @@ def _released_taxonomy(tmp_path) -> tuple[TaxonomyStore, str]:
     registry.release(saved.schema_id, saved.version, released_by="own")
     return store, tax.taxonomy_id
 
-# router, url, create_*, execute_*, body
+# router, url, create_*, run type, body
 ROUTES = {
-    "extraction": (extraction, "/api/extraction/runs", "create_extraction_run", "execute_extraction_run", {"datapoint_schema": SCHEMA}),
-    "themes": (themes, "/api/themes/runs", "create_theme_run", "execute_theme_run", {}),
-    "identity": (identity, "/api/identity/runs", "create_identity_run", "execute_identity_run", {}),
+    "extraction": (extraction, "/api/extraction/runs", "create_extraction_run", "extraction", {"datapoint_schema": SCHEMA}),
+    "themes": (themes, "/api/themes/runs", "create_theme_run", "theme", {}),
+    "identity": (identity, "/api/identity/runs", "create_identity_run", "identity", {}),
 }
-
-
-JOBS: list = []
-
-
-class _Launcher:
-    def launch(self, run_id, job):
-        JOBS.append(job)  # run after the request: the endpoint's own loop is still running
 
 
 @pytest.fixture
@@ -58,26 +51,30 @@ def start(tmp_path, monkeypatch, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
     seen: dict = {}
-    JOBS.clear()
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # a job builds its clients from the worker's own key
     get_settings.cache_clear()
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _Launcher)
-    monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: "rt-llm")
-    monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: "rt-verifier")
+    monkeypatch.setattr(run_scheduling, "build_llm_client", lambda _settings: "rt-llm")  # the request's key check
+    monkeypatch.setattr(run_scheduling, "build_verifier_llm_client", lambda _settings: "rt-verifier")
 
     def go(name: str, url: str | None = None, **extra):
-        module, default_url, create, execute, body = ROUTES[name]
+        module, default_url, create, run_type, body = ROUTES[name]
 
         def _create(*args, **_k):
             batch = name == "extraction" and args[2].llm_batch  # what create_extraction_run stores
-            return JobManager(store).create_run(name, {"batch": True} if batch else {}, 1).run_id
+            return JobManager(store).create_run(run_type, {"batch": True} if batch else {}, 1).run_id
 
         async def _execute(run_id, *_a, **kwargs):
             seen["llm"], seen["verifier"], seen["settings"] = kwargs.get("llm"), kwargs.get("verifier_llm"), kwargs.get("settings")
 
+        async def _resume(run_id, _manifest, _companies, **kwargs):
+            await _execute(run_id, **kwargs)
+
         monkeypatch.setattr(module, create, _create)
-        # An extraction run executes in its job (arp.orchestration.resume), the others in the request's own loop.
-        monkeypatch.setattr(pipeline if name == "extraction" else module, execute, _execute)
+        # Every run executes in its job, through the run type's stored execution (arp.orchestration.resume).
+        if name == "extraction":
+            monkeypatch.setattr(pipeline, "execute_extraction_run", _execute)
+        else:
+            monkeypatch.setitem(resume._RESUME, run_type, _resume)
         app = FastAPI()
         app.include_router(module.router)
         if url:
@@ -94,12 +91,9 @@ def start(tmp_path, monkeypatch, pg):
         app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="analyst")
         res = TestClient(app).post(url or default_url, json={"companies": COMPANIES, **body, **extra})
         assert res.status_code == 200, res.text
-        if name == "extraction":
-            with get_engine(pg).connect() as conn:
-                job_id = conn.scalar(text("SELECT id FROM jobs WHERE run_id = :r"), {"r": res.json()["run_id"]})
-            asyncio.run(run_now(get_settings(), [job_id]))
-        else:
-            asyncio.run(JOBS[0]())
+        with get_engine(pg).connect() as conn:
+            job_id = conn.scalar(text("SELECT id FROM jobs WHERE run_id = :r"), {"r": res.json()["run_id"]})
+        asyncio.run(run_now(get_settings(), [job_id]))
         return store.load_manifest(res.json()["run_id"]).params, seen
 
     return go

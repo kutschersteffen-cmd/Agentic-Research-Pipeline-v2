@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import date
 
 import pytest
@@ -18,6 +19,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.refine import turns
 from arp.refine.agent import RefineOps, run_turn
 from arp.refine.storyline_ops import LAST_SLIDE, NO_STORYLINE, NO_SUCH_SLIDE, StorylineOps, apply_storyline_ops
+from arp.runtime import job_handlers
 from arp.schemas.reporting import (
     Deck,
     NextAction,
@@ -32,6 +34,7 @@ from arp.schemas.reporting import (
     StorylineSlide,
 )
 from arp.storage.reporting_store import ReportingStore
+from tests.job_helpers import jobs
 from tests.test_refine_api import BUSY, USERS, VIEWERS, Env
 
 
@@ -128,11 +131,13 @@ def env(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_STANDINS_DIR", str(folder))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     who = {"user": USERS["alice"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]
     reports = ReportingStore(tmp_path / "reports", tmp_path / "tpl")
+    monkeypatch.setattr(job_handlers, "_reporting_store", lambda _settings: reports)  # the job uses the store the request did
     app.dependency_overrides[get_reporting_store] = lambda: reports
     with TestClient(app) as c:
         yield Env(c, who, folder, reports)
@@ -272,9 +277,12 @@ def test_section_out_of_range_refused():
     assert st == demo_storyline() and len(r["not_changed"]) == 2
 
 
-def test_hand_edit_during_turn_is_kept(env, S):  # A2: a turn never overwrites an edit it has no undo for
+def test_hand_edit_during_turn_is_kept(env, S, pg):  # A2: a turn never overwrites an edit it has no undo for
     storyline_ops(env, [{"op": "set_meta", "title": "Turn title"}], delay_seconds=2)
     tid = env.turn("storyline", S)
+    while not jobs(pg, "kind = 'refine_turn'", "status = 'running'"):  # the job takes the storyline when it starts
+        time.sleep(0.02)
+    time.sleep(0.3)
     hand = {**demo_storyline().model_dump(mode="json"), "title": "Hand"}
     assert env.as_("alice").put(f"/api/reports/{S}/storyline", json=hand).status_code == 200
     out = env.wait(tid)

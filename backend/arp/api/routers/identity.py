@@ -5,10 +5,10 @@ from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_edgar_source, get_run_store, settings_dep
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
-from arp.discovery.identity_pipeline import create_identity_run, enriched_universe, execute_identity_run
+from arp.discovery.identity_pipeline import create_identity_run, enriched_universe
 from arp.discovery.site_finder import WebSearchClient
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.llm.factory import batch_settings
@@ -49,15 +49,7 @@ async def start_identity_run(
     def _create() -> str:
         return create_identity_run(companies, run_store)
 
-    async def _run(run_id: str, llm, verifier_llm) -> None:
-        await execute_identity_run(
-            run_id, companies, llm=llm, settings=settings, run_store=run_store, edgar=edgar, search_client=search_client
-        )
-
-    run_id = schedule_llm_run(
-        create_fn=_create, run=_run, settings=settings if req.batch else None, run_store=run_store,
-        started_by=principal,
-    )
+    run_id = schedule_job("identity_run", create_fn=_create, settings=settings, run_store=run_store, started_by=principal)
     return {"run_id": run_id, "company_count": len(companies)}
 
 

@@ -178,15 +178,17 @@ class PostgresFactSource:
 
     def _datapoints(self, company_uuids, keys, field_ids, as_of: str | None) -> list[StoredFact]:
         """One PortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
-        `compute_waci` uses), never a copy of it."""
+        `compute_waci` uses), never a copy of it. One read per field, however many companies there are."""
         store = self.store
         if keys is None:  # every company: walk the stored data point keys back to companies
             keys = self._all_keys(field_ids)
+        names = sorted({k for cid, legacy in keys.items() for k in legacy | {cid}})
+        history = {fid: store.load_field_observations(names, fid) for fid in field_ids}
         out = []
         for cid, legacy in sorted(keys.items()):
             for key in sorted(legacy | {cid}):
                 for fid in field_ids:
-                    obs = datapoint_mapping.resolve_field_value(store, key, fid, as_of)
+                    obs = datapoint_mapping.resolve_observations(history[fid].get(key, []), as_of)
                     if obs is None or obs.source not in DATAPOINT_TIER:
                         continue
                     out.append(StoredFact(
@@ -196,19 +198,28 @@ class PostgresFactSource:
         return out
 
     def _all_keys(self, field_ids: list[str]) -> dict[str, set[str]]:
-        wanted = set(field_ids)
-        stored = {k for k, f in self.store.list_observation_keys() if f in wanted}
+        stored = {k for k, _f in self.store.list_observation_keys(field_ids)}
+        company_of: dict[str, UUID] = {}
+        legacy = []
+        for key in stored:
+            try:
+                company_of[key] = UUID(key)
+            except ValueError:
+                legacy.append(key)
+        aliases: dict[str, UUID] = {}
+        if legacy:  # one query for every non-UUID key
+            with transaction(self.dsn) as s:
+                for cid, value in s.execute(select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(and_(
+                        m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE,
+                        m.CompanyIdentifier.value.in_({k.upper() for k in legacy}),
+                        m.CompanyIdentifier.valid_to.is_(None))).order_by(m.CompanyIdentifier.id)):
+                    aliases.setdefault(value, cid)
+        for key in legacy:
+            if key.upper() in aliases:
+                company_of[key] = aliases[key.upper()]
         out: dict[str, set[str]] = {}
-        with transaction(self.dsn) as s:
-            for key in stored:
-                try:
-                    cid = UUID(key)
-                except ValueError:
-                    cid = s.scalar(select(m.CompanyIdentifier.company_id).where(and_(
-                        m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE, m.CompanyIdentifier.value == key.upper(),
-                        m.CompanyIdentifier.valid_to.is_(None))))
-                if cid is not None:
-                    out.setdefault(str(cid), set()).add(key)
+        for key, cid in company_of.items():
+            out.setdefault(str(cid), set()).add(key)
         return out
 
     def convert(self, value: float, from_unit: str, to_unit: str, period_end: str | None) -> float | None:

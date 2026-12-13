@@ -294,11 +294,14 @@ class PortfolioRecords:
                 out.setdefault(company_id, []).append(DataPointObservation.model_validate(payload))
         return out
 
-    def list_observation_keys(self) -> list[tuple[str, str]]:
+    def list_observation_keys(self, field_ids: Collection[str] | None = None) -> list[tuple[str, str]]:
         self._ready()
         cols = (PortfolioObservationModel.company_id, PortfolioObservationModel.field_id)
+        stmt = select(*cols).distinct().order_by(*cols)
+        if field_ids is not None:
+            stmt = stmt.where(PortfolioObservationModel.field_id.in_(list(field_ids)))
         with self._session() as session:
-            return [(c, f) for c, f in session.execute(select(*cols).distinct().order_by(*cols))]
+            return [(c, f) for c, f in session.execute(stmt)]
 
     def latest_observation(self, company_id: str, field_id: str, as_of: str | None = None) -> DataPointObservation | None:
         """The latest observation on or before `as_of` (None or "" = no limit), a real one before a simulated one."""
