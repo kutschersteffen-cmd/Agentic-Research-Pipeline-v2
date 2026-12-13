@@ -589,7 +589,8 @@ def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> 
 
 def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
     out = registry.get("HoldingsSource").financed_emissions(holdings, allowed_tiers(floor))
-    res = _Result(out["financed_emissions_tco2e"])
+    # no covered holding means no figure, not zero emissions
+    res = _Result(out["financed_emissions_tco2e"] if out["covered_market_value_eur"] else None)
     res.missing = int(out["uncovered_holding_count"])
     res.covered_mv = float(out["covered_market_value_eur"])
     return res

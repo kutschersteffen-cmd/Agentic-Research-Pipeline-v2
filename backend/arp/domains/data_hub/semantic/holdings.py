@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from arp.db import models as m
+from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
 from arp.domains.data_hub.semantic.facts import DATAPOINT_TIER
 from arp.domains.data_hub.semantic.resolver import describe_companies
@@ -83,11 +84,15 @@ class PortfolioHoldingsSource:
         universe = {s.company_id for s in securities.values() if s.company_id}
         uuids = self._company_uuids(universe)
         with transaction(self.dsn) as s:
-            info = describe_companies(s, [UUID(u) for u in set(uuids.values())])
+            # a security linked to a registry company (company_uuid) is that company, whether or not a UNIVERSE alias exists
+            linked = {sid: str(cid) for sid, cid in s.execute(
+                select(SecurityModel.security_id, SecurityModel.company_uuid).where(
+                    SecurityModel.security_id.in_({h.security_id for h in holdings}), SecurityModel.company_uuid.is_not(None)))}
+            info = describe_companies(s, [UUID(u) for u in set(uuids.values()) | set(linked.values())])
         rows = []
         for h in holdings:
             sec = securities.get(h.security_id)
-            cid = uuids.get(sec.company_id) if sec and sec.company_id else None
+            cid = linked.get(h.security_id) or (uuids.get(sec.company_id) if sec and sec.company_id else None)
             company = info.get(cid) if cid else None
             rows.append(HoldingRow(
                 portfolio_id=h.portfolio_id, security_id=h.security_id, as_of_date=h.as_of_date,

@@ -20,6 +20,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.session import require_dsn
 from arp.extraction.pipeline import load_run_schema
+from arp.extraction.steps import MODES
 from arp.llm.factory import build_llm_client
 from arp.run_review.facts import FactSet, build_facts
 from arp.run_review.store import Action, Evidence, ReviewStore, StoredReview, Suggestion
@@ -74,6 +75,7 @@ class Context:
     companies: dict[str, CompanyRef]
     flow: ArgusFlow | None
     day: str  # the Berlin date the review started
+    known_models: frozenset[str] = frozenset()  # the models a settings suggestion may name
 
     def latest_schema(self) -> DataPointSchema | None:
         """The registry's latest version of the run's schema, None when it is gone."""
@@ -98,7 +100,7 @@ def _profile_name(base: str, day: str, taken: set[str]) -> str:
 def _settings_action(ctx: Context, d: SuggestionDraft) -> Action | None:
     allowed = set(ProfileSettings.model_fields) - {"run_review"}
     base = ctx.facts.used
-    if not d.settings or not set(d.settings) <= allowed:
+    if not d.settings or not set(d.settings) <= allowed or d.settings.get("model") not in {None, *ctx.known_models}:
         return None
     try:
         new = ProfileSettings.model_validate(base.model_dump() | d.settings)
@@ -220,12 +222,24 @@ def build_prompt(facts: FactSet, schema: DataPointSchema | None, companies: list
     return prompt[:MAX_PROMPT]
 
 
+def _known_models(settings: Settings, run_store: RunStore, run_id: str, used: ProfileSettings) -> frozenset[str]:
+    """The models the configuration and this run name: a settings suggestion may pick none other, or the next run fails."""
+    manifest = run_store.load_manifest(run_id)
+    names = {settings.llm_model, settings.llm_verifier_model, settings.adjudicator_model, settings.vision_model,
+             settings.gemini_fallback_model, settings.gemini_fallback_verifier_model, used.model,
+             manifest.model, manifest.verifier_model, *manifest.models.values()}
+    for mode in MODES.values():
+        names |= {mode.llm_model, mode.llm_verifier_model}
+    return frozenset(n for n in names if n)
+
+
 def _context(settings: Settings, run_store: RunStore, run_id: str, facts: FactSet, started_at: str | None) -> Context:
     dsn = require_dsn(settings)
     flow = next((f for f in FlowStore(dsn, settings.runs_dir / "_flows").list() if f.run_id == run_id), None)
     started = datetime.fromisoformat(started_at) if started_at else datetime.now(UTC)
     return Context(settings, run_id, facts, load_run_schema(run_store, run_id),
-                   {c.company_id: c for c in run_store.load_companies(run_id) or []}, flow, started.astimezone(BERLIN).date().isoformat())
+                   {c.company_id: c for c in run_store.load_companies(run_id) or []}, flow, started.astimezone(BERLIN).date().isoformat(),
+                   _known_models(settings, run_store, run_id, facts.used))
 
 
 def _failed(started: StoredReview, error: str) -> StoredReview:
