@@ -31,7 +31,7 @@ export function PlanAnalysis() {
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (
         <>
-          {canRun && <RunBar frameworkId={chosen} />}
+          {canRun && <RunBar key={chosen} frameworkId={chosen} />}
           <PlanChart rows={rows} />
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Companies">
             {ROW_TABS.map(([key, label, test]) => (

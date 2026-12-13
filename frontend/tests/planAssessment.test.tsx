@@ -27,6 +27,7 @@ const beta: CompanyRow = {
 };
 
 let role = "analyst";
+let climate: CompanyRow[] = [];
 let handoff: { sent: Record<string, string>; skipped: unknown[] };
 const calls: string[] = [];
 
@@ -41,6 +42,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   role = "analyst";
+  climate = [];
   handoff = { sent: { f2a: "B", f2b: "B" }, skipped: [] };
   calls.length = 0;
   vi.stubGlobal("scrollTo", vi.fn());
@@ -51,7 +53,7 @@ beforeEach(() => {
     calls.push(`${method} ${u}`);
     if (u.includes("/api/me")) return json({ user_id: `${role}1`, name: role, role });
     if (u.endsWith("/api/design-studio/frameworks")) return json({ frameworks: FRAMEWORKS });
-    if (u.endsWith("/companies")) return json({ framework_id: u.includes("fw_f2") ? "fw_f2" : "fw_climate_transition", version: 1, companies: u.includes("fw_f2") ? [alpha, beta] : [] });
+    if (u.endsWith("/companies")) return json({ framework_id: u.includes("fw_f2") ? "fw_f2" : "fw_climate_transition", version: 1, companies: u.includes("fw_f2") ? [alpha, beta] : climate });
     if (u.endsWith("/assessments") && method === "POST") return json({ assessment_id: "fwa_0123456789ab", framework_id: "fw_f2", version: 1, created_by: "analyst1", created_at: "t", companies: [alpha, beta] }, 201);
     if (u.endsWith("/handoff")) return json({ handoff_id: "h1", ...handoff }, 201);
     return json({});
@@ -99,6 +101,29 @@ describe("Plan assessment", () => {
     handoff = { sent: {}, skipped: [{ issuer_ref: "f2a", reason: "No grade." }] };
     fireEvent.click(screen.getByRole("button", { name: "Send grades to StewardIQ" }));
     expect(await screen.findByText("0 grades sent to StewardIQ, 1 skipped.")).toBeTruthy();
+  });
+
+  it("does not carry a saved assessment over to another framework whose companies are cached (review of #589)", async () => {
+    climate = [{ ...alpha, issuer_ref: "c1", company: "Climate One" }];
+    renderAt("/transition/plans");
+    await screen.findByRole("link", { name: "Climate One" });
+    fireEvent.click(screen.getByRole("button", { name: "F2 test" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Run assessment" }));
+    await screen.findByText("Assessment fwa_0123456789ab saved.");
+    fireEvent.click(screen.getByRole("button", { name: "Climate transition" }));
+    await screen.findByRole("link", { name: "Climate One" });
+    expect(screen.queryByText(/^Assessment fwa_/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Export CSV" })).toBeNull();
+  });
+
+  it("labels the chart axes and shows the focused point's label (review of #589)", async () => {
+    renderAt("/transition/plans?fw=fw_f2");
+    const point = await screen.findByLabelText("F2 Alpha: credibility 70.0, feasibility 39.9");
+    const svg = point.closest("svg")!;
+    expect([...svg.querySelectorAll(".pa-tick")].map((t) => t.textContent)).toEqual(["0", "45", "75", "100", "0", "45", "70", "100"]);
+    expect(svg.querySelector(".pa-label")).toBeNull();
+    fireEvent.focus(point);
+    expect(svg.querySelector(".pa-label")?.textContent).toBe("F2 Alpha");
   });
 
   it("opens on Climate transition and offers no run button to a viewer (AC-245)", async () => {
