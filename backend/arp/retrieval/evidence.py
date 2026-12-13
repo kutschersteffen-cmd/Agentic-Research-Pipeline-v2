@@ -235,13 +235,13 @@ def _word_terms(word: str) -> set[str]:
     return {*expand_tsquery_word(word), *(f"{s}:*" for s in _stems(word))}
 
 
-def _safe_tsquery_for_token(token: str) -> str | None:
+def _safe_tsquery_for_token(token: str, stems: bool = False) -> str | None:
     parts = sanitize_tsquery_phrase(token)
     if not parts:
         return None
     if len(parts) == 1:
-        variants = expand_tsquery_word(parts[0])  # exact words only: a stem's matches would lower the word's idf
-        return " | ".join(sorted(set(variants))) if variants else None
+        variants = _word_terms(parts[0]) if stems else set(expand_tsquery_word(parts[0]))
+        return " | ".join(sorted(variants)) if variants else None
     return " <-> ".join(parts)
 
 
@@ -310,14 +310,19 @@ def _fulltext(dsn: str, req: EvidenceRequest) -> list[_Match]:
         return []
     token_ts = {w: _safe_tsquery_for_token(w) for w in weights}
     active_tokens = [w for w, ts in token_ts.items() if ts is not None]
+    stemmed = [w for w in active_tokens if _stems(w)]
     c, s = DocumentChunkModel, DocumentSectionModel
     with transaction(dsn) as session:
         total = session.scalar(select(func.count()).where(*_scope(req)).select_from(c))
         if active_tokens:
-            counts_row = session.execute(
-                select(*(func.count().filter(_matches(token_ts[w])) for w in active_tokens)).where(*_scope(req))
-            ).one()
-            doc_freq = dict(zip(active_tokens, counts_row, strict=True))
+            counts_row = session.execute(select(
+                *(func.count().filter(_matches(token_ts[w])) for w in active_tokens),
+                *(func.count().filter(_matches(_safe_tsquery_for_token(w, stems=True))) for w in stemmed),
+            ).where(*_scope(req))).one()
+            doc_freq = dict(zip(active_tokens, counts_row, strict=False))
+            # a word's idf counts the chunks with the exact word (stems would lower it: recall@5 fell on the gold set),
+            # and only a word no chunk holds exactly takes the count with stems, so its prefix hits do not score as rare
+            doc_freq |= {w: doc_freq[w] or n for w, n in zip(stemmed, counts_row[len(active_tokens):], strict=True)}
         else:
             doc_freq = {}
         rows = session.execute(select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text)
