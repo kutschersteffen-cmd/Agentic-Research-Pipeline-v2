@@ -1,6 +1,6 @@
 # Provider benchmark: compare ARP's extraction with a data provider's values
 
-Status: Approved 2026-12-13 (self-approved after 5 spec-critic rounds, 59 findings fixed; owner instruction 2026-12-13 00:01
+Status: Approved 2026-12-13 (self-approved after 5 spec-critic rounds, 59 findings fixed; decision 12 added from the owner's implementation plan; owner instruction 2026-12-13 00:01
 Berlin: "implement everything we discussed and merge when all checks are green"; placement from the owner's card
 "Definitionen, eigener Tab")
 Slug: `provider-benchmark`
@@ -109,7 +109,9 @@ code beyond this spec; its own spec covers the data, the field list and the SEC 
    year equals P's year. (Trial runs are not special: a benchmark's flows start ordinary runs.) ARP has a value when that observation's
    `value_state` is `found` or `zero`; the provider has one when the cell was not blank.
 8. **Outcomes.** `equal` (both have a value and they agree), `different` (both, they disagree), `arp_only`,
-   `provider_only`, `both_empty`. Agreement for numbers: ARP = `canonical_value` (a null `canonical_value` means the unit could not be converted, as
+   `provider_only` (provider has a value, ARP's paired observation is `not_found` or `not_applicable`), `no_result`
+   (provider has a value, ARP has no paired observation), `both_empty` (neither has a value, with or without an ARP
+   observation). Agreement for numbers: ARP = `canonical_value` (a null `canonical_value` means the unit could not be converted, as
    in `arp/checks/rules.py`, and counts as no number, so `different`); provider =
    value × `scale`. Numbers apply when the mapped schema field's `data_type` is `number`, `currency_amount` or
    `percentage`; equal when |ARP − provider| ≤ `tolerance_pct` / 100 × |provider|, and when the provider is 0, when
@@ -119,9 +121,10 @@ code beyond this spec; its own spec covers the data, the field list and the SEC 
    read as such); a value on either side that is no boolean word is `different`. Strings (every other field type, ARP's `value` as text): equal after case folding, trimming and collapsing
    whitespace. The provider value of a (company, provider field, period end) is the newest observation (`created_at`,
    then `id`) of the benchmark's current `load_id` with `basis = ''`. Agreement rate per field = equal / (equal + different), `null` when both are 0.
-9. **Classes.** A `different`, `arp_only` or `provider_only` row can carry one class: `arp_wrong` (`ARP wrong`),
+9. **Classes.** A `different`, `arp_only`, `provider_only` or `no_result` row can carry one class: `arp_wrong` (`ARP wrong`),
    `provider_wrong` (`Provider wrong`), `definition` (`Definition`), `period_scope` (`Period or scope`). Stored per
-   (run, company, provider code, period end); clearing sets none. Classes never change an observation, a review item or
+   (run, company, provider code, period end); clearing sets none. `arp_wrong` may carry a `stage` (decision 12b),
+   shown as `Document`, `Parsing`, `Ranking`, `Extraction`, `Verification`. Classes never change an observation, a review item or
    a company fact.
 10. **Provider never overwrites ARP.** Uploading writes only `prov:` observations, their `prov:` company facts (the
     loader's normal behaviour, unchanged), `source_loads` and `data_sources` rows. It creates no company, identifier or
@@ -133,7 +136,18 @@ code beyond this spec; its own spec covers the data, the field list and the SEC 
     benchmark (a team tool, as Argus flows are). Viewers see no write controls (`New benchmark`, `Upload`, `Save
     mapping`, `Confirm all suggestions`, `Open in Argus`, the `Class` selects, the draft button); step 1's form controls, the `Schema` select and the mapping table's selects,
     inputs and checkboxes are disabled for them; they see the data.
-12. **No prototype.** The screen copies the Argus step layout (numbered steps, one form per step), so the factory's
+12. **Owner's plan input (ARP-Umsetzungsplan, 2026-12-13).** Taken in: (a) a missing ARP result is never "not
+    disclosed": a provider value with no ARP observation is outcome `no_result` (document missing, read error, failed
+    or timed-out company), kept apart from `provider_only` (ARP looked and reported `not_found` or `not_applicable`);
+    (b) an `ARP wrong` class carries a stage: `document` (wrong or missing document), `parsing`, `ranking`
+    (passage not found), `extraction`, `verification`; (c) per field the report shows coverage = ARP values / provider
+    values (issuer count), agreement with a 95 % Wilson interval (one value per issuer, so the interval is grouped by
+    issuer), and `pass` = agreement ≥ the benchmark's `pass_agreement` (default
+    0.99, set with `PATCH` before the run) and coverage ≥ `pass_coverage` (default 0.98). Left for the data-pilot spec:
+    the full field contract (scope, method, rights, freshness, …), the start-field list, the reference set with
+    unanswerable questions and restatements, the clean-room provenance check, and coverage by portfolio weight (a
+    provider file carries no weights).
+13. **No prototype.** The screen copies the Argus step layout (numbered steps, one form per step), so the factory's
     prototype stage is skipped.
 
 ## Slice 1: backend
@@ -157,7 +171,9 @@ an Argus flow. `ArgusFlow` gets `started_from` value `"Benchmark"` and `benchmar
   flow and its run (`run_id`, `status` and `created_at`, the run's start, stay null until Argus starts it; order and the
   comparison's default use the flow's own creation time); `period_ends` = the distinct provider period ends,
   ascending. Unknown id → `404`, detail `Benchmark not found`.
-- `PATCH /api/benchmarks/{id}` `{"name"?, "schema_id"?, "draft_id"?}` → `200`. A `schema_id` that is not registered →
+- `PATCH /api/benchmarks/{id}` `{"name"?, "schema_id"?, "draft_id"?, "pass_agreement"?, "pass_coverage"?}` → `200`
+  (both thresholds default 0.99 and 0.98, are returned by `GET`, and outside 0–1 give `422`, detail `Thresholds are
+  between 0 and 1.`). A `schema_id` that is not registered →
   `422`, detail `Schema <id> is not registered.`; setting a schema before an upload → `409`, detail `Upload the
   provider's data first.`
 - `DELETE /api/benchmarks/{id}` → `204`; removes the document only (observations and loads stay).
@@ -186,21 +202,25 @@ an Argus flow. `ArgusFlow` gets `started_from` value `"Benchmark"` and `benchmar
   flow has the newest `created_at`; the period end in `period_ends` whose year equals the run's reporting year, else the newest.
   No run with a `run_id` → `409`, detail `Run the benchmark first.`; a `run_id` not among the benchmark's runs → `404`,
   detail `Run not found`. `fields` = one per confirmed mapped row: `{provider_code, field_id, field_name, counts:
-  {equal, different, arp_only, provider_only, both_empty}, agreement, classes: {arp_wrong, provider_wrong, definition,
-  period_scope}}`. `rows` = one per (company, confirmed mapped row) for which the load holds a provider observation of
-  that row's code for the period (a blank cell counts): `{company_id, company_name, provider_code, field_id, outcome, provider_value, provider_unit, arp, class}`,
+  {equal, different, arp_only, provider_only, no_result, both_empty}, agreement, agreement_low, agreement_high,
+  coverage, pass, classes: {arp_wrong, provider_wrong, definition, period_scope}}`. `agreement_low`/`_high` = the 95 %
+  Wilson interval (z = 1.96) of equal out of equal + different, null with agreement; `coverage` = (equal + different) /
+  (equal + different + provider_only + no_result), null when that is 0; `pass` = agreement ≥ `pass_agreement` and
+  coverage ≥ `pass_coverage`, null when either is null. All rounded to 4 decimals. `rows` = one per (company, confirmed mapped row) for which the load holds a provider observation of
+  that row's code for the period (a blank cell counts): `{company_id, company_name, provider_code, field_id, outcome, provider_value, provider_unit, arp, class, stage}`,
   `arp` = `{value, unit, value_state, period_end, page, quote, doc_id, item_key}` or null when the run has no
   observation; `page`/`quote`/`doc_id` from the observation's first `primary` citation, `item_key` from its review
   item. `company_id` is the register's company UUID as text here, in the CSV and in `PUT .../classes`. `run` = that
   run's entry from `runs`. `provider_value` is the stored value before `scale`. Rows sorted by company name, then
   mapping order.
 - `GET /api/benchmarks/{id}/comparison.csv` (same parameters) → `text/csv`, file name `benchmark-<id>-<period_end>.csv`,
-  header `company_id,company,provider_code,field_id,period_end,outcome,provider_value,provider_unit,arp_value,arp_unit,arp_period_end,arp_page,arp_quote,class`,
+  header `company_id,company,provider_code,field_id,period_end,outcome,provider_value,provider_unit,arp_value,arp_unit,arp_period_end,arp_page,arp_quote,class,stage`,
   then one line per row in the same order. Written with Python's `csv` module (minimal quoting, `\n` line ends);
   a whole-valued number is written without `.0` (`1100`), other numbers as Python's `repr` of the float (`1000.5`);
   null as an empty field.
-- `PUT /api/benchmarks/{id}/classes` `{run_id, company_id, provider_code, period_end, class}` (`class` one of decision
-  9 or null) → `200`. A `run_id` not among the runs → `404` `Run not found`; no such row → `404` `Row not found`; the
+- `PUT /api/benchmarks/{id}/classes` `{run_id, company_id, provider_code, period_end, class, stage?}` (`class` one of
+  decision 9 or null; `stage` one of `document`, `parsing`, `ranking`, `extraction`, `verification` or null) → `200`.
+  A `stage` with a class other than `arp_wrong` → `422`, detail `A stage goes only with ARP wrong.` A `run_id` not among the runs → `404` `Run not found`; no such row → `404` `Row not found`; the
   row's outcome `equal` or `both_empty` → `422`, detail `Only a difference can be classified.`
 - `GET /api/benchmarks/template.csv` → header `isin,cik,lei,name,period_end,metric_code,metric_name,unit,value` and no
   rows.
@@ -236,12 +256,15 @@ an Argus flow. `ArgusFlow` gets `started_from` value `"Benchmark"` and `benchmar
 - Argus step 2, for a flow with `benchmark`: the line `From benchmark <name>.` with the link `Back to the benchmark` →
   `#/definitions/benchmarks/<benchmark_id>/3`.
 - Step 4 `Compare`: selects `Run` (`<reporting year> · <schema name> v<version> · <profile or "default">`) and `Period
-  end`; a field table `Field`, `Equal`, `Different`, `ARP only`, `Provider only`, `Both empty`, `Agreement` (`<n> %`,
-  `–` when null); outcome filter buttons `Differences` (default: different, ARP only, provider only), `Equal`, `Both
+  end`; a field table `Field`, `Equal`, `Different`, `ARP only`, `Provider only`, `No result`, `Both empty`, `Agreement`
+  (`<n> %`, `–` when null), `95 % interval` (`<low>–<high> %`), `Coverage` (`<n> %`), `Pass` (`Yes`, `No`, `–`), with
+  the line `Pass: agreement ≥ <pass_agreement %> and coverage ≥ <pass_coverage %>.`; outcome filter buttons
+  `Differences` (default: different, ARP only, provider only, no result), `Equal`, `Both
   empty`, `All`; the rows table `Company`, `Field`, `Provider`, `ARP`, `Source`, `Class`. `ARP` shows the value with
-  unit, or `not found`, `not applicable`, `no result` (arp null). `Source` shows `p. <page>: "<quote>"` and a link
+  unit, or `not found`, `not applicable`, `no result` (arp null; never shown as not found). `Source` shows `p. <page>: "<quote>"` and a link
   `Open in Argus` → `#/argus/review/<encodeURIComponent(run_id)>/<encodeURIComponent(item_key)>` (as `DecisionPanel`) when `item_key` is set. `Class` is a select (`–`, `ARP
-  wrong`, `Provider wrong`, `Definition`, `Period or scope`) on difference rows, saved on change. `Export CSV` downloads
+  wrong`, `Provider wrong`, `Definition`, `Period or scope`) on difference rows, saved on change; with `ARP wrong` a second select `Stage` (`–`, `Document`, `Parsing`,
+  `Ranking`, `Extraction`, `Verification`) appears beside it. `Export CSV` downloads
   `comparison.csv` for the selected run and period. Before any run: `Run the benchmark first.` and a link to step 3.
 
 ## Slice 3: Draft the schema from the methodology document
@@ -326,7 +349,9 @@ year 2024) whose run R holds `scope1_emissions` observations dated 2024-12-31: C
 | AC-22b | AC-22 | `GET` B | `runs` has one row with `flow_id`, `reporting_year` 2024, `run_id` null, `status` null, `step` 2 | holdout |
 | AC-23 | no upload / upload, no schema / upload with 0 matched issuers and schema S / AC-15 state with year 1990 | `POST .../runs` | `409` `Upload the provider's data first.`; `409` `Pick a schema first.`; `409` `No company of the file is in the company register.`; `422` `Pick a reporting year.` | holdout |
 | AC-24 | AC-22's flow with `run_id` R2 and `settings.profile` `fast` set in `app_documents`, a `runs` row R2 with status `completed` | `GET` B | the run row shows `run_id` R2, `profile` `fast`, `schema_version` 1, `status` `completed` | holdout |
-| AC-25 | fixture K | `GET .../comparison?run_id=R` | rows in company-name order Alpha (C1) `equal`, Beta (C2) `different`, Delta (C4) `provider_only`, Epsilon (C5) `both_empty`, Gamma (C3) `arp_only`; field counts `{equal 1, different 1, arp_only 1, provider_only 1, both_empty 1}`, `agreement` 0.5; C5's `arp` null; C4's `arp.value_state` `not_found` | holdout |
+| AC-25 | fixture K | `GET .../comparison?run_id=R` | rows in company-name order Alpha (C1) `equal`, Beta (C2) `different`, Delta (C4) `provider_only`, Epsilon (C5) `both_empty`, Gamma (C3) `arp_only`; field counts `{equal 1, different 1, arp_only 1, provider_only 1, no_result 0, both_empty 1}`, `agreement` 0.5, `agreement_low` 0.0945, `agreement_high` 0.9055, `coverage` 0.6667, `pass` false; C5's `arp` null; C4's `arp.value_state` `not_found` | holdout |
+| AC-25b | fixture K plus provider `SCOPE1` 80 for C6 (`Zeta NV`, ISIN `US0000000006`), no R observation for C6 | compare | C6 `no_result`, `arp` null; counts `no_result` 1; `coverage` 0.5 (2 / 4) | holdout |
+| AC-25c | fixture K, B with `pass_agreement` 0.5 and `pass_coverage` 0.6 (`PATCH`); then `PATCH {"pass_coverage": 1.5}` | compare | `pass` true; `422` `Thresholds are between 0 and 1.` | holdout |
 | AC-26 | K variant: C1 provider 0 and ARP `zero` 0; C2 provider 0 and ARP 0.001 | compare | C1 `equal`; C2 `different` | holdout |
 | AC-27 | K variant: scale 0.01, C1 provider 45, ARP `canonical_value` 0.452, tolerance 1 | compare | C1 `equal` | holdout |
 | AC-27b | K variant: C1 ARP `found`, `canonical_value` null, `value` `"1203"` | compare | C1 `different` | holdout |
@@ -339,9 +364,10 @@ year 2024) whose run R holds `scope1_emissions` observations dated 2024-12-31: C
 | AC-31b | B with one run R4 (2025) and only period end 2024-12-31 | `GET .../comparison` | `period_end` 2024-12-31 | holdout |
 | AC-32 | B with a flow not yet started; B with runs | `GET .../comparison`; `GET .../comparison?run_id=nope` | `409` `Run the benchmark first.`; `404` `Run not found` | holdout |
 | AC-33 | fixture K | compare | C2's `arp` has `value` 1100, `unit` `t`, `page` 14, `quote` `Scope 1: 1,100 t`, `doc_id` D, `item_key` that review item's `item_key`, `value_state` `found`, `period_end` 2024-12-31 | holdout |
-| AC-34 | fixture K | `GET .../comparison.csv?run_id=R` | media type `text/csv` (a `charset` parameter is allowed); `\n` line ends; first line exactly `company_id,company,provider_code,field_id,period_end,outcome,provider_value,provider_unit,arp_value,arp_unit,arp_period_end,arp_page,arp_quote,class`; 5 data lines in AC-25's order; Beta's line has `outcome` `different`, `provider_value` `1000.5`, `arp_value` `1100`, `arp_page` `14`, `arp_quote` written as `"Scope 1: 1,100 t"` (quoted) | holdout |
+| AC-34 | fixture K | `GET .../comparison.csv?run_id=R` | media type `text/csv` (a `charset` parameter is allowed); `\n` line ends; first line exactly `company_id,company,provider_code,field_id,period_end,outcome,provider_value,provider_unit,arp_value,arp_unit,arp_period_end,arp_page,arp_quote,class,stage`; 5 data lines in AC-25's order; Beta's line has `outcome` `different`, `provider_value` `1000.5`, `arp_value` `1100`, `arp_page` `14`, `arp_quote` written as `"Scope 1: 1,100 t"` (quoted) | holdout |
 | AC-35 | fixture K | `PUT .../classes` C2 `arp_wrong` | `200`; comparison C2 `class` `arp_wrong`, field `classes.arp_wrong` 1 | holdout |
 | AC-35b | fixture K | `PUT .../classes` C1 (equal) `definition` | `422` `Only a difference can be classified.` | holdout |
+| AC-35d | fixture K | `PUT .../classes` C2 `arp_wrong` stage `ranking`; then C3 `provider_wrong` stage `parsing` | comparison C2 `stage` `ranking`; `422` `A stage goes only with ARP wrong.` | holdout |
 | AC-36 | AC-35 | `PUT .../classes` C2 `null` | C2 `class` null; `classes.arp_wrong` 0 | holdout |
 | AC-35c | fixture K | `PUT .../classes` with `run_id` `nope`; with a company that has no row | `404` `Run not found`; `404` `Row not found` | holdout |
 | AC-36b | AC-35, B also has run R4 whose C2 row is `different` for the same period | `GET .../comparison?run_id=R4` | C2 `class` null | holdout |
@@ -352,8 +378,8 @@ year 2024) whose run R holds `scope1_emissions` observations dated 2024-12-31: C
 | AC-40 | main with this slice | `python3 .github/scripts/arch_guard.py --strict` | exits 0; `LEGACY_DOMAINS["provider_benchmark"]` is `data_hub` | unit |
 | AC-41 | e2e stack with the demo pack plus seeded C1, C2 and schema S; analyst; Argus sidebar | click `Definitions`, the `Benchmarks` tab, `New benchmark`, name `Pilot`, `Create`; step 1: provider `MSCI`, file F1, `Upload`; step 2: schema S, `Confirm all suggestions`, `Save mapping`; step 3: year 2024, `Open in Argus`; then reload `#/definitions/benchmarks` | step 1 shows `4 rows, 2 data points, 2 of 3 companies matched.` and `Not in the company register (1)`; step 3 lands on `#/argus/<flow_id>/2` showing Alpha Corp and Beta Inc and the line `From benchmark Pilot.`; the list shows `Pilot` with `MSCI`, `2`, `1` | holdout |
 | AC-42 | `#/definitions/benchmarks` with no benchmark | open | `No benchmarks yet. A benchmark compares a data provider's values with what ARP extracts.` | holdout |
-| AC-43 | fixture K, run R from Argus profile default | open `#/definitions/benchmarks/<B>/4` | field row `Equal 1`, `Different 1`, `ARP only 1`, `Provider only 1`, `Both empty 1`, `Agreement 50 %`; the default filter `Differences` shows Beta Inc, Delta plc, Gamma AG; Beta's `Source` reads `p. 14: "Scope 1: 1,100 t"` with `Open in Argus` → `#/argus/review/<encodeURIComponent(R)>/<encodeURIComponent(item_key)>`; Delta's ARP cell `not found` | holdout |
-| AC-44 | AC-43 | set Beta's `Class` to `ARP wrong`, reload | Beta still shows `ARP wrong` | holdout |
+| AC-43 | fixture K, run R from Argus profile default | open `#/definitions/benchmarks/<B>/4` | field row `Equal 1`, `Different 1`, `ARP only 1`, `Provider only 1`, `No result 0`, `Both empty 1`, `Agreement 50 %`, `95 % interval` `9–91 %`, `Coverage 67 %`, `Pass` `No`; the default filter `Differences` shows Beta Inc, Delta plc, Gamma AG; Beta's `Source` reads `p. 14: "Scope 1: 1,100 t"` with `Open in Argus` → `#/argus/review/<encodeURIComponent(R)>/<encodeURIComponent(item_key)>`; Delta's ARP cell `not found` | holdout |
+| AC-44 | AC-43 | set Beta's `Class` to `ARP wrong`, then its `Stage` to `Ranking`, reload | Beta still shows `ARP wrong` and `Ranking` | holdout |
 | AC-45 | B without upload; B with upload and no run | open `#/definitions/benchmarks/<B>/2`; `#/definitions/benchmarks/<B>/4`; `#/definitions/benchmarks/<B>/9` | `Upload the provider's data first.` with a link to step 1; `Run the benchmark first.` with a link to step 3; the address becomes `#/definitions/benchmarks/<B>/1` with `aria-current="step"` on `1 Source` | holdout |
 | AC-45b | viewer, fixture K | open steps 1 to 4 and the list | no `New benchmark`, `Upload`, `Save mapping`, `Confirm all suggestions`, `Open in Argus` button and no `Class` select; the `Schema` select is disabled; the comparison table shows | holdout |
 | AC-46 | step 1 | pick `Other`, then `MSCI` | a `Provider name` input appears, then is gone | holdout |
@@ -372,5 +398,5 @@ Must not change: Argus flows not from a benchmark (AC-53); the Extraction tab of
 review items and company facts of non-`prov:` fields on upload or classification (AC-7, AC-8, AC-37). The provider
 loader itself is not changed, so STRATA and ESG intake loads behave as before (their existing tests stay green).
 
-Slices: AC-1–40 slice 1 (with AC-3b, 5b, 5c, 12b, 16b, 19b, 20b, 21b, 22b, 22c, 27b, 28a–c, 31b, 35b, 35c, 36b, 39a); AC-41–49, AC-45b, AC-48b
+Slices: AC-1–40 slice 1 (with AC-3b, 5b, 5c, 12b, 16b, 19b, 20b, 21b, 22b, 22c, 27b, 28a–c, 31b, 35b, 35c, 35d, 36b, 25b, 25c, 39a); AC-41–49, AC-45b, AC-48b
 and AC-53–55 slice 2; AC-50–52 slice 3.
