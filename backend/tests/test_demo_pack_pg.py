@@ -94,13 +94,14 @@ def _old_pack(source_dsn: str, path: Path) -> None:
             tar.addfile(info, io.BytesIO(raw))
 
 
-def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(tmp_path, monkeypatch):
+def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(tmp_path, monkeypatch, capsys):
     with _database("0016_run_trace") as source, _database(None) as target:
         _old_pack(source, tmp_path / "old.tar.gz")
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0018_section_hits_observation"
+        assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0021_vote_recommendations"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows

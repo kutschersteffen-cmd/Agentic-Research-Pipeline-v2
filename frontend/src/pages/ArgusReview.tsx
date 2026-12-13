@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { FieldCard, ItemPanel } from "../components/review/ItemPanel";
 import { announce } from "../lib/announce";
+import { plainKey } from "../lib/keys";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useRuns } from "../lib/hubData";
 import { queryKeys } from "../lib/queryClient";
@@ -13,7 +14,6 @@ import type { ItemDecisionBody, ReviewItem } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /** #/argus/review[/<run id>[/<item key>]]: the open values of a run (or of every Argus run), one table, one item decided at a time. */
 export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey: string | null }) {
@@ -79,18 +79,18 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     }
   }
 
-  // ↓ ↑ choose, A approves, R rejects, O opens Override, unless the focus is in a field.
+  // ↓ ↑ or J K choose, A approves, R rejects, O or E opens Override, unless the focus is in a field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!plainKey(e)) return;
       const k = e.key.toLowerCase();
-      if (k === "arrowdown" || k === "arrowup") {
+      if (["arrowdown", "arrowup", "j", "k"].includes(k)) {
         e.preventDefault();
-        choose(at + (k === "arrowdown" ? 1 : -1));
+        choose(at + (k === "arrowdown" || k === "j" ? 1 : -1));
       } else if (!canDecide) return;
       else if (k === "a") void decide("approve");
       else if (k === "r") void decide("reject");
-      else if (k === "o") setOverriding(true);
+      else if (k === "o" || k === "e") setOverriding(true);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

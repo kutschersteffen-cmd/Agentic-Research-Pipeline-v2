@@ -54,14 +54,14 @@ test("eo_ac50_step_count", () => {
 });
 
 test("eo_ac54_55_ask_box", () => {
-  assert.deepEqual(askBox(ws("rdLab"), true), { label: "Ask about R&D Lab" });
-  assert.deepEqual(askBox(ws("transitionIntel"), true), { label: "Ask about Transition Intel" });
+  assert.deepEqual(askBox(ws("rdLab"), true), { label: "Ask about Theme Lab" });
+  assert.deepEqual(askBox(ws("transitionIntel"), true), { label: "Ask about Design Studio" });
   assert.equal(askBox(ws("rdLab"), false), null);
   // Without the ask handler (canAsk false) the overview renders no Ask ARP panel. Final layouts (owner, 2026-11-30): the
   // panel is the pinned chat of Argus Start, beside the process panels, not an Orb card beside the title.
-  // app-layout-linear slice 4 (AC-47, AC-51): the ask box is a head button that opens the pinned chat in a popover
-  assert.match(page, /\{canAsk && \(\s*<button type="button" className="wsp-btn wsp-ghost" aria-expanded=\{asking\}/);
-  assert.match(page, /<PinnedAsk about=\{about\} canAsk suggestions=\{ASK_SUGGESTIONS\} context=\{\{ workspace: TURN_WORKSPACE\[id\] \}\} \/>/);
+  // app-layout-linear slice 4 (AC-47, AC-51), changed by app-a1b-layout slice 2 (AC-55): the ask box is a head button that opens the Ask drawer
+  assert.match(page, /\{canAsk && \(\s*<button type="button" className="wsp-btn wsp-ghost" onClick=\{ask\.show\}/);
+  assert.doesNotMatch(page, /PinnedAsk/);
   assert.equal(hub.match(/<Orb place="workspace"/g), null);
   assert.doesNotMatch(hub, /hub-ask/);
 });
@@ -72,8 +72,10 @@ test("eo_ac56_sends_trimmed", () => {
 });
 
 test("eo_ac57_58_agent_orb", () => {
-  assert.match(agent, /<div className="agent-head">\s*<Orb place="agent" working=\{asking !== null\} \/>\s*<h1>Agent<\/h1>/);
-  assert.match(css, /\.agent-head > \.orb \{ flex: none; width: 56px; height: 56px; \}/);
+  // spec orb-drawn, slice 2: the title carries the agent mark, not the live Orb
+  assert.match(agent, /<div className="agent-head">\s*<AgentMark size=\{56\} named working=\{asking !== null\} \/>\s*<h1>Agent<\/h1>/);
+  assert.doesNotMatch(agent, /<Orb /);
+  assert.doesNotMatch(css, /\.agent-head > \.orb/);
 });
 
 test("eo_ac47_pixel_titles", () => {

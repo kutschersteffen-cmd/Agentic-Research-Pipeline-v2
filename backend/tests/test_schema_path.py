@@ -218,6 +218,7 @@ def test_ac_31_init_postgres_builds_a_new_database(monkeypatch):
         result = _run(monkeypatch, dsn, "db", "init-postgres")
         assert result.exit_code == 0, result.output
         assert result.stdout.splitlines()[-1] == f"  Alembic revision: {head_revision()}"
+        assert result.stdout.splitlines()[-2] == "  Theme exposures: synced 0 runs, 0 exposures; skipped 0 runs"
         assert result.stdout.splitlines()[0].startswith("Postgres schema ready at ")
 
 

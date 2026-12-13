@@ -24,20 +24,20 @@ const down = { runs: null, flow: null };
 
 // Start page simplified (2026-11-15) retired AC-1/2/3 (card footer "Open →").
 
-test("AC-4: busy R&D Lab first dot is failed", () => assert.equal(view("R&D Lab", busy).dots[0], "failed"));
-test("AC-5: busy Argus first dot is wait", () => assert.equal(view("Argus", busy).dots[0], "wait"));
+test("AC-4: busy R&D Lab first dot is failed", () => assert.equal(view("Theme Lab", busy).dots[0], "failed"));
+test("AC-5: busy Argus first dot is wait", () => assert.equal(view("Argus View", busy).dots[0], "wait"));
 test("AC-6: busy StewardIQ first dot waits", () => assert.equal(view("StewardIQ", busy).dots[0], "wait"));
-test("AC-7: busy Transition Intelligence Platform has a running dot", () => assert.ok(view("Transition Intelligence Platform", busy).dots.includes("now")));
+test("AC-7: busy Transition Intelligence Platform has a running dot", () => assert.ok(view("Design Studio", busy).dots.includes("now")));
 test("AC-8: busy Data Hub dots are idle", () => assert.deepEqual(view("Data Hub", busy).dots, ["idle"]));
 
 test("AC-9: awaits only where a dot waits", () => {
   const got = Object.fromEntries(WORKSPACES.map((w) => [w.name, cardView(w, busy.runs, busy.flow, NOW).awaits]));
-  assert.deepEqual(got, { StewardIQ: true, Argus: true, "Transition Intelligence Platform": false, "R&D Lab": false, "Data Hub": false });
+  assert.deepEqual(got, { StewardIQ: true, "Argus View": true, "Design Studio": false, "Theme Lab": false, "Data Hub": false });
 });
 
-test("AC-10: busy R&D Lab now line names the failed process", () => assert.equal(view("R&D Lab", busy).now, "Build a thematic universe"));
+test("AC-10: busy R&D Lab now line names the failed process", () => assert.equal(view("Theme Lab", busy).now, "Build a thematic universe"));
 test("AC-11: busy Data Hub now line", () => assert.equal(view("Data Hub", busy).now, "No runs yet"));
-test("AC-12: calm Argus now line gives the last run's age", () => assert.equal(view("Argus", calm).now, "Last run 2 h ago"));
+test("AC-12: calm Argus now line gives the last run's age", () => assert.equal(view("Argus View", calm).now, "Last run 2 h ago"));
 
 test("AC-13: down cards have an empty now line and unknown dots", () => {
   for (const w of WORKSPACES) {
@@ -48,9 +48,9 @@ test("AC-13: down cards have an empty now line and unknown dots", () => {
 });
 
 test("AC-14: busy Argus label lists process states, no count", () =>
-  assert.equal(view("Argus", busy).label, "Argus. Extract and score: waiting on a person"));
+  assert.equal(view("Argus View", busy).label, "Argus View. Extract and score: waiting on a person"));
 test("AC-21: down Argus label", () =>
-  assert.equal(view("Argus", down).label, "Argus. Extract and score: status unknown"));
+  assert.equal(view("Argus View", down).label, "Argus View. Extract and score: status unknown"));
 
 test("AC-20: DESIGN.md no longer promises a status line on the card", () => {
   // Walk up to the repo root: Stryker runs this file from a sandbox copy one or two folders deeper.
@@ -70,12 +70,12 @@ test("r2 AC-7: running", () => assert.deepEqual(stepStatusLine("now", 0, 0, null
 test("r2 AC-8: failed", () => assert.deepEqual(stepStatusLine("failed", 0, 0, D), { text: "Last run failed", tone: "failed" }));
 test("r2 AC-9: done with date", () => assert.deepEqual(stepStatusLine("done", 0, 0, D, "en-GB"), { text: "Done · 8 Nov", tone: "done" }));
 test("r2 AC-10: idle", () => assert.deepEqual(stepStatusLine("idle", 0, 0, null), { text: "No runs yet", tone: "idle" }));
-test("r2 AC-11: a waiting process makes the workspace wait", () => assert.equal(workspaceState(ws("Argus"), busy.runs), "wait"));
-test("r2 AC-12: failed outranks done and idle", () => assert.equal(workspaceState(ws("R&D Lab"), busy.runs), "failed"));
+test("r2 AC-11: a waiting process makes the workspace wait", () => assert.equal(workspaceState(ws("Argus View"), busy.runs), "wait"));
+test("r2 AC-12: failed outranks done and idle", () => assert.equal(workspaceState(ws("Theme Lab"), busy.runs), "failed"));
 test("r2: no runs for the workspace is idle", () => assert.equal(workspaceState(ws("Data Hub"), busy.runs), "idle"));
-test("r2 AC-13: runs not loaded is idle", () => assert.equal(workspaceState(ws("Argus"), null), "idle"));
+test("r2 AC-13: runs not loaded is idle", () => assert.equal(workspaceState(ws("Argus View"), null), "idle"));
 test("r2 AC-19b: workspace order unchanged", () =>
-  assert.deepEqual(WORKSPACES.map((w) => w.name), ["StewardIQ", "Argus", "Transition Intelligence Platform", "R&D Lab", "Data Hub"]));
+  assert.deepEqual(WORKSPACES.map((w) => w.name), ["StewardIQ", "Argus View", "Design Studio", "Theme Lab", "Data Hub"]));
 
 // Night Desk release 4 and 6 (waiting sentence, link, stat and target) were retired by the
 // simplified start page (docs/superpowers/specs/2026-11-15-start-page-simplified-design.md, Supersedes).
@@ -126,19 +126,19 @@ test("sp_ac12b_detail_never_repeats_word", () => {
 });
 test("sp_review_up_to_date_names_when_any_step_ran", () => {
   // A finished Identify run (not in Argus's own runTypes) still dates the card: never "Up to date · No runs yet".
-  const s = view("Argus", { runs: [run("identity", "completed")], flow: flowWith({}) }).status;
+  const s = view("Argus View", { runs: [run("identity", "completed")], flow: flowWith({}) }).status;
   assert.equal(s.word, "Up to date");
   assert.equal(s.detail, "Last run 2 h ago");
 });
 test("sp_ac19_card_status_in_view", () => {
-  assert.equal(view("Argus", busy).status.word, "Waiting on you");
-  assert.equal(view("Argus", down).status.word, "Status unknown");
+  assert.equal(view("Argus View", busy).status.word, "Waiting on you");
+  assert.equal(view("Argus View", down).status.word, "Status unknown");
 });
 
 // App-wide top bar, PR 1: the Workspaces menu.
 test("pr1_menu_items", () => {
   const empty = workspaceMenuItems(null, null, NOW);
-  assert.deepEqual(empty.map((i) => i.label), ["Start", "StewardIQ", "Argus", "Transition Intel", "R&D Lab", "Data Hub"]);
+  assert.deepEqual(empty.map((i) => i.label), ["Start", "StewardIQ", "Argus View", "Design Studio", "Theme Lab", "Data Hub"]);
   assert.deepEqual(empty.map((i) => i.href), ["#/home", "#/stewardiq", "#/argus", "#/transitionIntel", "#/rdLab", "#/dataHub"]);
   assert.ok(empty.every((i) => i.tone === null && i.word === ""));
   const steward = workspaceMenuItems(busy.runs, busy.flow, NOW).find((i) => i.label === "StewardIQ")!;
@@ -154,7 +154,7 @@ test("pol_menu_purpose", () => {
 
 // UI polish 1, F11: titles of a workspace's failed processes.
 test("pol_ac11_failed_processes", () => {
-  const lab = ws("R&D Lab");
+  const lab = ws("Theme Lab");
   const watching = lab.processes.filter((p) => p.steps.some((s) => s.runTypes?.includes("taxonomy_research"))).map((p) => p.title);
   assert.ok(watching.length >= 1);
   assert.deepEqual(failedProcesses(lab, [run("taxonomy_research", "failed")], null, null), watching);
@@ -164,7 +164,7 @@ test("pol_ac11_failed_processes", () => {
 });
 test("pol_failed_with_wait", () => {
   // R&D Lab waits on theme review while an emerging_themes run failed: the failed line still names it.
-  const lab = ws("R&D Lab");
+  const lab = ws("Theme Lab");
   const out = failedProcesses(lab, [run("emerging_themes", "failed"), run("theme", "completed", 2)], null, null);
   assert.deepEqual(out, ["Build a thematic universe"]);
 });

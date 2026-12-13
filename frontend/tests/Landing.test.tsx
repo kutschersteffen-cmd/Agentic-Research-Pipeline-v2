@@ -62,10 +62,10 @@ describe("Landing", () => {
     expect(container.querySelector(".landing-needs")?.getAttribute("href")).toBe("#/review");
     const ws = [...container.querySelectorAll(".landing-ws a")];
     expect(ws.map((a) => [a.getAttribute("href"), norm(a)])).toEqual([
-      ["#/argus", "Argus"],
-      ["#/rdLab", "R&D Lab"],
+      ["#/argus", "Argus View"],
+      ["#/rdLab", "Theme Lab"],
       ["#/stewardiq", "StewardIQ"],
-      ["#/transitionIntel", "Transition Intel"],
+      ["#/transitionIntel", "Design Studio"],
       ["#/dataHub", "Data Hub"],
     ]);
     expect(ws.every((a) => a.querySelectorAll('svg[aria-hidden="true"]').length === 1)).toBe(true);

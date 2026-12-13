@@ -282,7 +282,7 @@ describe("Later screens and helpers", () => {
     expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
     cleanup();
     renderAt("/transition/nope");
-    expect(await screen.findByText("This Transition Intel screen does not exist.")).toBeTruthy();
+    expect(await screen.findByText("This Design Studio screen does not exist.")).toBeTruthy();
   });
 
   it("builds viewer URLs and bars", () => {

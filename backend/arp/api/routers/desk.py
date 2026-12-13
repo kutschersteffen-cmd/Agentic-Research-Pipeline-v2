@@ -6,9 +6,10 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select, update
@@ -17,11 +18,13 @@ from sqlalchemy.exc import IntegrityError
 from arp.api.auth import Principal, require_role
 from arp.api.deps import get_llm_client, get_run_store
 from arp.api.run_scheduling import keep_task
+from arp.argus.documents import store_upload
 from arp.catalog import universe_label
 from arp.config import get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.research_desk import uploads
 from arp.research_desk.turn import (
     STAGES,
     company_names,
@@ -33,6 +36,7 @@ from arp.research_desk.turn import (
     scope_companies,
     xbrl_facts,
 )
+from arp.schemas.common import DocType
 
 router = APIRouter(prefix="/api/desk", tags=["desk"])
 _analyst = require_role("analyst")
@@ -60,7 +64,7 @@ class DeskChatListItem(BaseModel):
 
 
 class DeskScopeItemIn(BaseModel):
-    kind: Literal["company", "universe", "run"]
+    kind: Literal["company", "universe", "run", "upload"]
     ref: str
 
 
@@ -76,6 +80,26 @@ class DeskScopeItem(BaseModel):
 
 class DeskScopeOut(BaseModel):
     scope: list[DeskScopeItem]
+
+
+class DeskUploadOut(BaseModel):
+    id: int
+    filename: str
+    size_bytes: int
+    status: str
+    error: str | None
+    detected_company_id: str | None
+    detected_company_name: str | None
+    detection: str
+    saved_company_id: str | None
+    saved_company_name: str | None
+    saved_at: datetime | None
+    created_at: datetime
+
+
+class DeskUploadSaveIn(BaseModel):
+    company_id: str | None = None
+    doc_type: DocType = DocType.OTHER
 
 
 class DeskTurnSummary(BaseModel):
@@ -184,8 +208,9 @@ def get_chat(chat_id: int, user: Principal = Depends(_analyst)) -> dict:
 def put_scope(chat_id: int, body: DeskScopeIn, user: Principal = Depends(_analyst)) -> dict:
     with transaction() as s:
         _chat(s, chat_id, user)
+        upload_names = uploads.chat_filenames(s, chat_id)
     items = list(dict.fromkeys((i.kind, i.ref) for i in body.items))
-    if len(items) > MAX_SCOPE:
+    if sum(kind != "upload" for kind, _ in items) > MAX_SCOPE:  # an upload names no company
         raise HTTPException(422, "Scope is limited to 50 companies.")
     names = company_names()
     rows, companies = [], set()
@@ -196,6 +221,10 @@ def put_scope(chat_id: int, body: DeskScopeIn, user: Principal = Depends(_analys
             label = names.get(ref.upper(), ref)
         elif kind == "universe":
             label = universe_label(ref)
+        elif kind == "upload":
+            if ref not in upload_names:
+                raise HTTPException(422, f"Unknown upload: {ref}")
+            label = upload_names[ref]
         else:
             if get_run_store().load_manifest(ref) is None:
                 raise HTTPException(422, f"Unknown run: {ref}")
@@ -212,6 +241,53 @@ def put_scope(chat_id: int, body: DeskScopeIn, user: Principal = Depends(_analys
         return {"scope": _scope(s, chat_id)}
 
 
+def _upload(s, chat_id: int, upload_id: int, user: Principal) -> m.DeskUpload:
+    row = s.get(m.DeskUpload, upload_id)
+    if row is None or row.chat_id != chat_id or row.owner_id != user.user_id:
+        raise HTTPException(404, "Upload not found")
+    return row
+
+
+@router.post("/chats/{chat_id}/uploads", status_code=202, response_model=DeskUploadOut)
+async def post_upload(chat_id: int, file: UploadFile, user: Principal = Depends(_analyst)) -> dict:
+    with transaction() as s:
+        _chat(s, chat_id, user)
+    max_bytes = get_settings().max_upload_bytes
+    data = await file.read(max_bytes + 1)
+    try:
+        record = await asyncio.to_thread(uploads.create_upload, user.user_id, chat_id, file.filename or "", data)
+    except uploads.UploadError as e:
+        raise HTTPException(e.status, e.detail) from None
+    keep_task(uploads.read_upload(record["id"]))
+    return record
+
+
+@router.get("/chats/{chat_id}/uploads", response_model=list[DeskUploadOut])
+def list_uploads(chat_id: int, user: Principal = Depends(_analyst)) -> list[dict]:
+    with transaction() as s:
+        _chat(s, chat_id, user)
+    return uploads.list_records(chat_id)
+
+
+@router.post("/chats/{chat_id}/uploads/{upload_id}/save", response_model=DeskUploadOut)
+def save_upload(chat_id: int, upload_id: int, body: DeskUploadSaveIn, user: Principal = Depends(_analyst)) -> dict:
+    """Files the report under its company as `/api/documents/upload` does; the chat keeps its own copy."""
+    with transaction() as s:
+        row = _upload(s, chat_id, upload_id, user)
+        path, filename = row.stored_path, row.filename
+        try:
+            key = uploads.save_target(row, body.company_id)
+        except uploads.UploadError as e:
+            raise HTTPException(e.status, e.detail) from None
+    try:
+        store_upload(get_settings().documents_dir, key, body.doc_type.value, filename, Path(path).read_bytes())
+        return uploads.mark_saved(upload_id, key, body.doc_type.value)
+    except UnsafeIdentifierError as e:
+        raise HTTPException(422, str(e)) from None
+    except uploads.UploadError as e:
+        raise HTTPException(e.status, e.detail) from None
+
+
 def _company_folder(key: str) -> bool:
     try:
         return (get_settings().documents_dir / safe_id(key, label="company_id")).is_dir()
@@ -220,7 +296,9 @@ def _company_folder(key: str) -> bool:
 
 
 @router.get("/companies", response_model=DeskCompanies)
-def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Principal = Depends(_analyst)) -> dict:
+def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: bool = False,
+                   user: Principal = Depends(_analyst)) -> dict:
+    """Companies that have data; `registry=true` lists every registry company, with or without data."""
     folder = get_settings().documents_dir
     names = company_names()
     found: dict[str, dict] = {}  # upper-cased key -> counts; a report folder's spelling of the key comes first
@@ -240,10 +318,15 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), user: Prin
         for c in map(company, ids if years else ()):
             c["xbrl_first_year"] = min(years + [c["xbrl_first_year"] or min(years)])
             c["xbrl_last_year"] = max(years + [c["xbrl_last_year"] or max(years)])
+    if registry:
+        for key, _ in uploads.registry_keys().values():
+            company(key)
     items = []
     for c in found.values():
         name = names.get(c["company_id"].upper(), c["company_id"])
-        if (c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"]) and (
+        listed = c["company_id"].upper() in names if registry else (
+            c["reports"] or c["reviewed_values"] or c["risk_factors"] or c["xbrl_last_year"])
+        if listed and (
                 q.lower() in name.lower() or q.lower() in c["company_id"].lower()):
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())

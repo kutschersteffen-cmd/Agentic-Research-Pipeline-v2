@@ -10,7 +10,26 @@ from functools import lru_cache
 
 from arp.schemas.common import SourceDocument
 
-_MD_HEADING = re.compile(r"^(#{1,6})[ \t]+(.{1,120}?)[ \t#]*$", re.MULTILINE)
+_MD_HEADING = re.compile(r"^(#{1,6})[ \t]+(.{1,240}?)[ \t#]*$", re.MULTILINE)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_KPI_HEADING_RE = re.compile(
+    r"^[\d€$£¥.,%+\-–—\s]+(?:(?:bn|mn|m|k|mio|mrd|t|mt|kt|tco2e?|mtco2e?)\b[\s.]*)?$",
+    re.IGNORECASE,
+)
+
+
+def _clean_heading(raw: str) -> str | None:
+    """Strip HTML tags, normalize whitespace, and reject KPI callouts, pipe headers, and full sentences."""
+    cleaned = " ".join(_HTML_TAG_RE.sub("", raw).split())
+    if not cleaned:
+        return None
+    if _KPI_HEADING_RE.match(cleaned):
+        return None
+    if "|" in cleaned:
+        return None
+    if len(cleaned) >= 80 and cleaned[-1] in ".!?":
+        return None
+    return cleaned
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,8 +46,35 @@ def page_starts(doc: SourceDocument) -> list[int]:
     return [b for b in doc.page_breaks if b > 0]
 
 
+TEXT_PAGE_CHARS = 3_000
+
+
+def text_page_breaks(text: str, size: int = TEXT_PAGE_CHARS) -> list[int]:
+    """Page starts (page 1's 0 included) for text whose source has no pages, such as an SEC HTML filing: a new "page"
+    about every `size` characters, cut at the last line break in the final fifth of the span."""
+    breaks, start = [0], 0
+    while len(text) - start > size:
+        end = start + size
+        cut = text.rfind("\n", end - size // 5, end)
+        start = cut + 1 if cut >= 0 else end
+        breaks.append(start)
+    return breaks
+
+
 def page_at(starts: list[int], offset: int) -> int:
     return bisect.bisect_right(starts, offset) + 1
+
+
+def pages_in(page_breaks: list[int], char_start: int, char_end: int) -> tuple[int | None, int | None]:
+    """First and last page (1-indexed) of the span [char_start, char_end); (None, None) when there are no page breaks."""
+    if not page_breaks:
+        return None, None
+    starts = [b for b in page_breaks if b > 0]
+    return page_at(starts, char_start), page_at(starts, max(char_start, char_end - 1))
+
+
+def pages_of(doc: SourceDocument, char_start: int, char_end: int) -> tuple[int | None, int | None]:
+    return pages_in(doc.page_breaks, char_start, char_end)
 
 
 def page_count(doc: SourceDocument) -> int:
@@ -42,11 +88,13 @@ def outline(doc: SourceDocument) -> list[OutlineEntry]:
 
 @lru_cache(maxsize=32)  # index_text asks once per chunk; the text's hash is memoized by CPython
 def _outline(text: str, tables: tuple[tuple[int, int], ...], starts: tuple[int, ...]) -> tuple[OutlineEntry, ...]:
-    found = [
-        (m.start(), m.group(2).strip(), len(m.group(1)))
-        for m in _MD_HEADING.finditer(text)
-        if not any(s <= m.start() < e for s, e in tables)
-    ]
+    found: list[tuple[int, str, int]] = []
+    for m in _MD_HEADING.finditer(text):
+        if any(s <= m.start() < e for s, e in tables):
+            continue
+        title = _clean_heading(m.group(2))
+        if title is not None:
+            found.append((m.start(), title, len(m.group(1))))
     ends = [f[0] for f in found[1:]] + ([len(text)] if found else [])
     return tuple(
         OutlineEntry(title=title, level=level, page=page_at(list(starts), start), char_start=start, char_end=end)

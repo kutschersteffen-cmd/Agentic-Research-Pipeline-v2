@@ -124,13 +124,13 @@ describe("counts", () => {
     stub({ items: [item("extraction"), item("extraction"), item("theme")] });
     mount("#/argus");
     await waitFor(() => expect(screen.getByRole("link", { name: /^Review/, hidden: true }).textContent).toBe("Review2"));
-    expect(screen.getByRole("link", { name: /^R&D Lab/, hidden: true }).textContent).toBe("R&D Lab1");
+    expect(screen.getByRole("link", { name: /^Theme Lab/, hidden: true }).textContent).toBe("Theme Lab1");
     const hot = (name: RegExp) => screen.getByRole("link", { name, hidden: true }).querySelector("[data-hot]")!;
-    expect(hot(/^R&D Lab/).getAttribute("fill")).toBe("var(--arp-amberDot)");
+    expect(hot(/^Theme Lab/).getAttribute("fill")).toBe("var(--arp-amberDot)");
     expect(hot(/^StewardIQ/).getAttribute("opacity")).toBe("0.35");
     cleanup();
     mount("#/rdLab");
-    expect(screen.getByRole("link", { name: /^Argus/, hidden: true })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Argus View/, hidden: true })).toBeTruthy();
   });
 });
 
@@ -164,7 +164,7 @@ describe("controls", () => {
     stub();
     mount("#/home");
     const phone = document.querySelector("header.app-phonebar")!;
-    expect(phone.textContent).toBe("Argus / Home");
+    expect(phone.textContent).toBe("Argus View / Home");
     const button = screen.getByRole("button", { name: "Open navigation" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);

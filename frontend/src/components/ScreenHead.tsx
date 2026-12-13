@@ -3,9 +3,9 @@ import "../styles/screenLinear.css";
 
 export type Crumb = [label: string, href?: string];
 
-/** Head of the inner screens of a workspace (Transition Intel by default, R&D Lab through `workspace`) (spec transition-intel-linear): breadcrumb row, title, lead
+/** Head of the inner screens of a workspace (Design Studio by default, Theme Lab through `workspace`) (spec transition-intel-linear): breadcrumb row, title, lead
  * and an optional control on the right. Crumbs after the workspace; the last one is the current page. */
-export function ScreenHead({ crumbs, title, lead, id, aside, icon, workspace = ["Transition Intel", "#/transitionIntel"] }: { crumbs: Crumb[]; title: string; lead?: ReactNode; id?: ReactNode; aside?: ReactNode; icon?: ReactNode; workspace?: Crumb }) {
+export function ScreenHead({ crumbs, title, lead, id, aside, icon, workspace = ["Design Studio", "#/transitionIntel"] }: { crumbs: Crumb[]; title: string; lead?: ReactNode; id?: ReactNode; aside?: ReactNode; icon?: ReactNode; workspace?: Crumb }) {
   const all: Crumb[] = [workspace, ...crumbs];
   return (
     <header className="scr-head">

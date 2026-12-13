@@ -243,7 +243,7 @@ sector` — only `company_id`/`name` are required.
 
 ### Value Chain Explorer data
 
-The R&D Lab's Value Chain Explorer reads a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
+The Theme Lab's Value Chain Explorer reads a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
 Download the archive from Zenodo record 23039074, build it once, then point the backend at the output:
 
 ```bash

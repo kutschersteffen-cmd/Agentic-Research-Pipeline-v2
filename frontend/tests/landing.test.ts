@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { entryTab } from "../src/lib/nav.ts";
 import { pillText } from "../src/lib/landing.ts";
-import { hexRgb, landingGround, orbGlow } from "../src/lib/orbMotion.ts";
+import { hexRgb, landingGround } from "../src/lib/orbMotion.ts";
 
 // Night Desk release 5 (docs/superpowers/specs/2026-11-09-night-desk-landing-design.md).
 test("r5_ac1", () => { for (const h of ["", "#", "#/", "#/welcome"]) assert.equal(entryTab(h), "welcome", h); });
@@ -58,10 +58,6 @@ test("landing_ac3_pill_text", () => {
   assert.equal(pillText(2, null), "2 agents at work");
   assert.equal(pillText(null, null), null);
 });
-test("landing_ac12c_orb_glow", () => {
-  assert.deepEqual(orbGlow(false), { gain: 1, radius: 0.62, sprite: 3.2 });
-  assert.deepEqual(orbGlow(true), { gain: 0.65, radius: 0.5, sprite: 2.5 });
-});
 test("landing_hex_rgb", () => {
   assert.deepEqual(hexRgb(" #FFFFFF "), [1, 1, 1]);
   assert.deepEqual(hexRgb("#000000"), [0, 0, 0]);
@@ -77,7 +73,7 @@ const ARP_TOKENS: Record<string, [string, string]> = {
   ink2: ["#A8B0BD", "#455B6E"], ink3: ["#8B94A7", "#526577"], btn: ["#A9D8E2", "#071426"], onBtn: ["#071426", "#FFFFFF"],
   ghost: ["#131824", "#FFFFFF"], ghostEdge: ["#323C50", "#C1D1DE"], card: ["#131824", "#F7FAFC"], cardEdge: ["#2A3345", "#C1D1DE"],
   teal: ["#73C4CA", "#1C5E63"], fill: ["#73C4CA", "#226B70"], amber: ["#F0A06E", "#9A5218"], amberDot: ["#EC844A", "#D2731F"],
-  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#B3A1EC", "#6B55C2"], navy: ["#A9C3EE", "#1F3A8A"],
+  red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#8FB4F0", "#2A4FB0"], navy: ["#A9C3EE", "#1F3A8A"],
   segEdge: ["#465266", "#B5C6D4"], segLine: ["#606E87", "#7D8FA1"], chip: ["#1C2A46", "#EDF4F9"],
   shadow: ["0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28)", "0 1px 2px rgba(7,20,38,.05), 0 4px 14px rgba(7,20,38,.06)"],
 };

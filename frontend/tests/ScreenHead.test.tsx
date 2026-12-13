@@ -16,7 +16,7 @@ describe("ScreenHead", () => {
     render(<ScreenHead crumbs={[["Group"], ["Page"]]} title="Page" />);
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(nav.querySelectorAll("a")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Transition Intel" }).getAttribute("href")).toBe("#/transitionIntel");
+    expect(screen.getByRole("link", { name: "Design Studio" }).getAttribute("href")).toBe("#/transitionIntel");
     expect(screen.getByText("Group").tagName).toBe("SPAN");
     expect(screen.getByText("Group").getAttribute("aria-current")).toBeNull();
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("Page");

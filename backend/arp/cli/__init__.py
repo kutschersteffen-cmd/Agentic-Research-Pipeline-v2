@@ -4,6 +4,7 @@ import typer
 from typer.core import TyperGroup
 
 from arp.cli.agent import agent_app
+from arp.cli.argus import argus_app
 from arp.cli.authority_library import authority_library_app
 from arp.cli.backbone import backbone_app
 from arp.cli.bom import bom_app
@@ -40,6 +41,7 @@ from arp.cli.transition_barrier import transition_barrier_app
 from arp.cli.transition_intel import transition_intel_app
 from arp.cli.transition_plan import transition_plan_app
 from arp.cli.universe import universe_app
+from arp.cli.voting import voting_app
 from arp.cli.worker import worker_app
 from arp.cli.xbrl import xbrl_app
 from arp.runtime.container import wire as wire_runtime
@@ -134,6 +136,7 @@ app.add_typer(scale_app, name="scale")
 app.add_typer(universe_app, name="universe")
 app.add_typer(engagement_app, name="engagement")
 app.add_typer(stewardship_app, name="stewardship")
+app.add_typer(voting_app, name="voting")
 app.add_typer(portfolio_app, name="portfolio")
 app.add_typer(documents_app, name="documents")
 app.add_typer(evidence_app, name="evidence")
@@ -150,6 +153,7 @@ app.add_typer(io_app, name="io")
 app.add_typer(rfp_app, name="rfp")
 app.add_typer(climate_app, name="climate")
 app.add_typer(retention_app, name="retention")
+app.add_typer(argus_app, name="argus")
 app.add_typer(showcase_app, name="showcase")
 app.add_typer(agent_app, name="agent")
 app.add_typer(worker_app, name="worker")

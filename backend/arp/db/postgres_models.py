@@ -34,6 +34,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     ForeignKeyConstraint,
+    Identity,
     Index,
     Integer,
     Numeric,
@@ -1011,6 +1012,92 @@ class VoteDecisionModel(Base):
     source_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class VoteDocumentModel(Base):
+    """A proxy statement (spec stewardiq-stewardos): the text governance-fact quotes are checked against."""
+
+    __tablename__ = "vote_documents"
+    __table_args__ = (Index("ix_vote_documents_company_id", "company_id"),)
+
+    document_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    company_id: Mapped[str | None] = _fk("stw_companies", "company_id", nullable=True)
+    title: Mapped[str] = mapped_column(Text)
+    form: Mapped[str | None] = _text()
+    filed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source_url: Mapped[str | None] = _text()
+    sha256: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoteGovernanceFactModel(Base):
+    """One governance fact of a meeting (or of one director of it) with the quote that grounds it."""
+
+    __tablename__ = "vote_governance_facts"
+    __table_args__ = (Index("ix_vote_governance_facts_meeting_id", "meeting_id"),)
+
+    fact_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    director_name: Mapped[str | None] = _text()
+    fact_key: Mapped[str] = mapped_column(Text)
+    value_num: Mapped[float | None] = mapped_column(Float, nullable=True)
+    value_bool: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    value_text: Mapped[str | None] = _text()
+    document_id: Mapped[str | None] = _fk("vote_documents", "document_id", nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quote: Mapped[str | None] = _text()
+    grounded: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoteRecommendationModel(Base):
+    """The recommended direction for one ballot item, with the rule trace and the sign-off state."""
+
+    __tablename__ = "vote_recommendations"
+    __table_args__ = (
+        UniqueConstraint("item_id", name="uq_vote_recommendations_item_id"),
+        Index("ix_vote_recommendations_meeting_id", "meeting_id"),
+        Index("ix_vote_recommendations_status", "status"),
+    )
+
+    rec_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_id: Mapped[str] = _fk("vote_items", "item_id")
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    policy_version: Mapped[int] = mapped_column(Integer)
+    item_kind: Mapped[str] = mapped_column(Text)
+    director_name: Mapped[str | None] = _text()
+    policy_direction: Mapped[str] = mapped_column(Text)
+    final_direction: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    trace: Mapped[list] = mapped_column(JSONB)
+    evaluated_by: Mapped[str] = mapped_column(Text)
+    override_by: Mapped[str | None] = _text()
+    override_reason: Mapped[str | None] = _text()
+    approved_by: Mapped[str | None] = _text()
+    approved_at: Mapped[datetime | None] = _ts()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VoteRecommendationEventModel(Base):
+    """Hash-chained audit event of a recommendation (arp/domains/stewardiq/vote_workflow.py)."""
+
+    __tablename__ = "vote_recommendation_events"
+    __table_args__ = (Index("ix_vote_recommendation_events_rec_id", "rec_id"),)
+
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    rec_id: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(Text)
+    actor_role: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    before: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    after: Mapped[dict] = mapped_column(JSONB)
+    prev_hash: Mapped[str] = mapped_column(Text)
+    hash: Mapped[str] = mapped_column(Text)
+
+
 class SignalItemModel(Base):
     """The Theme Radar signal store (arp/emerging_themes/signal_store.py): every item an Emerging Themes
     scan fetched, once per content hash."""
@@ -1322,6 +1409,85 @@ class BomLineModel(Base):
     status: Mapped[str] = mapped_column(String, nullable=False, default="proposed", server_default="proposed")
     proposed_by: Mapped[str | None] = mapped_column(String, nullable=True)
     proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CompanyThemeExposureModel(Base):
+    """One company's verdict on one theme graph node in one finished theme run (spec ontology-context, slice 1).
+    Every verdict is kept, `exclude` included. Shares are fractions from 0 to 1."""
+
+    __tablename__ = "company_theme_exposures"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        UniqueConstraint("run_id", "company_id", "node_id", name="uq_company_theme_exposures_run_company_node"),
+        Index("ix_company_theme_exposures_company", "company_id", "taxonomy_id"),
+        CheckConstraint("verdict IN ('include', 'exclude', 'uncertain')", name="ck_company_theme_exposures_verdict"),
+        CheckConstraint("exposure_estimate IN ('pure_play', 'significant', 'minor', 'none')",
+                        name="ck_company_theme_exposures_estimate"),
+        CheckConstraint("share IS NULL OR (share >= 0 AND share <= 1)", name="ck_company_theme_exposures_share"),
+        CheckConstraint("share_low IS NULL OR (share_low >= 0 AND share_low <= 1)",
+                        name="ck_company_theme_exposures_share_low"),
+        CheckConstraint("share_high IS NULL OR (share_high >= 0 AND share_high <= 1)",
+                        name="ck_company_theme_exposures_share_high"),
+        CheckConstraint("share_low IS NULL OR share_high IS NULL OR share_low <= share_high",
+                        name="ck_company_theme_exposures_range"),
+        CheckConstraint("basis IS NULL OR basis IN ('reported', 'catalogue', 'extracted', 'modelled', 'label')",
+                        name="ck_company_theme_exposures_basis"),
+        CheckConstraint("role IS NULL OR role IN ('maker', 'supplier', 'adopter', 'operator', 'developer')",
+                        name="ck_company_theme_exposures_role"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    company_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("companies.id"), nullable=False)
+    run_id: Mapped[str] = mapped_column(Text, ForeignKey("runs.run_id"), nullable=False)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    activity_id: Mapped[str] = mapped_column(String, nullable=False)
+    verdict: Mapped[str] = mapped_column(String, nullable=False)
+    exposure_estimate: Mapped[str] = mapped_column(String, nullable=False)
+    share: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    share_low: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    share_high: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    basis: Mapped[str | None] = mapped_column(String, nullable=True)
+    role: Mapped[str | None] = mapped_column(String, nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class ThemeNodeCodeModel(Base):
+    """A theme graph node linked to one official backbone code, with a four-eyes review (spec ontology-context,
+    slice 2). `scheme` and `code` are not a foreign key: `arp backbone import` deletes and re-inserts the backbone."""
+
+    __tablename__ = "theme_node_codes"
+    __table_args__ = (
+        ForeignKeyConstraint(["taxonomy_id", "taxonomy_version", "node_id"],
+                             ["theme_graph_nodes.taxonomy_id", "theme_graph_nodes.taxonomy_version",
+                              "theme_graph_nodes.node_id"]),
+        Index("ix_theme_node_codes_node", "taxonomy_id", "taxonomy_version", "node_id"),
+        Index("uq_theme_node_codes_live", "taxonomy_id", "taxonomy_version", "node_id", "scheme", "code", unique=True,
+              postgresql_where=sql_text("status <> 'rejected'")),
+        CheckConstraint("match IN ('exact', 'broader', 'narrower', 'related')", name="ck_theme_node_codes_match"),
+        CheckConstraint(_GRAPH_STATUSES, name="ck_theme_node_codes_status"),
+        CheckConstraint("source IN ('seed', 'user')", name="ck_theme_node_codes_source"),
+        CheckConstraint("status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_by <> proposed_by)",
+                        name="ck_theme_node_codes_four_eyes"),
+    )
+
+    code_id: Mapped[str] = mapped_column(String, primary_key=True)
+    taxonomy_id: Mapped[str] = mapped_column(String, nullable=False)
+    taxonomy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    scheme: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str] = mapped_column(Text, nullable=False)
+    match: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_by: Mapped[str] = mapped_column(String, nullable=False)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     reviewed_by: Mapped[str | None] = mapped_column(String, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)

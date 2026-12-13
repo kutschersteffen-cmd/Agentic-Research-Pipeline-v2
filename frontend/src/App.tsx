@@ -16,6 +16,10 @@ import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
+import { StatusLine } from "./components/StatusLine";
+import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
+import { AskDrawer } from "./components/AskDrawer";
+import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
@@ -24,7 +28,7 @@ import { listAllRuns } from "./lib/poll";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   EngagementDashboard,
   IssuerWarRoom,
@@ -53,10 +57,10 @@ import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/age
 const TABS = [
   { id: "home", label: "Start" },
   { id: "stewardiq", label: "StewardIQ" },
-  { id: "argus", label: "Argus" },
+  { id: "argus", label: "Argus View" },
   { id: "argusWalkthrough", label: "Walkthrough" },
-  { id: "transitionIntel", label: "Transition Intel" },
-  { id: "rdLab", label: "R&D Lab" },
+  { id: "transitionIntel", label: "Design Studio" },
+  { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
   { id: "search", label: "Search" },
   { id: "securityMaster", label: "Security Master" },
@@ -71,7 +75,7 @@ const TABS = [
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
-  { id: "portfolio-monitoring", label: "Risk Monitoring" },
+  { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan Analysis" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
@@ -98,11 +102,11 @@ const hubOf = (id: TabId) => HUBS.find((h) => h.tabs.some(([t]) => t === id));
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
 // Everything the command palette can jump to: every screen (under its hub's
-// name where it has one), plus the Steward stages and Risk Monitoring tabs.
+// name where it has one), plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, hint: hubOf(t.id)?.label.replace(t.label, "") || undefined, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Risk Monitoring", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
 ];
 
@@ -111,7 +115,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
  * `#/review/extraction/<run id>`. */
 function parsePath(pathname: string): { tab: TabId; params: string[] } {
   const [tab, ...params] = pathname.replace(/^\/?/, "").split("/").filter(Boolean).map(safeDecode);
-  // Old links: the Theme Machine and Design Studio boxes merged into R&D Lab;
+  // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transitionIntel) merged into Theme Lab (#/rdLab);
   // the Processes screen's processes now live on their workspace pages.
   if (tab === "themeMachine" || tab === "designStudio") return { tab: "rdLab", params: [] };
   if (tab === "processes") return { tab: workspaceOfProcess(params[0])?.id ?? "home", params: [] };
@@ -225,6 +229,8 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
+  // The Ask ARP drawer: its chat and its `/` and Esc keys live here, not in the drawer.
+  const drawer = useAskDrawer(canAsk, `#${location.pathname}`);
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -265,7 +271,8 @@ function App() {
   }
 
   return (
-    <div className="app-shell app-shell-linear">
+    <AskDrawerContext.Provider value={{ show: drawer.show }}>
+    <div className={drawer.open ? "app-shell app-shell-linear app-shell-ask" : "app-shell app-shell-linear"}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -284,7 +291,7 @@ function App() {
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? askAgent : undefined}
+          onAsk={canAsk ? drawer.askNow : undefined}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
@@ -308,6 +315,7 @@ function App() {
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
         {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
+        {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
@@ -351,8 +359,11 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
+        <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
+      {drawer.open && <AskDrawer drawer={drawer} />}
     </div>
+    </AskDrawerContext.Provider>
   );
 }
 

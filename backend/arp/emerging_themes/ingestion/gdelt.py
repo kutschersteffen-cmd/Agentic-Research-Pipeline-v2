@@ -23,6 +23,19 @@ _DEFAULT_QUERY_TERMS = [
 ]
 
 
+def _quoted(term: str) -> str:
+    return f'"{term}"' if " " in term or "-" in term else term
+
+
+def group_query(terms: list[str]) -> str | None:
+    """One OR query for a group of terms, or None when nothing is left: GDELT rejects terms under 3 characters, wants
+    phrases and hyphenated terms in quotes and OR blocks in parentheses."""
+    parts = [_quoted(t) for t in terms if len(t) >= 3]
+    if len(parts) < 2:
+        return parts[0] if parts else None
+    return f"({' OR '.join(parts)})"
+
+
 class GdeltSource(MentionSource):
     """GDELT DOC 2.0 API -- free, no key, real-time global news coverage
     with tone/entity tagging. The source plan's primary volume/velocity
@@ -41,7 +54,7 @@ class GdeltSource(MentionSource):
 
     def __init__(
         self,
-        query_terms: list[str] | None = None,
+        query_terms: list[str | list[str]] | None = None,
         max_records: int = 75,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -57,8 +70,11 @@ class GdeltSource(MentionSource):
         end = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
         async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
             for term in self._query_terms:
+                query = term if isinstance(term, str) else group_query(term)
+                if query is None:
+                    continue
                 params = {
-                    "query": term,
+                    "query": query,
                     "mode": "artlist",
                     "format": "json",
                     "maxrecords": str(self._max_records),
@@ -71,7 +87,7 @@ class GdeltSource(MentionSource):
                     payload = resp.json()
                 except (httpx.HTTPError, ValueError) as exc:
                     self.failed_requests += 1
-                    logger.warning("GDELT query failed for %r: %s", term, exc)
+                    logger.warning("GDELT query failed for %r: %s", query, exc)
                     continue
                 mentions.extend(self._parse_articles(payload))
         return mentions

@@ -146,6 +146,44 @@ def golden_set_authority_taxonomy(
         raise typer.Exit(1)
 
 
+@golden_set_app.command("schema-from-document")
+def golden_set_schema_from_document(
+    case: str = typer.Option(..., "--case", help="Case folder name under tests/golden/schema_from_document/."),
+    cases_dir: Path = typer.Option(
+        Path(__file__).resolve().parents[2] / "tests" / "golden" / "schema_from_document", "--cases-dir", hidden=True
+    ),
+) -> None:
+    """Drafts a schema from the case's excerpt PDF with the real model (nothing saved) and prints every field,
+    FOUND/MISSED per expected field, then recall. Exits 1 unless recall reaches the case's min_recall, every kept quote
+    is in the excerpt and no field rests only on an excluded page."""
+    from arp.extraction.schema_from_document import draft_fields
+    from arp.ingestion.local_files import parse_file_to_text_with_pages
+    from arp.schemas.authority_taxonomy import merge_key
+
+    folder = cases_dir / case
+    spec = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
+    text, page_offsets, _tables = parse_file_to_text_with_pages(folder / "excerpt.pdf")
+    llm = build_llm_client(get_settings())
+    fields, _report = asyncio.run(draft_fields(
+        text, page_offsets, "pdf", kind=spec["kind"], focus=None, document_id=f"srcdoc_{case}", title=case, llm=llm))
+    squashed = " ".join(text.split()).casefold()
+    for f in fields:
+        typer.echo(f"{f.name} (p. {', '.join(str(r.page) for r in f.source_refs)})")
+    found = [
+        any(merge_key(f.name) == merge_key(ref["name"]) or all(w.casefold() in f"{f.name} {f.description}".casefold() for w in ref["match_all"])
+            for f in fields)
+        for ref in spec["fields"]
+    ]
+    for ref, ok in zip(spec["fields"], found, strict=True):
+        typer.echo(f"{'FOUND' if ok else 'MISSED'} {ref['name']}")
+    recall = sum(found) / len(found)
+    unverified = [f.name for f in fields for r in f.source_refs if " ".join(r.quote.split()).casefold() not in squashed]
+    excluded = [f.name for f in fields if all(r.page in spec["excluded_pages"] for r in f.source_refs)]
+    typer.echo(f"recall={recall:.2f} unverified_quotes={len(unverified)} only_on_excluded_pages={len(excluded)}")
+    if round(recall, 2) < spec["min_recall"] or unverified or excluded:
+        raise typer.Exit(1)
+
+
 @golden_set_app.command("run")
 def golden_set_run(
     cases_file: Path = typer.Option(
@@ -772,3 +810,35 @@ def golden_set_calibrate(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"created_at": datetime.now(UTC).isoformat(), "reports": [str(r) for r in reports],
                                 "bins": bins}, indent=2))
+
+
+@golden_set_app.command("transition-plan")
+def golden_set_transition_plan(
+    cases: Path = typer.Option(..., "--cases", help="Path to transition-plan golden cases JSON file."),
+    min_accuracy: float = typer.Option(0.9375, "--min-accuracy", help="Minimum binary accuracy threshold."),
+    min_recall3: float = typer.Option(0.90, "--min-recall3", help="Minimum Recall@3 threshold."),
+    min_grounding: float = typer.Option(0.90, "--min-grounding", help="Minimum citation grounding rate."),
+) -> None:
+    """Evaluate the BASF SE & Heidelberg Materials FY2025 transition-plan golden set and enforce thresholds."""
+    from arp.golden_set.transition_plan import run_transition_plan_golden
+
+    summary = run_transition_plan_golden(cases)
+    payload = {
+        "total_cases": summary.total_cases,
+        "accuracy": summary.accuracy,
+        "recall_at_3": summary.recall_at_3,
+        "grounding": summary.grounding,
+        "thresholds": {
+            "min_accuracy": min_accuracy,
+            "min_recall3": min_recall3,
+            "min_grounding": min_grounding,
+        },
+        "passed": (
+            summary.accuracy >= min_accuracy
+            and summary.recall_at_3 >= min_recall3
+            and summary.grounding >= min_grounding
+        ),
+    }
+    typer.echo(json.dumps(payload, indent=2))
+    if not payload["passed"]:
+        raise typer.Exit(1)

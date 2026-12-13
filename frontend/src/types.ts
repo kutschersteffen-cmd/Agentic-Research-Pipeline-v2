@@ -30,6 +30,8 @@ export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
 export type AgentTurn = Served<S["AgentTurn"]>;
+/** One chat in the Ask drawer's list (`GET /api/agent/turn-threads`). */
+export type TurnThread = Served<S["TurnThread"]>;
 export type AgentSkill = S["SkillOut"];
 export type TurnContext = S["TurnContext"];
 /** One ask thread in the Agent screen's list (`GET /api/agent/ask-threads`). */
@@ -53,8 +55,11 @@ export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
 export type RunReview = Served<S["RunReview"]>;
+export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
+export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
+export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type CompanyProgress = Served<S["CompanyProgress"]>;
@@ -92,6 +97,7 @@ export type DeskChat = Served<S["DeskChatOut"]>;
 export type DeskChatCreated = Served<S["DeskChatCreated"]>;
 export type DeskScopeItem = Served<S["DeskScopeItem"]>;
 export type DeskCompanies = Served<S["DeskCompanies"]>;
+export type DeskUpload = Served<S["DeskUploadOut"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
 export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }

@@ -16,10 +16,10 @@ test("pr1_ac10_workspace_of_route", () => {
 test("pr1_row_links", () => {
   const argus = WORKSPACES.find((w) => w.id === "argus")!;
   const links = rowLinks(argus);
-  assert.deepEqual(links[0], ["#/argus", "Argus"]);
+  assert.deepEqual(links[0], ["#/argus", "Argus View"]);
   assert.deepEqual(links.slice(1), [["#/argus/new", "New extraction"]]); // ui-trim-workspaces: the row, not every screen
   const ti = WORKSPACES.find((w) => w.id === "transitionIntel")!;
-  assert.deepEqual(rowLinks(ti)[0], ["#/transitionIntel", "Transition Intel"]);
+  assert.deepEqual(rowLinks(ti)[0], ["#/transitionIntel", "Design Studio"]);
 });
 
 test("the Research Desk (#/argus/desk) belongs to R&D Lab, not Argus", () => {

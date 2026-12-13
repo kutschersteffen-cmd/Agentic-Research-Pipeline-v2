@@ -105,6 +105,17 @@ describe("Monitor page", () => {
     expect(screen.getByRole("link", { name: "2 to review" }).getAttribute("href")).toBe("#/argus/review/R");
   });
 
+  it("Run review links from a finished run only (run-review-agent AC-47)", async () => {
+    stub([run({ status: "completed" })]);
+    mount("R");
+    expect((await screen.findByRole("link", { name: "Run review" })).getAttribute("href")).toBe("#/argus/run-review/R");
+    cleanup();
+    stub([run()]);
+    mount("R");
+    await screen.findByText("Nordwerk Energy");
+    expect(screen.queryByRole("link", { name: "Run review" })).toBeNull();
+  });
+
   it("AC-65: only a theme run -> no extraction runs yet", async () => {
     stub([run({ run_type: "theme" })]);
     mount(null);

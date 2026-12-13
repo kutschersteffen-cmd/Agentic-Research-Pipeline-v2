@@ -282,6 +282,7 @@ async def test_api_lifespan_is_stateless_and_starts_no_schedulers(tmp_path, monk
     monkeypatch.setattr(api_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(api_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(api_main, "_fill_observations", lambda cfg: None)
+    monkeypatch.setattr(api_main, "fail_interrupted", lambda cfg, run_store: None)  # reads Postgres, like the fill
     monkeypatch.setattr(api_main, "wait_for_fill", lambda: None)
     monkeypatch.setattr(
         plan_worker,

@@ -4,13 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
+import { askContext } from "../src/lib/askContext";
 import * as reviewer from "../src/lib/reviewer";
-import { triageApi } from "../src/features/stewardiq/triage/triage";
 import { ArgusDetail } from "../src/pages/ArgusDetail";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
 import { ArgusResults } from "../src/pages/ArgusResults";
 import { ArgusOverview } from "../src/pages/ArgusOverview";
-import { WorkspacePage } from "../src/pages/WorkspacePage";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
 import { turn } from "./agentTurn";
@@ -84,26 +83,14 @@ describe("context per page", () => {
       return json(path === "/api/runs" || path === "/api/argus/runs" ? { runs: [], next_cursor: null } : path === "/api/argus/flows" ? { flows: [] } : path === "/api/review/items" ? { items: [] } : []);
     }));
     render(<QueryClientProvider client={createQueryClient()}><ArgusOverview /></QueryClientProvider>);
-    const box = (await screen.findByLabelText("Ask about Argus")) as HTMLInputElement;
+    const box = (await screen.findByLabelText("Ask about Argus View")) as HTMLInputElement;
     await waitFor(() => expect(box.disabled).toBe(false));
-    expect(await askAndRead("Argus")).toEqual({ workspace: "argus" });
+    expect(await askAndRead("Argus View")).toEqual({ workspace: "argus" });
   });
 
-  it("the workspace hubs: the router's name of each workspace", async () => {
-    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-    vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-    vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
-    vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
-    const seen: unknown[] = [];
-    for (const [id, about] of [["transitionIntel", "Transition Intel"], ["rdLab", "R&D Lab"], ["dataHub", "Data Hub"]] as const) {
-      render(<QueryClientProvider client={createQueryClient()}><WorkspacePage id={id} canAsk /></QueryClientProvider>);
-      fireEvent.click(await screen.findByRole("button", { name: `Ask about ${about}` }));
-      seen.push((await askAndRead(about)).workspace);
-      cleanup();
-    }
+  it("the workspace hubs: the router's name of each workspace", () => {
+    // The workspace pages' head button now opens the Ask drawer, which sends the page's context (app-a1b-layout AC-48..55).
+    const seen = (["transitionIntel", "rdLab", "dataHub"] as const).map((id) => askContext(`#/${id}`, "x").context.workspace);
     expect(seen).toEqual(["transition", "rd_lab", "data_hub"]);
   });
 

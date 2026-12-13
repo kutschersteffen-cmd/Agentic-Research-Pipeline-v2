@@ -50,7 +50,7 @@ export function ArgusNew({ preset }: { preset: string | null }) {
     <div className="page">
       {error ? (
         <p className="error-text" role="alert">
-          Could not start an extraction: {error}. <a href="#/argus">Back to Argus</a>
+          Could not start an extraction: {error}. <a href="#/argus">Back to Argus View</a>
         </p>
       ) : (
         <p className="muted" role="status">Starting a new extraction…</p>

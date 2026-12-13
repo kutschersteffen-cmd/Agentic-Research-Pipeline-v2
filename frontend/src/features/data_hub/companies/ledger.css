@@ -24,6 +24,8 @@
 .ledger .step-tabs .nav-tab { white-space: nowrap; }
 .ledger-panel { min-width: 0; overflow-wrap: anywhere; }
 .ledger-section h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.ledger-exposures .data-table { min-width: 640px; }
+.ledger-exposures :is(th, td) { white-space: nowrap; }
 .ledger-list { margin: 0; padding-left: var(--s-4); }
 .ledger-mark { margin-left: var(--s-1_5); padding: 0 var(--s-1_5); border: 1px solid var(--panel-border); border-radius: var(--r-sm); color: var(--muted); font-size: var(--text-xs); }
 .ledger-panel q { font-style: italic; }

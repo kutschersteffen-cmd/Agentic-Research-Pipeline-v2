@@ -10,14 +10,14 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -26,8 +26,10 @@ from arp.db.companies import lookup
 from arp.db.models import Document, IdScheme
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
+from arp.ingestion.outline import page_at, page_starts, text_page_breaks
+from arp.ingestion.pdf_router import chart_pages_of
 from arp.retrieval import embeddings
-from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, sections_of
+from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, footnotes_for_chunk, sections_of
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
@@ -64,6 +66,8 @@ def index_documents(documents: list[SourceDocument], settings: Settings, *, embe
         if not doc.full_text.strip():
             counts.unreadable += 1
             continue
+        if "\x00" in doc.full_text:  # Postgres text cannot hold NUL (a run's freshly parsed PDF can have it); a space keeps every offset
+            doc = doc.model_copy(update={"full_text": doc.full_text.replace("\x00", " ")})
         with _doc_lock(doc.doc_id):  # a run's fields ask for the same documents at once: the first indexes, the rest wait
             if _is_indexed(dsn, doc):
                 if embed:
@@ -106,7 +110,7 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     key, version = _identity(doc)
     sections = sections_of(doc)
     chunks = chunks_of(doc, sections)
-    vectors = _vectors(chunks, sections) if embed else {}  # before any write: a model failure leaves nothing half-indexed
+    vectors = _vectors(doc, chunks, sections) if embed else {}  # before any write: a model failure leaves nothing half-indexed
     section_rows = [{
         "section_id": _section_id(key, version, s.ordinal), "content_key": key, "parser_version": version,
         "ordinal": s.ordinal, "heading": s.heading, "heading_path": s.heading_path, "role": s.role, "level": s.level,
@@ -131,15 +135,18 @@ def _embed_missing(dsn: str, doc: SourceDocument) -> None:
     """Stores the vectors of the document's chunks that have none: a `lean` search ranks by vector too."""
     _, version = _identity(doc)
     c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
-    stmt = (select(c.chunk_id, s.heading_path, c.text).join(s, s.section_id == c.section_id)
+    stmt = (select(c.chunk_id, s.heading_path, c.text, c.char_start, s.kind).join(s, s.section_id == c.section_id)
             .outerjoin(e, (e.chunk_id == c.chunk_id) & (e.embed_model == EMBED_MODEL))
             .where(c.doc_id == doc.doc_id, c.parser_version == version, c.chunker_version == CHUNKER_VERSION, e.chunk_id.is_(None)))
     with transaction(dsn) as session:
         missing = session.execute(stmt).all()
     if missing:
-        texts = [embedded_string(path, text) for _, path, text in missing]
+        texts = [
+            embedded_string(path, text, footnotes_for_chunk(doc, text, start, is_table=(kind == "table")))
+            for _, path, text, start, kind in missing
+        ]
         vectors = [v for i in range(0, len(texts), _EMBED_BATCH) for v in embeddings.embed_texts(texts[i:i + _EMBED_BATCH])]
-        PgVectorEmbeddingsStore(dsn).store_embeddings({cid: v for (cid, _, _), v in zip(missing, vectors, strict=True)}, EMBED_MODEL)
+        PgVectorEmbeddingsStore(dsn).store_embeddings({cid: v for (cid, *_), v in zip(missing, vectors, strict=True)}, EMBED_MODEL)
 
 
 def _section_id(content_key: str, parser_version: str, ordinal: int) -> str:
@@ -159,8 +166,15 @@ def _insert(session: Session, model, rows: list[dict], key: str) -> int:
     return added
 
 
-def _vectors(chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
-    texts = [embedded_string(sections[c.section_ordinal].heading_path, c.text) for c in chunks]
+def _vectors(doc: SourceDocument, chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
+    texts = [
+        embedded_string(
+            sections[c.section_ordinal].heading_path,
+            c.text,
+            footnotes_for_chunk(doc, c.text, c.char_start, is_table=(sections[c.section_ordinal].kind == "table")),
+        )
+        for c in chunks
+    ]
     out: list[np.ndarray] = []
     for i in range(0, len(texts), _EMBED_BATCH):
         out.extend(embeddings.embed_texts(texts[i:i + _EMBED_BATCH]))
@@ -172,8 +186,13 @@ def _vectors(chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
 
 def index_registry(settings: Settings, store: DocumentContentStore, *, companies: list[UUID] | None, embed: bool) -> IndexCounts:
     """Indexes every registered document (of these companies, or all). One document is held in memory at a time."""
+    return index_rows(settings, store, _registry_rows(require_dsn(settings), companies), embed=embed)
+
+
+def index_rows(settings: Settings, store: DocumentContentStore, rows: Iterable[Document], *, embed: bool) -> IndexCounts:
+    """Indexes the given registry rows, one document in memory at a time."""
     counts = IndexCounts()
-    for row in _registry_rows(require_dsn(settings), companies):
+    for row in rows:
         doc = _load(row, store)
         if doc is None:
             counts.unreadable += 1
@@ -208,10 +227,44 @@ def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
     if cached is None:
         return None
     version, parsed = cached
+    # An HTML filing has no pages: numbered text pages stand in, so a hit still says roughly where in the report it sits.
+    page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if _is_html(row) else [])
+    full_text = parsed.full_text.replace("\x00", " ")  # Postgres text cannot hold NUL; a space keeps every offset
     return SourceDocument(
         doc_id=row.doc_id, company_id=str(row.company_id), doc_type=DocType(row.doc_type), title=row.title,
-        full_text=parsed.full_text, content_key=row.content_key, parser_version=version,
-        page_breaks=parsed.page_breaks, table_spans=parsed.table_spans)
+        local_path=row.local_path, full_text=full_text, content_key=row.content_key, parser_version=version,
+        page_breaks=page_breaks, table_spans=parsed.table_spans, chart_pages=chart_pages_of(parsed.parse_report))
+
+
+def _is_html(row: Document) -> bool:
+    return (row.local_path or row.source_url or "").lower().split("?")[0].endswith((".htm", ".html", ".xhtml"))
+
+
+def repage_row(settings: Settings, store: DocumentContentStore, row: Document) -> int:
+    """Brings the page numbers of an already indexed HTML document up to its text pages (it was indexed when every
+    chunk said page 1); returns how many chunks changed. Writes nothing for a document with real pages."""
+    c, s = DocumentChunkModel, DocumentSectionModel
+    dsn = require_dsn(settings)
+    if not _is_html(row):
+        return 0
+    with transaction(dsn) as session:
+        if (session.scalar(select(func.max(c.page)).where(c.doc_id == row.doc_id)) or 1) > 1:
+            return 0  # numbered already
+    doc = _load(row, store)
+    if doc is None:
+        return 0
+    starts, key, version = page_starts(doc), *_identity(doc)
+    with transaction(dsn) as session:
+        chunks = [{"chunk_id": cid, "page": page_at(starts, at)} for cid, at, page in session.execute(
+            select(c.chunk_id, c.char_start, c.page).where(c.doc_id == doc.doc_id, c.parser_version == version)).all()
+            if page != page_at(starts, at)]
+        sections = [{"section_id": sid, "page_start": page_at(starts, a), "page_end": page_at(starts, max(a, b - 1))}
+                    for sid, a, b in session.execute(select(s.section_id, s.char_start, s.char_end).where(
+                        s.content_key == key, s.parser_version == version)).all()]
+        if chunks:  # an empty list would run a bare UPDATE
+            session.execute(update(c), chunks)
+            session.execute(update(s), sections)
+    return len(chunks)
 
 
 def _parse_local(row: Document, store: DocumentContentStore):

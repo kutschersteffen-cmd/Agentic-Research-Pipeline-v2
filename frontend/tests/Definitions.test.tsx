@@ -67,9 +67,9 @@ describe("Definitions page", () => {
     render(<Definitions />);
     expect(await screen.findByRole("heading", { name: "Definitions" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Extraction" }).getAttribute("aria-selected")).toBe("true");
-    expect((await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent)).toEqual(["Argus", "R&D Lab", "Transition"]);
-    expect(screen.getByRole("button", { name: "Transition 2" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Transition 2" }));
+    expect((await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent)).toEqual(["Argus View", "Theme Lab", "Design Studio"]);
+    expect(screen.getByRole("button", { name: "Design Studio 2" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Design Studio 2" }));
     const list = () => within(screen.getByRole("navigation", { name: "Schemas" }));
     expect(list().getAllByRole("link")).toHaveLength(2);
     expect(list().queryByRole("link", { name: /Alpha/ })).toBeNull();

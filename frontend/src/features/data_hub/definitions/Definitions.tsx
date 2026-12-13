@@ -11,6 +11,8 @@ import { SchemaWorkbench } from "./SchemaWorkbench";
 import { taxonomyOfSchemaId } from "./schemaEdit";
 
 const WORKSPACES = ["Argus", "R&D Lab", "Transition"] as const;
+/** The API keeps the old workspace names; the screen shows the current ones. */
+const WORKSPACE_LABEL: Record<(typeof WORKSPACES)[number], string> = { Argus: "Argus View", "R&D Lab": "Theme Lab", Transition: "Design Studio" };
 const href = (schemaId: string) => `#/definitions/extraction/${encodeURIComponent(schemaId)}`;
 
 /** Left column: a search box, a filter per workspace with its count, then the schemas grouped by workspace. */
@@ -26,15 +28,15 @@ function SchemaList({ rows, selected, onNew }: { rows: SchemaOverviewRow[]; sele
       <div className="sub-nav" role="group" aria-label="Workspace">
         {(["All", ...WORKSPACES] as const).map((w) => (
           <button key={w} type="button" aria-pressed={filter === w} onClick={() => setFilter(w)}>
-            {w === "All" ? "All" : `${w} ${rows.filter((r) => r.workspace === w).length}`}
+            {w === "All" ? "All" : `${WORKSPACE_LABEL[w]} ${rows.filter((r) => r.workspace === w).length}`}
           </button>
         ))}
       </div>
       {WORKSPACES.map((w) => {
         const group = shown.filter((r) => r.workspace === w);
         return group.length > 0 && (
-          <section key={w} aria-label={w}>
-            <h2>{w}</h2>
+          <section key={w} aria-label={WORKSPACE_LABEL[w]}>
+            <h2>{WORKSPACE_LABEL[w]}</h2>
             <ul>
               {group.map((r) => (
                 <li key={r.schema_id}>
@@ -72,10 +74,10 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
   return (
     <div className="page scr-page defs-page">
       <ScreenHead
-        workspace={["Argus", "#/argus"]}
+        workspace={["Argus View", "#/argus"]}
         crumbs={[["Definitions"]]}
         title="Definitions"
-        lead="Create and verify extraction schemas for Argus and R&D Lab, Transition included."
+        lead="Create and verify extraction schemas for Argus View, Theme Lab and Design Studio."
       />
       <StepTabs label="Definitions" tabs={[{ id: "extraction", label: "Extraction" }]} active="extraction" onSelect={() => undefined} />
       {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}

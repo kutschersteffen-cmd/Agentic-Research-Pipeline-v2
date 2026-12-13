@@ -129,6 +129,13 @@ def query_theme_graph(req: qe.QueryThemeGraphRequest) -> QueryThemeGraphResponse
     return _run(registry.get("ThemeSource").query_theme_graph, req)
 
 
+@query_router.post("/ontology-context", operation_id="ontology_context", response_model=qe.OntologyContextResponse)
+def ontology_context(req: qe.OntologyContextRequest) -> qe.OntologyContextResponse:
+    """A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or
+    a theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only."""
+    return _run(qe.ontology_context, req, registry.get("ThemeSource"))
+
+
 @query_router.post("/search-sections", operation_id="search_sections", response_model=section_search.SearchSectionsResponse)
 def search_sections(req: section_search.SearchSectionsRequest) -> section_search.SearchSectionsResponse:
     """Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,
