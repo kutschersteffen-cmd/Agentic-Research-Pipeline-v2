@@ -2,6 +2,9 @@ import { api } from "../api/client";
 import { errorDetail } from "./barrier";
 import type { DeskScopeItem } from "../types";
 
+/** Where a question typed on the Argus Overview waits for `DeskStart`, which puts it into its ask box. */
+export const DESK_QUESTION_KEY = "arp.desk.question";
+
 export interface RefusedFile { filename: string; detail: string }
 
 const refusedKey = (chatId: number | string) => `arp.desk.refused.${chatId}`;

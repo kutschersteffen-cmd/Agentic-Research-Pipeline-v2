@@ -15,7 +15,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import ROLE_RANK, Principal, current_user, require_role
 from arp.api.deps import (
     get_document_content_store,
     get_edgar_source,
@@ -25,6 +25,8 @@ from arp.api.deps import (
     settings_dep,
 )
 from arp.api.routers import extraction
+from arp.api.routers.argus_profiles import profile_store
+from arp.api.routers.desk import recent_chats
 from arp.api.routers.universe_workbench import MAX_COMPANIES
 from arp.api.run_scheduling import keep_task
 from arp.argus import assist as assist_cards
@@ -585,6 +587,34 @@ def list_argus_runs(
     rows = run_list(run_store.list_runs("extraction"), status)
     end = cursor + limit
     return {"runs": rows[cursor:end], "next_cursor": end if end < len(rows) else None}
+
+
+class OverviewChat(BaseModel):
+    chat_id: int
+    title: str
+    updated_at: datetime
+    turns: int
+
+
+class ArgusOverview(BaseModel):
+    runs: list[dict]
+    flows: list[ArgusFlow]
+    recent_chats: list[OverviewChat]
+    profile: dict[str, str]
+
+
+@router.get("/overview")
+def argus_overview(
+    user: Principal = Depends(current_user), run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store), profiles: ProfileStore = Depends(profile_store),
+) -> ArgusOverview:
+    """What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files."""
+    chats = recent_chats(user, 5) if ROLE_RANK[user.role] >= ROLE_RANK["analyst"] else []
+    return ArgusOverview(
+        runs=run_list(run_store.list_runs("extraction"), None), flows=flows.list(),
+        recent_chats=[OverviewChat(chat_id=c["id"], **{k: c[k] for k in ("title", "updated_at", "turns")}) for c in chats],
+        profile={"name": profiles.default().name},
+    )
 
 
 @router.get("/runs/{run_id}/walkthrough")

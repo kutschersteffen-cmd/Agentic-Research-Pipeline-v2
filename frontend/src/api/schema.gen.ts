@@ -834,6 +834,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Argus Overview
+         * @description What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files.
+         */
+        get: operations["argus_overview_api_argus_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles": {
         parameters: {
             query?: never;
@@ -11546,6 +11566,21 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** ArgusOverview */
+        ArgusOverview: {
+            /** Flows */
+            flows: components["schemas"]["ArgusFlow"][];
+            /** Profile */
+            profile: {
+                [key: string]: string;
+            };
+            /** Recent Chats */
+            recent_chats: components["schemas"]["OverviewChat"][];
+            /** Runs */
+            runs: {
+                [key: string]: unknown;
+            }[];
+        };
         /** ArpCell */
         ArpCell: {
             /** Doc Id */
@@ -19154,6 +19189,20 @@ export interface components {
             direction: string;
             /** Reason */
             reason: string;
+        };
+        /** OverviewChat */
+        OverviewChat: {
+            /** Chat Id */
+            chat_id: number;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** Passage */
         Passage: {
@@ -27436,6 +27485,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRole"][];
+                };
+            };
+        };
+    };
+    argus_overview_api_argus_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusOverview"];
                 };
             };
         };

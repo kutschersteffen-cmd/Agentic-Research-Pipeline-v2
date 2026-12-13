@@ -1,6 +1,6 @@
 import { settingsHref } from "./argusFlow.ts";
 import { companiesSummary, label } from "./argusStart.ts";
-import type { ArgusDraft, ReviewItem } from "../types";
+import type { ArgusDraft, ReviewItem, S, Served } from "../types";
 
 // The Argus Overview's run list (spec app-layout-linear, slice 3): the rows of `GET /api/argus/runs`, the drafts of
 // `GET /api/argus/flows` and the schedules of `GET /api/argus/schedules`, in five groups.
@@ -20,6 +20,9 @@ export interface ListedRun {
   review_count: number;
   children?: ListedRun[];
 }
+
+/** `GET /api/argus/overview`: the backend types a run row as a plain dict. */
+export type OverviewData = Omit<Served<S["ArgusOverview"]>, "runs"> & { runs: ListedRun[] };
 
 export interface Schedule { schedule_id: string; name: string; schedule: string; enabled: boolean; next_run_at: string | null; last_run_id: string | null }
 
