@@ -22,11 +22,11 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, SCREEN = (
+BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN = (
     f"tests/state_models/test_{name}.py"
     for name in (
         "batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests",
-        "theme_node_codes", "frameworks", "schema_draft", "screen_rules",
+        "theme_node_codes", "frameworks", "schema_draft", "vote_recommendation", "screen_rules",
     )
 )
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
@@ -35,6 +35,7 @@ JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
 GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/domains/rd_lab/theme_graph_review.py"
+VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
@@ -69,6 +70,15 @@ BUGS: list[dict] = [
     {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
     {"id": "PT5-2", "file": PROFILE_TEST, "find": "if _age(test) >= STALE_AFTER:", "replace": "if False:", "test": PROFILE},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
+    {"id": "V1-2", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "approved":', "replace": "if False:", "test": VOTE},
+    {"id": "V2-1", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["override_by"] or ""]', "test": VOTE},
+    {"id": "V2-2", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["evaluated_by"] or ""]', "test": VOTE},
+    {"id": "V3-1", "file": VOTE_FLOW, "find": '"prev_hash": prev["hash"] if prev else GENESIS', "replace": '"prev_hash": GENESIS', "test": VOTE},
+    {"id": "V3-2", "file": VOTE_FLOW, "find": 'return {**event, "hash": event_digest(event)}', "replace": 'return {**event, "hash": event_digest({**event, "actor": "x"})}', "test": VOTE},
+    {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
+    {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
+    {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
@@ -103,7 +113,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, SCREEN):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

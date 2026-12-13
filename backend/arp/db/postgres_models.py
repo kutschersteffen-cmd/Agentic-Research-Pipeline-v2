@@ -1012,6 +1012,92 @@ class VoteDecisionModel(Base):
     source_accession: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class VoteDocumentModel(Base):
+    """A proxy statement (spec stewardiq-stewardos): the text governance-fact quotes are checked against."""
+
+    __tablename__ = "vote_documents"
+    __table_args__ = (Index("ix_vote_documents_company_id", "company_id"),)
+
+    document_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    company_id: Mapped[str | None] = _fk("stw_companies", "company_id", nullable=True)
+    title: Mapped[str] = mapped_column(Text)
+    form: Mapped[str | None] = _text()
+    filed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source_url: Mapped[str | None] = _text()
+    sha256: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoteGovernanceFactModel(Base):
+    """One governance fact of a meeting (or of one director of it) with the quote that grounds it."""
+
+    __tablename__ = "vote_governance_facts"
+    __table_args__ = (Index("ix_vote_governance_facts_meeting_id", "meeting_id"),)
+
+    fact_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    director_name: Mapped[str | None] = _text()
+    fact_key: Mapped[str] = mapped_column(Text)
+    value_num: Mapped[float | None] = mapped_column(Float, nullable=True)
+    value_bool: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    value_text: Mapped[str | None] = _text()
+    document_id: Mapped[str | None] = _fk("vote_documents", "document_id", nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quote: Mapped[str | None] = _text()
+    grounded: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoteRecommendationModel(Base):
+    """The recommended direction for one ballot item, with the rule trace and the sign-off state."""
+
+    __tablename__ = "vote_recommendations"
+    __table_args__ = (
+        UniqueConstraint("item_id", name="uq_vote_recommendations_item_id"),
+        Index("ix_vote_recommendations_meeting_id", "meeting_id"),
+        Index("ix_vote_recommendations_status", "status"),
+    )
+
+    rec_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_id: Mapped[str] = _fk("vote_items", "item_id")
+    meeting_id: Mapped[str] = _fk("vote_meetings", "meeting_id")
+    policy_version: Mapped[int] = mapped_column(Integer)
+    item_kind: Mapped[str] = mapped_column(Text)
+    director_name: Mapped[str | None] = _text()
+    policy_direction: Mapped[str] = mapped_column(Text)
+    final_direction: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    trace: Mapped[list] = mapped_column(JSONB)
+    evaluated_by: Mapped[str] = mapped_column(Text)
+    override_by: Mapped[str | None] = _text()
+    override_reason: Mapped[str | None] = _text()
+    approved_by: Mapped[str | None] = _text()
+    approved_at: Mapped[datetime | None] = _ts()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class VoteRecommendationEventModel(Base):
+    """Hash-chained audit event of a recommendation (arp/domains/stewardiq/vote_workflow.py)."""
+
+    __tablename__ = "vote_recommendation_events"
+    __table_args__ = (Index("ix_vote_recommendation_events_rec_id", "rec_id"),)
+
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    rec_id: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(Text)
+    actor_role: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    before: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    after: Mapped[dict] = mapped_column(JSONB)
+    prev_hash: Mapped[str] = mapped_column(Text)
+    hash: Mapped[str] = mapped_column(Text)
+
+
 class SignalItemModel(Base):
     """The Theme Radar signal store (arp/emerging_themes/signal_store.py): every item an Emerging Themes
     scan fetched, once per content hash."""
