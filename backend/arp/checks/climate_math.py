@@ -249,8 +249,10 @@ _UNIT_TERMS = (
     (0.001, re.compile(r"(?i:\bthousand\b|\bkilotonnes?\b|\bkilo ton|\btsd\b|'000 t|\b000 t|\bkt\s?CO|\bkt\b)")),
     (0.000001, re.compile(r"(?i:\bt\s?CO2|\btonnes\b|\btons\b|\(t\))|\bMTCO")),
 )
+_INTENSITY_TABLE = re.compile(r"intensity|\bper\b", re.I)
 _NOT_AN_ABSOLUTE_ROW = re.compile(r"intensity|\bper\b|/", re.I)
 _NOT_A_YEAR_COLUMN = re.compile(r"%|\bchange\b|\bvs\.?\b|\u0394|\bdelta\b|\byoy\b", re.I)
+_AMBIGUOUS_NUMBER = re.compile(r"^\d{1,3}[.,]\d{3}$")  # "2,500" is 2500 in English and 2.5 in German: never guessed
 _GHG_KEYS = {"scope1_mt": "scope1_mt", "scope2_mt": "scope2_mt", "scope2_loc": "scope2_mt", "scope3_mt": "scope3_mt"}
 
 
@@ -273,6 +275,8 @@ def ghg_values_by_year(text: str, tables: list[TableSpan]) -> dict[str, dict[int
     the unit is never guessed from the size of the number. The first table, then the first row, wins a clash."""
     by_kind: dict[str, dict[int, float]] = {}
     for table in tables:
+        if _INTENSITY_TABLE.search(f"{table.caption} {table.unit_note}"):
+            continue
         for cell in table.cells:
             row = cell.row_label or ""
             kind = _classify_ghg_row(row.lower())
@@ -280,7 +284,8 @@ def ghg_values_by_year(text: str, tables: list[TableSpan]) -> dict[str, dict[int
             if kind not in _GHG_KEYS or year is None or _NOT_AN_ABSOLUTE_ROW.search(row):
                 continue
             mult = next((m for t in (row, table.caption, table.unit_note) if (m := _named_unit_to_mt(t or "")) is not None), None)
-            value = _parse_number(text[cell.char_start : cell.char_end])
+            raw = text[cell.char_start : cell.char_end].strip()
+            value = None if _AMBIGUOUS_NUMBER.match(raw) else _parse_number(raw)
             if mult is None or value is None:
                 continue
             by_kind.setdefault(kind, {}).setdefault(year, round(value * mult, 9))

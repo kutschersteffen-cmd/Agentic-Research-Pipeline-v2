@@ -100,6 +100,14 @@ def test_unit_terms_are_bounded_and_case_aware(caption, row, cell, expected):
     assert (got["scope1_mt"][2024] if got else None) == expected
 
 
+def test_ambiguous_separators_and_intensity_captions_are_skipped():
+    assert _values({"Scope 1 (ktCO2e)": {"2024": "2,500"}}) == {}  # 2500 or 2.5: not guessed
+    assert _values({"Scope 1": {"2024": "812.345"}}, caption="GHG emissions (tCO2e)") == {}
+    assert _values({"Scope 1 (ktCO2e)": {"2024": "12500"}}) == {"scope1_mt": {2024: 12.5}}
+    assert _values({"Scope 1": {"2024": "120"}}, caption="GHG emissions intensity (tCO2e per EUR million revenue)") == {}
+    assert _values({"Scope 1": {"2024": "2.5"}}, caption="GHG emissions 2023/2024 (MtCO2e)") == {"scope1_mt": {2024: 2.5}}
+
+
 def test_intensity_rows_and_change_columns_are_skipped():
     rows = {"Scope 1 intensity (tCO2e per EUR million revenue)": {"2024": "120"}, "Scope 1": {"% change 2024": "-3", "2024": "2.5"}}
     assert _values(rows) == {"scope1_mt": {2024: 2.5}}
