@@ -16,6 +16,7 @@ from arp.argus.profiles import (
     ProfileStore,
     ProfileUpdate,
 )
+from arp.argus_bench.profile_test import ProfileTest, ProfileTestStore, ProfileTestView, start_thread
 from arp.config import Settings
 from arp.db.session import require_dsn
 
@@ -24,6 +25,10 @@ router = APIRouter(prefix="/api/argus/profiles", tags=["argus"])
 
 def profile_store(settings: Settings = Depends(settings_dep)) -> ProfileStore:
     return ProfileStore(require_dsn(settings))
+
+
+def profile_test_store(settings: Settings = Depends(settings_dep)) -> ProfileTestStore:
+    return ProfileTestStore(require_dsn(settings))
 
 
 @router.get("", dependencies=[Depends(current_user)])
@@ -57,11 +62,42 @@ def make_default(name: str, store: ProfileStore = Depends(profile_store)) -> Res
 
 
 @router.delete("/{name}", status_code=204, dependencies=[Depends(require_role("analyst"))])
-def delete_profile(name: str, store: ProfileStore = Depends(profile_store)) -> Response:
+def delete_profile(
+    name: str, store: ProfileStore = Depends(profile_store), tests: ProfileTestStore = Depends(profile_test_store),
+) -> Response:
     try:
         store.delete(name)
+        tests.delete(name)
     except ProfileMissing:
         raise HTTPException(404, "Profile not found") from None
     except DefaultProfile:
         raise HTTPException(409, "The default profile cannot be deleted. Make another profile the default first.") from None
     return Response(status_code=204)
+
+
+@router.post("/{name}/test", status_code=202, dependencies=[Depends(require_role("analyst"))])
+def start_profile_test(
+    name: str, store: ProfileStore = Depends(profile_store), tests: ProfileTestStore = Depends(profile_test_store),
+    settings: Settings = Depends(settings_dep),
+) -> ProfileTest:
+    """Measures the profile (the bench, with a stored parse) in the background; poll `GET .../test`."""
+    profile = store.get(name)
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    test, started = tests.start(name)
+    if store.get(name) is None:  # the profile was deleted between the check and the start: leave no test behind
+        tests.delete(name)
+        raise HTTPException(404, "Profile not found")
+    if started:
+        start_thread(name, profile.settings, test.started_at, settings)
+    return test
+
+
+@router.get("/{name}/test", dependencies=[Depends(current_user)])
+def get_profile_test(
+    name: str, store: ProfileStore = Depends(profile_store), tests: ProfileTestStore = Depends(profile_test_store),
+) -> ProfileTestView:
+    """The profile's last test next to the default profile's."""
+    if store.get(name) is None:
+        raise HTTPException(404, "Profile not found")
+    return ProfileTestView(profile=tests.read(name), standard=tests.read(store.default().name))

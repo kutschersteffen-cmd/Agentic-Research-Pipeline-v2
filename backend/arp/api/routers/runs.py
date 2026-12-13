@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from arp.api.auth import require_role
 from arp.api.deps import get_registry, get_run_store, settings_dep
 from arp.config import Settings
+from arp.core.csv_safe import csv_row
 from arp.db import trace_store
 from arp.db.company_view import known_companies
 from arp.db.session import transaction
@@ -229,7 +230,7 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
         writer = csv.writer(buf)
         writer.writerow(_THEME_CSV_HEADER)
         for m in rank_theme_matches(load_theme_run_matches(run_store, run_id) or []):
-            writer.writerow(_theme_csv_row(m))
+            writer.writerow(csv_row(_theme_csv_row(m)))
     elif manifest.run_type == "extraction":
         buf.write(extraction_csv(run_store, run_id))
     elif manifest.run_type == "transition_plan":
@@ -240,11 +241,11 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
         )
         for record in rows:
             for ind in record.get("indicators", []):
-                writer.writerow(
+                writer.writerow(csv_row(
                     [record["company_id"], record.get("ticker"), record["name"], ind["number"], ind["identifier"],
                      ind["category"], ind["walk_or_talk"], ind["question"], ind["verdict"], ind["answer"],
                      ind["grounded"], ind["needs_review"], record["disclosed_count"], record["overall_confidence"]]
-                )
+                ))
     elif manifest.run_type == "transition_barrier_refresh":
         writer = csv.writer(buf)
         writer.writerow(
@@ -253,18 +254,18 @@ def export_run_csv(run_id: str, run_store: RunStore = Depends(get_run_store)) ->
         )
         for record in rows:
             # A proposed_rating is advisory only -- it is queued for review, never applied.
-            writer.writerow(
+            writer.writerow(csv_row(
                 [record["code"], record["region"], record["source_key"], record["outcome"],
                  record["current_rating"], record.get("proposed_rating"),
                  BarrierRefreshFinding.model_validate(record).needs_review,
                  record.get("detail"), record.get("source_quote"), record.get("checked_at")]
-            )
+            ))
     else:  # discovery
         writer = csv.writer(buf)
         writer.writerow(["company_id", "name", "homepage_used", "doc_type", "url", "local_path"])
         for row in rows:
             for d in row.get("documents_found", []):
-                writer.writerow([row["company_id"], row["name"], row.get("homepage_used"), d["doc_type"], d["url"], d.get("local_path")])
+                writer.writerow(csv_row([row["company_id"], row["name"], row.get("homepage_used"), d["doc_type"], d["url"], d.get("local_path")]))
 
     buf.seek(0)
     return StreamingResponse(
@@ -294,13 +295,13 @@ def export_run_xlsx(run_id: str, run_store: RunStore = Depends(get_run_store)) -
     matches_sheet.title = "Matches"
     matches_sheet.append(_THEME_CSV_HEADER[:-1])  # every column except citations_json
     for m in matches:
-        matches_sheet.append(_theme_csv_row(m)[:-1])
+        matches_sheet.append(csv_row(_theme_csv_row(m)[:-1]))
 
     citations_sheet = wb.create_sheet("Citations")
     citations_sheet.append(["company_id", "activity_id", "doc_id", "doc_type", "quote", "grounded", "page", "sheet"])
     for m in matches:
         for c in m.citations:
-            citations_sheet.append([m.company_id, m.activity_id, c.doc_id, c.doc_type.value, c.quote, c.grounded, c.page, c.sheet])
+            citations_sheet.append(csv_row([m.company_id, m.activity_id, c.doc_id, c.doc_type.value, c.quote, c.grounded, c.page, c.sheet]))
 
     buf = io.BytesIO()
     wb.save(buf)

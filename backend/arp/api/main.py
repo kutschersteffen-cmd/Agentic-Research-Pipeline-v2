@@ -35,6 +35,7 @@ from arp.api.routers import (
     climate,
     companies,
     company_ledger,
+    design_studio_analytics,
     desk,
     discovery,
     documents,
@@ -58,6 +59,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    run_review,
     run_trace,
     runs,
     schema_cases,
@@ -182,6 +184,7 @@ app.include_router(tool_router.router)  # signed in by its execution token, not 
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
 app.include_router(run_trace.router, dependencies=[Depends(authorize)])
+app.include_router(run_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
@@ -194,6 +197,7 @@ app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])

@@ -11,6 +11,8 @@
 .home-lead:empty { display: none; }
 .home-actions { display: flex; gap: 10px; }
 .home-button { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); font-size: 15px; text-decoration: none; }
+button.home-button { margin: 0; font-family: inherit; cursor: pointer; }
+.home-button kbd { margin-left: 8px; padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .home-button:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .home-button-primary { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; }
 .home-button-primary:hover { background: var(--arp-btn); color: var(--arp-onBtn); filter: brightness(1.06); }
