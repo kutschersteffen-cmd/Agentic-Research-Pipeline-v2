@@ -58,6 +58,9 @@ class BenchExtraction(BaseModel):
     failed_companies: int = 0  # companies whose extraction raised (their labels count as not found)
 
 
+ROUTE_KEYS = ("text_only", "table_heavy", "scanned", "empty", "docling_pages")
+
+
 class BenchReport(BaseModel):
     profile: str
     settings: dict
@@ -65,6 +68,7 @@ class BenchReport(BaseModel):
     pages: int
     parse_seconds: float | None
     seconds_per_page: float | None
+    routing: dict[str, int] | None = None  # pages per hybrid-parse route, summed over the documents; None without one
     gold_spans: int
     lost_spans: int
     k: int
@@ -95,12 +99,14 @@ class _Parsed:
     documents: int
     pages: int
     seconds: float | None  # None when a stored parse was used
+    routing: dict[str, int] | None = None
 
 
 def _parse_documents(cases: list[dict], documents_dir: Path, store: DocumentContentStore, reuse: bool) -> _Parsed:
     """Parses (and stores) each case document found on disk once; with `reuse`, a stored parse is used as it is."""
     documents = pages = 0
     seconds: float | None = 0.0
+    routing: dict[str, int] | None = None
     for company_id, name in dict.fromkeys((c["company_id"], c["document"]) for c in cases):
         path = documents_dir / company_id / name
         if not path.exists():
@@ -119,10 +125,12 @@ def _parse_documents(cases: list[dict], documents_dir: Path, store: DocumentCont
                 key, key_kind="file_bytes", parser_version=parser_version(), source_suffix=path.suffix.lower(),
                 byte_size=path.stat().st_size, text=text, page_breaks=page_breaks, table_spans=table_spans, parse_report=report)
             seconds = None if seconds is None else seconds + elapsed
+            if isinstance(parse_routing := (report or {}).get("routing"), dict):
+                routing = {k: (routing or {}).get(k, 0) + int(parse_routing.get(k, 0)) for k in ROUTE_KEYS}
         else:
             seconds = None
         pages += max(1, len(stored.page_breaks))
-    return _Parsed(documents, pages, seconds)
+    return _Parsed(documents, pages, seconds, routing)
 
 
 class _Metered:
@@ -233,6 +241,7 @@ async def bench_profile(
         profile=name, settings=run_params(profile, name)["settings"], documents=parsed.documents, pages=parsed.pages,
         parse_seconds=parsed.seconds,
         seconds_per_page=round(parsed.seconds / parsed.pages, 3) if parsed.seconds is not None and parsed.pages else None,
+        routing=parsed.routing,
         gold_spans=retrieval["gold_spans"], lost_spans=retrieval["stale_spans"], k=k, recall_at_5=retrieval["recall_at_5"],
         recall_at_k=retrieval[f"recall_at_{k}"], median_seconds_per_field=retrieval["median_seconds_per_field"],
         extraction=extraction)
@@ -303,7 +312,8 @@ def summary_line(report: BenchReport) -> str:
     extraction = "n/a" if e is None else (
         f"{e.correct}/{e.expected} correct ({_percent(e.accuracy)}), precision {_percent(e.precision)}, ${e.cost_usd:.2f}"
         + (f", {e.failed_companies} companies failed" if e.failed_companies else ""))
-    return (f"{report.profile}: {report.documents} documents, {report.pages} pages, {_per_page(report)} s/page; "
+    docling = f", {report.routing['docling_pages']}/{report.pages} pages to Docling" if report.routing else ""
+    return (f"{report.profile}: {report.documents} documents, {report.pages} pages, {_per_page(report)} s/page{docling}; "
             f"{report.gold_spans} gold spans, {report.lost_spans} lost; recall@5 {_percent(report.recall_at_5)}, "
             f"recall@{report.k} {_percent(report.recall_at_k)}; extraction {extraction}")
 

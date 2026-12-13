@@ -76,6 +76,11 @@ def parse_configured() -> bool:
     return _configured("parse") is not None
 
 
+def parse_available() -> bool:
+    """The parse service is configured and not in its cooldown after a failure: a PDF parse is sent to it now."""
+    return parse_configured() and not _cooling("parse")
+
+
 def models_configured() -> bool:
     return _configured("models") is not None
 

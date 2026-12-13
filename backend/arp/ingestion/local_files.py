@@ -27,6 +27,7 @@ from arp.ingestion.html_text import extract_html_text
 from arp.ingestion.intake import IntakeResult, IntakeState, append_intake, check_intake
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
 from arp.ingestion.pdf_router import (
+    FAST_READER_VERSION,
     build_routing_report,
     chart_pages_of,
     checkpoint_config_hash,
@@ -71,9 +72,15 @@ def parser_version() -> str:
     entries instead of silently mixing parse outputs from two different
     parser behaviors under one key. The hybrid PDF parse (`pdf_hybrid_routing_enabled`) reads PDFs page by
     page, so its output gets its own key, with the preset and the TableFormer mode it ran with. Once PDFs fall
-    back to pypdf, the version says so, so plain parses never stand in for docling's."""
+    back to pypdf, the version says so, so plain parses never stand in for docling's. With a parse service
+    answering, a hybrid key also names the service: its pages come from there, not from this machine's parse.
+    Read it after the parse: a service that failed during it (cooldown) leaves the local key."""
     settings = get_settings()
-    hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}" if _hybrid_on(settings) else ""
+    hybrid = ""
+    if _hybrid_on(settings):
+        hybrid = f"|hybrid={settings.pdf_hybrid_preset}|tf={_effective_tableformer_mode()}|fast={FAST_READER_VERSION}"
+        if compute_client.parse_available():  # after a failed call the parse ran here: its key says so
+            hybrid += f"|compute={settings.compute_parse_url}"
     return _docling_parser_version() + hybrid + ("|pdf=pypdf" if _plain_pdf else "")
 
 
@@ -435,7 +442,7 @@ def _convert_pages(
     """Fills `page_texts` / `page_spans` for `pages` (1-indexed): from checkpoints where there are any, else
     by Docling in micro-batches. Returns the number of tables Docling found."""
     cp_dir = settings.docling_page_checkpoint_dir or (settings.document_store_dir / "parse_checkpoints")
-    cfg_hash = checkpoint_config_hash(settings.pdf_hybrid_preset, tf_mode, ocr)
+    cfg_hash = checkpoint_config_hash(settings.pdf_hybrid_preset, tf_mode, ocr, _docling_parser_version())
     pending: list[int] = []
     tables_found = 0
     for pno in pages:
