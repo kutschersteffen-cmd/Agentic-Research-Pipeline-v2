@@ -8031,6 +8031,63 @@
     "title": "CompanyClassificationSummary",
     "type": "object"
    },
+   "CompanyDriver": {
+    "properties": {
+     "driver_id": {
+      "title": "Driver Id",
+      "type": "string"
+     },
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/DriverHit"
+      },
+      "title": "Hits",
+      "type": "array"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "driver_id",
+     "title",
+     "kind",
+     "stage",
+     "hits"
+    ],
+    "title": "CompanyDriver",
+    "type": "object"
+   },
+   "CompanyDrivers": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "drivers": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyDriver"
+      },
+      "title": "Drivers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_id",
+     "drivers"
+    ],
+    "title": "CompanyDrivers",
+    "type": "object"
+   },
    "CompanyError": {
     "properties": {
      "error": {
@@ -13237,6 +13294,419 @@
      "links"
     ],
     "title": "DriverDetail",
+    "type": "object"
+   },
+   "DriverHit": {
+    "description": "`exposure`: through a node (node fields and exposure share set). `classification`: through a code link\n(`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0).",
+    "properties": {
+     "band": {
+      "enum": [
+       "weak",
+       "medium",
+       "strong"
+      ],
+      "title": "Band",
+      "type": "string"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "direction": {
+      "enum": [
+       "positive",
+       "negative"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "mechanism": {
+      "title": "Mechanism",
+      "type": "string"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "node_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Name"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scheme"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "source": {
+      "enum": [
+       "exposure",
+       "classification"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "taxonomy_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Version"
+     }
+    },
+    "required": [
+     "source",
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "scheme",
+     "code",
+     "step",
+     "direction",
+     "mechanism",
+     "band",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id"
+    ],
+    "title": "DriverHit",
+    "type": "object"
+   },
+   "DriverImpact": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "companies_more": {
+      "description": "Companies left out after the first 200.",
+      "title": "Companies More",
+      "type": "integer"
+     },
+     "driver_id": {
+      "title": "Driver Id",
+      "type": "string"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "driver_id",
+     "nodes",
+     "companies",
+     "companies_more"
+    ],
+    "title": "DriverImpact",
+    "type": "object"
+   },
+   "DriverImpactCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/DriverHit"
+      },
+      "title": "Hits",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "hits"
+    ],
+    "title": "DriverImpactCompany",
+    "type": "object"
+   },
+   "DriverImpactNode": {
+    "properties": {
+     "band": {
+      "enum": [
+       "weak",
+       "medium",
+       "strong"
+      ],
+      "title": "Band",
+      "type": "string"
+     },
+     "direction": {
+      "enum": [
+       "positive",
+       "negative"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "link_id": {
+      "title": "Link Id",
+      "type": "string"
+     },
+     "mechanism": {
+      "title": "Mechanism",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "node_kind": {
+      "title": "Node Kind",
+      "type": "string"
+     },
+     "node_name": {
+      "title": "Node Name",
+      "type": "string"
+     },
+     "step": {
+      "description": "0 for a linked node, 1 or 2 for a node reached along the flow edges.",
+      "title": "Step",
+      "type": "integer"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "via": {
+      "enum": [
+       "node",
+       "code",
+       "flow"
+      ],
+      "title": "Via",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "node_kind",
+     "step",
+     "via",
+     "link_id",
+     "direction",
+     "mechanism",
+     "band"
+    ],
+    "title": "DriverImpactNode",
+    "type": "object"
+   },
+   "DriverImpactRequest": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A company: the drivers that reach it.",
+      "title": "Company Id"
+     },
+     "driver_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A driver: the nodes and companies its approved links reach.",
+      "title": "Driver Id"
+     }
+    },
+    "title": "DriverImpactRequest",
+    "type": "object"
+   },
+   "DriverImpactResponse": {
+    "description": "With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`.",
+    "properties": {
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "companies_more": {
+      "default": 0,
+      "title": "Companies More",
+      "type": "integer"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "driver_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driver Id"
+     },
+     "drivers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyDriver"
+      },
+      "title": "Drivers",
+      "type": "array"
+     },
+     "nodes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "required": [
+     "provenance"
+    ],
+    "title": "DriverImpactResponse",
     "type": "object"
    },
    "DriverIn": {
@@ -49033,6 +49503,48 @@
     ]
    }
   },
+  "/api/companies/{ref}/drivers": {
+   "get": {
+    "operationId": "read_company_drivers_api_companies__ref__drivers_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyDrivers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Company Drivers",
+    "tags": [
+     "drivers"
+    ]
+   }
+  },
   "/api/companies/{ref}/facts": {
    "get": {
     "operationId": "get_company_facts_api_companies__ref__facts_get",
@@ -52331,6 +52843,48 @@
      }
     },
     "summary": "Update Driver",
+    "tags": [
+     "drivers"
+    ]
+   }
+  },
+  "/api/drivers/{driver_id}/impact": {
+   "get": {
+    "operationId": "read_impact_api_drivers__driver_id__impact_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "driver_id",
+      "required": true,
+      "schema": {
+       "title": "Driver Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DriverImpact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Impact",
     "tags": [
      "drivers"
     ]
@@ -62686,6 +63240,48 @@
      }
     },
     "summary": "Describe Ontology",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/driver-impact": {
+   "post": {
+    "description": "A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies\nexposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only.",
+    "operationId": "driver_impact",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DriverImpactRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DriverImpactResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Driver Impact",
     "tags": [
      "agent-semantic"
     ]

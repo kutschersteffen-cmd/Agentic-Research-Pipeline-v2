@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from arp.agents.calibration_agent import CalibrationAgentScheduler, create_calibration_run, execute_calibration_run
-from arp.api.deps import get_registry, settings_dep
+from arp.agents.calibration_agent import CalibrationAgentScheduler, create_calibration_run
+from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime.jobs import get_job_launcher
+from arp.job_runtime.jobs import enqueue_other
 from arp.runtime.schedulers import get_calibration_scheduler
 from arp.schemas.calibration import CalibrationScheduleConfig
 from arp.storage.run_store import RunStore
@@ -21,7 +20,7 @@ def _run_store(settings: Settings = Depends(settings_dep)) -> RunStore:
 
 @router.post("/runs")
 async def start_calibration_run(
-    run_store: RunStore = Depends(_run_store), registry: DocumentSourceRegistry = Depends(get_registry)
+    settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(_run_store)
 ) -> dict:
     """Manual trigger: 'check now' for stale verdicts across every
     completed theme run. Uses the exact same pipeline the automatic
@@ -29,10 +28,7 @@ async def start_calibration_run(
     classification or changes any prior verdict itself."""
     run_id = create_calibration_run(run_store, "manual")
 
-    async def _background() -> None:
-        await execute_calibration_run(run_id, registry=registry, run_store=run_store)
-
-    get_job_launcher().launch(run_id, _background, run_store=run_store)
+    enqueue_other(run_store, "calibration_run", run_id, settings)
     return {"run_id": run_id}
 
 
