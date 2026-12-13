@@ -9,7 +9,7 @@ from llama_index.core.schema import Document as LlamaDocument
 
 from arp.config import Settings, get_settings
 from arp.ingestion.chunk_spans import ChunkSpan, get_span_cache
-from arp.ingestion.outline import outline
+from arp.ingestion.outline import outline, pages_of
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 
 _SPEAKER_LINE = re.compile(r"^\s*([A-Z][A-Za-z.'\-]+(?:\s[A-Z][A-Za-z.'\-]+){0,3})\s*[:\-]\s*$")
@@ -195,6 +195,7 @@ def chunk_document(
                 text=span_text,
                 char_start=s.char_start,
                 char_end=s.char_end,
+                **_page_span(doc, s.char_start, s.char_end),
                 keyword_hits=find_keyword_hits(span_text, keywords),
             )
         )
@@ -212,6 +213,7 @@ def chunk_document(
                 text=span_text,
                 char_start=t.char_start,
                 char_end=t.char_end,
+                **_page_span(doc, t.char_start, t.char_end),
                 keyword_hits=find_keyword_hits(span_text, keywords),
             )
         )
@@ -239,10 +241,16 @@ def _piece_spans(doc: SourceDocument, size: int) -> tuple[ChunkSpan, ...]:
     return tuple(spans)
 
 
+def _page_span(doc: SourceDocument, start: int, end: int) -> dict[str, int | None]:
+    page_start, page_end = pages_of(doc, start, end)
+    return {"page_start": page_start, "page_end": page_end}
+
+
 def _chunk(doc: SourceDocument, start: int, end: int, section: str | None, speaker: str | None = None) -> DocumentChunk:
     return DocumentChunk(
         chunk_id=f"chk_{doc.doc_id}_{start}_{end}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
         section=section, speaker=speaker, text=doc.full_text[start:end], char_start=start, char_end=end,
+        **_page_span(doc, start, end),
     )
 
 

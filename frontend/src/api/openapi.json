@@ -27656,12 +27656,30 @@
       "title": "Cells",
       "type": "array"
      },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/WalkCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
      "cost_usd": {
       "title": "Cost Usd",
       "type": "number"
      },
      "disagreed": {
       "title": "Disagreed",
+      "type": "integer"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/WalkField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "matching": {
+      "title": "Matching",
       "type": "integer"
      },
      "reads": {
@@ -27690,6 +27708,10 @@
       "title": "Tokens",
       "type": "integer"
      },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
      "values": {
       "title": "Values",
       "type": "integer"
@@ -27703,7 +27725,11 @@
      "cost_usd",
      "disagreed",
      "cells",
-     "reads"
+     "reads",
+     "matching",
+     "truncated",
+     "companies",
+     "fields"
     ],
     "title": "RunWalkthroughOut",
     "type": "object"
@@ -36390,6 +36416,17 @@
       ],
       "title": "Company Id"
      },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
      "field": {
       "anyOf": [
        {
@@ -36412,6 +36449,10 @@
       ],
       "title": "Field Id"
      },
+     "grouped": {
+      "title": "Grouped",
+      "type": "boolean"
+     },
      "period_end": {
       "anyOf": [
        {
@@ -36426,6 +36467,16 @@
      "seconds": {
       "title": "Seconds",
       "type": "number"
+     },
+     "status": {
+      "enum": [
+       "accepted",
+       "needs_you",
+       "rejected",
+       "not_found"
+      ],
+      "title": "Status",
+      "type": "string"
      },
      "steps": {
       "additionalProperties": {
@@ -36442,9 +36493,76 @@
      "company",
      "period_end",
      "seconds",
-     "steps"
+     "steps",
+     "status",
+     "cost_usd",
+     "grouped"
     ],
     "title": "WalkCell",
+    "type": "object"
+   },
+   "WalkCompany": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     }
+    },
+    "required": [
+     "company_id",
+     "company"
+    ],
+    "title": "WalkCompany",
+    "type": "object"
+   },
+   "WalkField": {
+    "properties": {
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     }
+    },
+    "required": [
+     "field_id",
+     "field"
+    ],
+    "title": "WalkField",
     "type": "object"
    },
    "WalkOrTalk": {
@@ -40815,7 +40933,7 @@
   },
   "/api/argus/runs/{run_id}/walkthrough": {
    "get": {
-    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent.",
+    "description": "The whole run on one page: values, time, tokens, cost, how many values the second model disagreed on, and\nthe seconds each value spent. The filters narrow `cells` only (at most 2,000); the tiles stay whole-run figures.",
     "operationId": "run_wide_walkthrough_api_argus_runs__run_id__walkthrough_get",
     "parameters": [
      {
@@ -40825,6 +40943,77 @@
       "schema": {
        "title": "Run Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "field",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Field"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "accepted",
+          "needs_you",
+          "rejected",
+          "not_found"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "min_cost",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Min Cost"
       }
      }
     ],
@@ -43533,7 +43722,7 @@
   },
   "/api/documents/{company_id}/{doc_type}/{filename}/pages/{page}": {
    "get": {
-    "description": "One page of a PDF as a PNG, so the review screen can draw the cited span on it.",
+    "description": "One page of a PDF as a PNG, so the review screen can draw the cited span on it; `size=thumb` is the small image\nof a thumbnail strip. A stored page never changes, so the browser may keep it for a day.",
     "operationId": "get_document_page_api_documents__company_id___doc_type___filename__pages__page__get",
     "parameters": [
      {
@@ -43569,6 +43758,20 @@
       "schema": {
        "title": "Page",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "enum": [
+        "full",
+        "thumb"
+       ],
+       "title": "Size",
+       "type": "string"
       }
      }
     ],
