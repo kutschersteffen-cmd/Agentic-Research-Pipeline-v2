@@ -98,7 +98,7 @@ export function HomePage() {
           )}
         </h1>
         <div className="home-lead-row">
-          <p className="home-lead">{homeSentence(items, error ? null : runs)}</p>
+          <p className="home-lead">{homeSentence(items, error ? null : runs, ask.asking)}</p>
           <div className="home-actions">
             <button type="button" className="home-button" onClick={ask.show}>Ask ARP <kbd>/</kbd></button>
             <a className="home-button home-button-primary" href="#/argus/new">New extraction</a>

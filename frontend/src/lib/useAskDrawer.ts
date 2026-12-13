@@ -11,7 +11,7 @@ import { queryKeys } from "./queryClient";
 export type AskDrawerState = ReturnType<typeof useAskDrawer>;
 
 /** What a page needs from the drawer: to open it. Pages rendered without the app shell get a no-op. */
-export const AskDrawerContext = createContext<{ show: () => void }>({ show: () => undefined });
+export const AskDrawerContext = createContext<{ show: () => void; asking: boolean }>({ show: () => undefined, asking: false });
 
 /** The Ask ARP drawer's chat (spec app-a1b-layout, slice 2), kept in the app shell so it survives the drawer closing and
  * page changes: its context, its thread, its answers, and the open/closed state with the focus to return to. */

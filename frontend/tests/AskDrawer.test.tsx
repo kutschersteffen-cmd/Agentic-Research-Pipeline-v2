@@ -207,6 +207,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(headMark().classList.contains("work")).toBe(true);
     await waitFor(() => expect(document.querySelector(".app-status-agents")?.textContent).toBe("1 agent running"));
+    expect(document.querySelector(".home-lead")?.textContent).toMatch(/1 agent running\.$/);
     answer({ question: "zzqx which runs failed" });
     await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     expect(headMark().classList.contains("work")).toBe(false);

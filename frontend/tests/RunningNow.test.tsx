@@ -90,6 +90,10 @@ describe("step bar and log (pure)", () => {
     expect(homeSentence([item], [done])).toBe("The oldest since 2 December, in Argus View. No agent running.");
     expect(homeSentence([], [done, R1])).toBe("1 agent running.");
     expect(homeSentence([item], null)).toBe("");
+    // a question out in the Ask drawer counts as one agent, as in the status line
+    expect(homeSentence([item], [done], true)).toBe("The oldest since 2 December, in Argus View. 1 agent running.");
+    expect(homeSentence([], [done, R1], true)).toBe("2 agents running.");
+    expect(homeSentence([item], null, true)).toBe("");
   });
 });
 

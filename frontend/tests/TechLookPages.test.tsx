@@ -69,7 +69,7 @@ describe("Workspace page (slice 4)", () => {
   it("asks from a head button that opens the Ask drawer, and has no button without the right to ask", async () => {
     stubWorkspace();
     const show = vi.fn();
-    const withDrawer = (canAsk: boolean) => render(<QueryClientProvider client={createQueryClient()}><AskDrawerContext.Provider value={{ show }}><WorkspacePage id="stewardiq" canAsk={canAsk} /></AskDrawerContext.Provider></QueryClientProvider>);
+    const withDrawer = (canAsk: boolean) => render(<QueryClientProvider client={createQueryClient()}><AskDrawerContext.Provider value={{ show, asking: false }}><WorkspacePage id="stewardiq" canAsk={canAsk} /></AskDrawerContext.Provider></QueryClientProvider>);
     const { unmount } = withDrawer(true);
     expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Ask about StewardIQ" }));

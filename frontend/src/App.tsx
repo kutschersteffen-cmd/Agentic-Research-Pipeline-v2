@@ -271,7 +271,7 @@ function App() {
   }
 
   return (
-    <AskDrawerContext.Provider value={{ show: drawer.show }}>
+    <AskDrawerContext.Provider value={{ show: drawer.show, asking: drawer.asking !== null }}>
     <div className={drawer.open ? "app-shell app-shell-linear app-shell-ask" : "app-shell app-shell-linear"}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}

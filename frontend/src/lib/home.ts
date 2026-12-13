@@ -66,12 +66,12 @@ const dayLongMonth = (iso: string): string => {
 };
 
 /** The head's sentence under the headline: the oldest open item's date and workspace, then how many agents run.
- * Each half is left out when unknown. */
-export function homeSentence(items: ReviewItem[], runs: RunManifest[] | null): string {
+ * Each half is left out when unknown. `asking`: a question out in the Ask drawer counts as one agent, as in the status line. */
+export function homeSentence(items: ReviewItem[], runs: RunManifest[] | null, asking = false): string {
   const oldest = homeRows(items, runs ?? [], null).rows[0];
   const created = oldest && runs?.find((r) => r.run_id === oldest.run_id)?.created_at;
   const since = created ? `The oldest since ${dayLongMonth(created)}, in ${workspaceOfItem(oldest).name}. ` : "";
-  const k = runs ? runs.filter((r) => ACTIVE_STATUSES.has(r.status)).length : null;
+  const k = runs ? runs.filter((r) => ACTIVE_STATUSES.has(r.status)).length + (asking ? 1 : 0) : null;
   const agents = k === null ? "" : k === 0 ? "No agent running." : `${k} ${k === 1 ? "agent" : "agents"} running.`;
   return (since + agents).trim();
 }

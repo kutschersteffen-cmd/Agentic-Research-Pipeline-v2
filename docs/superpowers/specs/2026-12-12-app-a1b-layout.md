@@ -114,7 +114,7 @@ Slices 2 and 3 can run in parallel.
    - `span.app-status-agents`: `<k> agents running` (`1 agent running`) in `--arp-run` with an 8 px round pulse dot
      before it (`span.pulse`), `k` = runs with status `running` or `pending`; `No agent running` in the muted ink without a dot
      when `k` is 0; absent while runs are unknown. From slice 2 on, a question out in the Ask drawer counts as one more agent at
-     work in `k`, so the figure never reads `No agent running` beside a working mark (Home's lead sentence still counts runs only).
+     work in `k`, so the figure never reads `No agent running` beside a working mark; Home's lead sentence counts it the same way.
    - `span.app-status-sync`: `last sync HH:MM`, local time of the last successful `GET /api/runs` answer; absent
      until the first one.
    - `span.app-status-keys` (always rendered, possibly empty), pushed right: the key hints of the page, each key in a `kbd`. Home:
