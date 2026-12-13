@@ -6,6 +6,8 @@ import { StepTabs } from "../../../components/StepTabs";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
+import { BenchmarkList } from "./benchmarks/BenchmarkList";
+import { BenchmarkPage } from "./benchmarks/BenchmarkPage";
 import { NewSchemaDialog } from "./NewSchemaDialog";
 import { SchemaWorkbench } from "./SchemaWorkbench";
 import { taxonomyOfSchemaId } from "./schemaEdit";
@@ -55,22 +57,10 @@ function SchemaList({ rows, selected, onNew }: { rows: SchemaOverviewRow[]; sele
   );
 }
 
-/** `#/definitions/extraction[/<schema id>]`: every extraction schema by workspace, and the workbench of the chosen one. */
-export function Definitions({ schemaId }: { schemaId?: string }) {
+/** `#/definitions/extraction[/<schema id>]` or `#/definitions/benchmarks[/<benchmark id>/<step>]`: the two tabs of Definitions. */
+export function Definitions({ schemaId, benchmarks }: { schemaId?: string; benchmarks?: string[] }) {
   const me = useMe();
-  const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
-  const [unsaved, setUnsaved] = useState<DataPointSchema | null>(null);
-  const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  const rows = overview.data ?? [];
-  const row = rows.find((r) => r.schema_id === schemaId);
-  const generated = row?.workspace === "R&D Lab" && schemaId ? taxonomyOfSchemaId(schemaId) : null;
-  const canCreate = !!me && me.role !== "viewer";
-
-  const open = (id: string) => { window.location.hash = href(id).slice(1); };
-  const created = (id: string) => { setCreating(false); void client.invalidateQueries({ queryKey: ["schema-overview"] }); open(id); };
-  const drafted = (schema: DataPointSchema) => { setCreating(false); setUnsaved(schema); open(schema.schema_id); };
-
+  const canEdit = !!me && me.role !== "viewer";
   return (
     <div className="page scr-page defs-page">
       <ScreenHead
@@ -79,7 +69,34 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
         title="Definitions"
         lead="Create and verify extraction schemas for Argus View, Theme Lab and Design Studio."
       />
-      <StepTabs label="Definitions" tabs={[{ id: "extraction", label: "Extraction" }]} active="extraction" onSelect={() => undefined} />
+      <StepTabs
+        label="Definitions"
+        tabs={[{ id: "extraction", label: "Extraction" }, { id: "benchmarks", label: "Benchmarks" }]}
+        active={benchmarks ? "benchmarks" : "extraction"}
+        onSelect={(id) => { window.location.hash = `/definitions/${id}`; }}
+      />
+      {benchmarks
+        ? benchmarks[0] ? <BenchmarkPage key={benchmarks[0]} id={benchmarks[0]} step={benchmarks[1]} canEdit={canEdit} /> : <BenchmarkList canEdit={canEdit} />
+        : <ExtractionTab schemaId={schemaId} canCreate={canEdit} />}
+    </div>
+  );
+}
+
+function ExtractionTab({ schemaId, canCreate }: { schemaId?: string; canCreate: boolean }) {
+  const client = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const [unsaved, setUnsaved] = useState<DataPointSchema | null>(null);
+  const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
+  const rows = overview.data ?? [];
+  const row = rows.find((r) => r.schema_id === schemaId);
+  const generated = row?.workspace === "R&D Lab" && schemaId ? taxonomyOfSchemaId(schemaId) : null;
+
+  const open = (id: string) => { window.location.hash = href(id).slice(1); };
+  const created = (id: string) => { setCreating(false); void client.invalidateQueries({ queryKey: ["schema-overview"] }); open(id); };
+  const drafted = (schema: DataPointSchema) => { setCreating(false); setUnsaved(schema); open(schema.schema_id); };
+
+  return (
+    <>
       {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
       <div className={`defs-split${schemaId ? " defs-split-open" : ""}`}>
         <SchemaList rows={rows} selected={schemaId ?? null} onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined} />
@@ -97,6 +114,6 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
         </div>
       </div>
       {creating && <NewSchemaDialog rows={rows} onClose={() => setCreating(false)} onCreated={created} onDrafted={drafted} />}
-    </div>
+    </>
   );
 }

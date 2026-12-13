@@ -1,0 +1,102 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { api } from "../../../../api/client";
+import type { components } from "../../../../api/schema.gen";
+import { apiMessage } from "../../../../lib/apiError";
+import { saveMapping, setSchema } from "./api";
+import { benchmarkHref } from "./format";
+
+type View = components["schemas"]["BenchmarkView"];
+type Row = components["schemas"]["MappingRow"];
+
+/** Step 2: the extraction schema, and which of its fields each provider data point is compared with. */
+export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boolean; onChange: (v: View) => void }) {
+  const schemas = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
+  const schema = useQuery({ queryKey: ["schema", bm.schema_id], queryFn: () => api.getSchema(bm.schema_id as string), enabled: !!bm.schema_id });
+  const [rows, setRows] = useState<Row[]>(bm.mapping);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setRows(bm.mapping), [bm.mapping]);
+
+  if (!bm.upload) {
+    return <p>Upload the provider's data first. <a href={benchmarkHref(bm.benchmark_id, 1)}>Go to step 1</a></p>;
+  }
+
+  const edit = (code: string, change: Partial<Row>) => setRows((all) => all.map((r) => (r.provider_code === code ? { ...r, ...change } : r)));
+  async function run(call: () => Promise<View>) {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await call());
+    } catch (err) {
+      setError(apiMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const locked = !canEdit || busy;
+
+  return (
+    <div className="defs-bench-step">
+      <label className="field-label">
+        Schema
+        <select value={bm.schema_id ?? ""} disabled={locked} onChange={(e) => e.target.value && void run(() => setSchema(bm.benchmark_id, e.target.value))}>
+          {!bm.schema_id && <option value="">Choose a schema</option>}
+          {(schemas.data ?? []).map((s) => <option key={s.schema_id} value={s.schema_id}>{s.name}</option>)}
+        </select>
+      </label>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {bm.schema_id && (
+        <>
+          <div className="table-wrap">
+            <table className="data-table stack-on-phone" aria-label="Field mapping">
+              <thead>
+                <tr>{["Provider field", "Schema field", "Tolerance %", "Scale", "Confirmed"].map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.provider_code}>
+                    <td data-label="Provider field">{r.provider_name}<small className="muted"> {r.provider_code}</small></td>
+                    <td data-label="Schema field">
+                      <select
+                        aria-label="Schema field"
+                        value={r.field_id ?? ""}
+                        disabled={locked}
+                        onChange={(e) => edit(r.provider_code, { field_id: e.target.value || null, confirmed: e.target.value ? r.confirmed : false })}
+                      >
+                        <option value="">None</option>
+                        {(schema.data?.fields ?? []).map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
+                      </select>
+                    </td>
+                    <td data-label="Tolerance %">
+                      <input type="number" step="any" min={0} max={100} aria-label="Tolerance %" value={r.tolerance_pct} disabled={locked} onChange={(e) => edit(r.provider_code, { tolerance_pct: e.target.valueAsNumber })} />
+                    </td>
+                    <td data-label="Scale">
+                      <input type="number" step="any" min={0} aria-label="Scale" value={r.scale} disabled={locked} onChange={(e) => edit(r.provider_code, { scale: e.target.valueAsNumber })} />
+                    </td>
+                    <td data-label="Confirmed">
+                      <input type="checkbox" aria-label="Confirmed" checked={r.confirmed} disabled={locked || !r.field_id} onChange={(e) => edit(r.provider_code, { confirmed: e.target.checked })} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row-actions">
+            <a href={`#/definitions/extraction/${encodeURIComponent(bm.schema_id)}`}>Edit fields and rules in Schema Workbench</a>
+            {canEdit && (
+              <>
+                <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}>
+                  Confirm all suggestions
+                </button>
+                <button type="button" disabled={busy} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
+                  Save mapping
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
