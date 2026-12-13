@@ -61111,6 +61111,22 @@
        "title": "Run Id",
        "type": "string"
       }
+     },
+     {
+      "description": "Use bounds only when all included shares use the same company revenue denominator and period. The API cannot verify this assumption. Do not use bounds for mixed revenue bases or portfolio totals.",
+      "in": "query",
+      "name": "overlap",
+      "required": false,
+      "schema": {
+       "default": "additive",
+       "description": "Use bounds only when all included shares use the same company revenue denominator and period. The API cannot verify this assumption. Do not use bounds for mixed revenue bases or portfolio totals.",
+       "enum": [
+        "additive",
+        "bounds"
+       ],
+       "title": "Overlap",
+       "type": "string"
+      }
      }
     ],
     "responses": {

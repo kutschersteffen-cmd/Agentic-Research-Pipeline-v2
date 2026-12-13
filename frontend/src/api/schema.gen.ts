@@ -38567,7 +38567,10 @@ export interface operations {
     };
     get_company_exposure_api_themes_runs__run_id__exposure_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Use bounds only when all included shares use the same company revenue denominator and period. The API cannot verify this assumption. Do not use bounds for mixed revenue bases or portfolio totals. */
+                overlap?: "additive" | "bounds";
+            };
             header?: never;
             path: {
                 run_id: string;
