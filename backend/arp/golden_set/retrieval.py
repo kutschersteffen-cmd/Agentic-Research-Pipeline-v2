@@ -5,6 +5,7 @@ be compared cheaply -- except with tree_context_enabled, which builds each docum
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import statistics
@@ -19,7 +20,12 @@ from arp.extraction.pipeline import load_run_schema
 from arp.golden_set.export import final_decisions
 from arp.grounding import _normalize, _normalize_with_offsets
 from arp.ingestion.doc_tree import _walk, build_doc_tree
-from arp.ingestion.local_files import LocalFileDocumentSource, parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import (
+    LocalFileDocumentSource,
+    other_reader,
+    parse_file_to_text_with_pages,
+    parser_version,
+)
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.normalise.locale import decimal_for, detect_language
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -216,21 +222,23 @@ def ensure_documents(cases: list[dict], documents_file: Path, documents_dir: Pat
             raise ValueError(f"Document {document} does not match its recorded hash.")
 
 
-def _parse(path: Path, company_id: str, store: DocumentContentStore) -> SourceDocument | None:
+def _parse(path: Path, company_id: str, store: DocumentContentStore, settings: Settings | None = None) -> SourceDocument | None:
     """The parser the labels were made with. Cases name files directly under `<company_id>/`, not under a
     doc-type folder as the app's local source reads them, so the file is parsed here -- through the content
     store, so a repeat run skips the parse, and with the app's deterministic doc_id, so hybrid embeddings
-    (keyed on chunk ids built from it) are reused too."""
+    (keyed on chunk ids built from it) are reused too. `settings`: the profile's, for its PDF reader."""
     if not path.exists():
         return None
-    parsed = store.get_or_parse(path, parser_version=parser_version(), parse=parse_file_to_text_with_pages)
+    own = other_reader(settings)
+    parse = parse_file_to_text_with_pages if own is None else functools.partial(parse_file_to_text_with_pages, settings=own)
+    parsed = store.get_or_parse(path, parser_version=parser_version(own), parse=parse)
     doc_type = DocType.SUSTAINABILITY_REPORT
     language = detect_language(parsed.full_text)
     return SourceDocument(
         doc_id=derive_doc_id(company_id, doc_type.value, parsed.content_key), company_id=company_id,
         doc_type=doc_type, title=path.name, local_path=str(path), full_text=parsed.full_text,
         page_breaks=parsed.page_breaks, table_spans=parsed.table_spans, language=language, decimal=decimal_for(language),
-        content_key=parsed.content_key, parser_version=parser_version(),  # the key the app stores its tree under
+        content_key=parsed.content_key, parser_version=parser_version(own),  # the key the app stores its tree under
     )
 
 
@@ -259,7 +267,7 @@ async def run_cases_retrieval_eval(
         by_company.setdefault(c["company_id"], []).append(c)
     for company_id, company_cases in by_company.items():
         names = dict.fromkeys(c["document"] for c in company_cases)
-        parsed = [await asyncio.to_thread(_parse, documents_dir / company_id / name, company_id, store) for name in names]
+        parsed = [await asyncio.to_thread(_parse, documents_dir / company_id / name, company_id, store, settings) for name in names]
         documents = [d for d in parsed if d is not None]
         await trees.add(documents)
         by_title = {d.title: d for d in documents}

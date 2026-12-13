@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
@@ -9,7 +10,7 @@ from typing import TYPE_CHECKING
 from arp.core.errors import ClientInputError
 from arp.job_runtime.jobs import hold_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
-from arp.retrieval.registry_factory import _xbrl_source
+from arp.retrieval.registry_factory import _xbrl_source, registry_for_run
 from arp.schemas.common import JobStatus, RunManifest, now_iso
 from arp.storage.run_store import RunStore
 
@@ -98,7 +99,11 @@ async def resume_run(
         done = run_store.done_keys(run_id, include_errors=True)
         still_failed = len({r["key"] for r in run_store.read_errors(run_id) if r.get("key")} - done - set(company_ids))
 
-    # The run keeps the models it started on.
+    # The run keeps the settings it started with (its profile's PDF reader among them) and the models it started on.
+    started_with = run_store.run_dir(run_id) / "step_settings.json"
+    if started_with.is_file():  # `StepSettings.effective(...)`: each key names a setting
+        saved = json.loads(started_with.read_text())
+        settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
     run_settings = settings.model_copy(update=manifest.model_settings())
     run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
     if run_settings.llm_batch:
@@ -114,7 +119,7 @@ async def resume_run(
         restart_run(run_store, run_id, still_failed)
 
         common = {"settings": run_settings, "run_store": run_store}
-        llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry, run_store.run_dir(run_id))}
+        llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry_for_run(registry, run_settings), run_store.run_dir(run_id))}
         return await _RESUME[run_type](run_id, manifest, companies, **common, **llms)
 
 
