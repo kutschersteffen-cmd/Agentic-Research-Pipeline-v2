@@ -5,7 +5,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pydantic_core
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
@@ -44,14 +46,15 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore as Eng
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 
 
-def _load(settings: Settings) -> tuple[dict, object, dict]:
-    """`load_sample()`, the portfolio store and the worklist's inputs. In the portfolio universe the observations
-    come with the house build, read once for both the universe and the worklist columns."""
+def _load(settings: Settings) -> tuple[dict, object, dict, dict]:
+    """`load_sample()`, the portfolio store, the worklist's inputs and the fund holdings. In the portfolio universe the
+    observations and the funds come with the house build, read once for both the universe and the worklist columns."""
     store, build = build_portfolio_store(settings), house_build()
     sample = load_sample(build=build)
     if (observations := build.observations) is None:  # the sample universe
         observations = worklist.latest_observations(store, [i["issuer_id"] for i in sample["issuers"]])
-    return sample, store, {"meetings": worklist.last_meetings(require_dsn(settings)), "observations": observations}
+    inputs = {"meetings": worklist.last_meetings(require_dsn(settings)), "observations": observations}
+    return sample, store, inputs, build.funds
 
 
 def _scope(key: str, sample: dict, store) -> dict:
@@ -63,16 +66,14 @@ def _scope(key: str, sample: dict, store) -> dict:
         raise HTTPException(422, str(exc)) from exc
 
 
-def _funds(sample: dict, store) -> dict:
-    return worklist.fund_holdings(store) if worklist.has_funds(sample) else {}
-
-
 def _in_scope(key: str, sample: dict, settings: Settings) -> set[str]:
     """The scope's company ids (404 or 422 like the worklist)."""
     if key == "house":
         return {i["issuer_id"] for i in sample["issuers"]}
     store = build_portfolio_store(settings)
-    return {i["issuer_id"] for i in worklist.scope_issuers(sample, _scope(key, sample, store), _funds(sample, store))}
+    # the callers read `sample` from `house_universe()` (tests patch it), so this is a second version check
+    funds = house_build().funds if worklist.has_funds(sample) else {}
+    return {i["issuer_id"] for i in worklist.scope_issuers(sample, _scope(key, sample, store), funds)}
 
 
 @router.get("/worklist", response_model=Worklist)
@@ -81,21 +82,23 @@ def get_worklist(
     settings: Settings = Depends(settings_dep),
     streams: StreamStore = Depends(get_stream_store),
     engagements: EngagementStore = Depends(get_engagement_store),
-) -> dict:
+) -> Response:
     """One row per company of the scope (house, `portfolio:<id>` or `group:<id>`), computed from stored values on every request."""
-    sample, store, inputs = _load(settings)
+    # `worklist.build` already returns the `Worklist` shape; returning a Response skips FastAPI's second validation
+    # (to_json serializes in Rust; jsonable_encoder was slower than the validation), `response_model` keeps the schema.
+    sample, store, inputs, funds = _load(settings)
     resolved = _scope(scope, sample, store)
-    return worklist.build(
-        streams.root, sample, engagements.list_all(), scope=resolved, funds=_funds(sample, store),
+    return Response(pydantic_core.to_json(worklist.build(
+        streams.root, sample, engagements.list_all(), scope=resolved, funds=funds,
         labels=worklist.scope_labels(store), dsn=settings.postgres_dsn, **inputs,
-    )  # fmt: skip
+    )), media_type="application/json")  # fmt: skip
 
 
 @router.get("/worklist/scopes", response_model=WorklistScopes)
 def get_worklist_scopes(settings: Settings = Depends(settings_dep)) -> dict:
     """The house, every fund with company holdings at the latest snapshot, and every group of funds or companies."""
-    sample, store = house_universe(), build_portfolio_store(settings)
-    return {"scopes": worklist.scopes(sample, store, _funds(sample, store))}
+    build = house_build()
+    return {"scopes": worklist.scopes(build.universe, build_portfolio_store(settings), build.funds)}
 
 
 @router.post("/studio/priority/preview", response_model=PriorityPreview)
@@ -110,7 +113,7 @@ def post_priority_preview(
         validate_weights(body.content)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    (sample, _, inputs), records = _load(settings), engagements.list_all()
+    (sample, _, inputs, _), records = _load(settings), engagements.list_all()
     rows = worklist.house_rows(
         streams.root, sample, records, today=datetime.now(UTC).date(), dsn=settings.postgres_dsn, **inputs
     )

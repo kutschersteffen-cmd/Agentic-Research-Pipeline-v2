@@ -1,0 +1,821 @@
+[
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "board_independence_pct",
+  "value_num": 87.5,
+  "page": 7,
+  "quote": "Size of current Board 8 Robust annual self-evaluations of Board, Board committees, Chair and CEO, and Lead Director Yes Current number of independent directors 7"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "audit_committee_independence_pct",
+  "value_num": 100.0,
+  "page": 17,
+  "quote": "each of the three standing Board committees, which are chaired by and composed solely of independent directors"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "auditor_tenure_years",
+  "value_num": 37.0,
+  "page": 28,
+  "quote": "PricewaterhouseCoopers LLP has acted in such capacity for Nucor since 1989"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "prior_say_on_pay_support_pct",
+  "value_num": 86.0,
+  "page": 31,
+  "quote": "approximately 86% of stockholders present in person or represented by proxy and entitled to vote on the matter approved the advisory vote on 2024 executive compensation"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "audit_fees",
+  "value_num": 6322638.0,
+  "fiscal_period": "FY2025",
+  "page": 27,
+  "quote": "Audit Fees (1) 6,322,638 6,181,869"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "non_audit_fees",
+  "value_num": 417700.0,
+  "fiscal_period": "FY2025",
+  "page": 27,
+  "quote": "Tax Fees (2) 10,700 10,900 All Other Fees (3) 407,000 2,000"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "non_audit_to_audit_fee_ratio",
+  "value_num": 0.0661,
+  "page": 27,
+  "quote": "Audit Fees (1) 6,322,638 6,181,869 Audit-Related Fees — — Tax Fees (2) 10,700 10,900 All Other Fees (3) 407,000 2,000"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Norma B. Clayton",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Norma B. Clayton 68 2021 Retired Vice President, The Boeing Company Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Patrick J. Dempsey 61 2016 Retired President and CEO, Barnes Group Inc. Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nicholas C. Gangestad",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Nicholas C. Gangestad 61 2023 Retired Senior Vice President and CFO, Rockwell Automation, Inc. Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Christopher J. Kearney",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Christopher J. Kearney 70 2008 Retired Executive Chairman, Otis Worldwide Corporation Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Laurette T. Koellner",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Laurette T. Koellner 71 2015 Retired President, Boeing International Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Michael W. Lamach",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Michael W. Lamach 62 2022 Retired Chairman and CEO, Trane Technologies plc Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "independent",
+  "value_bool": false,
+  "page": 6,
+  "quote": "Leon J. Topalian 58 2020 Chair and CEO, Nucor Corporation No"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nadja Y. West",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Nadja Y. West 65 2019 Retired Lieutenant General, U.S. Army Yes"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Norma B. Clayton",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nicholas C. Gangestad",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Christopher J. Kearney",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Laurette T. Koellner",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Michael W. Lamach",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nadja Y. West",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "women_on_board_pct",
+  "value_num": 37.5,
+  "page": 9,
+  "quote": "Self-Identified Gender Female Male Male Male Female Male Male Female"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "mandates",
+  "value_num": 1.0,
+  "page": 10,
+  "quote": "Former Public Company Directorships Held In Past Five Years • Barnes Group Inc. (2013 – 2022)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "is_executive",
+  "value_bool": true,
+  "page": 6,
+  "quote": "Leon J. Topalian 58 2020 Chair and CEO, Nucor Corporation No"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Norma B. Clayton",
+  "fact_key": "mandates",
+  "value_num": 2.0,
+  "page": 10,
+  "quote": "Current Public Company Directorships • The Goodyear Tire & Rubber Company (since 2022)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nicholas C. Gangestad",
+  "fact_key": "mandates",
+  "value_num": 3.0,
+  "page": 11,
+  "quote": "Current Public Company Directorships • Amrize Ltd. (since 2025) • Genpact Limited (since 2024)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Christopher J. Kearney",
+  "fact_key": "mandates",
+  "value_num": 2.0,
+  "page": 11,
+  "quote": "Current Public Company Directorships • Otis Worldwide Corporation (since 2020)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Laurette T. Koellner",
+  "fact_key": "mandates",
+  "value_num": 4.0,
+  "page": 12,
+  "quote": "Current Public Company Directorships • The Goodyear Tire & Rubber Company (since 2015) • Papa John’s International, Inc. (since 2014) • Celestica Inc. (2009 – January 2025; since October 2025)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Michael W. Lamach",
+  "fact_key": "mandates",
+  "value_num": 4.0,
+  "page": 12,
+  "quote": "Current Public Company Directorships • Columbus McKinnon Corporation (since 2026) • Honeywell International Inc. (since 2023) • PPG Industries, Inc. (since 2015)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "mandates",
+  "value_num": 2.0,
+  "page": 13,
+  "quote": "Current Public Company Directorships • PPG Industries, Inc. (since 2025)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nadja Y. West",
+  "fact_key": "mandates",
+  "value_num": 4.0,
+  "page": 13,
+  "quote": "Current Public Company Directorships • Tempus AI, Inc. (director since 2021, public company since 2024) • Johnson & Johnson (since 2020) • Tenet Healthcare Corporation (since 2019)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "roles",
+  "value_text": "board_chair",
+  "page": 17,
+  "quote": "Mr. Topalian currently serves in the combined positions of Chair of the Board and CEO"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Christopher J. Kearney",
+  "fact_key": "roles",
+  "value_text": "nomination_committee_chair,audit_committee_member",
+  "page": 11,
+  "quote": "Independent Director Since 2008 Committees: • Audit • Compensation and Executive Development • Governance and Nominating (Chair)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "roles",
+  "value_text": "compensation_committee_chair,audit_committee_member",
+  "page": 10,
+  "quote": "Committees: • Audit • Compensation and Executive Development (Chair) • Governance and Nominating"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Laurette T. Koellner",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 12,
+  "quote": "Independent Director Since 2015 Committees: • Audit (Chair) • Compensation and Executive Development • Governance and Nominating"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Norma B. Clayton",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 10,
+  "quote": "NORMA B. CLAYTON Age : 68 Independent Director Since 2021 Committees: • Audit • Compensation and Executive Development • Governance and Nominating"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nicholas C. Gangestad",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 11,
+  "quote": "NICHOLAS C. GANGESTAD Age : 61 Independent Director Since 2023 Committees : • Audit • Compensation and Executive Development • Governance and Nominating"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Michael W. Lamach",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 12,
+  "quote": "MICHAEL W. LAMACH Age : 62 Independent Director Since 2022 Committees: • Audit • Compensation and Executive Development • Governance and Nominating"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nadja Y. West",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 13,
+  "quote": "NADJA Y. WEST Age: 65 Independent Director Since 2019 Committees: • Audit • Compensation and Executive Development • Governance and Nominating"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "board_independence_pct",
+  "value_num": 72.7,
+  "page": 19,
+  "quote": "Eight of our 11 directors who are standing for election are independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "audit_committee_independence_pct",
+  "value_num": 100.0,
+  "page": 21,
+  "quote": "The Board has determined that all of the members of the Audit Committee are independent as described under the relevant standards"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "auditor_tenure_years",
+  "value_num": 29.0,
+  "page": 62,
+  "quote": "PricewaterhouseCoopers LLP has served as our independent registered public accounting firm since 1997"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "prior_say_on_pay_support_pct",
+  "value_num": 95.0,
+  "page": 43,
+  "quote": "with an approval rate of over 95%"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "audit_fees",
+  "value_num": 8054500.0,
+  "fiscal_period": "FY2025",
+  "page": 62,
+  "quote": "Audit fees (a) $8,054,500 $ 8,165,000"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "non_audit_fees",
+  "value_num": 442840.0,
+  "fiscal_period": "FY2025",
+  "page": 62,
+  "quote": "Audit related fees 37,000 37,000 Tax fees (b) 50,840 57,767 All other fees (c) 355,000 302,959"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fact_key": "non_audit_to_audit_fee_ratio",
+  "value_num": 0.055,
+  "page": 62,
+  "quote": "Audit fees (a) $8,054,500 $ 8,165,000 Audit related fees 37,000 37,000 Tax fees (b) 50,840 57,767 All other fees (c) 355,000 302,959"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Richard D. Kinder",
+  "fact_key": "independent",
+  "value_bool": false,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "independent",
+  "value_bool": false,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Amy W. Chronis",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Ted A. Gardner",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Anthony W. Hall, Jr.",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Steven J. Kean",
+  "fact_key": "independent",
+  "value_bool": false,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Michael C. Morgan",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Arthur C. Reichstetter",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "C. Park Shaper",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "William A. Smith",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Robert F. Vagt",
+  "fact_key": "independent",
+  "value_bool": true,
+  "page": 19,
+  "quote": "each of our directors, other than Messrs. Kinder and Kean and Ms. Dang, has no material relationship with us and is independent"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Richard D. Kinder",
+  "fact_key": "is_executive",
+  "value_bool": true,
+  "page": 16,
+  "quote": "Mr. Kinder is a director and the Executive Chairman of KMI"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "is_executive",
+  "value_bool": true,
+  "page": 16,
+  "quote": "Ms. Dang has served as a director of KMI since 2017 and became the Chief Executive Officer of KMI on August 1, 2023"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Richard D. Kinder",
+  "fact_key": "roles",
+  "value_text": "board_chair",
+  "page": 19,
+  "quote": "Mr. Kinder has served as Executive Chairman of the Board since June 2015"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Michael C. Morgan",
+  "fact_key": "roles",
+  "value_text": "compensation_committee_chair",
+  "page": 22,
+  "quote": "Compensation Committee is composed of Messrs. Morgan, Reichstetter, Shaper and Smith, with Mr. Morgan serving as chair of the committee"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Ted A. Gardner",
+  "fact_key": "roles",
+  "value_text": "nomination_committee_chair,audit_committee_member",
+  "page": 19,
+  "quote": "Ms. Chronis X X Mr. Gardner X Chair Mr. Hall X X"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Arthur C. Reichstetter",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Amy W. Chronis",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Robert F. Vagt",
+  "fact_key": "roles",
+  "value_text": "audit_committee_member",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Anthony W. Hall, Jr.",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Steven J. Kean",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "C. Park Shaper",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "William A. Smith",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Richard D. Kinder",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Amy W. Chronis",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Ted A. Gardner",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Anthony W. Hall, Jr.",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Steven J. Kean",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Michael C. Morgan",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Arthur C. Reichstetter",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "C. Park Shaper",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "William A. Smith",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Robert F. Vagt",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ }
+]

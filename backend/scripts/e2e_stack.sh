@@ -108,6 +108,7 @@ case "${1:-up}" in
     arp db init-postgres >/dev/null
     arp portfolio seed-demo >/dev/null
     arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed N-PX votes the voting recommendations are checked against
+    arp voting load-demo "$root/data/voting/proxy_2026/" >/dev/null  # the 2026 proxy statements of Kinder Morgan and Nucor with their facts
     start_api
     start_worker
     cd "$root/frontend"

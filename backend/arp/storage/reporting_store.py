@@ -180,7 +180,11 @@ class ReportingStore:
         for entry in request.images:
             if not isinstance(entry, ReportImage):
                 raise ImageError(f"image '{entry.name}' was never stored with report {report_id!r}")
-            out[entry.name] = LoadedImage(entry=entry, data=self.report_image_path(report_id, entry.name).read_bytes())
+            try:
+                data = self.report_image_path(report_id, entry.name).read_bytes()
+            except FileNotFoundError:  # never say where the file was
+                raise ImageError(f"image '{entry.name}' is missing from report {report_id!r}") from None
+            out[entry.name] = LoadedImage(entry=entry, data=data)
         return out
 
     def copy_report_images(self, source_id: str, target_id: str) -> None:

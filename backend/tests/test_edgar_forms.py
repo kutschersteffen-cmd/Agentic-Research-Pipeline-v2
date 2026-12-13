@@ -29,7 +29,7 @@ def requests_seen(monkeypatch):
     return seen
 
 
-def _source(tmp_path, forms=None):
+def _source(tmp_path, forms=None, dates=None):
     (tmp_path / "sec_company_tickers.json").write_text(
         json.dumps({"0": {"cik_str": 123, "ticker": "TSTW", "title": "Test W"}})
     )
@@ -38,7 +38,7 @@ def _source(tmp_path, forms=None):
             "form": forms,
             "accessionNumber": [f"0000000123-24-00000{i}" for i in range(len(forms))],
             "primaryDocument": [f"doc{i}.htm" for i in range(len(forms))],
-            "filingDate": [f"2024-0{i + 1}-01" for i in range(len(forms))],
+            "filingDate": dates or [f"2024-0{i + 1}-01" for i in range(len(forms))],
         }
         payload = {"_fetched_at": time.time(), "data": {"filings": {"recent": recent}}}
         (tmp_path / "submissions_0000000123.json").write_text(json.dumps(payload))
@@ -84,3 +84,16 @@ async def test_ac_37_empty_country_resolves(tmp_path, requests_seen):
 async def test_ac_38_lowercase_us_resolves(tmp_path, requests_seen):
     await _fetch(_source(tmp_path), ticker="TSTW", country="us")
     assert _SUBMISSIONS_123 in requests_seen
+
+
+async def test_filed_by_picks_the_newest_filing_on_or_before_the_day(tmp_path, requests_seen):
+    source = _source(tmp_path, ["DEF 14A", "DEF 14A", "DEF 14A"], dates=["2026-04-02", "2025-04-01", "2024-04-01"])
+    company = CompanyRef(company_id="tstw", name="Test W", cik="123")
+
+    def filed(docs):
+        return [d.fiscal_period for d in docs]
+
+    assert filed(await source.fetch(company, [DocType.PROXY_DEF14A])) == ["2026-04-02"]
+    assert filed(await source.fetch(company, [DocType.PROXY_DEF14A], filed_by="2025-04-01")) == ["2025-04-01"]
+    assert filed(await source.fetch(company, [DocType.PROXY_DEF14A], filed_by="2025-12-31")) == ["2025-04-01"]
+    assert await source.fetch(company, [DocType.PROXY_DEF14A], filed_by="2023-12-31") == []
