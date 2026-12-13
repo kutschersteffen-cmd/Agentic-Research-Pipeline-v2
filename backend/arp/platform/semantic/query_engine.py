@@ -10,7 +10,7 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -384,6 +384,19 @@ def _stored_fields(field_ids: list[str], catalog: list[MetricDef]) -> dict[str, 
     return out
 
 
+def _transition_cutoff(value: str) -> datetime:
+    """A date means midnight UTC. A timestamp must specify its own offset."""
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return datetime.fromisoformat(value).replace(tzinfo=UTC)
+        instant = datetime.fromisoformat(value)
+        if instant.tzinfo is not None:
+            return instant.astimezone(UTC)
+    except (ValueError, OverflowError) as exc:
+        raise SemanticQueryError("Invalid transition as_of date or timestamp") from exc
+    raise SemanticQueryError("Transition as_of timestamps require a UTC offset")
+
+
 def _gather(
     uuids: list[str] | None, stored: Iterable[str], *, period_end: str | None, as_of: str | None,
     include_citations: bool = False, limit: int = 5000, snapshot_date: str | None = None,
@@ -391,14 +404,18 @@ def _gather(
     stored = list(dict.fromkeys(stored))
     tp = [s for s in stored if s in _TP_METRICS]
     plain = [s for s in stored if s not in _TP_METRICS]
+    cutoff = _transition_cutoff(as_of) if tp and as_of is not None else None
     facts: list[StoredFact] = []
     if plain:
         facts += registry.get("FactSource").facts(
             uuids, plain, period_end=period_end, as_of=as_of, include_citations=include_citations, limit=limit,
             snapshot_date=snapshot_date,
         )
-    if tp:
-        facts += registry.get("TransitionSource").plan_metrics(uuids, tp)
+    if tp and period_end is None:
+        if snapshot_date is not None:
+            snapshot = _transition_cutoff(snapshot_date)
+            cutoff = min(snapshot, cutoff) if cutoff else snapshot
+        facts += registry.get("TransitionSource").plan_metrics(uuids, tp, as_of=cutoff)
     return facts
 
 
@@ -690,7 +707,10 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
-    everything = source.holdings(pids, req.as_of)
+    holdings_date = req.as_of
+    if metric.field_id in _TP_METRICS and req.as_of is not None:
+        holdings_date = _transition_cutoff(req.as_of).date().isoformat()
+    everything = source.holdings(pids, holdings_date)
     totals: dict[str, float] = defaultdict(float)
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
