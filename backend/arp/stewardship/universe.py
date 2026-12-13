@@ -227,9 +227,9 @@ def from_portfolio(
 _VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios")
 _VERSION_SQL = (
     "SELECT "
-    + ", ".join(
-        f"(SELECT count(*) FROM {t}), (SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM {t} r)" for t in _VERSION_TABLES
-    )
+    # xmin is the id of the transaction that wrote a row version: every INSERT, UPDATE or DELETE changes the count or
+    # the sum, and reading it is far cheaper than hashing each row's text.
+    + ", ".join(f"(SELECT count(*) FROM {t}), (SELECT coalesce(sum(hashint8(xmin::text::bigint)), 0) FROM {t})" for t in _VERSION_TABLES)
     + ", (SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors')"
     + ", (SELECT count(*) FROM portfolio_observations), (SELECT coalesce(max(id), 0) FROM portfolio_observations)"
 )
@@ -361,14 +361,8 @@ def clear_kept_build() -> None:
         _kept = None
 
 
-def _copy(value):
-    """A copy of nested dicts and lists, so no caller changes the kept build (other values are immutable or shared)."""
-    if isinstance(value, dict):
-        return {k: _copy(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_copy(v) for v in value]
-    return value
-
-
 def copy_build(build: HouseBuild) -> HouseBuild:
-    return HouseBuild(_copy(build.universe), dict(build.held), build.observations)
+    """A copy a caller may edit at the universe, its `issuers` list, each issuer and its `fields`; everything deeper
+    (`holding`, field values, `engagements`, `meetings`, `observations`) is shared with the kept build."""
+    universe = {**build.universe, "issuers": [{**i, "fields": dict(i["fields"])} for i in build.universe["issuers"]]}
+    return HouseBuild(universe, dict(build.held), build.observations)
