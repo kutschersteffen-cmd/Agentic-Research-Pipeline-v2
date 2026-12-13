@@ -13315,6 +13315,8 @@ export interface components {
         /** ComparisonRow */
         ComparisonRow: {
             arp?: components["schemas"]["ArpCell"] | null;
+            /** Arp Reason */
+            arp_reason?: string | null;
             /** Class */
             class?: ("arp_wrong" | "provider_wrong" | "definition" | "period_scope") | null;
             /** Company Id */
@@ -16666,7 +16668,10 @@ export interface components {
             companies: number;
             /** Name */
             name: string;
-            /** Provider */
+            /**
+             * Provider
+             * @description The provider's display name (MSCI, ISS, TPI or the name given for Other), not the form value GET /{id} returns.
+             */
             provider: string | null;
             /** Runs */
             runs: number;

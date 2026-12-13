@@ -9496,6 +9496,17 @@
        }
       ]
      },
+     "arp_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Arp Reason"
+     },
      "class": {
       "anyOf": [
        {
@@ -19285,6 +19296,7 @@
         "type": "null"
        }
       ],
+      "description": "The provider's display name (MSCI, ISS, TPI or the name given for Other), not the form value GET /{id} returns.",
       "title": "Provider"
      },
      "runs": {

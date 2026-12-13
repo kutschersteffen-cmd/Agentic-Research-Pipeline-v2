@@ -31,6 +31,7 @@ COMPANIES = {  # key -> (name, scheme, identifier)
     "C1": ("Alpha Corp", "ISIN", "US0000000001"), "C2": ("Beta Inc", "CIK", "0000000002"),
     "C3": ("Gamma AG", "ISIN", "US0000000003"), "C4": ("Delta plc", "ISIN", "US0000000004"),
     "C5": ("Epsilon SA", "ISIN", "US0000000005"), "C6": ("Zeta NV", "ISIN", "US0000000006"),
+    "C7": ("Eta Oy", "ISIN", "US0000000007"), "C8": ("Theta Ltd", "ISIN", "US0000000008"),
 }
 
 
@@ -102,6 +103,12 @@ class World:
                 s.add(item)
                 s.flush()
                 s.add(m.ReviewItemObservation(review_item_id=item.id, observation_id=obs_id))
+
+    def result(self, run_id: str, company: str, *, documents=1, held=0, reason="passages_silent", field_id="scope1_emissions"):
+        """The run's result record of a company: how many documents it read and held, and why a field is not found."""
+        record = {"documents": [{}] * documents, "held_documents": [{}] * held, "fields": [{"field_id": field_id, "not_found_reason": reason}]}
+        with transaction(self.dsn) as s:
+            s.add(m.RunResult(run_id=run_id, result_key=company, company_id=self.ids[company], result=record))
 
     def counts(self) -> tuple:
         with transaction(self.dsn) as s:
@@ -335,6 +342,7 @@ def _fixture_k(world, profile=None):
     for company, value, state, cite in [("C1", 1205, "found", {}), ("C2", 1100, "found", {"page": 14, "quote": "Scope 1: 1,100 t"}),
                                         ("C3", 7, "found", {}), ("C4", None, "not_found", {})]:
         world.arp("R", company, "scope1_emissions", value, state, canonical=value, **cite)
+    world.result("R", "C4")  # ARP read one document and found nothing in it
     return bid
 
 
@@ -474,3 +482,47 @@ def test_delete_keeps_provider_values_and_flows(world):  # AC-38
     assert world.http.get(f"/api/benchmarks/{bid}").status_code == 404
     assert world.counts() == before and world.http.get(f"/api/argus/flows/{flow_id}").status_code == 200
     assert world.http.delete(f"/api/benchmarks/{bid}").status_code == 404
+
+
+def test_a_company_under_two_isins_enters_the_flow_once(world):  # review: share classes
+    with transaction(world.dsn) as s:
+        s.add(m.CompanyIdentifier(company_id=world.ids["C1"], scheme="ISIN", value="US0000000011"))
+    csv = "isin,period_end,metric_code,metric_name,value\nUS0000000001,2024-12-31,SCOPE1,Scope 1 emissions,5\nUS0000000011,2024-12-31,SCOPE1,Scope 1 emissions,6\n"
+    bid = world.ready(csv)
+    flow_id = world.http.post(f"/api/benchmarks/{bid}/runs", json={"reporting_year": 2024}).json()["flow_id"]
+    flow = world.http.get(f"/api/argus/flows/{flow_id}").json()
+    assert [(c["isin"], c["name"]) for c in flow["companies"]] == [("US0000000001", "Alpha Corp")]
+
+
+def test_a_class_ends_with_the_difference(world):  # review: a mark on a row that became equal
+    bid = _fixture_k(world)
+    body = {"run_id": "R", "company_id": str(world.ids["C2"]), "provider_code": "SCOPE1", "period_end": "2024-12-31", "class": "arp_wrong"}
+    assert world.http.put(f"/api/benchmarks/{bid}/classes", json=body).status_code == 200
+    world.confirm(bid, ("SCOPE1", "scope1_emissions", 20, 1))  # 1100 against 1000.5 is now within tolerance
+    found = _rows(world, bid, run_id="R")
+    assert next(r for r in found["rows"] if r["company_name"] == "Beta Inc")["class"] is None
+    assert found["fields"][0]["classes"]["arp_wrong"] == 0
+    assert world.http.put(f"/api/benchmarks/{bid}/classes", json={**body, "class": None}).status_code == 200
+
+
+
+def test_not_found_without_a_document_is_no_result(world):  # AC-25d
+    csv = "isin,period_end,metric_code,metric_name,unit,value\n" + "".join(
+        f"US000000000{n},2024-12-31,SCOPE1,Scope 1 emissions,t,{v}\n" for n, v in [(4, 50), (6, 60), (7, 70), (8, 90)])
+    bid = world.ready(csv)
+    world.confirm(bid, ("SCOPE1", "scope1_emissions", 1, 1))
+    world.run(bid, "R")
+    for company in ("C4", "C6", "C7", "C8"):
+        world.arp("R", company, "scope1_emissions", None, "not_found", canonical=None)
+    world.result("R", "C4")
+    world.result("R", "C6", documents=0)
+    world.result("R", "C7", documents=0, held=1)
+    world.result("R", "C8", reason="held")
+    rows = {r["company_name"]: r for r in _rows(world, bid)["rows"]}
+    assert {k: (r["outcome"], r["arp_reason"], r["arp"] is None) for k, r in rows.items()} == {
+        "Delta plc": ("provider_only", None, False), "Zeta NV": ("no_result", "no_documents", True),
+        "Eta Oy": ("no_result", "documents_held", True), "Theta Ltd": ("no_result", "field_held", True)}
+    with transaction(world.dsn) as s:
+        s.execute(m.RunResult.__table__.delete().where(m.RunResult.company_id == world.ids["C4"]))
+    gone = {r["company_name"]: r for r in _rows(world, bid, run_id="R")["rows"]}["Delta plc"]
+    assert (gone["outcome"], gone["arp_reason"]) == ("no_result", "no_result_row")

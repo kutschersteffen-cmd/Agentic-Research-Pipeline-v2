@@ -58,8 +58,9 @@ class ParsedFile:
     period_ends: list[date] = field(default_factory=list)  # ascending, each once
 
 
-def _cells(data: bytes, file_name: str) -> tuple[list[str], list[list], bool]:
-    """Header, data lines and whether numbers use a decimal comma (a `;` separated CSV)."""
+def _cells(data: bytes, file_name: str) -> tuple[list[str], list[tuple[int, list]], bool]:
+    """Header, the data lines with their file row numbers (the header is row 1, blank lines count) and whether
+    numbers use a decimal comma (a `;` separated CSV)."""
     if file_name.lower().endswith(".xlsx"):
         from openpyxl import load_workbook
 
@@ -74,11 +75,11 @@ def _cells(data: bytes, file_name: str) -> tuple[list[str], list[list], bool]:
         header_line = text.partition("\n")[0]
         decimal_comma = header_line.count(";") > header_line.count(",")
         lines = list(csv.reader(io.StringIO(text, newline=""), delimiter=";" if decimal_comma else ","))
-    lines = [r for r in lines if any(c not in (None, "") for c in r)]
-    if not lines:
+    numbered = [(n, r) for n, r in enumerate(lines, 1) if any(c not in (None, "") for c in r)]
+    if not numbered:
         raise BenchmarkError(422, "The file has no data rows.")
-    header = [str(c).strip() if c is not None else "" for c in lines[0]]
-    return header, lines[1:], decimal_comma
+    header = [str(c).strip() if c is not None else "" for c in numbered[0][1]]
+    return header, numbered[1:], decimal_comma
 
 
 def _text(cell) -> str:
@@ -178,10 +179,10 @@ def parse_file(data: bytes, file_name: str, form_period: date | None) -> ParsedF
         raise BenchmarkError(422, "The file needs an ISIN, CIK or LEI column.")
     if not ({"period_end", "fiscal_year"} & set(names)) and form_period is None:
         raise BenchmarkError(422, "Give the period end or add a period_end column.")
-    lines = [{n: c for n, c in zip(names, row, strict=False) if n} for row in body]
+    lines = [{n: c for n, c in zip(names, row, strict=False) if n} for _, row in body]
     long = "metric_code" in names and "value" in names
     points = _points(lines, header, long)
-    periods = [_period(line, i + 2, form_period) for i, line in enumerate(lines)]  # the header is row 1
+    periods = [_period(line, row_no, form_period) for line, (row_no, _) in zip(lines, body, strict=True)]
     if not lines:
         raise BenchmarkError(422, "The file has no data rows.")
     metrics = _metrics(points, decimal_comma)

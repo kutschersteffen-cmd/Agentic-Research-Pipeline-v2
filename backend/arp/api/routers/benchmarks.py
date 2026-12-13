@@ -20,7 +20,7 @@ from arp.db.companies import universe_id
 from arp.db.fields import SchemaRegistry, normalise_metric_code
 from arp.db.providers import ensure_source, ingest_rows, record_load
 from arp.db.session import require_dsn, transaction
-from arp.provider_benchmark.compare import ComparisonRow, FieldResult, comparison_csv
+from arp.provider_benchmark.compare import NOT_CLASSIFIABLE, ComparisonRow, FieldResult, comparison_csv
 from arp.provider_benchmark.files import BenchmarkError, ParsedFile, parse_file
 from arp.provider_benchmark.mapping import merge_rows
 from arp.provider_benchmark.reads import match_issuers, read_comparison, unregistered_codes
@@ -72,7 +72,7 @@ class BenchmarkView(BenchmarkOut):
 class ListEntry(BaseModel):
     benchmark_id: str
     name: str
-    provider: str | None
+    provider: str | None = Field(description="The provider's display name (MSCI, ISS, TPI or the name given for Other), not the form value GET /{id} returns.")
     companies: int
     runs: int
     updated_at: str
@@ -361,10 +361,12 @@ def put_mapping(
 
 
 def _company_refs(bm: Benchmark, dsn: str) -> list[CompanyRef]:
-    """The matched companies in the file's order, as an Argus flow holds them (no identity run is started)."""
+    """The matched companies in the file's order, each once (a company under two ISINs, such as share classes, has the
+    first one's identifiers), as an Argus flow holds them (no identity run is started)."""
+    first = {i.company_id: i for i in reversed(bm.matched)}  # the earliest issuer of a company wins
     with transaction(dsn) as session:
         refs = []
-        for i in bm.matched:
+        for i in (first[c] for c in dict.fromkeys(i.company_id for i in bm.matched)):
             company = UUID(i.company_id)
             refs.append(CompanyRef(
                 company_id=universe_id(session, company) or i.company_id, entity_id=company, name=session.get(m.Company, company).name,
@@ -453,7 +455,7 @@ def put_class(
     row = next((r for r in found.rows if r.company_id == req.company_id and r.provider_code == req.provider_code), None)
     if row is None:
         raise HTTPException(404, "Row not found")
-    if row.outcome in ("equal", "both_empty"):
+    if req.error_class is not None and row.outcome in NOT_CLASSIFIABLE:
         raise HTTPException(422, "Only a difference can be classified.")
     key = class_key(found.run.run_id, req.company_id, req.provider_code, found.period_end)
 

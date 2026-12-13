@@ -18,6 +18,7 @@ from arp.provider_benchmark.mapping import MappingRow
 from arp.provider_benchmark.store import ErrorClass, Stage
 
 PAIRING_DAYS = 92
+NOT_CLASSIFIABLE = {"equal", "both_empty"}  # only a difference can carry a class
 NUMBER_TYPES = {"number", "currency_amount", "percentage"}
 _TRUE, _FALSE = {"yes", "true", "1", "y"}, {"no", "false", "0", "n"}
 _HAS_VALUE = {ValueState.FOUND, ValueState.ZERO}
@@ -51,6 +52,26 @@ def pair(candidates: list[ArpObs], period_end: date, reporting_year: int | None)
     if undated and reporting_year == period_end.year:
         return max(undated, key=lambda o: (o.created_at, o.obs_id))
     return None
+
+
+def no_result_reason(record: dict | None, field_id: str) -> str | None:
+    """Why ARP has no result for a company's field, from the run's result record of that company (decision 7):
+    no record (failed or not run), no document read, every document held, or the field's evidence held."""
+    if record is None:
+        return "no_result_row"
+    if not record.get("documents"):
+        return "documents_held" if record.get("held_documents") else "no_documents"
+    held = any(f.get("field_id") == field_id and f.get("not_found_reason") == "held" for f in record.get("fields", []))
+    return "field_held" if held else None
+
+
+def settle(arp: ArpObs | None, record: dict | None, field_id: str) -> tuple[ArpObs | None, str | None]:
+    """The observation that counts, and the reason when none does: a `not_found` ARP did not read a document for is
+    no observation at all."""
+    reason = no_result_reason(record, field_id)
+    if arp is None or (arp.value_state == ValueState.NOT_FOUND and reason):
+        return None, reason
+    return arp, None
 
 
 def _word(value: object) -> bool | None:
@@ -112,6 +133,7 @@ class ComparisonRow(BaseModel):
     provider_value: Any = None
     provider_unit: str | None = None
     arp: ArpCell | None = None
+    arp_reason: str | None = None  # why a `no_result` row has no ARP value: no_documents, documents_held, field_held, no_result_row
     error_class: ErrorClass | None = Field(default=None, alias="class")
     stage: Stage | None = None
 
@@ -152,7 +174,7 @@ def wilson(equal: int, total: int) -> tuple[float, float]:
     p = equal / total
     centre = (p + _Z**2 / (2 * total)) / (1 + _Z**2 / total)
     half = _Z * math.sqrt(p * (1 - p) / total + _Z**2 / (4 * total**2)) / (1 + _Z**2 / total)
-    return centre - half, centre + half
+    return max(0.0, centre - half), min(1.0, centre + half)
 
 
 def field_result(m: MappingRow, rows: list[ComparisonRow], pass_agreement: float, pass_coverage: float) -> FieldResult:

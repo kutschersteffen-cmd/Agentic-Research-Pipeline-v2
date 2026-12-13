@@ -89,3 +89,15 @@ def test_file_parsing_edges():
     assert err.value.detail == "Row 2: 2024 is not a date (use YYYY-MM-DD)."
     year = parse_file(b"isin,fiscal_year,Scope\nUS1,2024,5\n", "f.csv", None)
     assert year.rows[0].period_end == date(2024, 12, 31)
+
+
+def test_error_row_numbers_count_blank_lines():
+    with pytest.raises(BenchmarkError) as err:
+        parse_file(b"isin,period_end,value\nUS1,2024-12-31,1\n\nUS1,31.12.2024,1\n", "f.csv", None)
+    assert err.value.detail == "Row 4: 31.12.2024 is not a date (use YYYY-MM-DD)."
+
+
+def test_interval_never_leaves_zero_to_one():
+    low, high = wilson(0, 5)
+    assert (str(round(low, 4)), high < 1) == ("0.0", True)
+    assert wilson(5, 5)[1] == 1.0
