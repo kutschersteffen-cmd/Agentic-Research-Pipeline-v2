@@ -180,9 +180,14 @@ python -m arp db companies import-strata --dataset ../../arp-demo-data/company-d
 ```
 
 Every import line must start with `ok`
-(about 50 s); it also puts the lean Pyodide into `~/.arp/pyodide/`, so `ARP_PYODIDE_SOURCE` stays unset. A `FAIL` line:
+(about 50 s, a few minutes longer when the line `ok document index` says it brought the document index up to a new chunker
+and embedded some chunks); it also puts the lean Pyodide into `~/.arp/pyodide/`, so `ARP_PYODIDE_SOURCE` stays unset. A `FAIL` line:
 stop and report. The last command (about 90 s) fills the company ledger with the 1,200 MSCI World companies and ends with
 `1200 companies (...)`; run it once per import, a second run changes nothing.
+
+**Already imported before a new chunker** (the import printed no `ok document index` line): after pulling, run once from `backend/` `python -m arp documents index --stale`. It re-indexes only the documents
+the package had indexed, reuses the stored vectors where the text did not change, prints `vectors: <r> reused, <e> embedded`
+and the summary line; a second run prints `indexed 0 documents, ...`. It needs the MiniLM model the app already uses.
 
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 

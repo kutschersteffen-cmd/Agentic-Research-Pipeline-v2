@@ -29,7 +29,16 @@ from arp.db.session import require_dsn, transaction
 from arp.ingestion.outline import page_at, page_starts, text_page_breaks
 from arp.ingestion.pdf_router import chart_pages_of
 from arp.retrieval import embeddings
-from arp.retrieval.sections import CHUNKER_VERSION, Chunk, Section, chunks_of, embedded_string, footnotes_for_chunk, sections_of
+from arp.retrieval.sections import (
+    CHUNKER_VERSION,
+    VECTOR_REUSE_FROM,
+    Chunk,
+    Section,
+    chunks_of,
+    embedded_string,
+    footnotes_for_chunk,
+    sections_of,
+)
 from arp.schemas.common import DocType, SourceDocument
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.postgres_embeddings import PgVectorEmbeddingsStore
@@ -48,9 +57,11 @@ class IndexCounts:
     chunks: int = 0
     unchanged: int = 0
     unreadable: int = 0
+    vectors_reused: int = 0  # new chunks that took a stored vector instead of embedding
+    vectors_embedded: int = 0
 
     def add(self, other: IndexCounts) -> None:
-        for name in ("documents", "sections", "chunks", "unchanged", "unreadable"):
+        for name in ("documents", "sections", "chunks", "unchanged", "unreadable", "vectors_reused", "vectors_embedded"):
             setattr(self, name, getattr(self, name) + getattr(other, name))
 
     def summary(self) -> str:
@@ -110,7 +121,8 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     key, version = _identity(doc)
     sections = sections_of(doc)
     chunks = chunks_of(doc, sections)
-    vectors = _vectors(doc, chunks, sections) if embed else {}  # before any write: a model failure leaves nothing half-indexed
+    # before any write: a model failure leaves nothing half-indexed
+    vectors, reused = _vectors(dsn, doc, chunks, sections) if embed else ([], 0)
     section_rows = [{
         "section_id": _section_id(key, version, s.ordinal), "content_key": key, "parser_version": version,
         "ordinal": s.ordinal, "heading": s.heading, "heading_path": s.heading_path, "role": s.role, "level": s.level,
@@ -128,7 +140,8 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     if vectors:
         PgVectorEmbeddingsStore(dsn).store_embeddings(
             {_chunk_id(doc.doc_id, version, c): v for c, v in zip(chunks, vectors, strict=True)}, EMBED_MODEL)
-    return IndexCounts(documents=1, sections=new_sections, chunks=new_chunks)
+    return IndexCounts(documents=1, sections=new_sections, chunks=new_chunks,
+                       vectors_reused=reused, vectors_embedded=len(vectors) - reused)
 
 
 def _embed_missing(dsn: str, doc: SourceDocument) -> None:
@@ -166,27 +179,48 @@ def _insert(session: Session, model, rows: list[dict], key: str) -> int:
     return added
 
 
-def _vectors(doc: SourceDocument, chunks: list[Chunk], sections: list[Section]) -> list[np.ndarray]:
-    texts = [
-        embedded_string(
-            sections[c.section_ordinal].heading_path,
-            c.text,
-            footnotes_for_chunk(doc, c.text, c.char_start, is_table=(sections[c.section_ordinal].kind == "table")),
-        )
-        for c in chunks
-    ]
-    out: list[np.ndarray] = []
-    for i in range(0, len(texts), _EMBED_BATCH):
-        out.extend(embeddings.embed_texts(texts[i:i + _EMBED_BATCH]))
-    return out
+def _vectors(dsn: str, doc: SourceDocument, chunks: list[Chunk], sections: list[Section]) -> tuple[list[np.ndarray], int]:
+    """One vector per chunk, and how many were reused. Each comes from the first source that has it (spec
+    evidence-speed, slice 2): a stored vector under the chunk's own id, else the vector of a chunk of an earlier
+    chunker (`VECTOR_REUSE_FROM`) with the same offsets, text and heading path when this chunk has no footnotes
+    (so its embedded string is unchanged), else the model."""
+    _, version = _identity(doc)
+    footnotes = [footnotes_for_chunk(doc, c.text, c.char_start, is_table=(sections[c.section_ordinal].kind == "table")) for c in chunks]
+    ids = [_chunk_id(doc.doc_id, version, c) for c in chunks]
+    own = PgVectorEmbeddingsStore(dsn).lookup_embeddings(ids, EMBED_MODEL)
+    earlier = _earlier_vectors(dsn, doc.doc_id, version) if not all(footnotes) else {}
+    found: list[np.ndarray | None] = []
+    for c, cid, fn in zip(chunks, ids, footnotes, strict=True):
+        vector = own.get(cid)
+        if vector is None and not fn:
+            vector = earlier.get((c.char_start, c.char_end, c.text, tuple(sections[c.section_ordinal].heading_path)))
+        found.append(vector)
+    missing = [i for i, v in enumerate(found) if v is None]
+    texts = [embedded_string(sections[chunks[i].section_ordinal].heading_path, chunks[i].text, footnotes[i]) for i in missing]
+    fresh = [v for i in range(0, len(texts), _EMBED_BATCH) for v in embeddings.embed_texts(texts[i:i + _EMBED_BATCH])]
+    for i, vector in zip(missing, fresh, strict=True):
+        found[i] = vector
+    return [v for v in found if v is not None], len(chunks) - len(missing)
+
+
+def _earlier_vectors(dsn: str, doc_id: str, version: str) -> dict[tuple[int, int, str, tuple], np.ndarray]:
+    """The MiniLM vectors of the document's chunks cut by a chunker in `VECTOR_REUSE_FROM`, by (char_start, char_end, text, heading_path)."""
+    c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
+    stmt = (select(c.char_start, c.char_end, c.text, s.heading_path, e.embedding)
+            .join(s, s.section_id == c.section_id).join(e, (e.chunk_id == c.chunk_id) & (e.embed_model == EMBED_MODEL))
+            .where(c.doc_id == doc_id, c.parser_version == version, c.chunker_version.in_(VECTOR_REUSE_FROM)))
+    with transaction(dsn) as session:
+        return {(a, b, text, tuple(path)): np.asarray(vector, dtype=np.float32) for a, b, text, path, vector in session.execute(stmt).all()}
 
 
 # --- the `documents` registry (arp documents index) -----------------------------------------------------------
 
 
-def index_registry(settings: Settings, store: DocumentContentStore, *, companies: list[UUID] | None, embed: bool) -> IndexCounts:
-    """Indexes every registered document (of these companies, or all). One document is held in memory at a time."""
-    return index_rows(settings, store, _registry_rows(require_dsn(settings), companies), embed=embed)
+def index_registry(settings: Settings, store: DocumentContentStore, *, companies: list[UUID] | None, embed: bool,
+                   stale: bool = False) -> IndexCounts:
+    """Indexes every registered document (of these companies, or all; with `stale`, only those indexed under an
+    older chunker). One document is held in memory at a time."""
+    return index_rows(settings, store, _registry_rows(require_dsn(settings), companies, stale=stale), embed=embed)
 
 
 def index_rows(settings: Settings, store: DocumentContentStore, rows: Iterable[Document], *, embed: bool) -> IndexCounts:
@@ -210,11 +244,20 @@ def resolve_company(settings: Settings, ref: str) -> UUID | None:
             return lookup(session, IdScheme.UNIVERSE, ref) or lookup(session, IdScheme.TICKER, ref)
 
 
-def _registry_rows(dsn: str, companies: list[UUID] | None) -> Iterator[Document]:
+def stale_rows(settings: Settings) -> list[Document]:
+    """Registry documents indexed under an older chunker only."""
+    return list(_registry_rows(require_dsn(settings), None, stale=True))
+
+
+def _registry_rows(dsn: str, companies: list[UUID] | None, *, stale: bool = False) -> Iterator[Document]:
+    c = DocumentChunkModel
     with transaction(dsn) as session:
         query = select(Document).order_by(Document.doc_id)
         if companies is not None:
             query = query.where(Document.company_id.in_(companies))
+        if stale:  # chunks, but none of the current chunker
+            query = query.where(Document.doc_id.in_(select(c.doc_id)),
+                                Document.doc_id.not_in(select(c.doc_id).where(c.chunker_version == CHUNKER_VERSION)))
         rows = session.scalars(query).all()
         session.expunge_all()
     yield from rows
