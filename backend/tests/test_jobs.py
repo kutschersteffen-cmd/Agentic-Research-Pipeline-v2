@@ -62,6 +62,17 @@ def test_run_lease_released_when_process_killed(tmp_path, pg):
         pass
 
 
+def test_hold_run_keeps_the_lease_against_a_second_holder(tmp_path, pg):
+    store = RunStore(pg, tmp_path)
+    with hold_run(store, "r1"):
+        with hold_run(store, "r1"):  # re-entrant: no second lease taken
+            pass
+        with pytest.raises(RunBusy), run_lease(RunStore(pg, tmp_path), "r1"):
+            pass
+    with run_lease(store, "r1"):  # released once the outer holder leaves
+        pass
+
+
 def _fail_under_hold_run(store, message):
     run = JobManager(store).create_run("extraction", {}, 0)
     with pytest.raises(RuntimeError), hold_run(store, run.run_id):
