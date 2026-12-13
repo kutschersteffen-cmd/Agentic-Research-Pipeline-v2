@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FileLink } from "../components/FileLink";
+import { CallTrace } from "../components/TraceLines";
 import { label } from "../lib/argusStart";
+import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
 import { useRunProgress } from "../lib/runList";
 import { POLL_MS, useArgusRun } from "../lib/useArgusRun";
@@ -51,6 +53,15 @@ function MonitorRun({ run, refetchRun }: { run: RunManifest; refetchRun: () => P
   const companies = progress.data?.companies ?? [];
   const company = companies.find((c) => c.company_id === chosen) ?? companies[0];
   const toReview = (c: CompanyProgress) => (items.data?.items ?? []).filter((i: ReviewItem) => i.payload.company_id === c.company_id).length;
+
+  // The chosen company is the panel's selection: its model calls, refetched while the run works.
+  const reviews = company ? toReview(company) : 0;
+  const selection = useMemo<PanelSelection | null>(() => company ? {
+    title: company.name,
+    detail: `${company.percent === null ? "—" : `${Math.round(company.percent)}%`} · ${reviews} to review`,
+    tabs: { trace: <CallTrace key={company.company_id} runId={run.run_id} companyId={company.company_id} live={run.status === "running"} /> },
+  } : null, [company, reviews, run.run_id, run.status]);
+  useContextSelection(selection);
 
   async function act(fn: () => Promise<unknown>) {
     if (busy) return;

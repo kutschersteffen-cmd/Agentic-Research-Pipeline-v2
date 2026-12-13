@@ -9,7 +9,10 @@ from collections.abc import Callable
 from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.transition import frameworks as rules
-from arp.domains.transition.frameworks import CLIMATE_ID, version_key
+from arp.domains.transition.framework_engine import criterion_pillar
+from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS, version_key
+from arp.domains.transition.overlays import project_criteria
+from arp.domains.transition.projects import FLAGSHIP, create_project
 from arp.domains.transition.store import Conflict, Invalid, NotFound
 
 # (taxonomy_id, taxonomy_version) -> does Theme Lab know it
@@ -26,27 +29,79 @@ class FrameworkStore:
         self.repo.put_if_absent(version_key(CLIMATE_ID, 1), rules.seed_document())
 
     def versions(self, framework_id: str) -> list[dict]:
+        """The stored versions, oldest first, each with its project and a `pillar_map` (older documents have neither)."""
         found = [doc for _, doc in self.repo.list_items() if doc["framework_id"] == framework_id]
-        return sorted(found, key=lambda doc: doc["version"])
+        return self._with_project(framework_id, sorted(({"pillar_map": {}, **doc} for doc in found), key=lambda d: d["version"]))
+
+    def _with_project(self, framework_id: str, docs: list[dict]) -> list[dict]:
+        """Back-fill on first read: a framework made before slice 7 gets its project, Climate transition the flagship one,
+        any other a new custom project. The first version decides, so two first reads agree."""
+        if not docs or all(doc.get("project_id") for doc in docs):
+            return docs
+        project_id = docs[0].get("project_id") or self._first_project(framework_id, docs[0])
+        for i, doc in enumerate(docs):
+            if doc.get("project_id") != project_id:
+                filled = self.repo.update(version_key(framework_id, doc["version"]),
+                                          lambda cur: {**cur, "project_id": cur.get("project_id") or project_id})
+                docs[i] = {"pillar_map": {}, **filled}
+        return docs
+
+    def _first_project(self, framework_id: str, first: dict) -> str:
+        wanted = FLAGSHIP if framework_id == CLIMATE_ID else create_project(first["name"], "custom", "system")["project_id"]
+        return self.repo.update(version_key(framework_id, first["version"]),
+                                lambda cur: cur if cur.get("project_id") else {**cur, "project_id": wanted})["project_id"]
+
+    def _shown(self, docs: list[dict]) -> list[dict]:
+        """The documents as served: `pillars` lists the criterion names of the framework's project, per pillar."""
+        criteria = project_criteria(sorted({doc["project_id"] for doc in docs}))
+        shown = []
+        for doc in docs:
+            pillars: dict[str, list[str]] = {p: [] for p in PILLARS}
+            for criterion in criteria[doc["project_id"]]:
+                pillar = criterion_pillar(criterion, {})
+                if pillar:
+                    pillars[pillar].append(criterion["criterion"])
+            shown.append({**doc, "pillars": pillars})
+        return shown
 
     def get(self, framework_id: str, version: int | None = None) -> dict:
-        if version is not None:
-            doc = self.repo.get(version_key(framework_id, version))
-        else:
-            doc = (self.versions(framework_id) or [None])[-1]
-        if doc is None:
+        docs = [d for d in self.versions(framework_id) if version is None or d["version"] == version]
+        if not docs:
             raise NotFound(f"Unknown framework: {framework_id}.")
-        return doc
+        return self._shown([docs[-1]])[0]
+
+    def live(self, framework_id: str) -> dict:
+        """The live version, or a 409 when there is none (404 for an unknown framework)."""
+        docs = self.versions(framework_id)
+        if not docs:
+            raise NotFound(f"Unknown framework: {framework_id}.")
+        live = [d for d in docs if d["status"] == "live"]
+        if not live:
+            raise Conflict("This framework has no live version.")
+        return self._shown(live[:1])[0]
+
+    def live_or_latest(self, framework_id: str) -> dict:
+        """The live version, or the newest one when none is live."""
+        try:
+            return self.live(framework_id)
+        except Conflict:
+            return self.get(framework_id)
 
     def list_latest(self) -> list[dict]:
+        return self._shown(self._latest())
+
+    def _latest(self) -> list[dict]:
         by_framework: dict[str, list[dict]] = {}
         for _, doc in self.repo.list_items():
-            by_framework.setdefault(doc["framework_id"], []).append(doc)
-        latest = [rules.summary(max(docs, key=lambda d: d["version"]), docs) for docs in by_framework.values()]
+            by_framework.setdefault(doc["framework_id"], []).append({"pillar_map": {}, **doc})
+        latest = []
+        for framework_id, docs in by_framework.items():
+            docs = self._with_project(framework_id, sorted(docs, key=lambda d: d["version"]))
+            latest.append(rules.summary(docs[-1], docs))
         return sorted(latest, key=lambda doc: doc["name"].casefold())
 
     def _check_name(self, name: str, own_framework_id: str | None) -> None:
-        for doc in self.list_latest():
+        for doc in self._latest():
             if doc["name"].casefold() == name.casefold() and doc["framework_id"] != own_framework_id:
                 raise Conflict("A framework with this name exists.")
 
@@ -79,8 +134,9 @@ class FrameworkStore:
                 raise Invalid(f"Unknown framework to copy: {theme.get('framework_id')}.") from None
         self._check_name(sent["name"], None)
         doc = rules.start(sent, user, copied)
+        doc["project_id"] = create_project(doc["name"], "custom", user.user_id)["project_id"]
         self.repo.put_if_absent(version_key(doc["framework_id"], 1), doc)
-        return doc
+        return self._shown([doc])[0]
 
     def _change(self, framework_id: str, version: int, change: Callable[[dict], dict]) -> dict:
         def updater(current: dict | None) -> dict:
@@ -88,7 +144,8 @@ class FrameworkStore:
                 raise NotFound(f"Unknown framework version: {framework_id} v{version}.")
             return change(current)
 
-        return self.repo.update(version_key(framework_id, version), updater)
+        self.repo.update(version_key(framework_id, version), updater)
+        return self.get(framework_id, version)
 
     def edit(self, framework_id: str, version: int, patch: dict, user: Principal, taxonomy_known: TaxonomyKnown,
              rule_known: RuleKnown | None = None) -> dict:
@@ -124,7 +181,7 @@ class FrameworkStore:
         doc = rules.next_version(self.get(framework_id), user)
         if not self.repo.put_if_absent(version_key(framework_id, doc["version"]), doc):
             raise Conflict("This framework already has an open version.")
-        return doc
+        return self._shown([doc])[0]
 
     def delete(self, framework_id: str, version: int, user: Principal) -> None:
         refused: Exception | None = None

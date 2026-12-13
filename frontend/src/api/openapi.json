@@ -3624,7 +3624,7 @@
      },
      "code": {
       "description": "Sector-pillar code, e.g. 'PWR-T1'.",
-      "pattern": "^[A-Z]{3}-[TRD]\\d+$",
+      "pattern": "^[A-Z]{3}-[TRDE]\\d+$",
       "title": "Code",
       "type": "string"
      },
@@ -3783,7 +3783,7 @@
       "$ref": "#/components/schemas/Pillar"
      },
      "code": {
-      "pattern": "^[A-Z]{3}-[TRD]\\d+$",
+      "pattern": "^[A-Z]{3}-[TRDE]\\d+$",
       "title": "Code",
       "type": "string"
      },
@@ -17545,6 +17545,752 @@
     "title": "FlowSettings",
     "type": "object"
    },
+   "FrameworkActionPillar": {
+    "properties": {
+     "criterion_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criterion Code"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     }
+    },
+    "required": [
+     "rating",
+     "criterion_code"
+    ],
+    "title": "FrameworkActionPillar",
+    "type": "object"
+   },
+   "FrameworkActionPillars": {
+    "properties": {
+     "demand": {
+      "$ref": "#/components/schemas/FrameworkActionPillar"
+     },
+     "economics": {
+      "$ref": "#/components/schemas/FrameworkActionPillar"
+     },
+     "regulation": {
+      "$ref": "#/components/schemas/FrameworkActionPillar"
+     },
+     "technology": {
+      "$ref": "#/components/schemas/FrameworkActionPillar"
+     }
+    },
+    "required": [
+     "regulation",
+     "technology",
+     "demand",
+     "economics"
+    ],
+    "title": "FrameworkActionPillars",
+    "type": "object"
+   },
+   "FrameworkActionRow": {
+    "properties": {
+     "environment": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Environment"
+     },
+     "feasibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility"
+     },
+     "funded": {
+      "title": "Funded",
+      "type": "boolean"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkActionPillars"
+     },
+     "promised_abatement_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Promised Abatement Share"
+     },
+     "readiness": {
+      "title": "Readiness",
+      "type": "number"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "name",
+     "region",
+     "status",
+     "promised_abatement_share",
+     "pillars",
+     "environment",
+     "readiness",
+     "feasibility",
+     "funded"
+    ],
+    "title": "FrameworkActionRow",
+    "type": "object"
+   },
+   "FrameworkAssessment": {
+    "properties": {
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkCompanyRow"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "framework_id",
+     "version",
+     "created_by",
+     "created_at",
+     "companies"
+    ],
+    "title": "FrameworkAssessment",
+    "type": "object"
+   },
+   "FrameworkAssessmentList": {
+    "properties": {
+     "assessments": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkAssessmentSummary"
+      },
+      "title": "Assessments",
+      "type": "array"
+     }
+    },
+    "required": [
+     "assessments"
+    ],
+    "title": "FrameworkAssessmentList",
+    "type": "object"
+   },
+   "FrameworkAssessmentSummary": {
+    "properties": {
+     "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+     },
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "assessment_id",
+     "version",
+     "created_by",
+     "created_at",
+     "company_count"
+    ],
+    "title": "FrameworkAssessmentSummary",
+    "type": "object"
+   },
+   "FrameworkBarrierCell": {
+    "properties": {
+     "proposed_rating": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed Rating"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rating",
+     "status",
+     "proposed_rating"
+    ],
+    "title": "FrameworkBarrierCell",
+    "type": "object"
+   },
+   "FrameworkBarriers": {
+    "properties": {
+     "cells": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "$ref": "#/components/schemas/FrameworkBarrierCell"
+       },
+       "type": "object"
+      },
+      "title": "Cells",
+      "type": "object"
+     },
+     "criteria": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkCriterion"
+      },
+      "title": "Criteria",
+      "type": "array"
+     },
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "regions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "framework_id",
+     "project_id",
+     "regions",
+     "criteria",
+     "cells"
+    ],
+    "title": "FrameworkBarriers",
+    "type": "object"
+   },
+   "FrameworkCompanyDetail": {
+    "properties": {
+     "actions": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkActionRow"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "blocked_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Share Pct"
+     },
+     "capped": {
+      "title": "Capped",
+      "type": "boolean"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "components": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkComponentScore"
+      },
+      "title": "Components",
+      "type": "array"
+     },
+     "conclusion": {
+      "title": "Conclusion",
+      "type": "string"
+     },
+     "credibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility"
+     },
+     "credibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "Advanced",
+         "Intermediate",
+         "Basic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility Tier"
+     },
+     "feasibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility"
+     },
+     "feasibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "High",
+         "Moderate",
+         "Low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility Tier"
+     },
+     "final_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Score"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillarRatings"
+     },
+     "provisional": {
+      "title": "Provisional",
+      "type": "boolean"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkRuleTrace"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "stewardiq_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stewardiq Grade"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "company",
+     "sector",
+     "region",
+     "credibility",
+     "credibility_tier",
+     "feasibility",
+     "feasibility_tier",
+     "blocked_share_pct",
+     "pillars",
+     "final_score",
+     "capped",
+     "grade",
+     "stewardiq_grade",
+     "conclusion",
+     "provisional",
+     "components",
+     "rules",
+     "actions"
+    ],
+    "title": "FrameworkCompanyDetail",
+    "type": "object"
+   },
+   "FrameworkCompanyList": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkCompanyRow"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "framework_id",
+     "version",
+     "companies"
+    ],
+    "title": "FrameworkCompanyList",
+    "type": "object"
+   },
+   "FrameworkCompanyRow": {
+    "properties": {
+     "blocked_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Share Pct"
+     },
+     "capped": {
+      "title": "Capped",
+      "type": "boolean"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "conclusion": {
+      "title": "Conclusion",
+      "type": "string"
+     },
+     "credibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility"
+     },
+     "credibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "Advanced",
+         "Intermediate",
+         "Basic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility Tier"
+     },
+     "feasibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility"
+     },
+     "feasibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "High",
+         "Moderate",
+         "Low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility Tier"
+     },
+     "final_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Score"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillarRatings"
+     },
+     "provisional": {
+      "title": "Provisional",
+      "type": "boolean"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "stewardiq_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stewardiq Grade"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "company",
+     "sector",
+     "region",
+     "credibility",
+     "credibility_tier",
+     "feasibility",
+     "feasibility_tier",
+     "blocked_share_pct",
+     "pillars",
+     "final_score",
+     "capped",
+     "grade",
+     "stewardiq_grade",
+     "conclusion",
+     "provisional"
+    ],
+    "title": "FrameworkCompanyRow",
+    "type": "object"
+   },
+   "FrameworkComponentScore": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "weight": {
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "weight",
+     "score"
+    ],
+    "title": "FrameworkComponentScore",
+    "type": "object"
+   },
    "FrameworkCreate": {
     "properties": {
      "description": {
@@ -17561,6 +18307,20 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "pillar_map": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar Map"
      },
      "pillars": {
       "anyOf": [
@@ -17677,8 +18437,61 @@
     "title": "FrameworkCreate",
     "type": "object"
    },
+   "FrameworkCriterion": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "proposed": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "sector",
+     "criterion",
+     "pillar",
+     "status",
+     "proposed"
+    ],
+    "title": "FrameworkCriterion",
+    "type": "object"
+   },
    "FrameworkEdit": {
-    "description": "The eleven editable fields; a field that is not sent stays as it is.",
+    "description": "The editable fields; a field that is not sent stays as it is. `pillars` is read-only: sending it is a 422.",
     "properties": {
      "description": {
       "anyOf": [
@@ -17701,6 +18514,20 @@
        }
       ],
       "title": "Name"
+     },
+     "pillar_map": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar Map"
      },
      "pillars": {
       "anyOf": [
@@ -17814,6 +18641,55 @@
     "title": "FrameworkEdit",
     "type": "object"
    },
+   "FrameworkHandoffRequest": {
+    "properties": {
+     "issuer_refs": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Refs"
+     }
+    },
+    "title": "FrameworkHandoffRequest",
+    "type": "object"
+   },
+   "FrameworkHandoffResult": {
+    "properties": {
+     "handoff_id": {
+      "title": "Handoff Id",
+      "type": "string"
+     },
+     "sent": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Sent",
+      "type": "object"
+     },
+     "skipped": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkSkipped"
+      },
+      "title": "Skipped",
+      "type": "array"
+     }
+    },
+    "required": [
+     "handoff_id",
+     "sent",
+     "skipped"
+    ],
+    "title": "FrameworkHandoffResult",
+    "type": "object"
+   },
    "FrameworkList": {
     "properties": {
      "frameworks": {
@@ -17830,9 +18706,102 @@
     "title": "FrameworkList",
     "type": "object"
    },
+   "FrameworkPillarRatings": {
+    "properties": {
+     "any_pillar": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Any Pillar"
+     },
+     "demand": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Demand"
+     },
+     "economics": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Economics"
+     },
+     "regulation": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Regulation"
+     },
+     "technology": {
+      "anyOf": [
+       {
+        "enum": [
+         "supports",
+         "partly",
+         "blocks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Technology"
+     }
+    },
+    "required": [
+     "regulation",
+     "technology",
+     "demand",
+     "economics",
+     "any_pillar"
+    ],
+    "title": "FrameworkPillarRatings",
+    "type": "object"
+   },
    "FrameworkPillars": {
     "additionalProperties": false,
-    "description": "The four barrier pillars the house uses; criteria are free text.",
+    "description": "The four barrier pillars the house uses, with the names of the criteria of the framework's project; read-only.",
     "properties": {
      "demand": {
       "items": {
@@ -17866,6 +18835,53 @@
     "title": "FrameworkPillars",
     "type": "object"
    },
+   "FrameworkRuleTrace": {
+    "properties": {
+     "fired": {
+      "title": "Fired",
+      "type": "boolean"
+     },
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "score_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score After"
+     },
+     "score_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Before"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "text",
+     "fired",
+     "score_before",
+     "score_after"
+    ],
+    "title": "FrameworkRuleTrace",
+    "type": "object"
+   },
    "FrameworkScoring": {
     "properties": {
      "components": {
@@ -17896,6 +18912,24 @@
      "grades"
     ],
     "title": "FrameworkScoring",
+    "type": "object"
+   },
+   "FrameworkSkipped": {
+    "properties": {
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "reason"
+    ],
+    "title": "FrameworkSkipped",
     "type": "object"
    },
    "FrameworkSummary": {
@@ -17931,8 +18965,19 @@
       "title": "Name",
       "type": "string"
      },
+     "pillar_map": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Pillar Map",
+      "type": "object"
+     },
      "pillars": {
       "$ref": "#/components/schemas/FrameworkPillars"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
      },
      "ratified_at": {
       "anyOf": [
@@ -18045,6 +19090,7 @@
      "pillars",
      "scoring",
      "rule_ids",
+     "project_id",
      "status",
      "author",
      "created_at",
@@ -18054,6 +19100,65 @@
      "live_version"
     ],
     "title": "FrameworkSummary",
+    "type": "object"
+   },
+   "FrameworkTemplate": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillars"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "standards": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Standards",
+      "type": "array"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "template_id",
+     "name",
+     "standards",
+     "sectors",
+     "unit",
+     "pillars"
+    ],
+    "title": "FrameworkTemplate",
+    "type": "object"
+   },
+   "FrameworkTemplateList": {
+    "properties": {
+     "templates": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkTemplate"
+      },
+      "title": "Templates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "templates"
+    ],
+    "title": "FrameworkTemplateList",
     "type": "object"
    },
    "FrameworkTheme": {
@@ -18116,6 +19221,18 @@
     "title": "FrameworkTheme",
     "type": "object"
    },
+   "FrameworkTryRequest": {
+    "properties": {
+     "scoring": {
+      "$ref": "#/components/schemas/FrameworkScoring"
+     }
+    },
+    "required": [
+     "scoring"
+    ],
+    "title": "FrameworkTryRequest",
+    "type": "object"
+   },
    "FrameworkVersion": {
     "properties": {
      "author": {
@@ -18138,8 +19255,19 @@
       "title": "Name",
       "type": "string"
      },
+     "pillar_map": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Pillar Map",
+      "type": "object"
+     },
      "pillars": {
       "$ref": "#/components/schemas/FrameworkPillars"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
      },
      "ratified_at": {
       "anyOf": [
@@ -18252,6 +19380,7 @@
      "pillars",
      "scoring",
      "rule_ids",
+     "project_id",
      "status",
      "author",
      "created_at",
@@ -23802,6 +24931,29 @@
      "code"
     ],
     "title": "NewCriterion",
+    "type": "object"
+   },
+   "NewFrameworkCriterion": {
+    "properties": {
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "pillar": {
+      "title": "Pillar",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pillar",
+     "sector",
+     "criterion"
+    ],
+    "title": "NewFrameworkCriterion",
     "type": "object"
    },
    "NewIndicator": {
@@ -34486,7 +35638,7 @@
     "type": "object"
    },
    "ScoringRule": {
-    "description": "One when-then rule: reads an indicator, a catalog metric or a barrier pillar, then acts on the score or grade.",
+    "description": "One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts\non the score or grade.",
     "properties": {
      "action": {
       "enum": [
@@ -34531,7 +35683,8 @@
       "enum": [
        "indicator",
        "metric",
-       "barrier"
+       "barrier",
+       "feasibility"
       ],
       "title": "Reads",
       "type": "string"
@@ -50318,6 +51471,27 @@
     ]
    }
   },
+  "/api/design-studio/framework-templates": {
+   "get": {
+    "operationId": "framework_templates_api_design_studio_framework_templates_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkTemplateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Framework Templates",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/frameworks": {
    "get": {
     "operationId": "list_frameworks_api_design_studio_frameworks_get",
@@ -50431,6 +51605,498 @@
      }
     },
     "summary": "Get Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments": {
+   "get": {
+    "operationId": "list_assessments_api_design_studio_frameworks__framework_id__assessments_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkAssessmentList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Assessments",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "post": {
+    "operationId": "run_assessment_api_design_studio_frameworks__framework_id__assessments_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkAssessment"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Assessment",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}": {
+   "get": {
+    "operationId": "get_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkAssessment"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Assessment",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/export.csv": {
+   "get": {
+    "operationId": "export_assessment_api_design_studio_frameworks__framework_id__assessments__assessment_id__export_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Assessment",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff": {
+   "post": {
+    "operationId": "hand_off_grades_api_design_studio_frameworks__framework_id__assessments__assessment_id__handoff_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkHandoffRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkHandoffResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hand Off Grades",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/barriers": {
+   "get": {
+    "operationId": "framework_barriers_api_design_studio_frameworks__framework_id__barriers_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkBarriers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Framework Barriers",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/barriers/criteria": {
+   "post": {
+    "operationId": "add_barrier_criterion_api_design_studio_frameworks__framework_id__barriers_criteria_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewFrameworkCriterion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkCriterion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Barrier Criterion",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/companies": {
+   "get": {
+    "operationId": "list_companies_api_design_studio_frameworks__framework_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkCompanyList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Companies",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/companies/{ref}": {
+   "get": {
+    "operationId": "get_company_api_design_studio_frameworks__framework_id__companies__ref__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkCompanyDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/companies/{ref}/try": {
+   "post": {
+    "description": "The company's detail under `scoring` instead of the live one. Nothing is stored.",
+    "operationId": "try_scoring_api_design_studio_frameworks__framework_id__companies__ref__try_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkTryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkCompanyDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Try Scoring",
     "tags": [
      "design-studio"
     ]

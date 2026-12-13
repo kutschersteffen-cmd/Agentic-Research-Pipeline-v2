@@ -36,3 +36,8 @@
 .ctx-trace { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
 .ctx-trace li { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); }
 .ctx-trace .mono { color: var(--arp-ink); }
+/* The call the agent is on: a wash and a blue time, no cursor. */
+.ctx-trace .ctx-trace-live { background: var(--arp-run-wash); }
+.ctx-trace .ctx-trace-live > .mono:first-child { color: var(--arp-run); }
+.ctx-reasons { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
+.ctx-reasons li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); }
