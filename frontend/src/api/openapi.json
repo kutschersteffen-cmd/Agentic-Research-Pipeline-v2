@@ -2269,6 +2269,16 @@
    },
    "ArgusFlow": {
     "properties": {
+     "benchmark": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BenchmarkOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "companies": {
       "default": [],
       "items": {
@@ -2439,6 +2449,7 @@
        "Saved universe",
        "Upload",
        "Research Desk",
+       "Benchmark",
        "Typed"
       ],
       "title": "Started From",
@@ -2482,6 +2493,16 @@
    },
    "ArgusFlowView": {
     "properties": {
+     "benchmark": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BenchmarkOrigin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "companies": {
       "default": [],
       "items": {
@@ -2696,6 +2717,7 @@
        "Saved universe",
        "Upload",
        "Research Desk",
+       "Benchmark",
        "Typed"
       ],
       "title": "Started From",
@@ -2735,6 +2757,88 @@
      "started_by_name"
     ],
     "title": "ArgusFlowView",
+    "type": "object"
+   },
+   "ArpCell": {
+    "properties": {
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "item_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Key"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "value_state": {
+      "title": "Value State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "value_state"
+    ],
+    "title": "ArpCell",
     "type": "object"
    },
    "AskAnswer": {
@@ -4117,6 +4221,41 @@
     "title": "Benchmark",
     "type": "object"
    },
+   "BenchmarkList": {
+    "properties": {
+     "benchmarks": {
+      "items": {
+       "$ref": "#/components/schemas/ListEntry"
+      },
+      "title": "Benchmarks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "benchmarks"
+    ],
+    "title": "BenchmarkList",
+    "type": "object"
+   },
+   "BenchmarkOrigin": {
+    "description": "The provider benchmark a flow was started from: step 2 links back to it.",
+    "properties": {
+     "benchmark_id": {
+      "title": "Benchmark Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "benchmark_id",
+     "name"
+    ],
+    "title": "BenchmarkOrigin",
+    "type": "object"
+   },
    "BenchmarkOut": {
     "properties": {
      "citation": {
@@ -4160,6 +4299,210 @@
      "licence"
     ],
     "title": "BenchmarkOut",
+    "type": "object"
+   },
+   "BenchmarkPatch": {
+    "properties": {
+     "draft_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Draft Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "pass_agreement": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pass Agreement"
+     },
+     "pass_coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pass Coverage"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     }
+    },
+    "title": "BenchmarkPatch",
+    "type": "object"
+   },
+   "BenchmarkView": {
+    "properties": {
+     "benchmark_id": {
+      "title": "Benchmark Id",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "draft_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Draft Id"
+     },
+     "load_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Load Id"
+     },
+     "mapping": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MappingRow"
+      },
+      "title": "Mapping",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pass_agreement": {
+      "default": 0.99,
+      "title": "Pass Agreement",
+      "type": "number"
+     },
+     "pass_coverage": {
+      "default": 0.98,
+      "title": "Pass Coverage",
+      "type": "number"
+     },
+     "period_ends": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Period Ends",
+      "type": "array"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "provider_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider Name"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/components/schemas/RunEntry"
+      },
+      "title": "Runs",
+      "type": "array"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "source_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Slug"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     },
+     "upload": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Upload"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "benchmark_id",
+     "name",
+     "created_by",
+     "created_at",
+     "updated_at",
+     "runs"
+    ],
+    "title": "BenchmarkView",
     "type": "object"
    },
    "BenchmarksOut": {
@@ -4749,6 +5092,48 @@
      "file"
     ],
     "title": "Body_upload_image_api_reports_images_post",
+    "type": "object"
+   },
+   "Body_upload_source_api_benchmarks__benchmark_id__source_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "provider_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider Name"
+     }
+    },
+    "required": [
+     "file",
+     "provider"
+    ],
+    "title": "Body_upload_source_api_benchmarks__benchmark_id__source_post",
     "type": "object"
    },
    "Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post": {
@@ -7060,6 +7445,97 @@
     "title": "CitationRole",
     "type": "string"
    },
+   "ClassCounts": {
+    "properties": {
+     "arp_wrong": {
+      "default": 0,
+      "title": "Arp Wrong",
+      "type": "integer"
+     },
+     "definition": {
+      "default": 0,
+      "title": "Definition",
+      "type": "integer"
+     },
+     "period_scope": {
+      "default": 0,
+      "title": "Period Scope",
+      "type": "integer"
+     },
+     "provider_wrong": {
+      "default": 0,
+      "title": "Provider Wrong",
+      "type": "integer"
+     }
+    },
+    "title": "ClassCounts",
+    "type": "object"
+   },
+   "ClassPut": {
+    "properties": {
+     "class": {
+      "anyOf": [
+       {
+        "enum": [
+         "arp_wrong",
+         "provider_wrong",
+         "definition",
+         "period_scope"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Class"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "period_end": {
+      "format": "date",
+      "title": "Period End",
+      "type": "string"
+     },
+     "provider_code": {
+      "title": "Provider Code",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "enum": [
+         "document",
+         "parsing",
+         "ranking",
+         "extraction",
+         "verification"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     }
+    },
+    "required": [
+     "run_id",
+     "company_id",
+     "provider_code",
+     "period_end",
+     "class"
+    ],
+    "title": "ClassPut",
+    "type": "object"
+   },
    "ClassificationRow": {
     "properties": {
      "basis": {
@@ -9092,6 +9568,39 @@
     "title": "CompareRequest",
     "type": "object"
    },
+   "Comparison": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/FieldResult"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ComparisonRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "run": {
+      "$ref": "#/components/schemas/RunEntry"
+     }
+    },
+    "required": [
+     "run",
+     "period_end",
+     "fields",
+     "rows"
+    ],
+    "title": "Comparison",
+    "type": "object"
+   },
    "ComparisonOut": {
     "properties": {
      "assumption": {
@@ -9149,6 +9658,109 @@
      "reason"
     ],
     "title": "ComparisonOut",
+    "type": "object"
+   },
+   "ComparisonRow": {
+    "properties": {
+     "arp": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ArpCell"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "arp_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Arp Reason"
+     },
+     "class": {
+      "anyOf": [
+       {
+        "enum": [
+         "arp_wrong",
+         "provider_wrong",
+         "definition",
+         "period_scope"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Class"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "company_name": {
+      "title": "Company Name",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "provider_code": {
+      "title": "Provider Code",
+      "type": "string"
+     },
+     "provider_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider Unit"
+     },
+     "provider_value": {
+      "title": "Provider Value"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "enum": [
+         "document",
+         "parsing",
+         "ranking",
+         "extraction",
+         "verification"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     }
+    },
+    "required": [
+     "company_id",
+     "company_name",
+     "provider_code",
+     "field_id",
+     "outcome"
+    ],
+    "title": "ComparisonRow",
     "type": "object"
    },
    "ComputedRule": {
@@ -14888,6 +15500,97 @@
     "title": "FieldQuality",
     "type": "object"
    },
+   "FieldResult": {
+    "properties": {
+     "agreement": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement"
+     },
+     "agreement_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement High"
+     },
+     "agreement_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Low"
+     },
+     "classes": {
+      "$ref": "#/components/schemas/ClassCounts"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/OutcomeCounts"
+     },
+     "coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "field_name": {
+      "title": "Field Name",
+      "type": "string"
+     },
+     "pass": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pass"
+     },
+     "provider_code": {
+      "title": "Provider Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider_code",
+     "field_id",
+     "field_name",
+     "counts",
+     "agreement",
+     "agreement_low",
+     "agreement_high",
+     "coverage",
+     "pass",
+     "classes"
+    ],
+    "title": "FieldResult",
+    "type": "object"
+   },
    "FieldStatus": {
     "enum": [
      "draft",
@@ -15269,6 +15972,19 @@
      "passes"
     ],
     "title": "FlowFile",
+    "type": "object"
+   },
+   "FlowId": {
+    "properties": {
+     "flow_id": {
+      "title": "Flow Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "flow_id"
+    ],
+    "title": "FlowId",
     "type": "object"
    },
    "FlowList": {
@@ -20031,6 +20747,52 @@
     "title": "LinkedCode",
     "type": "object"
    },
+   "ListEntry": {
+    "properties": {
+     "benchmark_id": {
+      "title": "Benchmark Id",
+      "type": "string"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The provider's display name (MSCI, ISS, TPI or the name given for Other), not the form value GET /{id} returns.",
+      "title": "Provider"
+     },
+     "runs": {
+      "title": "Runs",
+      "type": "integer"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "benchmark_id",
+     "name",
+     "provider",
+     "companies",
+     "runs",
+     "updated_at"
+    ],
+    "title": "ListEntry",
+    "type": "object"
+   },
    "LoadOut": {
     "properties": {
      "fetched_at": {
@@ -20236,6 +20998,122 @@
      }
     },
     "title": "MapStandardsRequest",
+    "type": "object"
+   },
+   "MappingIn": {
+    "properties": {
+     "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     },
+     "provider_code": {
+      "title": "Provider Code",
+      "type": "string"
+     },
+     "scale": {
+      "title": "Scale",
+      "type": "number"
+     },
+     "tolerance_pct": {
+      "title": "Tolerance Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "provider_code",
+     "field_id",
+     "tolerance_pct",
+     "scale",
+     "confirmed"
+    ],
+    "title": "MappingIn",
+    "type": "object"
+   },
+   "MappingPut": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/MappingIn"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "MappingPut",
+    "type": "object"
+   },
+   "MappingRow": {
+    "properties": {
+     "confirmed": {
+      "default": false,
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
+     },
+     "provider_code": {
+      "title": "Provider Code",
+      "type": "string"
+     },
+     "provider_name": {
+      "title": "Provider Name",
+      "type": "string"
+     },
+     "scale": {
+      "default": 1.0,
+      "title": "Scale",
+      "type": "number"
+     },
+     "tolerance_pct": {
+      "default": 1.0,
+      "title": "Tolerance Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "provider_code",
+     "provider_name",
+     "data_type"
+    ],
+    "title": "MappingRow",
     "type": "object"
    },
    "MatchVerdict": {
@@ -21428,6 +22306,19 @@
      "status"
     ],
     "title": "MonthlyRunResult",
+    "type": "object"
+   },
+   "NewBenchmark": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "NewBenchmark",
     "type": "object"
    },
    "NewCriterion": {
@@ -22863,6 +23754,42 @@
      "theme"
     ],
     "title": "OpenIssueRequest",
+    "type": "object"
+   },
+   "OutcomeCounts": {
+    "properties": {
+     "arp_only": {
+      "default": 0,
+      "title": "Arp Only",
+      "type": "integer"
+     },
+     "both_empty": {
+      "default": 0,
+      "title": "Both Empty",
+      "type": "integer"
+     },
+     "different": {
+      "default": 0,
+      "title": "Different",
+      "type": "integer"
+     },
+     "equal": {
+      "default": 0,
+      "title": "Equal",
+      "type": "integer"
+     },
+     "no_result": {
+      "default": 0,
+      "title": "No Result",
+      "type": "integer"
+     },
+     "provider_only": {
+      "default": 0,
+      "title": "Provider Only",
+      "type": "integer"
+     }
+    },
+    "title": "OutcomeCounts",
     "type": "object"
    },
    "OutputFormat": {
@@ -30473,6 +31400,108 @@
     "title": "RunDetail",
     "type": "object"
    },
+   "RunEntry": {
+    "properties": {
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "flow_id": {
+      "title": "Flow Id",
+      "type": "string"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "reporting_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reporting Year"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "flow_id",
+     "run_id",
+     "reporting_year",
+     "schema_id",
+     "schema_version",
+     "profile",
+     "status",
+     "step",
+     "created_at"
+    ],
+    "title": "RunEntry",
+    "type": "object"
+   },
    "RunFailure": {
     "properties": {
      "attempt_no": {
@@ -31894,6 +32923,138 @@
      "amount"
     ],
     "title": "ScoringRule",
+    "type": "object"
+   },
+   "ScreenRule": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "ratified"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "threshold": {
+      "title": "Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "metric_id",
+     "comparator",
+     "threshold",
+     "rule_id",
+     "status",
+     "author",
+     "created_at",
+     "ratified_by",
+     "ratified_at"
+    ],
+    "title": "ScreenRule",
+    "type": "object"
+   },
+   "ScreenRuleCreate": {
+    "properties": {
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "metric_id": {
+      "title": "Metric Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "threshold": {
+      "title": "Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "metric_id",
+     "comparator",
+     "threshold"
+    ],
+    "title": "ScreenRuleCreate",
+    "type": "object"
+   },
+   "ScreenRuleList": {
+    "properties": {
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ScreenRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rules"
+    ],
+    "title": "ScreenRuleList",
     "type": "object"
    },
    "ScriptRequest": {
@@ -38501,6 +39662,62 @@
     "title": "UniverseRequest",
     "type": "object"
    },
+   "UnmatchedIssuer": {
+    "properties": {
+     "cik": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cik"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "lei": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lei"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "isin",
+     "cik",
+     "lei",
+     "name"
+    ],
+    "title": "UnmatchedIssuer",
+    "type": "object"
+   },
    "UnreadSource": {
     "properties": {
      "reason": {
@@ -38548,6 +39765,91 @@
      }
     },
     "title": "UpdateDraftRequest",
+    "type": "object"
+   },
+   "Upload": {
+    "properties": {
+     "blank_values": {
+      "title": "Blank Values",
+      "type": "integer"
+     },
+     "collisions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Collisions",
+      "type": "array"
+     },
+     "file_name": {
+      "title": "File Name",
+      "type": "string"
+     },
+     "issuers": {
+      "title": "Issuers",
+      "type": "integer"
+     },
+     "matched": {
+      "title": "Matched",
+      "type": "integer"
+     },
+     "metrics": {
+      "items": {
+       "$ref": "#/components/schemas/UploadMetric"
+      },
+      "title": "Metrics",
+      "type": "array"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "boolean"
+     },
+     "unmatched": {
+      "items": {
+       "$ref": "#/components/schemas/UnmatchedIssuer"
+      },
+      "title": "Unmatched",
+      "type": "array"
+     }
+    },
+    "required": [
+     "file_name",
+     "rows",
+     "metrics",
+     "issuers",
+     "matched",
+     "unmatched",
+     "blank_values",
+     "collisions",
+     "unchanged"
+    ],
+    "title": "Upload",
+    "type": "object"
+   },
+   "UploadMetric": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "name",
+     "data_type"
+    ],
+    "title": "UploadMetric",
     "type": "object"
    },
    "UploadResponse": {
@@ -41619,6 +42921,19 @@
      "scopes"
     ],
     "title": "WorklistScopes",
+    "type": "object"
+   },
+   "arp__api__routers__benchmarks__RunRequest": {
+    "properties": {
+     "reporting_year": {
+      "title": "Reporting Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "reporting_year"
+    ],
+    "title": "RunRequest",
     "type": "object"
    },
    "arp__api__routers__extraction__RunRequest": {
@@ -45470,6 +46785,569 @@
     ]
    }
   },
+  "/api/benchmarks": {
+   "get": {
+    "operationId": "list_benchmarks_api_benchmarks_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Benchmarks",
+    "tags": [
+     "benchmarks"
+    ]
+   },
+   "post": {
+    "operationId": "create_benchmark_api_benchmarks_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewBenchmark"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Benchmark",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/template.csv": {
+   "get": {
+    "operationId": "template_api_benchmarks_template_csv_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Template",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}": {
+   "delete": {
+    "description": "Removes the document only; the provider values, the load and the Argus flows stay.",
+    "operationId": "delete_benchmark_api_benchmarks__benchmark_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Benchmark",
+    "tags": [
+     "benchmarks"
+    ]
+   },
+   "get": {
+    "operationId": "get_benchmark_api_benchmarks__benchmark_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Benchmark",
+    "tags": [
+     "benchmarks"
+    ]
+   },
+   "patch": {
+    "operationId": "patch_benchmark_api_benchmarks__benchmark_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BenchmarkPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Benchmark",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/classes": {
+   "put": {
+    "description": "Records why a difference exists. A class never changes an observation, a review item or a company fact.",
+    "operationId": "put_class_api_benchmarks__benchmark_id__classes_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassPut"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Class",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/comparison": {
+   "get": {
+    "operationId": "comparison_api_benchmarks__benchmark_id__comparison_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "run_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "period_end",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Period End"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Comparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Comparison",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/comparison.csv": {
+   "get": {
+    "operationId": "comparison_file_api_benchmarks__benchmark_id__comparison_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "run_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "period_end",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Period End"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Comparison File",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/mapping": {
+   "put": {
+    "operationId": "put_mapping_api_benchmarks__benchmark_id__mapping_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MappingPut"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Mapping",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/runs": {
+   "post": {
+    "description": "One Argus flow for a reporting year, at step 2, holding the file's companies and the schema's newest version.",
+    "operationId": "open_in_argus_api_benchmarks__benchmark_id__runs_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__benchmarks__RunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FlowId"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Open In Argus",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
+  "/api/benchmarks/{benchmark_id}/source": {
+   "post": {
+    "operationId": "upload_source_api_benchmarks__benchmark_id__source_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "benchmark_id",
+      "required": true,
+      "schema": {
+       "title": "Benchmark Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_source_api_benchmarks__benchmark_id__source_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BenchmarkView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upload Source",
+    "tags": [
+     "benchmarks"
+    ]
+   }
+  },
   "/api/boms/{taxonomy_id}/{version}": {
    "get": {
     "operationId": "read_api_boms__taxonomy_id___version__get",
@@ -46964,6 +48842,143 @@
      }
     },
     "summary": "Submit Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules": {
+   "get": {
+    "operationId": "list_screen_rules_api_design_studio_screen_rules_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRuleList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Screen Rules",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "post": {
+    "operationId": "create_screen_rule_api_design_studio_screen_rules_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScreenRuleCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Screen Rule",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules/{rule_id}": {
+   "delete": {
+    "operationId": "delete_screen_rule_api_design_studio_screen_rules__rule_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Screen Rule",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/screen-rules/{rule_id}/ratify": {
+   "post": {
+    "operationId": "ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreenRule"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Screen Rule",
     "tags": [
      "design-studio"
     ]

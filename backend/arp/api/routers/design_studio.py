@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Response
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_taxonomy_store, settings_dep
 from arp.api.routers.extraction import list_presets, schemas_overview
+from arp.api.routers.semantic import list_metrics
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.transition.framework_store import FrameworkStore
@@ -16,6 +17,9 @@ from arp.domains.transition.frameworks import (
     FrameworkList,
     FrameworkVersion,
 )
+from arp.domains.transition.screen_rule_store import ScreenRuleStore
+from arp.domains.transition.screen_rules import ScreenRule, ScreenRuleCreate, ScreenRuleList
+from arp.domains.transition.store import Invalid
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -25,6 +29,10 @@ def frameworks_dep(settings: Settings = Depends(settings_dep)) -> FrameworkStore
     store = FrameworkStore(settings.postgres_dsn)
     store.seed()
     return store
+
+
+def screen_rules_dep(settings: Settings = Depends(settings_dep)) -> ScreenRuleStore:
+    return ScreenRuleStore(settings.postgres_dsn)
 
 
 def _known_schemas(settings: Settings, taxonomies: TaxonomyStore) -> set[str]:
@@ -44,15 +52,17 @@ def get_framework(framework_id: str, version: int | None = None, store: Framewor
 
 @router.post("/frameworks", status_code=201, response_model=FrameworkVersion)
 def create_framework(req: FrameworkCreate, store: FrameworkStore = Depends(frameworks_dep),
-                     user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store)) -> dict:
-    return store.create(req.sent(), user, lambda tid, ver: taxonomies.get(tid, ver) is not None)
+                     user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
+                     screen_rules: ScreenRuleStore = Depends(screen_rules_dep)) -> dict:
+    return store.create(req.sent(), user, lambda tid, ver: taxonomies.get(tid, ver) is not None, screen_rules.known)
 
 
 @router.put("/frameworks/{framework_id}/versions/{version}", response_model=FrameworkVersion)
 def edit_framework(framework_id: str, version: int, req: FrameworkEdit, store: FrameworkStore = Depends(frameworks_dep),
-                   user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store)) -> dict:
+                   user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
+                   screen_rules: ScreenRuleStore = Depends(screen_rules_dep)) -> dict:
     patch = req.sent()
-    return store.edit(framework_id, version, patch, user, lambda tid, ver: taxonomies.get(tid, ver) is not None)
+    return store.edit(framework_id, version, patch, user, lambda tid, ver: taxonomies.get(tid, ver) is not None, screen_rules.known)
 
 
 @router.post("/frameworks/{framework_id}/versions", status_code=201, response_model=FrameworkVersion)
@@ -84,4 +94,29 @@ def ratify_framework(framework_id: str, version: int, store: FrameworkStore = De
 def delete_framework_version(framework_id: str, version: int, store: FrameworkStore = Depends(frameworks_dep),
                              user: Principal = Depends(current_user)) -> Response:
     store.delete(framework_id, version, user)
+    return Response(status_code=204)
+
+
+@router.get("/screen-rules", response_model=ScreenRuleList)
+def list_screen_rules(store: ScreenRuleStore = Depends(screen_rules_dep)) -> dict:
+    return {"rules": store.list_all()}
+
+
+@router.post("/screen-rules", status_code=201, response_model=ScreenRule)
+def create_screen_rule(req: ScreenRuleCreate, store: ScreenRuleStore = Depends(screen_rules_dep),
+                       user: Principal = Depends(current_user)) -> dict:
+    if req.metric_id not in {m.field_id for m in list_metrics()}:
+        raise Invalid(f"unknown field or metric: {req.metric_id}")
+    return store.create(req, user)
+
+
+@router.post("/screen-rules/{rule_id}/ratify", response_model=ScreenRule)
+def ratify_screen_rule(rule_id: str, store: ScreenRuleStore = Depends(screen_rules_dep),
+                       user: Principal = Depends(current_user)) -> dict:
+    return store.ratify(rule_id, user)
+
+
+@router.delete("/screen-rules/{rule_id}", status_code=204)
+def delete_screen_rule(rule_id: str, store: ScreenRuleStore = Depends(screen_rules_dep)) -> Response:
+    store.delete(rule_id)
     return Response(status_code=204)

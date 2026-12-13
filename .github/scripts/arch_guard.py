@@ -102,6 +102,7 @@ LEGACY_DOMAINS: dict[str, str] = {
     "catalog": "data_hub",
     "holdings": "data_hub",
     "portfolio": "data_hub",
+    "provider_benchmark": "data_hub",
     "publish": "data_hub",
     "showcase": "data_hub",
     "smart_search": "data_hub",

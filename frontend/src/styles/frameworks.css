@@ -30,6 +30,11 @@
 .fw-pillars li { display: flex; gap: 8px; }
 .fw-pillars li input { flex: 1; min-width: 0; }
 
+.fw-rules { display: grid; gap: 16px; justify-items: start; }
+.fw-rules ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fw-draft { margin-left: 6px; color: var(--arp-amber); }
+.fw-rules button[aria-pressed="true"] .fw-draft { color: inherit; }
+
 .fw-scoring { display: grid; gap: 32px; }
 .fw-scoring section { display: grid; gap: 12px; justify-items: start; }
 .fw-section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }

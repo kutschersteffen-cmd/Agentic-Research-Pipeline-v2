@@ -136,9 +136,11 @@ itself where it can read the bytes.
 5. **Fact trail** (`frontend/src/pages/company/FactTrailPanel.tsx`, shown on the Company Ledger and on `#/companies/<ref>/facts`): each version in the trail gets a
    `FileLink` with class `link-button` (as the panel's `Close`) and text `Audit package` to `/api/observations/<observation.id>/audit-package.zip`, file name
    `audit-observation-<id>.zip`. `FileLink` already shows the server's error text (a viewer sees the `403` detail).
-6. **Argus results** (`frontend/src/pages/ArgusResults.tsx`): next to `Download CSV`, a `FileLink` with text
-   `Download audit package` to `/api/runs/<runId>/audit-package.zip`, file name `audit-run-<runId>.zip`, class
-   `button-link secondary`.
+6. **Argus Monitor** (`frontend/src/pages/ArgusMonitor.tsx`, `#/argus/monitor/<run_id>`; amended 2026-12-13: the
+   earlier target `pages/ArgusResults.tsx` is imported by no route on `main`): in the `ScreenHead`, directly
+   after `Open inspector` (so before `Run review` and `Stop run` when those show), a `FileLink` with text `Download audit package` to
+   `/api/runs/<run_id>/audit-package.zip`, file name `audit-run-<run_id>.zip`, class `button-link secondary`, shown
+   for every run status.
 7. Both URLs go into `frontend/src/api/client.ts` next to `exportRunCsvUrl` (`auditPackageObservationUrl`,
    `auditPackageRunUrl`). After the backend endpoints, `scripts/export_openapi.py` and `npm run gen:api` are re-run.
 
@@ -155,7 +157,7 @@ No prototype stage: two links on existing screens, no new screen.
 
 ## Acceptance
 
-Fixture ("the fixture"): one company `Acme AG`; one `runs` row `run_a` (`run_type` `extraction`, `model`
+Fixture ("the fixture"): one company `Acme AG`; one `runs` row `run_a` (`run_type` `extraction`, `status` `completed`, `model`
 `model-x`, `verifier_model` `model-y`) with one `run_attempts` row (attempt 1, principal `dev`) and its
 `run_companies` row (ref `company_id` `acme`); one document `doc_1` whose `storage_uri` is a `file://` path to a file
 with the bytes `b"hello"` and whose `content_key` is `sha256(b"hello")`, `local_path` null, and no file under `blob_store_dir` for that key; one `document_chunks` row `ch_1` of `doc_1`
@@ -199,10 +201,10 @@ whose `decision_id` is that `approve` decision. Observation `O2` (field `revenue
 | AC-23 | the fixture, analyst | read the rows of `field_observations`, `value_citations`, `model_calls`, `review_decisions` and `company_facts`, then AC-1's request, then read them again | both reads equal (count and content) (regression: read-only) | holdout |
 | AC-29 | the fixture, analyst | `GET /api/facts/<O1's fact>/trail` and `GET /api/model-calls/<C1>`, then AC-1's request, then both GETs again | each GET returns an equal body before and after (regression) | holdout |
 | AC-24 | the fixture seeded into the e2e stack's Postgres, analyst, the facts page of `Acme AG` (`#/companies/<Acme id>/facts`, which opens `FactTrailPanel` on a click) | click the `scope1_emissions` fact, then `Audit package` in the trail's current version | a file `audit-observation-<id>.zip` downloads; it holds `package.json` whose `observations[0].id` equals that version's observation id; after a reload and a click on the same fact, the trail's current version again shows `Audit package` | holdout |
-| AC-25 | an Argus flow whose `run_id` is `run_a`, `run_a` finished, seeded as in `backend/tests/e2e/test_argus_showcase_pr3.py` plus the fixture rows; analyst; that flow's Argus results page | click `Download audit package` next to `Download CSV` | a file `audit-run-<runId>.zip` downloads with the three entries of AC-1; after a reload the link is still next to `Download CSV` | holdout |
-| AC-30 | the AC-25 page | click `Download CSV` | a file `<runId>.csv` downloads (regression) | holdout |
+| AC-25 | `run_a` with `status` `completed`, seeded into the e2e stack's Postgres through `RunStore.save_manifest` as in `backend/tests/e2e/test_argus_showcase_pr3.py` plus the fixture rows; analyst; `#/argus/monitor/run_a` | click `Download audit package` in the page head next to `Open inspector` | a file `audit-run-run_a.zip` downloads with the three entries of AC-1; after a reload the link is still in the head next to `Open inspector` | holdout |
+| AC-30 | the AC-25 setup; Run history (`#/history`) | click the `CSV` link in `run_a`'s row | a file `run_a.csv` downloads (regression: the run CSV export still works) | holdout |
 | AC-26 | the AC-24 setup, viewer | click `Audit package` | next to the link the trail shows `Requires role 'analyst' or higher`; no file downloads | holdout |
-| AC-27 | the Company Ledger trail and Argus results at 390 px and 1440 px, light and dark | look at the new links | each fits its row without horizontal scrolling; on Argus results the link looks like `Open the run review` (`button-link secondary`), in the trail like its `Close` link (`link-button`) | evaluator |
+| AC-27 | the Company Ledger trail and Argus Monitor at 390 px and 1440 px, light and dark | look at the new links | each fits its row without horizontal scrolling; on Argus Monitor the link looks like `Open inspector` (`button-link secondary`), in the trail like its `Close` link (`link-button`) | evaluator |
 | AC-31 | AC-15's ZIP | `index.html` | contains `<h1>Audit package · run run_a</h1>`, the text `extraction`, `model-x` and `model-y` in the run block before the first observation's `<h2>` | holdout |
 | AC-32 | AC-1's ZIP | `observations[0].cosigns` | one entry, `reviewer` `Anna` | holdout |
 | AC-33 | the fixture with `doc_1`'s `content_key` `edgar-accession-x` and its `storage_uri` file holding `b"hello"` | AC-1's request | `doc_1` has `document_sha256` = sha256(`b"hello"`), `matches_content_key` false | unit |
@@ -213,8 +215,11 @@ whose `decision_id` is that `approve` decision. Observation `O2` (field `revenue
 | AC-39 | AC-15's ZIP | `index.html` | contains `<h3>Run-level model calls</h3>` and C4's `prompt_sha256` before the first observation's `<h2>`; C1's `prompt_sha256` does not appear before that `<h2>` | holdout |
 | AC-34 | AC-1's `index.html` opened in Chromium | print preview, A4 portrait | every section is printed in full: no clipped text, no section cut off by a fixed height or overflow | evaluator |
 
-Must not change: existing rows and the trail and call-detail responses (AC-23); `Download CSV` on Argus results
-(AC-25); call detail stays redacted below `analyst` (AC-17 keeps the package to the same roles).
+Must not change: existing rows and the trail and call-detail responses (AC-23, AC-29); the run CSV export on Run
+history (AC-30); call detail stays redacted below `analyst` (AC-17 keeps the package to the same roles).
+
+Amended 2026-12-13 (PR after #523): slice 2's run link moved from the dead `ArgusResults.tsx` to Argus Monitor (item 6,
+AC-25, AC-27); AC-30 moved to Run history. No holdout rows were written against the old wording.
 
 Slices: slice 1 = items 1–4, rows AC-1 to AC-23, AC-28, AC-29, AC-31 to AC-39. Slice 2 = items 5–7, rows AC-24 to
 AC-27 and AC-30.

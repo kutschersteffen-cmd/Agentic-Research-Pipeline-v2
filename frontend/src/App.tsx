@@ -320,7 +320,7 @@ function App() {
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
         {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} />}
+        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction") && <Definitions schemaId={route.params[1]} search={location.search} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

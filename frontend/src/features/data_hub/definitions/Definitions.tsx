@@ -5,10 +5,11 @@ import { ScreenHead } from "../../../components/ScreenHead";
 import { StepTabs } from "../../../components/StepTabs";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
-import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
+import type { DataPointSchema, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
 import { NewSchemaDialog } from "./NewSchemaDialog";
+import { DraftPane, DraftsSection } from "./SchemaDrafts";
 import { SchemaWorkbench } from "./SchemaWorkbench";
-import { taxonomyOfSchemaId } from "./schemaEdit";
+import { draftHref, returnAddress, taxonomyOfSchemaId } from "./schemaEdit";
 
 const WORKSPACES = ["Argus", "R&D Lab", "Transition"] as const;
 /** The API keeps the old workspace names; the screen shows the current ones. */
@@ -16,7 +17,7 @@ const WORKSPACE_LABEL: Record<(typeof WORKSPACES)[number], string> = { Argus: "A
 const href = (schemaId: string) => `#/definitions/extraction/${encodeURIComponent(schemaId)}`;
 
 /** Left column: a search box, a filter per workspace with its count, then the schemas grouped by workspace. */
-function SchemaList({ rows, selected, onNew }: { rows: SchemaOverviewRow[]; selected: string | null; onNew?: () => void }) {
+function SchemaList({ rows, drafts, selected, draft, onNew }: { rows: SchemaOverviewRow[]; drafts: SchemaDraftRow[]; selected: string | null; draft: string | null; onNew?: () => void }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof WORKSPACES)[number] | "All">("All");
   const needle = query.trim().toLowerCase();
@@ -24,6 +25,7 @@ function SchemaList({ rows, selected, onNew }: { rows: SchemaOverviewRow[]; sele
   return (
     <nav className="defs-list" aria-label="Schemas">
       {onNew && <button type="button" onClick={onNew}>New schema</button>}
+      <DraftsSection drafts={drafts} selected={draft} />
       <input type="search" aria-label="Find a schema" placeholder="Find a schema" value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="sub-nav" role="group" aria-label="Workspace">
         {(["All", ...WORKSPACES] as const).map((w) => (
@@ -55,13 +57,21 @@ function SchemaList({ rows, selected, onNew }: { rows: SchemaOverviewRow[]; sele
   );
 }
 
-/** `#/definitions/extraction[/<schema id>]`: every extraction schema by workspace, and the workbench of the chosen one. */
-export function Definitions({ schemaId }: { schemaId?: string }) {
+/** `#/definitions/extraction[/<schema id>]`: every extraction schema by workspace, and the workbench of the chosen one.
+ * `?draft=<id>` opens a schema drafted from a document instead; `&return=<address>` sends the saved schema back there. */
+export function Definitions({ schemaId, search = "" }: { schemaId?: string; search?: string }) {
   const me = useMe();
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [unsaved, setUnsaved] = useState<DataPointSchema | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const query = new URLSearchParams(search);
+  const draftId = schemaId ? null : query.get("draft");
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
+  const drafts = useQuery({
+    queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
+    refetchInterval: (q) => (q.state.data?.drafts.some((d) => d.status === "running") ? 3000 : false),
+  });
   const rows = overview.data ?? [];
   const row = rows.find((r) => r.schema_id === schemaId);
   const generated = row?.workspace === "R&D Lab" && schemaId ? taxonomyOfSchemaId(schemaId) : null;
@@ -70,6 +80,24 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
   const open = (id: string) => { window.location.hash = href(id).slice(1); };
   const created = (id: string) => { setCreating(false); void client.invalidateQueries({ queryKey: ["schema-overview"] }); open(id); };
   const drafted = (schema: DataPointSchema) => { setCreating(false); setUnsaved(schema); open(schema.schema_id); };
+  const listDrafts = () => client.invalidateQueries({ queryKey: ["schema-drafts"] });
+  const documentReady = (id: string) => { setCreating(false); void listDrafts(); window.location.hash = draftHref(id).slice(1); };
+
+  /** A draft's schema is registered: mark the draft saved, then go back to where the draft was started or to the schema. */
+  const draftSaved = async (saved: DataPointSchema) => {
+    setSaveError(null);
+    try {
+      await api.markSchemaDraftSaved(draftId!, saved.schema_id);
+    } catch (err) {
+      setSaveError(`${saved.schema_id} is saved, but its draft could not be marked saved: ${apiMessage(err)}`);
+      return;
+    }
+    void listDrafts();
+    void client.invalidateQueries({ queryKey: ["schema-overview"] });
+    const back = returnAddress(query.get("return"), saved.schema_id, draftId!);
+    if (back) window.location.hash = back;
+    else open(saved.schema_id);
+  };
 
   return (
     <div className="page scr-page defs-page">
@@ -81,11 +109,17 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
       />
       <StepTabs label="Definitions" tabs={[{ id: "extraction", label: "Extraction" }]} active="extraction" onSelect={() => undefined} />
       {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
-      <div className={`defs-split${schemaId ? " defs-split-open" : ""}`}>
-        <SchemaList rows={rows} selected={schemaId ?? null} onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined} />
+      <div className={`defs-split${schemaId || draftId ? " defs-split-open" : ""}`}>
+        <SchemaList
+          rows={rows} drafts={drafts.data?.drafts ?? []} selected={schemaId ?? null} draft={draftId}
+          onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined}
+        />
         <div className="defs-pane card">
-          {schemaId && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
-          {schemaId
+          {(schemaId || draftId) && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
+          {saveError && <p className="error-text" role="alert">{saveError}</p>}
+          {draftId
+            ? <DraftPane draftId={draftId} onSaved={(saved) => void draftSaved(saved)} />
+            : schemaId
             ? <SchemaWorkbench
                 key={schemaId}
                 schemaId={schemaId}
@@ -96,7 +130,12 @@ export function Definitions({ schemaId }: { schemaId?: string }) {
             : <p className="muted">Choose a schema, or start a new one.</p>}
         </div>
       </div>
-      {creating && <NewSchemaDialog rows={rows} onClose={() => setCreating(false)} onCreated={created} onDrafted={drafted} />}
+      {creating && (
+        <NewSchemaDialog
+          rows={rows} onClose={() => setCreating(false)} onCreated={created} onDrafted={drafted}
+          onDocumentStarted={() => void listDrafts()} onDocumentReady={documentReady}
+        />
+      )}
     </div>
   );
 }
