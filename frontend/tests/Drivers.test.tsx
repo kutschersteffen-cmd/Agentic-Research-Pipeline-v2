@@ -204,7 +204,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
   it("Reject asks for a reason and sends it (AC-32c)", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
-    const confirm = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
+    const confirm = screen.getByRole("button", { name: "Confirm reject" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "wrong" } });
     fireEvent.click(confirm);

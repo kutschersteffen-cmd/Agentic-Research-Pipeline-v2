@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
+import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { exposureShareText } from "../features/data_hub/companies/ledgerFormat";
 import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, throughText, versionText } from "../lib/drivers";
@@ -114,8 +115,8 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
     <div className="drv-cell-actions">
       {rejecting ? (
         <div className="drv-reason">
-          <label>Reason<input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-          <button type="button" disabled={reason.trim() === "" || decide.isPending} onClick={() => run("reject")}>Confirm</button>
+          <Field label="Reason"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+          <button type="button" disabled={reason.trim() === "" || decide.isPending} onClick={() => run("reject")}>Confirm reject</button>
           <button type="button" className="secondary" onClick={() => setRejecting(false)}>Cancel</button>
         </div>
       ) : (
@@ -173,22 +174,22 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
   const nodes = (graph.data?.nodes ?? []).filter((n) => n.status !== "rejected");
   return (
     <form className="drv-form" onSubmit={submit}>
-      <label>Target type
+      <Field label="Target type">
         <select value={target} onChange={(e) => setTarget(e.target.value as "node" | "code")}><option value="node">node</option><option value="code">code</option></select>
-      </label>
+      </Field>
       {target === "node" ? (
         <>
-          <label>Taxonomy
+          <Field label="Taxonomy">
             <select value={chosen} onChange={(e) => { setTaxonomyId(e.target.value); setVersion(null); }}>
               {(taxonomies.data ?? []).map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-          </label>
-          <label>Version
+          </Field>
+          <Field label="Version">
             <select value={picked} onChange={(e) => setVersion(Number(e.target.value))}>
               {(versions.data ?? []).map((v) => <option key={v.version} value={v.version}>v{v.version}</option>)}
             </select>
-          </label>
-          <label>Node
+          </Field>
+          <Field label="Node">
             <select key={`${chosen}/${picked}`} name="node_id" required defaultValue="">
               <option value="" disabled>Choose a node</option>
               {NODE_KINDS.map(([kind, label]) => (
@@ -197,22 +198,22 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
                 </optgroup>
               ))}
             </select>
-          </label>
+          </Field>
           {graph.isError && <p className="help-text drv-wide">{errorDetail(graph.error) === "no graph" ? "This version has no graph yet." : `The graph could not be loaded: ${errorDetail(graph.error)}`}</p>}
         </>
       ) : (
         <>
-          <label>Scheme<select name="scheme">{SCHEMES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-          <label>Code<input name="code" required placeholder="7208.10" /></label>
+          <Field label="Scheme"><select name="scheme">{SCHEMES.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
+          <Field label="Code"><input name="code" required placeholder="7208.10" /></Field>
         </>
       )}
-      <label>Direction<select name="direction" defaultValue="positive">{DIRECTIONS.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
-      <label>Mechanism<select name="mechanism" defaultValue="demand">{MECHANISMS.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
-      <label>Band<select name="band" defaultValue="medium">{BANDS.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
-      <label className="drv-wide">Rationale<textarea name="rationale" required rows={2} /></label>
-      <label className="drv-wide">Evidence URL<input name="url" type="url" required placeholder="https://" /></label>
-      <label className="drv-wide">Quote<textarea name="quote" required rows={2} /></label>
-      <label>Location<input name="location" required placeholder="Art. 2" /></label>
+      <Field label="Direction"><select name="direction" defaultValue="positive">{DIRECTIONS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
+      <Field label="Mechanism"><select name="mechanism" defaultValue="demand">{MECHANISMS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
+      <Field label="Band"><select name="band" defaultValue="medium">{BANDS.map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
+      <Field wide label="Rationale"><textarea name="rationale" required rows={2} /></Field>
+      <Field wide label="Evidence URL"><input name="url" type="url" required placeholder="https://" /></Field>
+      <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
+      <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
         <button type="submit" disabled={save.isPending}>Save link</button>

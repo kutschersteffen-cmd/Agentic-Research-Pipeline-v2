@@ -2,6 +2,7 @@ import "../styles/drivers.css";
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
+import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { KINDS, STAGES, driverHash, linksText } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
@@ -30,18 +31,18 @@ export function Drivers() {
       {creating ? <NewDriver onCancel={() => setCreating(false)} /> : (
         <>
           <div className="drv-bar">
-            <label>Kind
+            <Field label="Kind">
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
                 <option value="">All</option>
                 {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
-            </label>
-            <label>Stage
+            </Field>
+            <Field label="Stage">
               <select value={stage} onChange={(e) => setStage(e.target.value)}>
                 <option value="">All</option>
                 {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-            </label>
+            </Field>
           </div>
           {list.isError && <p className="error-text" role="alert">The drivers could not be loaded: {errorDetail(list.error)}</p>}
           {list.isPending && <p className="muted" role="status">Loading the drivers…</p>}
@@ -98,17 +99,17 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
   };
   return (
     <form className="drv-form" onSubmit={submit}>
-      <label>Key<input name="key" required pattern="[a-z0-9_]{1,60}" title="Lower-case letters, digits and underscores" /></label>
-      <label>Kind<select name="kind" defaultValue={KINDS[0]}>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-      <label className="drv-wide">Title<input name="title" required maxLength={200} /></label>
-      <label className="drv-wide">Summary<textarea name="summary" rows={2} /></label>
-      <label>Jurisdiction<input name="jurisdiction" required placeholder="EU, DE, US or global" /></label>
-      <label>Stage<select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-      <label>As of<input name="stage_date" type="date" /></label>
-      <label className="drv-wide">Source URL<input name="url" type="url" required placeholder="https://" /></label>
-      <label className="drv-wide">Quote<textarea name="quote" required rows={2} /></label>
-      <label>Location<input name="location" required placeholder="Art. 2" /></label>
-      <label>Search words<input name="keywords" placeholder="comma separated" /></label>
+      <Field label="Key"><input name="key" required pattern="[a-z0-9_]{1,60}" title="Lower-case letters, digits and underscores" /></Field>
+      <Field label="Kind"><select name="kind" defaultValue={KINDS[0]}>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></Field>
+      <Field wide label="Title"><input name="title" required maxLength={200} /></Field>
+      <Field wide label="Summary"><textarea name="summary" rows={2} /></Field>
+      <Field label="Jurisdiction"><input name="jurisdiction" required placeholder="EU, DE, US or global" /></Field>
+      <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
+      <Field label="As of"><input name="stage_date" type="date" /></Field>
+      <Field wide label="Source URL"><input name="url" type="url" required placeholder="https://" /></Field>
+      <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
+      <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>
+      <Field label="Search words"><input name="keywords" placeholder="comma separated" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
         <button type="submit" disabled={create.isPending}>Save driver</button>

@@ -1,6 +1,6 @@
 /* Driver screens (spec theme-drivers, slice 3): unframed sections, hairlines between rows, tokens only. */
 .drv-page .drv-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 0 0 16px; }
-.drv-page .drv-bar label, .drv-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
+.drv-page .drv-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 .drv-page .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; max-height: none; }
 .drv-page .data-table thead th { background: var(--arp-ground); }
 .drv-section { margin: 32px 0 0; }
@@ -30,3 +30,5 @@
   .drv-page .data-table.stack-on-phone td[data-label]::before { flex: 0 0 6.5rem; color: var(--arp-ink3); font-size: 13px; }
   .drv-links td:nth-child(n) { min-width: 0; }
 }
+.drv-field { display: flex; flex-direction: column; gap: 4px; }
+.drv-field > label { font-size: 13px; color: var(--arp-ink2); }
