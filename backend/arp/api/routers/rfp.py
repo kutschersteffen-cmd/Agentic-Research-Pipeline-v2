@@ -13,6 +13,7 @@ from sqlalchemy import select
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import blob_store_dep, get_llm_client, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_llm_run
+from arp.core.zip_guard import check_zip
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
@@ -90,6 +91,7 @@ async def import_library(files: list[UploadFile] = File(...), llm=Depends(get_ll
         data = await f.read(settings.max_upload_bytes + 1)
         if len(data) > settings.max_upload_bytes:
             raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+        check_zip(data)
         loaded.append((PurePath(f.filename).name, data))
     imported, dropped = await store.import_library(loaded, llm)
     return RfpLibraryImportOut(imported=imported, dropped=dropped)
@@ -209,6 +211,7 @@ async def create_project(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    check_zip(data)  # before anything is stored
     key = hashlib.sha256(data).hexdigest()
     upload_or_fail(blobs, key, data)
     created: dict[str, int] = {}

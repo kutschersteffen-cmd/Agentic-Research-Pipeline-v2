@@ -40,11 +40,13 @@ class ChangeDetector:
         global_events_path: Path,
         webhook_url: str | None = None,
         on_events: Callable[[list[DocumentEvent], CompanyRef], Awaitable[object]] | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.state_dir = state_dir
         self.global_events_path = global_events_path
         self.webhook_url = webhook_url
         self.on_events = on_events
+        self._transport = transport  # the webhook client's, for tests
         self.state_dir.mkdir(parents=True, exist_ok=True)
 
     def _manifest_path(self, company_id: str) -> Path:
@@ -129,7 +131,7 @@ class ChangeDetector:
         if not self.webhook_url:
             return
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=False, transport=self._transport) as client:  # an operator-set URL: no redirects
                 await client.post(self.webhook_url, json=event.model_dump(mode="json"))
         except httpx.HTTPError as exc:
             logger.warning("Discovery webhook notification failed: %s", exc)

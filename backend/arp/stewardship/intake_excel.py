@@ -10,6 +10,7 @@ from typing import Literal
 
 from openpyxl import Workbook, load_workbook
 
+from arp.core.zip_guard import UnsafeArchiveError, check_zip
 from arp.schemas import engagement as e
 from arp.schemas.vote_ledger import VoteValue
 from arp.stewardship.intake import ENGAGEMENT_COLUMNS, VOTE_COLUMNS, Rejection
@@ -56,6 +57,10 @@ def _cell(header: str, v):
 def read_workbook(data: bytes, kind: Literal["engagements", "votes"]) -> tuple[dict[str, list[dict]], list[Rejection]]:
     """Batch keyed by sheet name; each row carries `_row`, its worksheet row (header = 1). Rejections for
     missing sheets and unknown headers; the rest of the validation is `intake_engagements`'."""
+    try:
+        check_zip(data)
+    except UnsafeArchiveError as exc:
+        return {}, [Rejection(sheet="", row=0, field="", reason=str(exc))]
     try:
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except Exception:  # openpyxl raises a different error for each kind of bad file
