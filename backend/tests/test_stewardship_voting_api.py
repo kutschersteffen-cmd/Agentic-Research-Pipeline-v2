@@ -390,6 +390,12 @@ def test_meeting_list_and_waiting_count(db):  # AC-24, AC-24b
     assert _as("analyst1").get(f"{BASE}/meetings?status=bogus").status_code == 422
 
 
+def test_meetings_filter_by_company_uuid(db):  # AC-60
+    listed = lambda cu: [m["meeting_id"] for m in _as("analyst1").get(f"{BASE}/meetings?status=all&company_uuid={cu}").json()]  # noqa: E731
+    assert listed(CU1) == ["M1"]
+    assert listed("c1c1c1c1-0000-4000-8000-000000000002") == []
+
+
 def test_benchmark_needs_five_peers(db, evaluated):
     def peer(n, value):
         with db.begin() as conn:

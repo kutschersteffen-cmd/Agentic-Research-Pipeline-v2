@@ -40347,6 +40347,7 @@ export interface operations {
             query?: {
                 status?: "open" | "all";
                 limit?: number;
+                company_uuid?: string | null;
             };
             header?: never;
             path?: never;

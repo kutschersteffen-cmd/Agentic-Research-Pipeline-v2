@@ -32,6 +32,7 @@ const ICONS: Record<string, string> = {
   "#/argus/ratings": "M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4-2.9-2.8 4-.6z",
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
+  "#/proxybeacon": "M2.5 8.5h11v5h-11zM6 8.5v-1M10 8.5v-1M9.5 2.5 6.5 6.2l2.4.9 3-3.7z",
   "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",

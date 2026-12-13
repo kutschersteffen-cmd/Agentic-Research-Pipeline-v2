@@ -1,0 +1,170 @@
+import { typedApi, unwrap } from "../../../api/typedClient";
+import type { Me } from "../../../lib/reviewKeys";
+import type { S } from "../../../types";
+
+// ProxyBeacon (spec stewardiq-stewardos, slice 3): the voting routes and what the board derives from them.
+
+export type MeetingRow = S["MeetingRow"];
+export type MeetingDetail = S["MeetingDetail"];
+export type MeetingItem = S["MeetingItem"];
+export type MeetingFact = S["MeetingFact"];
+export type Recommendation = S["Recommendation"];
+export type TraceEntry = S["TraceEntry"];
+export type FreezeDetail = S["FreezeDetail"];
+
+const meetingPath = (meeting_id: string) => ({ params: { path: { meeting_id } } });
+const recPath = (rec_id: string) => ({ params: { path: { rec_id } } });
+
+export const voteKeys = {
+  meetings: ["stewardiq", "vote", "meetings"] as const,
+  meeting: (id: string) => ["stewardiq", "vote", "meeting", id] as const,
+  freeze: (id: string) => ["stewardiq", "vote", "freeze", id] as const,
+  document: (id: string) => ["stewardiq", "vote", "document", id] as const,
+  version: ["stewardiq", "vote", "guidelines-version"] as const,
+};
+
+export const votesApi = {
+  meetings: () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "open" } } }).then((r) => unwrap(r)),
+  meeting: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}", meetingPath(id)).then((r) => unwrap(r)),
+  freeze: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
+  document: (id: string) => typedApi.GET("/api/stewardship/voting/documents/{document_id}", { params: { path: { document_id: id } } }).then((r) => unwrap(r)),
+  evaluate: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/evaluate", meetingPath(id)).then((r) => unwrap(r)),
+  lab: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/lab", meetingPath(id)).then((r) => unwrap(r)),
+  freezeMeeting: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
+  setDates: (id: string, body: { record_date: string | null; cutoff_at: string | null; market_tz: string | null }) =>
+    typedApi.PUT("/api/stewardship/voting/meetings/{meeting_id}/dates", { ...meetingPath(id), body }).then((r) => unwrap(r)),
+  approve: (recId: string) => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/approve", recPath(recId)).then((r) => unwrap(r)),
+  rejectOverride: (recId: string) => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/reject-override", recPath(recId)).then((r) => unwrap(r)),
+  override: (recId: string, direction: string, reason: string) =>
+    typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/override", { ...recPath(recId), body: { direction, reason } }).then((r) => unwrap(r)),
+  /** The active version of the house voting guidelines (the policy route has no response model). */
+  guidelinesVersion: () =>
+    typedApi
+      .GET("/api/stewardship/policies/{policy_id}", { params: { path: { policy_id: "voting_guidelines" } } })
+      .then((r) => (unwrap(r) as { active_version: number }).active_version),
+};
+
+/** The error's server detail without the `403: ` prefix `unwrap` adds. */
+export const errorDetail = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^\d{3}: /, "");
+
+// --- Dates (UTC, as the spec words them) ---------------------------------------------------------------------------
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** `14 May 2025` (UTC). */
+export function dateText(iso: string): string {
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** `14 May 2025, 09:30` (UTC). */
+export function dateTimeText(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dateText(iso)}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+/** The value of a datetime-local input (UTC) for a stored timestamp. */
+export const localInput = (iso: string | null): string => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
+
+/** "Record date <d Mon yyyy> · cutoff <d Mon yyyy, HH:mm> UTC · ready by <d Mon yyyy, HH:mm> UTC"; a missing date reads "not set" and no cutoff leaves out "ready by". */
+export function datesLine(m: Pick<MeetingDetail, "record_date" | "cutoff_at" | "ready_by">): string {
+  const parts = [m.record_date ? `Record date ${dateText(m.record_date)}` : "Record date not set"];
+  parts.push(m.cutoff_at ? `cutoff ${dateTimeText(m.cutoff_at)} UTC` : "cutoff not set");
+  if (m.cutoff_at && m.ready_by) parts.push(`ready by ${dateTimeText(m.ready_by)} UTC`);
+  return parts.join(" · ");
+}
+
+/** "Frozen <d Mon yyyy, HH:mm> UTC by <id> · SHA-256 <first 4>…<last 4>". */
+export const frozenLine = (f: Pick<FreezeDetail, "frozen_at" | "frozen_by" | "sha256">): string =>
+  `Frozen ${dateTimeText(f.frozen_at)} UTC by ${f.frozen_by} · SHA-256 ${f.sha256.slice(0, 4)}…${f.sha256.slice(-4)}`;
+
+// --- Facts and benchmarks ------------------------------------------------------------------------------------------
+
+const ORDINALS: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
+/** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st. */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? "th" : (ORDINALS[n % 10] ?? "th")}`;
+}
+
+/** The unit of a fact by its key suffix; ratio and percentile keys have none. */
+const unitOf = (key: string): string => (key.endsWith("_pct") ? "%" : key.endsWith("_years") ? "years" : "");
+
+const num = (v: number) => String(Math.round(v * 100) / 100);
+export const withUnit = (v: number, key: string) => [num(v), unitOf(key)].filter(Boolean).join(" ");
+
+export function factValue(f: Pick<MeetingFact, "value_num" | "value_bool" | "value_text" | "fact_key">): string {
+  if (f.value_num != null) return withUnit(f.value_num, f.fact_key);
+  if (f.value_bool != null) return f.value_bool ? "yes" : "no";
+  return f.value_text ?? "";
+}
+
+/** A company-level number (no director) is benchmarked against sector peers. */
+export const isCompanyNumber = (f: MeetingFact): boolean => f.director_name == null && f.value_num != null;
+
+/** "45 % · sector median 65 % · 17th percentile", or "Too few peers" without a benchmark. */
+export function benchmarkText(f: MeetingFact): string {
+  const b = f.benchmark;
+  if (!b) return "Too few peers";
+  return `${withUnit(b.value, f.fact_key)} · sector median ${withUnit(b.median, f.fact_key)} · ${ordinal(b.percentile)} percentile`;
+}
+
+/** The label of a fact: its key, with the director for a director fact. */
+export const factLabel = (f: Pick<MeetingFact, "fact_key" | "director_name">): string => (f.director_name ? `${f.fact_key} · ${f.director_name}` : f.fact_key);
+
+// --- Items ---------------------------------------------------------------------------------------------------------
+
+export type ItemTab = "needs" | "against" | "refer" | "all";
+export const ITEM_TABS: [ItemTab, string][] = [["needs", "Needs you"], ["against", "Against"], ["refer", "Refer"], ["all", "All"]];
+
+const OPEN = new Set(["evaluated", "refer", "override_requested"]);
+/** An item waits on a person while it has no recommendation or its recommendation is not approved. */
+export const needsYou = (i: MeetingItem): boolean => !i.recommendation || OPEN.has(i.recommendation.status);
+
+export function inTab(i: MeetingItem, tab: ItemTab): boolean {
+  const r = i.recommendation;
+  if (tab === "needs") return needsYou(i);
+  if (tab === "against") return r?.final_direction === "against";
+  if (tab === "refer") return r?.status === "refer";
+  return true;
+}
+
+/** The pilot's own entry, not a position of the guidelines: never shown. */
+const PILOT = "pilot.scope";
+export const positions = (r: Recommendation): TraceEntry[] => r.trace.filter((t) => t.issue_id !== PILOT);
+export const outsidePilot = (r: Recommendation): boolean => r.trace.some((t) => t.issue_id === PILOT);
+export const firedIds = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "fired").map((t) => t.issue_id);
+export const notChecked = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "not_checked").map((t) => t.issue_id);
+
+export type Actions = { approve: boolean; reject: boolean; override: boolean; note: string | null };
+
+/** What the signed-in user may do with a recommendation, and the sentence that says why not (viewers see neither). */
+export function actionsFor(r: Recommendation, me: Me | null): Actions {
+  const none: Actions = { approve: false, reject: false, override: false, note: null };
+  if (!me || me.role === "viewer" || r.status === "approved") return none;
+  const out = { ...none, override: true };
+  if (r.status === "refer") return { ...out, note: "Refer needs an override first" };
+  const approver = me.role === "approver";
+  const author = [r.evaluated_by, r.override_by].includes(me.user_id);
+  out.reject = r.status === "override_requested" && approver && r.override_by !== me.user_id;
+  if (!approver) return { ...out, note: "Approve needs an approver." };
+  if (author) return { ...out, note: `Approve needs an approver other than ${me.user_id}.` };
+  return { ...out, approve: true };
+}
+
+/** The words of a recommendation: its direction, or what it waits for. */
+export function directionWord(r: Recommendation | null): { word: string; amber: boolean; ring: boolean; check: boolean } {
+  if (!r) return { word: "Not evaluated", amber: false, ring: false, check: false };
+  if (r.status === "approved") return { word: `Approved · ${r.final_direction}`, amber: false, ring: false, check: true };
+  if (r.status === "override_requested") return { word: "Override requested", amber: true, ring: false, check: false };
+  if (r.final_direction === "refer") return { word: "refer", amber: true, ring: false, check: false };
+  return { word: r.final_direction, amber: false, ring: r.final_direction === "for", check: false };
+}
+
+/** A few words of the document page around a quote, with the quote cut out for a `mark`. */
+export function around(text: string, quote: string, span = 240): { before: string; hit: string; after: string } | null {
+  const at = quote ? text.indexOf(quote) : -1;
+  if (at < 0) return null;
+  return { before: text.slice(Math.max(0, at - span), at), hit: quote, after: text.slice(at + quote.length, at + quote.length + span) };
+}
