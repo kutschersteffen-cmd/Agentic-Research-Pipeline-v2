@@ -3,6 +3,7 @@ import { ThemeEvidenceList } from "../../../components/TrackedThemeDetail";
 import { roleText } from "../../../lib/themeTracking";
 import type { S } from "../../../types";
 import { graphUrl } from "../../../lib/themeGraphView";
+import { driverHash, throughText } from "../../../lib/drivers";
 import { SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, valueText } from "./ledgerFormat";
 
 type OnFact = (factId: number, opener: HTMLElement) => void;
@@ -101,10 +102,31 @@ function ThemeExposures({ rows }: { rows: S["ExposureRow"][] }) {
   );
 }
 
+/** The drivers that reach this company, one row per hit (spec theme-drivers, slice 3). */
+function Drivers({ drivers }: { drivers: S["CompanyDriver"][] }) {
+  return (
+    <Section title="Drivers">
+      <Table caption="Drivers" head={["Driver", "Kind", "Through", "Direction", "Mechanism", "Band", "Share"]}>
+        {drivers.flatMap((d) => d.hits.map((h, i) => (
+          <tr key={`${d.driver_id}:${i}`}>
+            <td><a href={driverHash(d.driver_id)}>{d.title}</a></td>
+            <td>{d.kind}</td>
+            <td>{throughText(h)}</td>
+            <td>{h.direction}</td>
+            <td>{h.mechanism}</td>
+            <td>{h.band}</td>
+            <td className="mono">{exposureShareText(h)}</td>
+          </tr>
+        )))}
+      </Table>
+    </Section>
+  );
+}
+
 function Activities({ c }: { c: S["ActivitiesContent"] }) {
   return (
     <>
-      {!c.classifications.length && !c.themes.length && !c.tracked_themes.length && !c.exposures.length && <p className="muted">{NONE}</p>}
+      {!c.classifications.length && !c.themes.length && !c.tracked_themes.length && !c.exposures.length && !c.drivers.length && <p className="muted">{NONE}</p>}
       {c.classifications.length > 0 && (
         <Section title="Classifications">
           <Table caption="Classifications" head={["Scheme", "Code", "Share", "Basis", "Source"]}>
@@ -121,6 +143,7 @@ function Activities({ c }: { c: S["ActivitiesContent"] }) {
         </Section>
       )}
       {c.exposures.length > 0 && <ThemeExposures rows={c.exposures} />}
+      {c.drivers.length > 0 && <Drivers drivers={c.drivers} />}
       {c.themes.length > 0 && (
         <Section title="Theme runs">
           <ul className="ledger-list">

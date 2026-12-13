@@ -22,7 +22,7 @@ SIDEBAR = "Main"  # the Linear sidebar replaced the workspace row and its More m
 def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: every R&D Lab screen is a sidebar link, in order
     _open(page, "/#/rdLab")
     got = page.get_by_role("navigation", name=SIDEBAR).get_by_role("link").all_inner_texts()
-    screens = ["Overview", "1 · Theme Radar", "2 · Define theme", "3 · Theme Builder", "Research Desk", "Value Chain Explorer"]  # rd-lab-stepper: Themes and the universe page are unlisted
+    screens = ["Overview", "1 · Theme Radar", "2 · Define theme", "3 · Theme Builder", "Research Desk", "Value Chain Explorer", "Drivers"]  # rd-lab-stepper: Themes and the universe page are unlisted
     assert [t for t in got if t in screens] == screens
     assert not {"Themes", "Build a thematic universe"} & set(got)
 
