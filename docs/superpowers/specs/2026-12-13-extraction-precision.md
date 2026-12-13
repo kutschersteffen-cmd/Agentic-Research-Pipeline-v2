@@ -79,6 +79,10 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
      - A market-based Scope 2 value from any table wins over a location-based one. Within each kind, and for the
        other keys, where two tables or two rows give the same key and year, the first table in `table_spans` order
        wins, then the first row in it.
+     - A cell whose text (stripped) is a number with exactly one separator, `,` or `.`, followed by exactly three
+       digits and nothing else (`1,234`, `812.345`) is skipped: it could be a thousands separator or a decimal mark.
+     - A table whose caption or `unit_note` contains `intensity` or the word `per` (case-insensitive, whole word) is
+       skipped entirely: it holds intensities, not absolute emissions.
      - `extract_climate_facts_from_tables` and `_ghg_unit_multiplier_to_mt` do not change.
    - `build_references` (`arp/extraction/pipeline.py`) gets the keyword argument `table_values: dict[str, dict[int,
      float]] | None = None`. The pipeline fills it per company from the kept documents in `_load_company_documents`
@@ -142,6 +146,9 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
 | AC-15d | 2 | a table with caption `GHG emissions (million metric tons CO2e)`, row `Scope 1`, column `2024`, cell `2.5` | `ghg_values_by_year(text, tables)` | `{"scope1_mt": {2024: 2.5}}` | unit |
 | AC-15e | 2 | a table with caption `GHG emissions`, row `Scope 1 (ktCO2e)`, column `2024`, cell `2500` | `ghg_values_by_year(text, tables)` | `{"scope1_mt": {2024: 2.5}}` | unit |
 | AC-15f | 2 | a table with caption `GHG emissions (MtCO2e)`, row `Scope 1`, columns `FY` = `2.5`, `2023/24` = `2.4` and `FY2022` = `2.6` | `ghg_values_by_year(text, tables)` | `{"scope1_mt": {2022: 2.6}}` | unit |
+| AC-15i | 2 | a table with caption `GHG emissions (ktCO2e)`, row `Scope 1`, columns `2024` = `1,234` and `2023` = `812.345` | `ghg_values_by_year(text, tables)` | `{}` (both ambiguous) | unit |
+| AC-15j | 2 | a table with caption `GHG emissions (MtCO2e)` and `unit_note` `tCO2e per EUR million revenue`, row `Scope 1`, column `2024`, cell `2.5`; then the same with caption `GHG intensity (MtCO2e)` and no `unit_note` | `ghg_values_by_year(text, tables)` | `{}` both times | unit |
+| AC-15k | 2 | a table with caption `GHG emissions (ktCO2e)`, row `Scope 1`, column `2024`, cell `1,234.5` | `ghg_values_by_year(text, tables)` | `{"scope1_mt": {2024: 1.2345}}` (two separators: not ambiguous) | unit |
 | AC-15h | 2 | a table with caption `GHG emissions (MtCO2e)`, row `Scope 1 ('000 tCO2e)`, column `2024`, cell `2500` | `ghg_values_by_year(text, tables)` | `{"scope1_mt": {2024: 2.5}}` (row label decides before the caption) | unit |
 | AC-15g | 2 | a table with caption `GHG emissions (MtCO2e)`, rows `Scope 2 location-based` (2023 = `1.0`, 2024 = `1.1`) and `Scope 2 market-based` (2024 = `0.8`) | `ghg_values_by_year(text, tables)` | `{"scope2_mt": {2023: 1.0, 2024: 0.8}}` | unit |
 | AC-16 | 2 | a record with no table spans | `build_references(...)` | no `table` references; the other references are as on the merge base | unit |
