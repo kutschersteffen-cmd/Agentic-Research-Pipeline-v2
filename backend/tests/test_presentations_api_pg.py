@@ -120,6 +120,17 @@ def test_brief_drafts_a_storyline_and_waits_for_review(env):  # AC-1b, AC-3, AC-
                                 "notes": "", "images": [], "theme": "light"}
 
 
+def test_a_failed_enqueue_fails_the_report(env, monkeypatch):
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("queue down")
+
+    monkeypatch.setattr("arp.api.run_scheduling.enqueue_other", boom)
+    with pytest.raises(RuntimeError):
+        env.post()
+    reports = env.client.get("/api/agent/presentations").json()
+    assert [r["status"] for r in reports] == ["failed"]
+
+
 def test_viewer_cannot_create(env):  # AC-1c
     before = env.client.get("/api/agent/presentations").json()
     r = env.post(user="vic", prompt="x")

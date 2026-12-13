@@ -105,7 +105,7 @@ async def _risk_theme(params: dict, settings: Settings, run_store: RunStore) -> 
     )
 
 
-def _mark_report_failed(store, report_id: str, error: str) -> None:
+def mark_report_failed(store, report_id: str, error: str) -> None:
     manifest = store.load_manifest(report_id)
     if manifest is not None and manifest.status != ReportStatus.FAILED:
         manifest.status, manifest.error = ReportStatus.FAILED, error
@@ -127,7 +127,7 @@ async def _presentation(params: dict, settings: Settings, run_store: RunStore) -
         store.save_manifest(done)
     except Exception as exc:  # noqa: BLE001 -- persisted on the report and its run, for the Agent screen to show
         logger.warning("Presentation %s failed: %s", report_id, exc)
-        _mark_report_failed(store, report_id, str(exc))
+        mark_report_failed(store, report_id, str(exc))
         JobManager(run_store).finish_run(run_id, error=str(exc))
         return
     JobManager(run_store).finish_run(run_id)
@@ -135,7 +135,7 @@ async def _presentation(params: dict, settings: Settings, run_store: RunStore) -
 
 def presentation_gave_up(params: dict, error: str) -> None:
     """After a timeout or the last lost worker: the report fails as the closure's `except` failed it."""
-    _mark_report_failed(_reporting_store(restore_settings(params.get("settings") or {})), params["report_id"], error)
+    mark_report_failed(_reporting_store(restore_settings(params.get("settings") or {})), params["report_id"], error)
 
 
 def _research_store(settings: Settings) -> ResearchStore:
@@ -234,7 +234,7 @@ async def _refine_turn(params: dict, settings: Settings, run_store: RunStore) ->
 
 
 def refine_turn_gave_up(params: dict, error: str) -> None:
-    finish_turn(params["turn_id"], "failed", error=error)
+    finish_turn(params["turn_id"], "failed", error="interrupted")  # a timeout and a lost worker read the same
 
 
 async def _authority_taxonomy(params: dict, settings: Settings, run_store: RunStore) -> None:

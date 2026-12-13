@@ -18,6 +18,7 @@ from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
+from arp.runtime.job_handlers import mark_report_failed
 from arp.schemas.reporting import OutputFormat, PresentationOrigin, ReportManifest
 from arp.storage.reporting_store import ReportingStore
 
@@ -86,10 +87,14 @@ async def create_presentation(body: PresentationIn, user: Principal = Depends(_e
         store.save_manifest(manifest)
         return JobManager(run_store).create_run("presentation", {"report_id": report_id}, 0).run_id
 
-    schedule_job("presentation", create_fn=create, settings=settings, run_store=run_store, params={
-        "report_id": report_id, "body": body.model_dump(mode="json"), "origin": origin.model_dump(mode="json"),
-        "user": user.model_dump(mode="json"),
-    })
+    try:
+        schedule_job("presentation", create_fn=create, settings=settings, run_store=run_store, params={
+            "report_id": report_id, "body": body.model_dump(mode="json"), "origin": origin.model_dump(mode="json"),
+            "user": user.model_dump(mode="json"),
+        })
+    except Exception as exc:
+        mark_report_failed(store, report_id, f"Could not start the run: {exc}")  # no job will ever finish it
+        raise
     return PresentationStarted(report_id=report_id)
 
 

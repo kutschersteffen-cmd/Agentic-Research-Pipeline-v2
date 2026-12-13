@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename
-from arp.job_runtime.jobs import enqueue_other
+from arp.job_runtime.jobs import RunBusy, enqueue_other
 from arp.research.authority_taxonomy import run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.runtime.schedulers import get_web_search_client
@@ -118,7 +118,10 @@ async def select_sources(
     except (run.WrongStage, ValueError, OSError) as e:
         raise _http(e) from None
 
-    enqueue_other(run_store, "authority_taxonomy", run_id, settings, {"stage": "extract"})
+    try:
+        enqueue_other(run_store, "authority_taxonomy", run_id, settings, {"stage": "extract"})
+    except RunBusy:
+        raise HTTPException(409, "run already has a job") from None
     return started
 
 
