@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
-import { BLANK_FIELDS, PILLARS, fieldsOf, frameworksApi, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
+import { BLANK_FIELDS, fieldsOf, frameworksApi, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
 import { useMe } from "../../../lib/reviewer";
 import { BarriersStep } from "./BarriersStep";
 import { RatifyStep } from "./RatifyStep";
@@ -15,11 +15,6 @@ import { ThemeStep } from "./ThemeStep";
 const STEPS = ["Theme", "Schema", "Barriers", "Scoring", "Rules", "Ratify and publish"];
 const message = (err: unknown) => (err as Error).message;
 const sameFields = (a: Fields, b: Fields) => JSON.stringify(a) === JSON.stringify(b);
-
-/** The pillars as saved: a criterion nobody typed into is dropped. */
-const withoutBlanks = (f: Fields): Fields => ({
-  ...f, pillars: { ...f.pillars, ...Object.fromEntries(PILLARS.map(([key]) => [key, f.pillars[key].filter((c) => c.trim())])) },
-});
 
 /** `#/transition/frameworks/<id>` (and `/new`): six steps that turn a theme into a framework, saved as one draft version. */
 export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }) {
@@ -83,15 +78,14 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
 
   const save = async (): Promise<Framework | null> => {
     if (locked) return version;
-    const clean = withoutBlanks(fields);
     if (!version) {
-      const doc = await frameworksApi.create(clean);
+      const doc = await frameworksApi.create(fields);
       adopt(doc);
       navigate(`/transition/frameworks/${doc.framework_id}`, { replace: true });
       return doc;
     }
-    if (sameFields(fieldsOf(version), clean)) return version;
-    const doc = await frameworksApi.save(version, clean);
+    if (sameFields(fieldsOf(version), fields)) return version;
+    const doc = await frameworksApi.save(version, fields);
     adopt(doc);
     return doc;
   };
@@ -150,7 +144,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
             )}
             {step === 0 && <ThemeStep {...stepProps} />}
             {step === 1 && <SchemaStep {...stepProps} choices={choices} draftFrom={canEdit && version ? { frameworkId: version.framework_id, name: version.name } : undefined} />}
-            {step === 2 && <BarriersStep {...stepProps} />}
+            {step === 2 && <BarriersStep pillars={version?.pillars} frameworkId={version?.framework_id} />}
             {step === 3 && <ScoringStep {...stepProps} />}
             {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (

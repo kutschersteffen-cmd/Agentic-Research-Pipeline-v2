@@ -117,8 +117,8 @@ def barrier_matrix(project_id: str) -> dict:
     with tx() as session:
         cells = {(r.code, r.region): r for r in session.scalars(
             select(BarrierCellAssessmentModel).where(BarrierCellAssessmentModel.project_id == project_id))}
-        crits = list(session.scalars(
-            select(ProjectBarrierCriterionModel).where(ProjectBarrierCriterionModel.project_id == project_id)))
+        crits = sorted(session.scalars(
+            select(ProjectBarrierCriterionModel).where(ProjectBarrierCriterionModel.project_id == project_id)), key=_created)
         grid: dict[str, dict[str, dict]] = {}
         for key in [*scores, *(k for k in cells if k not in scores)]:
             score, row = scores.get(key), cells.get(key)
@@ -132,6 +132,22 @@ def barrier_matrix(project_id: str) -> dict:
             live, proposed = _view(row, None)
             criteria.append({**(live or row.proposed["value"]), "status": _status(row), "proposed": proposed})
     return {"project_id": project_id, "regions": [r.value for r in Region], "criteria": criteria, "cells": grid}
+
+
+def _created(row: ProjectBarrierCriterionModel) -> tuple[str, str]:
+    """Creation order: a project criterion's first history entry is its first proposal."""
+    return (row.history[0]["at"] if row.history else "", row.code)
+
+
+def project_criteria(project_ids: list[str]) -> dict[str, list[dict]]:
+    """Per project, its own criteria (live or proposed, never the bundled ones) in creation order, as `barrier_matrix` lists them."""
+    out: dict[str, list[dict]] = {pid: [] for pid in project_ids}
+    with tx() as session:
+        rows = session.scalars(select(ProjectBarrierCriterionModel).where(ProjectBarrierCriterionModel.project_id.in_(project_ids)))
+        for row in sorted(rows, key=_created):
+            live, proposed = _view(row, None)
+            out[row.project_id].append({**(live or row.proposed["value"]), "status": _status(row), "proposed": proposed})
+    return out
 
 
 def _known_criterion(session, project_id: str, code: str) -> bool:
