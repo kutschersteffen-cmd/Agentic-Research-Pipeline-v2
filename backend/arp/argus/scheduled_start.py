@@ -15,7 +15,7 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.platform.hooks import get_extraction_runner
 from arp.presets.registry import install_preset
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.retrieval.registry_factory import _xbrl_source, get_registry
+from arp.retrieval.registry_factory import _xbrl_source, get_registry, registry_for_run
 from arp.storage.run_store import RunStore
 
 
@@ -54,8 +54,8 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
 
     async def job() -> None:
         await execute_extraction_run(
-            run_id, schema, companies, llm=llm, verifier_llm=verifier_llm, registry=get_registry(), settings=settings,
-            run_store=run_store, xbrl_source=_xbrl_source(settings),
+            run_id, schema, companies, llm=llm, verifier_llm=verifier_llm, registry=registry_for_run(get_registry(), settings),
+            settings=settings, run_store=run_store, xbrl_source=_xbrl_source(settings),
         )
         review_after_run(run_store, run_id, settings)
 

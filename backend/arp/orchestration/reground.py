@@ -41,6 +41,17 @@ def _is_edgar(version: str) -> bool:
     return "|trafilatura=" in version and "docling=" not in version
 
 
+def _current_version(old: str, settings, app_version: str) -> tuple[str, object | None]:
+    """The parser version `old`'s reader has now, and the settings that read PDFs with that reader (None: the app's own,
+    as before profiles chose a reader). The reader is read from the version a citation was stamped with."""
+    reader = ("text" if old.endswith(("|pdf=text", "|pdf=text-pypdf")) else "hybrid" if "|hybrid=tables|" in old
+              else "docling")
+    if reader == settings.pdf_parser:
+        return app_version, None
+    own = settings.model_copy(update={"pdf_parser": reader})
+    return parser_version(own), own
+
+
 def _reopen(run_store: RunStore, run_id: str, key: str, old: str, new: str) -> None:
     """A decided or never-decided item goes back to review: a system first-step escalate starts a
     new round, so an auto-accepted value is no longer publishable nor bulk-acceptable."""
@@ -60,7 +71,7 @@ def _span(c: Citation | None, version: str) -> dict:
             "parser_version": version}
 
 
-def _reparse(c: Citation, version: str, *, blob_store, content_store) -> None:
+def _reparse(c: Citation, version: str, *, blob_store, content_store, settings=None) -> None:
     """Stores the current parser's text of c's original under (content_key, version).
     Only local-file formats re-parse; an EDGAR filing (no filename) raises, so it
     reports text_unavailable."""
@@ -75,17 +86,19 @@ def _reparse(c: Citation, version: str, *, blob_store, content_store) -> None:
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / f"original{suffix}"
             path.write_bytes(data)
-            return parse_file_to_text_with_pages(path)
+            return parse_file_to_text_with_pages(path) if settings is None else parse_file_to_text_with_pages(path, settings=settings)
 
     content_store.get_or_compute(c.content_key, key_kind="file_bytes", parser_version=version,
                                  source_suffix=suffix, byte_size=len(data), compute=parse)
 
 
-def _outcome(c: Citation, version: str, *, blob_store, content_store, fuzzy_threshold) -> tuple[str, Citation | None]:
+def _outcome(
+    c: Citation, version: str, *, blob_store, content_store, fuzzy_threshold, settings=None,
+) -> tuple[str, Citation | None]:
     if err := lineage_error(c, blob_store, content_store=content_store):
         return err, None
     try:
-        _reparse(c, version, blob_store=blob_store, content_store=content_store)
+        _reparse(c, version, blob_store=blob_store, content_store=content_store, settings=settings)
     except Exception:  # noqa: BLE001 - an original that cannot be re-parsed is reported, never fails the job
         return "text_unavailable", None
     return reground_match(c.model_copy(update={"parser_version": version}), blob_store=blob_store,
@@ -113,12 +126,13 @@ def reground_runs(run_store: RunStore, *, settings, blob_store, content_store, r
                 for raw in f.get("citations", []):
                     c = Citation.model_validate(raw)
                     old = c.parser_version
-                    if not c.grounded or not old or old == version or _is_edgar(old) or old.startswith("xbrl_companyfacts"):
+                    if not c.grounded or not old or _is_edgar(old) or old.startswith("xbrl_companyfacts"):
                         continue
-                    if (key, c.doc_id, old, c.char_start, version) in seen:
+                    current, own = _current_version(old, settings, version)
+                    if old == current or (key, c.doc_id, old, c.char_start, current) in seen:
                         continue
-                    outcome, g = _outcome(c, version, blob_store=blob_store, content_store=content_store,
-                                          fuzzy_threshold=settings.grounding_fuzzy_threshold)
+                    outcome, g = _outcome(c, current, blob_store=blob_store, content_store=content_store,
+                                          fuzzy_threshold=settings.grounding_fuzzy_threshold, settings=own)
                     report.checked += 1
                     report.unchanged += outcome == "ok"
                     report.moved += outcome == "offset_moved"
@@ -126,7 +140,7 @@ def reground_runs(run_store: RunStore, *, settings, blob_store, content_store, r
                     report.unavailable += outcome not in SETTLED
                     if outcome in LINEAGE:
                         logger.warning("Re-grounding %s/%s: %s; not retried", run_id, c.doc_id, outcome)
-                    if outcome in FLAGGED and f.get("route") != "hold" and (key, version) not in queued:  # held: approver only
+                    if outcome in FLAGGED and f.get("route") != "hold" and (key, current) not in queued:  # held: approver only
                         reasons = [*f.get("review_reasons", []), "span_moved"]
                         queue_for_review(run_store, run_id, key, {
                             "issuer_key": issuer, "issuer_scheme": row.get("issuer_scheme", ""),
@@ -135,15 +149,15 @@ def reground_runs(run_store: RunStore, *, settings, blob_store, content_store, r
                             "period_end": f.get("period_end"), "field": f, "review_reasons": reasons,
                             "reason_codes": reasons, "route_reasons": f.get("route_reasons", []),
                         })
-                        _reopen(run_store, run_id, key, old, version)
-                        queued.add((key, version))
+                        _reopen(run_store, run_id, key, old, current)
+                        queued.add((key, current))
                         report.queued += 1
                     run_store.append_jsonl(log, {
                         "item_key": key, "doc_id": c.doc_id, "old": _span(c, old),
-                        "new": _span(g, version), "outcome": outcome,
+                        "new": _span(g, current), "outcome": outcome,
                     })
                     if outcome in SETTLED:
-                        seen.add((key, c.doc_id, old, c.char_start, version))
+                        seen.add((key, c.doc_id, old, c.char_start, current))
     return report
 
 

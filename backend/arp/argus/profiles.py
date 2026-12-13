@@ -13,6 +13,11 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
 
+Parser = Literal["docling", "hybrid", "text"]
+Search = Literal["words", "words_and_meaning"]
+Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
+ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
+
 NAMESPACE = "argus_profiles"
 DEFAULT_NAME = "Standard"
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^/\\]+$")]
@@ -27,10 +32,18 @@ class ProfileSettings(BaseModel):
     ocr: Literal["auto", "always", "off"]
     cost_limit_usd: float = Field(gt=0)
     run_review: bool
+    # Keys below: None means "the app's setting", so a profile stored without them stays valid (spec argus-profile-keys).
+    parser: Parser | None = None
+    search: Search | None = None
+    reranker: Reranker | None = None
+    rerank_candidates: int | None = Field(default=None, ge=5, le=200)
+    verifier_model: ModelName | None = None
+    adjudicator_model: ModelName | None = None
 
     @model_validator(mode="after")
-    def _model_differs_from_the_verifier(self) -> ProfileSettings:
+    def _consistent(self) -> ProfileSettings:
         check_extractor(self)
+        check_search(self)
         return self
 
 
@@ -45,6 +58,12 @@ class ProfileOverrides(BaseModel):
     ocr: Literal["auto", "always", "off"] | None = None
     cost_limit_usd: float | None = Field(default=None, gt=0)
     run_review: bool | None = None
+    parser: Parser | None = None
+    search: Search | None = None
+    reranker: Reranker | None = None
+    rerank_candidates: int | None = Field(default=None, ge=5, le=200)
+    verifier_model: ModelName | None = None
+    adjudicator_model: ModelName | None = None
 
 
 class RunParams(BaseModel):
@@ -75,11 +94,29 @@ class ProfileList(BaseModel):
     profiles: list[Profile]
 
 
+class ProfileTemplate(BaseModel):
+    name: str
+    settings: ProfileSettings
+
+
+class TemplateList(BaseModel):
+    templates: list[ProfileTemplate]
+
+
 def check_extractor(s: ProfileSettings) -> None:
     """The extractor and the verifier must be different models, so they do not share blind spots (see MODES)."""
     verifier = MODES[s.mode].llm_verifier_model
-    if s.model and s.model == verifier:
+    if s.verifier_model:
+        if (s.model or MODES[s.mode].llm_model) == s.verifier_model:
+            raise ValueError(f"The extractor model must differ from the verifier model ({s.verifier_model}).")
+    elif s.model and s.model == verifier:
         raise ValueError(f"The extractor model must differ from the verifier model of {s.mode} quality ({verifier}).")
+
+
+def check_search(s: ProfileSettings) -> None:
+    """A reranker re-scores what search by meaning found, so it needs that search."""
+    if s.search == "words" and s.reranker not in (None, "off"):
+        raise ValueError("The reranker needs search by words and meaning.")
 
 
 def standard_settings() -> ProfileSettings:
@@ -87,6 +124,17 @@ def standard_settings() -> ProfileSettings:
     return ProfileSettings(
         mode="normal", passages_per_field=n.evidence_max_chunks, batch_size=n.extraction_group_size,
         send_below_score=n.confidence_review_threshold, model=None, ocr="auto", cost_limit_usd=25, run_review=True)
+
+
+def templates() -> TemplateList:
+    """Starting points for a new profile for a CPU machine and for a GPU one. Not stored: the page copies one."""
+    base = standard_settings()
+    return TemplateList(templates=[
+        ProfileTemplate(name="Fast (CPU)", settings=base.model_copy(update={
+            "parser": "hybrid", "search": "words_and_meaning", "reranker": "off"})),
+        ProfileTemplate(name="Accurate (GPU)", settings=base.model_copy(update={
+            "parser": "docling", "search": "words_and_meaning", "reranker": "cross-encoder", "rerank_candidates": 40})),
+    ])
 
 
 def standard() -> Profile:
@@ -177,6 +225,7 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
         raise ProfileMissing(name)
     used = effective(profile.settings, overrides)
     check_extractor(used)  # an override (a quality, a model) can make a valid profile invalid
+    check_search(used)
     return used, f"{name} (changed)" if changed(profile.settings, overrides) else name
 
 
@@ -188,7 +237,20 @@ def step_overrides(s: ProfileSettings) -> StepSettings:
         body["llm_model"] = s.model
     if s.ocr != "auto":
         body["vision_fallback_enabled"] = s.ocr == "always"
-    return StepSettings(**body)
+    return StepSettings(**body, **_key_overrides(s))
+
+
+def _key_overrides(s: ProfileSettings) -> dict:
+    """The step settings the six optional keys set; a key left None sets nothing."""
+    body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
+                  "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
+    if s.reranker not in (None, "off"):
+        body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}
+    elif s.reranker == "off":
+        body |= {"evidence_profile": "fulltext" if s.search == "words" else "lean", "rerank_enabled": False}
+    elif s.search:
+        body["evidence_profile"] = "fulltext" if s.search == "words" else "lean"
+    return {key: value for key, value in body.items() if value is not None}
 
 
 def run_params(s: ProfileSettings, label: str) -> dict:

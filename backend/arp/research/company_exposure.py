@@ -119,9 +119,11 @@ def load_run_exposure(settings: Settings, run_store, run_id: str) -> tuple[dict[
     theme_path = run_store.run_dir(run_id) / "theme.json"
     activities = json.loads(theme_path.read_text())["activities"] if theme_path.exists() else []
     activity_tiers = {a["activity_id"]: a.get("tier", "core") for a in activities}
-    results = run_store.read_results(run_id)
+    by_company: dict[str, list[dict]] = {}
+    for result in run_store.read_results(run_id):
+        by_company.setdefault(result.get("_key"), []).extend(result.get("company_matches") or [])
     rows = []
     for c in run_store.load_companies(run_id) or []:
-        matches = [m for r in results if r.get("_key") == c.company_id for m in r.get("company_matches") or []]
+        matches = by_company.get(c.company_id, [])
         rows.append(company_row(c.company_id, c.name, matches, activity_tiers, thresholds))
     return thresholds, sorted(rows, key=_sort_key)

@@ -201,6 +201,12 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
+    pdf_parser: Literal["docling", "hybrid", "text"] = Field(
+        default="docling",
+        description="Which reader parses PDFs (a settings profile can choose it per run, spec argus-profile-keys): "
+        "docling = Docling (or the hybrid parse when pdf_hybrid_routing_enabled is on); hybrid = the hybrid parse with "
+        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR).",
+    )
     pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",
         description="Which PDF pages count as table pages: high_recall (almost every designed page), balanced, or tables "
@@ -281,6 +287,10 @@ class Settings(BaseSettings):
         "(~0.57 GB) and scoring 40 chunks took ~47 s on a 4-core CPU; if it can't load, retrieval order is kept.",
     )
     rerank_candidates: int = Field(default=40, description="How many top-ranked chunks the reranker rescoring sees.")
+    evidence_rerank_top: int = Field(
+        default=30, ge=5, le=200,
+        description="How many top fused passages the evidence service's rerank stage (evidence_profile=rerank) sees.",
+    )
     retrieval_field_query_enabled: bool = Field(
         default=False,
         description="Extraction fields rank embeddings and the reranker against the field's name, description and "
