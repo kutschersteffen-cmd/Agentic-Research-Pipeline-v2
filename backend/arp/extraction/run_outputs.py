@@ -90,15 +90,15 @@ def extraction_xlsx(run_store: RunStore, run_id: str) -> bytes:
     for record, f, value, _canonical, status in _fields(run_store, run_id):
         period = f.get("period_end") or f.get("period_text")
         reasons = ", ".join(str(r) for r in f.get("review_reasons", []))
-        values.append([record["name"], f["field_name"], period, value, f.get("unit"), f["confidence"],
-                       status or f.get("route") or "", reasons])
+        values.append(csv_row([record["name"], f["field_name"], period, value, f.get("unit"), f["confidence"],
+                               status or f.get("route") or "", reasons]))
         for c in f.get("citations", []):
-            citations.append([record["name"], f["field_name"], c["doc_id"], c.get("page"), c.get("chunk_id"), c["quote"]])
+            citations.append(csv_row([record["name"], f["field_name"], c["doc_id"], c.get("page"), c.get("chunk_id"), c["quote"]]))
     review = workbook.create_sheet("Review")
     review.append(["item_key", "company", "field", "period", "reasons"])
     for row in run_store.read_review_queue(run_id):
-        review.append([row.get("item_key"), row.get("name"), row.get("field_id"), row.get("period_end"),
-                       ", ".join(row.get("reason_codes", []))])
+        review.append(csv_row([row.get("item_key"), row.get("name"), row.get("field_id"), row.get("period_end"),
+                               ", ".join(row.get("reason_codes", []))]))
     buf = io.BytesIO()
     workbook.save(buf)
     return buf.getvalue()

@@ -213,7 +213,7 @@ describe("ledger formatting", () => {
   });
 
   it("keeps a field name or text value that starts like a formula from running in a spreadsheet", () => {
-    const l: Ledger = { ...LEDGER, rows: [{ field: "=HYPERLINK(\"x\")", values: { "2025": "-12 bn", "2024": "@sum", "2023": 7 }, change: null, last_run: "1 Dec" }] };
-    expect(ledgerCsv(l)).toBe("field,2023,2024,2025,change,last_run\n\"'=HYPERLINK(\"\"x\"\")\",7,'@sum,'-12 bn,,1 Dec");
+    const l: Ledger = { ...LEDGER, rows: [{ field: "=HYPERLINK(\"x\")", values: { "2025": "-12 bn", "2024": "@sum", "2023": "-12.5" }, change: null, last_run: "1 Dec" }] };
+    expect(ledgerCsv(l)).toBe("field,2023,2024,2025,change,last_run\n\"'=HYPERLINK(\"\"x\"\")\",-12.5,'@sum,'-12 bn,,1 Dec");
   });
 });

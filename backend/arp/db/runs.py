@@ -435,7 +435,8 @@ class RunStore:
 
     def content_stamps(self, run_ids: list[str]) -> dict[str, tuple]:
         """A fingerprint per run that changes whenever a result, review item, decision or co-sign is added: a readers' cache key.
-        The four tables are append-only (a re-queued item keeps its row), so row count and newest id say it all."""
+        Rows are never deleted. Re-queueing an item replaces its payload without a new row, so a reader that needs the
+        payload itself (not the item keys) must not rely on this."""
         stamps: dict[str, list] = {r: [] for r in run_ids}
         with transaction(self.dsn) as s:
             for table in (RunResult, ReviewItem, ReviewDecision, ReviewCosign):

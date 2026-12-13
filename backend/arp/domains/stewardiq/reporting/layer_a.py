@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from sqlalchemy import text
 
+from arp.core.csv_safe import csv_row
 from arp.db.session import transaction
 from arp.domains.stewardiq.reporting.render import render_pdf
 
@@ -58,9 +59,9 @@ def to_csv(data: dict[str, Any]) -> str:
     writer = csv.writer(buf)
     writer.writerow(data["columns"])
     for r in data["rows"]:
-        writer.writerow(
+        writer.writerow(csv_row(
             ";".join(v) if isinstance(v, list) else ("" if v is None else v) for v in (r[c] for c in data["columns"])
-        )
+        ))
     return buf.getvalue()
 
 
