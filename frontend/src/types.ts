@@ -97,6 +97,7 @@ export type DeskChat = Served<S["DeskChatOut"]>;
 export type DeskChatCreated = Served<S["DeskChatCreated"]>;
 export type DeskScopeItem = Served<S["DeskScopeItem"]>;
 export type DeskCompanies = Served<S["DeskCompanies"]>;
+export type DeskUpload = Served<S["DeskUploadOut"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
 export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }

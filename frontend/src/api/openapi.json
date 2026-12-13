@@ -3427,6 +3427,32 @@
     "title": "AudienceProfile",
     "type": "object"
    },
+   "AuditResult": {
+    "properties": {
+     "broken_event_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Broken Event Ids",
+      "type": "array"
+     },
+     "events": {
+      "title": "Events",
+      "type": "integer"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "valid",
+     "events",
+     "broken_event_ids"
+    ],
+    "title": "AuditResult",
+    "type": "object"
+   },
    "AuthorityRunRequest": {
     "properties": {
      "guidance": {
@@ -4118,6 +4144,20 @@
       ],
       "title": "Recall At K"
      },
+     "routing": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Routing"
+     },
      "seconds_per_page": {
       "anyOf": [
        {
@@ -4151,6 +4191,34 @@
      "extraction"
     ],
     "title": "BenchReport",
+    "type": "object"
+   },
+   "Benchmark": {
+    "properties": {
+     "median": {
+      "title": "Median",
+      "type": "number"
+     },
+     "peers": {
+      "title": "Peers",
+      "type": "integer"
+     },
+     "percentile": {
+      "title": "Percentile",
+      "type": "integer"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "median",
+     "percentile",
+     "peers"
+    ],
+    "title": "Benchmark",
     "type": "object"
    },
    "BenchmarkList": {
@@ -4584,6 +4652,53 @@
      "investor"
     ],
     "title": "Body_create_project_api_rfp_projects_post",
+    "type": "object"
+   },
+   "Body_draft_from_document_api_extraction_schemas_draft_from_document_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_draft_from_document_api_extraction_schemas_draft_from_document_post",
     "type": "object"
    },
    "Body_import_library_api_rfp_library_import_post": {
@@ -11524,6 +11639,66 @@
     "title": "DocType",
     "type": "string"
    },
+   "Document": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "form",
+     "filed_at",
+     "source_url",
+     "text"
+    ],
+    "title": "Document",
+    "type": "object"
+   },
    "DocumentLine": {
     "properties": {
      "doc_id": {
@@ -12016,6 +12191,122 @@
     "title": "DossierView",
     "type": "object"
    },
+   "Draft": {
+    "properties": {
+     "document": {
+      "$ref": "#/components/schemas/DraftDocument"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed",
+       "saved"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "progress",
+     "document",
+     "kind",
+     "focus",
+     "framework_id",
+     "report"
+    ],
+    "title": "Draft",
+    "type": "object"
+   },
    "DraftBody": {
     "properties": {
      "session_id": {
@@ -12043,6 +12334,113 @@
     "title": "DraftBody",
     "type": "object"
    },
+   "DraftDocument": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "pages"
+    ],
+    "title": "DraftDocument",
+    "type": "object"
+   },
+   "DraftList": {
+    "properties": {
+     "drafts": {
+      "items": {
+       "$ref": "#/components/schemas/DraftRow"
+      },
+      "title": "Drafts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "drafts"
+    ],
+    "title": "DraftList",
+    "type": "object"
+   },
+   "DraftProgress": {
+    "properties": {
+     "windows_done": {
+      "title": "Windows Done",
+      "type": "integer"
+     },
+     "windows_total": {
+      "title": "Windows Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows_done",
+     "windows_total"
+    ],
+    "title": "DraftProgress",
+    "type": "object"
+   },
+   "DraftReport": {
+    "properties": {
+     "cut": {
+      "title": "Cut",
+      "type": "integer"
+     },
+     "dropped_unverified": {
+      "title": "Dropped Unverified",
+      "type": "integer"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "merged": {
+      "title": "Merged",
+      "type": "integer"
+     },
+     "proposed": {
+      "title": "Proposed",
+      "type": "integer"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
+     "windows": {
+      "title": "Windows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "windows",
+     "proposed",
+     "dropped_unverified",
+     "merged",
+     "cut",
+     "truncated",
+     "fields"
+    ],
+    "title": "DraftReport",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -12067,6 +12465,105 @@
     "title": "DraftRequest",
     "type": "object"
    },
+   "DraftRow": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "name",
+     "schema_id",
+     "status",
+     "message",
+     "created_at",
+     "framework_id"
+    ],
+    "title": "DraftRow",
+    "type": "object"
+   },
+   "DraftSaved": {
+    "properties": {
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema_id"
+    ],
+    "title": "DraftSaved",
+    "type": "object"
+   },
+   "DraftSavedAnswer": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "saved_schema_id": {
+      "title": "Saved Schema Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "saved",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "status",
+     "saved_schema_id"
+    ],
+    "title": "DraftSavedAnswer",
+    "type": "object"
+   },
    "DraftSchemaRequest": {
     "properties": {
      "criteria_text": {
@@ -12078,6 +12575,29 @@
      "criteria_text"
     ],
     "title": "DraftSchemaRequest",
+    "type": "object"
+   },
+   "DraftStarted": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "run_id",
+     "schema_id"
+    ],
+    "title": "DraftStarted",
     "type": "object"
    },
    "EdgeIn": {
@@ -12792,6 +13312,39 @@
     ],
     "title": "EscalationStage",
     "type": "string"
+   },
+   "EvaluateResult": {
+    "properties": {
+     "evaluated": {
+      "title": "Evaluated",
+      "type": "integer"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "skipped_approved": {
+      "title": "Skipped Approved",
+      "type": "integer"
+     },
+     "skipped_override": {
+      "title": "Skipped Override",
+      "type": "integer"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "evaluated",
+     "unchanged",
+     "skipped_approved",
+     "skipped_override",
+     "policy_version"
+    ],
+    "title": "EvaluateResult",
+    "type": "object"
    },
    "Evidence": {
     "properties": {
@@ -13725,6 +14278,224 @@
     "title": "ExtractBody",
     "type": "object"
    },
+   "Fact": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_id",
+     "meeting_id",
+     "director_name",
+     "fact_key",
+     "value_num",
+     "value_bool",
+     "value_text",
+     "document_id",
+     "page",
+     "quote",
+     "grounded",
+     "source",
+     "created_by",
+     "created_at"
+    ],
+    "title": "Fact",
+    "type": "object"
+   },
+   "FactIn": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_key"
+    ],
+    "title": "FactIn",
+    "type": "object"
+   },
    "FactRow": {
     "properties": {
      "basis": {
@@ -14197,6 +14968,14 @@
       "title": "Source Doc Types",
       "type": "array"
      },
+     "source_refs": {
+      "description": "Where the field comes from in a source document (at most 5); empty for most fields.",
+      "items": {
+       "$ref": "#/components/schemas/SourceRef"
+      },
+      "title": "Source Refs",
+      "type": "array"
+     },
      "status": {
       "$ref": "#/components/schemas/FieldStatus",
       "default": "draft"
@@ -14444,6 +15223,72 @@
      }
     },
     "title": "FileDecision",
+    "type": "object"
+   },
+   "FiledVote": {
+    "properties": {
+     "against_management": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Management"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "shares_voted": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shares Voted"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     },
+     "vote_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote Label"
+     }
+    },
+    "required": [
+     "vote",
+     "vote_label",
+     "source",
+     "shares_voted",
+     "against_management",
+     "decided_by"
+    ],
+    "title": "FiledVote",
     "type": "object"
    },
    "Filing": {
@@ -19651,6 +20496,385 @@
     "title": "MatchVerdict",
     "type": "string"
    },
+   "MeetingDetail": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_id",
+     "company_uuid",
+     "company_name",
+     "isin",
+     "meeting_date",
+     "meeting_type",
+     "items",
+     "facts"
+    ],
+    "title": "MeetingDetail",
+    "type": "object"
+   },
+   "MeetingFact": {
+    "properties": {
+     "benchmark": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Benchmark"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_id",
+     "meeting_id",
+     "director_name",
+     "fact_key",
+     "value_num",
+     "value_bool",
+     "value_text",
+     "document_id",
+     "page",
+     "quote",
+     "grounded",
+     "source",
+     "created_by",
+     "created_at"
+    ],
+    "title": "MeetingFact",
+    "type": "object"
+   },
+   "MeetingItem": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "filed_votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Filed Votes",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Recommendation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "item_id",
+     "item_number",
+     "description",
+     "kind",
+     "director_name",
+     "management_recommendation",
+     "recommendation",
+     "filed_votes"
+    ],
+    "title": "MeetingItem",
+    "type": "object"
+   },
+   "MeetingRow": {
+    "properties": {
+     "against_items": {
+      "title": "Against Items",
+      "type": "integer"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "open_items": {
+      "title": "Open Items",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_name",
+     "meeting_date",
+     "items",
+     "open_items",
+     "against_items"
+    ],
+    "title": "MeetingRow",
+    "type": "object"
+   },
    "MeetingSummaryRequest": {
     "properties": {
      "company_name": {
@@ -21940,6 +23164,24 @@
      "rationale"
     ],
     "title": "OverrideBody",
+    "type": "object"
+   },
+   "OverrideIn": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "direction",
+     "reason"
+    ],
+    "title": "OverrideIn",
     "type": "object"
    },
    "Passage": {
@@ -25799,6 +27041,146 @@
      "status"
     ],
     "title": "RecipeOut",
+    "type": "object"
+   },
+   "Recommendation": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "evaluated_by": {
+      "title": "Evaluated By",
+      "type": "string"
+     },
+     "final_direction": {
+      "title": "Final Direction",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_kind": {
+      "title": "Item Kind",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "override_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override By"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "policy_direction": {
+      "title": "Policy Direction",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "rec_id": {
+      "title": "Rec Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "evaluated",
+       "refer",
+       "override_requested",
+       "approved"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "trace": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Trace",
+      "type": "array"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rec_id",
+     "item_id",
+     "meeting_id",
+     "policy_version",
+     "item_kind",
+     "director_name",
+     "policy_direction",
+     "final_direction",
+     "status",
+     "trace",
+     "evaluated_by",
+     "override_by",
+     "override_reason",
+     "approved_by",
+     "approved_at",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "Recommendation",
     "type": "object"
    },
    "RedlineDef": {
@@ -33261,6 +34643,42 @@
     "title": "SourceKind",
     "type": "string"
    },
+   "SourceRef": {
+    "description": "Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document).",
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "PDF page of the quote; None for DOCX and HTML.",
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "quote"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
    "SourceSelection": {
     "properties": {
      "files": {
@@ -35701,6 +37119,44 @@
      "rank"
     ],
     "title": "TopRow",
+    "type": "object"
+   },
+   "TraceEntry": {
+    "properties": {
+     "fact_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fact Ids",
+      "type": "array"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "fired",
+       "passed",
+       "missing",
+       "skipped",
+       "not_checked"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "outcome",
+     "reason",
+     "fact_ids"
+    ],
+    "title": "TraceEntry",
     "type": "object"
    },
    "TraceNode": {
@@ -46708,6 +48164,7 @@
   },
   "/api/desk/companies": {
    "get": {
+    "description": "Companies that have data; `registry=true` lists every registry company, with or without data.",
     "operationId": "list_companies_api_desk_companies_get",
     "parameters": [
      {
@@ -46730,6 +48187,16 @@
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "registry",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Registry",
+       "type": "boolean"
       }
      }
     ],
@@ -50542,6 +52009,163 @@
     ]
    }
   },
+  "/api/extraction/schema-drafts": {
+   "get": {
+    "description": "The caller's drafts that are drafting, ready or failed, newest first.",
+    "operationId": "list_drafts_api_extraction_schema_drafts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Drafts",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}": {
+   "get": {
+    "operationId": "get_draft_api_extraction_schema_drafts__draft_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Draft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/document": {
+   "get": {
+    "operationId": "get_draft_document_api_extraction_schema_drafts__draft_id__document_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft Document",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-drafts/{draft_id}/saved": {
+   "post": {
+    "description": "The editor saved the draft as this schema; the draft is not offered again.",
+    "operationId": "mark_draft_saved_api_extraction_schema_drafts__draft_id__saved_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftSaved"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftSavedAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Draft Saved",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schemas": {
    "get": {
     "operationId": "list_schemas_api_extraction_schemas_get",
@@ -50663,6 +52287,48 @@
      }
     },
     "summary": "Draft Schema Endpoint",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/draft-from-document": {
+   "post": {
+    "description": "Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}.",
+    "operationId": "draft_from_document_api_extraction_schemas_draft_from_document_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_draft_from_document_api_extraction_schemas_draft_from_document_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft From Document",
     "tags": [
      "extraction"
     ]
@@ -61575,6 +63241,402 @@
      }
     },
     "summary": "Get Votes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/audit/verify": {
+   "get": {
+    "operationId": "get_audit_verify_api_stewardship_voting_audit_verify_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Audit Verify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/documents/{document_id}": {
+   "get": {
+    "operationId": "get_document_api_stewardship_voting_documents__document_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "title": "Document Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Document",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings": {
+   "get": {
+    "operationId": "list_meetings_api_stewardship_voting_meetings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "default": "open",
+       "enum": [
+        "open",
+        "all"
+       ],
+       "title": "Status",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/MeetingRow"
+         },
+         "title": "Response List Meetings Api Stewardship Voting Meetings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}": {
+   "get": {
+    "operationId": "get_meeting_api_stewardship_voting_meetings__meeting_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meeting",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/evaluate": {
+   "post": {
+    "operationId": "evaluate_meeting_api_stewardship_voting_meetings__meeting_id__evaluate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvaluateResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evaluate Meeting",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/facts": {
+   "post": {
+    "operationId": "post_fact_api_stewardship_voting_meetings__meeting_id__facts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Fact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Fact",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/approve": {
+   "post": {
+    "operationId": "post_approve_api_stewardship_voting_recommendations__rec_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Approve",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/override": {
+   "post": {
+    "operationId": "post_override_api_stewardship_voting_recommendations__rec_id__override_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Override",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations/{rec_id}/reject-override": {
+   "post": {
+    "operationId": "post_reject_override_api_stewardship_voting_recommendations__rec_id__reject_override_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rec_id",
+      "required": true,
+      "schema": {
+       "title": "Rec Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recommendation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Reject Override",
     "tags": [
      "stewardship"
     ]

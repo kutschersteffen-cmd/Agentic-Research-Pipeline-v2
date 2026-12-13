@@ -5,6 +5,8 @@ import { RdLabHead } from "../../components/RdLabHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { UniverseSelect } from "../../components/UniverseSelect";
+import { FileDropZone } from "../../components/desk/FileDropZone";
+import { startChatWithFiles } from "../../lib/deskUploads";
 import { DeskChatNav } from "./DeskChatNav";
 import type { DeskCompanies, DeskScopeItem } from "../../types";
 import "../../styles/rdLabDesk.css";
@@ -69,6 +71,17 @@ export function DeskStart() {
     }
   };
 
+  const [sending, setSending] = useState(0); // files being sent
+  const dropFiles = async (files: File[]) => {
+    setSending(files.length);
+    try {
+      await startChatWithFiles(files, scope.map(({ kind, ref }) => ({ kind, ref })));
+    } catch (err) {
+      setError(`The chat could not be started: ${errorDetail(err as Error)}`);
+    }
+    setSending(0);
+  };
+
   return (
     <div className="page desk-page scr-page">
       <RdLabHead workspace={["Argus View", "#/argus"]} title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
@@ -89,6 +102,7 @@ export function DeskStart() {
         </div>
       </OrbChat>
       {error && <p className="error-text" role="alert">{error}</p>}
+      <FileDropZone onFiles={dropFiles} uploading={sending} />
       <section className="desk-saved" aria-labelledby="desk-saved-h">
         <h2 id="desk-saved-h">Saved company data</h2>
         {withRisks.length > 0 && <button type="button" className="secondary" onClick={addAllWithRisks}>Add all {withRisks.length} companies with 10-K risks</button>}

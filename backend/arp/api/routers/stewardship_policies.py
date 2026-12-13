@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_stream_store
+from arp.core.auth import ROLE_RANK
 from arp.stewardship.config_store import PolicyStore, StreamStore
 from arp.stewardship.sample import load_sample
 from arp.stewardship.universe import HouseUniverseSetting
@@ -79,6 +80,8 @@ def activate_policy_version(
     principal: Principal = Depends(current_user),
 ) -> dict:
     store = _store(streams, policy_id)
+    if policy_id == "voting_guidelines" and ROLE_RANK[principal.role] < ROLE_RANK["approver"]:
+        raise HTTPException(403, "Requires role 'approver' for activate voting guidelines")
     try:
         return store.activate(policy_id, body.version, principal.user_id)
     except (ValueError, KeyError) as exc:
