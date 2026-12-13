@@ -39,6 +39,7 @@ jobs:
           --health-retries 5
     env:
       DSN: postgresql+psycopg://arp:arp@localhost:5432/perf
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -69,14 +70,10 @@ jobs:
 
       - name: Label
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh label create perf-nightly --description "Nightly performance report" --color 1d76db || true
 
       - name: Issue
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           [ -f perf-report/report.md ] || exit 0
           head -c 60000 perf-report/report.md >"$RUNNER_TEMP/report.md"

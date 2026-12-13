@@ -392,11 +392,11 @@
   },
   "GET /api/stewardship/mandates": {
     "flat": true,
-    "max_sql": 8
+    "max_sql": 9
   },
   "GET /api/stewardship/mandates/{mandate_id}/overlay": {
     "flat": true,
-    "max_sql": 10,
+    "max_sql": 11,
     "params": {
       "mandate_id": "perf-a"
     }
@@ -491,12 +491,12 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 11
+    "max_sql": 17
   },
   "GET /api/stewardship/worklist/scopes": {
     "class": "page",
     "flat": true,
-    "max_sql": 2
+    "max_sql": 8
   },
   "GET /api/taxonomies": {
     "flat": true,

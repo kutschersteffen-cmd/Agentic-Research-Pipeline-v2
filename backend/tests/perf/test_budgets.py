@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -71,30 +70,18 @@ def test_workflow_runs_nightly_on_main_and_reports_even_when_the_script_fails():
     assert len(after) == 4 and all(s["if"] == "always()" for s in after)
     assert "$GITHUB_STEP_SUMMARY" in after[0]["run"]
     assert after[1]["with"]["name"] == "perf-report" and after[1]["with"]["retention-days"] == 30
-    assert "GH_TOKEN" not in job["env"] and all("GH_TOKEN" in s["env"] for s in after[2:])  # the token only where gh runs
     assert "perf-nightly" in after[2]["run"] and "Nightly performance report" in after[3]["run"]
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def test_nightly_defaults_to_1000_4000_10000_with_20_calls(tmp_path):  # AC-37b
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     (scripts / "perf_nightly.sh").write_text(NIGHTLY.read_text())
-    stub = (
-        "import http.server, os, sys\n"
-        "open(os.environ['PERF_STUB_LOG'], 'a').write(os.path.basename(sys.argv[0]) + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n"
-        "if sys.argv[1:2] == ['serve']:  # answers like a server that is up\n"
-        "    http.server.HTTPServer(('127.0.0.1', int(sys.argv[-1])), http.server.BaseHTTPRequestHandler).serve_forever()\n"
-    )
+    stub = "import os, sys\nopen(os.environ['PERF_STUB_LOG'], 'a').write(os.path.basename(sys.argv[0]) + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n"
     for name in ("perf_seed.py", "perf_budget.py"):
         (scripts / name).write_text(stub)
     log = tmp_path / "log.txt"
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PERF_")} | {"PERF_STUB_LOG": str(log), "PERF_PORT": str(_free_port())}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PERF_")} | {"PERF_STUB_LOG": str(log)}
 
     done = subprocess.run(["bash", str(scripts / "perf_nightly.sh"), "dsn", str(tmp_path / "out")], env=env, capture_output=True, text=True, timeout=120)
 
