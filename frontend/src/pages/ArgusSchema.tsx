@@ -441,7 +441,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
               </label>
               <p className="muted">Saved in Extraction settings. Changes here apply to this run only.</p>
               <ArgusProfileFields
-                prefix="argus" modes={modes} disabled={busy} value={effectiveSettings(picked.settings, overrides)}
+                prefix="argus" modes={modes} disabled={busy} base={picked.settings} value={effectiveSettings(picked.settings, overrides)}
                 onChange={(patch, now) => { const o = nextOverrides(picked.settings, overrides, patch); setOverrides(o); if (now) saveOverrides(o); }}
                 onCommit={() => saveOverrides(overrides)}
               />

@@ -2295,6 +2295,9 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .argus-profile-list li { display: grid; gap: 2px; }
 .argus-profile-list [aria-current="true"] { font-weight: 600; }
+.argus-profiles .card > select { margin-top: var(--s-4); max-width: 100%; }
+.argus-profile-test { margin-top: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
+.argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
 .argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
 .argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
 .argus-profile-pick { max-width: 32rem; }
