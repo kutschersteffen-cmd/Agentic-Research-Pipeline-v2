@@ -325,7 +325,7 @@ def test_dev_mode_token_from_untrusted_host_is_still_checked(users_file, tmp_pat
     assert remote.post("/approve", headers=bearer("tp")).status_code == 200
 
 
-def test_e2e_users_file_maps_the_three_test_tokens():
+def test_e2e_users_file_maps_the_test_tokens():
     from pathlib import Path
 
     load_users.cache_clear()
@@ -335,4 +335,6 @@ def test_e2e_users_file_maps_the_three_test_tokens():
         "t_approver1": ("approver1", "approver"),
         "t_approver2": ("approver2", "approver"),
         "t_viewer1": ("viewer1", "viewer"),
+        "t_monitor1": ("monitor1", "analyst"),  # design-studio-redesign slice 3: holds the holdings_reader grant
     }
+    assert users["t_monitor1"].roles == ["holdings_reader"]

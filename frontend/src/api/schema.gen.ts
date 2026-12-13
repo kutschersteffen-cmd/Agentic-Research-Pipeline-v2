@@ -1492,6 +1492,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analytics */
+        post: operations["analytics_api_design_studio_analytics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/analytics-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Views */
+        get: operations["list_views_api_design_studio_analytics_views_get"];
+        put?: never;
+        /** Create View */
+        post: operations["create_view_api_design_studio_analytics_views_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/analytics-views/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete View */
+        delete: operations["delete_view_api_design_studio_analytics_views__view_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/analytics/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analytics Series */
+        post: operations["analytics_series_api_design_studio_analytics_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desk/chats": {
         parameters: {
             query?: never;
@@ -10100,6 +10169,93 @@ export interface components {
             security_filter?: {
                 [key: string]: string;
             };
+        };
+        /** AnalyticsMetric */
+        AnalyticsMetric: {
+            /** Aggregation */
+            aggregation: string;
+            /** Covered Weight Pct */
+            covered_weight_pct: number | null;
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+        };
+        /** AnalyticsRequest */
+        AnalyticsRequest: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /** Metric Ids */
+            metric_ids: string[];
+            /** Portfolio Ids */
+            portfolio_ids?: string[] | null;
+        };
+        /** AnalyticsResponse */
+        AnalyticsResponse: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /** Metrics */
+            metrics: components["schemas"]["AnalyticsMetric"][];
+            /** Rows */
+            rows: components["schemas"]["AnalyticsRow"][];
+            /** Rows Before Filter */
+            rows_before_filter: number;
+        };
+        /** AnalyticsRow */
+        AnalyticsRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Matched Rule Ids
+             * @default []
+             */
+            matched_rule_ids: string[];
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
+        };
+        /** AnalyticsView */
+        AnalyticsView: {
+            /** Author */
+            author: string | null;
+            /** Created At */
+            created_at: string | null;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /** Metric Ids */
+            metric_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "table" | "bars" | "scatter" | "series";
+            /** View Id */
+            view_id: string;
+        };
+        /** AnalyticsViewList */
+        AnalyticsViewList: {
+            /** Views */
+            views: components["schemas"]["AnalyticsView"][];
         };
         /**
          * ApplicabilityRules
@@ -19996,6 +20152,42 @@ export interface components {
             /** Years */
             years: number[];
         };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /** As Of */
+            as_of: string;
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
+        };
+        /** SeriesRequest */
+        SeriesRequest: {
+            /** End */
+            end?: string | null;
+            /** Metric Id */
+            metric_id: string;
+            /**
+             * Months
+             * @default 6
+             */
+            months: number;
+            /** Portfolio Ids */
+            portfolio_ids?: string[] | null;
+        };
+        /** SeriesResponse */
+        SeriesResponse: {
+            /** Labels */
+            labels: {
+                [key: string]: string;
+            };
+            /** Metric Id */
+            metric_id: string;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            /** Unit */
+            unit: string | null;
+        };
         /** SeriesRule */
         SeriesRule: {
             /** Field */
@@ -22134,6 +22326,23 @@ export interface components {
             commitment_id: string;
             /** Evidence */
             evidence?: string | null;
+        };
+        /** ViewIn */
+        ViewIn: {
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /** Metric Ids */
+            metric_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "table" | "bars" | "scatter" | "series";
         };
         /** Vote */
         Vote: {
@@ -25552,6 +25761,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_api_design_studio_analytics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_views_api_design_studio_analytics_views_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsViewList"];
+                };
+            };
+        };
+    };
+    create_view_api_design_studio_analytics_views_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_view_api_design_studio_analytics_views__view_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_series_api_design_studio_analytics_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesResponse"];
                 };
             };
             /** @description Validation Error */
