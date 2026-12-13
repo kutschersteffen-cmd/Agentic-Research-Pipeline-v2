@@ -8,8 +8,11 @@ The first call of any of these methods imports the old files under `portfolios_d
 
 from __future__ import annotations
 
+import gc
 import logging
+import threading
 from collections.abc import Collection
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +54,28 @@ def _pair(obs: DataPointObservation) -> tuple[str, str]:
 def _obs_row(company_id: str, field_id: str, payload: dict) -> dict:
     return {"company_id": company_id, "field_id": field_id, "observed_at": str(payload.get("observed_at", "")),
             "source": str(payload.get("source", "")), "payload": payload}
+
+
+_gc_lock, _gc_pauses, _gc_was_on = threading.Lock(), 0, False
+
+
+@contextmanager
+def _gc_paused():
+    """No garbage collection while ~300k objects are built, none of them garbage (a third of the time at 10k companies).
+    The switch is process-wide and requests run in parallel threads: parallel pauses share one, undone by the last."""
+    global _gc_pauses, _gc_was_on
+    with _gc_lock:
+        if _gc_pauses == 0:
+            _gc_was_on = gc.isenabled()
+            gc.disable()
+        _gc_pauses += 1
+    try:
+        yield
+    finally:
+        with _gc_lock:
+            _gc_pauses -= 1
+            if _gc_pauses == 0 and _gc_was_on:
+                gc.enable()
 
 
 def _latest_first(stmt, as_of: str | None):
@@ -290,13 +315,17 @@ class PortfolioRecords:
         """`latest_observation` of every recorded pair (only `field_ids` when given), in one query."""
         self._ready()
         M = PortfolioObservationModel
-        stmt = select(M.company_id, M.field_id, cast(M.payload, Text)).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
+        picked = select(M.company_id, M.field_id, M.payload).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
         if field_ids is not None:
-            stmt = stmt.where(M.field_id.in_(list(field_ids)))
-        stmt = _latest_first(stmt, as_of)
+            picked = picked.where(M.field_id.in_(list(field_ids)))
+        picked = _latest_first(picked, as_of).subquery()
+        # cast after the pick: sorting every row with its payload as text is slower than casting the picked rows only
+        stmt = select(picked.c.company_id, picked.c.field_id, cast(picked.c.payload, Text))
         with self._session() as session:
-            # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
-            return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in session.execute(stmt)}
+            rows = session.execute(stmt).all()
+        # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
+        with _gc_paused():
+            return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in rows}
 
     def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
         """No compact cache file any more; runs the one-time import, which start-up waits for (universe.start_fill)."""
