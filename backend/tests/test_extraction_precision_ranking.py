@@ -127,6 +127,19 @@ def test_bm25_counts_a_word_form_as_a_hit():  # AC-8b
     assert len(found) == 1 and found[0].scores.fulltext > 0
 
 
+def test_a_word_form_counts_only_for_a_chunk_without_the_exact_word():  # spec amendment (recall@5 on the gold set)
+    def row(chunk_id: str, text: str):
+        return type("Row", (), {"chunk_id": chunk_id, "section_id": "s", "role": "r", "doc_id": "d", "char_start": 0,
+                                "char_end": 10, "text": text})()
+
+    scores = {m.chunk_id: m.scores.fulltext for m in _bm25(
+        [row("form", "Emissionen sanken stark"), row("exact", "emissions rose")], {"emissions": 1.0}, {"emissions": 2}, 4)}
+    assert scores["form"] > 0 and scores["exact"] > 0
+    exact_only = _bm25([row("both", "emissions rose rose")], {"emissions": 1.0}, {"emissions": 2}, 4)[0].scores.fulltext
+    with_forms = _bm25([row("both", "emissions emission emissionen")], {"emissions": 1.0}, {"emissions": 2}, 4)[0].scores.fulltext
+    assert with_forms == pytest.approx(exact_only)  # same length, one exact hit each: the other forms add nothing
+
+
 def indexed(settings: Settings, *docs: SourceDocument) -> None:
     index_documents(list(docs), settings, embed=False)
 

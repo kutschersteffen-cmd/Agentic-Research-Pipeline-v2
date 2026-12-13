@@ -54,14 +54,15 @@ assessment page "Argus-Extraktion: Befunde und Plan"). Four gaps found on `main`
      `emission` adds only `emiss:*`; `investments` adds `invest:*` and `investment:*`.
    - A word's document frequency (its idf in `_bm25`) counts the chunks that hold the exact word (and its UK/US
      spelling), not its stems (amended 2026-12-13). Only a word no chunk holds exactly takes the count with its stems,
-     so its prefix hits do not score as rare. Measured on the retrieval gold set (local parse, 31 spans): with stems
-     in every frequency recall@5 fell from 58.1 % to 54.8 % (a stem's matches lower the word's idf); with this rule
-     it is 58.1 %, as on the merge base, and recall@12 stays 77.4 %. `expand_tsquery_word` (UK/US spellings) does not
-     change.
-   - `_bm25` keeps its signature. It counts a lower-cased chunk token as a hit for a weight key when the token equals
-     the key or starts with one of the stems the same rule gives for that key. Term weights stay per key. So a chunk
-     fetched only through a stem term is no longer dropped with score 0. `_subquery_fulltext_order` uses the same hit
-     rule.
+     so its prefix hits do not score as rare. `expand_tsquery_word` (UK/US spellings) does not change.
+   - `_bm25` keeps its signature. A chunk's hits per weight key are its exact token counts. Only a chunk with none of
+     the keys as an exact token counts, for each key, the lower-cased tokens that start with one of the stems the same
+     rule gives for that key (amended 2026-12-13). Term weights stay per key. So a chunk fetched only through a stem term
+     is no longer dropped with score 0, and a chunk holding an exact word scores as it did before the stems.
+     `_subquery_fulltext_order` counts a chunk's hits with the stems. Measured on the retrieval gold set (CI parse, 68
+     spans, reproduced locally with docling): merge base recall@5 51.5 % and recall@12 75.0 %; stem hits counted next to
+     exact ones 47.1 % and 73.5 % (the first version 48.5 % and 75.0 %); stem hits only for chunks without an exact hit
+     51.5 % and 75.0 %. Stems in the candidate query alone (exact scoring) also gave 51.5 % and 75.0 %.
    - `keyword_tsquery` and `keywords_match` build on `_tsquery`, so the keyword filter of
      `extraction/preview_hits.py` matches word forms too.
 
