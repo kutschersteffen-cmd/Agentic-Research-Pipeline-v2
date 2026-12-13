@@ -6,14 +6,15 @@ import { reviewItemsQuery, runListQuery, waitingQuery } from "../lib/sharedQueri
 import { runTitle, stepBar } from "../lib/runningNow";
 import { DAYS, chartDays, dayLabel, waitLanes, type Lane } from "../lib/waitChart";
 import type { ReviewItem, RunManifest } from "../types";
+import { AgentMark } from "./AgentMark";
 import "../styles/waitChart.css";
 
-/** A running run in the today column: the pulse dot and its step, as Running now shows it. */
+/** A running run in the today column: the agent mark and its step, as Running now shows it. */
 function WaitRun({ run }: { run: RunManifest }) {
   const progress = useRunProgress(run);
   return (
     <a className="wait-run" href={runTitle(run).href}>
-      <span className="pulse" aria-hidden="true" />
+      <AgentMark size={16} working named />
       {stepBar(run, progress.data).text}
     </a>
   );
