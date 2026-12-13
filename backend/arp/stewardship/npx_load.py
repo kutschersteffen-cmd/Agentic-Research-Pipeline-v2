@@ -1,7 +1,10 @@
 """Load the committed N-PX vote CSVs (data/voting/npx_urth/) into vote_meetings, vote_items and vote_decisions
 with source `npx_urth_demo` (spec "Demo data" step 4). Writes the tables directly, not through intake_votes:
 N-PX rows keep the filed vote text and items without a decision. `against_management` follows the vote-intake rule;
-the CSV's for_against_management is not read (it calls every ABSTAIN against management)."""
+the CSV's for_against_management is not read (it calls every ABSTAIN against management).
+
+Every CSV row is also recorded once in `vote_npx_rows` as accepted or quarantined with a reason (shadow season, A7),
+so that no row drops out of the count unseen; the meetings, items and decisions written do not change."""
 
 from __future__ import annotations
 
@@ -11,11 +14,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from arp.core.errors import ClientInputError
 from arp.db import models as m
 from arp.db.company_view import resolve_ref
-from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel, VoteNpxRowModel
 from arp.db.session import transaction
 from arp.schemas.common import new_id
 from arp.schemas.vote_ledger import VoteValue, against_management
@@ -47,6 +51,31 @@ def _rows(path: Path):
         for row in reader:
             yield start, row
             start = reader.line_num + 1
+
+
+QUARANTINE_REASONS = ("no_vote", "unknown_vote", "duplicate_row", "conflicting_votes")
+
+
+def quarantine_reasons(rows: list[dict]) -> list[str | None]:
+    """The quarantine reason of each row (None = accepted), first that applies: no_vote, unknown_vote, duplicate_row
+    (identical in every column to an earlier row of the same file), conflicting_votes (the item has rows not yet
+    quarantined with different votes: all of them). A row has `file`, `cells` (its CSV values), `item` and `vote`."""
+    reasons: list[str | None] = [None] * len(rows)
+    seen: set[tuple] = set()
+    for i, row in enumerate(rows):
+        key = (row["file"], row["cells"])
+        if not row["vote"]:
+            reasons[i] = "no_vote"
+        elif row["vote"] not in _VOTE:
+            reasons[i] = "unknown_vote"
+        elif key in seen:
+            reasons[i] = "duplicate_row"
+        seen.add(key)
+    votes: dict[str, set[str]] = {}
+    for reason, row in zip(reasons, rows, strict=True):
+        if reason is None:
+            votes.setdefault(row["item"], set()).add(row["vote"])
+    return [reason or ("conflicting_votes" if len(votes[row["item"]]) > 1 else None) for reason, row in zip(reasons, rows, strict=True)]
 
 
 class _Companies:
@@ -92,6 +121,7 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
     items: dict[str, dict] = {}
     decisions: dict[str, dict] = {}
     descriptions: dict[str, dict[str, int]] = {}  # meeting key -> description -> 1-based order of first appearance
+    ledger: list[dict] = []  # every CSV row, for vote_npx_rows
     for path in files:
         for line, r in _rows(path):
             cusip = _cusip(r["cusip"])
@@ -114,9 +144,11 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
                     "categories": [c.strip() for c in r["vote_categories"].split(";") if c.strip()],
                     "proponent": _PROPONENT.get(r["vote_source"]), "management_recommendation": rec,
                 }  # fmt: skip
+            ext = f"{path.name}:{line}" if r["how_voted"] else None
+            ledger.append({"file": path.name, "line": line, "cells": tuple(str(v) for v in r.values()), "item": ikey, "vote": r["how_voted"], "ext": ext})
             if r["how_voted"]:  # an empty vote leaves the item without a decision
                 vote = _VOTE.get(r["how_voted"], VoteValue.OTHER)
-                decisions[f"{path.name}:{line}"] = {
+                decisions[ext] = {
                     "item": ikey, "vote": vote.value, "vote_label": r["how_voted"], "shares_voted": _number(r["record_shares_voted"]),
                     "against_management": against_management(vote, rec),  # the record's own recommendation
                 }  # fmt: skip
@@ -176,7 +208,22 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
             if ext not in known
         ]
         created["decisions"] = _insert(s, VoteDecisionModel, new)
+        _record_rows(s, ledger)
     return created
+
+
+def _record_rows(s, ledger: list[dict]) -> None:
+    """Upsert one `vote_npx_rows` row per CSV row, so a re-run rewrites the same rows."""
+    decision_ids = dict(s.execute(select(VoteDecisionModel.external_id, VoteDecisionModel.decision_id).where(VoteDecisionModel.source == SOURCE)).all())
+    rows = [
+        {"file": r["file"], "line": r["line"], "status": "accepted" if reason is None else "quarantined", "reason": reason,
+         "decision_id": decision_ids.get(r["ext"])}
+        for r, reason in zip(ledger, quarantine_reasons(ledger), strict=True)
+    ]  # fmt: skip
+    if not rows:
+        return
+    stmt = pg_insert(VoteNpxRowModel)
+    s.execute(stmt.on_conflict_do_update(index_elements=["file", "line"], set_={c: stmt.excluded[c] for c in ("status", "reason", "decision_id")}), rows)
 
 
 def _insert(s, model, rows: list[dict]) -> int:

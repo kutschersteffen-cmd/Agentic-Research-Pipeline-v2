@@ -26,3 +26,16 @@ def load_demo_cmd(directory: Path = typer.Argument(..., help="Folder with docume
         typer.echo(f"A fact or document entry has no {exc}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"documents {counts['documents']}, facts {counts['facts']} created")
+
+
+@voting_app.command("load-provider")
+def load_provider_cmd(file: Path = typer.Argument(..., help="CSV with provider,isin,meeting_date,proposal_text,recommendation.")) -> None:
+    """Load a provider's recommendation file (licensed data, never committed); replaces the rows of the same file name."""
+    from arp.domains.stewardiq.vote_provider import load_provider
+
+    try:
+        line = load_provider(file, require_dsn(get_settings()))
+    except (ClientInputError, FileNotFoundError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(line)

@@ -31,8 +31,8 @@ def director(name, **facts):
     return [fact(k, v, name) for k, v in facts.items()]
 
 
-def run(kind, facts=(), name=None, management="for", positions=POSITIONS, escalating=False):
-    return voting.evaluate(kind, name, management, list(facts), positions, escalating)
+def run(kind, facts=(), name=None, positions=POSITIONS, escalating=False):
+    return voting.evaluate(kind, name, list(facts), positions, escalating)
 
 
 def outcomes(result):
@@ -64,6 +64,16 @@ def test_draft_is_the_default_guidelines():  # AC-1
         ("Diversity report", ["DIVERSITY, EQUITY, AND INCLUSION"], "shareholder", ("shareholder_proposal_social", None)),
         ("Independent chair", ["CORPORATE GOVERNANCE"], "shareholder", ("shareholder_proposal_governance", None)),
         ("Approve Reverse Stock Split", [], "issuer", ("other", None)),
+        ("ELECT CHAIR OF MEETING", [], None, ("other", None)),  # AC-115: the text rule needs the word "director"
+        ("Elect Madeleine Rydberger as Chairman of Meeting", [], None, ("other", None)),
+        ("Re-elect John Smith as Director", [], None, ("director_election", "John Smith")),
+        ("ELECTION OF AUDITOR", [], None, ("auditor_ratification", None)),  # AC-191
+        ("Appoint PricewaterhouseCoopers as Auditor", [], None, ("auditor_ratification", None)),
+        ("ELECTION OF BOARD MEMBERS - KATE SWANN", [], None, ("other", None)),
+        ("Appoint Statutory Auditor Mizuno, Akihisa", [], None, ("other", None)),  # AC-199
+        ("Appoint PwC as Auditors for the Sustainability Reporting", [], None, ("other", None)),
+        ("RATIFY DELOITTE GMBH AS AUDITOR FOR SUSTAINABILITY REPORTING FOR FISCAL YEAR 2025", [], None, ("other", None)),
+        ("Reappoint KPMG LLP as Auditors", [], None, ("auditor_ratification", None)),
     ],
 )
 def test_classify(description, categories, proponent, expected):  # AC-5, AC-10d, AC-10j
@@ -78,10 +88,41 @@ def test_director_without_facts_is_referred():  # AC-10e
     assert "roles" in next(t for t in result.trace if t["issue_id"] == "board.independence")["reason"]
 
 
-def test_other_follows_management_and_null_is_referred():  # AC-10f, AC-10b
-    assert run("other", management=None).direction == "refer"
-    assert run("other", management="against").direction == "against"
-    assert run("other", management="for").trace == [{"issue_id": "general.default_management", "outcome": "passed", "reason": "follows management", "fact_ids": []}]
+SCOPE = {"issue_id": "pilot.scope", "outcome": "out_of_scope", "fact_ids": [],
+         "reason": "Only director elections and auditor ratification get an automatic direction"}  # fmt: skip
+
+
+def test_kinds_outside_the_pilot_are_referred_with_their_checks_in_the_trace():  # AC-110, AC-112, AC-114
+    other = run("other")
+    assert other.direction == "refer"
+    assert other.trace == [{"issue_id": "general.default_management", "outcome": "passed", "reason": "follows management", "fact_ids": []}, SCOPE]
+    pay = run("say_on_pay", [fact("ceo_pay_peer_percentile", 99)])
+    assert pay.direction == "refer" and outcomes(pay)["pay.quantum"] == "fired" and pay.trace[-1] == SCOPE
+    issuance = run("share_issuance", [fact("issuance_without_preemption_pct", 5)])
+    assert issuance.direction == "refer" and outcomes(issuance)["capital.share_issuance"] == "passed" and issuance.trace[-1] == SCOPE
+    assert "pilot.scope" not in outcomes(run("auditor_ratification"))
+
+
+def test_fee_facts_use_their_ratio_and_fiscal_periods():  # AC-140, AC-141, AC-192, AC-215, AC-216
+    def fees(audit, non_audit, audit_period="FY2025", non_audit_period="FY2025"):
+        return [{**fact("audit_fees", audit), "fiscal_period": audit_period}, {**fact("non_audit_fees", non_audit), "fiscal_period": non_audit_period}]
+
+    ok = run("auditor_ratification", fees(10, 2))
+    fee = next(t for t in ok.trace if t["issue_id"] == "audit.non_audit_fees")
+    assert (fee["outcome"], fee["reason"], fee["fact_ids"]) == ("passed", "0.2 from FY2025 fees", ["f_audit_fees_None", "f_non_audit_fees_None"])
+    assert outcomes(run("auditor_ratification", fees(10, 15)))["audit.non_audit_fees"] == "fired"
+    differ = run("auditor_ratification", fees(10, 2, non_audit_period="FY2024") + [fact("non_audit_to_audit_fee_ratio", 0.4)])
+    fee = next(t for t in differ.trace if t["issue_id"] == "audit.non_audit_fees")
+    assert (fee["outcome"], fee["reason"]) == ("missing", "Fee periods differ: audit_fees FY2025, non_audit_fees FY2024")
+    assert differ.direction == "refer"
+    for non_audit_period in ("FY2025", "FY2024"):  # no audit fees: that case comes before the periods
+        zero = next(t for t in run("auditor_ratification", fees(0, 2, non_audit_period=non_audit_period)).trace if t["issue_id"] == "audit.non_audit_fees")
+        assert (zero["outcome"], zero["reason"]) == ("missing", "audit_fees must be above 0")
+    both = run("auditor_ratification", fees(10, 2, non_audit_period="FY2024") + [fact("auditor_tenure_years", 25)])
+    assert outcomes(both)["audit.non_audit_fees"] == "missing" and outcomes(both)["audit.auditor_tenure"] == "fired"
+    assert both.direction == "against"
+    one = run("auditor_ratification", [fact("non_audit_to_audit_fee_ratio", 1.5), fees(10, 2)[0]])  # one fee fact: the stored ratio
+    assert outcomes(one)["audit.non_audit_fees"] == "fired"
 
 
 def test_committee_independence_fires():  # AC-10g
@@ -105,7 +146,7 @@ def test_responsiveness_fires_on_dissent():  # AC-10i
 
 def test_share_issuance_fires():  # AC-10j
     result = run("share_issuance", [fact("issuance_without_preemption_pct", 25)])
-    assert outcomes(result)["capital.share_issuance"] == "fired" and result.direction == "against"
+    assert outcomes(result)["capital.share_issuance"] == "fired" and result.direction == "refer"  # outside the pilot
 
 
 def test_controlled_company_uses_its_own_limit():  # AC-10k
@@ -124,7 +165,7 @@ def test_parameter_set_to_null_skips_the_check():  # AC-14
 def test_check_without_its_position_is_skipped_in_the_trace():
     positions = [p for p in POSITIONS if p["issue_id"] != "pay.quantum"]
     result = run("say_on_pay", [fact("ceo_pay_peer_percentile", 99)], positions=positions)
-    assert outcomes(result)["pay.quantum"] == "skipped" and result.direction == "for"
+    assert outcomes(result)["pay.quantum"] == "skipped" and result.direction == "refer"
 
 
 def test_ungrounded_fact_never_decides():  # AC-12
@@ -153,11 +194,11 @@ def test_not_checked_positions_and_case_by_case_refer():  # AC-7b, AC-10a, AC-10
     chair = director("A", roles="nomination_committee_chair", mandates=1, attendance_pct=90) + [fact("board_independence_pct", 80), fact("women_on_board_pct", 50)]
     got = outcomes(run("director_election", chair, "A"))
     assert got["board.tenure_refreshment"] == got["board.election_practices"] == "not_checked"
-    assert run("shareholder_proposal_environmental").direction == "for"
+    assert run("shareholder_proposal_environmental").direction == "refer"  # outside the pilot (AC-111)
     assert outcomes(run("shareholder_proposal_environmental"))["climate.shareholder_proposals"] == "not_checked"
     social = run("shareholder_proposal_social")
     assert social.direction == "refer"
-    assert [t["issue_id"] for t in social.trace] == ["social.workforce", "social.shareholder_proposals"]  # draft order
+    assert [t["issue_id"] for t in social.trace] == ["social.workforce", "social.shareholder_proposals", "pilot.scope"]  # draft order
 
 
 def test_trace_follows_the_checks_table_order():

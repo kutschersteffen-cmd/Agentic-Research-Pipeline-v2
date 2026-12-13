@@ -7451,6 +7451,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Check */
+        get: operations["get_check_api_stewardship_voting_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/disagreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Disagreement */
+        post: operations["post_disagreement_api_stewardship_voting_disagreements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/disagreements/{item_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Decide */
+        post: operations["post_decide_api_stewardship_voting_disagreements__item_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -7502,6 +7553,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Dates */
+        put: operations["put_dates_api_stewardship_voting_meetings__meeting_id__dates_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/evaluate": {
         parameters: {
             query?: never;
@@ -7530,6 +7598,75 @@ export interface paths {
         put?: never;
         /** Post Fact */
         post: operations["post_fact_api_stewardship_voting_meetings__meeting_id__facts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Freeze */
+        get: operations["get_freeze_api_stewardship_voting_meetings__meeting_id__freeze_get"];
+        put?: never;
+        /** Post Freeze */
+        post: operations["post_freeze_api_stewardship_voting_meetings__meeting_id__freeze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reopen */
+        post: operations["post_reopen_api_stewardship_voting_meetings__meeting_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/npx-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Npx Coverage */
+        get: operations["get_npx_coverage_api_stewardship_voting_npx_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Readiness */
+        get: operations["get_readiness_api_stewardship_voting_readiness_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12506,6 +12643,27 @@ export interface components {
              */
             sum_tolerance: number;
         };
+        /** CheckResult */
+        CheckResult: {
+            /** Agreement Pct */
+            agreement_pct: number | null;
+            /** By Class */
+            by_class: {
+                [key: string]: number;
+            };
+            /** Checked */
+            checked: number;
+            /** Disagreements */
+            disagreements: components["schemas"]["Disagreement"][];
+            /** Frozen Meetings */
+            frozen_meetings: number;
+            /** Not Checkable */
+            not_checkable: number;
+            /** Reopened Meetings */
+            reopened_meetings: number;
+            /** Source */
+            source: string;
+        };
         /** ChoiceRequest */
         ChoiceRequest: {
             /** Fact */
@@ -13586,6 +13744,24 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DatesIn */
+        DatesIn: {
+            /** Cutoff At */
+            cutoff_at?: string | null;
+            /** Market Tz */
+            market_tz?: string | null;
+            /** Record Date */
+            record_date?: string | null;
+        };
+        /** DecideIn */
+        DecideIn: {
+            /** Class */
+            class: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+        };
         /**
          * DecisionKind
          * @enum {string}
@@ -13941,6 +14117,83 @@ export interface components {
             company_id?: string | null;
             /** @default other */
             doc_type: components["schemas"]["DocType"];
+        };
+        /** Disagreement */
+        Disagreement: {
+            /** Class */
+            class: string | null;
+            /**
+             * Class Status
+             * @enum {string}
+             */
+            class_status: "open" | "proposed" | "decided";
+            /** Company Name */
+            company_name: string | null;
+            /** Filed */
+            filed: string;
+            /** Issue Ids */
+            issue_ids: string[];
+            /** Item Id */
+            item_id: string;
+            /** Item Number */
+            item_number: string | null;
+            /** Policy */
+            policy: string;
+            /** Proposed Class */
+            proposed_class: string | null;
+            /** Version */
+            version: number;
+        };
+        /** DisagreementIn */
+        DisagreementIn: {
+            /** Class */
+            class: string;
+            /** Document Id */
+            document_id?: string | null;
+            /** Fact Id */
+            fact_id?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Page */
+            page?: number | null;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+        };
+        /** DisagreementRow */
+        DisagreementRow: {
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided Class */
+            decided_class: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Fact Id */
+            fact_id: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Page */
+            page: number | null;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Proposed Class */
+            proposed_class: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+            /** Version */
+            version: number;
         };
         /** DisconfirmRequest */
         DisconfirmRequest: {
@@ -14909,6 +15162,8 @@ export interface components {
             fact_id: string;
             /** Fact Key */
             fact_key: string;
+            /** Fiscal Period */
+            fiscal_period: string | null;
             /** Grounded */
             grounded: boolean;
             /** Meeting Id */
@@ -14934,6 +15189,8 @@ export interface components {
             document_id?: string | null;
             /** Fact Key */
             fact_key: string;
+            /** Fiscal Period */
+            fiscal_period?: string | null;
             /** Page */
             page?: number | null;
             /** Quote */
@@ -15552,6 +15809,76 @@ export interface components {
             theme: components["schemas"]["FrameworkTheme"];
             /** Unit */
             unit: string;
+            /** Version */
+            version: number;
+        };
+        /** FreezeDetail */
+        FreezeDetail: {
+            /** Change Reason */
+            change_reason: string | null;
+            /**
+             * Frozen At
+             * Format: date-time
+             */
+            frozen_at: string;
+            /** Frozen By */
+            frozen_by: string;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Policy Version */
+            policy_version: number;
+            /** Reopened At */
+            reopened_at: string | null;
+            /** Reopened By */
+            reopened_by: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            }[];
+            /** Valid */
+            valid: boolean;
+            /** Version */
+            version: number;
+            /** Versions */
+            versions: components["schemas"]["FreezeVersion"][];
+        };
+        /** FreezeResult */
+        FreezeResult: {
+            /**
+             * Frozen At
+             * Format: date-time
+             */
+            frozen_at: string;
+            /** Frozen By */
+            frozen_by: string;
+            /** Items */
+            items: number;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Policy Version */
+            policy_version: number;
+            /** Sha256 */
+            sha256: string;
+            /** Version */
+            version: number;
+        };
+        /** FreezeVersion */
+        FreezeVersion: {
+            /** Change Reason */
+            change_reason: string | null;
+            /**
+             * Frozen At
+             * Format: date-time
+             */
+            frozen_at: string;
+            /** Frozen By */
+            frozen_by: string;
+            /** Reopened At */
+            reopened_at: string | null;
+            /** Sha256 */
+            sha256: string;
             /** Version */
             version: number;
         };
@@ -16882,18 +17209,28 @@ export interface components {
             company_name: string | null;
             /** Company Uuid */
             company_uuid: string | null;
+            /** Cutoff At */
+            cutoff_at: string | null;
             /** Facts */
             facts: components["schemas"]["MeetingFact"][];
+            /** Frozen At */
+            frozen_at: string | null;
             /** Isin */
             isin: string | null;
             /** Items */
             items: components["schemas"]["MeetingItem"][];
+            /** Market Tz */
+            market_tz: string | null;
             /** Meeting Date */
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
             /** Meeting Type */
             meeting_type: string | null;
+            /** Ready By */
+            ready_by: string | null;
+            /** Record Date */
+            record_date: string | null;
         };
         /** MeetingFact */
         MeetingFact: {
@@ -16913,6 +17250,8 @@ export interface components {
             fact_id: string;
             /** Fact Key */
             fact_key: string;
+            /** Fiscal Period */
+            fiscal_period: string | null;
             /** Grounded */
             grounded: boolean;
             /** Meeting Id */
@@ -16954,14 +17293,24 @@ export interface components {
             against_items: number;
             /** Company Name */
             company_name: string | null;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /** Frozen At */
+            frozen_at: string | null;
             /** Items */
             items: number;
+            /** Market Tz */
+            market_tz: string | null;
             /** Meeting Date */
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
             /** Open Items */
             open_items: number;
+            /** Ready By */
+            ready_by: string | null;
+            /** Record Date */
+            record_date: string | null;
         };
         /** MeetingSummaryRequest */
         MeetingSummaryRequest: {
@@ -17522,6 +17871,32 @@ export interface components {
             /** Count */
             count: number;
             latest: components["schemas"]["LatestNote"] | null;
+        };
+        /** NpxCoverage */
+        NpxCoverage: {
+            /** Accepted */
+            accepted: number;
+            /** By Reason */
+            by_reason: {
+                [key: string]: number;
+            };
+            /** Files */
+            files: components["schemas"]["NpxFile"][];
+            /** Quarantined */
+            quarantined: number;
+            /** Rows */
+            rows: number;
+        };
+        /** NpxFile */
+        NpxFile: {
+            /** Accepted */
+            accepted: number;
+            /** File */
+            file: string;
+            /** Quarantined */
+            quarantined: number;
+            /** Rows */
+            rows: number;
         };
         /** ObservationOut */
         ObservationOut: {
@@ -19048,12 +19423,36 @@ export interface components {
          * @enum {string}
          */
         Rating: "H" | "M" | "L";
+        /** Readiness */
+        Readiness: {
+            automatic: components["schemas"]["ReadyCount"];
+            /** Items */
+            items: number;
+            /** Late */
+            late: number;
+            /** Meetings */
+            meetings: number;
+            /** Ready */
+            ready: number;
+            /** Ready Pct */
+            ready_pct: number | null;
+            specialist: components["schemas"]["ReadyCount"];
+            /** Target Pct */
+            target_pct: number;
+        };
         /** ReadinessRequest */
         ReadinessRequest: {
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
             /** Universe Path */
             universe_path?: string | null;
+        };
+        /** ReadyCount */
+        ReadyCount: {
+            /** Items */
+            items: number;
+            /** Ready */
+            ready: number;
         };
         /** RecipeIn */
         RecipeIn: {
@@ -19537,6 +19936,11 @@ export interface components {
             in: components["schemas"]["RelationRow"][];
             /** Out */
             out: components["schemas"]["RelationRow"][];
+        };
+        /** ReopenIn */
+        ReopenIn: {
+            /** Reason */
+            reason: string;
         };
         /** RepeatRow */
         RepeatRow: {
@@ -22762,7 +23166,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked";
+            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked" | "out_of_scope";
             /** Reason */
             reason: string;
         };
@@ -38465,6 +38869,106 @@ export interface operations {
             };
         };
     };
+    get_check_api_stewardship_voting_check_get: {
+        parameters: {
+            query?: {
+                meeting_id?: string | null;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_disagreement_api_stewardship_voting_disagreements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisagreementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisagreementRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_decide_api_stewardship_voting_disagreements__item_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisagreementRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_document_api_stewardship_voting_documents__document_id__get: {
         parameters: {
             query?: never;
@@ -38559,6 +39063,41 @@ export interface operations {
             };
         };
     };
+    put_dates_api_stewardship_voting_meetings__meeting_id__dates_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     evaluate_meeting_api_stewardship_voting_meetings__meeting_id__evaluate_post: {
         parameters: {
             query?: never;
@@ -38621,6 +39160,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_freeze_api_stewardship_voting_meetings__meeting_id__freeze_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreezeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_freeze_api_stewardship_voting_meetings__meeting_id__freeze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreezeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reopen_api_stewardship_voting_meetings__meeting_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreezeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_npx_coverage_api_stewardship_voting_npx_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NpxCoverage"];
+                };
+            };
+        };
+    };
+    get_readiness_api_stewardship_voting_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Readiness"];
                 };
             };
         };

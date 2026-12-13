@@ -1,6 +1,7 @@
 """Pure: one run result row -> the observations it carries (spec §2.5). Per run type:
 extraction (one per ExtractedField), financials (capex_total, rnd_total), theme
-(`theme:<activity_id>`), proxy_voting (`vote:<meeting_id>:<proposal_number>`); anything else none."""
+(`theme:<activity_id>`), proxy_voting (`vote:<meeting_id>:<proposal_number>` for the recommendation and
+`vote_decision:<meeting_id>:<proposal_number>` for a human decision); anything else none."""
 
 from __future__ import annotations
 
@@ -34,6 +35,10 @@ def theme_field_id(activity_id) -> str:
 
 def vote_field_id(meeting_id, proposal_number) -> str:
     return f"vote:{_segment(meeting_id)}:{_segment(proposal_number)}"
+
+
+def vote_decision_field_id(meeting_id, proposal_number) -> str:
+    return f"vote_decision:{_segment(meeting_id)}:{_segment(proposal_number)}"
 
 
 def review_target(payload: dict) -> tuple[str, str | None, str] | None:
@@ -156,20 +161,27 @@ def _theme(company_id: UUID, run_id: str, result: dict, trial: bool) -> list[Obs
     ]
 
 
-def _voting(company_id: UUID, run_id: str, result: dict, trial: bool) -> list[ObservationIn]:
+def _vote_observation(company_id: UUID, run_id: str, trial: bool, field_id: str, value, confidence, citations) -> ObservationIn:
+    return ObservationIn(
+        company_id=company_id, field_id=field_id, field_version=1, source_kind=SourceKind.EXTRACTION, period_end=None,
+        value=value, value_state=_state(value), confidence=confidence, route=Route.REVIEW, run_id=run_id,  # every vote is queued
+        trial=trial, citations=citations,
+    )
+
+
+def _voting(company_id: UUID, run_id: str, result: dict, trial: bool, errors: list[dict]) -> list[ObservationIn]:
+    """The recommendation and the human decision stay two records (A8); a vote that cannot be keyed goes to `errors`."""
     out = []
     for v in result.get("votes") or []:
         p = v.get("proposal") or {}
-        if not (p.get("meeting_id") and p.get("proposal_number")):
+        missing = next((k for k in ("meeting_id", "proposal_number") if not p.get(k)), None)
+        if missing:
+            errors.append({"kind": "quarantined", "reason": f"no_{missing}", "raw": p})
             continue
-        rec = v.get("policy_recommendation") or {}
-        value = (v.get("human_decision") or rec).get("vote")
-        out.append(ObservationIn(
-            company_id=company_id, field_id=vote_field_id(p["meeting_id"], p["proposal_number"]), field_version=1,
-            source_kind=SourceKind.EXTRACTION, period_end=None, value=value, value_state=_state(value),
-            confidence=rec.get("confidence"), route=Route.REVIEW, run_id=run_id, trial=trial,  # every vote is queued
-            citations=_cited(p.get("citations")),
-        ))
+        rec, cited = v.get("policy_recommendation") or {}, _cited(p.get("citations"))
+        out.append(_vote_observation(company_id, run_id, trial, vote_field_id(p["meeting_id"], p["proposal_number"]), rec.get("vote"), rec.get("confidence"), cited))
+        if human := v.get("human_decision"):
+            out.append(_vote_observation(company_id, run_id, trial, vote_decision_field_id(p["meeting_id"], p["proposal_number"]), human.get("vote"), None, cited))
     return out
 
 
@@ -186,5 +198,5 @@ def to_observations(
     if run_type == "theme":
         return _theme(company_id, run_id, result, trial)
     if run_type == "proxy_voting":
-        return _voting(company_id, run_id, result, trial)
+        return _voting(company_id, run_id, result, trial, errors if errors is not None else [])
     return []
