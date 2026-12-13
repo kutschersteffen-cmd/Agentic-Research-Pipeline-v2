@@ -58,14 +58,16 @@ def test_to_facts_maps_directors_fees_and_roles():  # the mapping of slice 2
         director_1_name=("Anna Berg", None), director_1_independent=(True, "q5"), director_1_roles=("board_chair, cfo, audit_committee_member", "q6"),
         director_2_independent=(True, "q7"), director_3_name=("  ", None), director_3_mandates=(3, "q8"),
         director_4_name=("Carl Dahl", None), director_4_mandates=("many", "q9"), director_4_attendance_pct=(70, "q10"),
+        director_5_name=("Eva Fox", None), director_5_roles=("none", "q11"), director_6_name=("Ben Gil", None), director_6_roles=("cfo", "q12"),
     ))  # fmt: skip
     by = {(f["fact_key"], f["director_name"]): f for f in facts}
     assert set(by) == {
         ("board_independence_pct", None), ("controlled_company", None), ("audit_fees", None), ("non_audit_fees", None),
-        ("independent", "Anna Berg"), ("roles", "Anna Berg"), ("attendance_pct", "Carl Dahl"),
-    }  # a director with no name, or a value that is no number, is dropped  # fmt: skip
+        ("independent", "Anna Berg"), ("roles", "Anna Berg"), ("attendance_pct", "Carl Dahl"), ("roles", "Eva Fox"),
+    }  # a director with no name, a value that is no number or a role not on the list is dropped; "none" is a known "no role"  # fmt: skip
     assert by[("controlled_company", None)]["value_bool"] is False and by[("board_independence_pct", None)]["page"] == 4
     assert by[("roles", "Anna Berg")]["value_text"] == "board_chair,audit_committee_member"
+    assert by[("roles", "Eva Fox")]["value_text"] == ""
     assert (by[("audit_fees", None)]["fiscal_period"], by[("non_audit_fees", None)]["fiscal_period"]) == ("FY2025", "FY2025")
     assert by[("board_independence_pct", None)]["fiscal_period"] is None
 
@@ -101,6 +103,13 @@ def test_facts_command_stores_grounded_and_ungrounded_values(db, monkeypatch):  
     assert again.output.strip() == "facts 3 stored, 2 grounded" and len(facts_of(db)) == 3  # the same facts, not three more
     missing = CliRunner().invoke(cli.app, ["voting", "facts", "--meeting", "M1", "--document", "nope"])
     assert (missing.exit_code, "Unknown document nope" in missing.output) == (1, True)
+
+    async def no_model(*args):
+        raise RuntimeError("no key")
+
+    monkeypatch.setattr(vote_facts, "read_document", no_model)
+    down = CliRunner().invoke(cli.app, ["voting", "facts", "--meeting", "M1", "--document", "D1"])
+    assert (down.exit_code, "The model could not be reached" in down.output) == (1, True)
 
 
 @needs_db
@@ -192,16 +201,16 @@ def test_load_demo_refuses_an_isin_and_cik_of_two_companies(db, identifiers_clea
 
 
 class _Edgar:
-    """Stands in for EdgarDocumentSource: answers with the given documents, or fails like an unreachable SEC."""
+    """Stands in for EdgarDocumentSource: answers with the newest given document filed by the day asked for, or fails like an unreachable SEC."""
 
     def __init__(self, docs=(), fail=False):
         self.docs, self.fail, self.asked = list(docs), fail, []
 
-    async def fetch(self, company, doc_types=None):
-        self.asked.append(company.cik)
+    async def fetch(self, company, doc_types=None, filed_by=None):
+        self.asked.append((company.cik, filed_by))
         if self.fail:
             raise httpx.ConnectError("no route")
-        return self.docs
+        return [d for d in self.docs if not filed_by or d.published_at[:10] <= filed_by][:1]
 
 
 def _def14a(day="2025-03-01", text_=TEXT):
@@ -259,7 +268,7 @@ def test_lab_fetches_stores_and_reads_once(db, with_cik, monkeypatch):  # AC-57
             "facts_stored": 3,
             "grounded": 2,
         }
-    assert edgar.asked == ["123456", "123456"]
+    assert edgar.asked == [("123456", "2025-05-14")] * 2
     with db.connect() as conn:
         assert (
             conn.execute(text("SELECT count(*) FROM vote_documents WHERE form = 'DEF 14A' AND document_id <> 'D1'")).scalar() == 1
@@ -286,3 +295,13 @@ def test_lab_refusals(db, with_cik, monkeypatch):  # AC-58, AC-59
     assert lab(_Edgar([_def14a()]), meeting="nope").status_code == 404
     with db.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM vote_documents")).scalar() == 1  # only D1: a refusal stores nothing
+
+    r = lab(_Edgar([_def14a("2025-06-01"), _def14a("2025-03-01")]))  # the newest filing on or before the meeting
+    assert (r.status_code, r.json()["filed_at"]) == (200, "2025-03-01")
+
+    async def no_model(*args):
+        raise RuntimeError("no key")
+
+    monkeypatch.setattr(vote_facts, "read_document", no_model)
+    r = lab(_Edgar([_def14a()]))
+    assert (r.status_code, r.json()["detail"]) == (502, "The model could not be reached")

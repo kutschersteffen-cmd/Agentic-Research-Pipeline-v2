@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import re
 from dataclasses import dataclass
 
@@ -18,11 +19,14 @@ from arp.db.postgres_models import StwCompanyModel, VoteGovernanceFactModel
 from arp.db.session import transaction
 from arp.domains.argus.public import request_fields
 from arp.domains.stewardiq import vote_store
+from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldStatus, ValueState
 from arp.stewardship import voting
+
+logger = logging.getLogger(__name__)
 
 MAX_DIRECTORS = 20
 ROLES = ("board_chair", "nomination_committee_chair", "compensation_committee_chair", "audit_committee_member")
@@ -59,7 +63,7 @@ _DIRECTOR = (
     ("independent", FieldDataType.BOOLEAN, None, "true when the proxy statement calls this director independent, false when it says they are not."),
     ("is_executive", FieldDataType.BOOLEAN, None, "true when this director is an executive officer of the company, false otherwise."),
     ("mandates", FieldDataType.NUMBER, "boards", "Number of public-company boards this director sits on, the company's own board included, as stated."),
-    ("attendance_pct", FieldDataType.PERCENTAGE, "%", "Share of board and committee meetings this director attended in the last fiscal year, as a percentage 0-100; when the statement says at least 75%, leave empty."),
+    ("attendance_pct", FieldDataType.PERCENTAGE, "%", "Share of board and committee meetings this director attended in the last fiscal year, as a percentage 0-100; when the statement says only that each director attended at least (or 75% or more of) their meetings, give 75."),
     ("roles", FieldDataType.STRING, None, f"Comma-separated list of the roles this director holds: {', '.join(ROLES)}. Leave out roles they do not hold; empty when none."),
 )  # fmt: skip
 
@@ -121,8 +125,11 @@ def _fact(key: str, read: Read, director: str | None, period: str | None) -> dic
         value = read.value if isinstance(read.value, bool) else str(read.value).strip().lower() in ("true", "yes")
         return {**fact, "value_bool": value}
     if key in voting.TEXT_FACT_KEYS:
-        roles = [r for r in (p.strip() for p in str(read.value).split(",")) if r in ROLES]
-        return {**fact, "value_text": ",".join(roles)} if roles else None
+        parts = [p.strip() for p in str(read.value).split(",")]
+        roles = [r for r in parts if r in ROLES]
+        if roles or parts == [""] or parts == ["none"]:  # "none" is a known fact: this director holds no role
+            return {**fact, "value_text": ",".join(roles)}
+        return None
     number = _number(read.value)
     return None if number is None else {**fact, "value_num": number}
 
@@ -182,4 +189,9 @@ async def read_and_store(dsn: str, settings: Settings, meeting_id: str, document
             return store_facts(s, meeting_id, document_id, read, created_by)
 
     document, name = await asyncio.to_thread(load)
-    return await asyncio.to_thread(save, await read_document(document["text"], document["title"], name, settings))
+    try:
+        read = await read_document(document["text"], document["title"], name, settings)
+    except Exception as exc:  # noqa: BLE001 - a missing key, a gateway error or a bad answer all end the same way
+        logger.warning("Reading %s failed: %s: %s", document_id, type(exc).__name__, exc)
+        raise VoteRefused(502, "The model could not be reached") from exc
+    return await asyncio.to_thread(save, read)

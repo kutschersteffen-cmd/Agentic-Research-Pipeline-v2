@@ -12,12 +12,15 @@ below (after `arp stewardship load-npx data/voting/npx_urth/`); `backend/scripts
 The files are as downloaded from EDGAR on 2026-12-13, unchanged.
 
 - `documents.json`: company, ISIN, CIK, title, form, filing date and URL of each file.
-- `facts.json`: the governance facts the voting checks use (57), each with its document, page and a verbatim quote.
+- `facts.json`: the governance facts the voting checks use (83), each with its document, page and a verbatim quote.
   They were read from the two statements by hand, not by the extraction pipeline (no model was available when the
   file was made). A value that is computed says so in its fact key's definition: `board_independence_pct` is
   independent directors over all nominees, `auditor_tenure_years` is 2026 minus the year since which the firm has
   served, `non_audit_fees` is audit-related, tax and all other fees together, `mandates` counts the company's own
-  board plus the other public boards the statement lists. Fee facts carry `fiscal_period` FY2025.
+  board plus the other public boards the statement lists. Fee facts carry `fiscal_period` FY2025. `attendance_pct` is 75, the floor both statements give ("at least 75%"): it
+  is a lower bound, not the measured attendance. `roles` with an empty `value_text` says the director holds none of
+  the four roles. `women_on_board_pct` is given for Nucor only (3 of the 8 nominees, from the gender row of its skills
+  matrix); Kinder Morgan states only a combined gender and minority share.
   `page` is the number of the page of the HTML file: pages are counted at the `page-break-before/after: always`
   markers of the file, not by the printed page numbers.
 - Quotes have to be found in the text of the document (`is_grounded`); `arp voting load-demo` marks the fact

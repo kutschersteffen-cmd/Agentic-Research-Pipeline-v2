@@ -148,6 +148,105 @@
   "isin": "US6703461052",
   "meeting_date": "2026-05-14",
   "file": "nucor-def14a-2026.htm",
+  "director_name": "Norma B. Clayton",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nicholas C. Gangestad",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Christopher J. Kearney",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Laurette T. Koellner",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Michael W. Lamach",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Leon J. Topalian",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Nadja Y. West",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each incumbent director attended, or participated by means of remote communication, in 75% or more of the aggregate number of meetings of the Board and committees of the Board on which such director served during 2025"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fact_key": "women_on_board_pct",
+  "value_num": 37.5,
+  "page": 9,
+  "quote": "Self-Identified Gender Female Male Male Male Female Male Male Female"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "director_name": "Patrick J. Dempsey",
+  "fact_key": "mandates",
+  "value_num": 1.0,
+  "page": 10,
+  "quote": "Former Public Company Directorships Held In Past Five Years • Barnes Group Inc. (2013 – 2022)"
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
   "director_name": "Leon J. Topalian",
   "fact_key": "is_executive",
   "value_bool": true,
@@ -525,9 +624,9 @@
   "file": "kmi-def14a-2026.htm",
   "director_name": "Ted A. Gardner",
   "fact_key": "roles",
-  "value_text": "nomination_committee_chair",
-  "page": 23,
-  "quote": "Nominating and Governance Committee is composed of Messrs. Gardner, Hall, Shaper and Smith, with Mr. Gardner serving as the chair of the committee"
+  "value_text": "nomination_committee_chair,audit_committee_member",
+  "page": 19,
+  "quote": "Ms. Chronis X X Mr. Gardner X Chair Mr. Hall X X"
  },
  {
   "isin": "US49456B1017",
@@ -558,5 +657,165 @@
   "value_text": "audit_committee_member",
   "page": 63,
   "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Anthony W. Hall, Jr.",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Steven J. Kean",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "C. Park Shaper",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "William A. Smith",
+  "fact_key": "roles",
+  "value_text": "",
+  "page": 63,
+  "quote": "Audit Committee Arthur C. Reichstetter (Chair) Amy W. Chronis Ted A. Gardner Robert F. Vagt"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Richard D. Kinder",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Kimberly A. Dang",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Amy W. Chronis",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Ted A. Gardner",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Anthony W. Hall, Jr.",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Steven J. Kean",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Michael C. Morgan",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Arthur C. Reichstetter",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "C. Park Shaper",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "William A. Smith",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
+ },
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "director_name": "Robert F. Vagt",
+  "fact_key": "attendance_pct",
+  "value_num": 75.0,
+  "page": 20,
+  "quote": "Each member of our Board attended at least 75% of his or her aggregate Board and committee meetings"
  }
 ]

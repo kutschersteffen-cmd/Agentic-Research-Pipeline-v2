@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from arp.config import Settings
 from arp.db.models import Company, CompanyIdentifier, IdScheme
@@ -56,11 +57,10 @@ def _keep(dsn: str, doc: SourceDocument, stw_company_id: str | None) -> str:
         existing = s.scalar(select(VoteDocumentModel.document_id).where(VoteDocumentModel.sha256 == digest).limit(1))
         if existing:
             return existing
-        s.add(VoteDocumentModel(
+        s.execute(insert(VoteDocumentModel).values(  # two clicks at once insert the same id once
             document_id=f"vdoc_{digest[:12]}", company_id=stw_company_id, title=doc.title, form="DEF 14A",
-            filed_at=_filed(doc), source_url=doc.source_url,
-            sha256=digest, text=doc.full_text,
-        ))  # fmt: skip
+            filed_at=_filed(doc), source_url=doc.source_url, sha256=digest, text=doc.full_text,
+        ).on_conflict_do_nothing())  # fmt: skip
         return f"vdoc_{digest[:12]}"
 
 
@@ -69,15 +69,15 @@ async def run(dsn: str, settings: Settings, source: EdgarDocumentSource, meeting
     target = await asyncio.to_thread(_target, dsn, meeting_id)
     if not target.cik:
         raise VoteRefused(422, f"No CIK for {target.name}")
+    day = target.meeting_date
     try:
         ref = CompanyRef(company_id=target.company_uuid, name=target.name, cik=target.cik)
-        fetched = await source.fetch(ref, [DocType.PROXY_DEF14A])
+        fetched = await source.fetch(ref, [DocType.PROXY_DEF14A], filed_by=day.isoformat() if day else None)
     except (httpx.HTTPError, ValueError):
         raise VoteRefused(502, "EDGAR could not be reached") from None
-    # The source gives the newest DEF 14A only: an older one is not reachable (spec: "newest on or before the meeting date").
-    found = next((d for d in fetched if _filed(d) and (target.meeting_date is None or _filed(d) <= target.meeting_date)), None)
-    if found is None:
-        raise VoteRefused(404, f"No DEF 14A on EDGAR for {target.name} before {target.meeting_date}")
+    if not fetched:  # the source already left out every filing after the meeting
+        raise VoteRefused(404, f"No DEF 14A on EDGAR for {target.name} before {day or 'the meeting'}")
+    found = fetched[0]
     document_id = await asyncio.to_thread(_keep, dsn, found, target.stw_company_id)
     counts = await vote_facts.read_and_store(dsn, settings, meeting_id, document_id, created_by)
     return {"document_id": document_id, "title": found.title, "filed_at": _filed(found), **counts}

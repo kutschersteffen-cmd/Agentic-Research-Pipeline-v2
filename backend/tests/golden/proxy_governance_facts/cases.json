@@ -123,6 +123,36 @@
     "value_state": "found"
    },
    {
+    "field_id": "women_on_board_pct",
+    "value": 37.5,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_attendance_pct",
+    "value": 75.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_mandates",
+    "value": 1.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_5_mandates",
+    "value": 4.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_7_roles",
+    "value": "board_chair",
+    "value_state": "found"
+   },
+   {
     "field_id": "director_9_name",
     "value_state": "not_found"
    }
@@ -279,6 +309,31 @@
    {
     "field_id": "director_11_independent",
     "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_attendance_pct",
+    "value": 75.0,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_1_roles",
+    "value": "board_chair",
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_2_is_executive",
+    "value": true,
+    "value_state": "found"
+   },
+   {
+    "field_id": "director_3_roles",
+    "value": "audit_committee_member",
     "value_state": "found"
    },
    {

@@ -38,11 +38,12 @@ def facts_cmd(
 
     from arp.domains.stewardiq import vote_facts
     from arp.domains.stewardiq.vote_store import BadFact, NotFound
+    from arp.domains.stewardiq.vote_workflow import VoteRefused
 
     settings = get_settings()
     try:
         counts = asyncio.run(vote_facts.read_and_store(require_dsn(settings), settings, meeting, document, "cli"))
-    except (NotFound, BadFact) as exc:
+    except (NotFound, BadFact, VoteRefused) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"facts {counts['facts_stored']} stored, {counts['grounded']} grounded")
