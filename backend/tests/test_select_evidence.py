@@ -178,12 +178,16 @@ def test_hybrid_falls_back_to_bm25_when_embeddings_are_unusable(monkeypatch, err
         raise error
 
     monkeypatch.setattr(select_evidence, "_vector_ranking", unusable)
-    monkeypatch.setattr(select_evidence, "_embeddings_unavailable", False)
+    monkeypatch.setattr(select_evidence, "_embeddings_retry_at", 0.0)
     chunks = [DocumentChunk(doc_id="d1", company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, text=t, char_start=0, char_end=len(t))
               for t in ("capex capex capex plan", "capex plan", "unrelated text")]
     explain: dict = {}
     out = select_relevant_chunks(chunks, ["capex"], max_chunks=2, hybrid_retrieval_enabled=True, content_store=object(), explain=explain)
 
-    assert [c.text for c in out] == ["capex capex capex plan", "capex plan"] and explain["method"] == "bm25"
+    assert [c.text for c in out] == ["capex capex capex plan", "capex plan"] and explain["method"] == "bm25 (fallback)"
+    skipped: dict = {}
+    select_relevant_chunks(chunks, ["capex"], max_chunks=2, hybrid_retrieval_enabled=True, content_store=object(), explain=skipped)
+    assert len(calls) == 1 and skipped["method"] == "bm25 (fallback)"  # during the cooldown: no new load, still reported
+    monkeypatch.setattr(select_evidence, "_embeddings_retry_at", 0.0)  # the cooldown is over
     select_relevant_chunks(chunks, ["capex"], max_chunks=2, hybrid_retrieval_enabled=True, content_store=object())
-    assert len(calls) == 1  # sticky: the model is not loaded again in this process
+    assert len(calls) == 2  # not sticky: the model is tried again, so one that comes back is used

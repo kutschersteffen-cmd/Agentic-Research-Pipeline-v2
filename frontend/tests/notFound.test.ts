@@ -15,6 +15,10 @@ test("all three reasons", () => {
   assert.equal(notFoundLine([rec(["held", "no_passage", "passages_silent"])]), "Not found: 1 no passage · 1 passages silent · 1 held");
 });
 
+test("a failed extraction is counted on its own, not as passages silent", () => {
+  assert.equal(notFoundLine([rec(["extraction_failed", "passages_silent"])]), "Not found: 1 passages silent · 1 extraction failed");
+});
+
 test("nothing when every count is 0", () => {
   assert.equal(notFoundLine([rec([null])]), null);
   assert.equal(notFoundLine([]), null);

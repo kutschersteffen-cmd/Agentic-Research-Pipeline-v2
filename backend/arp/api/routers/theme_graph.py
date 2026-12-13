@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_taxonomy_store
+from arp.api.deps import get_run_store, get_taxonomy_store
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     CodeIn,
@@ -32,6 +32,7 @@ from arp.domains.rd_lab.public import (
     TraceResponse,
 )
 from arp.schemas.taxonomy import Taxonomy
+from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
 
@@ -41,8 +42,11 @@ def taxonomy_version(taxonomy_id: str, version: int, store: TaxonomyStore = Depe
 
 
 @router.post("/init", status_code=201, response_model=InitResult)
-def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user)) -> InitResult:
-    return rd_lab.init_graph(taxonomy, user.user_id)
+def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user),
+         run_store: RunStore = Depends(get_run_store)) -> InitResult:
+    result = rd_lab.init_graph(taxonomy, user.user_id)
+    rd_lab.sync_after_graph_init(run_store, taxonomy.taxonomy_id, taxonomy.version)  # runs that finished before the graph existed
+    return result
 
 
 @router.get("", response_model=Graph)

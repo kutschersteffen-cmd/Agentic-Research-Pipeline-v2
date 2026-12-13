@@ -15,6 +15,7 @@ from arp.db.models import Run
 from arp.db.observations import applies_facts
 from arp.db.postgres_models import CompanyThemeExposureModel, ThemeGraphModel, ThemeGraphNodeModel
 from arp.db.session import transaction
+from arp.job_runtime.run_events import log_event
 from arp.research.company_exposure import _activity
 from arp.schemas.common import JobStatus
 
@@ -130,6 +131,28 @@ def sync_after_finish(run_store, run_id: str) -> None:
             sync_run_exposures(session, run_store, run_id)
     except NotSynced:
         pass
+
+
+def sync_after_graph_init(run_store, taxonomy_id: str, version: int) -> int:
+    """Syncs the finished theme runs of this taxonomy version that ended before it had a graph (`sync_after_finish`
+    skipped them), and notes it in each run's live log. Returns the number of runs synced."""
+    with transaction(run_store.dsn) as session:
+        run_ids = theme_run_ids(session)
+    synced = 0
+    for run_id in run_ids:
+        try:
+            if _checked_run(run_store, run_id) != (taxonomy_id, version):
+                continue
+            with transaction(run_store.dsn) as session:
+                counts = sync_run_exposures(session, run_store, run_id)
+        except NotSynced:
+            continue
+        except Exception as exc:  # noqa: BLE001 - the graph exists whatever one run's sync does
+            log_event(run_store, run_id, "", f"exposures not synced: {exc}")
+            continue
+        log_event(run_store, run_id, "", f"exposures synced after the theme graph was started: {counts.written} written")
+        synced += 1
+    return synced
 
 
 def theme_run_ids(session: Session) -> list[str]:

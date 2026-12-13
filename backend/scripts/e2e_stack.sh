@@ -67,6 +67,7 @@ case "${1:-up}" in
     cd "$root/backend"
     arp db init-postgres >/dev/null
     arp portfolio seed-demo >/dev/null
+    arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed N-PX votes the voting recommendations are checked against
     start_api
     cd "$root/frontend"
     node_modules/.bin/vite build >"$state/build.log" 2>&1
