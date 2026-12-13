@@ -11,8 +11,7 @@ export function CompanyLedger({ companyRef }: { companyRef?: string }) {
   const tab = ledgerTab(new URLSearchParams(search).get("tab"));
   const go = (t: LedgerTab) => navigate(`/companies/${encodeURIComponent(companyRef)}?tab=${t}`);
   return (
-    <div className="page ledger-page">
-      <p><a href="#/companies">← All companies</a></p>
+    <div className="page scr-page scr-flat ledger-page">
       <CompanyLedgerView key={companyRef} companyRef={companyRef} tab={tab} onTab={go} />
     </div>
   );

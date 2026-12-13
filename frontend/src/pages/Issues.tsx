@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import type { DataIssue } from "../types";
 
 const SOURCES: { id: DataIssue["source"] | "all"; label: string }[] = [
@@ -37,13 +38,11 @@ export function Issues() {
   const shown = (issues ?? []).filter((i) => source === "all" || i.source === source);
 
   return (
-    <div className="page">
-      <h1>Issues</h1>
-      <p className="help-text">
-        Every open data problem in one list, most serious first: feeds behind or whose last load failed, held securities the
-        security master doesn&apos;t map, and failing checks on extracted values no reviewer has decided yet. An issue
-        disappears once it is fixed where it lives.
-      </p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead
+        title="Issues"
+        lead="Every open data problem in one list, most serious first: feeds behind or whose last load failed, held securities the security master doesn't map, and failing checks on extracted values no reviewer has decided yet. An issue disappears once it is fixed where it lives."
+      />
       {error && <p className="error-text" role="alert">Issues could not be loaded: {error}</p>}
       {issues && (
         <p role="status">

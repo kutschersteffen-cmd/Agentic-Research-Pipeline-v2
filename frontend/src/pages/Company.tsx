@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import { InspectorModal } from "../components/InspectorModal";
 import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
@@ -115,8 +116,8 @@ function CompanyView({ companyRef }: { companyRef: string }) {
 
   if (error === "notfound") {
     return (
-      <div className="page">
-        <h1>Company not found</h1>
+      <div className="page scr-page scr-flat">
+        <DataHubHead title="Company not found" crumbs={[["Companies", "#/companies"], ["Company not found"]]} />
         <p className="muted">
           No company matches <span className="mono">{companyRef}</span>. <a href="#/companies">Search for a company</a>
         </p>
@@ -127,8 +128,11 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const counts = company ? Object.entries(company.fact_counts).filter(([, n]) => n) : [];
 
   return (
-    <div className="page company-page">
-      <h1>{company?.name ?? companyRef}</h1>
+    <div className="page scr-page scr-flat company-page">
+      <DataHubHead
+        title={company?.name ?? companyRef}
+        crumbs={[["Companies", "#/companies"], [company?.name ?? companyRef, `#/companies/${encodeURIComponent(companyRef)}`], ["Facts"]]}
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
       {company && (
         <>
