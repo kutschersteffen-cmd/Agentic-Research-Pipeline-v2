@@ -1,0 +1,153 @@
+// One review (spec context-panel, slice 2): Needs you is the Review screen over every workspace, the chosen item sits in the panel.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
+import { ArgusReview } from "../src/pages/ArgusReview";
+import { createQueryClient } from "../src/lib/queryClient";
+import type { ItemContext, ReviewItem } from "../src/types";
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+const extraction = (key: string, confidence: number, extra: Record<string, unknown> = {}): ReviewItem => ({
+  run_id: "R", run_type: "extraction", kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null,
+  payload: { name: `Co ${key}`, field_id: `f_${key}`, period_end: "2025-12-31", reason_codes: ["low_confidence"], ...extra, field: { field_name: `Field ${key}`, value: 61.4, value_state: "found", unit: "Mt", confidence } },
+});
+const theme: ReviewItem = {
+  run_id: "T", run_type: "theme", kind: "value", item_key: "t1", state: "pending", escalated: false, high_risk: false, decision: null,
+  payload: { name: "Heat pumps" },
+};
+const ITEMS = [extraction("a", 0.7), extraction("b", 0.4), theme];
+const ctxOf = (item: ReviewItem, over: Record<string, unknown> = {}) => ({ item, etag: "E1", value: null, evidence: [], failed_checks: [], decisions: [], confidence: null, field_definition: null, ...over }) as unknown as ItemContext;
+const call = (id: number, stage: string, model: string, seconds: number, cost: number | null, at: string) => ({ call_id: id, stage, model, seconds, cost_usd: cost, created_at: at, error: null });
+
+function stub(contexts: Record<string, ItemContext> = {}, calls: unknown[] = []) {
+  const requests: string[] = [];
+  const decisions: { path: string; body: Record<string, unknown> }[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+    requests.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
+    if (url.pathname === "/api/me") return json({ user_id: "u1", role: "approver", name: "Alice" });
+    if (url.pathname === "/api/runs") return json({ runs: [] });
+    if (url.pathname === "/api/argus/flows") return json({ flows: [] });
+    if (url.pathname === "/api/review/items") return json({ items: ITEMS });
+    if (url.pathname === "/api/runs/R/calls") return json(calls);
+    const m = /^\/api\/review\/runs\/([^/]+)\/items\/([^/]+)\/(context|decision)$/.exec(url.pathname);
+    if (m?.[3] === "context") return json(contexts[m[2]] ?? ctxOf(ITEMS.find((i) => i.item_key === m[2])!));
+    if (m?.[3] === "decision") {
+      decisions.push({ path: url.pathname, body: JSON.parse(String(init?.body)) });
+      return json({ state: "final", snapshot_id: "s", second_reasons: [] });
+    }
+    return json({});
+  }));
+  return { requests, decisions };
+}
+const mount = (runId: string | null = null) =>
+  render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} needsYou={runId ? undefined : { pendingReview: null, waiting: null }} /></PanelHost></QueryClientProvider>);
+const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
+const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
+const head = () => document.querySelector<HTMLElement>(".ctx-head")!;
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Needs you is Review over every workspace", () => {
+  it("AC-27: the lowest confidence first, items without one last, one request for the list, no card list", async () => {
+    const { requests } = stub();
+    mount();
+    expect(await screen.findByRole("heading", { level: 1, name: "Needs you" })).toBeTruthy();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows().map((r) => r.querySelector("span")!.firstChild!.textContent)).toEqual(["Co b", "Co a", "Heat pumps"]);
+    expect(screen.getByRole("option", { name: "All runs (3 items)" })).toBeTruthy();
+    expect(document.querySelector(".review-item")).toBeNull();
+    expect(requests.filter((r) => r === "GET /api/review/items")).toHaveLength(1);
+  });
+
+  it("AC-28, AC-29: a theme item is decided in the panel head with its own controls; A presses Approve", async () => {
+    stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(rows()[2]);
+    expect(within(chosen()).getByText("Thematic universe · Value")).toBeTruthy();
+    await waitFor(() => expect([...head().querySelectorAll("button[data-decision]")].map((b) => b.getAttribute("data-decision"))).toEqual(["approve", "correct", "reject", "escalate"]));
+    expect(within(head()).queryByRole("button", { name: "Override" })).toBeNull();
+    expect(screen.getAllByRole("tabpanel").map((t) => t.getAttribute("aria-label"))).toEqual(["checks"]);
+    fireEvent.keyDown(chosen(), { key: "a" });
+    expect(head().querySelector('button[data-decision="approve"]')!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("AC-29b: the decision is one POST to the review decision route with the context's etag; the row leaves the table", async () => {
+    const { decisions } = stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(rows()[2]);
+    fireEvent.click(await waitFor(() => { const b = head().querySelector<HTMLButtonElement>('button[data-decision="approve"]'); expect(b).toBeTruthy(); return b!; }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0].path).toBe("/api/review/runs/T/items/t1/decision");
+    expect(decisions[0].body).toMatchObject({ decision: "approve", context_etag: "E1" });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(screen.getByRole("option", { name: "All runs (2 items)" })).toBeTruthy();
+  });
+
+  it("AC-30: Show narrows the table to one run", async () => {
+    stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "theme/T" } });
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("AC-33: an item of a kind that is not a value has no link to Needs you and offers its own choices", async () => {
+    const conflict: ReviewItem = { ...extraction("c", 0.3), kind: "conflict" };
+    ITEMS.push(conflict);
+    try {
+      stub();
+      mount();
+      await waitFor(() => expect(rows()).toHaveLength(4));
+      fireEvent.click(rows()[0]);
+      await waitFor(() => expect(head().querySelector("button[data-decision]")).toBeTruthy());
+      expect([...head().querySelectorAll("button[data-decision]")].map((b) => b.getAttribute("data-decision")).sort()).toEqual(["approve", "escalate", "reject"]);
+      expect(screen.queryByText("Decide in Needs you →")).toBeNull();
+    } finally {
+      ITEMS.pop();
+    }
+  });
+});
+
+describe("The chosen item in the panel", () => {
+  it("AC-20, AC-23: the head has the value and Approve, Override, Reject; Checks reads the context", async () => {
+    stub({ b: ctxOf(ITEMS[1], {
+      field_definition: { field_id: "f_b", name: "Scope 1", description: "Scope 1 emissions in t CO2e", rules: [] },
+      failed_checks: [{ check_id: "u", severity: "high", plain: "Unit is not allowed", detail: "" }],
+      confidence: { final: 0.5, extractor: 0.6, verifier: 0.4, auto_accept_min: 0.8 },
+      decisions: [{ item_key: "b", decision: "approve", role: "approver", decided_at: "2026-12-13T05:00:00Z" }],
+    }) });
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(within(head()).getByRole("heading", { level: 2 }).textContent).toBe("Co b · Field b");
+    for (const name of ["Approve", "Override", "Reject"]) expect(within(head()).getByRole("button", { name })).toBeTruthy();
+    const checks = await waitFor(() => { const t = screen.getByRole("tabpanel", { name: "checks" }); expect(t.textContent).toContain("Unit is not allowed"); return t; });
+    for (const text of ["Scope 1 emissions in t CO2e", "0.50", "0.60", "0.40", "0.80", "approve · approver"]) expect(checks.textContent).toContain(text);
+  });
+
+  it("AC-24: the Trace lists the item's calls, newest last, from one request with the company and the field", async () => {
+    const item = { ...ITEMS[1], payload: { ...ITEMS[1].payload, company_id: "C1", field_id: "F1" } };
+    ITEMS[1] = item;
+    try {
+      const { requests } = stub({}, [
+        call(2, "check", "claude-opus-5-5", 2.1, 0.03, "2026-12-13T05:50:02Z"),
+        call(1, "extract", "claude-sonnet-5-5", 3.2, 0.04, "2026-12-13T05:47:10Z"),
+      ]);
+      mount();
+      const trace = await screen.findByRole("tabpanel", { name: "trace" });
+      const lines = await waitFor(() => { const l = [...trace.querySelectorAll("li")]; expect(l).toHaveLength(2); return l; });
+      // The time is the browser's local time; the stage, model, seconds and cost follow it.
+      expect(lines.map((l) => l.textContent!.replace(/\s+/g, " ").replace(/^\S+ /, ""))).toEqual(["Extract claude-sonnet-5-5 3.2 s $0.04", "Check claude-opus-5-5 2.1 s $0.03"]);
+      expect(requests.filter((r) => r.startsWith("GET /api/runs/R/calls"))).toEqual(["GET /api/runs/R/calls?company_id=C1&field_id=F1"]);
+    } finally {
+      ITEMS[1] = extraction("b", 0.4);
+    }
+  });
+});

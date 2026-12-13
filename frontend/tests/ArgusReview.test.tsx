@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
 import { passageLines, reviewRow } from "../src/lib/reviewRows";
@@ -41,10 +42,11 @@ function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown
   }));
   return decisions;
 }
-const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><ArgusReview runId={runId} itemKey={null} /></QueryClientProvider>);
+const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} /></PanelHost></QueryClientProvider>);
 const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
 const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
-const ready = async () => await screen.findByRole("button", { name: "Approve" }).then((b) => waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false)));
+// The panel follows the table by one effect: look the button up again on every try.
+const ready = async () => await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
 
 afterEach(() => {
   cleanup();

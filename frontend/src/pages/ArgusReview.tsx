@@ -1,47 +1,100 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { FieldCard, ItemPanel } from "../components/review/ItemPanel";
+import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
+import { ChecksTab, ItemHead, SourceTab } from "../components/review/ItemPanel";
+import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
+import { SignedInAs } from "../components/SignedInAs";
+import { ValueTrace } from "../components/TraceLines";
 import { announce } from "../lib/announce";
-import { plainKey } from "../lib/keys";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
+import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useRuns } from "../lib/hubData";
-import { queryKeys } from "../lib/queryClient";
-import { reviewItemsQuery } from "../lib/sharedQueries";
-import { neighbour } from "../lib/rowFocus";
-import { OPEN_ONLY, itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { plainKey } from "../lib/keys";
 import { itemTitle } from "../lib/itemTitle";
-import type { ItemDecisionBody, ReviewItem } from "../types";
+import { queryKeys } from "../lib/queryClient";
+import { useMe } from "../lib/reviewer";
+import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
+import { itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { neighbour } from "../lib/rowFocus";
+import { reviewItemsQuery } from "../lib/sharedQueries";
+import { AskPanelContext } from "../lib/useAskChat";
+import { alsoWaiting } from "../lib/workspaceCard";
+import type { FlowAssist, ItemDecisionBody, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
+/** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
+const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
 const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
-/** #/argus/review[/<run id>[/<item key>]]: the open values of a run (or of every Argus run), one table, one item decided at a time. */
-export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey: string | null }) {
+function rowOf(i: ReviewItem): ReviewRow {
+  const row = reviewRow(i);
+  if (isArgusValue(i)) return row;
+  const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
+  return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]} · ${ITEM_KIND_LABEL[i.kind]}` };
+}
+
+/** Lowest confidence first, items without one last (a stable sort keeps the server's order among equals). */
+function confidenceOf(i: ReviewItem): number {
+  const c = i.payload.confidence ?? (i.payload.field as { confidence?: unknown } | undefined)?.confidence;
+  return typeof c === "number" ? c : Infinity;
+}
+
+/** Ask ARP's sentence about a run's open values: shown at the top of the panel's Ask tab. */
+function RunAskCard({ card, quickOnly, onToggle, onAsk }: { card: FlowAssist; quickOnly: boolean; onToggle: () => void; onAsk: () => void }) {
+  return (
+    <section className="card rv-ask" aria-label="Ask ARP">
+      <p>{card.message}</p>
+      <div className="row-actions">
+        <button type="button" className="secondary" onClick={onToggle}>{quickOnly ? "Show all" : `Show the ${card.issues}`}</button>
+        <button type="button" className="secondary" onClick={onAsk}>Ask about these results</button>
+      </div>
+    </section>
+  );
+}
+
+interface NeedsYou {
+  /** `#/review/<kind>/<run id>`: the Show filter starts on that run. */
+  pendingReview?: { kind: ReviewableRunKind; runId: string } | null;
+  /** App's /api/waiting answer; null until it answers or when it fails, so the note never shows a guess. */
+  waiting?: WaitingCounts | null;
+}
+
+/** #/argus/review[/<run id>[/<item key>]] and #/review[/<kind>/<run id>]: the open items in one table, the chosen one in the context
+ * panel. The Argus screen shows the values of Argus runs (newest run first); with `needsYou` the same screen shows the open items of
+ * every workspace, lowest confidence first. */
+export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null; itemKey: string | null; needsYou?: NeedsYou }) {
+  const all = !!needsYou;
+  const queryClient = useQueryClient();
+  const askPanel = useContext(AskPanelContext);
+  const reviewer = useMe()?.name ?? "";
   const { runs } = useRuns();
   const [pill, setPill] = useState<ReviewPill>("needs");
+  const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [overriding, setOverriding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
+  const note = useRef(""); // typed in the panel head; read when a decision is made
   const table = useRef<HTMLDivElement>(null);
   const focusChosen = useRef(false);
   const focusedOnLoad = useRef(false);
 
-  // Without a run id: the review items every screen shares, filtered here. With one: that run's own list.
-  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId, select: argusItems });
+  // Without a run id: the review items every screen shares (one request), filtered here. With one: that run's own list.
+  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId, select: all ? undefined : argusItems });
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
-  // Newest run first when there is no run id.
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
-  const open = useMemo(
-    () => (list.data ?? []).filter((i) => !done.has(itemKeyOf(i))).sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? "")),
-    [list.data, done, created],
-  );
+  const open = useMemo(() => {
+    const left = (list.data ?? []).filter((i) => !done.has(itemKeyOf(i)));
+    return all ? left.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : left.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
+  }, [list.data, done, created, all]);
+  const shown = useMemo(() => (show ? open.filter((i) => runKeyOf(i) === show) : open), [open, show]);
   // Ask ARP's sentence about the run's open values, asked again after each decision (spec argus-assist-review item 14).
   const assist = useQuery({
     queryKey: ["argus", "run-assist", runId, done.size],
@@ -52,12 +105,13 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
   const card = assist.isError || (assist.data?.issues ?? 0) <= 0 ? null : assist.data!;
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
   const rows: ReviewRow[] = useMemo(
-    () => itemsFor(open, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map(reviewRow),
-    [open, pill, quickKeys],
+    () => itemsFor(shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map(rowOf),
+    [shown, pill, quickKeys],
   );
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
     queryKey: ["review", "context", chosen?.item.run_id, chosen?.key],
@@ -65,8 +119,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     enabled: !!chosen,
   });
   const ctx = context.data;
-  const openOnly = !!chosen && OPEN_ONLY.includes(chosen.item.kind);
-  const canDecide = !!chosen && !!ctx && !busy && !openOnly;
+  const canDecide = !!chosen && !!ctx && !busy && argusValue;
 
   function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
@@ -76,23 +129,29 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     setError(null);
   }
 
+  /** The chosen item is decided: it leaves the table and the next row is chosen. */
+  function finish() {
+    if (!chosen) return;
+    const next = neighbour(rows, at);
+    setDone((d) => new Set(d).add(chosen.key));
+    setPicked(next?.key ?? null);
+    setOverriding(false);
+    focusChosen.current = !!next;
+  }
+
   async function decide(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
     if (!chosen || !ctx || busy) return;
     setBusy(true);
     setError(null);
     const evidence = ctx.evidence?.[0];
     const body: ItemDecisionBody = {
-      decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.trim() || null, context_etag: ctx.etag, ...extra,
+      decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
     };
     if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
     try {
       await api.decideItem(chosen.item.run_id, chosen.item.item_key, body);
       announce(`${{ approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" }[decision]}: ${itemTitle(chosen.item)}`);
-      const next = neighbour(rows, at);
-      setDone((d) => new Set(d).add(chosen.key));
-      setPicked(next?.key ?? null);
-      setOverriding(false);
-      focusChosen.current = !!next;
+      finish();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -100,8 +159,22 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     }
   }
 
+  // The panel's controls call these through one stable object, so the selection published to the panel does not change on every render.
+  const latest = useRef({ decide, finish, about: askPanel.about });
+  latest.current = { decide, finish, about: askPanel.about };
+  const act = useMemo(() => ({
+    approve: () => void latest.current.decide("approve"),
+    reject: () => void latest.current.decide("reject"),
+    override: (value: string) => void latest.current.decide("correct", { corrected_value: { value } }),
+    finish: () => latest.current.finish(),
+    openOverride: () => setOverriding(true),
+    closeOverride: () => setOverriding(false),
+    note: (text: string) => { note.current = text; },
+    toggleQuick: () => setQuickOnly((q) => !q),
+  }), []);
+
   // The note belongs to the chosen item: another item, whatever way it was chosen, starts empty.
-  useEffect(() => setNote(""), [chosenKey]);
+  useEffect(() => { note.current = ""; }, [chosenKey]);
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {
@@ -112,7 +185,15 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     focusChosen.current = false;
   }, [chosenKey]);
 
-  // In the queue only: ↓ ↑ or J K choose, A approves, R rejects, E opens Override.
+  /** A / C / R press the panel head's choice button of an item decided there, as they did on Needs you's card; submitting stays a click or Enter. */
+  function openChoice(decision: string) {
+    const button = document.querySelector<HTMLButtonElement>(`.ctx-head button[data-decision="${decision}"]:not(:disabled)`);
+    if (!button) return;
+    button.click();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ctx-head .inline-fields :is(input, select, button):not(:disabled)")?.focus());
+  }
+
+  // In the table only: ↓ ↑ or J K choose; A approves, R rejects, E opens Override on a value of an Argus run; on any other item A, C, R open its choice.
   function onQueueKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!plainKey(e.nativeEvent)) return;
     const k = e.key.toLowerCase();
@@ -121,6 +202,8 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
       const to = at + (k === "arrowdown" || k === "j" ? 1 : -1);
       focusChosen.current = rows[Math.min(Math.max(to, 0), rows.length - 1)]?.key !== chosenKey;
       choose(to);
+    } else if (chosen && !argusValue) {
+      if (k === "a" || k === "c" || k === "r") openChoice({ a: "approve", c: "correct", r: "reject" }[k]!);
     } else if (!canDecide) return;
     else if (k === "a") void decide("approve");
     else if (k === "r") void decide("reject");
@@ -128,24 +211,73 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
   }
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
-  const count = (p: ReviewPill) => itemsFor(open, p).length;
+  const count = (p: ReviewPill) => itemsFor(shown, p).length;
+  // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
+  const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
+  const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];
+
+  const selection = useMemo<PanelSelection | null>(() => {
+    const ask = card ? <RunAskCard card={card} quickOnly={quickOnly} onToggle={act.toggleQuick} onAsk={() => latest.current.about({ workspace: "argus", run_id: runId! }, `About these ${card.issues} open values of ${runId}: `)} /> : undefined;
+    if (!chosen) return ask ? { title: "Review", detail: runId ?? undefined, ask, tabs: {} } : null;
+    const { item } = chosen;
+    const companyId = item.payload.company_id;
+    const fieldId = item.payload.field_id;
+    const q = fromReviewItem(item);
+    const tabs: PanelSelection["tabs"] = {};
+    if (argusValue || (ctx?.evidence ?? []).length > 0) tabs.source = <SourceTab key={chosen.key} runId={item.run_id} itemKey={item.item_key} ctx={ctx} />;
+    tabs.checks = <ChecksTab key={chosen.key} ctx={ctx} error={context.isError} />;
+    if (typeof companyId === "string" && typeof fieldId === "string") tabs.trace = <ValueTrace key={chosen.key} runId={item.run_id} companyId={companyId} fieldId={fieldId} />;
+    return {
+      title: argusValue ? `${chosen.company} · ${chosen.field}` : chosen.company,
+      detail: argusValue ? `${chosen.period === "—" ? "" : `${chosen.period} · `}${chosen.value} · ${chosen.reason}` : chosen.field,
+      ask,
+      tabs,
+      actions: argusValue ? (
+        <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={!!ctx && !busy} error={error} loadFailed={context.isError}
+          onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
+      ) : (
+        <div className="rv-head-controls" key={chosen.key}>
+          <ReviewItemFields item={q.item} reviewKind={item.kind} />
+          <ItemControls q={q} reviewer={reviewer} onDone={act.finish} />
+        </div>
+      ),
+    };
+  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
+  useContextSelection(selection);
 
   return (
     <section className="rv" aria-label="Review">
       <header className="rv-head">
-        <h1>Review {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>
-        <p className="rv-need">{open.length} need you</p>
+        <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>
+        <p className="rv-need">{shown.length} need you</p>
       </header>
       <div className="rv-body">
         <div className="rv-main">
-          {card && (
-            <section className="card rv-ask" aria-label="Ask ARP">
-              <p>{card.message}</p>
-              <div className="row-actions">
-                <button type="button" className="secondary" onClick={() => setQuickOnly((q) => !q)}>{quickOnly ? "Show all" : `Show the ${card.issues}`}</button>
-                <button type="button" className="secondary" onClick={() => { window.location.hash = `#/argus/desk?run=${encodeURIComponent(runId!)}`; }}>Ask about these results</button>
+          {all && (
+            <>
+              <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>
+              <div className="toolbar">
+                <label className="field-label inline-label">
+                  Show
+                  <select value={show} onChange={(e) => setShow(e.target.value)}>
+                    <option value="">All runs ({open.length} items)</option>
+                    {runOptions.map((r) => (
+                      <option key={r} value={r}>
+                        {REVIEW_KIND_LABEL[r.slice(0, r.indexOf("/")) as ReviewableRunKind]}: {r.slice(r.indexOf("/") + 1)} ({open.filter((i) => runKeyOf(i) === r).length})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching}>Refresh</button>
+                {!reviewer.trim() && <SignedInAs compact />}
               </div>
-            </section>
+              {barrierRuns.map((id) => (
+                <BarrierBulkAccept key={id} runId={id} itemKeys={shown.filter((i) => i.run_id === id).map((i) => i.item_key)}
+                  onResult={(r) => { setBulk(r); void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems }); }} />
+              ))}
+              {bulk && <BulkAcceptResult result={bulk} />}
+              {needsYou.waiting && alsoWaiting(needsYou.waiting).map((a) => <p key={a.href} className="help-text"><a href={a.href}>{a.text}</a></p>)}
+            </>
           )}
           <div className="rv-pills">
             {PILLS.map(([id, name]) => (
@@ -174,13 +306,7 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
               ))}
             </div>
           </div>
-          <FieldCard ctx={ctx} />
         </div>
-        {chosen && (
-          <ItemPanel key={chosen.key} row={chosen} ctx={ctx} loadFailed={context.isError} openOnly={openOnly} overriding={overriding && canDecide} ready={!!ctx && !busy} error={error} note={note} onNote={setNote}
-            onDecide={(d) => void decide(d)} onOpenOverride={() => setOverriding(true)} onCloseOverride={() => setOverriding(false)}
-            onOverride={(value) => void decide("correct", { corrected_value: { value } })} />
-        )}
       </div>
     </section>
   );
