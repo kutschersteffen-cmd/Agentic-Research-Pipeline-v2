@@ -109,6 +109,12 @@ def test_a_stem_is_used_only_when_it_prefixes_the_word():  # AC-5b
     assert "umsatzerlös:*" in umsatz and "umsatzerlos:*" not in umsatz
 
 
+def test_a_stem_that_would_over_cut_an_english_word_is_not_used():  # spec amendment: no `inter:*`, `offs:*`, `unit:*`
+    for word in ("interest", "offsets", "units", "market", "scope", "target"):
+        assert not {t for t in terms(query=word) if t.endswith(":*")} - {"offset:*"}, word
+    assert "offset:*" in terms(query="offsets") and "emission:*" in terms(query="emissionen")
+
+
 def test_phrases_and_words_with_digits_stay_exact():  # AC-6
     found = terms(keywords=["net zero", "CO2"])
     assert "net <-> zero" in found and not any(t.endswith(":*") for t in found)

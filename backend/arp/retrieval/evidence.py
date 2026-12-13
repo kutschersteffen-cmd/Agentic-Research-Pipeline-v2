@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import accumulate
+from threading import Lock
 from typing import Literal
 
 import Stemmer
@@ -202,27 +203,31 @@ def _matched_synonym_phrases(req: EvidenceRequest) -> list[str]:
 
 
 _STEMMERS = (Stemmer.Stemmer("english"), Stemmer.Stemmer("german"))
+_STEMMER_LOCK = Lock()  # a Stemmer has internal state and fields are searched on several threads
+
+
+GERMAN_ENDINGS = ("en", "ung", "ern", "keit", "heit")
 
 
 @lru_cache(maxsize=4096)
 def _stems(word: str) -> tuple[str, ...]:
     """The English and German Snowball stems a word also searches by, as prefixes: only for a word of 5+ letters, and only
-    a stem of 4+ characters that is shorter than the word and its prefix (`emissions` -> `emiss`, `emission`)."""
+    a stem of 5+ characters that is shorter than the word and its prefix (`emissions` -> `emiss`, `emission`). The German
+    stemmer cuts English words deeper (`interest` -> `inter`, `offsets` -> `offs`): its stem counts only when it is not
+    shorter than the English one, or the word looks German (an umlaut or a German ending)."""
     low = word.lower()
     if len(low) < 5 or not low.isalpha():
         return ()
-    stems = (stemmer.stemWord(low) for stemmer in _STEMMERS)
-    return tuple(dict.fromkeys(s for s in stems if len(s) >= 4 and s != low and low.startswith(s)))
+    with _STEMMER_LOCK:
+        english, german = (stemmer.stemWord(low) for stemmer in _STEMMERS)
 
+    def usable(stem: str) -> bool:
+        return len(stem) >= 5 and stem != low and low.startswith(stem)
 
-@lru_cache(maxsize=4096)
-def _shortest_stems(word: str) -> tuple[str, ...]:
-    """`_stems` without a stem another one is a prefix of, so no token starts with two of them."""
-    kept: list[str] = []
-    for stem in sorted(_stems(word), key=len):
-        if not stem.startswith(tuple(kept)):
-            kept.append(stem)
-    return tuple(kept)
+    stems = [english] if usable(english) else []
+    if usable(german) and german != english and (len(german) >= len(english) or not low.isascii() or low.endswith(GERMAN_ENDINGS)):
+        stems.append(german)
+    return tuple(stems)
 
 
 def _word_terms(word: str) -> set[str]:
@@ -337,10 +342,12 @@ class _Hits:
         self.running = list(accumulate((counts[t] for t in self.tokens), initial=0))
 
     def of(self, key: str) -> int:
-        prefixes = _shortest_stems(key)
-        if not prefixes:
+        stems = _stems(key)
+        if not stems:
             return self.counts[key]
-        return sum(self.running[bisect_left(self.tokens, p + "\U0010ffff")] - self.running[bisect_left(self.tokens, p)] for p in prefixes)
+        prefix = min(stems, key=len)  # both stems prefix the key, so the shorter prefixes the other too
+        # tokens are sorted: those starting with `prefix` lie between it and `prefix` + the highest code point
+        return self.running[bisect_left(self.tokens, prefix + "\U0010ffff")] - self.running[bisect_left(self.tokens, prefix)]
 
 
 def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total: int) -> list[_Match]:
