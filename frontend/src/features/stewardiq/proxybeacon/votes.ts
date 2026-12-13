@@ -73,6 +73,7 @@ export const votesApi = {
     typedApi.POST("/api/stewardship/voting/disagreements", { body }).then((r) => unwrap(r)),
   decideClass: (item_id: string, body: { source: string; class: string; reason: string }) =>
     typedApi.POST("/api/stewardship/voting/disagreements/{item_id}/decide", { params: { path: { item_id } }, body }).then((r) => unwrap(r)),
+  catalogue: () => typedApi.GET("/api/stewardship/voting/catalogue").then((r) => unwrap(r)),
   policy: () => typedApi.GET("/api/stewardship/policies/{policy_id}", POLICY).then((r) => unwrap(r) as PolicyState),
   saveVersion: (content: Guidelines) =>
     typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number }),

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { typedApi, unwrap } from "../../../api/typedClient";
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, NUMERIC, withParameters } from "./guidelines";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type Position } from "./votes";
@@ -10,7 +9,7 @@ export function Policy() {
   const me = useMe();
   const qc = useQueryClient();
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
-  const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: () => typedApi.GET("/api/stewardship/voting/catalogue").then((r) => unwrap(r)) });
+  const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: votesApi.catalogue });
   const [changes, setChanges] = useState<Record<string, Record<string, unknown>>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const p = policy.data;
