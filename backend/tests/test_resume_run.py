@@ -26,6 +26,7 @@ from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.job_helpers import jobs, run_queued
 from tests.postgres_helpers import forget_companies, pg_dsn
 from tests.taxonomy_schema_helpers import registered_schema
 
@@ -292,19 +293,19 @@ def test_cli_extract_run_resumes(tmp_path, fake, monkeypatch, pg):
     assert res.exit_code == 1 and "already completed" in res.output
 
 
-def test_resume_endpoint_launches_and_finishes(tmp_path, fake, api):
-    import time
-
+def test_resume_endpoint_queues_a_job_that_finishes_the_run(tmp_path, fake, api, pg, monkeypatch):
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # the job builds its clients from the worker's own key
     settings, store = api
     run_id = _theme_run(COMPANIES[:2], settings, store)
-    with TestClient(app) as client:  # keeps the app's loop alive for the launched job
+    with TestClient(app) as client:
         res = client.post(f"/api/runs/{run_id}/resume")
-        assert res.json() == {"run_id": run_id, "status": "resumed"}
-        for _ in range(200):
-            if store.load_manifest(run_id).status == JobStatus.COMPLETED:
-                break
-            time.sleep(0.02)
-    assert store.load_manifest(run_id).status == JobStatus.COMPLETED  # lease=False: no RunBusy under the launcher's lease
+    assert res.json() == {"run_id": run_id, "status": "resumed"}
+    [queued] = jobs(pg)
+    assert (queued["kind"], queued["status"], queued["run_id"], queued["params"]["mode"]) == ("run", "queued", run_id, "resume")
+    assert store.load_manifest(run_id).status != JobStatus.COMPLETED  # nothing ran in the request
+    [done] = run_queued(pg)
+    assert done["status"] == "done"
+    assert store.load_manifest(run_id).status == JobStatus.COMPLETED  # lease=False: no RunBusy under the job's lease
 
 
 async def test_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
@@ -471,9 +472,10 @@ def test_completed_run_whose_rest_stopped_for_review_is_refused(tmp_path, pg):
         check_resumable(store, run_id)
 
 
-def test_resume_endpoint_crash_marks_theme_run_failed(tmp_path, monkeypatch, api):
-    import arp.api.routers.runs as runs_router
+def test_resume_job_crash_marks_theme_run_failed(tmp_path, monkeypatch, api, pg):
+    from arp.runtime import job_kinds
 
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
     settings, store = api
     activity = ActivityDefinition(name="EV", in_scope_description="EVs.", out_of_scope_description="ICE.")
     run_id = create_theme_run(
@@ -485,11 +487,12 @@ def test_resume_endpoint_crash_marks_theme_run_failed(tmp_path, monkeypatch, api
     async def boom(*_a, **_kw):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(runs_router, "resume_run", boom)
+    monkeypatch.setattr(job_kinds, "resume_run", boom)
     with TestClient(app) as client:
         res = client.post(f"/api/runs/{run_id}/resume")
         assert res.json() == {"run_id": run_id, "status": "resumed"}
-        client.portal.call(asyncio.sleep, 0.05)
+    [failed] = run_queued(pg)
+    assert (failed["status"], failed["error"]) == ("failed", "RuntimeError: boom")
     manifest = store.load_manifest(run_id)
     assert (manifest.status, manifest.error) == (JobStatus.FAILED, "RuntimeError: boom")
 

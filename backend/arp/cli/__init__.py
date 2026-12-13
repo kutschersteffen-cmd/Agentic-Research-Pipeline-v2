@@ -20,6 +20,7 @@ from arp.cli.golden_set import golden_set_app
 from arp.cli.holdings import holdings_app
 from arp.cli.identity import identity_app
 from arp.cli.io_tables import io_app
+from arp.cli.jobs import jobs_app
 from arp.cli.plan import plan_app
 from arp.cli.portfolio import portfolio_app
 from arp.cli.publish import publish_app
@@ -132,6 +133,7 @@ app.add_typer(transition_intel_app, name="transition-intel")
 app.add_typer(transition_alignment_app, name="transition-alignment")
 app.add_typer(discover_app, name="discover")
 app.add_typer(runs_app, name="runs")
+app.add_typer(jobs_app, name="jobs")
 app.add_typer(scale_app, name="scale")
 app.add_typer(universe_app, name="universe")
 app.add_typer(engagement_app, name="engagement")

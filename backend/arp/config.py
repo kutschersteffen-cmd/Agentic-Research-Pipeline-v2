@@ -158,6 +158,7 @@ class Settings(BaseSettings):
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
     reground_sample_size: int = Field(default=20, ge=0)
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
+    max_download_bytes: int = Field(default=200_000_000, description="Largest single document a crawl or discovery download keeps, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
     desk_uploads_dir: Path = Field(
@@ -410,6 +411,10 @@ class Settings(BaseSettings):
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
     schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
+    job_slots: int = Field(default=8, ge=1, description="Jobs one `arp worker run` process runs at once (ARP_JOB_SLOTS).")
+    job_lease_seconds: float = Field(default=60, gt=0, description="How long a running job's lease lasts without a heartbeat; after that another worker takes the job over (ARP_JOB_LEASE_SECONDS).")
+    job_heartbeat_seconds: float = Field(default=15, gt=0, description="How often a worker renews its jobs' leases and looks for expired ones; at most a third of the lease (ARP_JOB_HEARTBEAT_SECONDS).")
+    jobs_in_process: bool = Field(default=False, description="Tests only: the API runs the jobs it enqueued itself, through the same claim, instead of waiting for `arp worker run` (ARP_JOBS_IN_PROCESS).")
     sandbox_url: str = Field(default="http://127.0.0.1:8790", description="The `sandbox/` service that runs exploration code.")
     sandbox_py_token_seconds: float = Field(default=90.0, gt=0, le=120, description="Lifetime of an exploration's tool token, longer than its 60 s run; at most 120 s.")
     exploration_max_cost_usd: float = Field(
@@ -748,6 +753,12 @@ class Settings(BaseSettings):
     @property
     def gemini_available(self) -> bool:
         return self.gemini_use_vertex or bool(self.gemini_api_key) or bool(self.gemini_token_provider)
+
+    @model_validator(mode="after")
+    def _heartbeat_inside_lease(self) -> "Settings":
+        if self.job_heartbeat_seconds > self.job_lease_seconds / 3:
+            raise ValueError("job_heartbeat_seconds must be at most job_lease_seconds / 3")
+        return self
 
     @model_validator(mode="after")
     def _vertex_needs_project(self) -> "Settings":

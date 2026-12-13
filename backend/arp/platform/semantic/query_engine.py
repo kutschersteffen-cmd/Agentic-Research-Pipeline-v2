@@ -643,19 +643,18 @@ def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _R
     return res
 
 
-def _weight_pct(holdings: list[HoldingRow], totals: dict[str, float]) -> float | None:
-    """The holdings' share of the market value of all holdings (`totals`: per portfolio, before filters) of the
-    portfolios that hold at least one of them, in percent (spec code-mode-eval D8); None when there are none or the
+def _weight_pct(holdings: list[HoldingRow], total: float) -> float | None:
+    """The holdings' share of `total`, the market value of all holdings (before filters) of the picked portfolios,
+    in percent (spec code-mode-eval D8, amended by design-studio-redesign slice 3); None when there are none or the
     total is 0."""
-    total = sum(totals[p] for p in {h.portfolio_id for h in holdings})
     return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
 
 
 def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
-             totals: dict[str, float]) -> _Result:
+             weight_total: float) -> _Result:
     args = (metric, holdings, floor, principal, as_of, catalog)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
-        return _Result(_weight_pct(holdings, totals))
+        return _Result(_weight_pct(holdings, weight_total))
     if agg == P.SUM:
         return _sum(*args)
     if agg == P.RATIO_OF_SUMS:
@@ -715,7 +714,9 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
     holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, totals=totals)
+    # A portfolio_id filter narrows the total the way group_by portfolio_id does.
+    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
+    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
@@ -723,8 +724,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
             by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
         groups = []
         for key in sorted(by_key):
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog,
-                         totals=totals)
+            own = totals.get(key, 0.0) if req.group_by == "portfolio_id" else scope_total  # a portfolio's share is of itself
+            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog, weight_total=own)
             groups.append(AggregateGroup(key=key, value=g.value,
                                          provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
     return AggregateHoldingsResponse(

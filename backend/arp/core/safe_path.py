@@ -12,7 +12,8 @@ from arp.core.errors import ClientInputError
 # right-hand side is absolute). safe_id() is the one place every such id
 # -- company_id, run_id, portfolio_id, field_id, taxonomy_id, as_of_date,
 # analytic_id, ... -- must pass through before it touches a Path.
-_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_SAFE_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class UnsafeIdentifierError(ClientInputError):
@@ -25,7 +26,7 @@ def safe_id(value: str, *, label: str = "id") -> str:
     hyphen starting with an alphanumeric -- which rejects a leading ".."
     or ".", any "/" or "\\", and absolute-path-like values, before the
     value ever reaches Path.__truediv__."""
-    if not isinstance(value, str) or not _SAFE_ID_RE.match(value):
+    if not isinstance(value, str) or not _SAFE_ID_RE.fullmatch(value):
         raise UnsafeIdentifierError(f"Invalid {label}: {value!r}")
     return value
 
@@ -34,8 +35,9 @@ def safe_filename(filename: str | None, *, label: str = "filename") -> str:
     """Validates a client-supplied filename (e.g. an upload's original
     name) has no directory component -- rejects anything where
     Path(filename).name != filename, which covers "../..", absolute
-    paths, and embedded "/" separators."""
-    if not filename or Path(filename).name != filename or filename in (".", ".."):
+    paths, and embedded "/" separators; a quote or control character would break a
+    Content-Disposition header, so it is rejected too."""
+    if not filename or Path(filename).name != filename or filename in (".", "..") or '"' in filename or _CONTROL_RE.search(filename):
         raise UnsafeIdentifierError(f"Invalid {label}: {filename!r}")
     return filename
 

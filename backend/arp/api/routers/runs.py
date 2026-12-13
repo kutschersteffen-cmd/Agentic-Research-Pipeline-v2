@@ -10,17 +10,16 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from arp.api.auth import require_role
-from arp.api.deps import get_registry, get_run_store, settings_dep
+from arp.api.deps import get_run_store, settings_dep
 from arp.config import Settings
 from arp.core.csv_safe import csv_row
 from arp.db import trace_store
 from arp.db.company_view import known_companies
 from arp.db.session import transaction
 from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
-from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
-from arp.orchestration.resume import NotResumable, check_resumable, resume_run
+from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_run, run_lease
+from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.research.results_diff import diff_theme_results
 from arp.schemas.common import JobStatus
@@ -106,7 +105,10 @@ def cancel_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dic
         raise HTTPException(404, "Run not found")
     if manifest.status not in ("running", "pending"):
         raise HTTPException(400, f"Run {run_id} is already {manifest.status.value} -- nothing to cancel.")
-    updated = JobManager(run_store).request_cancel(run_id)
+    jobs = JobManager(run_store)
+    updated = jobs.request_cancel(run_id)
+    if cancel_queued(run_store.dsn, run_id):  # no worker took the job yet: nothing will see the request, so the run ends now
+        updated = jobs.finish_run(run_id)
     return updated.model_dump(mode="json")
 
 
@@ -115,7 +117,6 @@ async def resume_run_endpoint(
     run_id: str,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    registry: DocumentSourceRegistry = Depends(get_registry),
 ) -> dict:
     """Continues a killed, failed or cancelled run of any batch run type in
     the background (see arp.orchestration.jobs.resume_run)."""
@@ -130,12 +131,10 @@ async def resume_run_endpoint(
         check_resumable(run_store, run_id)
     except NotResumable as exc:
         raise HTTPException(400, str(exc)) from exc
-    # The launcher holds the lease for the job, so the job takes none itself.
-    get_job_launcher().launch(
-        run_id,
-        lambda: resume_run(run_id, settings=settings, run_store=run_store, registry=registry, lease=False),
-        run_store=run_store,
-    )
+    try:
+        enqueue_run(run_store, run_id, settings, mode="resume")
+    except RunBusy as exc:
+        raise HTTPException(409, str(exc)) from exc
     return {"run_id": run_id, "status": "resumed"}
 
 

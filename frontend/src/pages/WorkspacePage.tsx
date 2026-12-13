@@ -1,7 +1,6 @@
 import "../styles/workspacePage.css";
 import { useContext, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { RdLabOverview } from "../components/RdLabOverview";
 import { ThemesInProgress } from "../components/ThemesInProgress";
@@ -10,6 +9,7 @@ import { WorkspaceHead } from "../components/WorkspaceHead";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { useResume } from "../lib/useResume";
@@ -34,7 +34,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
   const { runs, error, retry } = useRuns();
   const { flow, error: flowError } = useHouseFlow();
   const activity = useActivity();
-  const itemsQuery = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) });
+  const itemsQuery = useQuery(reviewItemsQuery);
   const allItems = itemsQuery.data ?? [];
   const items = oldestFirst(itemsOf(w, allItems), runs ?? []);
   const [pressed, setPressed] = useState<KpiId>("needs");

@@ -60,12 +60,15 @@ def calls(monkeypatch):
     calls: list = []
 
     def fake(name):
-        async def start(req, **kwargs):
-            calls.append((name, req, kwargs))
-            return {"run_id": f"extraction_{name}{len(calls)}", "company_count": len(req.companies)}
-        return start
+        def create(req, settings, run_store, principal):  # the run exists, its job is not queued
+            run_id = f"extraction_{name}{len(calls) + 1}"
+            calls.append((name, req, {"settings": settings, "run_id": run_id}))
+            run_store.save_manifest(RunManifest(run_id=run_id, run_type="extraction", company_count=len(req.companies), status="running"))
+            return run_id, req.companies
+        return create
 
-    monkeypatch.setattr(extraction, "start_extraction_run", fake("custom"))
+    monkeypatch.setattr(extraction, "_create_run", fake("custom"))
+    monkeypatch.setattr(extraction, "_enqueue_run", lambda *a, **k: None)
     return calls
 
 
@@ -116,15 +119,14 @@ def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_s
     name, req, kwargs = calls[0]
     assert name == "custom" and req.trial is False and req.datapoint_schema.schema_id == "sch_s"
     assert [c.company_id for c in req.companies] == ["aapl", "msft"]  # SAP has no kept file
-    keys = kwargs["registry"].only
-    assert set(keys) == {"aapl", "msft"} and all(len(v) == 1 for v in keys.values())
     flow = r.json()
     assert (flow["run_id"], flow["step"]) == ("extraction_custom1", 4)
     run_dir = run_store.run_dir("extraction_custom1")
+    keys = json.loads((run_dir / "only_documents.json").read_text())  # the files the run's job reads, written before it is queued
+    assert set(keys) == {"aapl", "msft"} and all(len(v) == 1 for v in keys.values())
     assert json.loads((run_dir / "step_settings.json").read_text())["evidence_max_chunks"] == 3  # AC-28
-    assert json.loads((run_dir / "only_documents.json").read_text()) == {k: sorted(v) for k, v in keys.items()}
     names = json.loads((run_dir / "kept_names.json").read_text())  # the run's "No text could be read from <file>"
-    assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"] and kwargs["registry"].names == names
+    assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"]
 
 
 def test_draft_schema_is_a_trial_on_one_company(client, fid, calls, settings):
@@ -214,10 +216,10 @@ def test_a_start_in_progress_is_a_409(client, fid, calls, settings):
 
 
 def test_a_failed_start_clears_the_marker(client, fid, monkeypatch, settings):
-    async def boom(req, **kwargs):
+    def boom(req, settings, run_store, principal):
         raise NotConfigured("down")
 
-    monkeypatch.setattr(extraction, "start_extraction_run", boom)
+    monkeypatch.setattr(extraction, "_create_run", boom)
     _choose(client, fid, _schema(settings, released=True))
     assert client.post(f"/api/argus/flows/{fid}/start").status_code >= 400  # the app answers 503 for NotConfigured
     assert client.get(f"/api/argus/flows/{fid}").json()["starting"] is False
@@ -268,20 +270,26 @@ def test_a_fresh_start_flag_still_blocks_start(client, fid, calls, settings):  #
     assert calls == []
 
 
-def test_the_flow_points_at_its_run_even_if_the_kept_file_record_fails(client, fid, monkeypatch, settings, run_store):  # AC-44, AC-154
-    async def start(req, **kwargs):
-        run_store.save_manifest(RunManifest(run_id="extraction_launched", run_type="extraction", company_count=2, status="running"))
-        (run_store.run_dir("extraction_launched") / "only_documents.json").mkdir()  # the record cannot be written
-        return {"run_id": "extraction_launched", "company_count": 2}
+def test_a_kept_file_record_that_fails_leaves_no_job_and_a_failed_run(client, fid, calls, monkeypatch, settings, run_store, pg):  # replaces AC-44/154: enqueue last
+    from sqlalchemy import create_engine, text
 
-    monkeypatch.setattr(extraction, "start_extraction_run", start)
+    create = extraction._create_run
+
+    def blocked(req, settings, run_store, principal):
+        run_id, companies = create(req, settings, run_store, principal)
+        (run_store.run_dir(run_id) / "only_documents.json").mkdir()  # the record cannot be written
+        return run_id, companies
+
+    monkeypatch.setattr(extraction, "_create_run", blocked)
     _choose(client, fid, _schema(settings, released=True))
     with pytest.raises(OSError):
         client.post(f"/api/argus/flows/{fid}/start")
     flow = client.get(f"/api/argus/flows/{fid}").json()
-    assert (flow["starting"], flow["run_id"]) == (False, "extraction_launched")
-    r = client.post(f"/api/argus/flows/{fid}/start")
-    assert (r.status_code, r.json()["detail"]) == (409, "This extraction is already running.")
+    assert (flow["starting"], flow["run_id"]) == (False, None)  # nothing was launched: the analyst can start again
+    manifest = run_store.load_manifest("extraction_custom1")
+    assert manifest.status == "failed" and "Could not start the run" in (manifest.error or "")
+    with create_engine(pg).connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM jobs")).scalar_one() == 0
 
 
 def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, settings):  # argus-target-state AC-61, AC-63

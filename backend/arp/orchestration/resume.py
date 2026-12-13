@@ -73,6 +73,45 @@ def restart_run(run_store: RunStore, run_id: str, failed_count: int = 0) -> None
         run_store.save_manifest(current)
 
 
+def _run_clients(settings: Settings, manifest: RunManifest, run_store: RunStore, llm, verifier_llm):
+    """The settings the run executes with (it keeps the settings it started with, its profile's PDF reader among
+    them, and the models it started on) and its two LLM clients."""
+    started_with = run_store.run_dir(manifest.run_id) / "step_settings.json"
+    if started_with.is_file():  # `StepSettings.effective(...)`: each key names a setting
+        saved = json.loads(started_with.read_text())
+        settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
+    run_settings = settings.model_copy(update=manifest.model_settings())
+    run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
+    if run_settings.llm_batch:
+        # A batch run resumes on batch clients: callers' pre-built clients are real-time.
+        llm = verifier_llm = None
+    if manifest.run_type not in {"discovery", "xbrl_fetch"}:  # no LLM steps
+        llm = llm or build_llm_client(run_settings)
+        verifier_llm = verifier_llm or build_verifier_llm_client(run_settings)
+    return run_settings, llm, verifier_llm
+
+
+async def _execute(run_id, manifest, companies, run_settings, run_store, registry, llm, verifier_llm) -> str:
+    from arp.ingestion.registry import for_run
+
+    common = {"settings": run_settings, "run_store": run_store}
+    llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry_for_run(registry, run_settings), run_store.run_dir(run_id))}
+    return await _RESUME[manifest.run_type](run_id, manifest, companies, **common, **llms)
+
+
+async def execute_stored_run(
+    run_id: str, *, settings: Settings, run_store: RunStore, registry: DocumentSourceRegistry,
+    llm: LLMClient | None = None, verifier_llm: LLMClient | None = None,
+) -> str:
+    """The run type's stored execution over everything its creator stored (manifest params, companies.json): what
+    `resume_run` runs, without its checks and without marking the run restarted, so a fresh run is not."""
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None or manifest.run_type not in RESUMABLE:
+        raise NotResumable(f"{manifest.run_type if manifest else 'Unknown'} runs cannot be started from what they stored")
+    run_settings, llm, verifier_llm = _run_clients(settings, manifest, run_store, llm, verifier_llm)
+    return await _execute(run_id, manifest, run_store.load_companies(run_id), run_settings, run_store, registry, llm, verifier_llm)
+
+
 async def resume_run(
     run_id: str,
     *,
@@ -88,10 +127,9 @@ async def resume_run(
     from what its creator stored (manifest params, companies.json). Items
     already in results.jsonl, or stopped for review, are not run again;
     plain failures are retried. Holds the run's lease throughout unless
-    `lease=False` (the caller -- a LocalJobLauncher -- already holds it).
+    `lease=False` (the caller -- a job -- already holds it).
     `company_ids`: only these companies; the run's other failures stay failed."""
     manifest = check_resumable(run_store, run_id)
-    run_type = manifest.run_type
     companies = run_store.load_companies(run_id)
     still_failed = 0
     if company_ids is not None:
@@ -99,28 +137,10 @@ async def resume_run(
         done = run_store.done_keys(run_id, include_errors=True)
         still_failed = len({r["key"] for r in run_store.read_errors(run_id) if r.get("key")} - done - set(company_ids))
 
-    # The run keeps the settings it started with (its profile's PDF reader among them) and the models it started on.
-    started_with = run_store.run_dir(run_id) / "step_settings.json"
-    if started_with.is_file():  # `StepSettings.effective(...)`: each key names a setting
-        saved = json.loads(started_with.read_text())
-        settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
-    run_settings = settings.model_copy(update=manifest.model_settings())
-    run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
-    if run_settings.llm_batch:
-        # A batch run resumes on batch clients: callers' pre-built clients are real-time.
-        llm = verifier_llm = None
-    if run_type not in {"discovery", "xbrl_fetch"}:  # no LLM steps
-        llm = llm or build_llm_client(run_settings)
-        verifier_llm = verifier_llm or build_verifier_llm_client(run_settings)
-
-    from arp.ingestion.registry import for_run
-
+    run_settings, llm, verifier_llm = _run_clients(settings, manifest, run_store, llm, verifier_llm)
     with hold_run(run_store, run_id) if lease else nullcontext():
         restart_run(run_store, run_id, still_failed)
-
-        common = {"settings": run_settings, "run_store": run_store}
-        llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry_for_run(registry, run_settings), run_store.run_dir(run_id))}
-        return await _RESUME[run_type](run_id, manifest, companies, **common, **llms)
+        return await _execute(run_id, manifest, companies, run_settings, run_store, registry, llm, verifier_llm)
 
 
 async def _resume_theme(run_id, manifest, companies, *, settings, run_store, llm, verifier_llm, registry) -> str:

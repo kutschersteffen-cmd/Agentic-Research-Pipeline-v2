@@ -204,6 +204,7 @@ async def _document_mgmt(
         downloaded = await download_documents(
             company, candidates, settings.documents_dir, settings.discovery_user_agent,
             store=blob_store_for(IndexingConfig.from_settings(settings)), trigger="extraction_pre_step",
+            max_bytes=settings.max_download_bytes,
         )
         detector = ChangeDetector(
             state_dir=settings.discovery_state_dir,

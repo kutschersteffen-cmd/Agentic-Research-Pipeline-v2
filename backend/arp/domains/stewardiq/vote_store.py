@@ -7,6 +7,8 @@ the audit chain and the status rules see one change at a time."""
 
 from __future__ import annotations
 
+import hashlib
+import json
 import statistics
 from datetime import UTC, datetime
 
@@ -20,10 +22,12 @@ from arp.db.postgres_models import (
     VoteDocumentModel,
     VoteGovernanceFactModel,
     VoteItemModel,
+    VoteMeetingFreezeModel,
     VoteMeetingModel,
     VoteRecommendationEventModel,
     VoteRecommendationModel,
 )
+from arp.domains.stewardiq import vote_season
 from arp.domains.stewardiq import vote_workflow as wf
 from arp.grounding import is_grounded
 from arp.schemas.common import new_id
@@ -57,12 +61,42 @@ def _meeting(s: Session, meeting_id: str) -> VoteMeetingModel:
     return meeting
 
 
+def utc(value: datetime | None) -> datetime | None:
+    """A timestamp in UTC, so it serialises as `...Z` whatever time zone the database session uses."""
+    return None if value is None else value.astimezone(UTC)
+
+
+def latest_freeze(s: Session, meeting_id: str) -> VoteMeetingFreezeModel | None:
+    return s.scalar(
+        select(VoteMeetingFreezeModel).where(VoteMeetingFreezeModel.meeting_id == meeting_id)
+        .order_by(VoteMeetingFreezeModel.version.desc()).limit(1)
+    )  # fmt: skip
+
+
+def frozen_at(s: Session, meeting_id: str) -> datetime | None:
+    """When the meeting was frozen; None when it never was or its latest freeze has been reopened."""
+    latest = latest_freeze(s, meeting_id)
+    return utc(latest.frozen_at) if latest and latest.reopened_at is None else None
+
+
+def meeting_dates(meeting: VoteMeetingModel) -> dict:
+    """The dates of a meeting as the API shows them; `ready_by` is computed (A6)."""
+    cutoff = utc(meeting.cutoff_at)
+    return {
+        "record_date": meeting.record_date, "cutoff_at": cutoff, "market_tz": meeting.market_tz,
+        "ready_by": vote_season.ready_by(cutoff, meeting.market_tz) if cutoff else None,
+    }  # fmt: skip
+
+
 # --- Meetings ----------------------------------------------------------------------------------------------------
 
 _OPEN = f"(r.rec_id IS NULL OR r.status IN ({', '.join(repr(s) for s in wf.OPEN_STATUSES)}))"
 _MEETINGS = f"""
 SELECT * FROM (
-  SELECT m.meeting_id, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
+  SELECT m.meeting_id, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
+    (SELECT f.frozen_at FROM vote_meeting_freezes f
+       WHERE f.meeting_id = m.meeting_id AND f.reopened_at IS NULL ORDER BY f.version DESC LIMIT 1) AS frozen_at,
+    m.record_date, m.cutoff_at, m.market_tz,
     (SELECT count(*) FROM vote_items i WHERE i.meeting_id = m.meeting_id) AS items,
     (SELECT count(*) FROM vote_items i LEFT JOIN vote_recommendations r ON r.item_id = i.item_id
        WHERE i.meeting_id = m.meeting_id AND {_OPEN}) AS open_items,
@@ -79,8 +113,13 @@ LIMIT :limit
 
 
 def list_meetings(s: Session, status: str, limit: int) -> list[dict]:
-    rows = s.execute(text(_MEETINGS), {"all": status == "all", "limit": limit}).mappings()
-    return [{k: v for k, v in r.items() if k != "touched"} for r in rows]
+    out = []
+    for r in s.execute(text(_MEETINGS), {"all": status == "all", "limit": limit}).mappings():
+        row = {k: v for k, v in r.items() if k != "touched"}
+        cutoff = utc(row["cutoff_at"])
+        out.append({**row, "frozen_at": utc(row["frozen_at"]), "cutoff_at": cutoff,
+                    "ready_by": vote_season.ready_by(cutoff, row["market_tz"]) if cutoff else None})  # fmt: skip
+    return out
 
 
 def _benchmarks(s: Session, meeting: VoteMeetingModel, sector: str | None, facts: list[dict]) -> dict[str, dict]:
@@ -144,6 +183,7 @@ def meeting_detail(s: Session, meeting_id: str) -> dict:
         "meeting_id": meeting_id, "company_id": meeting.company_id, "company_uuid": meeting.company_uuid,
         "company_name": company.name if company else meeting.issuer_name, "isin": meeting.isin,
         "meeting_date": meeting.meeting_date, "meeting_type": meeting.meeting_type,
+        "frozen_at": frozen_at(s, meeting_id), **meeting_dates(meeting),
         "items": sorted(items, key=_item_sort),
         "facts": [{**f, "benchmark": benchmarks.get(f["fact_id"])} for f in facts],
     }  # fmt: skip
@@ -170,11 +210,18 @@ def validate_fact(fact: dict) -> None:
     key = fact["fact_key"]
     if key not in voting.FACT_KEYS:
         raise BadFact(f"Unknown fact key '{key}'; allowed: {', '.join(voting.FACT_KEYS)}")
+    vote_season.check_fiscal_period(key, fact.get("fiscal_period"), required=key in voting.FEE_FACT_KEYS)
     field = "value_bool" if key in voting.BOOL_FACT_KEYS else "value_text" if key in voting.TEXT_FACT_KEYS else "value_num"
     if fact.get(field) is None:
         raise BadFact(f"Fact '{key}' needs {field}")
     if key in voting.DIRECTOR_FACT_KEYS and not (fact.get("director_name") or "").strip():
         raise BadFact(f"Fact '{key}' needs director_name")
+
+
+def fact_id(meeting_id: str, fact: dict) -> str:
+    """The id of a fact made from a file or a reading: from its content, so loading it again adds nothing."""
+    key = json.dumps([meeting_id, fact.get("director_name"), fact["fact_key"], fact.get("quote")])
+    return f"vfact_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
 
 
 def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: str) -> dict:
@@ -190,6 +237,7 @@ def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: s
         "fact_id": fact.get("fact_id") or new_id("vfact"), "meeting_id": meeting_id,
         "director_name": fact["director_name"].strip() if is_director else None, "fact_key": key,
         "value_num": fact.get("value_num"), "value_bool": fact.get("value_bool"), "value_text": fact.get("value_text"),
+        "fiscal_period": fact.get("fiscal_period"),
         "document_id": fact.get("document_id"), "page": fact.get("page"), "quote": fact.get("quote"),
         "grounded": bool(doc and fact.get("quote") and is_grounded(fact["quote"], doc.text)), "source": source,
         "created_by": created_by, "created_at": datetime.now(UTC),
@@ -229,6 +277,8 @@ def evaluate_meeting(s: Session, meeting_id: str, positions: list[dict], policy_
     """Evaluate every item of the meeting against the active guidelines and store what changed."""
     _lock(s)
     meeting = _meeting(s, meeting_id)
+    latest = latest_freeze(s, meeting_id)
+    vote_season.require_unfrozen(latest and _row(latest))
     facts = _facts(s, meeting_id)
     escalating = _escalating(s, meeting.company_id)
     existing = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
@@ -236,7 +286,7 @@ def evaluate_meeting(s: Session, meeting_id: str, positions: list[dict], policy_
     counts = {"evaluated": 0, "unchanged": 0, "skipped_approved": 0, "skipped_override": 0}
     for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)):
         kind, director = voting.classify(item.description, item.categories or [], item.proponent)
-        result = voting.evaluate(kind, director, item.management_recommendation, facts, positions, escalating)
+        result = voting.evaluate(kind, director, facts, positions, escalating)
         before = existing.get(item.item_id)
         meta = {"rec_id": new_id("vrec"), "item_id": item.item_id, "meeting_id": meeting_id, "item_kind": kind, "director_name": director}
         outcome, row = wf.after_evaluation(before, result, meta, policy_version, actor, now)

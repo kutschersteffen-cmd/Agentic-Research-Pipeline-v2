@@ -21,9 +21,7 @@ from arp.api.deps import (
     get_edgar_source,
     get_flow_store,
     get_identifier_map,
-    get_registry,
     get_run_store,
-    get_xbrl_source,
     settings_dep,
 )
 from arp.api.routers import extraction
@@ -59,17 +57,15 @@ from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
     KEPT_NAMES,
     ONLY_DOCUMENTS,
-    DocumentSourceRegistry,
-    KeptDocuments,
     read_kept_names,
     read_only_documents,
 )
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, get_job_launcher, run_lease
+from arp.job_runtime.jobs import RunBusy, enqueue_run, run_lease
 from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.llm.factory import build_llm_client
-from arp.orchestration.resume import NotResumable, check_resumable, resume_run
+from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research_desk.uploads import registry_entities
 from arp.review.context import build_context
 from arp.review.items import list_open_items
@@ -717,8 +713,7 @@ def decide_files(
 @router.post("/flows/{flow_id}/start")
 async def start_flow(
     flow_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store), registry: DocumentSourceRegistry = Depends(get_registry),
-    xbrl_source=Depends(get_xbrl_source),
+    run_store: RunStore = Depends(get_run_store),
     principal: Principal = Depends(require_role("analyst")), view: Viewer = Depends(),
 ) -> ArgusFlowView:
     """Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files."""
@@ -762,9 +757,9 @@ async def start_flow(
 
     store.update(flow_id, claim)
     try:
-        started = await extraction.start_extraction(
-            extraction.StartRequest(**body), settings=settings, run_store=run_store, registry=KeptDocuments(registry, only, kept_names(files)),
-            xbrl_source=xbrl_source, principal=principal)
+        started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
+            extraction.StartRequest(**body), settings, run_store, principal,
+            {ONLY_DOCUMENTS: json.dumps({k: sorted(v) for k, v in only.items()}), KEPT_NAMES: json.dumps(kept_names(files))})
     except BaseException:
         store.update(flow_id, lambda f: setattr(f, "starting", False))
         raise
@@ -773,8 +768,6 @@ async def start_flow(
         f.run_id, f.step, f.starting = started["run_id"], max(f.step, 4), False
 
     flow = store.update(flow_id, apply)  # first: if a write below fails, the flow still points at its run
-    (run_store.run_dir(started["run_id"]) / ONLY_DOCUMENTS).write_text(json.dumps({k: sorted(v) for k, v in only.items()}))
-    (run_store.run_dir(started["run_id"]) / KEPT_NAMES).write_text(json.dumps(kept_names(files)))
     return view(flow)
 
 
@@ -845,10 +838,10 @@ def flow_log(flow_id: str, after: int = 0, store: FlowStore = Depends(get_flow_s
 @router.post("/flows/{flow_id}/companies/{company_id}/retry", dependencies=[Depends(require_role("analyst"))])
 async def retry_company(
     flow_id: str, company_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store), registry: DocumentSourceRegistry = Depends(get_registry), view: Viewer = Depends(),
+    run_store: RunStore = Depends(get_run_store), view: Viewer = Depends(),
 ) -> FlowProgress:
     """Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).
-    Async: the launcher starts the job on this event loop. Nothing changes until the job holds the run."""
+    Its job is queued last: the kept files are in the run's folder first."""
     flow = store.get(flow_id)
     m = run_store.load_manifest(flow.run_id) if flow and flow.run_id else None
     if m is None:
@@ -884,30 +877,13 @@ async def retry_company(
         current.params = {**current.params, "retrying": [company_id]}  # step 4 shows it Waiting, not Failed, from now on
         run_store.save_manifest(current)
 
-    async def job() -> None:  # runs under the run's lease (LocalJobLauncher)
+    try:
         run_dir = run_store.run_dir(run_id)
         only = read_only_documents(run_dir) or {}
         only[company_id] = kept
         (run_dir / ONLY_DOCUMENTS).write_text(json.dumps({k: sorted(v) for k, v in only.items()}))
         (run_dir / KEPT_NAMES).write_text(json.dumps({**read_kept_names(run_dir), **kept_names(files)}))
-        run_store.clear_errors(run_id, [company_id])
-        try:
-            await resume_run(run_id, settings=settings, run_store=run_store, registry=registry, lease=False, company_ids=[company_id])
-        except Exception:
-            # failed before the company ran again (model setup, a crash): put its error back, so it reads Failed, not Stopped
-            if company_id not in run_store.done_keys(run_id, include_errors=True) and not any(
-                    r.get("key") == company_id for r in run_store.read_errors(run_id)):
-                for r in errors:
-                    run_store.append_error(run_id, r)
-            raise
-        finally:
-            with run_store.lock(run_id):  # the run is no longer retrying this company, however the job ended
-                current = run_store.load_manifest(run_id)
-                current.params = {k: v for k, v in current.params.items() if k != "retrying"}
-                run_store.save_manifest(current)
-
-    try:
-        get_job_launcher().launch(run_id, job, run_store=run_store)
+        enqueue_run(run_store, run_id, settings, mode="resume", company_ids=[company_id], restore_errors=errors)
     except Exception:
         with run_store.lock(run_id):
             current = run_store.load_manifest(run_id)

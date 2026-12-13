@@ -1,6 +1,5 @@
 import { useContext, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { RunningNow } from "../components/RunningNow";
 import { WorkspaceRows } from "../components/WorkspaceRows";
@@ -12,6 +11,7 @@ import { AskPanelContext } from "../lib/useAskChat";
 import { useRuns } from "../lib/hubData";
 import { itemTitle } from "../lib/itemTitle";
 import type { WorkspaceId } from "../lib/processes";
+import { reviewItemsQuery, waitingQuery as waitingQ } from "../lib/sharedQueries";
 import { queryKeys } from "../lib/queryClient";
 import { useNarrow } from "../lib/useNarrow";
 import type { ReviewItem } from "../types";
@@ -28,10 +28,10 @@ export function HomePage() {
   const { flow, error: flowError } = useHouseFlow();
   const activity = useActivity();
   // The query App keeps for the sidebar count, so a decision here (announce() fires "arp:decided") refreshes both.
-  const waitingQuery = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
+  const waitingQuery = useQuery(waitingQ);
   const waiting = waitingQuery.isError ? null : (waitingQuery.data?.total ?? null);
   const stewardship = (waitingQuery.data?.decisions ?? 0) + (waitingQuery.data?.ballots ?? 0);
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
+  const items = useQuery(reviewItemsQuery).data ?? [];
   const queryClient = useQueryClient();
   const ask = useContext(AskPanelContext);
   const phone = useNarrow("(max-width: 640px)");

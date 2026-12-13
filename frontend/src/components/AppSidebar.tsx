@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { useRuns } from "../lib/hubData";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { WORKSPACES } from "../lib/processes";
-import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useMe, useReviewer } from "../lib/reviewer";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { SIDEBAR_ORDER, currentHref, sidebarGroupsFor, sidebarWorkspace, type SidebarLink } from "../lib/sidebar";
@@ -33,7 +32,7 @@ const ICONS: Record<string, string> = {
   "#/argus/ratings": "M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4-2.9-2.8 4-.6z",
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
-  "#/portfolioMonitor": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
+  "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",
   "#/issuerWarRoom": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
@@ -130,7 +129,7 @@ export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: 
   }, [me, reviewer, setReviewer]);
 
   const { runs } = useRuns();
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
+  const items = useQuery(reviewItemsQuery).data ?? [];
   const openIn = (runTypes: readonly string[]) => items.filter((i) => runTypes.includes(i.run_type)).length;
 
   const current = sidebarWorkspace(hash);

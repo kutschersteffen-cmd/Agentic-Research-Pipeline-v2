@@ -3,12 +3,15 @@ from __future__ import annotations
 import hashlib
 import http.server
 import json
+import re
 import threading
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
 
 from arp.cli import app
+from arp.golden_set import retrieval
 
 FILLER = "Our revenue grew strongly this year and the dividend was raised. " * 2000  # far more than 12 chunks
 
@@ -136,3 +139,82 @@ def test_tree_context_builds_trees_and_reports_unsummarised_nodes(tmp_path, monk
     on = _run("--cases", str(cases_file), "--no-hybrid", "--no-rerank", "--tree-context")
     assert on.exit_code == 0, on.output
     assert "Tree context: 1 of 3 nodes have no summary." in on.stderr and calls()
+
+
+# --- --timings-out (spec evidence-speed, slice 3) ---
+
+GOLD = "We commit to a net zero target for the whole group by 2045."
+
+
+def _cases_file(tmp_path, n=1):
+    cases = [_write_case(tmp_path, f"c{i}", "tp_a_ambition_3", GOLD, FILLER + GOLD) for i in range(n)]
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(cases))
+    return path
+
+
+def _fake_evidence(monkeypatch, millis):
+    """field_evidence returns nothing and advances the module's clock by the next of `millis` (one per call)."""
+    clock, calls = [0.0], iter(millis)
+    monkeypatch.setattr("arp.golden_set.retrieval.time", SimpleNamespace(perf_counter=lambda: clock[0]))
+
+    def evidence(*args, **kwargs):
+        clock[0] += next(calls) / 1000
+        return []
+
+    monkeypatch.setattr("arp.golden_set.retrieval.field_evidence", evidence)
+
+
+def test_timings_file_has_the_report_keys_and_changes_nothing_else(tmp_path, monkeypatch):
+    cases = _cases_file(tmp_path)
+    calls = []
+    real = retrieval.field_evidence
+    monkeypatch.setattr(retrieval, "field_evidence", lambda *a, **k: calls.append(1) or real(*a, **k))
+    base = ("--cases", str(cases), "--no-hybrid", "--no-rerank")
+
+    plain = _run(*base, "--out", str(tmp_path / "report.json"))
+    assert len(calls) == 1 and not (tmp_path / "x").exists()
+    calls.clear()
+    timed = _run(*base, "--timings-out", str(tmp_path / "x" / "evidence.json"))
+
+    assert len(calls) == 2 and timed.exit_code == plain.exit_code == 0  # the second pass is the only extra call
+    assert re.sub(r"; [\d.]+s median, [\d.]+s max", "", timed.stdout) == re.sub(r"; [\d.]+s median, [\d.]+s max", "", plain.stdout)
+    timings = json.loads((tmp_path / "x" / "evidence.json").read_text())
+    assert list(timings) == ["profile", "fields", "pass1_median_ms", "pass2_median_ms", "pass2_p90_ms",
+                             "budget_pass2_median_ms", "within_budget"]
+    assert timings["profile"] == "lean" and timings["fields"] == 1 and timings["budget_pass2_median_ms"] == 150
+    assert timings["within_budget"] == (timings["pass2_median_ms"] <= 150)
+
+
+def test_timings_are_medians_of_whole_milliseconds(tmp_path, monkeypatch):
+    # 10 fields: pass 1 takes 5 ms each, pass 2 takes 10, 20, ... 100 ms
+    _fake_evidence(monkeypatch, [5] * 10 + [10 * i for i in range(1, 11)])
+    out = tmp_path / "evidence.json"
+    result = _run("--cases", str(_cases_file(tmp_path, 10)), "--timings-out", str(out))
+    assert result.exit_code == 0, result.output
+    timings = json.loads(out.read_text())
+    assert (timings["pass1_median_ms"], timings["pass2_median_ms"], timings["pass2_p90_ms"]) == (5, 55, 90)
+
+
+def test_over_budget_is_reported_not_failed(tmp_path, monkeypatch):
+    _fake_evidence(monkeypatch, [200, 200])
+    out = tmp_path / "evidence.json"
+    result = _run("--cases", str(_cases_file(tmp_path)), "--timings-out", str(out))
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_text())["within_budget"] is False
+
+
+def test_other_profiles_have_no_budget(tmp_path, monkeypatch):
+    _fake_evidence(monkeypatch, [200, 200])
+    monkeypatch.setenv("ARP_EVIDENCE_PROFILE", "fulltext")
+    out = tmp_path / "evidence.json"
+    assert _run("--cases", str(_cases_file(tmp_path)), "--timings-out", str(out)).exit_code == 0
+    timings = json.loads(out.read_text())
+    assert timings["profile"] == "fulltext" and timings["budget_pass2_median_ms"] is None and timings["within_budget"] is None
+
+
+def test_timings_take_one_combination(tmp_path):
+    out = tmp_path / "evidence.json"
+    result = _run("--cases", str(_cases_file(tmp_path)), "--embed-model", "minilm,e5-large", "--timings-out", str(out))
+    assert result.exit_code == 2
+    assert "--timings-out takes one combination" in result.stderr and not out.exists()

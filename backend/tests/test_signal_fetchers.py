@@ -17,6 +17,7 @@ from arp.emerging_themes.ingestion.gdelt import GdeltSource
 from arp.emerging_themes.ingestion.regulatory_rss import RegulatoryRssSource
 from arp.emerging_themes.scheduler import default_sources
 
+pytestmark = pytest.mark.usefixtures("offline_dns")  # the RSS source guards its fetches with the SSRF hook
 SINCE = datetime(2026, 11, 1, tzinfo=UTC)
 UA = "Acme research@acme.example"
 
