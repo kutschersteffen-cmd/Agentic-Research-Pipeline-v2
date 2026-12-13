@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, require_role
-from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_dep
+from arp.api.deps import get_run_store, settings_dep
 from arp.api.routers.extraction import start_extraction
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
@@ -23,7 +23,6 @@ from arp.extraction.schema_trials import (
     store_trial,
     trial_sample,
 )
-from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.storage.run_store import RunStore
 
@@ -58,8 +57,6 @@ async def start_trial(
     schema_id: str, version: int, req: TrialRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    sources: DocumentSourceRegistry = Depends(get_registry),
-    xbrl_source=Depends(get_xbrl_source),
     principal: Principal = Depends(require_role("analyst")),
     registry: SchemaRegistry = Depends(_registry),
 ) -> dict:
@@ -67,7 +64,7 @@ async def start_trial(
     _version(schema_id, version, registry)
     companies = company_refs(req.companies, settings.postgres_dsn, settings.documents_dir)
     base = baseline_version(registry, schema_id, version)
-    stores = {"settings": settings, "run_store": run_store, "registry": sources, "principal": principal, "xbrl_source": xbrl_source}
+    stores = {"settings": settings, "run_store": run_store, "principal": principal}
 
     async def start(v: int) -> str:
         run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=v), trial=True, companies=companies)

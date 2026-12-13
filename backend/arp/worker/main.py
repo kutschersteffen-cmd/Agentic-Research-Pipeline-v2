@@ -22,6 +22,7 @@ from sqlalchemy.pool import NullPool
 from arp.config import Settings, get_settings
 from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
 from arp.db.session import require_cutover, require_postgres
+from arp.job_runtime.jobs import work
 from arp.orchestration.plan_worker import start_plan_worker
 from arp.refine.turns import reap_stale_turns
 from arp.research_desk.turn import reap_stale_desk_turns
@@ -90,8 +91,10 @@ async def run_worker(
     *,
     stop_event: asyncio.Event | None = None,
     retry_seconds: float = 5.0,
+    jobs_only: bool = False,
 ) -> None:
-    """Run the leader-elected background worker until `stop_event` or SIGTERM/SIGINT."""
+    """Run the background worker until `stop_event` or SIGTERM/SIGINT. Every instance runs jobs (`work()`); the
+    schedulers and the plan worker run only in the one that holds the leader lock. `jobs_only`: the job loop alone."""
     cfg = settings or get_settings()
     dsn = require_postgres(cfg)
     require_cutover(cfg)
@@ -101,6 +104,19 @@ async def run_worker(
     if stop_event is None:
         _install_signal_handlers(asyncio.get_running_loop(), stop)
 
+    jobs = asyncio.create_task(work(cfg, stop))
+    try:
+        if jobs_only:
+            await jobs
+        else:
+            await _run_leader(cfg, dsn, stop, retry_seconds)
+    finally:
+        stop.set()
+        await jobs
+        logger.info("arp worker stopped cleanly")
+
+
+async def _run_leader(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds: float) -> None:
     # AUTOCOMMIT + NullPool avoids idle-in-transaction sessions and ensures connection close frees the lock.
     with _leader_engine(dsn).connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         acquired = False
@@ -145,4 +161,3 @@ async def run_worker(
                     logger.warning("Scheduler %s failed during shutdown", type(sched).__name__, exc_info=True)
             with suppress(Exception):
                 release_leader_lock(conn)
-            logger.info("arp worker stopped cleanly")

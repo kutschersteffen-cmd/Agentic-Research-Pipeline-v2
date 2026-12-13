@@ -2,20 +2,20 @@
 
 import asyncio
 import json
-import time
 
 import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
-from arp.api.routers import argus as argus_router
 from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration import resume
+from arp.runtime import job_kinds
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.run_store import RunStore
+from tests.job_helpers import jobs, run_queued
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.test_resume_run import COMPANIES, _resume, _settings, _theme_run
 
@@ -57,7 +57,7 @@ def run_store(settings, pg):
 def client(settings, run_store):
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[get_run_store] = lambda: run_store
-    with TestClient(app) as c:  # keeps the app's loop alive for the job the real LocalJobLauncher starts
+    with TestClient(app) as c:
         yield c
     app.dependency_overrides.pop(settings_dep, None)
     app.dependency_overrides.pop(get_run_store, None)
@@ -65,7 +65,7 @@ def client(settings, run_store):
 
 @pytest.fixture
 def resumed(monkeypatch, run_store):
-    """resume_run, faked: it records what the launched job saw once it held the run; `fail` makes it raise."""
+    """resume_run, faked: it records what the job saw once it held the run; `fail` makes it raise."""
     seen: dict = {"calls": [], "fail": False, "delay": 0.0}
 
     async def fake(run_id, *, company_ids, **_):
@@ -77,15 +77,8 @@ def resumed(monkeypatch, run_store):
             raise RuntimeError("model setup failed")
         return run_id
 
-    monkeypatch.setattr(argus_router, "resume_run", fake)
+    monkeypatch.setattr(job_kinds, "resume_run", fake)
     return seen
-
-
-def _wait(cond, timeout=10.0):
-    end = time.monotonic() + timeout
-    while not cond():
-        assert time.monotonic() < end, "timed out"
-        time.sleep(0.05)
 
 
 @pytest.fixture
@@ -110,45 +103,57 @@ def flow(client, settings, run_store, tmp_path):
     return fid
 
 
-def test_retry_launches_a_job_that_reruns_one_company_on_the_current_kept_files(client, flow, resumed, run_store):
-    r = client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")  # the real LocalJobLauncher: needs a running loop
+def test_retry_queues_a_job_that_reruns_one_company_on_the_current_kept_files(client, flow, resumed, run_store, pg):
+    r = client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "pending"  # step 4 keeps polling until the job has run
     assert {c["company_id"]: c["status"] for c in r.json()["companies"]}["aapl"] == "Waiting"  # AC-38: leaves Failed at once
-    _wait(lambda: resumed["calls"])
+    [queued] = jobs(pg)
+    assert (queued["kind"], queued["status"], queued["run_id"]) == ("run", "queued", "extraction_r")
+    assert (queued["params"]["mode"], queued["params"]["company_ids"]) == ("resume", ["aapl"])
+    assert resumed["calls"] == []  # nothing runs in the request: the job is the worker's
+    [done] = run_queued(pg)
+    assert done["status"] == "done"
     assert resumed["calls"] == [["aapl"]]
-    assert resumed["errors"] == []  # cleared once the job held the run (AC-38: the row leaves Failed)
     assert resumed["only"]["msft"] == ["m"] and resumed["only"]["aapl"] != ["old"] and len(resumed["only"]["aapl"]) == 1
-    _wait(lambda: "retrying" not in run_store.load_manifest("extraction_r").params)  # cleared once the job ends
+    assert "retrying" not in run_store.load_manifest("extraction_r").params  # cleared once the job ends
 
 
-def test_a_second_retry_before_the_job_runs_is_refused(client, flow, resumed, run_store):
-    resumed["delay"] = 1.0
+def test_the_job_clears_the_failed_row_once_it_holds_the_run(client, flow, resumed, run_store, pg):  # AC-38
+    client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")
+    run_queued(pg)
+    assert resumed["errors"] == []  # the row left Failed when the job started, not when it ended
+
+
+def test_a_second_retry_before_the_job_runs_is_refused(client, flow, resumed, run_store, pg):
     assert client.post(f"/api/argus/flows/{flow}/companies/aapl/retry").status_code == 200
     assert client.post(f"/api/argus/flows/{flow}/companies/aapl/retry").status_code == 409
-    _wait(lambda: resumed["calls"])
+    assert len(jobs(pg)) == 1
+    run_queued(pg)
     assert resumed["calls"] == [["aapl"]]
 
 
-def test_a_job_that_fails_before_running_puts_the_error_back(client, flow, resumed, run_store):
+def test_a_job_that_fails_before_running_puts_the_error_back(client, flow, resumed, run_store, pg):
     resumed["fail"] = True
     assert client.post(f"/api/argus/flows/{flow}/companies/aapl/retry").status_code == 200
-    _wait(lambda: run_store.load_manifest("extraction_r").status not in ("pending", "running"))
+    [failed] = run_queued(pg)
+    assert failed["status"] == "failed" and "model setup failed" in failed["error"]
+    assert run_store.load_manifest("extraction_r").status not in ("pending", "running")
     assert [e["error"] for e in run_store.read_errors("extraction_r")] == ["No text could be read from old.pdf"]
-    _wait(lambda: "retrying" not in run_store.load_manifest("extraction_r").params)  # cleared on failure too
+    assert "retrying" not in run_store.load_manifest("extraction_r").params  # cleared on failure too
     rows = {c["company_id"]: c["status"] for c in client.get(f"/api/argus/flows/{flow}/progress").json()["companies"]}
     assert rows["aapl"] == "Failed"  # never stranded as Stopped; Retry works again
     resumed["fail"] = False
     assert client.post(f"/api/argus/flows/{flow}/companies/aapl/retry").status_code == 200
 
 
-def test_retry_refuses_a_running_run_and_a_company_that_did_not_fail(client, flow, resumed, run_store):
+def test_retry_refuses_a_running_run_and_a_company_that_did_not_fail(client, flow, resumed, run_store, pg):
     assert client.post(f"/api/argus/flows/{flow}/companies/msft/retry").status_code == 400
     m = run_store.load_manifest("extraction_r")
     m.status = JobStatus.RUNNING
     run_store.save_manifest(m)
     assert client.post(f"/api/argus/flows/{flow}/companies/aapl/retry").status_code == 409
-    assert resumed["calls"] == []
+    assert resumed["calls"] == [] and jobs(pg) == []
 
 
 async def test_resuming_one_company_runs_only_it_through_the_real_batch(tmp_path, pg, monkeypatch):
@@ -185,28 +190,28 @@ async def test_resuming_one_company_runs_only_it_through_the_real_batch(tmp_path
     assert (m.completed_count, m.failed_count) == (0, 3)  # c2 and c3 still failed, c1 failed again: not 5
 
 
-def test_retry_without_a_kept_file_is_refused(client, flow, resumed, run_store):
+def test_retry_without_a_kept_file_is_refused(client, flow, resumed, run_store, pg):
     """Start refuses a company with no kept file; Retry ran it on zero documents and it finished as Done."""
     client.post(f"/api/argus/flows/{flow}/files", json={"all": True, "state": "removed"})
     r = client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")
     assert (r.status_code, r.json()["detail"]) == (400, "Keep at least one file in step 2.")
     assert run_store.load_manifest("extraction_r").status == "partially_completed"
-    assert resumed["calls"] == []
+    assert resumed["calls"] == [] and jobs(pg) == []
 
 
-def test_a_launch_that_fails_leaves_the_run_as_it_was(client, flow, resumed, run_store, monkeypatch):
-    class Broken:
-        def launch(self, *a, **k):
-            raise RuntimeError("no launcher")
+def test_a_job_that_cannot_be_queued_leaves_the_run_as_it_was(client, flow, resumed, run_store, monkeypatch, pg):
+    from arp.api.routers import argus as argus_router
 
-    monkeypatch.setattr(argus_router, "get_job_launcher", lambda: Broken())
+    def broken(*a, **k):
+        raise RuntimeError("no database")
+
+    monkeypatch.setattr(argus_router, "enqueue_run", broken)
     with pytest.raises(RuntimeError):
         client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")
     m = run_store.load_manifest("extraction_r")
     assert "retrying" not in m.params
     assert m.status == "partially_completed"
     monkeypatch.undo()
-    monkeypatch.setattr(argus_router, "resume_run", lambda *a, **k: asyncio.sleep(0))
     r = client.post(f"/api/argus/flows/{flow}/companies/aapl/retry")
     assert r.status_code == 200
     assert {c["company_id"]: c["status"] for c in r.json()["companies"]}["aapl"] == "Waiting"

@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from arp.api import deps, run_scheduling
+from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.routers import extraction, schema_cases, schema_trials
 from arp.config import Settings
@@ -56,17 +56,6 @@ def api(pg, tmp_path, monkeypatch):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", documents_dir=tmp_path / "documents")
     store = RunStore(pg, settings.runs_dir)
 
-    class _Launcher:
-        def launch(self, run_id, job):
-            pass
-
-    async def _execute(*_a, **_k):
-        return None
-
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _Launcher)
-    monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: "llm")
-    monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: "verifier")
-    monkeypatch.setattr(extraction, "execute_extraction_run", _execute)
     app = FastAPI()
     app.add_exception_handler(ClientInputError, lambda _r, e: JSONResponse({"detail": str(e)}, status_code=400))  # as main.py
     app.include_router(schema_trials.router)

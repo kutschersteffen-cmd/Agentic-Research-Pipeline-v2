@@ -255,8 +255,9 @@ async def test_run_worker_standby_skips_schedulers_when_lock_held(tmp_path, monk
 def test_worker_cli_invokes_run_worker(monkeypatch):
     called: list[float] = []
 
-    async def _fake_run(*, retry_seconds: float = 5.0):
+    async def _fake_run(*, retry_seconds: float = 5.0, jobs_only: bool = False):
         called.append(retry_seconds)
+        assert jobs_only is False
 
     monkeypatch.setattr("arp.cli.worker.run_worker", _fake_run)
     res = CliRunner().invoke(worker_app, ["--retry-seconds", "1.5"])

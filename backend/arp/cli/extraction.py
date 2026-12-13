@@ -16,11 +16,12 @@ from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_d
 from arp.extraction.pipeline import run_extraction
 from arp.extraction.schema_builder import draft_schema
 from arp.extraction.steps import StepSettings
-from arp.job_runtime.jobs import RunBusy
+from arp.job_runtime.jobs import RunBusy, enqueue_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
-from arp.orchestration.resume import NotResumable, resume_run
+from arp.orchestration.resume import NotResumable, check_resumable
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
+from arp.schemas.common import JobStatus
 from arp.schemas.datapoints import DataPointSchema
 from arp.transition_data.rule_book import RuleBookNotFound
 from arp.universe import load_company_universe
@@ -91,11 +92,20 @@ def extract_run(
 ) -> None:
     settings = batch_settings(get_settings(), batch)
     if run_id:
+        run_store = _run_store()
+
+        async def resume_as_job() -> None:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+            check_resumable(run_store, run_id)
+            enqueue_run(run_store, run_id, settings, mode="resume")
+
         try:
-            asyncio.run(_and_drain(resume_run(run_id, settings=settings, run_store=_run_store(), registry=_registry())))
+            asyncio.run(_and_drain(resume_as_job(), own_run=run_id))
         except (NotResumable, RunBusy) as exc:
             typer.echo(str(exc), err=True)
             raise typer.Exit(1) from exc
+        if (finished := run_store.load_manifest(run_id)).status == JobStatus.FAILED:
+            typer.echo(finished.error or "The run failed.", err=True)
+            raise typer.Exit(1)
         typer.echo(f"Run complete: {run_id} (see runs/{run_id}/)")
         return
     if schema_file is None or universe is None:
