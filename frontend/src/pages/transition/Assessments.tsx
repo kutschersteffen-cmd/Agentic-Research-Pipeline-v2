@@ -35,8 +35,8 @@ export function Assessments() {
   const a = run.data;
   const company = a?.companies.find((c) => c.issuer_ref === open) ?? null;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Assessments & Rankings"]]} title="Assessments & Rankings" lead="The ratified scorecard run over every company with inputs: ranked letter ratings, four-eyes overrides, and handoffs to StewardIQ and CSV." />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Assessments & Rankings"]]} title="Assessments & Rankings" lead="The ratified scorecard run over every company with inputs: ranked letter ratings, four-eyes overrides, and handoffs to StewardIQ and CSV." />
       <div className="toolbar ti-filters">
         <button type="button" disabled={busy} onClick={start}>Run assessment</button>
         {(list.data?.length ?? 0) > 0 && (

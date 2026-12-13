@@ -107,15 +107,15 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
 
   const title = `${code} — ${region}`;
   const crumbs: Crumb[] = [["Transition Barriers", "#/transitionBarrier"], [title]];
-  if (error) return <div className="page scr-page"><ScreenHead crumbs={crumbs} title={title} /><p className="error-text" role="alert">{error}</p></div>;
-  if (!cell) return <div className="page scr-page"><ScreenHead crumbs={crumbs} title={title} /><p className="muted">Loading the cell…</p></div>;
+  if (error) return <div className="page scr-page ds-page"><ScreenHead reportTitle crumbs={crumbs} title={title} /><p className="error-text" role="alert">{error}</p></div>;
+  if (!cell) return <div className="page scr-page ds-page"><ScreenHead reportTitle crumbs={crumbs} title={title} /><p className="muted">Loading the cell…</p></div>;
 
   const labels = Object.fromEntries((criterion?.facts ?? []).map((f) => [f.id, f.label]));
   const result = cell.latest_result;
 
   return (
-    <div className="page scr-page">
-      <ScreenHead crumbs={crumbs} title={`${cell.code} — ${cell.region}`} id={`${cell.sector} / ${cell.category} · ${cell.criterion}`} />
+    <div className="page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={crumbs} title={`${cell.code} — ${cell.region}`} id={`${cell.sector} / ${cell.category} · ${cell.criterion}`} />
 
       <div className="card">
         <h2>Current rating</h2>

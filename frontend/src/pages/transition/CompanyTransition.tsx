@@ -17,8 +17,8 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const go = (ref: string, t: CompanyTab) => navigate(`/transition/company/${encodeURIComponent(ref)}?tab=${t}`);
   const d = q.data;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Plan Analysis", "#/transition/plans"], [d?.company ?? "Company"]]}
         title={d?.company ?? "Company"}
         id={d ? [d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ") : undefined}

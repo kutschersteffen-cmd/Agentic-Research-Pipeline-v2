@@ -218,6 +218,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
       <section className="card pm-ask">
         <h3>Ask the portfolio</h3>
         <form
+          data-box="chat"
           onSubmit={(e) => {
             e.preventDefault();
             if (question.trim()) ask.mutate(question.trim());

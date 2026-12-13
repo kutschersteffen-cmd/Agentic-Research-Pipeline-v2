@@ -21,8 +21,8 @@ export function PolicyPathways({ params }: { params: string[] }) {
   if (mode === "cell" && a && b) return <CellWorkbench code={a} region={b} />;
   if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan Analysis, Evidence, Scorecard and Assessments." />
       <div className="sub-nav" role="tablist" aria-label="Mode">
         <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
         <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
@@ -104,8 +104,8 @@ function PathwayTable() {
 /** The 58/42 full-window layout: research and drafting on the left, the pinned document viewer on the right. */
 export function FocusLayout({ back, title, kicker, children, viewer }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode; viewer: React.ReactNode }) {
   return (
-    <div className="page ti-page ti-focus scr-page">
-      <ScreenHead crumbs={[[back[1], back[0]], [title]]} title={title} id={kicker} />
+    <div className="page ti-page ti-focus scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[[back[1], back[0]], [title]]} title={title} id={kicker} />
       <div className="ti-focus-grid">
         <div className="ti-focus-main">{children}</div>
         {viewer}

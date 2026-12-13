@@ -288,7 +288,7 @@ function BarrierMatrixPage() {
   }
 
   const headOnly = (body: ReactNode) => (
-    <div className="page scr-page"><ScreenHead crumbs={[["Transition Barriers"]]} title="Transition Barriers" />{body}</div>
+    <div className="page scr-page ds-page"><ScreenHead reportTitle crumbs={[["Transition Barriers"]]} title="Transition Barriers" />{body}</div>
   );
   if (error) return headOnly(<p className="error-text" role="alert">{error}</p>);
   if (!matrix) return headOnly(<p className="muted">Loading the transition barrier matrix...</p>);
@@ -296,8 +296,8 @@ function BarrierMatrixPage() {
   const dist = matrix.distribution.overall;
 
   return (
-    <div className="page scr-page">
-      <ScreenHead
+    <div className="page scr-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Transition Barriers"]]}
         title="Transition Barriers"
         lead={<>

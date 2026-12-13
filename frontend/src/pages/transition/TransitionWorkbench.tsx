@@ -24,8 +24,8 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "frameworks") return <Frameworks params={rest} />;
   if (screen === "rules") return <Rules />;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Not found"]]} title="Not found" />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Not found"]]} title="Not found" />
       <div className="card ti-empty">
         <p>This Design Studio screen does not exist.</p>
         <a href="#/transition/plans">Open Plan Analysis →</a>
