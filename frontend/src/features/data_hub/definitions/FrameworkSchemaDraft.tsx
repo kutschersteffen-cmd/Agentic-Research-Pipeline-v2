@@ -19,7 +19,7 @@ function useFrameworkDraft(frameworkId: string) {
 function DraftDialog({ name, frameworkId, onClose }: { name: string; frameworkId: string; onClose: () => void }) {
   const client = useQueryClient();
   const [schemaName, setSchemaName] = useState(`${name} schema`);
-  const [document, setDocument] = useState(NO_DOCUMENT);
+  const [input, setInput] = useState(NO_DOCUMENT);
   const [started, setStarted] = useState<{ draftId: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +27,12 @@ function DraftDialog({ name, frameworkId, onClose }: { name: string; frameworkId
 
   async function start(e: FormEvent) {
     e.preventDefault();
-    if (!document.file || !schemaName.trim() || busy) return;
+    if (!input.file || !schemaName.trim() || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const draft = await api.startSchemaDraft({ file: document.file, name: schemaName.trim(), kind: document.kind, focus: document.focus.trim() || undefined, framework_id: frameworkId });
-      setStarted({ draftId: draft.draft_id, title: document.file.name.replace(/\.[^.]+$/, "") });
+      const draft = await api.startSchemaDraft({ file: input.file, name: schemaName.trim(), kind: input.kind, focus: input.focus.trim() || undefined, framework_id: frameworkId });
+      setStarted({ draftId: draft.draft_id, title: input.file.name.replace(/\.[^.]+$/, "") });
       refresh();
     } catch (err) {
       setError(apiMessage(err));
@@ -44,17 +44,17 @@ function DraftDialog({ name, frameworkId, onClose }: { name: string; frameworkId
   return (
     <Modal title="Draft from a document" onClose={onClose}>
       {started ? (
-        <DraftProgress draftId={started.draftId} title={started.title} onReady={() => { refresh(); onClose(); }} onClose={onClose} />
+        <DraftProgress draftId={started.draftId} title={started.title} where="the link to review it appears under the button" onReady={() => { refresh(); onClose(); }} onClose={onClose} />
       ) : (
         <form className="defs-new" onSubmit={start}>
           <label className="field-label">
             Schema name
             <input value={schemaName} onChange={(e) => setSchemaName(e.target.value)} autoFocus />
           </label>
-          <DocumentFields value={document} onChange={setDocument} />
+          <DocumentFields value={input} onChange={setInput} />
           {error && <p className="error-text" role="alert">{error}</p>}
           <div className="toolbar">
-            <button type="submit" disabled={busy || !document.file || !schemaName.trim()}>Draft</button>
+            <button type="submit" disabled={busy || !input.file || !schemaName.trim()}>Draft</button>
             <button type="button" className="secondary" onClick={onClose}>Cancel</button>
           </div>
         </form>
@@ -73,7 +73,7 @@ export function FrameworkSchemaDraft({ frameworkId, name, returnTo }: { framewor
       <button type="button" className="secondary" onClick={() => setOpen(true)}>Draft from a document</button>
       {draft?.status === "running" && <p className="muted" role="status">Drafting…</p>}
       {draft?.status === "done" && <p><a href={`${draftHref(draft.draft_id)}&return=${encodeURIComponent(returnTo)}`}>Review in Schema Workbench</a></p>}
-      {draft?.status === "failed" && <p className="error-text" role="alert">Drafting failed. {draft.message}</p>}
+      {draft?.status === "failed" && <p className="error-text">Drafting failed. {draft.message}</p>}
       {open && <DraftDialog name={name} frameworkId={frameworkId} onClose={() => setOpen(false)} />}
     </div>
   );

@@ -108,6 +108,7 @@ describe("Draft from a document in framework step 2", () => {
     expect(started?.get("framework_id")).toBe("fw_000000000001");
     expect(started?.get("name")).toBe("Climate transition schema");
     expect(started?.get("kind")).toBe("disclosures");
+    expect(screen.getByText(/the link to review it appears under the button/)).toBeTruthy();
   });
 
   it("closes the dialog when the draft is ready, so the link under the button can be used", async () => {
@@ -166,7 +167,7 @@ describe("Draft from a document in framework step 2", () => {
     drafts = [draftRow({ status: "failed", message: "Model unavailable." })];
     open("/transition/frameworks/fw_000000000001");
     fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
-    expect((await screen.findByText("Drafting failed. Model unavailable.")).getAttribute("role")).toBe("alert");
+    expect(await screen.findByText("Drafting failed. Model unavailable.")).toBeTruthy();
   });
 });
 

@@ -28,7 +28,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
   const [presetId, setPresetId] = useState("");
   const [sourceId, setSourceId] = useState(rows[0]?.schema_id ?? "");
   const [sourceVersion, setSourceVersion] = useState<number | null>(null);
-  const [document, setDocument] = useState(NO_DOCUMENT);
+  const [input, setInput] = useState(NO_DOCUMENT);
   const [started, setStarted] = useState<{ draftId: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
   const id = newSchemaId(name);
   const source = rows.find((r) => r.schema_id === sourceId);
   const taken = rows.some((r) => r.schema_id === id);
-  const needs = { text: !!text.trim(), document: !!document.file, preset: !!presetId, copy: !!source }[route];
+  const needs = { text: !!text.trim(), document: !!input.file, preset: !!presetId, copy: !!source }[route];
   const ready = id !== "sch_" && !taken && needs;
 
   async function create() {
@@ -45,8 +45,8 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
     const label = name.trim();
     try {
       if (route === "document") {
-        const draft = await api.startSchemaDraft({ file: document.file!, name: label, kind: document.kind, focus: document.focus.trim() || undefined });
-        setStarted({ draftId: draft.draft_id, title: document.file!.name.replace(/\.[^.]+$/, "") });
+        const draft = await api.startSchemaDraft({ file: input.file!, name: label, kind: input.kind, focus: input.focus.trim() || undefined });
+        setStarted({ draftId: draft.draft_id, title: input.file!.name.replace(/\.[^.]+$/, "") });
         onDocumentStarted();
         return;
       }
@@ -89,7 +89,7 @@ export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumen
             <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         )}
-        {route === "document" && <DocumentFields value={document} onChange={setDocument} />}
+        {route === "document" && <DocumentFields value={input} onChange={setInput} />}
         {route === "preset" && (
           <label className="field-label">
             Preset
