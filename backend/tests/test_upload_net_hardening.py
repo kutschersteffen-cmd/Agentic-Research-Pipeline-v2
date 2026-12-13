@@ -104,6 +104,7 @@ def test_check_zip_rejects_a_bomb_from_bytes_and_from_a_path(tmp_path):  # AC-1,
 def test_check_zip_passes_valid_files_and_non_zip_bytes(tmp_path):  # AC-3
     for data in (_xlsx(), _docx(), _pptx(tmp_path), b"not a zip"):
         assert check_zip(data) is None
+    assert check_zip(tmp_path / "missing.docx") is None
 
 
 def test_check_zip_rejects_a_total_over_the_cap():

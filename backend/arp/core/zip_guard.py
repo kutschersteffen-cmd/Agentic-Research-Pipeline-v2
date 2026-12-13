@@ -19,12 +19,12 @@ class UnsafeArchiveError(ClientInputError):
 def check_zip(source: bytes | Path) -> None:
     """Reject zip archives whose inflated size or compression ratio exceeds safe limits.
 
-    Only the central directory is read. A source that is not a zip archive passes: each
+    Only the central directory is read. A source that is not a zip archive (or a path that does not exist) passes: each
     caller keeps its own handling of a bad file."""
     try:
         with zipfile.ZipFile(io.BytesIO(source) if isinstance(source, bytes) else source) as z:
             infos = z.infolist()
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, FileNotFoundError):  # not an archive, or not there: the caller's own handling
         return
     if sum(i.file_size for i in infos) > MAX_UNZIPPED or any(
         i.file_size > RATIO_MIN_SIZE and i.file_size > MAX_RATIO * max(i.compress_size, 1) for i in infos
