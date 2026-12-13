@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { apiMessage } from "../../../../lib/apiError";
 import { createBenchmark, listBenchmarks } from "./api";
 import { benchmarkHref } from "./format";
+import { Labeled } from "./Labeled";
 
 /** `#/definitions/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
@@ -32,10 +33,11 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
       </div>
       {naming && (
         <form className="defs-bench-new" onSubmit={create}>
-          <label className="field-label">
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
-          </label>
+          <Labeled label="Name">
+            {(id) => (
+              <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
+            )}
+          </Labeled>
           <button type="submit" disabled={!name.trim()}>Create</button>
           <button type="button" className="secondary" onClick={() => { setNaming(false); setError(null); }}>Cancel</button>
         </form>

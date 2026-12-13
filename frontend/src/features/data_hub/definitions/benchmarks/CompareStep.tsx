@@ -7,6 +7,7 @@ import {
   arpText, benchmarkHref, CLASSES, filterRows, FILTERS, interval, passText, pct, providerText, reviewHref, runLabel, sourceText, STAGES,
   type ErrorClass, type FilterName, type Row, type Stage,
 } from "./format";
+import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 const NOT_A_DIFFERENCE = ["equal", "both_empty"];
@@ -41,18 +42,20 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
   return (
     <div className="defs-bench-step">
       <div className="defs-bench-form">
-        <label className="field-label">
-          Run
-          <select value={data.run.run_id ?? ""} onChange={(e) => setRunId(e.target.value)}>
-            {started.map((r) => <option key={r.run_id} value={r.run_id as string}>{runLabel(r, schemaName(r.schema_id))}</option>)}
-          </select>
-        </label>
-        <label className="field-label">
-          Period end
-          <select value={data.period_end} onChange={(e) => setPeriodEnd(e.target.value)}>
-            {bm.period_ends.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
+        <Labeled label="Run">
+          {(id) => (
+            <select id={id} value={data.run.run_id ?? ""} onChange={(e) => setRunId(e.target.value)}>
+              {started.map((r) => <option key={r.run_id} value={r.run_id as string}>{runLabel(r, schemaName(r.schema_id))}</option>)}
+            </select>
+          )}
+        </Labeled>
+        <Labeled label="Period end">
+          {(id) => (
+            <select id={id} value={data.period_end} onChange={(e) => setPeriodEnd(e.target.value)}>
+              {bm.period_ends.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          )}
+        </Labeled>
         <button type="button" className="secondary" onClick={() => void downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}>
           Export CSV
         </button>

@@ -3,6 +3,8 @@ import type { components } from "../../../../api/schema.gen";
 import { apiMessage } from "../../../../lib/apiError";
 import { flowHref } from "../../../../lib/argusFlow";
 import { openInArgus } from "./api";
+import { benchmarkHref } from "./format";
+import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 const years = (bm: View) => [...new Set(bm.period_ends.map((d) => Number(d.slice(0, 4))))].sort((a, b) => b - a);
@@ -32,16 +34,18 @@ export function RunStep({ bm, canEdit, schemaName }: { bm: View; canEdit: boolea
     <div className="defs-bench-step">
       {canEdit && (
         <div className="defs-bench-form">
-          <label className="field-label">
-            Reporting year
-            <select value={picked ?? ""} disabled={busy || options.length === 0} onChange={(e) => setYear(Number(e.target.value))}>
-              {options.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </label>
+          <Labeled label="Reporting year">
+            {(id) => (
+              <select id={id} value={picked ?? ""} disabled={busy || options.length === 0} onChange={(e) => setYear(Number(e.target.value))}>
+                {options.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            )}
+          </Labeled>
           <button type="button" disabled={busy || picked === null || !bm.schema_id} onClick={() => void open()}>Open in Argus</button>
         </div>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
+      {canEdit && !bm.schema_id && <p className="muted">Pick a schema first. <a href={benchmarkHref(bm.benchmark_id, 2)}>Go to step 2</a></p>}
       <p className="muted">Find the documents and pick a settings profile in Argus. The run appears here once it starts.</p>
       {bm.runs.length > 0 && (
         <div className="table-wrap">

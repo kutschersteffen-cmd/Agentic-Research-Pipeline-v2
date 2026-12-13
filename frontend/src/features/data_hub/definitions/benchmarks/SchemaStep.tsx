@@ -5,6 +5,7 @@ import type { components } from "../../../../api/schema.gen";
 import { apiMessage } from "../../../../lib/apiError";
 import { saveMapping, setSchema } from "./api";
 import { benchmarkHref } from "./format";
+import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 type Row = components["schemas"]["MappingRow"];
@@ -35,16 +36,18 @@ export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
     }
   }
   const locked = !canEdit || busy;
+  const incomplete = rows.some((r) => Number.isNaN(r.tolerance_pct) || Number.isNaN(r.scale));
 
   return (
     <div className="defs-bench-step">
-      <label className="field-label">
-        Schema
-        <select value={bm.schema_id ?? ""} disabled={locked} onChange={(e) => e.target.value && void run(() => setSchema(bm.benchmark_id, e.target.value))}>
-          {!bm.schema_id && <option value="">Choose a schema</option>}
-          {(schemas.data ?? []).map((s) => <option key={s.schema_id} value={s.schema_id}>{s.name}</option>)}
-        </select>
-      </label>
+      <Labeled label="Schema">
+        {(id) => (
+          <select id={id} value={bm.schema_id ?? ""} disabled={locked} onChange={(e) => e.target.value && void run(() => setSchema(bm.benchmark_id, e.target.value))}>
+            {!bm.schema_id && <option value="">Choose a schema</option>}
+            {(schemas.data ?? []).map((s) => <option key={s.schema_id} value={s.schema_id}>{s.name}</option>)}
+          </select>
+        )}
+      </Labeled>
       {error && <p className="error-text" role="alert">{error}</p>}
       {bm.schema_id && (
         <>
@@ -69,10 +72,10 @@ export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
                       </select>
                     </td>
                     <td data-label="Tolerance %">
-                      <input type="number" step="any" min={0} max={100} aria-label="Tolerance %" value={r.tolerance_pct} disabled={locked} onChange={(e) => edit(r.provider_code, { tolerance_pct: e.target.valueAsNumber })} />
+                      <input type="number" step="any" min={0} max={100} aria-label="Tolerance %" value={Number.isNaN(r.tolerance_pct) ? "" : r.tolerance_pct} disabled={locked} onChange={(e) => edit(r.provider_code, { tolerance_pct: e.target.valueAsNumber })} />
                     </td>
                     <td data-label="Scale">
-                      <input type="number" step="any" min={0} aria-label="Scale" value={r.scale} disabled={locked} onChange={(e) => edit(r.provider_code, { scale: e.target.valueAsNumber })} />
+                      <input type="number" step="any" min={0} aria-label="Scale" value={Number.isNaN(r.scale) ? "" : r.scale} disabled={locked} onChange={(e) => edit(r.provider_code, { scale: e.target.valueAsNumber })} />
                     </td>
                     <td data-label="Confirmed">
                       <input type="checkbox" aria-label="Confirmed" checked={r.confirmed} disabled={locked || !r.field_id} onChange={(e) => edit(r.provider_code, { confirmed: e.target.checked })} />
@@ -82,6 +85,7 @@ export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
               </tbody>
             </table>
           </div>
+          {incomplete && <p className="muted" role="status">Enter a tolerance and a scale for every row.</p>}
           <div className="row-actions">
             <a href={`#/definitions/extraction/${encodeURIComponent(bm.schema_id)}`}>Edit fields and rules in Schema Workbench</a>
             {canEdit && (
@@ -89,7 +93,7 @@ export function SchemaStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
                 <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}>
                   Confirm all suggestions
                 </button>
-                <button type="button" disabled={busy} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
+                <button type="button" disabled={busy || incomplete} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
                   Save mapping
                 </button>
               </>

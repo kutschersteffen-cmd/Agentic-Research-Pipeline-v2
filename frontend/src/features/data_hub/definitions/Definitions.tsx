@@ -59,8 +59,7 @@ function SchemaList({ rows, drafts, selected, draft, onNew }: { rows: SchemaOver
   );
 }
 
-/** `#/definitions/extraction[/<schema id>]`: every extraction schema by workspace, and the workbench of the chosen one.
- * `?draft=<id>` opens a schema drafted from a document instead; `&return=<address>` sends the saved schema back there. */
+/** `#/definitions/extraction[/<schema id>]` or `#/definitions/benchmarks[/<benchmark id>/<step>]`: the two tabs of Definitions. */
 export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: string; search?: string; benchmarks?: string[] }) {
   const me = useMe();
   const canEdit = !!me && me.role !== "viewer";
@@ -85,6 +84,8 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
   );
 }
 
+/** `#/definitions/extraction[/<schema id>]`: every extraction schema by workspace, and the workbench of the chosen one.
+ * `?draft=<id>` opens a schema drafted from a document instead; `&return=<address>` sends the saved schema back there. */
 function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; search: string; canCreate: boolean }) {
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);

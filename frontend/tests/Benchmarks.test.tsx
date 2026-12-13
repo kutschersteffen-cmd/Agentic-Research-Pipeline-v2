@@ -135,6 +135,32 @@ describe("Benchmark steps", () => {
     expect(screen.getByRole("link", { name: "Download the template" }).getAttribute("href")).toContain("/api/benchmarks/template.csv");
   });
 
+  it("step 1 uses the singular for one row, data point and company", async () => {
+    const one = { ...upload, rows: 1, issuers: 1, matched: 1, metrics: [upload.metrics[0]], unmatched: [] };
+    stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload: one }) });
+    render(<Definitions benchmarks={[BM, "1"]} />);
+    expect((await screen.findByRole("status")).textContent).toBe("1 row, 1 data point, 1 of 1 company matched.");
+  });
+
+  it("step 2 blocks Save mapping while a tolerance is empty", async () => {
+    stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", mapping }) });
+    render(<Definitions benchmarks={[BM, "2"]} />);
+    const first = within(await screen.findByRole("table", { name: "Field mapping" })).getAllByRole("row")[1];
+    fireEvent.change(within(first).getByLabelText("Tolerance %"), { target: { value: "" } });
+    expect(screen.getByText("Enter a tolerance and a scale for every row.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save mapping" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(first).getByLabelText("Tolerance %"), { target: { value: "3" } });
+    expect((screen.getByRole("button", { name: "Save mapping" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("step 3 says why Open in Argus is off when no schema is picked", async () => {
+    stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }) });
+    render(<Definitions benchmarks={[BM, "3"]} />);
+    expect(await screen.findByText(/Pick a schema first\./)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Open in Argus" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "Go to step 2" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/2`);
+  });
+
   it("step 1 offers a viewer no upload (AC-45b)", async () => {
     role = "viewer";
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }) });

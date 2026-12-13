@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { apiMessage } from "../../../../lib/apiError";
 import type { components } from "../../../../api/schema.gen";
 import { downloadTemplate, TEMPLATE_URL, uploadSource } from "./api";
+import { Labeled } from "./Labeled";
 
 type View = components["schemas"]["BenchmarkView"];
 const PROVIDERS = [["msci", "MSCI"], ["iss", "ISS"], ["tpi", "TPI"], ["other", "Other"]] as const;
@@ -33,26 +34,30 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
   return (
     <div className="defs-bench-step">
       <form className="defs-bench-form" onSubmit={submit}>
-        <label className="field-label">
-          Provider
-          <select value={provider} disabled={!canEdit || busy} onChange={(e) => setProvider(e.target.value)}>
-            {PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
+        <Labeled label="Provider">
+          {(id) => (
+            <select id={id} value={provider} disabled={!canEdit || busy} onChange={(e) => setProvider(e.target.value)}>
+              {PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          )}
+        </Labeled>
         {provider === "other" && (
-          <label className="field-label">
-            Provider name
-            <input value={providerName} disabled={!canEdit || busy} onChange={(e) => setProviderName(e.target.value)} />
-          </label>
+          <Labeled label="Provider name">
+            {(id) => (
+              <input id={id} value={providerName} disabled={!canEdit || busy} onChange={(e) => setProviderName(e.target.value)} />
+            )}
+          </Labeled>
         )}
-        <label className="field-label">
-          File
-          <input type="file" accept=".csv,.xlsx" disabled={!canEdit || busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <label className="field-label">
-          Period end (if the file has none)
-          <input type="date" value={periodEnd} disabled={!canEdit || busy} onChange={(e) => setPeriodEnd(e.target.value)} />
-        </label>
+        <Labeled label="File">
+          {(id) => (
+            <input id={id} type="file" accept=".csv,.xlsx" disabled={!canEdit || busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          )}
+        </Labeled>
+        <Labeled label="Period end (if the file has none)">
+          {(id) => (
+            <input id={id} type="date" value={periodEnd} disabled={!canEdit || busy} onChange={(e) => setPeriodEnd(e.target.value)} />
+          )}
+        </Labeled>
         {canEdit && <button type="submit" disabled={busy || !file}>Upload</button>}
         <a href={TEMPLATE_URL} onClick={(e) => { e.preventDefault(); void downloadTemplate().catch((err: Error) => setError(err.message)); }}>
           Download the template
@@ -63,7 +68,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
       {up && (
         <>
           <p role="status">
-            {up.rows} rows, {up.metrics.length} data points, {up.matched} of {up.issuers} companies matched.{up.unchanged ? " Same file as before." : ""}
+            {up.rows} {up.rows === 1 ? "row" : "rows"}, {up.metrics.length} {up.metrics.length === 1 ? "data point" : "data points"}, {up.matched} of {up.issuers} {up.issuers === 1 ? "company" : "companies"} matched.{up.unchanged ? " Same file as before." : ""}
           </p>
           {up.unmatched.length > 0 && (
             <details open>

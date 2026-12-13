@@ -103,6 +103,7 @@
 .defs-bench-back { display: inline-flex; align-items: center; min-height: 44px; }
 .defs-bench .setup-chain { margin: 8px 0 16px; }
 .defs-bench .setup-chain-item { white-space: nowrap; }
+.defs-bench .row-actions { flex-wrap: wrap; justify-content: flex-start; white-space: normal; } /* the global rule is flex-end + nowrap: at 390 px it clipped the link left of the card */
 .defs-bench-step { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .defs-bench-form, .defs-bench-new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .defs-bench-new { margin: 12px 0; }
