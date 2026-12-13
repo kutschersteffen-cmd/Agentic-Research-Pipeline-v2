@@ -325,9 +325,7 @@ class RdLabThemeSource:
             return read(s, store, req)
 
     def driver_impact(self, req: DriverImpactRequest) -> DriverImpact | CompanyDrivers:
-        settings = self._settings()
-        return read_driver_impact(TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn), req.driver_id,
-                                  req.company_id)
+        return read_driver_impact(req.driver_id, req.company_id)
 
     @staticmethod
     def _dossier(req: QueryThemesRequest, dossiers: DossierStore) -> tuple[Dossier | None, str | None]:

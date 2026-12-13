@@ -14,12 +14,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
-from arp.db.postgres_models import DriverLinkModel, DriverModel, ThemeNodeCodeModel
+from arp.db.postgres_models import (
+    DriverLinkModel,
+    DriverModel,
+    ThemeGraphEdgeModel,
+    ThemeGraphModel,
+    ThemeGraphNodeModel,
+    ThemeNodeCodeModel,
+)
 from arp.db.session import transaction
 from arp.db.theme_exposure_read import node_exposures
 from arp.domains.rd_lab.drivers import BANDS
-from arp.domains.rd_lab.theme_graph import NotFound, load_taxonomy, read_graph
-from arp.domains.rd_lab.theme_graph_models import Graph
+from arp.domains.rd_lab.theme_graph import NotFound
+from arp.domains.rd_lab.theme_graph_models import Graph, GraphEdge, GraphNode
 from arp.domains.rd_lab.theme_graph_query import select_items
 from arp.domains.rd_lab.theme_graph_trace import flow_edges, signed_steps
 from arp.platform.semantic.query_engine import (
@@ -31,7 +38,6 @@ from arp.platform.semantic.query_engine import (
     DriverImpactNode,
     UnknownEntityError,
 )
-from arp.storage.taxonomy_store import TaxonomyStore
 
 MAX_COMPANIES = 200
 SKIPPED_KINDS = frozenset({"Theme", "SubTheme"})  # a driver acts on something concrete; the walk stops short of them
@@ -41,14 +47,20 @@ Graphs = dict[tuple[str, int], Graph | None]
 _Key = tuple[str, int, str, str]  # taxonomy id, version, node id, direction
 
 
-def _graph(store: TaxonomyStore, graphs: Graphs, taxonomy_id: str, version: int) -> Graph | None:
-    """The approved graph of one version valid today, `None` when it has none; read once per call."""
+def _graph(s: Session, graphs: Graphs, taxonomy_id: str, version: int) -> Graph | None:
+    """The approved nodes and edges of one graph version valid today, `None` when it has no graph; read once per call.
+    Read from the tables, so a version needs no entry in the taxonomy store."""
     if (taxonomy_id, version) not in graphs:
-        try:
-            graphs[taxonomy_id, version] = select_items(
-                read_graph(load_taxonomy(store, taxonomy_id, version)), False, datetime.now(UTC).date())
-        except NotFound:
-            graphs[taxonomy_id, version] = None
+        graphs[taxonomy_id, version] = None
+        if s.get(ThemeGraphModel, (taxonomy_id, version)) is not None:
+            node, edge = ThemeGraphNodeModel, ThemeGraphEdgeModel
+            in_version = (node.taxonomy_id == taxonomy_id) & (node.taxonomy_version == version)
+            graph = Graph(
+                taxonomy_id=taxonomy_id, version=version, taxonomy_status="", entries=[],
+                nodes=[GraphNode.model_validate(n) for n in s.scalars(select(node).where(in_version))],
+                edges=[GraphEdge.model_validate(e) for e in s.scalars(select(edge).where(
+                    (edge.taxonomy_id == taxonomy_id) & (edge.taxonomy_version == version)))])
+            graphs[taxonomy_id, version] = select_items(graph, False, datetime.now(UTC).date())
     return graphs[taxonomy_id, version]
 
 
@@ -74,12 +86,12 @@ def _reached(graph: Graph, node_id: str, link: DriverLinkModel) -> dict[str, int
     return {n: abs(step) for n, step in steps.items()}
 
 
-def _nodes(s: Session, store: TaxonomyStore, graphs: Graphs, links: list[DriverLinkModel]) -> list[DriverImpactNode]:
+def _nodes(s: Session, graphs: Graphs, links: list[DriverLinkModel]) -> list[DriverImpactNode]:
     """One entry per node and direction; the stronger band wins, then the smaller step, then the smaller link id."""
     best: dict[_Key, tuple[tuple, DriverImpactNode]] = {}
     for link in links:
         for taxonomy_id, version, start, via in _starts(s, link):
-            graph = _graph(store, graphs, taxonomy_id, version)
+            graph = _graph(s, graphs, taxonomy_id, version)
             if graph is None:
                 continue
             by_id = {n.node_id: n for n in graph.nodes}
@@ -139,13 +151,13 @@ def _approved_links(s: Session, driver_id: str | None = None) -> dict[str, list[
     return out
 
 
-def driver_impact(store: TaxonomyStore, driver_id: str) -> DriverImpact:
+def driver_impact(driver_id: str) -> DriverImpact:
     """Nodes (best band first) and companies (at most 200, `companies_more` counts the rest)."""
     with transaction() as s:
         if s.get(DriverModel, driver_id) is None:
             raise NotFound("unknown driver")
         links = _approved_links(s, driver_id).get(driver_id, [])
-        nodes = _nodes(s, store, {}, links)
+        nodes = _nodes(s, {}, links)
         hits = _hits(s, nodes, links)
         names = {c.id: c.name for c in s.scalars(select(m.Company).where(m.Company.id.in_(list(hits))))}
         companies = [DriverImpactCompany(company_id=str(c), name=names[c], hits=h) for c, h in sorted(
@@ -154,28 +166,28 @@ def driver_impact(store: TaxonomyStore, driver_id: str) -> DriverImpact:
                         companies_more=max(0, len(companies) - MAX_COMPANIES))
 
 
-def company_drivers(store: TaxonomyStore, company_id: UUID) -> CompanyDrivers:
+def company_drivers(company_id: UUID) -> CompanyDrivers:
     """The drivers with at least one hit on this company, best first hit first, then driver title."""
     graphs: Graphs = {}
     found: list[tuple[tuple, CompanyDriver]] = []
     with transaction() as s:
         links = _approved_links(s)
         for driver in s.scalars(select(DriverModel).where(DriverModel.driver_id.in_(list(links)))):
-            mine = _hits(s, _nodes(s, store, graphs, links[driver.driver_id]), links[driver.driver_id]).get(company_id)
+            mine = _hits(s, _nodes(s, graphs, links[driver.driver_id]), links[driver.driver_id]).get(company_id)
             if mine:
                 found.append(((*_first(mine), driver.title.casefold(), driver.driver_id), CompanyDriver(
                     driver_id=driver.driver_id, title=driver.title, kind=driver.kind, stage=driver.stage, hits=mine)))
     return CompanyDrivers(company_id=str(company_id), drivers=[d for _, d in sorted(found, key=lambda f: f[0])])
 
 
-def read_driver_impact(store: TaxonomyStore, driver_id: str | None, company_id: UUID | None) -> DriverImpact | CompanyDrivers:
+def read_driver_impact(driver_id: str | None, company_id: UUID | None) -> DriverImpact | CompanyDrivers:
     """The agent read: by driver or by company, with the errors the semantic routes answer as 404."""
     if driver_id is not None:
         try:
-            return driver_impact(store, driver_id)
+            return driver_impact(driver_id)
         except NotFound:
             raise UnknownEntityError("unknown driver") from None
     with transaction() as s:
         if s.get(m.Company, company_id) is None:
             raise UnknownEntityError(f"unknown company {company_id}")
-    return company_drivers(store, company_id)
+    return company_drivers(company_id)

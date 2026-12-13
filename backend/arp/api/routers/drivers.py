@@ -60,14 +60,14 @@ def propose_link(driver_id: str, body: DriverLinkIn, user: Principal = Depends(c
 
 
 @router.get("/{driver_id}/impact", response_model=DriverImpact)
-def read_impact(driver_id: str, store: TaxonomyStore = Depends(get_taxonomy_store)) -> DriverImpact:
-    return rd_lab.driver_impact(store, driver_id)
+def read_impact(driver_id: str) -> DriverImpact:
+    return rd_lab.driver_impact(driver_id)
 
 
 @company_router.get("/{ref}/drivers", response_model=CompanyDrivers)
-def read_company_drivers(ref: str, store: TaxonomyStore = Depends(get_taxonomy_store)) -> CompanyDrivers:
+def read_company_drivers(ref: str) -> CompanyDrivers:
     with transaction() as s:
         company_id = view.resolve_ref(s, ref)
     if company_id is None:
         raise HTTPException(404, "Company not found")
-    return rd_lab.company_drivers(store, company_id)
+    return rd_lab.company_drivers(company_id)

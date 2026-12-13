@@ -1,7 +1,7 @@
 """theme-drivers slice 2: what a driver reaches and who is exposed (rows AC-20 to AC-29, AC-48).
 
-Real Postgres; drivers, links, the graph, runs and exposures go straight into their tables, the taxonomy sits on a
-file-backed TaxonomyStore that the routes and the R&D Lab adapter are pointed at.
+Real Postgres; drivers, links, the graph, runs and exposures go straight into their tables. The impact read needs no
+entry in the taxonomy store.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.agent import sandbox
-from arp.api import deps
 from arp.api.main import app
 from arp.core.auth import Principal
 from arp.db import models as m
@@ -27,9 +26,6 @@ from arp.db.postgres_models import (
     ThemeNodeCodeModel,
 )
 from arp.db.session import transaction
-from arp.schemas.taxonomy import DerivationMethod
-from arp.schemas.thematic import ThemeDefinition
-from arp.storage.taxonomy_store import TaxonomyStore
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
 ITEM = {"sources": [], "proposer": {"kind": "user", "id": "u"}, "proposed_at": NOW, "methodology_version": "v1"}
@@ -72,12 +68,9 @@ def exposure(company_id, node_id, tid, *, run_id="R", verdict="include", share=N
 
 
 @pytest.fixture
-def world(pg, tmp_path, monkeypatch):
+def world(pg):
     """T v1 with the spec's graph (plus Application ap1 -> theme), companies A (0.4 on a1) and B (none on a2), run R."""
-    store = TaxonomyStore(tmp_path / "tax")
-    tid = store.create("T", ThemeDefinition(name="T", description="d", activities=[]), DerivationMethod.MANUAL).taxonomy_id
-    monkeypatch.setattr("arp.domains.rd_lab.semantic.TaxonomyStore", lambda *_a, **_k: store)
-    app.dependency_overrides[deps.get_taxonomy_store] = lambda: store
+    tid = "T"
     a, b = uuid.uuid4(), uuid.uuid4()
     nodes, edges = graph_rows(tid)
     with transaction() as s:
@@ -90,8 +83,7 @@ def world(pg, tmp_path, monkeypatch):
                    m.Run(run_id="R", run_type="theme", status=m.RunStatus.COMPLETED, created_at=NOW)])
         s.flush()
         s.add_all([exposure(a, "a1", tid, share=0.4), exposure(b, "a2", tid)])
-    yield type("W", (), {"tid": tid, "a": a, "b": b, "client": TestClient(app), "store": store})
-    app.dependency_overrides.pop(deps.get_taxonomy_store, None)
+    return type("W", (), {"tid": tid, "a": a, "b": b, "client": TestClient(app)})
 
 
 def impact(w, driver_id="drv_cbam"):
@@ -165,7 +157,6 @@ def test_a_code_link_reaches_nodes_on_every_version_and_companies_by_classificat
     add_driver()
     add_link("drv_cbam", "drl_1", None, direction="negative", mechanism="cost", band="medium", scheme="HS2022", code="7208.10")
     c = uuid.uuid4()
-    world.store.new_version(world.tid, world.store.get(world.tid, 1).theme, None)
     nodes, edges = graph_rows(world.tid, 2)
     with transaction() as s:
         s.add(m.Company(id=c, name="Cee"))
@@ -202,7 +193,6 @@ def test_only_approved_links_and_approved_graph_items_count(world):  # AC-26, AC
 def test_a_link_stays_on_its_version(world):  # AC-26c
     add_driver()
     add_link("drv_cbam", "drl_1", world.tid, "p1")
-    world.store.new_version(world.tid, world.store.get(world.tid, 1).theme, None)
     nodes, edges = graph_rows(world.tid, 2)
     with transaction() as s:
         s.add(ThemeGraphModel(taxonomy_id=world.tid, taxonomy_version=2, created_by="t"))
