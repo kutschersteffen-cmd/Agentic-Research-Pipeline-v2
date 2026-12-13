@@ -6,6 +6,7 @@ import { BLANK_FIELDS, PILLARS, fieldsOf, frameworksApi, useSchemaChoices, type 
 import { useMe } from "../../../lib/reviewer";
 import { BarriersStep } from "./BarriersStep";
 import { RatifyStep } from "./RatifyStep";
+import { RulesStep } from "./RulesStep";
 import { SchemaStep } from "./SchemaStep";
 import { ScoringStep } from "./ScoringStep";
 import { ThemeStep } from "./ThemeStep";
@@ -127,7 +128,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
             {step === 1 && <SchemaStep {...stepProps} choices={choices} />}
             {step === 2 && <BarriersStep {...stepProps} />}
             {step === 3 && <ScoringStep {...stepProps} />}
-            {step === 4 && <p className="help-text">Rules come with the next Design Studio update.</p>}
+            {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (
               <RatifyStep fields={fields} version={version} me={me} busy={busy} error={error}
                 schemaName={choices?.find((c) => c.id === fields.schema_id)?.name ?? fields.schema_id ?? undefined} act={act} />
