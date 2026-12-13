@@ -19,7 +19,7 @@ import { when } from "../lib/runs";
 import { docTypeLabel } from "../lib/argusFlow";
 import { decodeEntities } from "../lib/entities";
 
-export function decisionBadgeClass(decision: string): string {
+function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
   if (decision === "edit" || decision === "correct") return "badge badge-mid";
   return "badge badge-low";

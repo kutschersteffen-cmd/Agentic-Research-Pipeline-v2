@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { ArgusMonitor } from "../src/pages/ArgusMonitor";
+import { PanelHost } from "./PanelHost";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { ItemContext, ReviewItem } from "../src/types";
@@ -47,10 +48,11 @@ function stub({ quick = ["a", "b"], assistStatus = 200, runParams = { settings_p
   }));
   return { decisions, assists };
 }
-const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><ArgusReview runId={runId} itemKey={null} /></QueryClientProvider>);
+const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} /></PanelHost></QueryClientProvider>);
 const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
 const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
-const ready = async () => await screen.findByRole("button", { name: "Approve" }).then((b) => waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false)));
+// The panel follows the table by one effect: look the button up again on every try.
+const ready = async () => await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
 const note = () => screen.getByLabelText("Note (optional)") as HTMLTextAreaElement;
 
 afterEach(() => {
@@ -207,7 +209,7 @@ describe("Review Ask card", () => {
     mount();
     const card = await screen.findByRole("region", { name: "Ask ARP" });
     expect(card.textContent).toContain(message(2));
-    expect(card.compareDocumentPosition(document.querySelector(".rv-pills")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above the pills
+    expect(card.closest("aside")).toBeTruthy(); // in the panel, not above the pills
     expect(rows()).toHaveLength(3);
     fireEvent.click(within(card).getByRole("button", { name: "Show the 2" }));
     expect(rows()).toHaveLength(2);
@@ -223,11 +225,12 @@ describe("Review Ask card", () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it("AC-49: Ask about these results opens the desk with the run", async () => {
+  it("context-panel AC-19b: Ask about these results opens the panel's Ask tab with the run as context", async () => {
     stub();
-    mount();
+    const about = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost about={about}><ArgusReview runId="R" itemKey={null} /></PanelHost></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Ask about these results" }));
-    expect(window.location.hash).toBe("#/argus/desk?run=R");
+    expect(about).toHaveBeenCalledWith({ workspace: "argus", run_id: "R" }, "About these 2 open values of R: ");
   });
 
   it("AC-50: without a run id there is no card and no assist request", async () => {

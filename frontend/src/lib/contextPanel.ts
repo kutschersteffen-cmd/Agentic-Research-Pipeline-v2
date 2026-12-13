@@ -20,7 +20,10 @@ export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", che
 export type PanelSelection = {
   title: string;
   detail?: string;
+  /** Decision controls and the like, in the head under the title. */
   actions?: ReactNode;
+  /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
+  ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
 };
 

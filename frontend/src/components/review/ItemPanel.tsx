@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
-import { aroundQuote, passageLines, type ReviewRow } from "../../lib/reviewRows";
+import { aroundQuote, passageLines } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext } from "../../types";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
+const two = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(2) : "—");
 
 /** The id of the Argus flow that started `runId`, else null (also while it is being read or when the list cannot be). */
 function useFlowOfRun(runId: string): string | null {
@@ -21,8 +22,14 @@ function useFlowOfRun(runId: string): string | null {
   return flowId;
 }
 
-/** The quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
- * `fullHref` is the item's document on a page of its own. */
+/** The panel's Source tab: the quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
+ * a link opens the item's document on a page of its own. */
+export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
+  const flowId = useFlowOfRun(runId);
+  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
+  return <SourcePane ctx={ctx} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
+}
+
 function SourcePane({ ctx, fullHref }: { ctx: ItemContext; fullHref: string | null }) {
   const lines = passageLines(ctx);
   const [at, setAt] = useState(0);
@@ -95,58 +102,77 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
   );
 }
 
-/** The right column: the chosen item's value, its three buttons, the source pane and the passages. */
-export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, error, note, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
-  row: ReviewRow;
-  ctx: ItemContext | undefined;
-  loadFailed: boolean;
-  /** The item's kind needs more than approve, override or reject: it is decided in Needs you. */
-  openOnly: boolean;
+/** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
+ * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
+export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   error: string | null;
-  /** The note that travels with the decision. */
-  note: string;
+  loadFailed: boolean;
   onNote: (text: string) => void;
   onDecide: (decision: "approve" | "reject") => void;
   onOpenOverride: () => void;
   onOverride: (value: string) => void;
   onCloseOverride: () => void;
 }) {
-  const flowId = useFlowOfRun(row.item.run_id);
-  const fullHref = flowId && ctx && ctx.evidence.length > 0 ? sourceHref(flowId, row.item.item_key) : null;
+  const [note, setNote] = useState("");
   return (
-    <aside className="rv-side" aria-label="Item">
-      <header className="rv-side-head">
-        <h2>{row.company} <span>· {row.field}</span></h2>
-        <p className="rv-value">{row.value}</p>
-      </header>
-      {openOnly ? (
-        <a className="rv-open" href={`#/review/${row.item.run_type}/${encodeURIComponent(row.item.run_id)}`}>Decide in Needs you →</a>
-      ) : (
-        <>
-          <label className="rv-note">Note (optional)
-            <textarea maxLength={1000} rows={2} value={note} onChange={(e) => onNote(e.target.value)} />
-          </label>
-          <div className="rv-actions">
-            <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
-            <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-            <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
-          </div>
-        </>
-      )}
+    <div className="rv-head-controls">
+      <label className="rv-note">Note (optional)
+        <textarea maxLength={1000} rows={2} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
+      </label>
+      <div className="rv-actions">
+        <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
+        <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
+        <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+      </div>
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
       {loadFailed && <p className="rv-error" role="alert">Could not load this item.</p>}
-      {ctx ? <SourcePane ctx={ctx} fullHref={fullHref} /> : <p className="rv-empty" role="status">Loading…</p>}
-    </aside>
+    </div>
   );
 }
 
-/** The field definition under the table: what the field means, how it is read, the rules on its value. */
-export function FieldCard({ ctx }: { ctx: ItemContext | undefined }) {
-  const def = ctx?.field_definition as (Partial<FieldDefinition> & { name?: string }) | null | undefined;
+/** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
+export function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
+  if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
+  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
+  const c = ctx.confidence;
+  const failed = ctx.failed_checks ?? [];
+  const decisions = ctx.decisions ?? [];
+  return (
+    <div className="rv-checks">
+      <FieldCard ctx={ctx} />
+      {failed.length > 0 && (
+        <section aria-label="Failed checks">
+          <h3>Failed checks</h3>
+          <ul>{failed.map((f) => <li key={f.check_id ?? f.plain}>{f.plain}</li>)}</ul>
+        </section>
+      )}
+      {c && (
+        <section aria-label="Confidence">
+          <h3>Confidence</h3>
+          <p className="mono">final {two(c.final)} · extractor {two(c.extractor)} · verifier {two(c.verifier)} · auto-accept {two(c.auto_accept_min)}</p>
+        </section>
+      )}
+      {decisions.length > 0 && (
+        <section aria-label="Decisions">
+          <h3>Decisions</h3>
+          <ul>
+            {decisions.map((d, i) => (
+              <li key={i} className="mono">{d.decision} · {d.role ?? "—"} · {new Date(d.decided_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** What the field means, how it is read, the rules on its value. */
+function FieldCard({ ctx }: { ctx: ItemContext }) {
+  const def = ctx.field_definition as (Partial<FieldDefinition> & { name?: string }) | null | undefined;
   if (!def) return null;
   // A rule is normally an object; a plain sentence is shown as it is, anything else is left out.
   const rules = (def.rules ?? []).flatMap((r) => (typeof r === "string" ? [r] : r && typeof r === "object" ? [ruleSentence(r, def.field_id ?? "", [def as FieldDefinition])] : []));
