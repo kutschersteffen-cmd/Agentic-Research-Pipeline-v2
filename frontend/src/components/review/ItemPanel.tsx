@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
-import { aroundQuote, passageLines } from "../../lib/reviewRows";
+import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext } from "../../types";
 
@@ -27,11 +27,11 @@ function useFlowOfRun(runId: string): string | null {
 export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
-  return <SourcePane ctx={ctx} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
+  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
 }
 
-function SourcePane({ ctx, fullHref }: { ctx: ItemContext; fullHref: string | null }) {
-  const lines = passageLines(ctx);
+/** The pane for any list of cited passages: the review item's, a ledger value's. */
+export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
   const line = lines[at];

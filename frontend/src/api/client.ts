@@ -29,6 +29,7 @@ import type {
   RunReviewSuggestions,
   ReviewSuggestion,
   Ledger,
+  LedgerSource,
   LedgerCompany,
   LedgerGrid,
   CompanyRating,
@@ -760,6 +761,8 @@ export const api = {
     request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
   startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
   getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
+  getLedgerSource: (companyId: string, fieldId: string, year: string) =>
+    request<LedgerSource>(`/api/argus/ledger/${encodeURIComponent(companyId)}/source?field_id=${encodeURIComponent(fieldId)}&year=${encodeURIComponent(year)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   getLedgerGrid: (q: GridQuery) => request<LedgerGrid>(`/api/argus/ledger-grid${gridQuery(q)}`),
   ledgerGridCsvPath: (q: GridQuery) => `/api/argus/ledger-grid.csv${gridQuery(q)}`,

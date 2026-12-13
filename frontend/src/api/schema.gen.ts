@@ -794,6 +794,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/ledger/{company_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ledger Source
+         * @description The value one ledger cell shows with the page it was read from: the run that wins that year and its citations.
+         */
+        get: operations["get_ledger_source_api_argus_ledger__company_id__source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/model-roles": {
         parameters: {
             query?: never;
@@ -17819,6 +17839,8 @@ export interface components {
             change: string | null;
             /** Field */
             field: string;
+            /** Field Id */
+            field_id: string;
             /** Last Run */
             last_run: string;
             /** Values */
@@ -17834,6 +17856,30 @@ export interface components {
             label: string;
             /** Run Id */
             run_id: string;
+        };
+        /**
+         * LedgerSource
+         * @description The value one ledger cell shows and where it was read: the cell in the row's unit, the value as reported, its citations.
+         */
+        LedgerSource: {
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            }[];
+            /** Field Id */
+            field_id: string;
+            /** Period End */
+            period_end: string | null;
+            /** Reported Unit */
+            reported_unit: string | null;
+            /** Reported Value */
+            reported_value: number | string | boolean | null;
+            /** Run Id */
+            run_id: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
         };
         /** LeftOut */
         LeftOut: {
@@ -27327,6 +27373,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ledger"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ledger_source_api_argus_ledger__company_id__source_get: {
+        parameters: {
+            query: {
+                field_id: string;
+                year: number;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSource"];
                 };
             };
             /** @description Validation Error */

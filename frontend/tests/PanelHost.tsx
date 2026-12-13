@@ -16,6 +16,7 @@ export function PanelHost({ children, about = () => undefined }: { children: Rea
               <h2>{selection.title}</h2>
               <p>{selection.detail}</p>
               {selection.actions}
+              {selection.chart}
             </header>
             {Object.entries(selection.tabs).map(([tab, content]) => <div key={tab} role="tabpanel" aria-label={tab}>{content}</div>)}
             {selection.ask}
