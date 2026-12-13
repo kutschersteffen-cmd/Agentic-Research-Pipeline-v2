@@ -129,8 +129,11 @@ time fit well inside it).
 1. an LEI (`\b[A-Z0-9]{18}[0-9]{2}\b`) that is an active (`valid_to` null) `LEI` identifier of a `companies` row
    gives that company, `detection` `lei`;
 2. else an ISIN (`\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b`) that is an active `ISIN` identifier gives it, `detection` `isin`;
-3. else a `companies.name` of at least 4 characters found as whole words, case-insensitively, gives it, `detection`
-   `name`; when several names match, the longest wins; two different companies with the longest name mean none;
+3. else registry names (`companies.name`, at least 4 characters) found as whole words, case-insensitively, give it,
+   `detection` `name`. Names are matched longest first, and text already covered by a longer match does not count
+   for a shorter name. The company with the most matches wins (the issuer's name repeats in titles and headers, a
+   customer or supplier is usually named once); on a tie the longest name wins; two different companies still tied
+   mean none;
 4. else `detection` `none`.
 
 The first matching identifier in text order wins within steps 1 and 2. `detected_company_id` is the company's key as
@@ -288,7 +291,8 @@ field ids and company ids (absent or empty = all; matched case-insensitively); `
 Candidates come from the runs `RunStore.extraction_runs()` returns (the runs the one-company ledger reads). Each
 results record `r` and field `f` of such a run gives one candidate for the cell `(company_id, field_id, year)`:
 
-- `company_id` = `r.company_id`, compared case-insensitively; the response uses the spelling of the newest run.
+- `company_id` = `r.company_id`, compared case-insensitively; companies and cells use the newest run's `company_id`
+  spelling.
 - `year` = the first 4 digits of `f.period_end`; when `f.period_end` is empty, the `reporting_year` of the flow whose
   `run_id` is this run or the run's batch (`params.batch_id`) when set, else the year of the run's `created_at` minus 1.
 - `item_key` = `results_field_key(r, f)` (`arp/schemas/review.py`).
@@ -304,7 +308,8 @@ results record `r` and field `f` of such a run gives one candidate for the cell 
    its run's `created_at`. The candidate with the newest time decides (so a newer run whose value never needed review
    wins over an older decision, as in the one-company ledger). When the deciding candidate has decision rows, its
    item state (`item_states()`) gives the status:
-   - final (`second_done` or `final`) with `approve`: `approved`, value `f.value`;
+   - final (`second_done` or `final`) with `approve`: `approved`, value `f.value`; a final approve of a field with no
+     value (`value_state` `not_found`) gives `not_disclosed` with value `null`;
    - final with `correct` (or a legacy `edit`): `approved`, value from `corrected_value` (or `edited_value`), and
      its `unit` when present;
    - final with `reject` and `reason_code` `not_disclosed`: `not_disclosed`, value `null`;
@@ -330,7 +335,7 @@ Response `200`:
 ```
 
 - `years`: every year that has a cell after the `fields` and `companies` filters, newest first. `year`: the
-  parameter, or the first of `years` when absent (`null` when there are none). `cells` hold only that year.
+  parameter; when `year` is absent, the year with the most cells, the newer on a tie (`null` when there are none). `cells` hold only that year.
 - `companies` and `fields`: those with a cell in that year, sorted by `name`, case-insensitive; a company's `name`
   is `r.name` from the newest run holding it, a field's `name` is `f.field_name` from the newest run holding it.
 - At most 200 companies: `companies_total` counts them all, `companies` and `cells` keep the first 200 by name.
@@ -449,6 +454,7 @@ through the app's `RunStore` into that fresh database.
 | AC-10 | 1 | a PDF whose page 1 holds `5299000ACMEPOWER0012` | upload, wait | `detection` `lei`, `detected_company_id` `acme`, `detected_company_name` `Acme Power` | holdout |
 | AC-11 | 1 | a PDF whose page 2 holds `DE000ACME001` and no LEI | upload, wait | `detection` `isin`, `detected_company_id` `acme` | holdout |
 | AC-12 | 1 | registry companies `Acme Power` (key `acme`) and `Acme` (key `acme-short`); a PDF whose page 1 says `acme power annual report` | upload, wait | `detection` `name`, `detected_company_id` `acme` | holdout |
+| AC-12b | 1 | registry companies `Acme Power` (key `acme`) and `Northwind Grid Holdings` (key `northwind`); a PDF whose page 1 says `Acme Power annual report 2025`, page 2 has the header `Acme Power` and the line `our largest customer, Northwind Grid Holdings` | upload, wait | `detection` `name`, `detected_company_id` `acme` | holdout |
 | AC-13 | 1 | a 5-page PDF whose only `Acme Power` mention and LEI are on page 4 | upload, wait | `detection` `none`, `detected_company_id` `null` | holdout |
 | AC-14 | 1 | AC-10's upload U in Alice's chat A (unsaved, `ready`); Alice's chat B with scope company `acme` and no report files | a Quick turn in B, then one in A | B: no source has `kind` `upload`, the answer's only sentence is `I found no reports or saved data in this chat's scope.`; A: a source has `kind` `upload`, `upload_id` U, `company_name` `Acme Power`; `$ARP_DOCUMENTS_DIR/acme` does not exist | holdout |
 | AC-15 | 1 | AC-10's upload U `ready` | read `document_chunks` | every chunk of U has `doc_id` `desk_upload_<U>` and `company_id` `desk_chat_<A>`; no chunk has `company_id` `acme` | holdout |
