@@ -1,10 +1,12 @@
 import { canResumeRun, hasFailureDetails, isTrialRun, resumableFailedRuns, REVIEWABLE_RUN_TYPES, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { FailureDetails } from "../components/FailureDetails";
 import { FileLink } from "../components/FileLink";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
-import type { ReviewableRunKind, RunManifest } from "../types";
+import type { ReviewableRunKind } from "../types";
 
 function isReviewable(runType: string): runType is ReviewableRunKind {
   return REVIEWABLE_RUN_TYPES.has(runType);
@@ -17,39 +19,30 @@ interface Props {
 }
 
 export function RunHistory({ onOpenReview, focusRunId = null }: Props = {}) {
-  const [runs, setRuns] = useState<RunManifest[]>([]);
   const [filter, setFilter] = useState<string>("");
-  const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const { busyId, error: resumeError, summary, resume, resumeAll, clearError } = useResume();
-  // The reload after a resume must use the filter current when it runs, not the click's render.
-  const filterRef = useRef(filter);
-  filterRef.current = filter;
+  // The shared run list; a type chosen in `Show` filters it here, no request carries it.
+  const list = useQuery(runListQuery);
+  const all = list.data;
+  const runs = useMemo(() => (filter ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
+  const loaded = all !== undefined;
+  const error = list.error ? `Runs could not be loaded: ${list.error.message}.` : null;
 
   useEffect(() => {
     if (loaded && focusRunId) document.getElementById(`run-${focusRunId}`)?.scrollIntoView({ block: "center" });
   }, [loaded, focusRunId]);
 
-  async function load() {
-    setError(null);
-    clearError();
-    try {
-      const res = (await api.listRuns(filterRef.current || undefined)) as { runs: RunManifest[] };
-      setRuns(res.runs);
-      setLoaded(true);
-      // A run that leaves failed/partially_completed starts closed if it fails again.
-      const failed = new Set(res.runs.filter((r) => hasFailureDetails(r.status)).map((r) => r.run_id));
-      setOpen((prev) => new Set([...prev].filter((id) => failed.has(id))));
-    } catch (err) {
-      setError(`Runs could not be loaded: ${(err as Error).message}.`);
-    }
-  }
-
+  // A run that leaves failed/partially_completed starts closed if it fails again.
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+    const failed = new Set((all ?? []).filter((r) => hasFailureDetails(r.status)).map((r) => r.run_id));
+    setOpen((prev) => (prev.size === 0 ? prev : new Set([...prev].filter((id) => failed.has(id)))));
+  }, [all]);
+
+  async function load() {
+    clearError();
+    await list.refetch();
+  }
 
   const shownError = error ?? resumeError?.message;
   const resumable = resumableFailedRuns(runs);

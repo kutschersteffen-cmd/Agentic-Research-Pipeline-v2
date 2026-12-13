@@ -45,6 +45,7 @@ SIMULATED_DATASET = Path(__file__).resolve().parents[2] / "data" / "simulated" /
 OBSERVATION_FILES = ("datapoints", "observations_latest.json")
 # Tables the checks count; a demo needs rows in each
 COUNTS = ("companies", "runs", "run_results", "review_items", "review_decisions", "documents")
+INTERRUPTED = "Interrupted: still running when the demo pack was exported."
 
 
 def _libpq(dsn: str) -> str:
@@ -174,6 +175,10 @@ def import_pack(settings: Settings, archive: Path) -> int:
         print(f"{'ok' if up.returncode == 0 else 'FAIL'} upgrade: {(up.stdout + up.stderr).strip().splitlines()[-1:]}")
         if up.returncode:
             return 1  # the folders below and the observations need the new tables
+        # A pack has no live worker: a run exported while it worked would show as running for ever.
+        stopped = _psql(dsn, f"with u as (update runs set status = 'failed', error = '{INTERRUPTED}', updated_at = now() "
+                             "where status in ('running', 'pending') returning 1) select count(*) from u")
+        print(f"ok interrupted runs: {stopped} marked failed")
         for field in manifest["folders"]:
             src, dest = pack / "folders" / field, Path(getattr(settings, field))
             for f in src.rglob("*"):

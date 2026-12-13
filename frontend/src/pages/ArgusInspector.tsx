@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { label } from "../lib/argusStart";
+import { useRunProgress } from "../lib/runList";
 import { POLL_MS, useArgusRun } from "../lib/useArgusRun";
 import { STAGES, STAGE_LABEL, actionEntry, firstStageWithCalls, secondsText, inspectorEvents, isActive, timeText, tokenText, type CallSummary, type Stage } from "../lib/runTrace";
 import type { RunManifest } from "../types";
@@ -30,7 +31,7 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
 function InspectorRun({ run, companyId, fieldId }: { run: RunManifest; companyId: string | null; fieldId: string | null }) {
   const navigate = useNavigate();
   const every = isActive(run) ? POLL_MS : false;
-  const progress = useQuery({ queryKey: ["run", run.run_id, "progress"], queryFn: () => api.getRunProgress(run.run_id), refetchInterval: every });
+  const progress = useRunProgress(run);
   const attempts = useQuery({ queryKey: ["run", run.run_id, "attempts"], queryFn: () => api.getRunAttempts(run.run_id), refetchInterval: every });
   const all = useQuery({ queryKey: ["run", run.run_id, "calls"], queryFn: () => api.getRunCalls(run.run_id), refetchInterval: every });
 

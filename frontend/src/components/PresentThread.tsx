@@ -6,7 +6,9 @@ import { api, downloadFile } from "../api/client";
 import { announce } from "../lib/announce";
 import { chipLabel, presentChip, refineChanged, refineErrorText, refineHistory, refineResultLines } from "../lib/agent";
 import { reviewSlide } from "../lib/findings";
-import { listAllRuns, usePoll } from "../lib/poll";
+import { usePoll } from "../lib/poll";
+import { useQueryClient } from "@tanstack/react-query";
+import { runListQuery } from "../lib/sharedQueries";
 import {
   attachKind, datasetLine, defaultPresentTab, findingGroups, findingSlide, fixPrompt, imageName, PRESENT_TABS, presentTurnKind, tokensLine,
   type PresentTab,
@@ -411,10 +413,11 @@ export function PresentControls({ draft, onChange, disabled }: { draft: PresentD
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
   useEffect(() => {
     api.listReportTemplates().then((r) => setTemplates(r.templates), () => setTemplates([]));
-    listAllRuns().then((rs) => setRuns(rs.filter((r) => r.status === "completed")), () => setRuns([]));
-  }, []);
+    queryClient.ensureQueryData(runListQuery).then((rs) => setRuns(rs.filter((r) => r.status === "completed")), () => setRuns([]));
+  }, [queryClient]);
   const runRefs = draft.run_refs ?? [];
   const datasets = draft.datasets ?? [];
   const images = draft.images ?? [];
