@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
 from collections.abc import Callable
 
 import numpy as np
@@ -22,9 +23,10 @@ _FALLBACK_WARNING = "arp-models unavailable; embedding with MiniLM"
 
 logger = logging.getLogger(__name__)
 
-
-# Set once the embedding model failed to load in this process; hybrid search is then BM25 only (as rerank.py does).
-_embeddings_unavailable = False
+# After the embedding model failed to load, calls rank by BM25 alone until this `time.monotonic()` (a failed load can take
+# ~40 s offline); then one call tries again, so a model that comes back is used without a restart.
+_EMBED_RETRY_SECONDS = 300
+_embeddings_retry_at = 0.0
 
 
 def _rrf_fuse(rankings: list[list[str]], k: int = _RRF_K, scores_out: dict[str, float] | None = None) -> list[str]:
@@ -517,9 +519,10 @@ def select_relevant_chunks(
         scores.setdefault(chunk_id, {})["bm25"] = float(score)
     rankings["bm25"] = [chunk_id for chunk_id, _ in scored]
 
-    global _embeddings_unavailable
+    global _embeddings_retry_at
     fused = None
-    if hybrid_retrieval_enabled and content_store is not None and not _embeddings_unavailable:
+    embeddings_failed = hybrid_retrieval_enabled and content_store is not None and time.monotonic() < _embeddings_retry_at
+    if hybrid_retrieval_enabled and content_store is not None and not embeddings_failed:
         try:
             fused, ran["embed_model"] = _hybrid_fuse(
                 candidates, dense_text, content_store, texts, [chunk_id for chunk_id, _ in scored],
@@ -527,7 +530,8 @@ def select_relevant_chunks(
                 rankings=rankings, piece_rankings=piece_rankings, piece_scores=piece_scores,
             )
         except Exception as exc:  # no [embeddings] extra, or its model isn't cached and can't be downloaded (offline)
-            _embeddings_unavailable = True
+            embeddings_failed = True
+            _embeddings_retry_at = time.monotonic() + _EMBED_RETRY_SECONDS
             logger.warning("Hybrid search is on but embeddings are not usable (%s: %s); evidence is ranked by BM25 only",
                            type(exc).__name__, exc)
     if fused is not None:
@@ -541,7 +545,7 @@ def select_relevant_chunks(
             on_unranked_fallback()
         ranked, method = candidates, "unranked"
     else:
-        ranked, method = [by_id[chunk_id] for chunk_id, _ in scored], "bm25"
+        ranked, method = [by_id[chunk_id] for chunk_id, _ in scored], "bm25 (fallback)" if embeddings_failed else "bm25"
 
     return _finalize_ranking(
         ranked, method,

@@ -199,8 +199,8 @@ def test_the_capability_is_a_platform_sandbox_read():  # AC-41
     assert (cap["lane"], cap["effect"], cap["domain"]) == ("sandbox", "read", "platform")
 
 
-def test_a_rejected_node_shows_no_codes(world):  # Decision 9: approved knowledge only
+def test_a_rejected_node_shows_no_exposure(world):  # Decision 9: approved knowledge only; the ledger reads the same rows
     with transaction() as s:
         s.get(ThemeGraphNodeModel, (world.tid, 1, "a1")).status = "rejected"
-    a1 = next(e for e in ask(world, company_id=str(world.a)).json()["exposures"] if e["node_id"] == "a1")
-    assert (a1["verdict"], a1["path"], a1["codes"]) == ("include", [], [])
+    shown = {e["node_id"] for e in ask(world, company_id=str(world.a)).json()["exposures"]}
+    assert "a1" not in shown and "p1" in shown

@@ -16162,7 +16162,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "approved" | "needs_you" | "calculated" | "not_disclosed";
+            status: "approved" | "needs_you" | "calculated" | "not_disclosed" | "unreviewed";
             /** Unit */
             unit: string | null;
             /** Value */
