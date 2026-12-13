@@ -59,7 +59,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
               <span className="muted">{c.day}</span>
               <span>
                 <b>{c.head}</b>
-                <span>{c.summary}{c.loggedBy && ` Logged by ${c.loggedBy}.`}</span>
+                <span><span className="eng-inline">{c.summary}</span>{c.loggedBy && <span className="eng-inline"> Logged by {c.loggedBy}.</span>}</span>
               </span>
             </li>
           ))}

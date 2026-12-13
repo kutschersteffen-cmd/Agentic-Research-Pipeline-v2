@@ -69,7 +69,8 @@ describe("Engagements: objectives and dialogues", () => {
     expect(screen.getByText("identified · private engagement · opened 13 Dec 2026")).toBeTruthy();
     expect(screen.getByText("last contact 10 Dec 2026")).toBeTruthy();
     expect(screen.getByText("Test Corp · letter")).toBeTruthy();
-    expect(screen.getByText(/Asked for a board refresh/).textContent).toBe("Asked for a board refresh Logged by analyst1.");
+    expect(screen.getByText("Asked for a board refresh")).toBeTruthy();
+    expect(screen.getByText("Logged by analyst1.")).toBeTruthy();
     expect(screen.getByText("Closed objectives (1)")).toBeTruthy();
     expect(screen.getByText("Test Corp: coal_exit")).toBeTruthy();
     const next = await screen.findByRole("heading", { name: "Who to engage next" });
