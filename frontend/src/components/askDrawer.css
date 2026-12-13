@@ -7,7 +7,7 @@
 .ask-drawer button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .ask-drawer-head { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--panel-border); }
 .ask-drawer-head h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; }
-.ask-drawer-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--arp-run); }
+.ask-drawer-head .agent-mark { flex: none; }
 .ask-drawer-tabs { display: flex; gap: 4px; margin-left: auto; }
 .ask-drawer-tabs button, .ask-drawer-close { height: 32px; padding: 0 12px; border-radius: 5px; color: var(--muted); font-size: 14px; }
 .ask-drawer-tabs button:hover, .ask-drawer-close:hover { background: var(--arp-hover); color: var(--text); }
@@ -26,7 +26,9 @@
 .ask-log:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .ask-drawer .ask-question { max-width: 85%; padding: 8px 12px; border-radius: 10px 10px 2px 10px; background: var(--panel); }
 .ask-drawer .ask-turn { gap: 12px; }
-.ask-drawer .ask-card { border-radius: 8px; }
+/* The answer is open text under its question, not a box (boxes only for specific aspects). */
+.ask-drawer .ask-card { padding: 0; border: 0; background: none; }
+.ask-answerer { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font: 12px var(--font-mono); }
 .ask-drawer .ask-card .data-table :is(th, td, td:first-child) { white-space: nowrap; overflow-wrap: normal; text-transform: none; }
 .ask-working { margin: 0; color: var(--muted); }
 .ask-empty p { margin: 0 0 12px; color: var(--arp-ink3); font-size: 13px; }

@@ -8,6 +8,7 @@ import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
 import type { AskDrawerState } from "../lib/useAskDrawer";
 import type { TurnThread } from "../types";
+import { AgentMark } from "./AgentMark";
 import { TurnCard } from "./TurnCard";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -25,7 +26,7 @@ export function AskDrawer({ drawer }: { drawer: AskDrawerState }) {
   return (
     <aside className="ask-drawer" aria-label="Ask ARP">
       <header className="ask-drawer-head">
-        <span className="ask-drawer-dot" aria-hidden="true" />
+        <AgentMark size={24} named working={drawer.asking !== null} />
         <h2>Ask ARP</h2>
         <div className="ask-drawer-tabs">
           <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
@@ -78,6 +79,7 @@ function ThisChat({ drawer }: { drawer: AskDrawerState }) {
         {turns.map((t) => (
           <div key={t.turn_id} className="ask-turn">
             <p className="ask-question">{t.question}</p>
+            <p className="ask-answerer"><AgentMark size={16} named /> ARP</p>
             <TurnCard turn={t} />
           </div>
         ))}

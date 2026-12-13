@@ -193,6 +193,29 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     expect(posts[1]).toMatchObject({ question: "second", thread_id: "TH1" });
   });
 
+  it("shows the agent mark in the header and before each answer; it works, and the status line counts an agent, while a question is out (AC-72)", async () => {
+    mount();
+    await screen.findByRole("heading", { level: 1 });
+    await openDrawer();
+    const size = (m: Element) => [m.getAttribute("width"), m.getAttribute("height")];
+    const headMark = () => drawer()!.querySelector("header > svg.agent-mark")!;
+    expect(size(headMark())).toEqual(["24", "24"]);
+    expect(headMark().classList.contains("work")).toBe(false);
+    expect(headMark().compareDocumentPosition(screen.getByRole("heading", { name: "Ask ARP" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(composer(), { target: { value: "zzqx which runs failed" } });
+    press("Enter");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(headMark().classList.contains("work")).toBe(true);
+    await waitFor(() => expect(document.querySelector(".app-status-agents")?.textContent).toBe("1 agent running"));
+    answer({ question: "zzqx which runs failed" });
+    await waitFor(() => expect(drawer()!.querySelectorAll("div.ask-card")).toHaveLength(1));
+    expect(headMark().classList.contains("work")).toBe(false);
+    const answerer = drawer()!.querySelector(".ask-answerer")!;
+    expect(answerer.textContent).toBe(" ARP");
+    expect(size(answerer.querySelector("svg.agent-mark")!)).toEqual(["16", "16"]);
+    expect(answerer.nextElementSibling).toBe(drawer()!.querySelector("div.ask-card"));
+  });
+
   it("Shift+Enter adds a line instead of sending", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });

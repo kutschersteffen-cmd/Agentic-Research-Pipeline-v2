@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { isTraced, logCompany, logLines, runTitle, stepBar } from "../lib/runningNow";
 import { ACTIVE_STATUSES } from "../lib/runs";
+import { AgentMark } from "./AgentMark";
 import type { RunManifest } from "../types";
 
 const SHOWN = 3;
@@ -23,7 +24,7 @@ function RunningAgent({ run }: { run: RunManifest }) {
   return (
     <div className="running-agent">
       <div className="running-agent-head">
-        <a href={title.href}>{title.text}</a>
+        <a href={title.href}><AgentMark size={24} working named />{title.text}</a>
         <span className={bar.failed ? "running-step-text failed" : "running-step-text"}>{bar.text}</span>
       </div>
       <div className="running-steps" aria-hidden="true">

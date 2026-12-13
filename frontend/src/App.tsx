@@ -358,7 +358,7 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
+        <StatusLine home={active === "home"} asking={drawer.asking !== null} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
       {drawer.open && <AskDrawer drawer={drawer} />}
     </div>

@@ -45,6 +45,18 @@ class JsonDocumentRepo:
             row = session.get(AppDocument, (self.namespace, key))
             return dict(row.payload) if row is not None else None
 
+    def get_many(self, doc_keys: list[str]) -> dict[str, dict[str, Any]]:
+        """The documents that exist among `doc_keys`, by key, in one query."""
+        if not doc_keys:
+            return {}
+        with _tx(self.dsn) as session:
+            rows = session.execute(
+                select(AppDocument.doc_key, AppDocument.payload).where(
+                    AppDocument.namespace == self.namespace, AppDocument.doc_key.in_(doc_keys)
+                )
+            )
+            return {doc_key: dict(payload) for doc_key, payload in rows}
+
     def get_with_version(self, doc_key: str) -> tuple[dict[str, Any], int] | None:
         key = _require_non_empty(doc_key, "doc_key")
         with _tx(self.dsn) as session:

@@ -71,6 +71,16 @@ def test_json_document_repo_isolates_namespaces(pg):
     assert schemas.get("shared-key") == {"kind": "schema"}
 
 
+def test_json_document_repo_get_many_returns_the_existing_keys_of_its_namespace(pg):
+    notes = JsonDocumentRepo(pg, "notes")
+    JsonDocumentRepo(pg, "schemas").put("c", {"kind": "schema"})
+    notes.put("a", {"n": 1})
+    notes.put("b", {"n": 2})
+
+    assert notes.get_many(["a", "c", "missing"]) == {"a": {"n": 1}}
+    assert notes.get_many([]) == {}
+
+
 def test_json_document_repo_put_if_absent_and_update(pg):
     repo = JsonDocumentRepo(pg, "atomic_ops")
 

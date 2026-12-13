@@ -112,6 +112,16 @@ describe("RunningNow", () => {
     expect(requests.some((r) => r.startsWith("/api/runs/R2/calls"))).toBe(false);
   });
 
+  it("puts a 24 px working agent mark before each column title and keeps the header's pulse dot (AC-71)", () => {
+    stub({ progress: {} });
+    wrap(<RunningNow runs={[R1, run("R2")]} />);
+    const marks = [...document.querySelectorAll(".running-agent")].map((c) => c.querySelectorAll(".running-agent-head svg.agent-mark.work"));
+    expect(marks.map((m) => m.length)).toEqual([1, 1]);
+    const mark = marks[0][0];
+    expect([mark.getAttribute("width"), mark.getAttribute("height"), mark.getAttribute("aria-hidden")]).toEqual(["24", "24", "true"]);
+    expect(document.querySelectorAll(".running-now > header .pulse")).toHaveLength(1);
+  });
+
   it("shows three columns and a link for the rest; a failed trace request means no log (AC-18)", async () => {
     stub({ progress: {} });
     const runs = ["R1", "R5", "R6", "R7"].map((id, i) => run(id, { created_at: `2026-12-12T19:1${i}:00Z`, company_count: 2 }));
@@ -140,7 +150,11 @@ describe("StatusLine", () => {
     // Slice 3 turned the link into the wait chart's button.
     expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart 6 waiting");
     expect(document.querySelector("button.app-status-wait")?.getAttribute("aria-expanded")).toBe("false");
-    expect(document.querySelector(".app-status-agents .pulse")).toBeTruthy();
+    // Slice 4: the agent mark replaces the pulse dot.
+    const mark = document.querySelector(".app-status-agents svg.agent-mark.work")!;
+    expect([mark.getAttribute("width"), mark.getAttribute("height")]).toEqual(["16", "16"]);
+    expect(document.querySelectorAll(".app-status-agents svg.agent-mark")).toHaveLength(1);
+    expect(document.querySelector(".app-status-agents .pulse")).toBeNull();
     expect(text(document.querySelector(".app-status-sync"))).toMatch(/^last sync \d\d:\d\d$/);
     expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · E edit · R reject");
     expect(document.querySelectorAll(".app-status-keys kbd")).toHaveLength(5);
@@ -153,6 +167,20 @@ describe("StatusLine", () => {
     expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart Nothing waiting");
     expect(document.querySelector(".pulse")).toBeNull();
     expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · R reject");
+  });
+
+  it("counts a question out in the Ask drawer as an agent at work (AC-70)", async () => {
+    stub({ runs: [run("R3", { status: "completed" })] });
+    wrap(<StatusLine keys={[]} home={false} asking />);
+    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("1 agent running"));
+    expect(document.querySelectorAll(".app-status-agents svg.agent-mark.work")).toHaveLength(1);
+  });
+
+  it("has no agent mark when no agent runs (AC-70)", async () => {
+    stub({ runs: [run("R3", { status: "completed" })] });
+    wrap(<StatusLine keys={[]} home={false} />);
+    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("No agent running"));
+    expect(document.querySelector(".app-status svg.agent-mark")).toBeNull();
   });
 
   it("leaves out figures it could not fetch, and has empty keys on other pages (AC-7, AC-8)", async () => {
