@@ -39,6 +39,7 @@ from arp.api.routers import (
     company_ledger,
     design_studio,
     design_studio_analytics,
+    design_studio_send,
     desk,
     discovery,
     documents,
@@ -210,6 +211,7 @@ app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])
+app.include_router(design_studio_send.router, dependencies=[Depends(authorize)])
 app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])

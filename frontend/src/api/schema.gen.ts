@@ -1904,6 +1904,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose To Programme */
+        post: operations["propose_to_programme_api_design_studio_handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -1950,6 +1967,23 @@ export interface paths {
         put?: never;
         /** Ratify Screen Rule */
         post: operations["ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/universe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Company Universe */
+        post: operations["save_company_universe_api_design_studio_universe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11193,10 +11227,21 @@ export interface components {
              * @enum {string}
              */
             group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /**
+             * Match
+             * @default any
+             * @enum {string}
+             */
+            match: "any" | "all";
             /** Metric Ids */
             metric_ids: string[];
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /**
+             * Rule Ids
+             * @default []
+             */
+            rule_ids: string[];
         };
         /** AnalyticsResponse */
         AnalyticsResponse: {
@@ -17033,6 +17078,28 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoffRequest */
+        HandoffRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Programme Name */
+            programme_name?: string | null;
+        };
+        /** HandoffResponse */
+        HandoffResponse: {
+            /** Added */
+            added: string[];
+            /** Already */
+            already: string[];
+            /** Programme Id */
+            programme_id: string;
+            /** Programme Name */
+            programme_name: string;
+            /** Skipped */
+            skipped: string[];
         };
         /** HeldIn */
         HeldIn: {
@@ -24752,13 +24819,14 @@ export interface components {
             /** Sector */
             sector: string;
         };
-        /** UniverseRequest */
-        UniverseRequest: {
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "sample" | "portfolio";
+        /** UniverseResponse */
+        UniverseResponse: {
+            /** Company Count */
+            company_count: number;
+            /** Path */
+            path: string;
+            /** Skipped */
+            skipped: string[];
         };
         /** UnmatchedIssuer */
         UnmatchedIssuer: {
@@ -25797,6 +25865,13 @@ export interface components {
             /** Reporting Year */
             reporting_year: number;
         };
+        /** UniverseRequest */
+        arp__api__routers__design_studio_send__UniverseRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Name */
+            name: string;
+        };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
             /**
@@ -25847,6 +25922,14 @@ export interface components {
             portfolio_ids?: string[];
             /** Question */
             question: string;
+        };
+        /** UniverseRequest */
+        arp__api__routers__stewardship_policies__UniverseRequest: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sample" | "portfolio";
         };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
@@ -29678,6 +29761,39 @@ export interface operations {
             };
         };
     };
+    propose_to_programme_api_design_studio_handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_screen_rules_api_design_studio_screen_rules_get: {
         parameters: {
             query?: never;
@@ -29778,6 +29894,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreenRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_company_universe_api_design_studio_universe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__design_studio_send__UniverseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseResponse"];
                 };
             };
             /** @description Validation Error */
@@ -40722,7 +40871,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UniverseRequest"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_policies__UniverseRequest"];
             };
         };
         responses: {

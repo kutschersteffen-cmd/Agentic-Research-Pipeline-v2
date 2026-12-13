@@ -1924,6 +1924,15 @@
       "title": "Group By",
       "type": "string"
      },
+     "match": {
+      "default": "any",
+      "enum": [
+       "any",
+       "all"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
      "metric_ids": {
       "items": {
        "type": "string"
@@ -1946,6 +1955,14 @@
        }
       ],
       "title": "Portfolio Ids"
+     },
+     "rule_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
      }
     },
     "required": [
@@ -18911,6 +18928,87 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HandoffRequest": {
+    "properties": {
+     "company_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "programme_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Name"
+     }
+    },
+    "required": [
+     "company_ids"
+    ],
+    "title": "HandoffRequest",
+    "type": "object"
+   },
+   "HandoffResponse": {
+    "properties": {
+     "added": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Added",
+      "type": "array"
+     },
+     "already": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Already",
+      "type": "array"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     },
+     "programme_name": {
+      "title": "Programme Name",
+      "type": "string"
+     },
+     "skipped": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skipped",
+      "type": "array"
+     }
+    },
+    "required": [
+     "programme_id",
+     "programme_name",
+     "added",
+     "already",
+     "skipped"
+    ],
+    "title": "HandoffResponse",
     "type": "object"
    },
    "HeldIn": {
@@ -40791,21 +40889,30 @@
     "title": "UncoveredSector",
     "type": "object"
    },
-   "UniverseRequest": {
+   "UniverseResponse": {
     "properties": {
-     "source": {
-      "enum": [
-       "sample",
-       "portfolio"
-      ],
-      "title": "Source",
+     "company_count": {
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "path": {
+      "title": "Path",
       "type": "string"
+     },
+     "skipped": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skipped",
+      "type": "array"
      }
     },
     "required": [
-     "source"
+     "path",
+     "company_count",
+     "skipped"
     ],
-    "title": "UniverseRequest",
+    "title": "UniverseResponse",
     "type": "object"
    },
    "UnmatchedIssuer": {
@@ -44082,6 +44189,29 @@
     "title": "RunRequest",
     "type": "object"
    },
+   "arp__api__routers__design_studio_send__UniverseRequest": {
+    "properties": {
+     "company_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_ids",
+     "name"
+    ],
+    "title": "UniverseRequest",
+    "type": "object"
+   },
    "arp__api__routers__extraction__RunRequest": {
     "properties": {
      "batch": {
@@ -44218,6 +44348,23 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__api__routers__stewardship_policies__UniverseRequest": {
+    "properties": {
+     "source": {
+      "enum": [
+       "sample",
+       "portfolio"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "title": "UniverseRequest",
     "type": "object"
    },
    "arp__api__routers__themes__RunRequest": {
@@ -50075,6 +50222,47 @@
     ]
    }
   },
+  "/api/design-studio/handoff": {
+   "post": {
+    "operationId": "propose_to_programme_api_design_studio_handoff_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HandoffRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HandoffResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose To Programme",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/screen-rules": {
    "get": {
     "operationId": "list_screen_rules_api_design_studio_screen_rules_get",
@@ -50207,6 +50395,47 @@
      }
     },
     "summary": "Ratify Screen Rule",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/universe": {
+   "post": {
+    "operationId": "save_company_universe_api_design_studio_universe_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__design_studio_send__UniverseRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UniverseResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Company Universe",
     "tags": [
      "design-studio"
     ]
@@ -65966,7 +66195,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/UniverseRequest"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_policies__UniverseRequest"
        }
       }
      },
