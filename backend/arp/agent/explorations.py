@@ -149,6 +149,8 @@ SDK rules:
   `query` takes web-search syntax (quotes, `-word`).
 - `ontology_context`: give `company_id` (its theme-node exposures with `path` and approved `codes`, plus its classifications)
   or `taxonomy_id`, `version` and `node_id` (the node's approved codes, neighbours, BoMs and up to 50 exposed companies).
+- `driver_impact`: give `driver_id` (the graph nodes its approved links reach, each with `step`, `direction`, `mechanism` and
+  `band`, and the exposed `companies`, at most 200) or `company_id` (the `drivers` that reach it). It lists, it does not score.
 - `traverse_relations`: only `SUPPLIES_TO`, `PPA_SUPPLIES_TO`, `PARENT_OF` and `FLOWS_TO` can be traversed. Read holdings, sectors and themes with
   `aggregate_holdings`, `resolve_entities` and `query_themes`.
 - `query_operations`: every issue it returns is open. An issue row has `source` (`check`, `feed`, `security_master`),

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, get_xbrl_source, settings_dep
+from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.dossier_deps import get_dossier_store
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
@@ -15,16 +15,14 @@ from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.pipeline import (
     create_emerging_themes_run,
     disconfirm_candidate,
-    execute_emerging_themes_run,
     load_candidates_with_status,
     promote_candidate,
     reject_candidate,
 )
 from arp.emerging_themes.radar import build_radar
-from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler, default_sources
+from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler
 from arp.emerging_themes.signal_store import SignalStore
-from arp.ingestion.xbrl import XbrlFactSource
-from arp.job_runtime.jobs import get_job_launcher
+from arp.job_runtime.jobs import enqueue_other
 from arp.platform.llm.base import LLMClient
 from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store, get_topic_store
 from arp.schemas.common import CompanyRef
@@ -56,10 +54,7 @@ async def start_emerging_themes_run(
     req: EmergingThemesRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
-    topic_store: TopicStateStore = Depends(get_topic_store),
-    signal_store: SignalStore = Depends(get_signal_store),
-    llm: LLMClient = Depends(get_llm_client),
-    xbrl_source: XbrlFactSource = Depends(get_xbrl_source),
+    _llm: LLMClient = Depends(get_llm_client),  # a missing key answers 503 before a run exists
 ) -> dict:
     """Manual trigger: scan public news/filings/regulatory flow across the
     given (or referenced) universe for emerging themes. Uses the exact
@@ -70,21 +65,8 @@ async def start_emerging_themes_run(
 
     run_id = create_emerging_themes_run(run_store, companies, "manual")
 
-    async def _background() -> None:
-        await execute_emerging_themes_run(
-            run_id,
-            companies,
-            llm=llm,
-            sources=default_sources(settings),
-            settings=settings,
-            run_store=run_store,
-            topic_store=topic_store,
-            xbrl_source=xbrl_source if settings.xbrl_facts_enabled else None,
-            signal_store=signal_store,
-            fetch=req.fetch,
-        )
-
-    get_job_launcher().launch(run_id, _background, run_store=run_store)
+    enqueue_other(run_store, "emerging_themes_run", run_id, settings,
+                  {"companies": [c.model_dump(mode="json") for c in companies], "fetch": req.fetch})
     return {"run_id": run_id, "company_count": len(companies)}
 
 

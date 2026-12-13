@@ -21,6 +21,7 @@ from arp.domains.rd_lab.drivers import (
     review_driver_link,
     update_driver,
 )
+from arp.domains.rd_lab.drivers_impact import company_drivers, driver_impact
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -129,7 +130,9 @@ __all__ = [
     "DriverLinkIn",
     "DriverLinkReviewIn",
     "DriverPatch",
+    "company_drivers",
     "create_driver",
+    "driver_impact",
     "get_driver",
     "import_drivers",
     "list_drivers",

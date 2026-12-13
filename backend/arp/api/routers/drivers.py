@@ -1,13 +1,15 @@
 """Theme drivers API (spec theme-drivers, slice 1): create, read and change drivers, propose links to graph nodes or
-backbone codes, review links. Router auth is `authorize` (viewer reads, analyst writes); a review also needs role
+backbone codes, review links, read a driver's impact (slice 2) and a company's drivers. Router auth is `authorize` (viewer reads, analyst writes); a review also needs role
 `approver`; errors are `ThemeGraphError`s."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_taxonomy_store
+from arp.db import company_view as view
+from arp.db.session import transaction
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     Driver,
@@ -19,8 +21,10 @@ from arp.domains.rd_lab.public import (
     DriverPatch,
     TaxonomyStore,
 )
+from arp.platform.semantic.query_engine import CompanyDrivers, DriverImpact
 
 router = APIRouter(prefix="/api/drivers", tags=["drivers"])
+company_router = APIRouter(prefix="/api/companies", tags=["drivers"])
 
 
 @router.get("", response_model=list[Driver])
@@ -53,3 +57,17 @@ def update_driver(driver_id: str, body: DriverPatch, user: Principal = Depends(c
 def propose_link(driver_id: str, body: DriverLinkIn, user: Principal = Depends(current_user),
                  store: TaxonomyStore = Depends(get_taxonomy_store)) -> DriverLink:
     return rd_lab.propose_driver_link(store, driver_id, body, user.user_id)
+
+
+@router.get("/{driver_id}/impact", response_model=DriverImpact)
+def read_impact(driver_id: str) -> DriverImpact:
+    return rd_lab.driver_impact(driver_id)
+
+
+@company_router.get("/{ref}/drivers", response_model=CompanyDrivers)
+def read_company_drivers(ref: str) -> CompanyDrivers:
+    with transaction() as s:
+        company_id = view.resolve_ref(s, ref)
+    if company_id is None:
+        raise HTTPException(404, "Company not found")
+    return rd_lab.company_drivers(company_id)
