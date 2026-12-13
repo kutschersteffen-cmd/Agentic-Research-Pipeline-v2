@@ -117,7 +117,8 @@ whatever the group's real share is.
   market value of the holdings it covers divided by the total market value of all holdings (same snapshot, before
   `filters`) of the picked portfolios (`portfolio_ids`, else all), times 100; `null` when there are no holdings or that
   total is 0. For each group the same, over the group's holdings, so the groups add up to the value; only
-  `group_by: "portfolio_id"` divides each group by its own portfolio. An unfiltered scope still answers 100.0.
+  `group_by: "portfolio_id"` divides each group by its own portfolio, and a `portfolio_id` filter narrows the total to that
+  portfolio the same way. An unfiltered scope still answers 100.0.
   (Amended by design-studio-redesign: the total used to be that of the portfolios that hold at least one of the
   holdings, which gave rows over different totals when several portfolios were picked.)
 

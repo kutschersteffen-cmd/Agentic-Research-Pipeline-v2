@@ -842,12 +842,16 @@ def test_each_group_is_a_share_of_its_own_portfolio(client, weights):  # AC-26
     assert body["value"] == pytest.approx(400 / 11)  # 400 of the 1100 in both portfolios
 
 
-def test_weights_are_shares_of_all_picked_portfolios_so_groups_add_up_to_100(client, weights):
+def test_weights_are_shares_of_all_picked_portfolios_so_groups_add_up_to_100(pg, client, weights):
     body = _weight(client, portfolio_ids=["P", "Q"], group_by="company_id")
     assert sorted(g["value"] for g in body["groups"]) == pytest.approx([400 / 11, 700 / 11])
     assert sum(g["value"] for g in body["groups"]) == pytest.approx(100.0) == pytest.approx(body["value"])
     assert _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": weights})["value"] == pytest.approx(400 / 11)
     assert _weight(client, portfolio_ids=["Q"], filters={"company_id": weights})["value"] == 100.0
+    b = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": _company(pg, "comp_b", "B")})["value"]
+    assert b == pytest.approx(700 / 11)
+    # a portfolio_id filter narrows the total like group_by portfolio_id does
+    assert _weight(client, portfolio_ids=["P", "Q"], filters={"portfolio_id": "P", "company_id": weights})["value"] == 30.0
 
 
 def test_a_weight_with_no_holdings_is_null(client, weights):

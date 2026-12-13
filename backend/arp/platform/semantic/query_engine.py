@@ -714,7 +714,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
     holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
-    scope_total = sum(totals.values())
+    # A portfolio_id filter narrows the total the way group_by portfolio_id does.
+    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
     res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:
