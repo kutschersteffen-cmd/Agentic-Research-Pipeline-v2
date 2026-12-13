@@ -525,8 +525,24 @@ jobs:
             psql "$pg" -qc "\copy chunk_embeddings from '.document_store/chunk_embeddings.csv' csv"
           fi
           arp golden-set retrieval --cases tests/golden/retrieval/cases.json --min-recall 0.701 \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+            --timings-out ../perf-report/evidence.json | tee -a "$GITHUB_STEP_SUMMARY"
           psql "$pg" -qc "\copy chunk_embeddings to '.document_store/chunk_embeddings.csv' csv"
+
+      # Time per field (spec evidence-speed): report only, a slow run never fails the job; the budget is 150 ms.
+      # The perf-harness nightly reads perf-report/*.json.
+      - name: Report evidence timing
+        if: ${{ !cancelled() && hashFiles('perf-report/evidence.json') != '' }}
+        run: |
+          python -c "import json; t = json.load(open('../perf-report/evidence.json')); print(f\"Evidence timing: pass 2 median {t['pass2_median_ms']} ms per field (budget {t['budget_pass2_median_ms']} ms)\")" \
+            >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evidence timing
+        if: ${{ !cancelled() && hashFiles('perf-report/evidence.json') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-report-evidence
+          path: perf-report/evidence.json
+          retention-days: 14
 
       - name: Save gold-set PDFs, models and parses
         if: steps.cache.outputs.cache-hit != 'true'

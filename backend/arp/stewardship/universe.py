@@ -27,7 +27,7 @@ import threading
 import time
 from collections import defaultdict
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -238,11 +238,13 @@ _VERSION_SQL = (
 @dataclass(frozen=True)
 class HouseBuild:
     """The house universe with what was read to build it: `held` maps a held ISIN to its issuer (empty for the
-    sample), `observations` is `latest_observations(store)` (None for the sample)."""
+    sample), `observations` is `latest_observations(store)` (None for the sample), `funds` is
+    `worklist.fund_holdings(store)` (empty for the sample; all its inputs are part of `input_version`)."""
 
     universe: dict
     held: dict[str, str]
     observations: dict | None
+    funds: dict = field(default_factory=dict)
 
 
 def _identity(path: Path) -> tuple | None:
@@ -365,4 +367,4 @@ def copy_build(build: HouseBuild) -> HouseBuild:
     """A copy a caller may edit at the universe, its `issuers` list, each issuer and its `fields`; everything deeper
     (`holding`, field values, `engagements`, `meetings`, `observations`) is shared with the kept build."""
     universe = {**build.universe, "issuers": [{**i, "fields": dict(i["fields"])} for i in build.universe["issuers"]]}
-    return HouseBuild(universe, dict(build.held), build.observations)
+    return HouseBuild(universe, dict(build.held), build.observations, build.funds)

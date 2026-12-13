@@ -32,6 +32,7 @@ from arp.platform.storage.indexing_config import IndexingConfig
 from arp.presets.registry import PRESETS
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDefinition
 from arp.schemas.review import DecisionKind, ReviewDecision, field_item_key, period_key
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 from arp.storage.run_store import RunStore
@@ -122,7 +123,7 @@ class _TreeCount:
 
 async def run_retrieval_eval(
     run_store: RunStore, run_id: str, decisions: list[ReviewDecision], *, documents_dir: Path, settings: Settings,
-    count_fallback: bool = False,
+    count_fallback: bool = False, pass2_seconds: list[float] | None = None,
 ) -> dict:
     schema = load_run_schema(run_store, run_id)
     if schema is None:
@@ -136,6 +137,7 @@ async def run_retrieval_eval(
     misses: list[dict] = []
     stale = fallback = 0
     trees = _TreeCount(settings)
+    calls: list[tuple[FieldDefinition, list[SourceDocument]]] = []
     by_company: dict[str, list[GoldSpan]] = {}
     for g in gold:
         by_company.setdefault(g.company_id, []).append(g)
@@ -157,6 +159,7 @@ async def run_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(fields[field_id], documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
+            calls.append((fields[field_id], documents))
             fallback += _fell_back(explain)
             for g in field_spans:
                 rank = hit_rank(evidence, g)
@@ -164,7 +167,20 @@ async def run_retrieval_eval(
                 if rank is None:
                     misses.append({"company_id": company_id, "field_id": field_id, "doc_id": g.doc_id,
                                    "char_start": g.char_start, "char_end": g.char_end})
+    _second_pass(calls, settings, pass2_seconds)
     return _report(run_id, settings, ranks, stale, seconds, misses, trees, fallback if count_fallback else None)
+
+
+def _second_pass(calls: list[tuple[FieldDefinition, list[SourceDocument]]], settings: Settings,
+                 pass2_seconds: list[float] | None) -> None:
+    """With `pass2_seconds`: the same field_evidence calls once more, in order -- warm (documents indexed, models
+    loaded) -- and their seconds appended there. The recall numbers come from the first pass only."""
+    if pass2_seconds is None:
+        return
+    for field, documents in calls:
+        started = time.perf_counter()
+        field_evidence(field, documents, settings, explain={})
+        pass2_seconds.append(time.perf_counter() - started)
 
 
 def _report(run_id: str | None, settings: Settings, ranks: list[int | None], stale: int, seconds: list[float],
@@ -247,7 +263,8 @@ def _contains(chunk_text: str, span_text: str) -> bool:
 
 
 async def run_cases_retrieval_eval(
-    cases_file: Path, *, documents_dir: Path, settings: Settings, count_fallback: bool = False
+    cases_file: Path, *, documents_dir: Path, settings: Settings, count_fallback: bool = False,
+    pass2_seconds: list[float] | None = None,
 ) -> dict:
     """Cases mode: gold spans are text in a committed cases file, so CI can run it without a reviewed run (Postgres
     is still needed: the content store opens its document registry there, and hybrid retrieval keeps embeddings there).
@@ -261,6 +278,7 @@ async def run_cases_retrieval_eval(
     misses: list[dict] = []
     stale = fallback = 0
     trees = _TreeCount(settings)
+    calls: list[tuple[FieldDefinition, list[SourceDocument]]] = []
     store = content_store_for(settings)
     by_company: dict[str, list[dict]] = {}
     for c in cases:
@@ -284,6 +302,7 @@ async def run_cases_retrieval_eval(
             explain: dict = {}
             evidence = field_evidence(field, documents, settings, explain=explain)
             seconds.append(time.perf_counter() - started)
+            calls.append((field, documents))
             fallback += _fell_back(explain)
             for span in live:
                 rank = next((i for i, e in enumerate(evidence) if e.doc_id == doc.doc_id and _contains(e.text, span)), None)
@@ -291,4 +310,5 @@ async def run_cases_retrieval_eval(
                 if rank is None:
                     misses.append({"case_id": c["case_id"], "company_id": company_id, "field_id": field.field_id,
                                    "document": c["document"], "span_text": span})
+    _second_pass(calls, settings, pass2_seconds)
     return _report(None, settings, ranks, stale, seconds, misses, trees, fallback if count_fallback else None)

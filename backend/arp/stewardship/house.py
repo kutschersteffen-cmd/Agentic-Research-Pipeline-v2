@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from arp.stewardship import universe
+from arp.stewardship import universe, worklist
 from arp.stewardship.universe import (
     HouseBuild,
     HouseUniverseSetting,
@@ -28,7 +28,8 @@ def house_build() -> HouseBuild:
             return HouseBuild(json.loads(universe.SAMPLE_PATH.read_text()), {}, None)
         store = build_portfolio_store(settings)
         observations, held = latest_observations(store), {}
-        return HouseBuild(from_portfolio(store, observations=observations, held_isins_out=held), held, observations)
+        issuers = from_portfolio(store, observations=observations, held_isins_out=held)
+        return HouseBuild(issuers, held, observations, worklist.fund_holdings(store))
 
     return copy_build(kept_build(settings, build))
 
