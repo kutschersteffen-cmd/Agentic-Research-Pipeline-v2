@@ -93,9 +93,9 @@ the scoring editor) is described at the end and gets its own amendment.
   `A-BD`), Beta Steel (Materials, FR) 50,000,000 (P1), Gamma Soft (Information Technology, US) 30,000,000 (P2); P1 "Fund
   One" also has a 2026-06-30 snapshot with Alpha 999,000,000; P2 "Fund Two" has no snapshot before 2026-09-30.
   `GET /api/portfolio/monitor`: financed emissions Alpha 60.0, Beta 50.0, Gamma 0.0 ktCO2e (total 110.0).
-- Demo company: `RWE AG` (registry company of the demo pack, held in its portfolios, universe id in the house
-  universe). Rows that need a company that maps for universes and StewardIQ use it; if it does not map on the Demo
-  stack, the slice 6 builder reports it and the spec names another company before merge.
+- Demo company: the demo pack has no registry company that is held in a portfolio and maps to a universe id. Rows that
+  need one create it: a registry company held in a portfolio and mapped to a universe id (the universe id is in the house
+  universe where the row sends to StewardIQ).
 - Run order: Demo-stack rows run first; F1 rows run after them in one suite that loads F1 at its start. A row's
   Given says which stack.
 - Rows that create documents name them `AC-<n> <random>` (random = 8 hex) and create everything they need themselves.
@@ -584,16 +584,16 @@ Numbers compare to 2 decimals unless the row shows text.
 | AC-110 | 6 | F1 stack; ratified A = `market_value_eur gt 40000000`, B = `holding_count gt 1` (`AC-110 A <random>`, `AC-110 B <random>`) | `POST .../analytics` `metric_ids` `["market_value_eur"]`, `company_id`, `rule_ids` `[A,B]`, `match` `all`; then `any` | `all`: rows `Alpha Power` only, `matched_rule_ids` `[A,B]`, `rows_before_filter` 3; `any`: `Alpha Power`, `Beta Steel`, Beta's `matched_rule_ids` `[A]` | holdout |
 | AC-111 | 6 | F1 stack, ratified A as AC-110 | `POST .../analytics` with `rule_ids` `[A]`, `group_by` `sector` | `422`, detail `Rules filter company rows only.` | holdout |
 | AC-112 | 6 | F1 stack, a draft `AC-112 <random>` | `POST .../analytics` with it | `422`, detail `Only ratified screen rules can be used: <id>.` | holdout |
-| AC-113 | 6 | Demo stack; `ids` = every non-`(unresolved)` `key` of `POST .../analytics` (`market_value_eur`, `company_id`), which includes RWE AG's | `POST .../universe` `{"company_ids": ids, "name": "AC-113 <random>"}` | `201`; RWE AG's UUID is not in `skipped`; `company_count` + `len(skipped)` = `len(ids)`; `GET /api/outputs?kind=universe` lists `path` | holdout |
+| AC-113 | 6 | Demo stack plus a registry company the row creates, held in a portfolio and mapped to a universe id; `ids` = every non-`(unresolved)` `key` of `POST .../analytics` (`market_value_eur`, `company_id`), which includes the company the row creates | `POST .../universe` `{"company_ids": ids, "name": "AC-113 <random>"}` | `201`; that company's UUID is not in `skipped`; `company_count` + `len(skipped)` = `len(ids)`; `GET /api/outputs?kind=universe` lists `path` | holdout |
 | AC-114 | 6 | F1 stack | `POST .../universe` with Gamma's company id | `422`, detail `None of these companies has a universe id.` | holdout |
-| AC-115 | 6 | Demo stack, `ids` as AC-113 | `POST .../handoff` with `ids`, `programme_name` `AC-115 <random>` | `201`; RWE AG's UUID is not in `skipped`; `len(added)` + `len(skipped)` = `len(ids)`; `GET /api/stewardship/programmes/<programme_id>` lists every id of `added` with `status` `proposed` | holdout |
-| AC-116 | 6 | Demo stack, a programme made by a first handoff of `ids` (in this row) | The same handoff again | `201`; `added` `[]`; `already` equals the first call's `added` | holdout |
+| AC-115 | 6 | Demo stack plus the company of AC-113, `ids` as AC-113 | `POST .../handoff` with `ids`, `programme_name` `AC-115 <random>` | `201`; that company's UUID is not in `skipped`; `len(added)` + `len(skipped)` = `len(ids)`; `GET /api/stewardship/programmes/<programme_id>` lists every id of `added` with `status` `proposed` | holdout |
+| AC-116 | 6 | Demo stack plus a company the row creates (as AC-113), a programme made by a first handoff of its id (in this row) | The same handoff again | `201`; `added` `[]`; `already` equals the first call's `added` | holdout |
 | AC-117 | 6 | F1 stack | `POST .../handoff` with Gamma's id and `programme_name` `AC-117 <random>` | `422`, detail `None of these companies is in the house universe.` | holdout |
-| AC-118 | 6 | Demo stack, one id from AC-113's list | `POST .../handoff` with no programme field; then `programme_id` `nope` | `422`; then `404`, detail `unknown programme nope` | holdout |
+| AC-118 | 6 | Demo stack plus the company of AC-113, its id | `POST .../handoff` with no programme field; then `programme_id` `nope` | `422`; then `404`, detail `unknown programme nope` | holdout |
 | AC-119 | 6 | F1 stack, ratified A of AC-110, `Analytics` with `Market value`, `Company`, `Table` | Press chip A | Bar `2 companies match`; column `Matched` reads A's name in both rows | holdout |
 | AC-120 | 6 | as AC-119, plus ratified B | Press B too, then `All rules` | Bar reads `1 company matches`; one row `Alpha Power`, `Matched` `<A name>, <B name>` | holdout |
 | AC-121 | 6 | F1 stack, ratified `AC-121 <random>` = `market_value_eur gt 1000000000` | Press it | Bar `0 companies match`; `Save as universe` and the three send buttons are disabled | holdout |
-| AC-122 | 6 | Demo stack, `Analytics` grouped by `Company`, no chip | `Save as universe`, name `AC-122 <random>`, `Save` | The bar starts with `Saved ` and contains ` companies as a universe.`; `GET /api/outputs?kind=universe` lists a file whose name starts with `AC-122_` | holdout |
+| AC-122 | 6 | Demo stack plus a company the row creates (as AC-113), `Analytics` grouped by `Company`, no chip | `Save as universe`, name `AC-122 <random>`, `Save` | The bar starts with `Saved ` and contains ` companies as a universe.`; `GET /api/outputs?kind=universe` lists a file whose name starts with `AC-122_` | holdout |
 | AC-123 | 6 | Demo stack, as AC-122 | `StewardIQ programme`, `New programme…`, `AC-123 <random>`, `Send` | The bar contains ` to AC-123 <random> as proposed members.`; `GET /api/stewardship/programmes` lists it | holdout |
 | AC-124 | 6 | Demo stack, a programme `AC-124 <random>` created by `POST /api/stewardship/programmes` | Choose it in the `Programme` select, `Send` | The bar contains `to AC-124 <random> as proposed members.` | holdout |
 | AC-125 | 6 | Demo stack, as AC-122 | Press `Extract data` | The address becomes the Argus new-extraction flow with the saved universe as its company list, as the pane's `Extract data` does on `main` | evaluator |
