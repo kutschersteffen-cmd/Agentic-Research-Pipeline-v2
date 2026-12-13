@@ -38,7 +38,7 @@
 .rv-ask .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rv-ask .row-actions button { height: 30px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink); font-size: 13px; cursor: pointer; }
 .rv-note { display: grid; gap: 4px; color: var(--arp-ink3); font: 12px var(--font-mono); }
-.rv-note textarea { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 10px; border: 1px solid var(--arp-segLine); border-radius: 5px; background: var(--arp-ground); color: var(--arp-ink); font: 14px var(--font-sans, inherit); resize: vertical; }
+.rv-note textarea { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 10px; border: 1px solid var(--arp-segLine); border-radius: 5px; background: var(--arp-ground); color: var(--arp-ink); font: 14px var(--font-display); resize: vertical; }
 .rv-field { padding: 16px 20px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); }
 .rv-field h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
 .rv-field h3 span { margin-left: 8px; color: var(--arp-ink3); font: 400 12px var(--font-mono); }

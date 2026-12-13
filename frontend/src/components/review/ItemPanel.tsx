@@ -126,14 +126,14 @@ export function ItemPanel({ row, ctx, loadFailed, openOnly, overriding, ready, e
         <a className="rv-open" href={`#/review/${row.item.run_type}/${encodeURIComponent(row.item.run_id)}`}>Decide in Needs you →</a>
       ) : (
         <>
-        <label className="rv-note">Note (optional)
-          <textarea maxLength={1000} rows={2} value={note} onChange={(e) => onNote(e.target.value)} />
-        </label>
-        <div className="rv-actions">
-          <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
-          <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-          <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
-        </div>
+          <label className="rv-note">Note (optional)
+            <textarea maxLength={1000} rows={2} value={note} onChange={(e) => onNote(e.target.value)} />
+          </label>
+          <div className="rv-actions">
+            <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
+            <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
+            <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+          </div>
         </>
       )}
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}

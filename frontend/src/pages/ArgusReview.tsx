@@ -69,7 +69,6 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
   function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
     if (!next) return;
-    if (next.key !== chosen?.key) setNote("");
     setPicked(next.key);
     setOverriding(false);
     setError(null);
@@ -91,7 +90,6 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
       setDone((d) => new Set(d).add(chosen.key));
       setPicked(next?.key ?? null);
       setOverriding(false);
-      setNote("");
       focusChosen.current = !!next;
     } catch (err) {
       setError((err as Error).message);
@@ -99,6 +97,9 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
       setBusy(false);
     }
   }
+
+  // The note belongs to the chosen item: another item, whatever way it was chosen, starts empty.
+  useEffect(() => setNote(""), [chosenKey]);
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {
@@ -115,8 +116,9 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
     const k = e.key.toLowerCase();
     if (["arrowdown", "arrowup", "j", "k"].includes(k)) {
       e.preventDefault();
-      focusChosen.current = true;
-      choose(at + (k === "arrowdown" || k === "j" ? 1 : -1));
+      const to = at + (k === "arrowdown" || k === "j" ? 1 : -1);
+      focusChosen.current = rows[Math.min(Math.max(to, 0), rows.length - 1)]?.key !== chosenKey;
+      choose(to);
     } else if (!canDecide) return;
     else if (k === "a") void decide("approve");
     else if (k === "r") void decide("reject");
@@ -134,11 +136,6 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
       </header>
       <div className="rv-body">
         <div className="rv-main">
-          <div className="rv-pills">
-            {PILLS.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name} · {count(id)}</button>
-            ))}
-          </div>
           {card && (
             <section className="card rv-ask" aria-label="Ask ARP">
               <p>{card.message}</p>
@@ -148,6 +145,11 @@ export function ArgusReview({ runId, itemKey }: { runId: string | null; itemKey:
               </div>
             </section>
           )}
+          <div className="rv-pills">
+            {PILLS.map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name} · {count(id)}</button>
+            ))}
+          </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
             <div className="rv-row rv-row-head" aria-hidden="true">

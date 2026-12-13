@@ -28,6 +28,7 @@ function stub({ quick = ["a", "b"], assistStatus = 200, runParams = { settings_p
     if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
     if (path === "/api/runs") return json({ runs: [run(runParams)] });
     if (path === "/api/runs/R/progress") return json({ companies: [] });
+    if (path === "/api/argus/flows") return json({ flows: [] });
     if (path === "/api/review/items") return json({ items: ITEMS });
     if (path === "/api/argus/runs/R/assist") {
       assists.push(path);
@@ -170,12 +171,43 @@ describe("Review decision note", () => {
   });
 });
 
+describe("Review note and focus follow the chosen row", () => {
+  it("a note empties when the table changes under the choice (Show the 2), not only on a click", async () => {
+    const { decisions } = stub({ quick: ["a", "b"] });
+    mount();
+    await screen.findByRole("button", { name: "Show the 2" });
+    fireEvent.click(rows()[2]);
+    await ready();
+    fireEvent.change(note(), { target: { value: "meant for Co c" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show the 2" }));
+    expect(within(chosen()).getByText("Co a")).toBeTruthy();
+    await waitFor(() => expect(note().value).toBe(""));
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0]).toMatchObject({ comment: null });
+  });
+
+  it("J on the last row moves nothing and leaves a later table change from taking focus", async () => {
+    stub({ quick: ["a", "b"] });
+    mount();
+    await screen.findByRole("button", { name: "Show the 2" });
+    fireEvent.click(rows()[2]);
+    fireEvent.keyDown(chosen(), { key: "j" });
+    const show = screen.getByRole("button", { name: "Show the 2" });
+    show.focus();
+    fireEvent.click(show);
+    expect(document.activeElement).toBe(show);
+  });
+});
+
 describe("Review Ask card", () => {
   it("AC-47, AC-48: the card shows the sentence; Show the 2 narrows the table, Show all undoes it", async () => {
     stub();
     mount();
     const card = await screen.findByRole("region", { name: "Ask ARP" });
     expect(card.textContent).toContain(message(2));
+    expect(card.compareDocumentPosition(document.querySelector(".rv-pills")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above the pills
     expect(rows()).toHaveLength(3);
     fireEvent.click(within(card).getByRole("button", { name: "Show the 2" }));
     expect(rows()).toHaveLength(2);
