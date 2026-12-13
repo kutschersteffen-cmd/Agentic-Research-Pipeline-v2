@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
@@ -47,7 +47,7 @@ class _Lookup:
 
     companies: dict[str, uuid.UUID]
     nodes: dict[str, str]
-    tiers: dict[str, str] = field(default_factory=dict)
+    tiers: dict[str, str]
 
 
 def _share_ok(row: dict) -> bool:
@@ -83,8 +83,8 @@ def _exposure_rows(run_id: str, taxonomy: tuple[str, int], results: list[dict], 
     return list(rows.values()), counts
 
 
-def _checked_run(run_store, run_id: str) -> tuple[dict, tuple[str, int]]:
-    """The manifest params and (taxonomy_id, version) of a run to sync; NotSynced for one the sync leaves alone."""
+def _checked_run(run_store, run_id: str) -> tuple[str, int]:
+    """The (taxonomy_id, version) of a run to sync; NotSynced for one the sync leaves alone."""
     manifest = run_store.load_manifest(run_id)
     if manifest is None or manifest.run_type != "theme":
         raise NotSynced(f"unknown theme run '{run_id}'", refused=True)
@@ -95,7 +95,7 @@ def _checked_run(run_store, run_id: str) -> tuple[dict, tuple[str, int]]:
     taxonomy_id, version = manifest.params.get("taxonomy_id"), manifest.params.get("taxonomy_version")
     if taxonomy_id is None or version is None:
         raise NotSynced(f"run {run_id} has no taxonomy; nothing written", refused=False)
-    return manifest.params, (taxonomy_id, int(version))
+    return taxonomy_id, int(version)
 
 
 def _lookup(session: Session, run_store, run_id: str, taxonomy: tuple[str, int]) -> _Lookup:
@@ -112,7 +112,7 @@ def _lookup(session: Session, run_store, run_id: str, taxonomy: tuple[str, int])
 
 def sync_run_exposures(session: Session, run_store, run_id: str) -> SyncResult:
     """Replace the run's rows with those of its company matches. Raises NotSynced for a run that is not synced."""
-    _, taxonomy = _checked_run(run_store, run_id)
+    taxonomy = _checked_run(run_store, run_id)
     if session.get(ThemeGraphModel, taxonomy) is None:
         raise NotSynced(f"no theme graph for {taxonomy[0]} v{taxonomy[1]}", refused=True)
     rows, counts = _exposure_rows(run_id, taxonomy, run_store.read_results(run_id),

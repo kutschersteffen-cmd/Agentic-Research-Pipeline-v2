@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 CreateExtractionFn = Callable[..., str]
 ExecuteExtractionFn = Callable[..., Awaitable[str]]
@@ -84,7 +85,7 @@ def get_query_terms_provider() -> QueryTermsProvider | None:
     return _query_terms_provider
 
 
-ExposureSync = Callable[..., None]
+ExposureSync = Callable[[Any, str], None]
 
 _exposure_sync: ExposureSync | None = None
 

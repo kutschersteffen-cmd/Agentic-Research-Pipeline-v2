@@ -127,6 +127,8 @@ def _exposures(ctx: Ctx) -> list[ExposureRow]:
     """The company's `include` and `uncertain` exposures (newest run per taxonomy), largest share first."""
     s = ctx.session
     rows = [e for e in current_exposures(s, ctx.company_id) if e.verdict != "exclude"]
+    if not rows:
+        return []
     nodes = {(n.taxonomy_id, n.taxonomy_version, n.node_id): n.name for n in s.scalars(
         select(ThemeGraphNodeModel).where(ThemeGraphNodeModel.node_id.in_({e.node_id for e in rows})))}
     cites = {(run_id, field_id): n for run_id, field_id, n in s.execute(
