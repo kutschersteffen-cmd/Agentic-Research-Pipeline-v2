@@ -486,6 +486,29 @@ def list_skills() -> list[Skill]:
     return skills()
 
 
+class TurnThread(BaseModel):
+    thread_id: str
+    title: str
+    workspace: str
+    updated_at: str
+    turns: int
+
+
+@router.get("/turn-threads", response_model=list[TurnThread])
+def list_turn_threads(turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> list[dict]:
+    """The signed-in person's `POST /api/agent/turns` threads, newest first, at most 50 (the Ask drawer's Chats)."""
+    return turns.threads(principal.user_id)
+
+
+@router.get("/turn-threads/{thread_id}", response_model=list[AgentTurn])
+def get_turn_thread(thread_id: str, turns: TurnStore = Depends(turn_store),
+                    principal: Principal = Depends(current_user)) -> list[dict]:
+    found = turns.thread_turns(thread_id, principal.user_id)
+    if found is None:
+        raise HTTPException(404, "thread not found")
+    return found
+
+
 @router.get("/turns/{turn_id}", response_model=AgentTurn)
 def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
     found = turns.get(turn_id, principal.user_id)

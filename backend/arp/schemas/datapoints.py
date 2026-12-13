@@ -155,6 +155,15 @@ class FieldDefinition(BaseModel):
     graph_keywords: list[str] = Field(
         default_factory=list, description="The seed keywords that came from the theme graph (each is also in seed_keywords)."
     )
+    search_queries: list[str] = Field(
+        default_factory=list, description="Declarative multi-query strings fused via RRF during evidence retrieval."
+    )
+    esrs_refs: list[str] = Field(
+        default_factory=list, description="Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval."
+    )
+    indicator_kind: Literal["walk", "talk"] | None = Field(
+        default=None, description="Walk (concrete verifiable action) vs Talk (target/approach) indicator classification."
+    )
     version: int = 1
     effective_from: str | None = Field(default=None, description="ISO date the definition took effect.")
     status: FieldStatus = FieldStatus.DRAFT
