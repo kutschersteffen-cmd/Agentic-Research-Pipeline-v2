@@ -2,8 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { api } from "../src/api/client";
-import { turn } from "./agentTurn";
 import { ArgusOverview } from "../src/pages/ArgusOverview";
 import { createQueryClient } from "../src/lib/queryClient";
 import { headPill, listStatus, oldestItem, overviewRows, percentOf, shortDate, visibleRows, type ListedRun } from "../src/lib/argusOverview";
@@ -121,16 +119,12 @@ describe("Argus Overview page", () => {
     expect(screen.getAllByRole("listitem").map((l) => l.textContent).filter((t) => /^0\d · /.test(t ?? "")).map((t) => /^0\d · [A-Z][a-z]+/.exec(t ?? "")?.[0])).toEqual(["01 · Plan", "02 · Cite", "03 · Approve"]);
   });
 
-  it("AC-43: a question in the chat card goes to the router with the Argus workspace", async () => {
+  it("has no chat window and no Chat with documents button: the panel's Ask tab asks about Argus View (context-panel AC-11)", async () => {
     stub();
-    const post = vi.spyOn(api, "postAgentTurn").mockResolvedValue(turn());
     mount();
-    const box = (await screen.findByLabelText("Ask about Argus View")) as HTMLInputElement;
-    await waitFor(() => expect(box.disabled).toBe(false));
-    fireEvent.change(box, { target: { value: "Which feeds are stale?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(post.mock.calls[0]![0]).toMatchObject({ question: "Which feeds are stale?", context: { workspace: "argus" } });
+    await screen.findByRole("region", { name: "Decision" });
+    expect(screen.queryByLabelText("Ask about Argus View")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Chat with documents" })).toBeNull();
   });
 
   it("says so when the schedules cannot be loaded, and keeps the runs", async () => {

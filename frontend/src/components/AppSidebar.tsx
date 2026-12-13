@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { useRuns } from "../lib/hubData";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { WORKSPACES } from "../lib/processes";
-import { queryKeys } from "../lib/queryClient";
+import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useMe, useReviewer } from "../lib/reviewer";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { SIDEBAR_ORDER, currentHref, sidebarGroupsFor, sidebarWorkspace, type SidebarLink } from "../lib/sidebar";
@@ -118,9 +117,10 @@ export function ThemeToggle() {
   );
 }
 
-/** The app's navigation: one sidebar (240 px; icons only from 1279 px down; a drawer behind a phone bar at 640 px and less).
- * `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). */
-export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYou: number | null; onSearch: () => void }) {
+/** The app's navigation: one sidebar (240 px; icons only from 1279 px down, or when collapsed; a drawer behind a phone bar at 640 px
+ * and less). `hash` is the current address (`#/...`), `needsYou` the total of `GET /api/waiting` (null when unknown). `onCollapse`
+ * switches between the two forms; it is missing where the sidebar has only one. */
+export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: { hash: string; needsYou: number | null; onSearch: () => void; onCollapse?: () => void; collapsed: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
   // Signed in, the verified name is the reviewer: flows that still send the typed name (voting) record it.
@@ -129,7 +129,7 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
   }, [me, reviewer, setReviewer]);
 
   const { runs } = useRuns();
-  const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
+  const items = useQuery(reviewItemsQuery).data ?? [];
   const openIn = (runTypes: readonly string[]) => items.filter((i) => runTypes.includes(i.run_type)).length;
 
   const current = sidebarWorkspace(hash);
@@ -243,6 +243,14 @@ export function AppSidebar({ hash, needsYou, onSearch }: { hash: string; needsYo
             {!me && <ReviewerField hint={false} />}
             <SignedInAs />
             <ThemeToggle />
+            {onCollapse && (
+              <button type="button" className="app-collapse" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-keyshortcuts="Control+B" onClick={onCollapse}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2.5 2.5h11v11h-11zM6 2.5v11" />
+                  <path d={collapsed ? "M8.5 6.5 10 8l-1.5 1.5" : "M10 6.5 8.5 8 10 9.5"} />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </nav>

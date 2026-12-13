@@ -19696,6 +19696,47 @@
     "title": "Kpis",
     "type": "object"
    },
+   "LabResult": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "facts_stored": {
+      "title": "Facts Stored",
+      "type": "integer"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "filed_at",
+     "facts_stored",
+     "grounded"
+    ],
+    "title": "LabResult",
+    "type": "object"
+   },
    "LabelRule": {
     "properties": {
      "field": {
@@ -21544,6 +21585,18 @@
       ],
       "title": "Company Name"
      },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
      "cutoff_at": {
       "anyOf": [
        {
@@ -21630,6 +21683,7 @@
     },
     "required": [
      "meeting_id",
+     "company_uuid",
      "company_name",
      "meeting_date",
      "frozen_at",
@@ -45042,7 +45096,7 @@
   },
   "/api/argus/flows/{flow_id}/companies/{company_id}/retry": {
    "post": {
-    "description": "Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).\nAsync: the launcher starts the job on this event loop. Nothing changes until the job holds the run.",
+    "description": "Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).\nIts job is queued last: the kept files are in the run's folder first.",
     "operationId": "retry_company_api_argus_flows__flow_id__companies__company_id__retry_post",
     "parameters": [
      {
@@ -52524,7 +52578,7 @@
   },
   "/api/extraction/batches": {
    "post": {
-    "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated now (`pending`); they run one after another, each started when the one before has ended.",
+    "description": "Splits one start request into sub-runs of at most `batch_size` companies, in request order. All are\ncreated and queued now (`pending`); they run one after another, each started when the one before has ended.",
     "operationId": "start_extraction_batch_api_extraction_batches_post",
     "requestBody": {
      "content": {
@@ -65339,6 +65393,49 @@
      }
     },
     "summary": "Post Freeze",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/lab": {
+   "post": {
+    "description": "The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab).",
+    "operationId": "post_lab_api_stewardship_voting_meetings__meeting_id__lab_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LabResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Lab",
     "tags": [
      "stewardship"
     ]

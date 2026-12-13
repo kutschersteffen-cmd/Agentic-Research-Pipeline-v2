@@ -1,11 +1,10 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { FileLink } from "../components/FileLink";
 import { ReviewControls, decisionLabel } from "../components/ReviewControls";
 import { ResultDecision } from "../components/argus/ResultDecision";
 import { ReviewBar } from "../components/argus/ReviewBar";
-import { PinnedAsk } from "../components/PinnedAsk";
-import { useMe } from "../lib/reviewer";
+import { AskPanelContext } from "../lib/useAskChat";
 import type { ActiveSource } from "../components/SourcePanel";
 import { SourceSplit } from "../components/SourceSplit";
 import { WalkthroughLink } from "../components/WalkthroughLink";
@@ -39,8 +38,7 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
   const [mineOnly, setMineOnly] = useState(false);
   /** The item keys the Review bar's "Show the n" narrowed the list to. */
   const [quick, setQuick] = useState<string[] | null>(null);
-  const [ask, setAsk] = useState<{ text: string } | null>(null);
-  const me = useMe();
+  const askPanel = useContext(AskPanelContext);
   const [source, setSource] = useState<ActiveSource | null>(null);
   /** The row whose source is open: marked in the list by its background. */
   const [selected, setSelected] = useState<string | null>(null);
@@ -206,7 +204,6 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
   };
 
   return (
-    <div className={ask ? "argus-layout" : undefined}>
     <section className="argus-results" aria-label="Results">
       <div className="argus-results-head">
         <div className="argus-toolbar">
@@ -232,7 +229,7 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
         </span>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <ReviewBar flowId={flow.flow_id} watch={String(openTotal)} onShow={setQuick} onAsk={() => setAsk({ text: `About these ${openTotal} open values of ${title ?? "this run"}: ` })} />
+      <ReviewBar flowId={flow.flow_id} watch={String(openTotal)} onShow={setQuick} onAsk={() => askPanel.about({ workspace: "argus", run_id: runId }, `About these ${openTotal} open values of ${title ?? "this run"}: `)} />
       {earlierFailed.map((id) => <p key={id} className="error-text" role="alert">{earlierFailedLine(id)}</p>)}
       {missing.length > 0 && (
         <p className="muted" role="note">
@@ -309,7 +306,5 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
         <span>J/K move · Enter review · A approve · E edit · / filter</span>
       </p>
     </section>
-    {ask && <PinnedAsk about="these results" canAsk={!!me && me.role !== "viewer"} suggestions={[]} prefill={ask} context={{ workspace: "argus", run_id: runId }} />}
-    </div>
   );
 }

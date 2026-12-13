@@ -5,6 +5,7 @@ import os
 import pytest
 
 from arp.config import Settings
+from tests.e2e import PANEL_CLOSED
 
 URL = os.environ.get("ARP_E2E_URL")
 pytestmark = [
@@ -20,6 +21,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.add_init_script(PANEL_CLOSED)
         page.set_default_timeout(10_000)
         page.console_errors = []
         page.on("console", lambda m: m.type == "error" and page.console_errors.append(m.text))
@@ -35,7 +37,7 @@ def test_argus_overview_shows_head_pills_and_chat(page):
     pills = page.get_by_role("group", name="Show").get_by_role("button")
     assert [p.inner_text().rsplit(None, 1)[0] for p in pills.all()] == ["All runs", "Running", "Needs you", "Drafts", "Planned", "Completed"]
     assert pills.first.get_attribute("aria-pressed") == "true"
-    assert page.get_by_label("Ask about Argus").count() == 1
+    assert page.locator("main").get_by_label("Ask about Argus").count() == 0  # asking lives in the context panel (spec context-panel), not in the page
     assert [li.inner_text().split("\n")[0] for li in page.get_by_role("list", name="How Argus works").get_by_role("listitem").all()] == ["01 · Plan", "02 · Cite", "03 · Approve"]
     assert page.console_errors == []
 

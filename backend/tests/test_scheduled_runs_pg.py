@@ -22,6 +22,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import run_lease
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from tests.job_helpers import jobs
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -272,14 +273,7 @@ def test_a_failing_start_does_not_stop_the_others(run_store):
 
 
 @pytest.mark.usefixtures("pg")
-def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, monkeypatch):
-    launched = []
-
-    class _Launcher:
-        def launch(self, run_id, job, *, run_store=None):
-            launched.append(run_id)
-
-    monkeypatch.setattr(scheduled_start, "get_job_launcher", lambda: _Launcher())
+def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                         documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                         schema_registry_dir=tmp_path / "schemas")
@@ -288,7 +282,8 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, mo
     req = StartRequest.model_validate(row.start_request)
     run_id = scheduled_start.start_scheduled_run(req, row, settings, run_store)
 
-    assert launched == [run_id]
+    [job] = jobs(pg)  # the run's job is queued, with the review after it (AC-37e)
+    assert (job["kind"], job["status"], job["run_id"], job["params"]["review_after"]) == ("run", "queued", run_id, True)
     manifest = run_store.load_manifest(run_id)
     assert manifest.params["started_by"] == "schedule:sch_1"
     saved = StartRequest.model_validate_json((run_store.run_dir(run_id) / "start_request.json").read_text())
@@ -296,8 +291,7 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, mo
 
 
 @pytest.mark.usefixtures("pg")
-def test_a_batch_schedule_marks_its_run_as_batch(run_store, tmp_path, monkeypatch):
-    monkeypatch.setattr(scheduled_start, "get_job_launcher", lambda: type("L", (), {"launch": lambda self, *a, **k: None})())
+def test_a_batch_schedule_marks_its_run_as_batch(run_store, tmp_path):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                         documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                         schema_registry_dir=tmp_path / "schemas")

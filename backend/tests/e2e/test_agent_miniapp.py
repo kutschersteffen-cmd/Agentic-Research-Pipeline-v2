@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from arp.agent.explorations import ExplorationStore
+from tests.e2e import PANEL_CLOSED
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://localhost:8000")  # the stack's API (e2e_stack.sh)
@@ -51,6 +52,7 @@ def page():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
         page = browser.new_page(viewport={"width": 1400, "height": 900})
+        page.add_init_script(PANEL_CLOSED)
         yield page
         browser.close()
 

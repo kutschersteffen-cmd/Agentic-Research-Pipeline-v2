@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -13,10 +14,31 @@ wire()  # the capability catalog is empty until wire() ran
 PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
 
 
+_SHARD_WEIGHTS = os.path.join(os.path.dirname(__file__), "shard_weights.json")
+
+
+def shard_parts(nodeids, n, weights):
+    """Splits the node ids into n parts of about equal run time: whole modules, heaviest first, each to the part with
+    the least seconds so far. weights maps a module path to its seconds; a module it lacks counts the average seconds
+    per test of the known modules times its test count. Deterministic, so every shard computes the same split."""
+    modules = {}
+    for i in nodeids:
+        modules.setdefault(i.split("::", 1)[0], []).append(i)
+    known = [(weights[m], len(ids)) for m, ids in modules.items() if m in weights]
+    per_test = sum(w for w, _ in known) / max(1, sum(c for _, c in known)) or 1.0
+    cost = {m: weights.get(m, per_test * len(ids)) for m, ids in modules.items()}
+    parts, load = [[] for _ in range(n)], [0.0] * n
+    for m in sorted(modules, key=lambda m: (-cost[m], m)):
+        k = load.index(min(load))
+        parts[k] += modules[m]
+        load[k] += cost[m]
+    return parts
+
+
 def pytest_collection_modifyitems(config, items):
-    """CI runs the suite as ARP_TEST_SHARD=K/N jobs: part K is the K-th of N equal runs of the collected node ids, in
-    collection order, so a module's tests mostly stay in one job. Writes part.txt and collected.txt to
-    ARP_TEST_IDS_DIR for .github/scripts/backend_shards.py."""
+    """CI runs the suite as ARP_TEST_SHARD=K/N jobs: part K gets whole test modules, balanced by the seconds in
+    tests/shard_weights.json (see shard_parts). Writes part.txt, collected.txt and, as tests finish, ran.txt and
+    seconds.txt (module, seconds) to ARP_TEST_IDS_DIR for .github/scripts/backend_shards.py."""
     shard = os.environ.get("ARP_TEST_SHARD")
     if not shard:
         return
@@ -26,9 +48,13 @@ def pytest_collection_modifyitems(config, items):
         f.write(shard + "\n")
     with open(os.path.join(out, "collected.txt"), "w") as f:
         f.writelines(item.nodeid + "\n" for item in items)
-    lo, hi = len(items) * (k - 1) // n, len(items) * k // n
-    config.hook.pytest_deselected(items=items[:lo] + items[hi:])
-    items[:] = items[lo:hi]
+    weights = {}
+    if os.path.exists(_SHARD_WEIGHTS):
+        with open(_SHARD_WEIGHTS) as f:
+            weights = json.load(f)
+    keep = set(shard_parts([item.nodeid for item in items], n, weights)[k - 1])
+    config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
+    items[:] = [item for item in items if item.nodeid in keep]
 
 
 def pytest_runtest_logfinish(nodeid, location):
@@ -36,6 +62,13 @@ def pytest_runtest_logfinish(nodeid, location):
     if out := os.environ.get("ARP_TEST_IDS_DIR"):
         with open(os.path.join(out, "ran.txt"), "a") as f:
             f.write(nodeid + "\n")
+
+
+def pytest_runtest_logreport(report):
+    """Setup, call and teardown seconds per module go to seconds.txt, for refreshing tests/shard_weights.json."""
+    if out := os.environ.get("ARP_TEST_IDS_DIR"):
+        with open(os.path.join(out, "seconds.txt"), "a") as f:
+            f.write(f"{report.nodeid.split('::', 1)[0]}\t{report.duration:.3f}\n")
 
 
 @pytest.fixture(autouse=True)
@@ -113,6 +146,22 @@ def _identity_lookups_offline(monkeypatch):
         return await real(company, transport=transport or httpx.MockTransport(refuse), **kwargs)
 
     monkeypatch.setattr(identity_pipeline, "resolve_company_identity", offline)
+
+
+@pytest.fixture
+def offline_dns(monkeypatch):
+    """The SSRF hook resolves every host it guards. With this, `localhost` and `127.0.0.1` resolve as usual and
+    every other host to a public address, so a mock-transport fetch through the hook runs offline."""
+    import socket
+
+    real = socket.getaddrinfo
+
+    def resolve(host, *args, **kwargs):
+        if host in ("localhost", "127.0.0.1"):
+            return real(host, *args, **kwargs)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr("arp.net_safety.socket.getaddrinfo", resolve)
 
 
 @pytest.fixture(autouse=True)

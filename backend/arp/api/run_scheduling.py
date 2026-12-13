@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db.session import require_dsn
-from arp.job_runtime.job_manager import BATCH_SLOT, JobManager
+from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import get_job_launcher
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.platform.llm.base import LLMClient
@@ -93,8 +93,5 @@ def schedule_llm_run(
     async def job() -> None:
         await run(run_id, llm, verifier_llm)
 
-    if (slot := BATCH_SLOT.get()) is not None:  # a batch's sub-run: stored pending, started by the launcher in turn
-        get_job_launcher().enqueue(slot.batch_id, slot.index, run_id, job)
-    else:
-        get_job_launcher().launch(run_id, job)
+    get_job_launcher().launch(run_id, job)
     return run_id

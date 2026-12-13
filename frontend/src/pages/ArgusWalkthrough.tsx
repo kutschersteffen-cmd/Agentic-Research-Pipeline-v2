@@ -3,7 +3,8 @@ import { api } from "../api/client";
 import { StepTabs } from "../components/StepTabs";
 import { correctionLine } from "../lib/corrections";
 import { valueLabel } from "../lib/fieldValue";
-import { listAllRuns } from "../lib/poll";
+import { useQueryClient } from "@tanstack/react-query";
+import { runListQuery } from "../lib/sharedQueries";
 import { runTypeLabel } from "../lib/runs";
 import { decodeEntities } from "../lib/entities";
 import { allCitations, fmt, markQuotes, unitOf, notRecordedNote, passageFor, parseWalkthroughParams, pickRow, planBasis, gateLine, retrievalLine, scoreText, scoresMissing, stepTiming, steps, timingTotal, verifyNote, walkthroughHref, type Step } from "../lib/walkthrough";
@@ -75,10 +76,11 @@ function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
 /** #/argus/walkthrough/<run>: what the run spent, and where; #/argus/walkthrough/run lists the runs. */
 function WholeRun({ runId }: { runId?: string }) {
   const [runs, setRuns] = useState<RunManifest[] | null>(null);
+  const queryClient = useQueryClient();
   useEffect(() => {
     if (runId) return;
-    listAllRuns().then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
-  }, [runId]);
+    queryClient.ensureQueryData(runListQuery).then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
+  }, [runId, queryClient]);
   return (
     <div className="page">
       <h1>Walkthrough</h1>
@@ -102,8 +104,9 @@ function OneValue({ params, search }: { params: string[]; search: string }) {
   const [w, setW] = useState<Walkthrough | null>(null);
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
   useEffect(() => {
-    listAllRuns()
+    queryClient.ensureQueryData(runListQuery)
       .then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))))
       .catch((e) => setError(errorDetail(e as Error)));
     if (route.runId && route.companyId && route.item) {

@@ -140,22 +140,15 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Argus View"));
   });
 
-  it("R&D Lab pages carry Ask ARP for a user who may ask; node and sub views do not (rd-lab-target-state AC-11, AC-13)", async () => {
+  it("R&D Lab pages carry no pinned Ask ARP window and no Ask about input: the panel's Ask tab replaces it (context-panel AC-11)", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    for (const [path, label] of [["/taxonomy", "Ask about Define theme"], ["/designStrategy", "Ask about Build a thematic universe"], ["/valueChain", "Ask about Value Chain Explorer"]]) {
+    for (const path of ["/taxonomy", "/designStrategy", "/valueChain", "/valueChain/some-node"]) {
       renderEntry([path]);
-      const input = (await screen.findByLabelText(label)) as HTMLInputElement;
-      await waitFor(() => expect(input.disabled).toBe(false));
-      expect(document.querySelectorAll("aside[aria-label=\"Ask ARP\"]")).toHaveLength(1);
+      await screen.findByRole("heading", { level: 1 });
+      expect(document.querySelector("aside.ask-panel")).toBeNull();
+      expect(screen.queryByLabelText(/^Ask about/)).toBeNull();
       cleanup();
     }
-    renderEntry(["/valueChain/some-node"]);
-    await screen.findByRole("heading", { level: 1 });
-    expect(document.querySelector("aside[aria-label=\"Ask ARP\"]")).toBeNull();
-    cleanup();
-    renderEntry(["/valueChain/portfolio"]);
-    await screen.findByRole("heading", { name: "Portfolio" });
-    expect(document.querySelector("aside[aria-label=\"Ask ARP\"]")).toBeNull();
     vi.restoreAllMocks();
   });
 

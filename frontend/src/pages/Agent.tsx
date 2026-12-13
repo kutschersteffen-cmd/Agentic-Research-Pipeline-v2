@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { queryKeys } from "../lib/queryClient";
+import { waitingQuery } from "../lib/sharedQueries";
 import { AgentBoard } from "../components/AgentBoard";
 import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
@@ -72,7 +75,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const [exploration, setExploration] = useState<Exploration | null>(null);
   const [askThreads, setAskThreads] = useState<AskThread[]>([]);
   const [inbox, setInbox] = useState<InboxRow[]>([]);
-  const [waiting, setWaiting] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const waitingState = useQuery(waitingQuery);
+  const waiting = waitingState.isError ? null : (waitingState.data?.total ?? null); // no count rather than a wrong one
+  const inboxLoaded = useRef(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [asks, setAsks] = useState<AgentAsk[]>([]);
   const [asking, setAsking] = useState<Asking>(null); // the ask in flight and the thread it was sent in
@@ -134,8 +140,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
 
   const loadInbox = useCallback(() => {
     api.getAgentInbox().then(setInbox).catch((e: Error) => setError(`The inbox could not be loaded: ${e.message}.`));
-    api.getWaiting().then((w) => setWaiting(w.total)).catch(() => setWaiting(null)); // no count rather than a wrong one
-  }, []);
+    // The first read of the screen uses the count the page holds; every later one refreshes it.
+    if (inboxLoaded.current) void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+    inboxLoaded.current = true;
+  }, [queryClient]);
   const loadList = useCallback(() => {
     api.listPlans().then(setPlans).catch((e: Error) => setError(`Threads could not be loaded: ${e.message}.`));
     api.listAskThreads().then(setAskThreads).catch((e: Error) => setError(`Threads could not be loaded: ${e.message}.`));

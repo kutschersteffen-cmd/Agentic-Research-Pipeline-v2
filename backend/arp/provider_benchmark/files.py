@@ -64,7 +64,10 @@ def _cells(data: bytes, file_name: str) -> tuple[list[str], list[tuple[int, list
     if file_name.lower().endswith(".xlsx"):
         from openpyxl import load_workbook
 
+        from arp.core.zip_guard import check_zip
+
         try:
+            check_zip(data)
             sheet = load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0]
             lines = [list(r) for r in sheet.iter_rows(values_only=True)]
         except Exception as exc:  # openpyxl raises a different error for each kind of bad file

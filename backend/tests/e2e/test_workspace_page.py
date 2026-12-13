@@ -34,16 +34,16 @@ def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
     assert box.get_by_role("heading").inner_text().startswith("Runs this month")
 
 
-def test_ask_opens_the_drawer_and_escape_closes_it(page):  # noqa: F811  AC-47, AC-51; the drawer replaced the popover (app-a1b-layout AC-55)
-    _open(page, "/#/rdLab", 1440, 900)
-    assert page.get_by_role("complementary", name="Ask ARP").count() == 0
+def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F811  AC-47, AC-51; the context panel replaced the drawer (context-panel AC-4, AC-8)
+    _open(page, "/#/rdLab", 1100, 900)  # below 1280 px the panel lies over the page and Esc closes it
+    assert page.get_by_role("complementary", name="Context").count() == 0
     page.get_by_role("button", name="Ask about Theme Lab").click()
-    panel = page.get_by_role("complementary", name="Ask ARP")
+    panel = page.get_by_role("complementary", name="Context")
     panel.wait_for()
     field = panel.get_by_role("textbox").bounding_box()
     assert field["y"] + field["height"] <= 900, field
     page.keyboard.press("Escape")
-    assert page.get_by_role("complementary", name="Ask ARP").count() == 0
+    assert page.get_by_role("complementary", name="Context").count() == 0
 
 
 def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52

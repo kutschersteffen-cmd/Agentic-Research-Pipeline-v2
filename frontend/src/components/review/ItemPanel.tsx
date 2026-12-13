@@ -65,8 +65,8 @@ function SourcePane({ ctx, fullHref }: { ctx: ItemContext; fullHref: string | nu
           <ul>
             {lines.map((l, i) => (
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
-                <button type="button" aria-current={i === at} onClick={() => setAt(i)}>
-                  <span>p. {l.page ?? "—"}{l.chunk && <> · #{l.chunk}</>}</span>
+                <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
+                  <span>p. {l.page ?? "—"}</span>
                   <span className="rv-passage-quote">{l.evidence.quote}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
