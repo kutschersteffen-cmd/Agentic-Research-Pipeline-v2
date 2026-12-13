@@ -422,7 +422,7 @@ API:
 - `POST /analytics` gains `rule_ids` (default `[]`) and `match` (`any` | `all`, default `any`). With rules: `group_by`
   must be `company_id`, else `422`, detail `Rules filter company rows only.`; every id must be a ratified rule, else
   `422`, detail `Only ratified screen rules can be used: <rule_id>.` (first such id). The rules' metrics are computed
-  too (not added to `metrics`); `rows` keep the rows that match any (or all) rules; `matched_rule_ids` lists the matching
+  too (not added to `metrics`); `rows` keep the rows that match any (or all) rules, never the `(unresolved)` row (it is no company; `rows_before_filter` still counts it); `matched_rule_ids` lists the matching
   ones in `rule_ids` order; `rows_before_filter` counts rows before the filter.
 - `POST /universe` with `company_ids` (registry UUIDs, at least 1) and `name` → `201`, `{"path", "company_count",
   "skipped": [company_id]}`. Each UUID maps through `legacy_keys(session, ids)` (one DB session per request) to the universe ids that name it; the first (sorted) that

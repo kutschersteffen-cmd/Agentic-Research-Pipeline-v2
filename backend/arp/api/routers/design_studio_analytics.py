@@ -167,7 +167,8 @@ def analytics(
     rules = _ratified_rules(req, rule_store)
     as_of = req.as_of.isoformat() if req.as_of else None
     shown = list(dict.fromkeys(req.metric_ids))
-    results = {m: _aggregate(user, m, req.portfolio_ids, req.group_by, as_of) for m in dict.fromkeys([*shown, *(r["metric_id"] for r in rules)])}
+    needed = dict.fromkeys([*shown, *(r["metric_id"] for r in rules)])  # the rules' metrics are computed, not shown
+    results = {m: _aggregate(user, m, req.portfolio_ids, req.group_by, as_of) for m in needed}
     catalog = {m.field_id: m for m in list_metrics(include_retired=True)}
     keys = {g.key for m in shown for g in results[m].groups or []}
     labels = _labels(req.group_by, keys, store)
@@ -180,8 +181,8 @@ def analytics(
             for k, v in values.items()]
     rows.sort(key=_sort_key(req.metric_ids[0]))
     before = len(rows)
-    if rules:
-        rows = [r for r in rows if screen_rules.keeps(r.matched_rule_ids, len(rules), req.match)]
+    if rules:  # a rule judges a company: the unresolved row is no company
+        rows = [r for r in rows if r.key != _UNRESOLVED and screen_rules.keeps(r.matched_rule_ids, len(rules), req.match)]
     metrics = [AnalyticsMetric(metric_id=m, name=catalog[m].name, unit=catalog[m].unit, aggregation=results[m].aggregation,
                                covered_weight_pct=results[m].provenance.covered_weight_pct) for m in shown]
     return AnalyticsResponse(as_of=as_of, group_by=req.group_by, metrics=metrics, rows=rows, rows_before_filter=before)

@@ -191,6 +191,13 @@ def test_rules_filter_company_rows_any_or_all(api):
     assert [m["metric_id"] for m in either["metrics"]] == ["market_value_eur"]
 
 
+def test_the_unresolved_row_is_never_a_match(pg, engine, api):  # noqa: F811
+    _portfolio(engine, "P3", [("SEC_X", None, 500.0), ("SEC_Y", "comp_a", 100.0)])
+    big = _ratified_rule(api, "big", "market_value_eur", 40)
+    body = _analytics(api, portfolio_ids=["P3"], rule_ids=[big]).json()
+    assert [r["label"] for r in body["rows"]] == ["A Co"] and body["rows_before_filter"] == 2
+
+
 def test_rules_need_company_rows_and_ratified_rules(api):
     a = _ratified_rule(api, "big", "market_value_eur", 40)
     res = _analytics(api, rule_ids=[a], group_by="sector")

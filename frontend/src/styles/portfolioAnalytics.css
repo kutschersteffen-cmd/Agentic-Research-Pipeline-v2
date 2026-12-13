@@ -24,6 +24,8 @@
 
 /* Slice 6: filter by screen rules, then save or send the companies. */
 .rule-filter, .analytics-bar, .rule-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.analytics-bar > :is(p, span) { line-height: 28px; }
+.analytics-table td:last-child:not(.num) { white-space: nowrap; }
 .rule-filter .field-label { margin: 0; }
 .rule-switch { gap: 4px; }
 .analytics-count { margin: 0; color: var(--arp-ink); font-weight: 500; }
