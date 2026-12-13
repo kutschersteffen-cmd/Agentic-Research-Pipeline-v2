@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DataHubHead } from "../components/DataHubHead";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import type { SearchHit, SearchResultType } from "../types";
@@ -52,8 +53,8 @@ export function Search() {
   }
 
   return (
-    <div className="page">
-      <h1>Search</h1>
+    <div className="page scr-page scr-flat">
+      <DataHubHead title="Search" />
       <section className="card">
         <label className="field-label">
           Query

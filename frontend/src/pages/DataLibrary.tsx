@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { DataHubHead } from "../components/DataHubHead";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
@@ -34,9 +35,8 @@ export function DataLibrary() {
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("results");
 
   return (
-    <div className="page">
-      <h1>Data Library</h1>
-      <p className="help-text">Browse every stored extraction result and every cached document text, across all companies and runs.</p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead title="Data Library" lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>

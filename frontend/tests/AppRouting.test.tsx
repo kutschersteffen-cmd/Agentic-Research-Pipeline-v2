@@ -123,8 +123,19 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(await screen.findByRole("heading", { name: "Facts" })).toBeTruthy();
     cleanup();
 
+    // The ledger page has the shared head (legacy-screens-linear AC-1, AC-52): breadcrumb in place of the "← All companies" back link.
+    const fetchBefore = fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
+      const head = { id: "c-1", name: "Acme Holdings", ticker: null, sector: null, country: null, identifiers: [], parent: null, latest_filing: null, revenue: null, capex: null, rnd: null, capex_pct: null, rnd_pct: null };
+      const content = { risks: [], risk_count: 0, concentration: { top_segment: null } };
+      return new Response(JSON.stringify({ head, tab: "profile", content }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
     renderEntry(["/companies/c-1"]);
-    expect(await screen.findByText("← All companies")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Acme Holdings", level: 1 })).toBeTruthy();
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(Array.from(crumbs.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["Data Hub", "Companies", "Acme Holdings"]);
+    expect(screen.queryByText("← All companies")).toBeNull();
   });
 
   it("redirects retired routes and legacy aliases to their target screens", async () => {
