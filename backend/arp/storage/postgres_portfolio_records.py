@@ -8,6 +8,7 @@ The first call of any of these methods imports the old files under `portfolios_d
 
 from __future__ import annotations
 
+import gc
 import logging
 from collections.abc import Collection
 from pathlib import Path
@@ -290,13 +291,23 @@ class PortfolioRecords:
         """`latest_observation` of every recorded pair (only `field_ids` when given), in one query."""
         self._ready()
         M = PortfolioObservationModel
-        stmt = select(M.company_id, M.field_id, cast(M.payload, Text)).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
+        picked = select(M.company_id, M.field_id, M.payload).ext(distinct_on(M.company_id, M.field_id)).order_by(M.company_id, M.field_id)
         if field_ids is not None:
-            stmt = stmt.where(M.field_id.in_(list(field_ids)))
-        stmt = _latest_first(stmt, as_of)
+            picked = picked.where(M.field_id.in_(list(field_ids)))
+        picked = _latest_first(picked, as_of).subquery()
+        # cast after the pick: sorting every row with its payload as text is slower than casting the picked rows only
+        stmt = select(picked.c.company_id, picked.c.field_id, cast(picked.c.payload, Text))
         with self._session() as session:
-            # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
-            return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in session.execute(stmt)}
+            rows = session.execute(stmt).all()
+        # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation;
+        # no garbage collection while ~300k objects are built, none of them is garbage (a third of the time at 10k companies)
+        was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in rows}
+        finally:
+            if was_enabled:
+                gc.enable()
 
     def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
         """No compact cache file any more; runs the one-time import, which start-up waits for (universe.start_fill)."""
