@@ -14,9 +14,9 @@ import {
   type SortKey,
 } from "./format";
 
-type Filters = { portfolio_id: string; asset_class: string; sector: string; region: string; hotspots_only: boolean };
+type Filters = { asset_class: string; sector: string; region: string; hotspots_only: boolean };
 
-const NO_FILTERS: Filters = { portfolio_id: "", asset_class: "", sector: "", region: "", hotspots_only: false };
+const NO_FILTERS: Filters = { asset_class: "", sector: "", region: "", hotspots_only: false };
 
 const SORTABLE: [SortKey, string][] = [
   ["exposure_eur", "Exposure"],
@@ -26,9 +26,9 @@ const SORTABLE: [SortKey, string][] = [
   ["walk_talk_gap", "Walk-talk gap"],
 ];
 
-function loadMonitor(f: Filters): Promise<MonitorResponse> {
+function loadMonitor(f: Filters, portfolioId: string): Promise<MonitorResponse> {
   const query = {
-    portfolio_id: f.portfolio_id || undefined,
+    portfolio_id: portfolioId || undefined,
     asset_class: f.asset_class || undefined,
     sector: f.sector || undefined,
     region: f.region || undefined,
@@ -37,20 +37,21 @@ function loadMonitor(f: Filters): Promise<MonitorResponse> {
   return typedApi.GET("/api/portfolio/monitor", { params: { query } }).then((r) => unwrap(r));
 }
 
-/** #/portfolioMonitor: EUR exposure, financed emissions, hotspots and programme gaps across portfolios
- * (spec stewardiq-portfolio-monitor-design D11). Every number comes from GET /api/portfolio/monitor. */
-export function PortfolioMonitor() {
+/** The Financed emissions tab of Portfolio analytics (spec design-studio-redesign slice 4): EUR exposure, financed
+ * emissions, hotspots and programme gaps. `portfolioId` is the pane's single selected portfolio, "" for all.
+ * Every number comes from GET /api/portfolio/monitor. */
+export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>({ key: "exposure_eur", dir: "desc" });
   const [search, setSearch] = useState("");
   const [question, setQuestion] = useState("");
 
-  const all = useQuery({ queryKey: ["portfolio-monitor", NO_FILTERS], queryFn: () => loadMonitor(NO_FILTERS) });
-  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters], queryFn: () => loadMonitor(filters), placeholderData: keepPreviousData });
+  const all = useQuery({ queryKey: ["portfolio-monitor", NO_FILTERS, ""], queryFn: () => loadMonitor(NO_FILTERS, "") });
+  const monitor = useQuery({ queryKey: ["portfolio-monitor", filters, portfolioId], queryFn: () => loadMonitor(filters, portfolioId), placeholderData: keepPreviousData });
   const ask = useMutation({
     mutationFn: (q: string) =>
       typedApi
-        .POST("/api/portfolio/ask", { body: { question: q, portfolio_ids: filters.portfolio_id ? [filters.portfolio_id] : [] } })
+        .POST("/api/portfolio/ask", { body: { question: q, portfolio_ids: portfolioId ? [portfolioId] : [] } })
         .then((r) => unwrap(r)),
   });
 
@@ -61,19 +62,10 @@ export function PortfolioMonitor() {
 
   return (
     <div className="page pm-page">
-      <h1>Portfolio Monitor</h1>
+      <h2>Financed emissions</h2>
       <p className="muted">Exposure, financed emissions and engagement coverage across the latest holdings snapshots. All figures in EUR.</p>
 
       <div className="toolbar pm-filters">
-        <label>
-          Portfolio
-          <select value={filters.portfolio_id} onChange={(e) => set({ portfolio_id: e.target.value })}>
-            <option value="">All portfolios</option>
-            {options?.portfolios.map((p) => (
-              <option key={p.portfolio_id} value={p.portfolio_id}>{p.name}</option>
-            ))}
-          </select>
-        </label>
         <label>
           Asset class
           <select value={filters.asset_class} onChange={(e) => set({ asset_class: e.target.value })}>
@@ -173,6 +165,7 @@ export function PortfolioMonitor() {
                           </button>
                         </th>
                       ))}
+                      <th>Share</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -187,6 +180,7 @@ export function PortfolioMonitor() {
                         <td>{formatNum(i.waci_tco2e_per_eur_m)}</td>
                         <td>{formatNum(i.composite_risk_score)}</td>
                         <td>{formatNum(i.walk_talk_gap)}</td>
+                        <td>{shareOf(i.financed_emissions_ktco2e, data.kpis.financed_emissions_ktco2e)}</td>
                         <td>
                           <span className="pm-status">
                             {i.is_hotspot && <span className="badge badge-low">Hotspot</span>}
@@ -224,6 +218,11 @@ export function PortfolioMonitor() {
       </section>
     </div>
   );
+}
+
+/** An issuer's share of all financed emissions in view; `–` when the total is 0. */
+function shareOf(part: number, total: number): string {
+  return total ? formatPct((part * 100) / total) : "–";
 }
 
 /** The response's `detail`, without the `<status>: ` prefix `unwrap` adds. */
