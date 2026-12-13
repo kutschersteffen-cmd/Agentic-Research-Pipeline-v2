@@ -22,8 +22,9 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, VOTE = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "vote_recommendation"))
+BATCH, REVIEW, PLAN, RUN_REVIEW, VOTE = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "vote_recommendation"))
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
+RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
 VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 
@@ -59,6 +60,10 @@ BUGS: list[dict] = [
     {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
     {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
     {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
+    {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
+    {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
+    {"id": "RS3-1", "file": RR_STORE, "find": '(cur := StoredReview.model_validate(current)).status == "running" and not', "replace": '(cur := StoredReview.model_validate(current)).status == "never" and not', "test": RUN_REVIEW},
+    {"id": "RS4-1", "file": RR_STORE, "find": "STALE_AFTER = timedelta(minutes=15)", "replace": "STALE_AFTER = timedelta(minutes=1500)", "test": RUN_REVIEW},
 ]
 # fmt: on
 
@@ -78,7 +83,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN, VOTE):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, VOTE):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

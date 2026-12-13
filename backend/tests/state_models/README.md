@@ -11,6 +11,7 @@ break: it is not a proof.
 | `test_review_item.py` | review decision with a second review | R1..R7 |
 | `test_plan_steps.py` | plan steps with a review gate | P1..P6 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
+| `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 
 ## Run
 
