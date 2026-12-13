@@ -31,8 +31,9 @@ const present = D1.filter((e) => e.present);
 const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
 
 test("StewardIQ screens, row and More are the present D1 entries in D1 order (AC-3)", () => {
-  assert.deepEqual(steward.screens, present.map((e) => [e.href, e.label]));
-  assert.deepEqual(steward.row, D1.slice(0, 7).filter((e) => e.present).map((e) => e.href));
+  // ProxyBeacon (spec stewardiq-stewardos, slice 3) leads screens and row; the D1 entries follow in D1 order.
+  assert.deepEqual(steward.screens, [["#/proxybeacon", "ProxyBeacon"], ...present.map((e) => [e.href, e.label])]);
+  assert.deepEqual(steward.row, ["#/proxybeacon", ...D1.slice(0, 7).filter((e) => e.present).map((e) => e.href)]);
   assert.deepEqual(steward.more, D1.slice(7).map((e) => e.href));
 });
 

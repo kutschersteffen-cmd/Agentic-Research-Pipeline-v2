@@ -32,6 +32,7 @@ import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, Argu
 import {
   EngagementDashboard,
   IssuerWarRoom,
+  ProxyBeacon,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -91,6 +92,7 @@ const TABS = [
   { id: "definitions", label: "Definitions" },
   // StewardIQ slice 7; navigation to it comes with slice 11.
   { id: "issuerWarRoom", label: "Issuer War-Room" },
+  { id: "proxybeacon", label: "ProxyBeacon" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -355,6 +357,7 @@ function App() {
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />

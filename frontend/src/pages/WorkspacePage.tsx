@@ -6,6 +6,7 @@ import { DecisionPanel } from "../components/DecisionPanel";
 import { RdLabOverview } from "../components/RdLabOverview";
 import { ThemesInProgress } from "../components/ThemesInProgress";
 import { UniverseLine } from "../components/UniverseLine";
+import { VotesToDecide } from "../components/VotesToDecide";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
@@ -74,6 +75,8 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
           <ThemesInProgress />
         </>
       )}
+
+      {id === "stewardiq" && <VotesToDecide />}
 
       <div className="wsp-pills" role="group" aria-label={`${w.name} at a glance`}>
         {(kpis ?? []).map((k) => (

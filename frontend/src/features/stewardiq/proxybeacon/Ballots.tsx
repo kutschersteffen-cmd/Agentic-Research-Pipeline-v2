@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMe } from "../../../lib/reviewer";
+import { queryKeys } from "../../../lib/queryClient";
+import { ItemDetail } from "./ItemDetail";
+import { SourceColumn } from "./SourceColumn";
+import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
+
+/** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
+export function Ballots({ meetingParam }: { meetingParam: string | null }) {
+  const me = useMe();
+  const canWrite = me != null && me.role !== "viewer";
+  const list = useQuery({ queryKey: voteKeys.meetings, queryFn: votesApi.meetings });
+  const rows = list.data ?? [];
+  const [tab, setTab] = useState<ItemTab>("all");
+  const [meetingId, setMeetingId] = useState<string | null>(meetingParam);
+  const [itemId, setItemId] = useState<string | null>(null);
+  const [factId, setFactId] = useState<string | null>(null);
+
+  const details = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.meeting(m.meeting_id), queryFn: () => votesApi.meeting(m.meeting_id) })) });
+  const loaded = details.flatMap((d) => (d.data ? [d.data] : []));
+  const picked = useQuery({ queryKey: voteKeys.meeting(meetingId ?? ""), queryFn: () => votesApi.meeting(meetingId!), enabled: meetingId !== null });
+  const meeting = picked.data ?? null;
+
+  const needs = rows.reduce((n, m) => n + m.open_items, 0);
+  const count = (t: ItemTab) => (t === "needs" ? needs : loaded.reduce((n, d) => n + d.items.filter((i) => inTab(i, t)).length, 0));
+  const has = (m: MeetingRow) => {
+    const d = loaded.find((x) => x.meeting_id === m.meeting_id);
+    return tab === "all" || !d || d.items.some((i) => inTab(i, tab));
+  };
+  // A meeting named in the address that is not open is added on top, without a count.
+  const shown: (MeetingRow | MeetingDetail)[] = [...rows.filter(has)];
+  if (meeting && !rows.some((m) => m.meeting_id === meeting.meeting_id)) shown.unshift(meeting);
+  const items = meeting ? meeting.items.filter((i) => inTab(i, tab) || i.item_id === itemId) : [];
+  const item = meeting?.items.find((i) => i.item_id === itemId) ?? null;
+  const fact = meeting?.facts.find((f) => f.fact_id === factId) ?? null;
+  const version = useQuery({ queryKey: voteKeys.version, queryFn: votesApi.guidelinesVersion });
+
+  const pickMeeting = (id: string) => {
+    setMeetingId(id);
+    setItemId(null);
+    setFactId(null);
+  };
+
+  return (
+    <>
+      <div className="pb-bar">
+        <div className="sub-nav pb-itemtabs" role="group" aria-label="Items">
+          {ITEM_TABS.map(([id, label]) => (
+            <button key={id} type="button" className={id === tab ? "nav-tab active" : "nav-tab"} aria-pressed={id === tab} onClick={() => setTab(id)}>
+              {label} <span className={id === "needs" && needs > 0 ? "pb-amber" : "muted"}>{count(id)}</span>
+            </button>
+          ))}
+        </div>
+        {version.data !== undefined && <span className="muted">Guidelines version {version.data}</span>}
+      </div>
+      {list.isError && <p className="error-text" role="alert">The meetings could not be loaded: {errorDetail(list.error)}</p>}
+      <div className="pb-cols">
+        <section className="pb-col" aria-label="Meetings">
+          <h2>Meetings</h2>
+          {list.isSuccess && shown.length === 0 && <p className="muted">No meeting has recommendations or facts yet.</p>}
+          <ul className="pb-meetings">
+            {shown.map((m) => (
+              <li key={m.meeting_id}>
+                <button type="button" className="pb-meeting" aria-current={m.meeting_id === meetingId ? "true" : undefined} onClick={() => pickMeeting(m.meeting_id)}>
+                  <span className="pb-name">{m.company_name ?? m.meeting_id}</span>
+                  <span className="muted">{m.meeting_date ? dateText(m.meeting_date) : "No date"}{"items" in m && typeof m.items === "number" ? ` · ${m.items} items` : ""}</span>
+                  {"open_items" in m && m.open_items > 0 && <span className="pb-amber">{m.open_items} open</span>}
+                  {m.frozen_at && <span>Frozen</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="pb-col pb-items" aria-label="Items">
+          {!meeting ? (
+            <>
+              <h2>Items</h2>
+              <p className="muted">{meetingId && picked.isError ? errorDetail(picked.error) : "Pick a meeting to see its items."}</p>
+            </>
+          ) : (
+            <>
+              <h2>{meeting.company_name ?? meeting.meeting_id}{meeting.meeting_date ? ` · ${dateText(meeting.meeting_date)}` : ""}</h2>
+              <MeetingBar meeting={meeting} canWrite={canWrite} />
+              <Dates meeting={meeting} canWrite={canWrite} />
+              <div className="pb-rows">
+                {items.map((i) => (
+                  <div key={i.item_id} className="pb-entry">
+                    <ItemRow item={i} open={i.item_id === itemId} onPick={() => { setItemId(i.item_id === itemId ? null : i.item_id); setFactId(null); }} />
+                    {i.item_id === itemId && <ItemDetail item={i} meeting={meeting} me={me} frozen={meeting.frozen_at != null} pickedFact={factId} onPickFact={setFactId} />}
+                  </div>
+                ))}
+                {items.length === 0 && <p className="muted">No items in this tab.</p>}
+              </div>
+            </>
+          )}
+        </section>
+        <SourceColumn meeting={meeting} fact={item ? fact : null} />
+      </div>
+    </>
+  );
+}
+
+function ItemRow({ item, open, onPick }: { item: MeetingItem; open: boolean; onPick: () => void }) {
+  const r = item.recommendation;
+  const dir = directionWord(r);
+  const fired = r ? firedIds(r) : [];
+  return (
+    <div data-row className={needsYou(item) ? "pb-row" : "pb-row pb-done"}>
+      <button type="button" className="pb-item" aria-expanded={open} onClick={onPick}>
+        <span className="pb-num">{item.item_number}</span>
+        <span className="pb-text">
+          {item.description}
+          {fired.length > 0 && <span className="pb-ids">{fired.join(" · ")}</span>}
+        </span>
+        <span className="muted">Mgmt {item.management_recommendation ?? "–"}</span>
+        <span className={dir.amber ? "pb-dir pb-amber" : "pb-dir"}>
+          <i className={dir.check ? "pb-dot pb-check" : dir.ring ? "pb-dot pb-ring" : r ? "pb-dot" : "pb-dot pb-none"} aria-hidden="true" />
+          {dir.word}
+          {r?.policy_version === 0 && <span className="muted"> Illustrative draft</span>}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** Evaluate and freeze, or the line that says the meeting is frozen. */
+function MeetingBar({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolean }) {
+  const qc = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const frozen = meeting.frozen_at != null;
+  const freeze = useQuery({ queryKey: voteKeys.freeze(meeting.meeting_id), queryFn: () => votesApi.freeze(meeting.meeting_id), enabled: frozen });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] });
+    void qc.invalidateQueries({ queryKey: queryKeys.waiting });
+  };
+  const evaluate = useMutation({ mutationFn: () => votesApi.evaluate(meeting.meeting_id), onSuccess: refresh });
+  const doFreeze = useMutation({ mutationFn: () => votesApi.freezeMeeting(meeting.meeting_id), onSuccess: () => { setAsking(false); refresh(); } });
+  const allEvaluated = meeting.items.length > 0 && meeting.items.every((i) => i.recommendation);
+  const failed = evaluate.error ?? doFreeze.error;
+  if (frozen) return <p className="pb-frozen">{freeze.data ? frozenLine(freeze.data) : "Frozen"}</p>;
+  if (!canWrite) return null;
+  return (
+    <div className="pb-bar2">
+      {asking ? (
+        <>
+          <span>Freeze {meeting.company_name} · {meeting.meeting_date ? dateText(meeting.meeting_date) : meeting.meeting_id}? Its policy results can no longer change.</span>
+          <button type="button" disabled={doFreeze.isPending} onClick={() => doFreeze.mutate()}>Freeze</button>
+          <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button>
+        </>
+      ) : (
+        <>
+          <button type="button" disabled={evaluate.isPending} onClick={() => evaluate.mutate()}>Evaluate meeting</button>
+          <button type="button" className="secondary" disabled={!allEvaluated} onClick={() => setAsking(true)}>Freeze recommendations</button>
+          {!allEvaluated && <span className="muted">Evaluate every item first</span>}
+        </>
+      )}
+      {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
+    </div>
+  );
+}
+
+/** "Record date … · cutoff … · ready by …" and, for people who may write, the form that sets them. */
+function Dates({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [record, setRecord] = useState("");
+  const [cutoff, setCutoff] = useState("");
+  const [tz, setTz] = useState("");
+  const save = useMutation({
+    mutationFn: () => votesApi.setDates(meeting.meeting_id, { record_date: record || null, cutoff_at: cutoff ? `${cutoff}:00Z` : null, market_tz: tz.trim() || null }),
+    onSuccess: (updated) => {
+      qc.setQueryData(voteKeys.meeting(meeting.meeting_id), updated);
+      void qc.invalidateQueries({ queryKey: voteKeys.meetings });
+      setOpen(false);
+    },
+  });
+  const edit = () => {
+    setRecord(meeting.record_date ?? "");
+    setCutoff(localInput(meeting.cutoff_at));
+    setTz(meeting.market_tz ?? "");
+    setOpen(true);
+  };
+  return (
+    <div className="pb-dates">
+      <p className="muted">
+        {datesLine(meeting)}
+        {canWrite && !open && <> · <button type="button" className="link-button" onClick={edit}>Set dates</button></>}
+      </p>
+      {open && (
+        <div className="pb-dateform">
+          <label>Record date <input type="date" value={record} onChange={(e) => setRecord(e.target.value)} /></label>
+          <label>Cutoff (UTC) <input type="datetime-local" value={cutoff} onChange={(e) => setCutoff(e.target.value)} /></label>
+          <label>Market time zone <input type="text" value={tz} placeholder="e.g. America/New_York" onChange={(e) => setTz(e.target.value)} /></label>
+          <button type="button" disabled={save.isPending} onClick={() => save.mutate()}>Save</button>
+          <button type="button" className="secondary" onClick={() => setOpen(false)}>Cancel</button>
+          {save.error && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
