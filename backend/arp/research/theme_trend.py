@@ -85,13 +85,9 @@ def resolve_quarters(quarter: str | None, start: str | None, stop: str | None, t
 # --- inputs ---------------------------------------------------------------------------------------------------
 
 def find_run(run_store, taxonomy_id: str) -> InferRun | None:
-    """The first run, in sorted run-id order, whose `taxonomy_id` is the argument."""
-    root = Path(run_store.runs_dir)
-    for d in sorted(root.iterdir()) if root.exists() else ():
-        data = run_store.read_snapshot(d.name, "infer")
-        if data and data.get("taxonomy_id") == taxonomy_id:
-            return InferRun.model_validate(data)
-    return None
+    """The first run, in run-id order, whose `infer` snapshot's `taxonomy_id` is the argument."""
+    data = next((d for d in run_store.snapshots_named("infer") if d.get("taxonomy_id") == taxonomy_id), None)
+    return InferRun.model_validate(data) if data else None
 
 
 def members_of(run: InferRun) -> list[str]:

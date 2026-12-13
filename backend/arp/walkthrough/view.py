@@ -32,7 +32,7 @@ def _has_folder(run_store, run_id: str) -> bool:
 
 
 def _trace(run_store, run_id: str, company_id: str) -> dict:
-    return (read_trace(run_store, run_id, company_id) if _has_folder(run_store, run_id) else None) or {}
+    return read_trace(run_store, run_id, company_id) or {}
 
 
 def _period(row: dict) -> str:
@@ -57,13 +57,13 @@ def _origin(run_store, run_id: str, company_id: str, record: dict, row: dict) ->
 
 def _not_recorded_reason(run_store, settings, run_id: str, company_id: str) -> str:
     if any(e.get("type") == "trace_write_failed" and e.get("company_id") == company_id
-           for e in (run_store.read_events(run_id) if _has_folder(run_store, run_id) else [])):
+           for e in run_store.read_events(run_id)):
         return "write_failed"
     created = datetime.fromisoformat(run_store.load_manifest(run_id).created_at)
     if created.tzinfo is None:
         created = created.replace(tzinfo=UTC)
     if datetime.now(UTC) - created > timedelta(days=settings.retention_runs_days):
-        return "expired"
+        return "expired"  # traces no longer expire; this is a run whose files were pruned before they moved to Postgres
     return "before_traces"
 
 

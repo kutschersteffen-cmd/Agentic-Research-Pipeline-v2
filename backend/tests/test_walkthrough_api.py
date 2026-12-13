@@ -10,11 +10,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from arp.api.auth import authorize, current_user
 from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.session import transaction
+from arp.db.trace_models import RunTrace
 from arp.extraction.pipeline import load_run_schema
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.job_runtime import trace
@@ -83,7 +86,7 @@ def _period(row) -> str:
 
 
 def _trace(store, run_id, company_id="c1") -> dict:
-    return json.loads((store.run_dir(run_id) / "traces" / f"{company_id}.json").read_text())
+    return store.read_trace(run_id, company_id)
 
 
 def _content(tmp_path, doc=KDOC) -> DocumentContentStore:
@@ -153,7 +156,8 @@ async def test_recorded_field(tmp_path, fake_llm):  # AC-3
 
 async def test_old_run_before_traces(tmp_path, fake_llm):  # AC-4
     store, run_id = await _run(tmp_path, _ac1_llm(fake_llm))
-    shutil.rmtree(store.run_dir(run_id) / "traces")
+    with transaction(store.dsn) as s:
+        s.execute(delete(RunTrace).where(RunTrace.run_id == run_id))
     rows = _field_rows(store, run_id)
     body = _ok(store, run_id, FIELD_ID, period_end=_period(rows[0]))
     _assert_not_recorded(body, "before_traces")
@@ -250,10 +254,12 @@ def test_chain_stops_on_period_mismatch(tmp_path, pg):  # Review Focus 5
     _assert_not_recorded(body, "before_traces")
 
 
-async def test_write_failed(tmp_path, fake_llm):  # AC-15
-    store, run_id = await _run(
-        tmp_path, _ac1_llm(fake_llm), prepare=lambda run_dir: (run_dir / "traces").write_text("not a folder"),
-    )
+async def test_write_failed(tmp_path, fake_llm, monkeypatch):  # AC-15
+    def refuse(*a, **k):
+        raise RuntimeError("insert refused")
+
+    monkeypatch.setattr(RunStore, "save_trace", refuse)
+    store, run_id = await _run(tmp_path, _ac1_llm(fake_llm))
     [row, *_] = _field_rows(store, run_id)
     body = _ok(store, run_id, FIELD_ID, period_end=_period(row))
     _assert_not_recorded(body, "write_failed")
