@@ -45,6 +45,7 @@ dependencies = [
     "rapidfuzz>=3.14,<4.0",
     "cleanco>=2.3,<3.0",
     "tldextract>=5.4,<6.0",
+    "pyyaml>=6.0,<7.0",
 ]
 
 [project.optional-dependencies]
@@ -67,6 +68,8 @@ parsing = [
     "docling-core==2.101.1",
     "docling-ibm-models==4.0.3",
     "docling-parse==7.22.3",
+    "pymupdf>=1.25,<2.0",
+    "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
 ]
 # Presentation & Reporting Tool (arp/reporting/): deterministic house-deck pptx/pdf/png/Vega rendering
 # plus reportlab PDFs for `arp compute` and test fixtures.
@@ -143,7 +146,7 @@ include = ["arp*"]
 "arp.transition_barrier" = ["data/*.json"]
 "arp.transition_alignment" = ["data/*.json"]
 "arp.transition_plan" = ["data/*.json"]
-"arp.presets" = ["data/*.json"]
+"arp.presets" = ["data/*.json", "data/*.yaml"]
 "arp.reporting" = ["style/*.json", "style/*.md", "style/templates/*.j2", "style/fonts/*/*.ttf", "style/fonts/*/*.txt", "vendor/elkjs/*"]
 
 [tool.pytest.ini_options]
