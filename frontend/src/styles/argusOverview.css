@@ -32,6 +32,23 @@
 .ov-act a { color: var(--arp-amber); }
 .ov-act button { margin: 0; padding: 4px 12px; font-size: 13px; }
 
+.ov-desk { display: flex; flex-direction: column; gap: 10px; max-width: 720px; padding: 16px; border: 1px solid var(--arp-line); border-radius: 10px; }
+.ov-desk h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--arp-ink); }
+.ov-desk > p { margin: 0; font-size: 14px; color: var(--arp-ink2); }
+.ov-desk .orb-chat { margin: 0; }
+.ov-desk .orb-chat-stage { height: 120px; }
+.ov-desk .hub-ask-cap { display: none; } /* the card has its own heading; the caption would sit across the Orb */
+.ov-desk .orb-chat-form input { height: 40px; font-size: 15px; }
+.ov-desk .desk-drop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px; border: 1px dashed var(--arp-line); border-radius: 8px; }
+.ov-desk .desk-drop.drag-over { border-color: var(--text); }
+.ov-desk .desk-drop h2 { flex: 0 0 auto; font-size: 14px; }
+.ov-desk .desk-drop p { margin: 0; font-size: 14px; }
+.ov-desk-recent { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ov-desk-recent h3 { margin: 0; font-size: 12px; font-weight: 500; color: var(--arp-ink3); }
+.ov-desk-recent ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ov-desk-recent a { color: var(--arp-ink2); }
+.ov-desk-recent a:hover { color: var(--arp-ink); text-decoration: underline; }
+
 .ov-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 20px 0 0; border-top: 1px solid var(--arp-line); list-style: none; }
 .ov-strip li { display: flex; flex-direction: column; gap: 4px; }
 .ov-strip b { color: var(--arp-ink3); font: 500 12px var(--font-mono); letter-spacing: 0.06em; }

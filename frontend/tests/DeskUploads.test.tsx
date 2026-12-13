@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { DeskStart } from "../src/pages/desk/DeskStart";
 import { DeskChat } from "../src/pages/desk/DeskChat";
+import { DeskCard } from "../src/components/argus/DeskCard";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -187,5 +188,31 @@ describe("a chat's uploads", () => {
     await screen.findByText("Reading");
     await vi.advanceTimersByTimeAsync(6500);
     expect(await screen.findByText("Ready")).toBeTruthy();
+  });
+});
+
+describe("the Argus Overview's Research Desk card (slice 3)", () => {
+  it("AC-43: dropping files on the card starts the chat and opens it", async () => {
+    const calls = route({ "POST /api/desk/chats": () => ({ id: 7 }), "POST /api/desk/chats/7/uploads": () => upload({ status: "reading" }) });
+    render(<DeskCard chats={[]} />);
+    dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf("a.pdf"), pdf("b.pdf")]);
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/desk/7"));
+    expect(calls.filter((c) => c.key === "POST /api/desk/chats/7/uploads")).toHaveLength(2);
+  });
+
+  it("shows why the chat could not be started and stays on the page", async () => {
+    route({ "POST /api/desk/chats": () => json({ detail: "Database is down." }, 503) });
+    render(<DeskCard chats={[]} />);
+    dropOn(screen.getByRole("group", { name: "Upload documents" }), [pdf()]);
+    expect(await screen.findByText("The chat could not be started: Database is down.")).toBeTruthy();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("AC-41: DeskStart puts the question typed on the card into its ask box and removes the key", async () => {
+    route({ "GET /api/desk/companies*": () => ({ total: 0, items: [] }), "GET /api/desk/chats*": () => [] });
+    sessionStorage.setItem("arp.desk.question", "Which utilities name a coal exit year?");
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
+    await waitFor(() => expect((screen.getByRole("textbox", { name: /Ask anything about the companies/ }) as HTMLInputElement).value).toBe("Which utilities name a coal exit year?"));
+    expect(sessionStorage.getItem("arp.desk.question")).toBeNull();
   });
 });

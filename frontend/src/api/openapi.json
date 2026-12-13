@@ -2776,6 +2776,47 @@
     "title": "ArgusFlowView",
     "type": "object"
    },
+   "ArgusOverview": {
+    "properties": {
+     "flows": {
+      "items": {
+       "$ref": "#/components/schemas/ArgusFlow"
+      },
+      "title": "Flows",
+      "type": "array"
+     },
+     "profile": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Profile",
+      "type": "object"
+     },
+     "recent_chats": {
+      "items": {
+       "$ref": "#/components/schemas/OverviewChat"
+      },
+      "title": "Recent Chats",
+      "type": "array"
+     },
+     "runs": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Runs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "runs",
+     "flows",
+     "recent_chats",
+     "profile"
+    ],
+    "title": "ArgusOverview",
+    "type": "object"
+   },
    "ArpCell": {
     "properties": {
      "doc_id": {
@@ -26616,6 +26657,35 @@
     "title": "OverrideIn",
     "type": "object"
    },
+   "OverviewChat": {
+    "properties": {
+     "chat_id": {
+      "title": "Chat Id",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "turns": {
+      "title": "Turns",
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chat_id",
+     "title",
+     "updated_at",
+     "turns"
+    ],
+    "title": "OverviewChat",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -48413,6 +48483,28 @@
      }
     },
     "summary": "List Model Roles",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/overview": {
+   "get": {
+    "description": "What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files.",
+    "operationId": "argus_overview_api_argus_overview_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Argus Overview",
     "tags": [
      "argus"
     ]
