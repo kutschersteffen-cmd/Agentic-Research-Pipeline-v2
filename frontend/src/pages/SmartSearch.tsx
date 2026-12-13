@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import type { SmartSearchAnswer } from "../types";
 import { SmartSearchRows } from "../components/SmartSearchRows";
 
@@ -31,12 +32,11 @@ export function SmartSearch() {
 
   const a = answer;
   return (
-    <div className="page">
-      <h1>Smart Search</h1>
-      <p className="help-text">
-        Ask about open data issues, stored outputs or input feeds. The question is turned into a filter, shown with the
-        answer; the rows and the count are computed, never written by the model.
-      </p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead
+        title="Smart Search"
+        lead="Ask about open data issues, stored outputs or input feeds. The question is turned into a filter, shown with the answer; the rows and the count are computed, never written by the model."
+      />
       <form className="inline-fields" onSubmit={(e) => void ask(e)}>
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Question" placeholder="e.g. unmatched holdings in PF-1" />
         <button type="submit" disabled={busy || !q.trim()}>{busy ? "Searching…" : "Search"}</button>

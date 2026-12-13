@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import { announce } from "../lib/announce";
 import { parseIntakeError, rowErrorText, unmatchedEmptyText } from "../lib/holdings";
 import type { RowError, SecurityMasterStatus, UnmatchedSecurity } from "../types";
@@ -47,13 +48,11 @@ export function SecurityMaster() {
   const ids = status ? Object.entries(status.identifiers).filter(([, n]) => n > 0) : [];
 
   return (
-    <div className="page">
-      <h1>Security Master</h1>
-      <p className="help-text">
-        The golden source for the whole tool: each security and issuer identifier maps to one internal issuer id, by
-        exact match only. Holdings, Risk Monitoring, StewardIQ and Argus all read this map. A security it doesn&apos;t
-        know is listed below as unmatched; fix it in the master and load it again.
-      </p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead
+        title="Security Master"
+        lead="The golden source for the whole tool: each security and issuer identifier maps to one internal issuer id, by exact match only. Holdings, Risk Monitoring, StewardIQ and Argus all read this map. A security it doesn't know is listed below as unmatched; fix it in the master and load it again."
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
       {rowErrors.length > 0 && (
         <ul className="error-text">

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { DeskCard } from "../components/argus/DeskCard";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { CallTrace } from "../components/TraceLines";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import {
   GROUPS, headPill, oldestItem, overviewRows, visibleRows,
-  type GroupId, type ListedRun, type OverviewRow, type Schedule,
+  type GroupId, type OverviewData, type OverviewRow, type Schedule,
 } from "../lib/argusOverview";
 import { ARGUS_RUN_TYPES } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
@@ -20,26 +21,14 @@ import { reasonWords } from "../lib/routeReasons";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useItemDecision } from "../lib/useItemDecision";
 import "../styles/argusOverview.css";
-import type { ArgusDraft, ReviewItem } from "../types";
-
-/** Every page of `GET /api/argus/runs`: each answer names the cursor of the next. */
-async function listEveryRun(): Promise<ListedRun[]> {
-  const runs: ListedRun[] = [];
-  for (let cursor: number | null = 0; cursor !== null; ) {
-    const page: Awaited<ReturnType<typeof api.listArgusRuns>> = await api.listArgusRuns(cursor);
-    runs.push(...page.runs);
-    cursor = page.next_cursor;
-  }
-  return runs;
-}
+import type { ReviewItem } from "../types";
 
 /** `#/argus`: what runs, what waits for a person and what is planned, with the oldest open value beside it. */
 export function ArgusOverview() {
   const queryClient = useQueryClient();
   const { runs: manifests } = useRuns();
   const items = useQuery(reviewItemsQuery);
-  const [runs, setRuns] = useState<ListedRun[] | null>(null);
-  const [flows, setFlows] = useState<ArgusDraft[]>([]);
+  const [overview, setOverview] = useState<OverviewData | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [plannedError, setPlannedError] = useState(false);
@@ -52,15 +41,14 @@ export function ArgusOverview() {
 
   const load = useCallback(async () => {
     try {
-      const [r, f] = await Promise.all([listEveryRun(), api.listArgusFlows()]);
-      setRuns(r);
-      setFlows(f.flows);
+      setOverview(await api.getArgusOverview());
       setError(null);
     } catch (err) {
       setError(errorDetail(err as Error));
     }
     api.listArgusSchedules().then((s) => (setSchedules(s), setPlannedError(false)), () => setPlannedError(true));
   }, []);
+  const runs = overview?.runs ?? null;
   const active = runs?.some((r) => r.status === "running" || r.status === "open" || r.status === "pending");
   usePoll(load, active ? 3000 : 15000);
 
@@ -76,7 +64,8 @@ export function ArgusOverview() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const rows = useMemo(() => (runs === null ? [] : overviewRows(runs, flows, schedules)), [runs, flows, schedules]);
+  const flows = overview?.flows;
+  const rows = useMemo(() => (runs === null ? [] : overviewRows(runs, flows ?? [], schedules)), [runs, flows, schedules]);
   const shown = visibleRows(rows, group, filter);
   const argusRuns = (manifests ?? []).filter((r) => ARGUS_RUN_TYPES.includes(r.run_type));
   const needYou = (items.data ?? []).filter((i) => ARGUS_RUN_TYPES.includes(i.run_type)).length;
@@ -115,6 +104,7 @@ export function ArgusOverview() {
       <WorkspaceHead id="argus" pill={pill} accent={needYou > 0 ? "wait" : null} known={manifests !== null}>
         <a className="button-link" href="#/argus/new">New extraction run →</a>
         <a className="button-link secondary" href="#/argus/desk">Open Research Desk</a>
+        {overview && <a className="button-link secondary" href="#/argus/settings">Profile: {overview.profile.name}</a>}
       </WorkspaceHead>
       {error && <p className="error-text" role="alert">Runs could not be loaded: {error}.</p>}
       {actionError && <p className="error-text" role="alert">The run could not be resumed: {actionError}.</p>}
@@ -150,6 +140,7 @@ export function ArgusOverview() {
         </div>
         {plannedError && <p className="ov-note" role="status">Scheduled runs could not be loaded.</p>}
       </section>
+      <DeskCard chats={overview?.recent_chats ?? []} />
       <ul className="ov-strip" aria-label="How Argus works">
         {PROMISES.map(([n, title, line]) => (
           <li key={n}><b>{n}</b><span>{title}</span><small>{line}</small></li>

@@ -834,6 +834,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Argus Overview
+         * @description What the Argus Overview shows in one call. Review items are left out: listing them reads every run's files.
+         */
+        get: operations["argus_overview_api_argus_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles": {
         parameters: {
             query?: never;
@@ -2095,6 +2115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose To Programme */
+        post: operations["propose_to_programme_api_design_studio_handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -2141,6 +2178,23 @@ export interface paths {
         put?: never;
         /** Ratify Screen Rule */
         post: operations["ratify_screen_rule_api_design_studio_screen_rules__rule_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/universe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Company Universe */
+        post: operations["save_company_universe_api_design_studio_universe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11422,10 +11476,21 @@ export interface components {
              * @enum {string}
              */
             group_by: "company_id" | "sector" | "country" | "portfolio_id" | "asset_class";
+            /**
+             * Match
+             * @default any
+             * @enum {string}
+             */
+            match: "any" | "all";
             /** Metric Ids */
             metric_ids: string[];
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /**
+             * Rule Ids
+             * @default []
+             */
+            rule_ids: string[];
         };
         /** AnalyticsResponse */
         AnalyticsResponse: {
@@ -11774,6 +11839,21 @@ export interface components {
             step: number;
             /** Updated At */
             updated_at: string;
+        };
+        /** ArgusOverview */
+        ArgusOverview: {
+            /** Flows */
+            flows: components["schemas"]["ArgusFlow"][];
+            /** Profile */
+            profile: {
+                [key: string]: string;
+            };
+            /** Recent Chats */
+            recent_chats: components["schemas"]["OverviewChat"][];
+            /** Runs */
+            runs: {
+                [key: string]: unknown;
+            }[];
         };
         /** ArpCell */
         ArpCell: {
@@ -17731,6 +17811,28 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandoffRequest */
+        HandoffRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Programme Name */
+            programme_name?: string | null;
+        };
+        /** HandoffResponse */
+        HandoffResponse: {
+            /** Added */
+            added: string[];
+            /** Already */
+            already: string[];
+            /** Programme Id */
+            programme_id: string;
+            /** Programme Name */
+            programme_name: string;
+            /** Skipped */
+            skipped: string[];
+        };
         /** HeldIn */
         HeldIn: {
             /** Market Value Eur M */
@@ -19860,6 +19962,20 @@ export interface components {
             direction: string;
             /** Reason */
             reason: string;
+        };
+        /** OverviewChat */
+        OverviewChat: {
+            /** Chat Id */
+            chat_id: number;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** Passage */
         Passage: {
@@ -25459,13 +25575,14 @@ export interface components {
             /** Sector */
             sector: string;
         };
-        /** UniverseRequest */
-        UniverseRequest: {
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "sample" | "portfolio";
+        /** UniverseResponse */
+        UniverseResponse: {
+            /** Company Count */
+            company_count: number;
+            /** Path */
+            path: string;
+            /** Skipped */
+            skipped: string[];
         };
         /** UnmatchedIssuer */
         UnmatchedIssuer: {
@@ -26504,6 +26621,13 @@ export interface components {
             /** Reporting Year */
             reporting_year: number;
         };
+        /** UniverseRequest */
+        arp__api__routers__design_studio_send__UniverseRequest: {
+            /** Company Ids */
+            company_ids: string[];
+            /** Name */
+            name: string;
+        };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
             /**
@@ -26554,6 +26678,14 @@ export interface components {
             portfolio_ids?: string[];
             /** Question */
             question: string;
+        };
+        /** UniverseRequest */
+        arp__api__routers__stewardship_policies__UniverseRequest: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "sample" | "portfolio";
         };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
@@ -28143,6 +28275,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRole"][];
+                };
+            };
+        };
+    };
+    argus_overview_api_argus_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusOverview"];
                 };
             };
         };
@@ -30763,6 +30915,39 @@ export interface operations {
             };
         };
     };
+    propose_to_programme_api_design_studio_handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_screen_rules_api_design_studio_screen_rules_get: {
         parameters: {
             query?: never;
@@ -30863,6 +31048,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreenRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_company_universe_api_design_studio_universe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__design_studio_send__UniverseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseResponse"];
                 };
             };
             /** @description Validation Error */
@@ -41871,7 +42089,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UniverseRequest"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_policies__UniverseRequest"];
             };
         };
         responses: {
