@@ -116,6 +116,24 @@ describe("Needs you is Review over every workspace", () => {
   });
 });
 
+describe("An item this person decided first", () => {
+  it("goes last, says it waits for a second reviewer and cannot be decided again", async () => {
+    const mine = { ...extraction("m", 0.1), state: "first_done" as const, decision: { mine: true } as ReviewItem["decision"] };
+    ITEMS.push(mine);
+    try {
+      stub();
+      mount();
+      await waitFor(() => expect(rows()).toHaveLength(4));
+      expect(rows()[3].textContent).toContain("Waiting for a second reviewer");
+      expect(within(chosen()).getByText("Co b")).toBeTruthy(); // not the waiting one, though it has the lowest confidence
+      fireEvent.click(rows()[3]);
+      await waitFor(() => expect((within(head()).getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true));
+    } finally {
+      ITEMS.pop();
+    }
+  });
+});
+
 describe("The chosen item in the panel", () => {
   it("AC-20, AC-23: the head has the value and Approve, Override, Reject; Checks reads the context", async () => {
     stub({ b: ctxOf(ITEMS[1], {

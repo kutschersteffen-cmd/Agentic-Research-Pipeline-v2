@@ -29,8 +29,11 @@ const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
 const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
+/** Approved once by the signed-in person: the second decision has to come from someone else. */
+const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
+
 function rowOf(i: ReviewItem): ReviewRow {
-  const row = reviewRow(i);
+  const row = { ...reviewRow(i), ...(waitsForSecond(i) && { reason: "Waiting for a second reviewer" }) };
   if (isArgusValue(i)) return row;
   const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
   return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]} · ${ITEM_KIND_LABEL[i.kind]}` };
@@ -92,7 +95,8 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
   const open = useMemo(() => {
     const left = (list.data ?? []).filter((i) => !done.has(itemKeyOf(i)));
-    return all ? left.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : left.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
+    const sorted = all ? left.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : left.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
+    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)]; // what only someone else can decide goes last
   }, [list.data, done, created, all]);
   const shown = useMemo(() => (show ? open.filter((i) => runKeyOf(i) === show) : open), [open, show]);
   // Ask ARP's sentence about the run's open values, asked again after each decision (spec argus-assist-review item 14).
@@ -119,7 +123,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     enabled: !!chosen,
   });
   const ctx = context.data;
-  const canDecide = !!chosen && !!ctx && !busy && argusValue;
+  const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item);
 
   function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
@@ -233,7 +237,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
       ask,
       tabs,
       actions: argusValue ? (
-        <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={!!ctx && !busy} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
       ) : (
         <div className="rv-head-controls" key={chosen.key}>
@@ -242,7 +246,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
         </div>
       ),
     };
-  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
+  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, error, card, quickOnly, runId, reviewer, act]);
   useContextSelection(selection);
 
   return (
@@ -295,7 +299,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
               {rows.map((r, i) => (
                 <div key={r.key} className="rv-row" role="button" tabIndex={0} aria-current={i === at}
                   onClick={() => choose(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                  <span>{r.company}{!runId && <small>{r.item.run_id.slice(0, 8)}</small>}</span>
+                  <span>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</span>
                   <span className="rv-dim">{r.field}</span>
                   <span className="rv-dim">{r.period}</span>
                   <span className="rv-num">{r.value}</span>
