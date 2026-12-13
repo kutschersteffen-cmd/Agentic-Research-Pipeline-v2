@@ -85,6 +85,7 @@ beforeEach(() => {
       if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
       if (tail === "return") { target.status = "draft"; return json(target); }
     }
+    if (u.endsWith("/api/extraction/schema-drafts")) return json({ drafts: [] });
     if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "transition_plan_indicators", name: "Transition plan indicators", workspace: "Transition", latest_version: 1, latest_released_version: 1, state: "released", field_count: 3, read_only: false }]);
     if (u.endsWith("/api/extraction/presets")) return json([{ preset_id: "transition_plan_indicators", name: "Transition plan indicators", field_count: 3 }, { preset_id: "green_capex", name: "Green capex", field_count: 4 }]);
     if (u.includes("/api/extraction/schemas/")) return json({ schema_id: "transition_plan_indicators", name: "Transition plan indicators", description: "", created_at: "", fields: [{ field_id: "tp_target_scope", name: "Target scope" }] });

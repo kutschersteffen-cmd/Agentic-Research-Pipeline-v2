@@ -1,4 +1,4 @@
-import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraft } from "../../../types";
+import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraft, SchemaDraftKind } from "../../../types";
 
 /** The transition rule book's mirror in the register: shown, never edited here. */
 export const RULEBOOK_SCHEMA_ID = "sch_transition_rulebook";
@@ -144,3 +144,12 @@ export function reportLine(report: NonNullable<SchemaDraft["report"]>): string {
   const base = `${report.fields} fields from ${report.windows} parts; ${report.merged} merged, ${report.dropped_unverified} dropped without a matching quote`;
   return report.truncated ? `${base}; cut at 300 fields` : base;
 }
+
+/** The file, kind and focus typed into the `From a document` fields. */
+export interface DocumentInput {
+  file: File | null;
+  kind: SchemaDraftKind;
+  focus: string;
+}
+
+export const NO_DOCUMENT: DocumentInput = { file: null, kind: "disclosures", focus: "" };
