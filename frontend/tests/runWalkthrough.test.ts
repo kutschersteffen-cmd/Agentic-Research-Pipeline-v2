@@ -49,6 +49,8 @@ test("page labels, thumbnail pages and the text to box", () => {
   assert.equal(pageLabel(p({})), "");
   assert.deepEqual(startPages([p({ page_start: 3 }), p({ page_start: 1 }), p({ page_start: 3 }), p({ doc_id: "e", page_start: 9 }), p({ page_start: null })], "d"), [1, 3]);
   assert.equal(markText("Scope 1 was 61.4 Mt in 2025.", ["was 61.4", "x"]), "was 61.4");
+  // the row's first citation only: a later one the passage holds does not count
+  assert.equal(markText("Scope 1 was 61.4 Mt in 2025.", ["not here", "was 61.4"]), "Scope 1 was 61.4 Mt in 2025.");
   assert.equal(markText("Scope 1 was 61.4 Mt in 2025.", ["not here"]), "Scope 1 was 61.4 Mt in 2025.");
   const long = "word ".repeat(40);
   assert.equal(markText(long, []), long.slice(0, 120).slice(0, long.slice(0, 120).lastIndexOf(" ")));

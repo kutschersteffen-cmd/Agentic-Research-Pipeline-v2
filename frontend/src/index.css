@@ -3457,7 +3457,9 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .argus-source-page mark.source-mark-current { outline: 2px solid var(--accent); }
 .argus-run-walk td, .argus-run-walk th { white-space: nowrap; }
 .argus-run-filters { flex-wrap: wrap; align-items: end; gap: var(--s-3); margin: var(--s-3) 0; }
-.argus-run-filters label { display: grid; gap: var(--s-1); font-size: var(--text-xs); color: var(--muted); }
+.argus-run-filters > div { display: grid; gap: var(--s-1); }
+.argus-run-filters label { font-size: var(--text-xs); color: var(--muted); }
+.argus-run-filters :is(select, input) { margin: 0; height: 2.25rem; box-sizing: border-box; }
 .run-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: var(--s-2); border-radius: 50%; background: var(--muted); }
 .run-dot[data-status="needs_you"] { background: var(--warn); }
 .run-dot[data-status="rejected"], .run-dot[data-status="not_found"] { background: transparent; border: 1px solid var(--muted); }

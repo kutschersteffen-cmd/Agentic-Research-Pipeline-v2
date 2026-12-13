@@ -108,6 +108,15 @@ describe("whole run: filters", () => {
     expect(await screen.findByText("Showing the first 2,000 of 2,400 matching values. Narrow the filters.")).toBeTruthy();
   });
 
+  it("a failed reload is shown above the table", async () => {
+    const get = vi.spyOn(api, "getRunWalkthrough").mockResolvedValueOnce(run([cell()])).mockRejectedValue(new Error("min_cost must be at least 0"));
+    window.location.hash = "#/argus/walkthrough/r1";
+    render(<ArgusWalkthrough params={["r1"]} />);
+    fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "rejected" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("min_cost");
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("with no matching cell the table gives way to a line", async () => {
     vi.spyOn(api, "getRunWalkthrough").mockResolvedValue(run([]));
     render(<ArgusWalkthrough params={["r1"]} />);
@@ -157,6 +166,15 @@ describe("whole run: status dots and the picked value", () => {
     const panel = screen.getByRole("region", { name: "Steps of this value" });
     expect(within(panel).getByText("Cost").nextElementSibling?.textContent).toBe("$0.0035");
     expect(within(panel).getByText("Status").nextElementSibling?.textContent).toBe("2024: Accepted · 2025: Needs you");
+  });
+
+  it("a value whose walkthrough lists no passages shows a dash after Passages", async () => {
+    vi.spyOn(api, "getRunWalkthrough").mockResolvedValue(run([cell()]));
+    vi.spyOn(api, "getWalkthrough").mockResolvedValue({ passages: [] } as unknown as Walkthrough);
+    render(<ArgusWalkthrough params={["r1"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "48 s" }));
+    const panel = screen.getByRole("region", { name: "Steps of this value" });
+    await waitFor(() => expect(within(panel).getByText("Passages").nextElementSibling?.textContent).toBe("—"));
   });
 
   it("AC-38, AC-38b: the panel lists twelve passages with their pages, then a link to the rest", async () => {

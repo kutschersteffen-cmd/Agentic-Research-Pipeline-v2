@@ -28,6 +28,7 @@ function PanelPassages({ runId, company, item, periodEnd, href }: { runId: strin
   }, [runId, company, item, periodEnd]);
   if (w === null) return <p className="muted" role="status">Loading passages…</p>;
   if (w === "failed") return <p className="muted">The passages could not be read.</p>;
+  if (w.passages.length === 0) return <span className="muted">—</span>;
   const shown = w.passages.slice(0, PASSAGE_LINES);
   const rest = w.passages.length - shown.length;
   return (
@@ -102,29 +103,34 @@ export function ArgusRunWalkthrough({ runId, search = "" }: { runId: string; sea
         ))}
       </div>
       <div className="toolbar argus-run-filters" role="group" aria-label="Filter the values">
-        <label>Company
-          <select value={filters.company} onChange={(e) => apply({ company: e.target.value })}>
+        <div>
+          <label htmlFor="run-f-company">Company</label>
+          <select id="run-f-company" value={filters.company} onChange={(e) => apply({ company: e.target.value })}>
             <option value="">All companies</option>
             {w.companies.map((c) => <option key={c.company_id ?? ""} value={c.company_id ?? ""}>{c.company ?? c.company_id}</option>)}
           </select>
-        </label>
-        <label>Field
-          <select value={filters.field} onChange={(e) => apply({ field: e.target.value })}>
+        </div>
+        <div>
+          <label htmlFor="run-f-field">Field</label>
+          <select id="run-f-field" value={filters.field} onChange={(e) => apply({ field: e.target.value })}>
             <option value="">All fields</option>
             {w.fields.map((f) => <option key={f.field_id ?? ""} value={f.field_id ?? ""}>{f.field ?? f.field_id}</option>)}
           </select>
-        </label>
-        <label>Status
-          <select value={filters.status} onChange={(e) => apply({ status: e.target.value })}>
+        </div>
+        <div>
+          <label htmlFor="run-f-status">Status</label>
+          <select id="run-f-status" value={filters.status} onChange={(e) => apply({ status: e.target.value })}>
             <option value="">Any status</option>
             {Object.entries(STATUS_WORD).map(([id, word]) => <option key={id} value={id}>{word}</option>)}
           </select>
-        </label>
-        <label>Cost at least
-          <input type="number" min="0" step="0.01" value={minCost} placeholder="USD"
+        </div>
+        <div>
+          <label htmlFor="run-f-cost">Cost at least</label>
+          <input id="run-f-cost" type="number" min="0" step="0.01" value={minCost} placeholder="USD"
             onChange={(e) => setMinCost(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apply({ min_cost: minCost.trim() })} />
-        </label>
+        </div>
       </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
       <p className="muted" aria-live="polite">{showingLine(w)}</p>
       {w.cells.length === 0 ? <p className="muted">No value matches these filters.</p> : (
         <div className="table-wrap">

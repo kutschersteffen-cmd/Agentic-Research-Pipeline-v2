@@ -251,10 +251,10 @@ export function pageLabel(p: WalkthroughPassage): string {
 export const startPages = (passages: WalkthroughPassage[], docId: string): number[] =>
   [...new Set(passages.filter((p) => p.doc_id === docId && p.page_start != null).map((p) => p.page_start as number))].sort((a, b) => a - b);
 
-/** The text to box on the page image: the first citation quote the passage contains, else its first 120 characters cut back to a space. */
+/** The text to box on the page image: the row's first citation when the passage contains it, else its first 120 characters cut back to a space. */
 export function markText(text: string, quotes: string[]): string {
-  const q = quotes.find((x) => x.trim() && text.includes(x));
-  if (q) return q;
+  const q = quotes[0];
+  if (q?.trim() && text.includes(q)) return q;
   const head = text.slice(0, 120);
   return text.length > 120 && head.includes(" ") ? head.slice(0, head.lastIndexOf(" ")) : head;
 }
