@@ -1,0 +1,35 @@
+name: Backend environment
+description: >-
+  Python 3.11 with the backend installed editable (extras all, dev, postgres, emerging_themes). The whole Python
+  install is cached, keyed on pyproject.toml, the ISO week and the runner image, so most jobs skip the ~2 min install;
+  the pip install still runs and only fills in what changed. The weekly key picks up new releases within the ranges in
+  pyproject.toml. No pip download cache on top: it is ~3.5 GB, and the repo's 10 GB cache limit would evict this one.
+outputs:
+  playwright:
+    description: Installed Playwright version (keys the browser cache)
+    value: ${{ steps.install.outputs.playwright }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: "3.11"
+
+    - name: Week and runner image (cache key)
+      id: week
+      shell: bash
+      run: |
+        echo "week=$(date -u +%G-%V)" >>"$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-unknown}" >>"$GITHUB_OUTPUT"
+
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ env.pythonLocation }}
+        key: backend-env-${{ steps.week.outputs.image }}-${{ env.pythonLocation }}-${{ hashFiles('backend/pyproject.toml') }}-${{ steps.week.outputs.week }}
+
+    - name: Install backend package (dev extras)
+      id: install
+      shell: bash
+      run: |
+        pip install -e "./backend[all,dev,postgres,emerging_themes]"
+        echo "playwright=$(python -m playwright --version | awk '{print $2}')" >>"$GITHUB_OUTPUT"

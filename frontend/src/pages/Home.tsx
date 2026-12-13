@@ -7,7 +7,7 @@ import { WorkspaceIcon } from "../components/WorkspaceIcon";
 import { activatable } from "../lib/activatable";
 import { crumbDate, homeRows, homeSentence, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
 import { plainKey } from "../lib/keys";
-import { AskDrawerContext } from "../lib/useAskDrawer";
+import { AskPanelContext } from "../lib/useAskChat";
 import { useRuns } from "../lib/hubData";
 import { itemTitle } from "../lib/itemTitle";
 import type { WorkspaceId } from "../lib/processes";
@@ -33,7 +33,7 @@ export function HomePage() {
   const stewardship = (waitingQuery.data?.decisions ?? 0) + (waitingQuery.data?.ballots ?? 0);
   const items = useQuery(reviewItemsQuery).data ?? [];
   const queryClient = useQueryClient();
-  const ask = useContext(AskDrawerContext);
+  const ask = useContext(AskPanelContext);
   const phone = useNarrow("(max-width: 640px)");
   const [opened] = useState(() => new Date());
   const counts = openCounts(items);

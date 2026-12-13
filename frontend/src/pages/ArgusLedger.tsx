@@ -2,7 +2,6 @@ import "../styles/argusLedger.css";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
-import { PinnedAsk } from "../components/PinnedAsk";
 import { cellText, changeText, issuerRef, ledgerCsv, ledgerHref, ledgerYears, metaLine, series, verdictHref } from "../lib/argusLedger";
 import { useMe } from "../lib/reviewer";
 import { LedgerGridView } from "./ArgusLedgerGrid";
@@ -283,7 +282,6 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
               <div className="argus-ledger-side">
                 <LedgerChart ledger={ledger} field={chartField} />
                 <LedgerRatings ledger={ledger} />
-                <PinnedAsk about={ledger.name} canAsk={canEdit} suggestions={[...(chartField ? [`Why did ${chartField} change for ${ledger.name}?`] : []), `Which documents back ${ledger.name}'s latest values?`]} context={{ workspace: "argus", company_id: companyId }} />
               </div>
             </div>
           )}
