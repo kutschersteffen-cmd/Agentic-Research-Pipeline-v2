@@ -204,7 +204,8 @@ def _vectors(dsn: str, doc: SourceDocument, chunks: list[Chunk], sections: list[
 
 
 def _earlier_vectors(dsn: str, doc_id: str, version: str) -> dict[tuple[int, int, str, tuple], np.ndarray]:
-    """The MiniLM vectors of the document's chunks cut by a chunker in `VECTOR_REUSE_FROM`, by (char_start, char_end, text, heading_path)."""
+    """The MiniLM vectors of the document's chunks cut by a chunker in `VECTOR_REUSE_FROM`, by (char_start, char_end, text, heading_path).
+    The heading path is kept in the key because a re-cut outline can give the same span another section."""
     c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
     stmt = (select(c.char_start, c.char_end, c.text, s.heading_path, e.embedding)
             .join(s, s.section_id == c.section_id).join(e, (e.chunk_id == c.chunk_id) & (e.embed_model == EMBED_MODEL))
@@ -245,7 +246,7 @@ def resolve_company(settings: Settings, ref: str) -> UUID | None:
 
 
 def stale_rows(settings: Settings) -> list[Document]:
-    """Registry documents indexed under an older chunker only."""
+    """Registry documents that have chunks but none of the current chunker (the parser version is not looked at)."""
     return list(_registry_rows(require_dsn(settings), None, stale=True))
 
 
