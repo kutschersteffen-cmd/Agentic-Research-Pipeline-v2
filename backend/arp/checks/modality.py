@@ -30,21 +30,19 @@ ModalityKind = Literal[
     "NEUTRAL",
 ]
 
-_NEGATION_RE = re.compile(
-    r"\b(?:"
+_NEGATION_CUES = (
     r"have not been set|has not been set|"
     r"not yet (?:been )?(?:set|established|adopted|defined|validated)|"
     r"no (?:company-wide |group-wide )?(?:climate |net[- ]zero |ghg )?targets? (?:have|has) been|"
     r"do(?:es)? not (?:currently )?(?:have|report|disclose|set|adopt|validate)|"
-    r"currently no (?:plan|target|strategy|validated)|"
-    r"not (?:applicable|disclosed|reported)"
-    r")\b",
-    re.IGNORECASE,
+    r"currently no (?:plan|target|strategy|validated)"
 )
+_NEGATION_RE = re.compile(rf"\b(?:{_NEGATION_CUES}|not (?:applicable|disclosed|reported))\b", re.IGNORECASE)
+# For a question that asks for exclusions, "Category 11 is not applicable" is the answer; "we do not report" still is not.
+_NEGATION_STRICT_RE = re.compile(rf"\b(?:{_NEGATION_CUES})\b", re.IGNORECASE)
 
-# A question asking for "reasons for the exclusion" or starting "If X is reported, does ..." is answered Yes by
-# "Category 11 is not applicable" or "credits are not used": the negation check would block a correct Yes.
-_ALLOWS_NEGATIVE_DISCLOSURE_RE = re.compile(r"\bexclu\w+|^\s*if\b", re.IGNORECASE)
+# Questions answered Yes by a stated exclusion ("reasons for the exclusion of categories", carbon credits that are not used).
+_EXCLUSION_QUESTION_RE = re.compile(r"\bexclu\w+|\bcarbon credits\b", re.IGNORECASE)
 
 _CONDITIONAL_RE = re.compile(
     r"\b(?:"
@@ -94,8 +92,8 @@ def _split_sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s and s.strip()]
 
 
-def _classify_single_sentence(sentence: str) -> ModalityKind:
-    if _NEGATION_RE.search(sentence):
+def _classify_single_sentence(sentence: str, *, strict_negation: bool = False) -> ModalityKind:
+    if (_NEGATION_STRICT_RE if strict_negation else _NEGATION_RE).search(sentence):
         return "NEGATION"
     if _CONDITIONAL_RE.search(sentence):
         return "CONDITIONAL"
@@ -122,7 +120,9 @@ def classify_modality(quote: str) -> ModalityKind:
     return _classify_single_sentence(text)
 
 
-def classify_modality_for_field(quote: str, subject_keywords: list[str] | None = None) -> ModalityKind:
+def classify_modality_for_field(
+    quote: str, subject_keywords: list[str] | None = None, *, strict_negation: bool = False
+) -> ModalityKind:
     """Sentence-scoped, subject-bound modality classification.
 
     Prevents false-positive NEGATION blocks when a multi-sentence passage states a concrete
@@ -134,10 +134,10 @@ def classify_modality_for_field(quote: str, subject_keywords: list[str] | None =
         return "NEUTRAL"
     sentences = _split_sentences(text)
     if len(sentences) <= 1:
-        return _classify_single_sentence(text)
+        return _classify_single_sentence(text, strict_negation=strict_negation)
 
     kws = [k.lower() for k in (subject_keywords or []) if len(k) >= 3]
-    sent_mods = [(s, _classify_single_sentence(s)) for s in sentences]
+    sent_mods = [(s, _classify_single_sentence(s, strict_negation=strict_negation)) for s in sentences]
 
     # Prefer sentences mentioning the target field's subject when keywords are available.
     relevant = [(s, m) for s, m in sent_mods if kws and any(k in s.lower() for k in kws)]
@@ -174,14 +174,9 @@ def check_boolean_modality(spec: FieldDefinition, field: ExtractedField, _ctx: C
             CheckResult(check_id="modality.aspiration_only_walk", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.WARN),
         ]
 
-    if _ALLOWS_NEGATIVE_DISCLOSURE_RE.search(spec.description):  # a stated exclusion or non-use is itself the answer
-        return [
-            CheckResult(check_id="modality.negation_contradiction", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.BLOCK),
-            CheckResult(check_id="modality.aspiration_only_walk", layer=2, outcome=CheckOutcome.NOT_APPLICABLE, severity=Severity.WARN),
-        ]
-
     subject_kws = _extract_subject_keywords(spec)
-    modalities = [classify_modality_for_field(q, subject_kws) for q in grounded_quotes]
+    strict = _EXCLUSION_QUESTION_RE.search(spec.description) is not None
+    modalities = [classify_modality_for_field(q, subject_kws, strict_negation=strict) for q in grounded_quotes]
     all_negation = all(m == "NEGATION" for m in modalities)
     neg_res = CheckResult(
         check_id="modality.negation_contradiction",
