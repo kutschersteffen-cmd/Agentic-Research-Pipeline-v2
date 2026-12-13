@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-import json
 import logging
-import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 from pydantic import BaseModel
 
-from arp.core.safe_path import safe_id
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import DocumentChunk
 
@@ -109,20 +105,12 @@ def field_entry(
     }
 
 
-def trace_path(run_store, run_id: str, company_id: str) -> Path:
-    return run_store.run_dir(run_id) / "traces" / f"{safe_id(company_id, label='company id')}.json"
-
-
 def write_trace(run_store, run_id: str, company_id: str, trace: dict) -> None:
     """Best effort: a trace is a nice-to-have and must never fail a run."""
     if not trace:
         return
     try:
-        path = trace_path(run_store, run_id, company_id)
-        path.parent.mkdir(exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(trace), encoding="utf-8")
-        os.replace(tmp, path)
+        run_store.save_trace(run_id, company_id, trace)
     except Exception:
         logger.warning("could not write trace for run %s company %s", run_id, company_id, exc_info=True)
         try:
@@ -135,7 +123,4 @@ def write_trace(run_store, run_id: str, company_id: str, trace: dict) -> None:
 
 
 def read_trace(run_store, run_id: str, company_id: str) -> dict | None:
-    try:
-        return json.loads(trace_path(run_store, run_id, company_id).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    return run_store.read_trace(run_id, company_id)

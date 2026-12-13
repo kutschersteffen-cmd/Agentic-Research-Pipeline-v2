@@ -16,7 +16,7 @@ from arp.discovery.site_finder import DuckDuckGoSearchClient
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.library import LibraryEntry, save_library
 from arp.research.taxonomy_sources.news_mining import build_theme_from_news_and_transcripts
-from arp.storage.run_store import LegacyRunStore
+from arp.storage.run_store import RunStore
 
 S2 = "The web search could not be reached, so no new sources were found. Add a URL or upload a document below."
 S3_FLAG = "search_unreachable"
@@ -36,24 +36,24 @@ class Empty:
         return []
 
 
-def _discover(tmp_path, search_client, library: bool = False):
+def _discover(tmp_path, pg, search_client, library: bool = False):
     if library:
         save_library("hydrogen", [LibraryEntry(url="https://a.org/A", title="A", source_type="agency_report", summary="s",
                                                covers=[], fetchable=True, status="approved")], tmp_path / "lib")
-    store = LegacyRunStore(tmp_path / "runs")
+    store = RunStore(pg, tmp_path / "runs")
     state = run.create_run("Hydrogen", "hydrogen", "", "", False, run_store=store)
     return asyncio.run(run.discover(state.run_id, run_store=store, search_client=search_client, llm=None,
                                     user_agent="t", library_root=tmp_path / "lib"))
 
 
-def test_authority_run_with_search_down(tmp_path):  # AC-25, AC-26, AC-109
-    state = _discover(tmp_path, Down(), library=True)
+def test_authority_run_with_search_down(tmp_path, pg):  # AC-25, AC-26, AC-109
+    state = _discover(tmp_path, pg, Down(), library=True)
     assert (state.stage, state.error) == ("awaiting_sources", S2)
     assert [c.url for c in state.candidates] == ["https://a.org/A"]
 
 
-def test_authority_run_with_empty_search(tmp_path):  # AC-107
-    state = _discover(tmp_path, Empty())
+def test_authority_run_with_empty_search(tmp_path, pg):  # AC-107
+    state = _discover(tmp_path, pg, Empty())
     assert (state.stage, state.error) == ("awaiting_sources", None)
 
 

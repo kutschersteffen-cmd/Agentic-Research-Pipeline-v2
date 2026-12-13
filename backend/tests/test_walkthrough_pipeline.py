@@ -10,9 +10,12 @@ from collections import Counter
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from arp.api.deps import get_run_store
 from arp.api.main import app
+from arp.db.session import transaction
+from arp.db.trace_models import RunTrace
 from arp.extraction import pipeline
 from arp.extraction.adjudicator import AdjudicatorOutput
 from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft, PeriodValue
@@ -35,6 +38,7 @@ from arp.schemas.datapoints import (
 )
 from arp.schemas.golden_set import GoldenSetCase
 from arp.storage.run_store import RunStore
+from tests.postgres_helpers import pg_dsn
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
 from tests.test_transition_alignment_plan_extraction import _plan, _record, _script
 from tests.transition_alignment_helpers import ta_dirs  # noqa: F401 - fixture
@@ -60,13 +64,11 @@ def _ac1_llm(fake_llm):
     return fake_llm({"ExtractionDraft": [_draft(120.0, "invested $120 million in green capex")], "VerifierOutput": [AGREE]})
 
 
-async def _run(tmp_path, llm, *, schema=None, docs=(DOC,), settings=None, prepare=None):
+async def _run(tmp_path, llm, *, schema=None, docs=(DOC,), settings=None, ):
     settings = settings or _settings(tmp_path).model_copy(update={"hybrid_retrieval_enabled": False})
     store = RunStore(settings.postgres_dsn, settings.runs_dir)
     schema = schema or SCHEMA
     run_id = create_extraction_run(schema, [COMPANY], settings, store, trial=True)
-    if prepare:
-        prepare(store.run_dir(run_id))
     await execute_extraction_run(
         run_id, schema, [COMPANY], llm=llm, registry=DocumentSourceRegistry([_FixedDocSource(list(docs))]),
         settings=settings, run_store=store,
@@ -74,8 +76,8 @@ async def _run(tmp_path, llm, *, schema=None, docs=(DOC,), settings=None, prepar
     return store, run_id
 
 
-def _trace_file(store, run_id, company_id="c1"):
-    return store.run_dir(run_id) / "traces" / f"{company_id}.json"
+def _trace(store, run_id, company_id="c1") -> dict:
+    return store.read_trace(run_id, company_id)
 
 
 def _results(store, run_id) -> dict:
@@ -91,7 +93,7 @@ def _results(store, run_id) -> dict:
 async def test_run_writes_one_trace_file_per_company(tmp_path, fake_llm):  # AC-1
     llm = _ac1_llm(fake_llm)
     store, run_id = await _run(tmp_path, llm)
-    trace = json.loads(_trace_file(store, run_id).read_text())
+    trace = _trace(store, run_id)
     assert set(trace) == {"fields"}
     field_id = SCHEMA.fields[0].field_id
     assert set(trace["fields"]) == {field_id}
@@ -104,9 +106,9 @@ async def test_run_writes_one_trace_file_per_company(tmp_path, fake_llm):  # AC-
     assert positions == sorted(positions)
 
 
-async def test_trace_file_is_small(tmp_path, fake_llm):  # AC-31
+async def test_trace_is_small(tmp_path, fake_llm):  # AC-31
     store, run_id = await _run(tmp_path, _ac1_llm(fake_llm))
-    assert _trace_file(store, run_id).stat().st_size <= 8192
+    assert len(json.dumps(_trace(store, run_id))) <= 8192
 
 
 GROUP_DOC = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG",
@@ -167,7 +169,7 @@ async def test_derived_and_held_entries(tmp_path, fake_llm, monkeypatch):  # AC-
                           title="Acme Energy GmbH Sustainability Report 2025", full_text=TEXT)
     llm = fake_llm({})
     store, run_id = await _run(tmp_path, llm, docs=(held,))
-    trace = json.loads(_trace_file(store, run_id).read_text())
+    trace = _trace(store, run_id)
     assert llm.calls == []
     assert {k: e["skipped"] for k, e in trace["fields"].items()} == {
         f.field_id: "documents_held" for f in SCHEMA.fields}
@@ -177,7 +179,7 @@ async def test_ac_a3d_held_reason(tmp_path, fake_llm):
     held = SourceDocument(company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT,
                           title="Acme Energy GmbH Sustainability Report 2025", full_text=TEXT)
     store, run_id = await _run(tmp_path, fake_llm({}), docs=(held,))
-    trace = json.loads(_trace_file(store, run_id).read_text())
+    trace = _trace(store, run_id)
     assert {k: e["not_found_reason"] for k, e in trace["fields"].items()} == {f.field_id: "held" for f in SCHEMA.fields}
 
 
@@ -198,7 +200,7 @@ async def test_plan_documents_recorded(tmp_path, fake_llm):  # AC-41, AC-66
     store, run_id, _, llm = await _record(tmp_path, fake_llm, _script(plan))
     rows = [f for r in store.read_results(run_id) for f in r["fields"] if f["basis"] and f["basis"].startswith("action:")]
     assert len({r["basis"] for r in rows}) == 2
-    trace = json.loads(_trace_file(store, run_id, "c").read_text())
+    trace = _trace(store, run_id, "c")
     entry = trace["plans"]["P1"]
     assert entry["passages"] and all(set(p) == KEYS | {"page_start", "page_end"} and p["page_start"] == 1 for p in entry["passages"])  # walkthrough-pages: pages
     assert entry["extractor"]["answer"] == plan.model_dump(mode="json")
@@ -206,18 +208,21 @@ async def test_plan_documents_recorded(tmp_path, fake_llm):  # AC-41, AC-66
     assert llm.calls.count("PlanDraft") == 1
 
 
-async def test_trace_write_failure_does_not_fail_the_run(tmp_path, fake_llm):  # AC-14
-    store, run_id = await _run(
-        tmp_path, _ac1_llm(fake_llm), prepare=lambda run_dir: (run_dir / "traces").write_text("not a folder"),
-    )
+async def test_trace_write_failure_does_not_fail_the_run(tmp_path, fake_llm, monkeypatch):  # AC-14
+    def refuse(*a, **k):
+        raise RuntimeError("insert refused")
+
+    monkeypatch.setattr(RunStore, "save_trace", refuse)
+    store, run_id = await _run(tmp_path, _ac1_llm(fake_llm))
     manifest = store.load_manifest(run_id)
     assert manifest.status.value == "completed" and manifest.completed_count == 1
     assert [r["company_id"] for r in _results(store, run_id)["results"]] == ["c1"]
     assert [e["company_id"] for e in store.read_events(run_id) if e["type"] == "trace_write_failed"] == ["c1"]
 
 
-def _trace_files(root):
-    return list(root.glob("**/traces/*.json"))
+def _trace_rows() -> list:
+    with transaction(pg_dsn()) as s:
+        return list(s.scalars(select(RunTrace.run_id)))
 
 
 async def test_research_callers_write_no_trace(tmp_path, fake_llm):  # AC-24
@@ -234,7 +239,7 @@ async def test_research_callers_write_no_trace(tmp_path, fake_llm):  # AC-24
     profile, _ = await profile_stock(InferStock(company_id=COMPANY.company_id, name=COMPANY.name), documents=[theme],
                         registry=DocumentSourceRegistry([_FixedDocSource([theme])]), llm=llm2, verifier_llm=llm2,
                         settings=settings, field_limit=asyncio.Semaphore(1))
-    assert _trace_files(tmp_path) == []
+    assert _trace_rows() == []
     assert profile.description and profile.error is None  # the extraction really ran (profile_stock swallows errors)
 
 
@@ -244,7 +249,7 @@ async def test_golden_set_writes_no_trace(tmp_path, fake_llm, monkeypatch):  # A
                          document_text=TEXT, expected_value=120.0)
     report = await run_golden_set([case], llm=_ac1_llm(fake_llm), fuzzy_threshold=0.9, confidence_review_threshold=0.6)
     assert report.total == 1
-    assert _trace_files(tmp_path) == []
+    assert _trace_rows() == []
 
 
 async def test_model_call_counts_unchanged(tmp_path, fake_llm):  # AC-28, AC-29, AC-66, AC-73
@@ -258,7 +263,7 @@ async def test_model_call_counts_unchanged(tmp_path, fake_llm):  # AC-28, AC-29,
     schema = SCHEMA.model_copy(update={"fields": [SCHEMA.fields[0].model_copy(update={"high_risk": True})]})
     store, run_id = await _run(tmp_path / "ac2", llm, schema=schema)
     assert Counter(llm.calls) == {"ExtractionDraft": 2, "AdjudicatorOutput": 1}  # extractor, blind verifier, adjudicator
-    e = json.loads(_trace_file(store, run_id).read_text())["fields"][schema.fields[0].field_id]
+    e = _trace(store, run_id)["fields"][schema.fields[0].field_id]
     assert (e["verifier"]["blind"], e["verifier"]["answer"]["values"][0]["value"]) == (True, 2.794)
     assert (e["verifier"]["verdict"]["agrees"], e["adjudicator"]["answer"]["settled"]) == (False, False)
 
@@ -275,7 +280,7 @@ def _normalised(body: dict, run_id: str) -> str:
 
 async def test_results_unchanged_by_traces(tmp_path, fake_llm, monkeypatch):  # AC-25 stand-in
     store, traced = await _run(tmp_path / "a", _ac1_llm(fake_llm))
-    assert _trace_file(store, traced).exists()
+    assert _trace(store, traced)
     real = pipeline._extract_company
 
     async def _no_traces(*a, traces=None, **kw):  # as on main: no sink, nothing written
@@ -283,15 +288,15 @@ async def test_results_unchanged_by_traces(tmp_path, fake_llm, monkeypatch):  # 
 
     monkeypatch.setattr(pipeline, "_extract_company", _no_traces)
     store2, plain = await _run(tmp_path / "b", _ac1_llm(fake_llm))
-    assert not (store2.run_dir(plain) / "traces").exists()
+    assert store2.read_traces(plain) == []
     assert _normalised(_results(store, traced), traced) == _normalised(_results(store2, plain), plain)
 
 
-async def test_retention_removes_traces(tmp_path, fake_llm):  # AC-71
+async def test_retention_keeps_traces(tmp_path, fake_llm):  # AC-71, changed by postgres-job-engine slice 4: rows live as long as the run
     settings = _settings(tmp_path).model_copy(update={"hybrid_retrieval_enabled": False,
                                                       "blob_store_dir": tmp_path / "blobs"})
     store, run_id = await _run(tmp_path, _ac1_llm(fake_llm), settings=settings)
-    assert _trace_file(store, run_id).exists()
+    assert _trace(store, run_id)
     before = _results(store, run_id)
     old = (settings.retention_runs_days + 1) * 86400
     for f in store.run_dir(run_id).rglob("*"):
@@ -299,5 +304,5 @@ async def test_retention_removes_traces(tmp_path, fake_llm):  # AC-71
             t = f.stat().st_mtime - old
             os.utime(f, (t, t))
     cleanup(settings, apply=True)
-    assert _trace_files(store.run_dir(run_id).parent) == []
+    assert _trace(store, run_id)
     assert [r["fields"] for r in _results(store, run_id)["results"]] == [r["fields"] for r in before["results"]]

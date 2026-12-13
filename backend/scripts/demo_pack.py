@@ -182,6 +182,8 @@ def import_pack(settings: Settings, archive: Path) -> int:
                                  encoding="utf-8", errors="surrogateescape")
             shutil.copytree(src, dest, dirs_exist_ok=True)
             print(f"ok folder {field}: {dest}")
+        files = subprocess.run([sys.executable, "-m", "arp", "runs", "import-files", "--runs-dir", str(settings.runs_dir)], capture_output=True, text=True)
+        print(f"{'ok' if files.returncode == 0 else 'FAIL'} run files: {(files.stdout + files.stderr).strip().splitlines()[-1:]}")
         sync = subprocess.run([sys.executable, "-m", "arp", "db", "exposures", "sync", "--all"], capture_output=True, text=True)
         print(f"{'ok' if sync.returncode == 0 else 'FAIL'} theme exposures: {(sync.stdout + sync.stderr).strip().splitlines()[-1:]}")
         for rel, sha in manifest.get("documents_from_blobs", {}).items():
