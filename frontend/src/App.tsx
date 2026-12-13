@@ -17,7 +17,9 @@ import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
-import { HOME_KEYS, REVIEW_KEYS } from "./lib/keys";
+import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
+import { AskDrawer } from "./components/AskDrawer";
+import { AskDrawerContext, useAskDrawer } from "./lib/useAskDrawer";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, SchemaRef } from "./types";
 import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
@@ -227,6 +229,8 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
+  // The Ask ARP drawer: its chat and its `/` and Esc keys live here, not in the drawer.
+  const drawer = useAskDrawer(canAsk, `#${location.pathname}`);
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -267,7 +271,8 @@ function App() {
   }
 
   return (
-    <div className="app-shell app-shell-linear">
+    <AskDrawerContext.Provider value={{ show: drawer.show }}>
+    <div className={drawer.open ? "app-shell app-shell-linear app-shell-ask" : "app-shell app-shell-linear"}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -286,7 +291,7 @@ function App() {
         <CommandPalette
           items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? askAgent : undefined}
+          onAsk={canAsk ? drawer.askNow : undefined}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
@@ -353,9 +358,11 @@ function App() {
         {active === "issuerWarRoom" && <IssuerWarRoom params={route.params} />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine keys={active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []} />
+        <StatusLine home={active === "home"} keys={[...(active === "home" ? HOME_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
+      {drawer.open && <AskDrawer drawer={drawer} />}
     </div>
+    </AskDrawerContext.Provider>
   );
 }
 

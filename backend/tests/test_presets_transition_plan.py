@@ -47,7 +47,7 @@ def test_scope_1_target_guideline_asks_about_scope_1():
     f = next(f for f in build_transition_plan_schema().fields if f.name == "A_coverage_6")
     assert "reported for scope 1 emissions" in f.extraction_instructions
     assert "scope 2 emissions of the company" not in f.extraction_instructions
-    assert f.version == 4  # guideline (v2), requires rule (v3), guideline include-terms in seed_keywords (v4)
+    assert f.version == 5  # guideline (v2), requires rule (v3), guideline include-terms in seed_keywords (v4), search_queries/esrs_refs/indicator_kind (v5)
 
 
 # --- contradiction rules (spec 2026-10-21-retire-transition-plan-pipeline-design, section 2) ---
@@ -99,7 +99,7 @@ def test_rule_bearing_fields_are_exactly_13():  # AC-9
 
 def test_versions():  # AC-10
     for fid, f in _built().items():
-        assert f.version == _MAIN[fid]["version"] + (fid in _PAIRS) + (fid in _KEYWORDS_CHANGED), fid
+        assert f.version == _MAIN[fid]["version"] + (fid in _PAIRS) + (fid in _KEYWORDS_CHANGED) + fid.startswith("tp_a_"), fid  # +1 on the 64 indicators: search_queries, esrs_refs, indicator_kind
 
 
 def test_everything_else_unchanged():  # AC-26
@@ -107,7 +107,7 @@ def test_everything_else_unchanged():  # AC-26
     assert [f["field_id"] for f in got] == list(_MAIN) and len(got) == 72
     for f in got:
         want = _MAIN[f["field_id"]]
-        skip = {"graph_keywords"} | ({"rules", "version"} if f["field_id"] in _PAIRS else set())  # graph_keywords: new attribute, absent in main's snapshot
+        skip = {"graph_keywords", "search_queries", "esrs_refs", "indicator_kind"} | ({"rules"} if f["field_id"] in _PAIRS else set()) | {"version"}  # new attributes absent in main's snapshot
         if f["field_id"] in _KEYWORDS_CHANGED:  # include-terms are added after main's keywords; version: test_versions
             skip |= {"seed_keywords", "version"}
             assert f["seed_keywords"][:len(want["seed_keywords"])] == want["seed_keywords"], f["field_id"]

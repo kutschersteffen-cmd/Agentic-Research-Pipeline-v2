@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
@@ -8,6 +8,7 @@ import { WorkspaceIcon } from "../components/WorkspaceIcon";
 import { activatable } from "../lib/activatable";
 import { crumbDate, homeRows, homeSentence, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
 import { plainKey } from "../lib/keys";
+import { AskDrawerContext } from "../lib/useAskDrawer";
 import { useRuns } from "../lib/hubData";
 import { itemTitle } from "../lib/itemTitle";
 import type { WorkspaceId } from "../lib/processes";
@@ -32,6 +33,7 @@ export function HomePage() {
   const stewardship = (waitingQuery.data?.decisions ?? 0) + (waitingQuery.data?.ballots ?? 0);
   const items = useQuery({ queryKey: queryKeys.reviewItems, queryFn: () => api.listReviewItems().then((r) => r.items) }).data ?? [];
   const queryClient = useQueryClient();
+  const ask = useContext(AskDrawerContext);
   const phone = useNarrow("(max-width: 640px)");
   const [opened] = useState(() => new Date());
   const counts = openCounts(items);
@@ -62,6 +64,12 @@ export function HomePage() {
     setFilter(workspaceOfItem(item).id);
     setChosen(item);
   };
+  // A mark of the wait chart chooses its item here too (StatusLine sends it).
+  useEffect(() => {
+    const onChoose = (e: Event) => choose((e as CustomEvent<ReviewItem>).detail);
+    window.addEventListener("arp:choose-item", onChoose);
+    return () => window.removeEventListener("arp:choose-item", onChoose);
+  });
   useEffect(() => {
     // Braces: scrollIntoView may return a Promise, which React would call as the effect's cleanup.
     document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" });
@@ -92,6 +100,7 @@ export function HomePage() {
         <div className="home-lead-row">
           <p className="home-lead">{homeSentence(items, error ? null : runs)}</p>
           <div className="home-actions">
+            <button type="button" className="home-button" onClick={ask.show}>Ask ARP <kbd>/</kbd></button>
             <a className="home-button home-button-primary" href="#/argus/new">New extraction</a>
           </div>
         </div>

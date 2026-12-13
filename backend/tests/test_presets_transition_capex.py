@@ -30,6 +30,8 @@ def test_ac47_existing_presets_unchanged():
             # guideline include-terms in seed_keywords moved these up one version (spec retrieval-gold-set-and-question-queries)
             keywords = {"tp_" + i.lower().replace(" ", "_") for i in _KEYWORDS_CHANGED}
             fields = [{**f, "version": f["version"] + (f["field_id"] in keywords)} for f in fields]
+            # search_queries, esrs_refs and indicator_kind moved the 64 indicators up one more (spec transition-pipeline-v2)
+            fields = [{**f, "version": f["version"] + f["field_id"].startswith("tp_a_")} for f in fields]
         if pid == "sch_green_lowcarbon":  # the three share fields moved to version 3 (spec 2026-10-31-extraction-quick-wins)
             fields = [{**f, "version": 3 if f["field_id"].endswith("_share_pct") else f["version"]} for f in fields]
         assert [_shape(f) for f in PRESETS[pid]().fields] == fields

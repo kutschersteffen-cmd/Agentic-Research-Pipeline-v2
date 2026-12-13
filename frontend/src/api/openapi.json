@@ -45,6 +45,45 @@
     "title": "ActLeverOut",
     "type": "object"
    },
+   "Action": {
+    "properties": {
+     "body": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Body"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "POST",
+       "LINK"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "method",
+     "path"
+    ],
+    "title": "Action",
+    "type": "object"
+   },
    "ActionOut": {
     "properties": {
      "act_lever": {
@@ -215,6 +254,14 @@
        "$ref": "#/components/schemas/ClassificationRow"
       },
       "title": "Classifications",
+      "type": "array"
+     },
+     "exposures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ExposureRow"
+      },
+      "title": "Exposures",
       "type": "array"
      },
      "themes": {
@@ -11515,6 +11562,35 @@
     "title": "EscalationStage",
     "type": "string"
    },
+   "Evidence": {
+    "properties": {
+     "href": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Href"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "text"
+    ],
+    "title": "Evidence",
+    "type": "object"
+   },
    "EvidenceRef": {
     "properties": {
      "char_end": {
@@ -12227,6 +12303,120 @@
     "title": "ExposureItem",
     "type": "object"
    },
+   "ExposureRow": {
+    "description": "A company's verdict on one theme graph node in its newest run of a taxonomy (spec ontology-context). Shares are\nfractions from 0 to 1.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "evidence_count": {
+      "title": "Evidence Count",
+      "type": "integer"
+     },
+     "exposure_estimate": {
+      "title": "Exposure Estimate",
+      "type": "string"
+     },
+     "node_id": {
+      "title": "Node Id",
+      "type": "string"
+     },
+     "node_name": {
+      "title": "Node Name",
+      "type": "string"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "activity_id",
+     "verdict",
+     "exposure_estimate",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "role",
+     "run_id",
+     "evidence_count"
+    ],
+    "title": "ExposureRow",
+    "type": "object"
+   },
    "ExposureThresholds": {
     "properties": {
      "majority": {
@@ -12651,6 +12841,14 @@
       "description": "ISO date the definition took effect.",
       "title": "Effective From"
      },
+     "esrs_refs": {
+      "description": "Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
      "extraction_instructions": {
       "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
       "title": "Extraction Instructions",
@@ -12672,6 +12870,22 @@
       "default": false,
       "title": "High Risk",
       "type": "boolean"
+     },
+     "indicator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
+      "title": "Indicator Kind"
      },
      "name": {
       "title": "Name",
@@ -12726,6 +12940,14 @@
        ]
       },
       "title": "Rules",
+      "type": "array"
+     },
+     "search_queries": {
+      "description": "Declarative multi-query strings fused via RRF during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Search Queries",
       "type": "array"
      },
      "seed_keywords": {
@@ -16928,6 +17150,24 @@
      "item_key"
     ],
     "title": "LookAtItem",
+    "type": "object"
+   },
+   "LookedAt": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "count"
+    ],
+    "title": "LookedAt",
     "type": "object"
    },
    "Mandate": {
@@ -23236,6 +23476,7 @@
      "HAS_FACT",
      "CITES",
      "EXPOSED_TO_THEME",
+     "EXPOSED_TO_NODE",
      "SUPPLIES_TO",
      "PPA_SUPPLIES_TO",
      "PARENT_OF",
@@ -26237,6 +26478,95 @@
      "run_id"
     ],
     "title": "RunReview",
+    "type": "object"
+   },
+   "RunReviewSuggestions": {
+    "properties": {
+     "cost_by_stage": {
+      "items": {
+       "$ref": "#/components/schemas/StageCostRow"
+      },
+      "title": "Cost By Stage",
+      "type": "array"
+     },
+     "dropped": {
+      "title": "Dropped",
+      "type": "integer"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "looked_at": {
+      "items": {
+       "$ref": "#/components/schemas/LookedAt"
+      },
+      "title": "Looked At",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "status": {
+      "enum": [
+       "none",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/Suggestion"
+      },
+      "title": "Suggestions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "run_id",
+     "status",
+     "started_at",
+     "finished_at",
+     "error",
+     "suggestions",
+     "dropped",
+     "looked_at",
+     "cost_by_stage"
+    ],
+    "title": "RunReviewSuggestions",
     "type": "object"
    },
    "RunStageProgress": {
@@ -29764,6 +30094,39 @@
     "title": "SourcesRequest",
     "type": "object"
    },
+   "StageCostRow": {
+    "properties": {
+     "calls": {
+      "title": "Calls",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "integer"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage",
+     "label",
+     "cost_usd",
+     "calls",
+     "seconds"
+    ],
+    "title": "StageCostRow",
+    "type": "object"
+   },
    "StalenessReport": {
     "properties": {
      "as_of": {
@@ -30416,6 +30779,106 @@
      "fir_theme"
     ],
     "title": "SuggestedIssue",
+    "type": "object"
+   },
+   "Suggestion": {
+    "properties": {
+     "action": {
+      "$ref": "#/components/schemas/Action"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/Evidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "expected_effect": {
+      "title": "Expected Effect",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "fields",
+       "settings",
+       "definition",
+       "documents"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "state": {
+      "default": "open",
+      "enum": [
+       "open",
+       "applied",
+       "dismissed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "state_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State At"
+     },
+     "state_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State By"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "why",
+     "expected_effect",
+     "evidence",
+     "action"
+    ],
+    "title": "Suggestion",
+    "type": "object"
+   },
+   "SuggestionStateRequest": {
+    "properties": {
+     "state": {
+      "enum": [
+       "applied",
+       "dismissed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "SuggestionStateRequest",
     "type": "object"
    },
    "TableRef": {
@@ -33362,6 +33825,39 @@
      "id"
     ],
     "title": "TurnDocument",
+    "type": "object"
+   },
+   "TurnThread": {
+    "properties": {
+     "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "turns": {
+      "title": "Turns",
+      "type": "integer"
+     },
+     "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+     },
+     "workspace": {
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "thread_id",
+     "title",
+     "workspace",
+     "updated_at",
+     "turns"
+    ],
+    "title": "TurnThread",
     "type": "object"
    },
    "UncoveredSector": {
@@ -37601,6 +38097,78 @@
      }
     },
     "summary": "List Skills",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turn-threads": {
+   "get": {
+    "description": "The signed-in person's `POST /api/agent/turns` threads, newest first, at most 50 (the Ask drawer's Chats).",
+    "operationId": "list_turn_threads_api_agent_turn_threads_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TurnThread"
+         },
+         "title": "Response List Turn Threads Api Agent Turn Threads Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Turn Threads",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turn-threads/{thread_id}": {
+   "get": {
+    "operationId": "get_turn_thread_api_agent_turn_threads__thread_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AgentTurn"
+         },
+         "title": "Response Get Turn Thread Api Agent Turn Threads  Thread Id  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Turn Thread",
     "tags": [
      "agent"
     ]
@@ -52130,6 +52698,151 @@
     "summary": "Resume Run Endpoint",
     "tags": [
      "runs"
+    ]
+   }
+  },
+  "/api/runs/{run_id}/review-suggestions": {
+   "get": {
+    "operationId": "get_review_suggestions_api_runs__run_id__review_suggestions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReviewSuggestions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Review Suggestions",
+    "tags": [
+     "run review"
+    ]
+   },
+   "post": {
+    "description": "Starts the review as a task; read it with GET until `status` is `done` or `failed`. A review that is already\nrunning is returned unchanged.",
+    "operationId": "post_review_suggestions_api_runs__run_id__review_suggestions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunReviewSuggestions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Review Suggestions",
+    "tags": [
+     "run review"
+    ]
+   }
+  },
+  "/api/runs/{run_id}/review-suggestions/{suggestion_id}": {
+   "patch": {
+    "description": "Records that the person applied or dismissed the suggestion; it applies nothing itself.",
+    "operationId": "patch_review_suggestion_api_runs__run_id__review_suggestions__suggestion_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "suggestion_id",
+      "required": true,
+      "schema": {
+       "title": "Suggestion Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SuggestionStateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Suggestion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Review Suggestion",
+    "tags": [
+     "run review"
     ]
    }
   },

@@ -9,6 +9,11 @@
    (which would stop the page's vertical margins collapsing). Its top margin keeps the page as tall as the old bottom padding. */
 .app-status { position: sticky; top: calc(100vh - 32px); bottom: 0; z-index: 30; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 32px; margin: calc(var(--pad-b) - 32px) calc(-1 * var(--pad-x)) 0; padding: 0 var(--pad-x); border-top: 1px solid var(--panel-border); background: var(--bg); color: var(--muted); font: 12px var(--font-mono); white-space: nowrap; }
 .app-status a { color: inherit; text-decoration: none; }
+.app-status button.app-status-wait { display: inline-flex; align-items: center; gap: 8px; height: 24px; margin: 0 0 0 -8px; padding: 0 8px; border: 1px solid var(--panel-border-strong); border-radius: 6px; background: var(--arp-hover); color: var(--arp-ink); font: 500 12px var(--font-display); }
+.app-status button.app-status-wait:hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); }
+.app-status-wait span { color: var(--muted); font: 400 12px var(--font-mono); }
+.app-status-chevron { transition: transform 0.15s; }
+.app-status-wait[aria-expanded="true"] .app-status-chevron { transform: rotate(180deg); }
 .app-status b { color: var(--arp-amber); font-weight: 400; }
 .app-status-agents { display: inline-flex; align-items: center; gap: 8px; }
 .app-status-agents[data-running] { color: var(--arp-run); }
