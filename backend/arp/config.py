@@ -160,11 +160,18 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=100_000_000, description="Largest manual document upload accepted, in bytes.")
     max_request_bytes: int = Field(default=250_000_000, description="Largest multipart/form-data request accepted, in bytes (whole body).")
     max_body_bytes: int = Field(default=20_000_000, description="Largest request of any other kind accepted, in bytes (whole body).")
+    desk_uploads_dir: Path = Field(
+        default=REPO_ROOT / "data" / "desk_uploads",
+        description="Reports uploaded into Research Desk chats, as <dir>/<chat id>/<upload id>/<file name>.",
+    )
     cache_dir: Path = Field(default=REPO_ROOT / "backend" / ".cache")
     document_store_dir: Path = Field(
         default=REPO_ROOT / "backend" / ".document_store",
         description="SQLite content-addressed cache of parsed document text; see arp.storage.document_store.",
     )
+    argus_bench_cases: Path | None = Field(default=None, description="Cases file a profile test measures against; default: the retrieval golden set.")
+    argus_bench_documents_dir: Path | None = Field(default=None, description="Where a profile test finds the case documents; default: documents/ beside the cases file.")
+    argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     vote_monitoring_window_days: int = Field(default=365, description="Days a vote stays in the monitoring window.")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
@@ -568,10 +575,13 @@ class Settings(BaseSettings):
         default=True, description="Track the catalog's tracked themes on the week's signal texts after every full radar run."
     )
     theme_tracking_query_terms_per_activity: int = Field(
-        default=2, description="Seed keywords per activity of a tracked theme added to the radar's EDGAR and GDELT searches; 0 adds none."
+        default=2, description="Seed keywords per activity of a tracked theme put in its radar query; 0 adds none."
     )
-    theme_tracking_max_query_terms: int = Field(
-        default=40, description="Cap on the extra search terms from tracked themes, after deduplication."
+    theme_tracking_max_queries: int = Field(
+        default=40, ge=0, description="Cap on the number of extra radar queries, one per tracked theme; 0 adds none."
+    )
+    theme_tracking_max_terms_per_query: int = Field(
+        default=8, ge=0, description="Cap on the terms in one tracked theme's radar query (its terms are joined with OR); 0 adds none."
     )
     emerging_themes_company_exposure_enabled: bool = Field(
         default=True,
@@ -685,6 +695,9 @@ class Settings(BaseSettings):
     )
     retention_originals_days: int = Field(
         default=3650, ge=365, description="Stored originals in blob_store_dir, by file age."
+    )
+    retention_desk_uploads_days: int = Field(
+        default=30, ge=1, description="Research Desk uploads not saved to a company are deleted after this many days."
     )
     trace_retention_days: int = Field(
         default=365, ge=0,

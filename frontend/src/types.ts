@@ -55,8 +55,11 @@ export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
 export type FlowProgress = Served<S["FlowProgress"]>;
 export type RunReview = Served<S["RunReview"]>;
+export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
+export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 export type Ledger = Served<S["Ledger"]>;
 export type LedgerCompany = Served<S["LedgerCompany"]>;
+export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type CompanyProgress = Served<S["CompanyProgress"]>;

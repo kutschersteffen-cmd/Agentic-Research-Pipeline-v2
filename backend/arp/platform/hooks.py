@@ -69,13 +69,13 @@ def get_theme_tracker() -> ThemeTracker | None:
     return _theme_tracker
 
 
-QueryTermsProvider = Callable[..., list[str]]
+QueryTermsProvider = Callable[..., list[list[str]]]
 
 _query_terms_provider: QueryTermsProvider | None = None
 
 
 def register_query_terms_provider(fn: QueryTermsProvider) -> None:
-    """Register `fn(settings) -> list[str]`: extra search terms the radar's EDGAR and GDELT sources add to their defaults."""
+    """Register `fn(settings) -> list[list[str]]`: extra queries (a group of terms each) the radar's EDGAR and GDELT sources add to their defaults."""
     global _query_terms_provider
     _query_terms_provider = fn
 

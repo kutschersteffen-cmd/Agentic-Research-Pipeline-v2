@@ -71,7 +71,7 @@ def wire() -> None:
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
-    register_query_terms_provider(rd_lab.tracked_query_terms)
+    register_query_terms_provider(rd_lab.tracked_query_groups)
     register_semantic_adapters(
         MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
         FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),

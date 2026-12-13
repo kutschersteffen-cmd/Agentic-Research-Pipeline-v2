@@ -339,3 +339,12 @@ def test_an_old_task_cannot_overwrite_a_newer_review(env):
 def test_a_started_at_without_a_time_zone_still_reads(env):
     JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, {"run_id": RUN, "status": "running", "started_at": "2020-01-01T00:00:00"})
     assert env.client.get(URL).json()["status"] == "failed"
+
+
+def test_a_settings_draft_naming_an_unknown_model_is_dropped(env):
+    assert env.review(settings_draft(settings={"model": "gpt-invented-9"}))["suggestions"] == []
+    body = env.review(settings_draft(settings={"model": env.settings.llm_verifier_model}))
+    assert body["dropped"] == 1  # the verifier's model is configured, but the extractor must differ from the verifier
+    known = env.review(settings_draft(settings={"model": "gemini-3.8-flash"}))
+    assert known["suggestions"][0]["action"]["body"]["settings"]["model"] == "gemini-3.8-flash"
+    assert env.review(settings_draft(settings={"model": None, "passages_per_field": 5}))["suggestions"][0]["action"]["body"]["settings"]["model"] is None
