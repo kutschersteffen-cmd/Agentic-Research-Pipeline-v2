@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { entryTab } from "../src/lib/nav.ts";
 import { pillText } from "../src/lib/landing.ts";
-import { hexRgb, landingGround, orbGlow } from "../src/lib/orbMotion.ts";
+import { hexRgb, landingGround } from "../src/lib/orbMotion.ts";
 
 // Night Desk release 5 (docs/superpowers/specs/2026-11-09-night-desk-landing-design.md).
 test("r5_ac1", () => { for (const h of ["", "#", "#/", "#/welcome"]) assert.equal(entryTab(h), "welcome", h); });
@@ -57,10 +57,6 @@ test("landing_ac3_pill_text", () => {
   assert.equal(pillText(null, 267), "267 items need you");
   assert.equal(pillText(2, null), "2 agents at work");
   assert.equal(pillText(null, null), null);
-});
-test("landing_ac12c_orb_glow", () => {
-  assert.deepEqual(orbGlow(false), { gain: 1, radius: 0.62, sprite: 3.2 });
-  assert.deepEqual(orbGlow(true), { gain: 0.65, radius: 0.5, sprite: 2.5 });
 });
 test("landing_hex_rgb", () => {
   assert.deepEqual(hexRgb(" #FFFFFF "), [1, 1, 1]);

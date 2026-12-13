@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import stillUrl from "../assets/orb-still.webp";
+import stillDarkUrl from "../assets/orb-still.webp";
+import stillLightUrl from "../assets/orb-still-light.webp";
 import {
-  COLOUR_HEX,
   OrbClock,
   PHASE_LABEL,
   QualityRule,
   MAX_STEP,
+  hexRgb,
   landingGround,
   pinnedLevel,
-  type OrbColour,
+  surfaceGround,
   type OrbLevel,
+  type OrbLook,
   type OrbPhase,
   type OrbQuality,
 } from "../lib/orbMotion";
 import type { OrbScene } from "../orb/orbScene";
 
-export type OrbPlace = "landing" | "start" | "workspace" | "agent";
+export type OrbPlace = "landing" | "start" | "workspace";
 
 interface Props {
   place: OrbPlace;
@@ -25,13 +27,12 @@ interface Props {
   label?: boolean;
   /** The ring around the core pulses while the Orb is otherwise idle (landing: "Open ARP" hovered or focused). */
   speaking?: boolean;
-  /** Agent screen: an ask is in flight. */
+  /** An ask is in flight: the Orb speaks. */
   working?: boolean;
 }
 
 interface Live {
   phase: OrbPhase;
-  colour: OrbColour;
   quality: OrbQuality;
   paused: boolean;
 }
@@ -39,6 +40,19 @@ interface Live {
 const PIN_KEY = "arp.orb";
 const SESSION_KEY = "arp.orb.level";
 const read = (s: () => Storage, k: string) => { try { return s().getItem(k); } catch { return null; } };
+/** The Orb's ink and hot colours come from the theme's tokens; it draws onto the landing ground or the card it sits in. */
+function readLook(el: HTMLElement, place: OrbPlace): OrbLook {
+  const html = document.documentElement;
+  const light = html.dataset.theme === "light";
+  const token = (name: string) => {
+    const rgb = hexRgb(getComputedStyle(html).getPropertyValue(name));
+    if (!rgb) throw new Error(`${name} is not a hex colour`);
+    return rgb;
+  };
+  const landing = place === "landing" ? landingGround(getComputedStyle(html).getPropertyValue("--arp-ground"), light) : undefined;
+  const ground = landing ?? surfaceGround(el, light);
+  return { ground: ground.rgb, ink: token("--orb-ink"), hot: token("--orb-hot") };
+}
 const write = (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* storage blocked: this page only */ } };
 
 /**
@@ -56,7 +70,6 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
 
   useEffect(() => {
     const el = root.current!;
-    const agent = place === "agent";
     const pin = pinnedLevel(read(() => localStorage, PIN_KEY));
     // With a pin the session level is neither read nor written.
     const stored = pin ?? pinnedLevel(read(() => sessionStorage, SESSION_KEY));
@@ -65,7 +78,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       setMode("still");
       return;
     }
-    const level: OrbLevel = agent ? "low" : (stored ?? "high");
+    const level: OrbLevel = stored ?? "high";
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" });
     if (!gl) {
@@ -82,14 +95,14 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     let last = -1;
     let failed = 0;
     let logged = false;
-    const rule = agent || pin ? null : new QualityRule(level);
+    const rule = pin ? null : new QualityRule(level);
     let quality = level as OrbQuality;
     const clock = new OrbClock(intro);
     clockRef.current = clock;
     let shown: Live | null = null;
     const show = (paused: boolean) => {
-      const next = { phase: clock.phase, colour: clock.colour, quality, paused };
-      if (shown && shown.phase === next.phase && shown.colour === next.colour && shown.quality === next.quality && shown.paused === next.paused) return;
+      const next = { phase: clock.phase, quality, paused };
+      if (shown && shown.phase === next.phase && shown.quality === next.quality && shown.paused === next.paused) return;
       shown = next;
       setLive(next);
     };
@@ -101,6 +114,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      themes.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", toStill);
       el.removeEventListener("pointermove", onMove);
@@ -150,7 +164,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       if (ev.started) scene.transform();
       if (ev.committed) scene.commit();
       try {
-        scene.frame(Math.min(dt, MAX_STEP), clock.phase, voice.current && (clock.phase === "speaking" || agent));
+        scene.frame(Math.min(dt, MAX_STEP), clock.phase, voice.current && clock.phase === "speaking");
         failed = 0;
       } catch (error) {
         if (!logged) console.error("Orb frame failed", error);
@@ -188,6 +202,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       run();
     });
     const ro = new ResizeObserver(() => scene?.resize(side(), dpr()));
+    const themes = new MutationObserver(() => scene?.setLook(readLook(el, place)));
 
     let over = false;
     const local = (e: PointerEvent) => {
@@ -195,7 +210,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
     const onMove = (e: PointerEvent) => {
-      if (!scene || agent) return;
+      if (!scene) return;
       const [x, y] = local(e);
       over = scene.pointer(x, y, true);
       const h = hint.current;
@@ -210,7 +225,7 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
       if (hint.current) hint.current.hidden = true;
     };
     const onClick = (e: MouseEvent) => {
-      if (!scene || agent) return;
+      if (!scene) return;
       const [x, y] = local(e as PointerEvent);
       scene.pointer(x, y, true);
       if (clock.click()) {
@@ -225,7 +240,8 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
     import("../orb/orbScene")
       .then(({ createOrbScene }) => {
         if (done) return;
-        scene = createOrbScene(canvas, gl, { quality, intro, ground: place === "landing" ? landingGround(getComputedStyle(document.documentElement).getPropertyValue("--arp-ground"), document.documentElement.dataset.theme === "light") : undefined });
+        scene = createOrbScene(canvas, gl, { quality, intro, look: readLook(el, place) });
+        themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
         scene.resize(side(), dpr());
         io.observe(el);
         ro.observe(el);
@@ -257,24 +273,27 @@ export function Orb({ place, intro = false, label = false, speaking = false, wor
         aria-label="ARP Orb"
         data-orb-mode={mode ?? undefined}
         data-orb-phase={isLive ? live.phase : undefined}
-        data-orb-colour={mode === "still" ? "petrol" : isLive ? live.colour : undefined}
+        data-orb-colour="petrol"
         data-orb-quality={isLive ? live.quality : undefined}
         data-orb-state={working ? "working" : "idle"}
         data-orb-paused={isLive && live.paused ? "true" : undefined}
       >
-        {mode === "still" && <img src={stillUrl} alt="" width={800} height={800} draggable={false} />}
+        {mode === "still" && (
+          <>
+            <img className="orb-still-dark" src={stillDarkUrl} alt="" width={800} height={800} draggable={false} />
+            <img className="orb-still-light" src={stillLightUrl} alt="" width={800} height={800} draggable={false} />
+          </>
+        )}
       </div>
       {label && isLive && (
         <span className="orb-label" data-orb-label aria-hidden="true">
-          <i style={{ background: COLOUR_HEX[live.colour] }} />
+          <i />
           {PHASE_LABEL[live.phase]}
         </span>
       )}
-      {place !== "agent" && (
-        <span ref={hint} className="orb-hint" aria-hidden="true" hidden>
-          Click to transform
-        </span>
-      )}
+      <span ref={hint} className="orb-hint" aria-hidden="true" hidden>
+        Click to transform
+      </span>
     </>
   );
 }

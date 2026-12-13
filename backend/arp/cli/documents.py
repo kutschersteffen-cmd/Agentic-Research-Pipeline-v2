@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import date
 from pathlib import Path
 
 import typer
 
-from arp.cli._shared import _document_content_store, _registry, _run_store
+from arp.cli._shared import _document_content_store, _local_registry, _registry, _run_store
 from arp.config import get_settings
 from arp.research.funnel import chunks_for, passage_vectors
 from arp.research.match_graph import _funnel_content_store
@@ -97,6 +98,86 @@ def documents_index(
         raise typer.Exit(2)
     scope = None if all_documents else [found for found in resolved if found is not None]
     typer.echo(index_registry(settings, _document_content_store(), companies=scope, embed=embed).summary())
+
+
+@documents_app.command("annual-index")
+def documents_annual_index(
+    universe: str = typer.Option("msci_world", "--universe", help="Universe whose companies get their latest annual report indexed; with --universe-file, its label."),
+    universe_file: Path | None = typer.Option(None, "--universe-file", help="Companies from an index holdings .xlsx or a universe .csv/.json instead of a named universe."),
+    as_of: str = typer.Option("", "--as-of", help="YYYY-MM-DD; default today. A report counts if published in the year and a half before."),
+    limit: int | None = typer.Option(None, "--limit", help="Only the first N companies (by name; in file order with --universe-file); for a trial run."),
+    embed: bool = typer.Option(False, "--embed/--no-embed", help="Also store MiniLM vectors (about 6 chunks a second on 4 cores; a report has 1,000-2,500 chunks)."),
+) -> None:
+    """Full-text indexes the latest annual report of every company in a universe. Safe to re-run: indexed reports are skipped."""
+    from arp.retrieval.annual_index import UnknownUniverse, index_latest_annual_reports
+
+    day = _day(as_of)
+
+    def progress(done: int, total: int) -> None:
+        if done % 50 == 0 or done == total:
+            typer.echo(f"{done}/{total} companies")
+
+    try:
+        report = index_latest_annual_reports(
+            get_settings(), _document_content_store(), universe, day,
+            universe_file=universe_file, limit=limit, embed=embed, progress=progress)
+    except (UnknownUniverse, OSError, ValueError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(report.summary())
+    for line in report.failed:
+        typer.echo(f"  {line}", err=True)
+
+
+@documents_app.command("ingest-local")
+def documents_ingest_local(
+    manifest: Path = typer.Option(..., "--manifest", exists=True, dir_okay=False, help="CSV: isin, file, published (YYYY-MM-DD), optional title, url."),
+    files: Path = typer.Option(..., "--files", exists=True, file_okay=False, help="Folder the manifest's file names are relative to."),
+) -> None:
+    """Registers annual reports you already have as files (PDF, HTML, ESEF .xhtml/.zip) under their company; index them with annual-index."""
+    from arp.db.session import require_dsn
+    from arp.retrieval.local_ingest import ManifestError, ingest_local_reports
+
+    settings = get_settings()
+    try:
+        report = ingest_local_reports(require_dsn(settings), _local_registry(), settings.documents_dir, manifest, files)
+    except ManifestError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(report.summary())
+    for line in report.problems:
+        typer.echo(f"  {line}", err=True)
+
+
+@documents_app.command("coverage")
+def documents_coverage(
+    universe: str = typer.Option(..., "--universe", help="Universe name, e.g. msci_world; with --universe-file, its label (em, other)."),
+    universe_file: Path | None = typer.Option(None, "--universe-file", help="Companies from an index holdings .xlsx or a universe .csv/.json instead of a named universe."),
+    as_of: str = typer.Option("", "--as-of", help="YYYY-MM-DD; default today."),
+    missing: Path | None = typer.Option(None, "--missing", help="Write name,isin,country,reason of the companies not covered."),
+) -> None:
+    """Counts the universe's companies whose latest annual report is in the full-text index."""
+    from arp.db.session import require_dsn, transaction
+    from arp.retrieval.annual_index import UnknownUniverse, coverage, write_missing
+
+    day = _day(as_of)
+    try:
+        with transaction(require_dsn(get_settings())) as session:
+            found = coverage(session, universe, day, universe_file)
+        if missing is not None:
+            write_missing(found.missing, missing)
+    except (UnknownUniverse, OSError, ValueError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"{universe}: {found.indexed}/{found.total} companies with their latest annual report in the full-text index")
+
+
+def _day(as_of: str) -> date:
+    try:
+        return date.fromisoformat(as_of) if as_of else date.today()
+    except ValueError as exc:
+        typer.echo(f"--as-of must be YYYY-MM-DD, got {as_of}", err=True)
+        raise typer.Exit(2) from exc
 
 
 @documents_app.command("tree")

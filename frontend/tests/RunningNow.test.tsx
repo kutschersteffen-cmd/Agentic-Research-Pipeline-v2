@@ -135,10 +135,11 @@ describe("RunningNow", () => {
 describe("StatusLine", () => {
   it("shows what waits, the agents, the last sync and the page's keys (AC-4, AC-4b, AC-8)", async () => {
     stub({ runs: [R1, run("R2")] });
-    wrap(<StatusLine keys={REVIEW_KEYS} />);
+    wrap(<StatusLine keys={REVIEW_KEYS} home={false} />);
     await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("2 agents running"));
-    expect(text(document.querySelector(".app-status-wait"))).toBe("6 waiting");
-    expect(document.querySelector(".app-status-wait")?.getAttribute("href")).toBe("#/review");
+    // Slice 3 turned the link into the wait chart's button.
+    expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart 6 waiting");
+    expect(document.querySelector("button.app-status-wait")?.getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector(".app-status-agents .pulse")).toBeTruthy();
     expect(text(document.querySelector(".app-status-sync"))).toMatch(/^last sync \d\d:\d\d$/);
     expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · E edit · R reject");
@@ -147,16 +148,16 @@ describe("StatusLine", () => {
 
   it("says so when nothing waits or runs, and has Home's keys (AC-6, AC-8)", async () => {
     stub({ runs: [run("R3", { status: "completed" })], waiting: { review: 0, decisions: 0, ballots: 0, total: 0 } });
-    wrap(<StatusLine keys={HOME_KEYS} />);
+    wrap(<StatusLine keys={HOME_KEYS} home />);
     await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("No agent running"));
-    expect(text(document.querySelector(".app-status-wait"))).toBe("Nothing waiting");
+    expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart Nothing waiting");
     expect(document.querySelector(".pulse")).toBeNull();
     expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · R reject");
   });
 
   it("leaves out figures it could not fetch, and has empty keys on other pages (AC-7, AC-8)", async () => {
     stub({ fail: true });
-    wrap(<StatusLine keys={[]} />);
+    wrap(<StatusLine keys={[]} home={false} />);
     await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(2));
     expect(document.querySelector(".app-status-wait, .app-status-agents, .app-status-sync")).toBeNull();
     expect(document.querySelector(".app-status-keys")?.textContent).toBe("");

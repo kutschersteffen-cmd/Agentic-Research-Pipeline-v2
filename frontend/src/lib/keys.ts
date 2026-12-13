@@ -12,3 +12,6 @@ export type KeyHints = [keys: string[], does: string][];
 const MOVE: KeyHints[number] = [["J", "K"], "move"];
 export const HOME_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["R"], "reject"]];
 export const REVIEW_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["E"], "edit"], [["R"], "reject"]];
+
+/** On every page (slice 3 of spec app-a1b-layout). */
+export const WAIT_KEY: KeyHints[number] = [["W"], "wait chart"];
