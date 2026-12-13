@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import Insert, event, select
 
 from arp.db import models as m
 from arp.db.companies import ensure_universe_company
@@ -62,6 +62,31 @@ def test_distinct_votes_link_only_the_requested_proposal(pg, company):
         assert s.scalars(select(m.ReviewItemObservation.observation_id)).all() == [slash]
         _reject(s, company, _vote("3 a"))
         assert _queue(s, company, _vote(), observation_id=slash) == item
+
+
+def test_concurrent_first_insert_keeps_the_winning_proposal(pg, company):
+    with transaction(pg) as s:
+        slash, _ = _store(s, company, "3/a", "3 a")
+
+    winning_snapshot = None
+    with transaction(pg) as loser, loser.begin_nested():
+        @event.listens_for(loser.connection(), "before_execute")
+        def insert_winner(conn, statement, multiparams, params, execution_options):
+            nonlocal winning_snapshot
+            if not isinstance(statement, Insert) or statement.table.name != m.ReviewItem.__tablename__:
+                return
+            # The loser has already checked for a prior item and is about to insert.
+            with transaction(pg) as winner:
+                _queue(winner, company, _vote())
+                winning_snapshot = _snapshot(winner)
+
+        with pytest.raises(ValueError, match="^vote_identity_conflict$"):
+            _queue(loser, company, _vote("3 a"))
+        assert _snapshot(loser) == winning_snapshot
+
+    with transaction(pg) as s:
+        assert _snapshot(s) == winning_snapshot
+        assert s.scalars(select(m.ReviewItemObservation.observation_id)).all() == [slash]
 
 
 def test_legacy_observation_is_neither_reused_nor_rewritten(pg, company):
