@@ -55,7 +55,7 @@ export const WORKSPACES: Workspace[] = [
     purpose: "Engage companies, vote, and track what they commit to.",
     runTypes: [],
     screens: [
-      ["#/portfolioMonitor", "Portfolio Monitor"],
+      ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
       ["#/triage", "Triage Inbox"],
       ["#/selection", "Selection Workbench"],
       ["#/issuerWarRoom", "Issuer War-Room"],
@@ -67,7 +67,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/rfp", "RFP Answers"],
     ],
     row: [
-      "#/portfolioMonitor",
+      "#/portfolio-monitoring/emissions",
       "#/triage",
       "#/selection",
       "#/issuerWarRoom",
@@ -272,6 +272,8 @@ const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy:
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
   const tab = hash.replace(/^#\/?/, "").split("/")[0];
   if (OWN_PLACE.has(tab)) return null;
+  // Portfolio analytics and its tabs are Design Studio's, though StewardIQ links the Financed emissions tab.
+  if (tab === "portfolio-monitoring") return "transitionIntel";
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
   for (const w of WORKSPACES)

@@ -32,7 +32,6 @@ import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, Argu
 import {
   EngagementDashboard,
   IssuerWarRoom,
-  PortfolioMonitor,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -82,7 +81,6 @@ const TABS = [
   { id: "stewardship", label: "Steward Workflow" },
   { id: "selection", label: "Selection Workbench" },
   { id: "engagement", label: "Engagement" },
-  { id: "portfolioMonitor", label: "Portfolio Monitor" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "rfp", label: "RFP Answers" },
@@ -350,7 +348,6 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
         {active === "selection" && <SelectionWorkbench />}
         {active === "engagement" && <EngagementDashboard />}
-        {active === "portfolioMonitor" && <PortfolioMonitor />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} canAsk={canAsk} />}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}

@@ -4,6 +4,7 @@ import { PortfolioPaneProvider } from "../context/PortfolioPaneContext";
 import { PersistentSelectionPane } from "../components/PersistentSelectionPane";
 import { PortfolioAnalytics } from "./portfolio-monitoring/PortfolioAnalytics";
 import { MonitoringAlerts } from "./portfolio-monitoring/MonitoringAlerts";
+import { FinancedEmissions } from "./portfolio-monitoring/FinancedEmissions";
 import { CompanyProfiles } from "./portfolio-monitoring/CompanyProfiles";
 import { AskThePortfolio } from "./portfolio-monitoring/AskThePortfolio";
 import { HoldingsIntake } from "./portfolio-monitoring/HoldingsIntake";
@@ -41,6 +42,7 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
       </nav>
 
       {sub === "analytics" && <PortfolioAnalytics />}
+      {sub === "emissions" && <FinancedEmissions />}
       {sub === "monitoring" && <MonitoringAlerts />}
       {sub === "profiles" && <CompanyProfiles />}
       {sub === "ask" && <AskThePortfolio />}

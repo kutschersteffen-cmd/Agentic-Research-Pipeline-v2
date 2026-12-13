@@ -20,7 +20,7 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/portfolioMonitor"],
+  ["stewardiq/monitor", "#/portfolio-monitoring/emissions"],
   ["stewardiq/triage", "#/triage"],
   ["stewardiq/selection", "#/selection"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
@@ -29,6 +29,7 @@ const RETIRED: [string, string][] = [
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
+  ["portfolioMonitor", "portfolio-monitoring/emissions"],
   ["stewardiq/war-room", "issuerWarRoom"],
   ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
