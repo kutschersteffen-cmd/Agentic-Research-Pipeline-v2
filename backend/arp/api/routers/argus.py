@@ -294,8 +294,10 @@ def _scope_companies(scope: list[tuple[str, str]], run_store: RunStore) -> list[
     names = company_names()
     found: dict[str, CompanyRef] = {}
     for kind, ref in scope:
-        refs = run_store.load_companies(ref) or [] if kind == "run" else [
-            CompanyRef(company_id=key, name=names.get(key.upper(), key)) for key in scope_companies(kind, ref)]
+        if kind == "run":
+            refs = run_store.load_companies(ref) or []
+        else:
+            refs = [CompanyRef(company_id=key, name=names.get(key.upper(), key)) for key in scope_companies(kind, ref)]
         for c in refs:
             found.setdefault(c.company_id.upper(), c)
     return list(found.values())
@@ -510,8 +512,9 @@ async def _step_three_card(flow: ArgusFlow, message: str | None, settings: Setti
     if not message:
         return await run_in_threadpool(_profile_card, flow, dsn)
     current = await run_in_threadpool(_flow_schema, flow.schema_choice, dsn)
+    llm = build_llm_client(settings)  # a missing key is the settings' error, not a failed draft
     try:
-        return await draft_fields(message, current, build_llm_client(settings))
+        return await draft_fields(message, current, llm)
     except Exception as exc:  # noqa: BLE001 - the model, the stand-in or a parse failed; the analyst can ask again
         logger.warning("step 3 field drafting failed: %s", exc)
         raise HTTPException(502, "Drafting fields failed. Try again.") from exc
@@ -535,7 +538,7 @@ async def run_assist(
     run_id: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
 ) -> AssistOut:
     """The Ask ARP card of the Review page: step 5's card for this run's open values."""
-    if run_store.load_manifest(run_id) is None:
+    if await run_in_threadpool(run_store.load_manifest, run_id) is None:
         raise HTTPException(404, "Run not found")
     return _out(await run_in_threadpool(_open_values_card, run_store, principal, run_id))
 
