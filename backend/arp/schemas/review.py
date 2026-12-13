@@ -77,13 +77,16 @@ def results_field_key(record: dict, f: dict) -> str:
     return f"{record['company_id']}:{f.get('field_id')}"
 
 
+LIST_ITEM_BASES = ("action:", "region:", "target:", "phaseout:")
+
+
 def period_key(f) -> str:
     """`period_end` of an ExtractedField (model or dict), else "unspecified"; a list-item basis
     (`action:`, `region:`, `target:`, `phaseout:`) is appended as `|<basis>`, its ':' as '|', so each item gets its own review item (P4)."""
     end, basis = (f.get("period_end"), f.get("basis")) if isinstance(f, dict) else (f.period_end, f.basis)
     key = end or "unspecified"
     # no ':' (item keys split on it from the right) and no '/' (item keys are path params)
-    return f"{key}|{basis.replace(':', '|')}" if basis and basis.startswith(("action:", "region:", "target:", "phaseout:")) else key
+    return f"{key}|{basis.replace(':', '|')}" if basis and basis.startswith(LIST_ITEM_BASES) else key
 
 
 def held_item_key(company_id: str, doc_id: str) -> str:

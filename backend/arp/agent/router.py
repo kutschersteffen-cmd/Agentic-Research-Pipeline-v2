@@ -26,6 +26,8 @@ from arp.platform.semantic.query_engine import (
 )
 
 HISTORY_TURNS = 5
+THREAD_TITLE_CHARS = 80
+THREAD_LIST_LIMIT = 50
 READ_LANES = ("sandbox", "router")
 # What `POST /api/semantic/query/<name>` answers with a 403, 404 or 422: a failed turn carries the same text.
 READ_ERRORS = (SemanticAccessError, InvalidAggregationError, UnresolvedEntityReference, UnknownMetricError,
@@ -150,3 +152,26 @@ class TurnStore:
     def get(self, turn_id: str, user_id: str) -> dict | None:
         turn = self._turns.get(turn_id)
         return turn if turn is not None and turn["asked_by"] == user_id else None
+
+    def thread_turns(self, thread_id: str, user_id: str) -> list[dict] | None:
+        """The thread's turns, oldest first; None when the user has no such thread."""
+        thread = self._threads.get(thread_id)
+        return None if thread is None or thread["asked_by"] != user_id else self._load(thread["turn_ids"])
+
+    def _load(self, turn_ids: list[str]) -> list[dict]:
+        return [turn for i in turn_ids if (turn := self._turns.get(i)) is not None]
+
+    def threads(self, user_id: str) -> list[dict]:
+        """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50. Only each
+        thread's first and last turn are read."""
+        found = []
+        for thread_id, thread in self._threads.list_items():
+            ids = thread["turn_ids"]
+            ends = self._load([ids[0], ids[-1]]) if ids and thread["asked_by"] == user_id else []
+            if ends:
+                first, last = ends[0], ends[-1]
+                question = first["question"]
+                found.append({"thread_id": thread_id, "workspace": first["context"]["workspace"], "turns": len(ids),
+                              "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
+                              "updated_at": last["created_at"]})
+        return sorted(found, key=lambda t: t["updated_at"], reverse=True)[:THREAD_LIST_LIMIT]

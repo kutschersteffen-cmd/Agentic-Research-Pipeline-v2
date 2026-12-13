@@ -22,9 +22,13 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps"))
+BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE = (
+    f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests"))
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
+RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
+
+PROFILE_TEST = "arp/argus_bench/profile_test.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -48,7 +52,18 @@ BUGS: list[dict] = [
     {"id": "P3-1", "file": EXECUTOR, "find": 'if same and old["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
+    {"id": "PT1-1", "file": PROFILE_TEST, "find": 'if test.status != "running":', "replace": "if False:", "test": PROFILE},
+    {"id": "PT2-1", "file": PROFILE_TEST, "find": "if cur is not None and _is_live(ProfileTest.model_validate(cur)):", "replace": "if False:", "test": PROFILE},
+    {"id": "PT3-1", "file": PROFILE_TEST, "find": "if cur is None:\n                raise _Dropped", "replace": 'if cur is None:\n                cur = {"profile": name, "status": "running", "started_at": started_at}', "test": PROFILE},
+    {"id": "PT4-1", "file": PROFILE_TEST, "find": 'if test.status == "running" and not _is_live(test):', "replace": "if False:", "test": PROFILE},
+    {"id": "PT4-2", "file": PROFILE_TEST, "find": 'return test.status == "running" and _age(test) < STALE_AFTER', "replace": 'return test.status == "running"', "test": PROFILE},
+    {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
+    {"id": "PT5-2", "file": PROFILE_TEST, "find": "if _age(test) >= STALE_AFTER:", "replace": "if False:", "test": PROFILE},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
+    {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
+    {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
+    {"id": "RS3-1", "file": RR_STORE, "find": '(cur := StoredReview.model_validate(current)).status == "running" and not', "replace": '(cur := StoredReview.model_validate(current)).status == "never" and not', "test": RUN_REVIEW},
+    {"id": "RS4-1", "file": RR_STORE, "find": "STALE_AFTER = timedelta(minutes=15)", "replace": "STALE_AFTER = timedelta(minutes=1500)", "test": RUN_REVIEW},
 ]
 # fmt: on
 
@@ -68,7 +83,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, REVIEW, PLAN):
+    for model in (BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

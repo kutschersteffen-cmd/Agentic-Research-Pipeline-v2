@@ -172,6 +172,11 @@ def apply_row(record: dict, row: Row) -> bool:
     return record != before
 
 
+def find_candidate(records: dict[str, dict], name: str) -> dict | None:
+    """The candidate a row named `name` (without a Wikidata id) would join, as `import_rows` decides it."""
+    return Catalog(records)._find(Row(name, ""))
+
+
 def load_records(dsn: str) -> dict[str, dict]:
     return dict(JsonDocumentRepo(dsn, NAMESPACE).list_items())
 

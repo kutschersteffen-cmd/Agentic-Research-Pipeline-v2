@@ -5,6 +5,7 @@ export const queryKeys = {
   recentRuns: ["runs", "recent"] as const,
   allRuns: ["runs", "all"] as const,
   reviewItems: ["review", "items"] as const,
+  turnThreads: ["agent", "turn-threads"] as const,
 };
 
 export function createQueryClient(): QueryClient {
