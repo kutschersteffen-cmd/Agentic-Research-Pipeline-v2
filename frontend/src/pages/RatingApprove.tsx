@@ -12,18 +12,23 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
   const me = useMe();
   const client = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false); // one decision at a time: a second click on the same button would meet a 404
   const canApprove = me?.role === "approver";
   const against = comparedWith(rating.versions, v);
   const diff = useQuery({ queryKey: ["rating-diff", id, v, against], queryFn: () => api.ratingDiff(id, v, against!), enabled: against !== null });
   const overrides = results.companies.filter((c) => c.override);
 
   async function act(fn: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     try {
       await fn();
       await Promise.all(["rating", "ratings", "rating-results", "rating-diff"].map((k) => client.invalidateQueries({ queryKey: [k] })));
     } catch (e) {
       setError(apiMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -31,7 +36,7 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
     <>
       <div className="rv2-top">
         <h1>{rating.name} <span className="rb-pill">v{v}</span> <span className="rb-pill" data-state={version.status}>{version.status === "ratified" ? "Ratified" : "Draft"}</span></h1>
-        {canApprove && version.status === "draft" && <button type="button" onClick={() => void act(() => api.ratifyRating(id, v))}>Ratify v{v}</button>}
+        {canApprove && version.status === "draft" && <button type="button" disabled={busy} onClick={() => void act(() => api.ratifyRating(id, v))}>Ratify v{v}</button>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
 
@@ -52,7 +57,7 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
       <section className="rv2-section" aria-labelledby="rv2-overrides">
         <h2 id="rv2-overrides">Overrides</h2>
         {overrides.length === 0 ? <p className="muted">No override has been proposed.</p> : (
-          <div className="rv2-table">
+          <div className="rv2-table rv2-ovr">
             <table aria-label="Overrides">
               <thead><tr><th scope="col">Company</th><th scope="col">Calculated</th><th scope="col">Override</th><th scope="col">Reason</th><th scope="col">Proposed by</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Decision</span></th></tr></thead>
               <tbody>
@@ -63,11 +68,11 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
                   return (
                     <tr key={c.issuer_ref}>
                       <th scope="row"><a href={companyVerdictHref(id, v, c.issuer_ref)}>{companyName(c)}</a></th>
-                      <td className="mono">{c.calc_letter ?? "–"}</td><td className="mono">{o.letter}</td><td>{o.reason}</td><td>{o.proposed_by}</td><td>{o.status}</td>
+                      <td className="mono" data-label="Calculated">{c.calc_letter ?? "–"}</td><td className="mono" data-label="Override">{o.letter}</td><td data-label="Reason">{o.reason}</td><td data-label="Proposed by">{o.proposed_by}</td><td data-label="Status">{o.status}</td>
                       <td>{mayDecide && (
                         <>
-                          {o.status === "proposed" && <button type="button" aria-label={`Approve override for ${companyName(c)}`} onClick={() => void act(() => api.approveOverride(id, v, c.issuer_ref))}>Approve</button>}
-                          <button type="button" className="secondary" aria-label={`${undo} override for ${companyName(c)}`} onClick={() => void act(() => api.removeOverride(id, v, c.issuer_ref))}>{undo}</button>
+                          {o.status === "proposed" && <button type="button" disabled={busy} aria-label={`Approve override for ${companyName(c)}`} onClick={() => void act(() => api.approveOverride(id, v, c.issuer_ref))}>Approve</button>}
+                          <button type="button" className="secondary" disabled={busy} aria-label={`${undo} override for ${companyName(c)}`} onClick={() => void act(() => api.removeOverride(id, v, c.issuer_ref))}>{undo}</button>
                         </>
                       )}</td>
                     </tr>

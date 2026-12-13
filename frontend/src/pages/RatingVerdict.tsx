@@ -177,7 +177,7 @@ export function RatingVerdict({ ratingId, version, issuerRef }: { ratingId: stri
               {!company && <option value="">Pick a company</option>}
               {loaded.results.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{companyName(c)}</option>)}
             </select>
-            <a className="button-link" href={`#/argus/ratings/${encodeURIComponent(ratingId)}/v/${version}/approve`}>Approve</a>
+            <a className="button-link secondary" href={`#/argus/ratings/${encodeURIComponent(ratingId)}/v/${version}/approve`}>Approve screen</a>
           </>
         )}
       </RatingHead>

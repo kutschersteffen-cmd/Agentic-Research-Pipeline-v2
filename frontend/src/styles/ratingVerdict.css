@@ -20,7 +20,7 @@
 .rv2-track { position: relative; height: 10px; background: var(--arp-hover); border-radius: 2px; }
 .rv2-track i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--arp-teal); border-radius: 2px; }
 .rv2-wf li[data-total] .rv2-track i { background: var(--arp-ink); }
-.rv2-wf li[data-rule] { grid-template-columns: minmax(0, 1fr) auto; color: var(--arp-amber); }
+.rv2-wf li[data-rule] { grid-template-columns: minmax(0, 1fr) auto; color: var(--arp-ink); }
 
 /* tables: the page scrolls, not the table; only a table wider than the page scrolls sideways */
 .rv2-table { position: relative; overflow-x: auto; } /* position: so the visually-hidden header cells do not widen the page */
@@ -46,6 +46,14 @@
 .rv2-override input[aria-invalid="true"] { border-color: var(--arp-red); }
 
 @media (max-width: 760px) {
+  /* overrides: one block per company, so Approve and Reject are on screen without scrolling sideways */
+  .rv2-ovr :is(table, tbody, tr, th, td) { display: block; }
+  .rv2-ovr thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rv2-ovr tr { padding: 8px 0; border-top: 1px solid var(--arp-line); }
+  .rv2-ovr :is(th, td) { height: auto; border-top: 0; padding: 2px 8px; }
+  .rv2-ovr td[data-label]::before { content: attr(data-label) ": "; color: var(--arp-ink3); }
+  /* trace: the source button stays in view while the table scrolls */
+  .rv2-trace td:last-child { position: sticky; right: 0; background: var(--arp-ground); }
   .rv2-wf li:not([data-rule]) { grid-template-columns: minmax(0, 1fr) 4rem; }
   .rv2-wf .rv2-track { grid-column: 1 / -1; grid-row: 2; }
   .rv2-peers li { grid-template-columns: minmax(0, 1fr) auto 2.5rem; }

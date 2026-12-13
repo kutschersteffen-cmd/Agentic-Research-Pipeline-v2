@@ -192,6 +192,20 @@ describe("Approve screen", () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith("rt_1", 1, "x"));
   });
 
+  it("sends one decision at a time: the buttons are off while a call runs", async () => {
+    setup("approver", RESULTS([withOverride("u2")]), rating("draft"), "u1");
+    let finish: () => void = () => undefined;
+    const remove = vi.spyOn(api, "removeOverride").mockReturnValue(new Promise<void>((r) => { finish = r; }));
+    renderRoute(["rt_1", "v", "1", "approve"]);
+    const reject = await screen.findByRole("button", { name: "Reject override for Xavier AG" });
+    fireEvent.click(reject);
+    fireEvent.click(reject);
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole("button", { name: "Ratify v1" }) as HTMLButtonElement).disabled).toBe(true);
+    finish();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Ratify v1" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it("offers the proposer, an analyst and a viewer no decision on an override", async () => {
     setup("approver", RESULTS([withOverride("u1")]), rating("draft"), "u1");
     renderRoute(["rt_1", "v", "1", "approve"]);
