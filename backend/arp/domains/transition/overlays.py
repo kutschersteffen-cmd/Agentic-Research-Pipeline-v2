@@ -198,13 +198,6 @@ def cell_history(project_id: str, code: str, region: str) -> list[dict]:
         return _history(row, _cell_value(score) if score is not None else None)
 
 
-def ratified_criterion_codes(project_id: str) -> set[str]:
-    """The project's criteria that have a ratified version. One with a pending change is in it: the change is not live yet."""
-    with tx() as session:
-        return set(session.scalars(select(ProjectBarrierCriterionModel.code).where(
-            ProjectBarrierCriterionModel.project_id == project_id, ProjectBarrierCriterionModel.live.is_not(None))))
-
-
 def propose_criterion(project_id: str, value: dict, by: str) -> dict:
     get_project(project_id)
     code = value["code"]

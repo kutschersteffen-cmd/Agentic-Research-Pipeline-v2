@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import type { Taxonomy } from "../../../types";
-import { fieldsOf, frameworksApi, parseList, templatesApi, type Fields, type FrameworkSummary, type FrameworkTemplate } from "../../../lib/frameworks";
+import { fieldsOf, frameworksApi, parseList, type Fields, type FrameworkSummary } from "../../../lib/frameworks";
 
 export interface StepProps {
   fields: Fields;
@@ -20,7 +20,7 @@ export function ListField({ label, value, locked, onList, bare }: { label: strin
   return bare ? input : <label className="field-label">{label}{input}</label>;
 }
 
-const SOURCES = [["theme_lab", "From Theme Lab"], ["blank", "Start blank"], ["copy", "Copy a framework"], ["template", "From a template"]] as const;
+const SOURCES = [["theme_lab", "From Theme Lab"], ["blank", "Start blank"], ["copy", "Copy a framework"]] as const;
 
 function TaxonomyList({ picked, onUse }: { picked: string | null | undefined; onUse: (t: Taxonomy) => void }) {
   const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[] });
@@ -56,25 +56,8 @@ function FrameworkList({ onUse }: { onUse: (f: FrameworkSummary) => void }) {
   );
 }
 
-function TemplateList({ onUse }: { onUse: (t: FrameworkTemplate) => void }) {
-  const templates = useQuery({ queryKey: ["framework-templates"], queryFn: templatesApi.list });
-  if (templates.isPending) return <p className="muted" role="status">Loading the templates…</p>;
-  if (templates.isError) return <p className="error-text" role="alert">The templates could not be loaded.</p>;
-  return (
-    <ul className="fw-pick" aria-label="Templates">
-      {templates.data.map((t) => (
-        <li key={t.template_id}>
-          <span>{t.name}<small className="muted fw-pick-note">{t.standards.join(", ")}</small></span>
-          <button type="button" className="secondary" onClick={() => onUse(t)}>Use</button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Step 1: where the framework comes from, then its name, standards, sectors, regions and unit. `onTemplate` hands the
- * builder the chosen template (or null), whose criteria it creates with the first save. */
-export function ThemeStep({ fields, set, locked, onTemplate }: StepProps & { onTemplate: (t: FrameworkTemplate | null) => void }) {
+/** Step 1: where the framework comes from, then its name, standards, sectors, regions and unit. */
+export function ThemeStep({ fields, set, locked }: StepProps) {
   const source = fields.theme.source ?? "blank";
   const [shown, setShown] = useState<(typeof SOURCES)[number][0]>(source);
   const useTaxonomy = (t: Taxonomy) => set({ theme: { source: "theme_lab", taxonomy_id: t.taxonomy_id, taxonomy_version: t.version }, name: fields.name || t.name });
@@ -82,23 +65,18 @@ export function ThemeStep({ fields, set, locked, onTemplate }: StepProps & { onT
     const copied = fieldsOf(await frameworksApi.get(f.framework_id));
     set({ ...copied, name: fields.name, theme: { source: "copy", framework_id: f.framework_id, version: f.version } });
   };
-  const useTemplate = (t: FrameworkTemplate) => {
-    set({ theme: { source: "blank" }, name: fields.name || t.name, standards: t.standards, sectors: t.sectors, unit: t.unit });
-    onTemplate(t);
-  };
   return (
     <>
       {!locked && (
         <div className="fw-switch" role="group" aria-label="Where the theme comes from">
           {SOURCES.map(([id, label]) => (
             <button key={id} type="button" className="secondary" aria-pressed={shown === id}
-              onClick={() => { setShown(id); if (id !== "template") onTemplate(null); if (id === "blank") set({ theme: { source: "blank" } }); }}>{label}</button>
+              onClick={() => { setShown(id); if (id === "blank") set({ theme: { source: "blank" } }); }}>{label}</button>
           ))}
         </div>
       )}
       {!locked && shown === "theme_lab" && <TaxonomyList picked={fields.theme.taxonomy_id} onUse={useTaxonomy} />}
       {!locked && shown === "copy" && <FrameworkList onUse={useFramework} />}
-      {!locked && shown === "template" && <TemplateList onUse={useTemplate} />}
       <div className="fw-fields">
         <label className="field-label">
           Name

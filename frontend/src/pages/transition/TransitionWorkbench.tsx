@@ -8,7 +8,7 @@ import { PolicyPathways } from "./PolicyPathways";
 import { Assessments } from "./Assessments";
 import { SchemaStudio } from "./SchemaStudio";
 import { Rules } from "./rules/Rules";
-import { ScoringScreen } from "./Scoring";
+import { ScorecardBuilder } from "./ScorecardBuilder";
 
 /** The Transition Intel workbench (`#/transition/<screen>/...`, spec transition-intel-workbench §1). */
 export function TransitionWorkbench({ params }: { params: string[] }) {
@@ -18,7 +18,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "pathways") return <PolicyPathways key={rest.join("/")} params={rest} />;
   if (screen === "indicators") return <PlanIndicators key={rest.join("/")} params={rest} />;
   if (screen === "evidence") return <EvidenceAudit key={rest.join("/")} params={rest} />;
-  if (screen === "scorecard") return <ScoringScreen />;
+  if (screen === "scorecard") return <ScorecardBuilder />;
   if (screen === "assessments") return <Assessments />;
   if (screen === "schemas") return <SchemaStudio />;
   if (screen === "frameworks") return <Frameworks params={rest} />;

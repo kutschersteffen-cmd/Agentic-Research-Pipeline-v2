@@ -6,7 +6,6 @@ import {
   ACTIONS, BARRIER_VALUES, COMPARATORS, FEASIBILITY, PILLARS, thenText, weightTotal, whenText,
   type Scoring, type ScoringRule,
 } from "../../../lib/frameworks";
-import { TryOnCompany } from "../TryOnCompany";
 import { ListField, type StepProps } from "./ThemeStep";
 
 interface Choice {
@@ -206,8 +205,8 @@ function Grades({ scoring, change, locked }: { scoring: Scoring; change: (s: Sco
   );
 }
 
-/** Step 4: weighted components, then the ordered when-then rules, then the grades. With `frameworkId` (a saved framework), a company to try the draft on. */
-export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { frameworkId?: string }) {
+/** Step 4: weighted components, then the ordered when-then rules, then the grades. */
+export function ScoringStep({ fields, set, locked }: StepProps) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
   const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };
   const change = (scoring: Scoring) => set({ scoring });
@@ -216,7 +215,6 @@ export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { 
       <Components scoring={fields.scoring} change={change} locked={locked} />
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
       <Grades scoring={fields.scoring} change={change} locked={locked} />
-      {frameworkId && !locked && <TryOnCompany frameworkId={frameworkId} scoring={fields.scoring} />}
     </div>
   );
 }

@@ -106,7 +106,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
   }
 
   const title = `${code} — ${region}`;
-  const crumbs: Crumb[] = [["Barriers", "#/transitionBarrier"], [title]];
+  const crumbs: Crumb[] = [["Transition Barriers", "#/transitionBarrier"], [title]];
   if (error) return <div className="page scr-page"><ScreenHead crumbs={crumbs} title={title} /><p className="error-text" role="alert">{error}</p></div>;
   if (!cell) return <div className="page scr-page"><ScreenHead crumbs={crumbs} title={title} /><p className="muted">Loading the cell…</p></div>;
 

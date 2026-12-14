@@ -103,9 +103,6 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
     }
-    if (url.pathname.startsWith("/api/design-studio/frameworks/fw_climate_transition/companies/")) {
-      return url.pathname.endsWith("/isin_IE000S9YS762") ? json({ issuer_ref: "isin_IE000S9YS762" }) : json({ detail: "unknown company" }, 404);
-    }
     if (url.pathname === "/api/facts/2/trail") return json(TRAIL);
     return json({ detail: "unexpected " + url.pathname }, 500);
   }));
@@ -193,18 +190,6 @@ describe("company list", () => {
 });
 
 describe("company ledger", () => {
-  it("AC-254b: links Open in Design Studio with the isin_ ref when the Climate transition framework has the company", async () => {
-    renderAt("/companies/c-lin");
-    const link = await screen.findByRole("link", { name: "Open in Design Studio" });
-    expect(link.getAttribute("href")).toBe("#/transition/company/isin_IE000S9YS762");
-    cleanup();
-    head = { ...HEAD, identifiers: [] };
-    renderAt("/companies/c-lin");
-    await screen.findByRole("heading", { name: "Linde plc", level: 1 });
-    await waitFor(() => expect(calls.some((c) => c.endsWith("/companies/c-lin"))).toBe(true));
-    expect(screen.queryByRole("link", { name: "Open in Design Studio" })).toBeNull();
-  });
-
   it("AC-108: head with figures and percentages, the ten tabs in order, Filing link", async () => {
     renderAt("/companies/c-lin");
     expect(await screen.findByRole("heading", { name: "Linde plc", level: 1 })).toBeTruthy();

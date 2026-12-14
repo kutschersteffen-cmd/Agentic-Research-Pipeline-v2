@@ -3,7 +3,6 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileLink } from "../../components/FileLink";
 import { Modal } from "../../components/Modal";
-import { SCORECARD_BUILDER_HREF } from "../../lib/frameworkAssess";
 import { useMe } from "../../lib/reviewer";
 import { companyHref, fmtPct } from "../../lib/transitionWorkbench";
 import { GROUP_NAMES, contributions, scaleOf, slice6, type AssessedCompany, type Assessment } from "../../lib/transitionScorecard";
@@ -51,7 +50,7 @@ export function Assessments() {
       </div>
       {error && (
         <p className="error-text" role="alert">
-          {error}{error.includes("no ratified scorecard") && <> · <a href={SCORECARD_BUILDER_HREF}>Ratify a scorecard first →</a></>}
+          {error}{error.includes("no ratified scorecard") && <> · <a href="#/transition/scorecard">Ratify a scorecard first →</a></>}
         </p>
       )}
       {(list.isError || run.isError) && <p className="error-text" role="alert">{((list.error ?? run.error) as Error).message}</p>}

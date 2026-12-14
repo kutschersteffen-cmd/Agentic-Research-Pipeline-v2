@@ -25,8 +25,8 @@ export function PlanAnalysis() {
         crumbs={[["Plan assessment"]]}
         title="Plan assessment"
         lead="Each company's transition plan against the framework's barriers: how credible the plan is, how feasible it is, and the grade the scoring rules give it."
+        aside={<FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={(id) => { setTab("all"); select(id); }} />}
       />
-      <FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={(id) => { setTab("all"); select(id); }} />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (

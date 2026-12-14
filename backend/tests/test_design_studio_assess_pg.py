@@ -285,21 +285,6 @@ def test_pillars_are_read_only_and_listed_from_the_project(client):
         "regulation": ["Carbon price"], "technology": ["Scrap EAF"], "demand": ["Green steel offtake"], "economics": ["Power cost"]}
 
 
-def test_a_pending_change_on_a_ratified_criterion_does_not_take_it_out_of_the_pillars(client):
-    from arp.db.postgres_models import ProjectBarrierCriterionModel
-    from arp.domains.transition.overlays import _propose, ratified_criterion_codes
-    from arp.domains.transition.store import tx
-
-    fw = f2(client)
-    value = {"code": "FTW-R1", "sector": "Steel", "category": "regulation", "criterion": "Carbon price, changed", "pillar": "regulation"}
-    with tx() as session:
-        _propose(session, ProjectBarrierCriterionModel, {"project_id": fw["project_id"], "code": "FTW-R1"}, None, value, "analyst1")
-    assert "FTW-R1" in ratified_criterion_codes(fw["project_id"])
-    view = get(client, fw, "/barriers").json()
-    assert {c["code"]: c["status"] for c in view["criteria"]}["FTW-R1"] == "proposed"
-    assert get(client, fw, f"/companies/{ALPHA}").json()["pillars"]["regulation"] == "blocks"
-
-
 def test_a_criterion_is_added_with_a_generated_code(client):
     fw = make_live(client, "Water AC-262 abc", sectors=["Steel"])
     res = post(client, fw, "/barriers/criteria", {"pillar": "economics", "sector": "Steel", "criterion": "AC-262 abc"})

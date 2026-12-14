@@ -11,7 +11,7 @@ from arp.domains.transition.audit import lever_rows
 from arp.domains.transition.framework_engine import assess, criterion_pillar, framework_matrix
 from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
-from arp.domains.transition.overlays import barrier_matrix, propose_criterion, ratified_criterion_codes
+from arp.domains.transition.overlays import barrier_matrix, propose_criterion
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
 from arp.domains.transition.scorecards import latest_ratified
 from arp.domains.transition.store import Conflict, Invalid
@@ -46,7 +46,7 @@ def company_details(framework: dict, only: str | None = None) -> dict[str, dict]
         own = stored_inputs(project_id)
         every = {ref: inputs for ref, inputs in every.items() if ref in own}
     raw = barrier_matrix(project_id)
-    matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
+    matrix = framework_matrix(raw, framework_id, framework["pillar_map"])
     scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
     details = {
         ref: assess(framework, scores.get(ref, {}), matrix, inputs, _walk_talk(inputs, kinds),

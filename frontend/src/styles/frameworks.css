@@ -57,4 +57,3 @@
   .fw-builder { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .fw-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.fw-pick-note { display: block; }

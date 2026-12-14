@@ -17,7 +17,7 @@
 .pa-table td:last-child { white-space: nowrap; }
 
 .pd-row { display: inline-flex; gap: 6px; }
-.pd { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--arp-ink); box-sizing: border-box; background: transparent; }
+.pd { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--arp-ink); box-sizing: border-box; background: transparent; }
 .pd[data-rating="partly"] { background: linear-gradient(90deg, var(--arp-ink) 50%, transparent 50%); }
 .pd[data-rating="blocks"] { background: var(--arp-ink); }
 .pd[data-rating="none"] { border-color: var(--arp-line); border-style: dashed; }
@@ -30,12 +30,3 @@
 .scr-page .fw-switch-screen button { background: transparent; border: 1px solid var(--arp-line); color: var(--arp-ink2); font-weight: 400; }
 .scr-page .fw-switch-screen button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 .scr-page .fw-switch-screen button[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-navy); color: var(--arp-ink); }
-.scr-page .fw-switch-screen { margin: 0 0 var(--space-3, 12px); }
-.scr-page td a.mono { white-space: nowrap; }
-
-/* Company screen: score line and pillar strip. */
-.co-score, .co-pillars { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
-.co-pillars { grid-auto-flow: column; justify-content: start; gap: 24px; margin: 0; }
-.co-pillars .pd { margin-right: 4px; vertical-align: -1px; }
-@media (max-width: 760px) { .co-pillars { grid-auto-flow: row; } }
-.try-company { margin-top: 24px; }

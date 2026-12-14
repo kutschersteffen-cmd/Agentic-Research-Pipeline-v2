@@ -57,7 +57,7 @@ and checks are ported in their own thread.
    criterion falling back to its category): `Regulation` → `regulation`, `Technology` → `technology`,
    `Demand & Economics` → `demand`, unless the framework version's `pillar_map` says otherwise (pending owner card; this
    default counts nothing twice). `GET /barriers`, the Barriers page and assessments use the live version's
-   `pillar_map`; builder step 3 shows the draft's. Only live criteria count: a criterion that is only a proposal does not; a ratified criterion with a pending change keeps counting with its last ratified version until the change is ratified (owner, 2026-12-13).
+   `pillar_map`; builder step 3 shows the draft's. Only live criteria count (status not `proposed`).
 2a. **Companies of a framework.** `fw_climate_transition`: every company of `project_companies("climate_transition")`
    (stored inputs and Argus values, as Plan Analysis today). Any other framework: only the companies with stored inputs
    in its project (`CompanyInputModel` rows), merged as `project_companies` merges them.
