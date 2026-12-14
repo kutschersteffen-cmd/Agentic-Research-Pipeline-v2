@@ -177,12 +177,21 @@ def test_companies_list_and_climate_companies_match_plan_analysis(client):
     assert refs == {c["issuer_ref"] for c in analysis}  # AC-213b
 
 
-def test_company_refs_name_the_assessed_companies_without_assessing_them(client):
+def test_company_refs_name_the_assessed_companies_without_assessing_them(client, monkeypatch):
+    from arp.domains.transition import argus_values
+
+    real = argus_values.argus_companies
+    only_argus = {"company": "Argus Only", "sector": "Power & Utilities", "region": "European Union", "indicators": {}, "levers": [],
+                  "origin": "argus", "argus": {}}
+    # like the real query, which finds nothing for an empty field list
+    monkeypatch.setattr(argus_values, "argus_companies",
+                        lambda field_ids, *a, **k: {**real(field_ids, *a, **k), "isin_DE000PROBE01": only_argus} if field_ids else {})
     fw = f2(client)
     refs = get(client, fw, "/company-refs").json()
     assert refs["refs"] == sorted(r["issuer_ref"] for r in get(client, fw, "/companies").json()["companies"])
-    assert client.get(f"{FW}/fw_climate_transition/company-refs").json()["refs"] == sorted(
-        r["issuer_ref"] for r in client.get(f"{FW}/fw_climate_transition/companies").json()["companies"])
+    climate = client.get(f"{FW}/fw_climate_transition/company-refs").json()["refs"]
+    assert climate == sorted(r["issuer_ref"] for r in client.get(f"{FW}/fw_climate_transition/companies").json()["companies"])
+    assert "isin_DE000PROBE01" in climate and "isin_DE000PROBE01" not in refs["refs"]  # Argus facts count for Climate only
     assert client.get(f"{FW}/fw_000000000000/company-refs").status_code == 404
 
 
