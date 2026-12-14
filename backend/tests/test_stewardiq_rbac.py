@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from arp.api.deps import get_stream_store
 from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval, normalize_actor_id
@@ -78,10 +79,12 @@ def real_auth(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path))
     get_settings.cache_clear()
+    get_stream_store.cache_clear()  # the store is cached per process: an earlier test's directory would hide the draft
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides.pop(current_user, None)
     yield app
     get_settings.cache_clear()
+    get_stream_store.cache_clear()
 
 
 def test_dev_sign_in_as_model_cannot_approve(real_auth, monkeypatch, tmp_path):  # AC-16
@@ -109,6 +112,7 @@ def test_approve_route_maps_refusals_to_403(monkeypatch, tmp_path, user_id, role
 
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path))
     get_settings.cache_clear()
+    get_stream_store.cache_clear()
     _save_draft(tmp_path)
     principal = Principal(user_id=user_id, name=user_id, role=role)
     app.dependency_overrides[authorize] = lambda: principal
@@ -117,6 +121,7 @@ def test_approve_route_maps_refusals_to_403(monkeypatch, tmp_path, user_id, role
         r = TestClient(app).post("/api/stewardship/drafts/drf_s2/approve", json={"note": ""})
     finally:
         get_settings.cache_clear()
+        get_stream_store.cache_clear()
     assert r.status_code == status
     if detail:
         assert r.json()["detail"] == detail
