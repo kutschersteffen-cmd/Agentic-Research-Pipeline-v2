@@ -119,7 +119,7 @@ def test_ac10_captions_and_passes_on(page):
         assert re.fullmatch(r"\+\d+ process(es)?", cap.strip(), re.I), cap
 
 
-# ui-trim-workspaces removed the Library hub; rd-lab-target-state removed the Themes hub: Run history is the only hub.
+# legacy-screens-linear: no hub is left; the Runs screens have the shared head and no tab strip above it.
 @pytest.mark.parametrize("path,title", [("/#/history", "Run History")])
 def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     _open(page, path)
@@ -127,5 +127,4 @@ def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     assert h1.inner_text() == title
     box = h1.bounding_box()
     assert box and box["width"] > 1 and box["height"] > 1, "the page's h1 is visible"
-    sizes = page.locator(".hub-nav .nav-tab").evaluate_all("els => els.map(e => getComputedStyle(e).fontSize)")
-    assert sizes and set(sizes) == {"14px"}, sizes
+    assert page.locator(".hub-nav").count() == 0, "legacy-screens-linear: the Runs tab strip is gone"

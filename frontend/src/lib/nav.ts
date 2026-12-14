@@ -1,13 +1,5 @@
-// Sidebar, hubs and retired routes: pure data and rules, so they are testable
+// Retired and moved routes: pure data and rules, so they are testable
 // without rendering App. Ids are App's tab ids.
-
-/** The sidebar, top to bottom. Every other screen is reached from a workspace
- * page, a hub tab, Start or the command palette. */
-/** Screens that share a tab strip above the page. Every id keeps its own
- * route, so deep links and Processes steps still land. */
-export const HUBS: { label: string; tabs: [string, string][] }[] = [
-  { label: "Runs", tabs: [["history", "Run history"], ["agent", "Agent"], ["backgroundAgents", "Standing agents"]] },
-];
 
 // Removed screens and the screen that now does their job.
 const RETIRED: [string, string][] = [

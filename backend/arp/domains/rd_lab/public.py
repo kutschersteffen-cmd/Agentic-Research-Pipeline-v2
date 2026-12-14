@@ -95,8 +95,10 @@ from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.domains.rd_lab.theme_tracking import (
     TrackingError,
+    driver_trends,
     ledger_themes,
     load_documents,
+    query_plan,
     run_line,
     theme_detail,
     theme_trends,
@@ -131,6 +133,7 @@ __all__ = [
     "DriverLinkReviewIn",
     "DriverPatch",
     "company_drivers",
+    "driver_trends",
     "create_driver",
     "driver_impact",
     "get_driver",
@@ -226,6 +229,7 @@ __all__ = [
     "track_after_scan",
     "track_candidate",
     "track_week",
+    "query_plan",
     "tracked_query_groups",
     "tracking_lines",
     "untrack_candidate",
