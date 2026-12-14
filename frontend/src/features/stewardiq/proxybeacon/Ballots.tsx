@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
 import { ItemDetail } from "./ItemDetail";
 import { SourceColumn } from "./SourceColumn";
-import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
+import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
 /** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
 export function Ballots({ meetingParam }: { meetingParam: string | null }) {
@@ -12,6 +12,8 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const canWrite = me != null && me.role !== "viewer";
   const list = useQuery({ queryKey: voteKeys.meetings, queryFn: votesApi.meetings });
   const rows = list.data ?? [];
+  const significantList = useQuery({ queryKey: voteKeys.significant, queryFn: votesApi.significant });
+  const significant = new Set((significantList.data ?? []).map((e) => e.item_id));
   const [tab, setTab] = useState<ItemTab>("all");
   const [meetingId, setMeetingId] = useState<string | null>(meetingParam);
   const [itemId, setItemId] = useState<string | null>(null);
@@ -23,15 +25,15 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const meeting = picked.data ?? null;
 
   const needs = rows.reduce((n, m) => n + m.open_items, 0);
-  const count = (t: ItemTab) => (t === "needs" ? needs : loaded.reduce((n, d) => n + d.items.filter((i) => inTab(i, t)).length, 0));
+  const count = (t: ItemTab) => (t === "needs" ? needs : t === "significant" ? significant.size : loaded.reduce((n, d) => n + d.items.filter((i) => inTab(i, t)).length, 0));
   const has = (m: MeetingRow) => {
     const d = loaded.find((x) => x.meeting_id === m.meeting_id);
-    return tab === "all" || !d || d.items.some((i) => inTab(i, tab));
+    return tab === "all" || !d || d.items.some((i) => inTab(i, tab, significant));
   };
   // A meeting named in the address that is not open is added on top, without a count.
   const shown: (MeetingRow | MeetingDetail)[] = [...rows.filter(has)];
   if (meeting && !rows.some((m) => m.meeting_id === meeting.meeting_id)) shown.unshift(meeting);
-  const items = meeting ? meeting.items.filter((i) => inTab(i, tab) || i.item_id === itemId) : [];
+  const items = meeting ? meeting.items.filter((i) => inTab(i, tab, significant) || i.item_id === itemId) : [];
   const item = meeting?.items.find((i) => i.item_id === itemId) ?? null;
   const fact = meeting?.facts.find((f) => f.fact_id === factId) ?? null;
   const version = useQuery({ queryKey: voteKeys.version, queryFn: votesApi.guidelinesVersion });
@@ -53,7 +55,11 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
             </button>
           ))}
         </div>
-        {version.data !== undefined && <span className="muted">Guidelines version {version.data}</span>}
+        <div className="pb-bar2">
+          <ExportDecisions meeting={meetingId} />
+          {version.data !== undefined && <span className="muted">Guidelines version {version.data}</span>}
+          <a href="#/proxybeacon/policy">Policy and backtest</a>
+        </div>
       </div>
       {list.isError && <p className="error-text" role="alert">The meetings could not be loaded: {errorDetail(list.error)}</p>}
       <div className="pb-cols">
@@ -199,5 +205,17 @@ function Dates({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolea
         </div>
       )}
     </div>
+  );
+}
+
+/** The selected meeting's `export.csv`, fetched with the signed-in token and saved as a file. */
+function ExportDecisions({ meeting }: { meeting: string | null }) {
+  const [error, setError] = useState<string | null>(null);
+  const download = () => votesApi.exportText("export.csv", meeting!).then((text) => { saveText(text, "text/csv", `decisions-${meeting}.csv`); setError(null); }, (e: Error) => setError(e.message));
+  return (
+    <>
+      <button type="button" className="secondary" disabled={!meeting} onClick={() => void download()}>Export decisions (CSV)</button>
+      {error && <span className="error-text" role="alert">{error}</span>}
+    </>
   );
 }

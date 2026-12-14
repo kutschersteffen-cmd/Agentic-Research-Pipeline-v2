@@ -59,7 +59,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
   { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/stewardship/drafting", "Drafting"]] },
-  { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"]] },
+  { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"], ["#/whatif", "What-If Simulator"]] },
   { title: "Review and report", links: [["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
   {
     title: "More",
