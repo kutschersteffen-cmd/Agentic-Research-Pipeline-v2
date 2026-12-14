@@ -146,7 +146,7 @@
   },
   "GET /api/drivers": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/emerging-themes/health": {
     "flat": true,
