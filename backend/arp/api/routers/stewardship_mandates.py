@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
+from arp.api.deps import get_engagement_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval, overlay
-from arp.stewardship.config_store import PolicyStore, StreamStore
+from arp.stewardship.config_store import PolicyStore
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
@@ -120,14 +120,13 @@ def post_exception(
     mandate_id: str,
     body: ClientExceptionCreate,
     settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Record where a client departs from the house view for a company it holds, or (`voting_override`) votes a
     position of the house voting guidelines differently."""
     positions = frozenset()
     if body.exception_type == "voting_override":
-        positions = frozenset(p["issue_id"] for p in PolicyStore(streams.root).active("voting_guidelines")["positions"])
+        positions = frozenset(p["issue_id"] for p in PolicyStore(settings.stewardship_streams_dir).active("voting_guidelines")["positions"])
     try:
         return overlay.create_exception(
             build_portfolio_store(settings), require_dsn(settings), mandate_id, company_id=body.company_id,
