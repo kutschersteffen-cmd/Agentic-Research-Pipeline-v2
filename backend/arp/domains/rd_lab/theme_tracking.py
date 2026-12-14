@@ -21,6 +21,7 @@ from statistics import mean, pstdev
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
+from arp.domains.rd_lab.drivers import DriverTrend, TrackedDriver, tracked_drivers
 from arp.domains.rd_lab.theme_catalog import load_records, sort_key
 from arp.domains.rd_lab.theme_tracking_companies import Hit, Namer, assign_roles, link_companies, name_companies
 from arp.emerging_themes.radar import BASELINE_SCANS, HISTORY_SCANS, SD_FLOOR, flag_for, source_entropy
@@ -145,13 +146,33 @@ def _theme_entry(theme: TrackedTheme, texts: list[tuple[SignalItem, str]], namer
     }
 
 
-def build_week(period: str, themes: list[TrackedTheme], items: list[SignalItem], companies: Sequence[CompanyRef] = ()) -> dict:
+def _driver_entry(driver: TrackedDriver, texts: list[tuple[SignalItem, str]]) -> dict:
+    """What the week's texts say about a driver: the texts holding one of its keywords as whole words."""
+    hits = _newest_first([(item, text, []) for item, text in texts if any(kw_match(k, text) for k in driver.keywords)])
+    evidence = []
+    for item, text, _ in hits[:THEME_EVIDENCE]:
+        keyword = next(k for k in driver.keywords if kw_match(k, text))
+        evidence.append({
+            "content_hash": item.content_hash, "title": item.title, "url": item.url, "published_at": item.published_at,
+            "keyword": keyword, "snippet": _snippet(text, keyword),
+        })
+    return {
+        "mention_count": len(hits), "share": len(hits) / len(texts),
+        "source_counts": dict(Counter(item.source_type.value for item, _, _ in hits)), "evidence": evidence,
+    }
+
+
+def build_week(
+    period: str, themes: list[TrackedTheme], items: list[SignalItem], companies: Sequence[CompanyRef] = (),
+    drivers: Sequence[TrackedDriver] = (),
+) -> dict:
     """The week's document; `companies` is the universe the texts are searched for names of (none: no company entries)."""
     texts = [(item, _item_text(item)) for item in items]
     namer = Namer(companies)
     return {
         "period": period, "tracked_at": now_iso(), "total_mentions": len(items),
         "themes": [_theme_entry(theme, texts, namer) for theme in themes],
+        "drivers": {d.driver_id: _driver_entry(d, texts) for d in drivers},
     }
 
 
@@ -171,7 +192,7 @@ def _measure(dsn: str, themes: list[TrackedTheme], signals: SignalStore, period:
     items = signals.read_items(since=start, until=end)
     if not items:
         raise TrackingError(f"no texts in {period}")
-    document = build_week(period, themes, items, companies)
+    document = build_week(period, themes, items, companies, tracked_drivers(dsn))
     link_companies(dsn, document, companies)
     return document
 
@@ -189,10 +210,12 @@ async def store_week(
 
 def run_line(document: dict) -> str:
     matched = sum(t["mention_count"] > 0 for t in document["themes"])
-    return f"tracked {document['period']}: {matched} of {len(document['themes'])} themes matched in {document['total_mentions']} texts"
+    line = f"tracked {document['period']}: {matched} of {len(document['themes'])} themes matched in {document['total_mentions']} texts"
+    drivers = sum(d["mention_count"] > 0 for d in document["drivers"].values())
+    return f"{line}, {drivers} drivers matched" if drivers else line
 
 
-def query_groups(settings: Settings) -> list[list[str]]:
+def _theme_groups(settings: Settings) -> list[list[str]]:
     """Extra radar queries from the tracked definitions (spec theme-catalog-adopt, slice 2): one group of terms per
     tracked theme in catalog list order. A group holds the first `theme_tracking_query_terms_per_activity` seed keywords
     of each activity, without the terms an earlier group kept (ignoring case), cut to `theme_tracking_max_terms_per_query`;
@@ -216,6 +239,41 @@ def query_groups(settings: Settings) -> list[list[str]]:
         if kept:
             groups.append([term for _, term in kept])
     return groups[: settings.theme_tracking_max_queries]
+
+
+def driver_query_groups(settings: Settings, theme_groups: list[list[str]] | None = None) -> list[tuple[str, list[str]]]:
+    """(driver id, terms) per counted driver by driver id (spec theme-drivers, slice 4): its keywords without the terms an
+    earlier group kept, theme groups included (ignoring case), cut to `theme_tracking_max_terms_per_query`; empty
+    groups are dropped."""
+    if theme_groups is None:
+        theme_groups = _theme_groups(settings)
+    seen = {term.casefold() for group in theme_groups for term in group}
+    groups = []
+    for driver in tracked_drivers(settings.postgres_dsn):
+        fresh: dict[str, str] = {}
+        for keyword in driver.keywords:
+            if keyword.casefold() not in seen:
+                fresh.setdefault(keyword.casefold(), keyword)
+        kept = list(fresh.items())[: settings.theme_tracking_max_terms_per_query]
+        seen.update(key for key, _ in kept)
+        if kept:
+            groups.append((driver.driver_id, [term for _, term in kept]))
+    return groups
+
+
+def query_plan(settings: Settings) -> tuple[list[list[str]], list[tuple[str, list[str]]]]:
+    """The theme groups, then the driver groups that still fit under `theme_tracking_max_queries`."""
+    if settings.theme_tracking_query_terms_per_activity <= 0 or not settings.postgres_dsn:
+        return [], []
+    theme_groups = _theme_groups(settings)
+    room = max(settings.theme_tracking_max_queries - len(theme_groups), 0)
+    return theme_groups, driver_query_groups(settings, theme_groups)[:room]
+
+
+def query_groups(settings: Settings) -> list[list[str]]:
+    """The radar's extra queries: the theme groups followed by the driver groups' terms."""
+    theme_groups, driver_groups = query_plan(settings)
+    return [*theme_groups, *(terms for _, terms in driver_groups)]
 
 
 async def track_after_scan(
@@ -294,6 +352,21 @@ def theme_trends(records: dict[str, dict], documents: dict[str, dict]) -> list[T
             _activity_views(entries), history[-HISTORY_SCANS:],
         ))
     return sorted(rows, key=lambda r: (FLAG_ORDER.index(r.trend.flag), -r.trend.burst, r.candidate_id))
+
+
+def driver_trends(documents: dict[str, dict]) -> dict[str, DriverTrend]:
+    """The trend of every driver some stored week counted, over all stored weeks, a week
+    without the driver counting as 0."""
+    weeks = list(documents)
+    ids = sorted({driver_id for d in documents.values() for driver_id in d.get("drivers", {})})
+    trends = {}
+    for driver_id in ids:
+        entries = [documents[w].get("drivers", {}).get(driver_id) for w in weeks]
+        series = _series(entries)
+        trend = trend_of(series, source_entropy(entries[-1]["source_counts"]) if entries[-1] else 0.0)
+        history = [{"period": w, "mention_count": c, "share": round(sh, 4)} for w, (c, sh) in zip(weeks, series, strict=True)]
+        trends[driver_id] = DriverTrend(flag=trend.flag, share=trend.share, history=history[-HISTORY_SCANS:])
+    return trends
 
 
 def theme_detail(records: dict[str, dict], documents: dict[str, dict], candidate_id: str) -> dict:

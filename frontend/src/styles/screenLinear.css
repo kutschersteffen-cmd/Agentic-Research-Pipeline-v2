@@ -87,6 +87,18 @@
 @media (max-width: 640px) { .scr-title:has(> .scr-icon) { flex-direction: row; flex-wrap: wrap; } .scr-title:has(> .scr-icon) > .scr-title-text { flex: 1 1 0; min-width: 0; } .scr-icon { width: 56px; height: 44px; } }
 .scr-icon .ws-drawing { width: 100%; height: 100%; }
 
+/* Design Studio screens (spec design-studio-linear): sections are a title, their content and hairlines, not boxes.
+   Only the three kinds of element marked `data-box` keep a frame: the ratify decision, the research agent while it
+   drafts and the portfolio question fields. Whichever screen shows more frames than that is a bug. */
+[data-box] { border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); background: var(--arp-ground); padding: 14px 16px; }
+.ds-page .card:not([data-box]), .ds-page .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding-left: 0; padding-right: 0; }
+.ds-page .proposed { border: 0; background: none; }
+.ds-page .pm-kpis { gap: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.ds-page .metric-tile { border: 0; border-radius: 0; padding: 14px 20px; }
+.ds-page .metric-tile + .metric-tile { border-left: 1px solid var(--arp-line); }
+.ds-page :is(.ti-cap-row, .ti-gates, .ti-final, .ti-fs) { border: 0; padding-left: 0; padding-right: 0; }
+.ds-page .ti-cohort { border-width: 1px 0; border-color: var(--arp-line); padding-inline: 0; }
+
 /* Screens with no box frames (spec legacy-screens-linear): a section is its title, its content and hairlines between rows.
    `.scr-flat` goes next to `.scr-page` and leaves `.scr-page .card` (Design Studio) as it is. */
 .scr-page.scr-flat .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0 0 28px; }
@@ -94,8 +106,15 @@
 .scr-page.scr-flat .ledger { background: none; border: 0; border-radius: 0; padding: 0; }
 .scr-page.scr-flat .ledger-side { padding-left: 20px; border-left: 1px solid var(--arp-line); }
 @media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
-/* What may keep a frame (decision 4): a decision a person takes now, a live agent's work, a chat composer. */
-.scr-page.scr-flat [data-box] { border: 1px solid var(--arp-cardEdge); border-radius: 10px; padding: var(--s-3); background: var(--arp-ground); }
+.scr-page.scr-flat li.card:not([data-box]) { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
+/* What may keep a frame: a decision a person takes now, a live agent's work, a chat composer. */
+.scr-page.scr-flat [data-box] { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
+/* Pressed and current controls keep the selected look the .scr-page button rule would otherwise wipe (Agent modes, Refine). */
+.scr-page :is(.agent-modes button[aria-pressed="true"], .agent-refine-new[aria-current="true"]) { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
+/* Walkthrough run figures: a KPI strip, not boxes. */
+.scr-page.scr-flat .argus-run-tile { border: 0; border-radius: 0; background: none; padding: 0 20px 0 0; }
+/* A keyword chip's remove button stays a small glyph inside the chip. */
+.scr-page.scr-flat .chip button { height: auto; min-height: 0; padding: 0 4px; background: transparent; color: var(--arp-ink2); border: 0; font-weight: 400; }
 /* StewardIQ screens: the frames they drew around their own sections (Drafting, report review items). */
 .scr-page.scr-flat :is(.review-item, .position-card) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
 .scr-page.scr-flat .review-item { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); }

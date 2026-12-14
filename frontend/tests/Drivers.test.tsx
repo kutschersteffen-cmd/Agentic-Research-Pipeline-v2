@@ -18,7 +18,10 @@ const driver = (driver_id: string, title: string, kind: string, stage: string, a
   driver_id, title, kind, stage, jurisdiction: "EU", summary: "", stage_date: null, source: S, keywords: [],
   links_approved: approved, links_proposed: proposed, created_by: "u1", created_at: "2026-12-13T10:00:00Z", updated_by: null, updated_at: null,
 });
-const DRIVERS = [driver("drv_cbam", "CBAM", "regulation", "in_effect", 1, 1), driver("drv_ira", "IRA", "policy", "adopted", 2, 0)];
+const DRIVERS = [
+  { ...driver("drv_cbam", "CBAM", "regulation", "in_effect", 1, 1), trend: { flag: "new", share: 0.25, history: [{ period: "2026-W49", mention_count: 2, share: 0.25 }] } },
+  driver("drv_ira", "IRA", "policy", "adopted", 2, 0),
+];
 
 const link = (link_id: string, status: string, proposed_by: string, extra: Record<string, unknown> = {}) => ({
   link_id, target: "node", taxonomy_id: "T", taxonomy_version: 1, node_id: "m1", node_name: "Steel input", node_kind: "InputMaterial", scheme: null, code: null,
@@ -88,12 +91,12 @@ const renderIn = (ui: React.ReactElement) => render(<QueryClientProvider client=
 const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent));
 
 describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
-  it("lists title, kind, jurisdiction, stage and the link counts, the title linking to the driver", async () => {
+  it("lists title, kind, jurisdiction, stage, the link counts and the trend, the title linking to the driver", async () => {
     renderIn(<Drivers />);
     const table = await screen.findByRole("table");
     expect(rowsOf(table)).toEqual([
-      ["CBAM", "regulation", "EU", "in_effect", "1 approved · 1 proposed"],
-      ["IRA", "policy", "EU", "adopted", "2 approved"],
+      ["CBAM", "regulation", "EU", "in_effect", "1 approved · 1 proposed", "new"],
+      ["IRA", "policy", "EU", "adopted", "2 approved", "—"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
     expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("Theme LabDrivers");

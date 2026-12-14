@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { StepTabs } from "../components/StepTabs";
+import { ScreenHead } from "../components/ScreenHead";
 import { correctionLine } from "../lib/corrections";
 import { valueLabel } from "../lib/fieldValue";
 import { useQueryClient } from "@tanstack/react-query";
@@ -64,6 +65,10 @@ export function ArgusWalkthrough({ params, search = "" }: { params: string[]; se
   return <OneValue params={params} search={search} />;
 }
 
+function WalkthroughHead({ lead }: { lead?: string }) {
+  return <ScreenHead workspace={["Argus View", "#/argus"]} crumbs={[["Walkthrough"]]} title="Walkthrough" lead={lead} />;
+}
+
 /** The switch between the whole run and one value. */
 function Switch({ whole, runId }: { whole: boolean; runId?: string }) {
   return (
@@ -83,8 +88,8 @@ function WholeRun({ runId, search = "" }: { runId?: string; search?: string }) {
     queryClient.ensureQueryData(runListQuery).then((all) => setRuns(all.filter((r) => RUN_TYPES.has(r.run_type)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))), () => setRuns([]));
   }, [runId, queryClient]);
   return (
-    <div className="page">
-      <h1>Walkthrough</h1>
+    <div className="page scr-page scr-flat">
+      <WalkthroughHead />
       <Switch whole runId={runId} />
       {runId ? <ArgusRunWalkthrough runId={runId} search={search} /> : (
         <ul aria-label="Runs">
@@ -136,13 +141,9 @@ function OneValue({ params, search }: { params: string[]; search: string }) {
   const current = onRoute && route.item ? walkthroughHref(runId, companyId, route.item, route.periodEnd, route.basis) : "";
 
   return (
-    <div className="page">
-      <h1>Walkthrough</h1>
+    <div className="page scr-page scr-flat">
+      <WalkthroughHead lead="How one stored value was found: each step from document to route, what each model answered and what the code checked. Review decisions are not shown here." />
       <Switch whole={false} runId={runId || undefined} />
-      <p className="help-text">
-        How one stored value was found: each step from document to route, what each model answered and what the code
-        checked. Review decisions are not shown here.
-      </p>
       <section className="card wt-pickers" aria-label="Pick a value">
         <label className="field-label">
           Run

@@ -107,6 +107,18 @@ class DriverLinkReviewIn(BaseModel):
     reason: str = ""
 
 
+class TrendPoint(BaseModel):
+    period: str
+    mention_count: int
+    share: float
+
+
+class DriverTrend(BaseModel):
+    flag: str
+    share: float
+    history: list[TrendPoint]
+
+
 class Driver(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -121,6 +133,7 @@ class Driver(BaseModel):
     keywords: list[str]
     links_approved: int = 0
     links_proposed: int = 0
+    trend: DriverTrend | None = None  # set by the API from the stored tracking weeks (slice 4)
     created_by: str
     created_at: datetime
     updated_by: str | None
@@ -160,6 +173,11 @@ class DriverDetail(Driver):
 class DriverImportResult(NamedTuple):
     lines: list[str]  # stdout, in order
     failure: str | None  # `<file>: <detail>` of the file that stopped the import, None when all files ran
+
+
+class TrackedDriver(NamedTuple):
+    driver_id: str
+    keywords: list[str]
 
 
 def _check_enum(field: str, value: str, allowed: tuple[str, ...]) -> None:
@@ -228,6 +246,16 @@ def list_drivers(kind: str | None = None, stage: str | None = None, jurisdiction
         rows = list(session.scalars(query))
         counts = _counts(session, [r.driver_id for r in rows])
         return [_record(r, counts.get(r.driver_id, (0, 0))) for r in rows]
+
+
+def tracked_drivers(dsn: str | None = None) -> list[TrackedDriver]:
+    """The drivers theme tracking counts: those with search words and at least one approved link, by driver id."""
+    approved = select(DriverLinkModel.driver_id).where(DriverLinkModel.status == "approved")
+    query = select(DriverModel.driver_id, DriverModel.keywords).where(
+        DriverModel.driver_id.in_(approved), func.jsonb_array_length(DriverModel.keywords) > 0
+    ).order_by(DriverModel.driver_id)
+    with transaction(dsn) as session:
+        return [TrackedDriver(driver_id, list(keywords)) for driver_id, keywords in session.execute(query)]
 
 
 def get_driver(driver_id: str) -> DriverDetail:
