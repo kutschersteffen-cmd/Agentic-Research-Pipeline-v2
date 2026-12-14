@@ -52,8 +52,7 @@ def _store_raw(pid, kind, title, source):
 
 def _board(pg, pid, width=1440):
     _open(pg, f"/#/agent/{pid}", width=width)
-    if width < 900:
-        pg.get_by_role("button", name="Stage").click()
+    pg.get_by_role("button", name="Stage").click()  # the Board is the Trace tab of the context panel
     return pg.locator(".board").first
 
 
@@ -68,7 +67,7 @@ def _titles(pg):
 
 def test_board_is_the_first_tab_and_starts_empty(page):  # noqa: F811  AC-54
     board = _board(page, _plan())
-    assert page.get_by_role("tab").all_inner_texts()[:4] == ["Board", "Steps", "Diff", "Audit"]
+    assert page.get_by_role("tablist", name="Stage").get_by_role("tab").all_inner_texts()[:4] == ["Board", "Steps", "Diff", "Audit"]
     assert page.get_by_role("tab", name="Board").get_attribute("aria-selected") == "true"
     expect(board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.")).to_be_visible()
     assert board.get_by_role("textbox").get_attribute("placeholder") == "Ask the agent to draw something…"
@@ -82,7 +81,8 @@ def test_move_up_persists_and_undo_restores_an_edit(page):  # noqa: F811  AC-23,
     _menu(page, "Why", "Move up")
     page.wait_for_function("document.querySelector('.board-title')?.textContent === 'Why'")
     page.reload()
-    page.wait_for_load_state("networkidle")
+    page.get_by_role("button", name="Stage").click()  # the panel is closed again after a reload
+    page.locator(".board-title").first.wait_for()
     assert _titles(page) == ["Why", "One"]
     page.get_by_role("button", name="Actions for One").click()
     assert page.get_by_role("menuitem", name="Undo last change").count() == 0
@@ -173,7 +173,7 @@ def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-
     with page.expect_response(lambda r: r.request.method == "PATCH"):
         page.get_by_label("Call vendor").check()
     page.reload()
-    page.wait_for_load_state("networkidle")
+    page.get_by_role("button", name="Stage").click()  # the panel is closed again after a reload
     assert page.get_by_label("Call vendor").is_checked()
     _menu(page, "C", "Undo last change")
     page.wait_for_function("!document.querySelector('.board-checklist input').checked")
