@@ -4,7 +4,6 @@ import { StewardHead } from "../components/StewardHead";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
-import { WorkbenchStudio } from "./steward/workbench";
 import { StewardReporting } from "../features/stewardiq/reporting/StewardReporting";
 
 export { STAGE_TABS };
@@ -60,11 +59,11 @@ function useHouseUniverse(onChanged: () => void) {
 }
 
 /** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
-const TITLES = { workbench: "Priority worklist", drafting: "Drafting", mandates: "Client overlay", reporting: "Reporting" } as const;
+const TITLES = { drafting: "Drafting", mandates: "Client overlay", reporting: "Reporting" } as const;
 
-/** StewardIQ workspace: Selection Workbench, Outreach Drafting, Client overlay and FIR VOICE Reporting. */
+/** StewardIQ workspace: Outreach Drafting, Client overlay and FIR VOICE Reporting. */
 export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string; mandateId?: string }) {
-  const tab = initialTab === "drafting" || initialTab === "mandates" || initialTab === "reporting" ? initialTab : "workbench";
+  const tab = initialTab === "mandates" || initialTab === "reporting" ? initialTab : "drafting";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
   const universe = useHouseUniverse(bump);
@@ -73,11 +72,10 @@ export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string
     <div className="steward-page page scr-page scr-flat">
       <StewardHead
         title={TITLES[tab]}
-        lead="Prioritise companies for engagement, manage programmes and notes, and review outreach drafts with four-eyes approval."
+        lead="Draft outreach to companies and review it with four-eyes approval."
         aside={universe.buttons}
       />
       {universe.note}
-      {tab === "workbench" && <WorkbenchStudio key={reloadKey} />}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
       {tab === "mandates" && <ClientOverlay key={reloadKey} mandateId={mandateId} />}
       {tab === "reporting" && <StewardReporting />}

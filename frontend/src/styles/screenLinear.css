@@ -96,13 +96,6 @@
 @media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
 /* What may keep a frame (decision 4): a decision a person takes now, a live agent's work, a chat composer. */
 .scr-page.scr-flat [data-box] { border: 1px solid var(--arp-cardEdge); border-radius: 10px; padding: var(--s-3); background: var(--arp-ground); }
-/* Selection Workbench: candidates are hairline rows, the chosen one is selected like a segmented control. */
-.scr-page.scr-flat .sw-candidate { display: grid; height: auto; justify-content: stretch; padding: var(--s-2) var(--s-3); font-weight: inherit; background: none; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; color: var(--arp-ink); }
-.scr-page.scr-flat .sw-candidate:hover:not(:disabled) { background: var(--arp-hover); }
-.scr-page.scr-flat .sw-candidate.active { background: var(--arp-sel); }
-/* StewardIQ worklist and engagement: the frames these screens drew around their own sections. */
-.scr-page.scr-flat :is(.wb-table-wrap, .wb-ticked, .review-item, .position-card) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
-.scr-page.scr-flat .wb-ticked { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); }
-.scr-page.scr-flat .review-item { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; }
-/* The worklist's sortable headers stay plain header cells, not the page's teal buttons. */
-.scr-page.scr-flat .wb-table button.wb-sort { all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--s-2); cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
+/* StewardIQ screens: the frames they drew around their own sections (Drafting, report review items). */
+.scr-page.scr-flat :is(.review-item, .position-card) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.scr-page.scr-flat .review-item { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); }
