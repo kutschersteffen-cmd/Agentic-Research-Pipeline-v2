@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
 import { useNarrow } from "./useNarrow";
@@ -164,7 +164,9 @@ export const PanelHideContext = createContext<() => void>(() => undefined);
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {
   const publish = useContext(PanelSelectionContext);
-  useEffect(() => {
+  // A layout effect, so the shell shows the selection in the same frame as the click that made it: an `Escape` pressed right after
+  // the click would otherwise close the panel before the selection arrived, and the page would keep its selection.
+  useLayoutEffect(() => {
     publish(selection);
     return () => publish(null);
   }, [publish, selection]);

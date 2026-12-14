@@ -12,6 +12,7 @@
 .ctx-head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head p { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head > .ctx-actions, .ctx-head > .ctx-chart { flex: 1 1 100%; min-width: 0; }
+.ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 5px; color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
 
