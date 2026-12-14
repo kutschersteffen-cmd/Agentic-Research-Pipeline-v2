@@ -24,7 +24,7 @@ import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./Pr
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
 const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [string, string]]> = {
   rdLab: [["New theme →", "#/taxonomy/new"], ["Open Theme Radar", "#/emergingThemes"]],
-  stewardiq: [["New engagement →", "#/stewardship"], ["Open Triage Inbox", "#/triage"]],
+  stewardiq: [["New engagement →", "#/engagements"], ["Open Triage Inbox", "#/triage"]],
   transitionIntel: [["Run monitoring →", "#/portfolio-monitoring"], ["Open Scorecard", "#/transition"]],
   dataHub: [["Load feed →", "#/feeds"], ["Open Security Master", "#/securityMaster"]],
   argus: [["New extraction run", "#/argus/new"], ["Open Research Desk", "#/argus/desk"]],

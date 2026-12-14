@@ -58,7 +58,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
 /** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones, with the screens it has not replaced yet under "More". */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
-  { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/stewardship/drafting", "Drafting"]] },
+  { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/engagements", "Engagements"], ["#/stewardship/drafting", "Drafting"]] },
   { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"], ["#/whatif", "What-If Simulator"]] },
   { title: "Review and report", links: [["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
   {
@@ -66,10 +66,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     links: [
       ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
       ["#/triage", "Triage Inbox"],
-      ["#/selection", "Selection Workbench"],
       ["#/stewardship/mandates", "Client overlay"],
-      ["#/stewardship/workbench", "Priority worklist"],
-      ["#/engagement", "Engagement"],
     ],
   },
 ];
