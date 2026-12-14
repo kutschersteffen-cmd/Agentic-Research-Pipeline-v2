@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, NUMERIC, withParameters } from "./guidelines";
+import { Mandates } from "./Mandates";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type Position } from "./votes";
 
 /** `#/proxybeacon/policy`: the house voting guidelines, a live check of one threshold, a preview of a change and the versions. */
-export function Policy() {
+export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const me = useMe();
   const qc = useQueryClient();
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
@@ -37,6 +38,7 @@ export function Policy() {
         {(preview.error ?? save.error ?? activate.error) && <span className="error-text" role="alert">{errorDetail(preview.error ?? save.error ?? activate.error)}</span>}
       </div>
       <LiveCheck />
+      <Mandates positions={p.active.positions} titles={new Map([...titles].map(([id, t]) => [id, t.title]))} meetingParam={meetingParam} />
       <div className="pb-policy-cols">
         <section aria-label="House voting guidelines">
           <h2>House voting guidelines</h2>

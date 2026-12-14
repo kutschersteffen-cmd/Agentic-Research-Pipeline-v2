@@ -75,11 +75,15 @@ def _outcomes(trace: list[dict]) -> dict[str, str]:
     return {t["issue_id"]: t["outcome"] for t in trace}
 
 
+def company_name(s: Session, meeting: VoteMeetingModel) -> str | None:
+    company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
+    return company.name if company else meeting.issuer_name
+
+
 def _meeting_inputs(s: Session, meeting_id: str) -> tuple[str | None, list[dict], bool]:
     """(company name, facts, whether the company is escalating) of one meeting; looked up once per meeting."""
     meeting = _meeting(s, meeting_id)
-    company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
-    return (company.name if company else meeting.issuer_name), _facts(s, meeting_id), _escalating(s, meeting.company_id)
+    return company_name(s, meeting), _facts(s, meeting_id), _escalating(s, meeting.company_id)
 
 
 def preview(s: Session, active: list[dict], content: dict) -> dict:
@@ -124,8 +128,7 @@ def _positions(rec: dict) -> list[str]:
 def export_csv(s: Session, meeting_id: str) -> str:
     """One row per item of the meeting, with its recommendation when it has one."""
     meeting = _meeting(s, meeting_id)
-    company = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
-    name = company.name if company else meeting.issuer_name
+    name = company_name(s, meeting)
     recs = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
     items = sorted((_row(i) for i in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id))), key=_item_sort)
     out = io.StringIO()

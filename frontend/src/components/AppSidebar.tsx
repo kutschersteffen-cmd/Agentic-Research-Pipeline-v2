@@ -39,7 +39,6 @@ const ICONS: Record<string, string> = {
   "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/issuer360": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
-  "#/stewardship/mandates": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3",
   "#/stewardship/reporting": "M2.5 3h11v8h-11zM8 11v2.5M5.5 13.5h5M5 8.5 7 6.5l1.5 1.5L11 5.5",
   "#/stewardship/drafting": "M2.5 13.5l.7-3L10.5 3.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.5 12.8zM9.3 4.5l2.2 2.2",
   "#/engagements": "M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5",
