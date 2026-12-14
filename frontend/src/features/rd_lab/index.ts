@@ -9,3 +9,5 @@ export const DesignStrategy = lazy(() => import("../../pages/DesignStrategy").th
 export const ThemeDossiers = lazy(() => import("../../pages/ThemeDossiers").then((x) => ({ default: x.ThemeDossiers })));
 export const ValueChainExplorer = lazy(() => import("../../pages/value-chain/ValueChainExplorer").then((x) => ({ default: x.ValueChainExplorer })));
 export const ThemeGraph = lazy(() => import("../../pages/ThemeGraph").then((x) => ({ default: x.ThemeGraph })));
+export const Drivers = lazy(() => import("../../pages/Drivers").then((x) => ({ default: x.Drivers })));
+export const DriverPage = lazy(() => import("../../pages/DriverPage").then((x) => ({ default: x.DriverPage })));

@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable
-from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
 from arp.core.errors import ClientInputError
-from arp.job_runtime.jobs import hold_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.retrieval.registry_factory import _xbrl_source, registry_for_run
 from arp.schemas.common import JobStatus, RunManifest, now_iso
@@ -120,14 +118,12 @@ async def resume_run(
     registry: DocumentSourceRegistry,
     llm: LLMClient | None = None,
     verifier_llm: LLMClient | None = None,
-    lease: bool = True,
     company_ids: list[str] | None = None,
 ) -> str:
     """Continues a run that was killed, failed, partly failed or cancelled,
     from what its creator stored (manifest params, companies.json). Items
     already in results.jsonl, or stopped for review, are not run again;
-    plain failures are retried. Holds the run's lease throughout unless
-    `lease=False` (the caller -- a job -- already holds it).
+    plain failures are retried. The caller is the run's job (one worker per run).
     `company_ids`: only these companies; the run's other failures stay failed."""
     manifest = check_resumable(run_store, run_id)
     companies = run_store.load_companies(run_id)
@@ -138,9 +134,8 @@ async def resume_run(
         still_failed = len({r["key"] for r in run_store.read_errors(run_id) if r.get("key")} - done - set(company_ids))
 
     run_settings, llm, verifier_llm = _run_clients(settings, manifest, run_store, llm, verifier_llm)
-    with hold_run(run_store, run_id) if lease else nullcontext():
-        restart_run(run_store, run_id, still_failed)
-        return await _execute(run_id, manifest, companies, run_settings, run_store, registry, llm, verifier_llm)
+    restart_run(run_store, run_id, still_failed)
+    return await _execute(run_id, manifest, companies, run_settings, run_store, registry, llm, verifier_llm)
 
 
 async def _resume_theme(run_id, manifest, companies, *, settings, run_store, llm, verifier_llm, registry) -> str:
@@ -161,7 +156,8 @@ async def _resume_extraction(run_id, manifest, companies, *, settings, run_store
 async def _resume_identity(run_id, manifest, companies, *, settings, run_store, llm, verifier_llm, registry) -> str:
     from arp.discovery.identity_pipeline import execute_identity_run
 
-    return await execute_identity_run(run_id, companies, llm=llm, settings=settings, run_store=run_store)
+    return await execute_identity_run(run_id, companies, llm=llm, settings=settings, run_store=run_store,
+                                      previous_run_id=manifest.params.get("previous_run_id"))
 
 
 async def _resume_discovery(run_id, manifest, companies, *, settings, run_store, **_) -> str:
@@ -170,7 +166,7 @@ async def _resume_discovery(run_id, manifest, companies, *, settings, run_store,
 
     params = DiscoveryRunParams.model_validate(manifest.params)
     return await execute_discovery_run(run_id, companies, doc_types=params.doc_types or None, settings=settings,
-                                       run_store=run_store)
+                                       run_store=run_store, web=params.web, expected_year=params.expected_year)
 
 
 async def _resume_xbrl_fetch(run_id, manifest, companies, *, settings, run_store, **_) -> str:

@@ -17,6 +17,7 @@ from arp.rfp.draft import Cited, DraftOut
 from arp.schemas.reporting import Deck, Finding, ReportManifest, ReportRequest, SlideContent
 from arp.standins import StandInLLMClient
 from arp.storage.reporting_store import ReportingStore
+from tests.job_helpers import reap_refine_turns
 
 TODAY = date(2026, 11, 14)
 
@@ -139,7 +140,7 @@ def test_reaped_turn_writes_no_answer(llm, project):
 
     class ReapsDuringCall:
         async def complete_structured(self, **kw):
-            turns.reap_stale_turns()  # the turn times out during the model call
+            reap_refine_turns()  # the turn times out during the model call
             return await llm.complete_structured(**kw)
 
     tid = rfp_turn(project, ReapsDuringCall())
@@ -211,7 +212,7 @@ def test_reaped_deck_turn_writes_no_deck(pg, llm, report):
 
     class ReapsDuringCall:
         async def complete_structured(self, **kw):
-            turns.reap_stale_turns()  # the turn times out during the model call
+            reap_refine_turns()  # the turn times out during the model call
             return await llm.complete_structured(**kw)
 
     tid = deck_turn(store, rid, ReapsDuringCall())

@@ -13,6 +13,7 @@ from typing import Any
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import LAUNCH_KEY
+from arp.job_runtime.jobs import run_as_job
 from arp.job_runtime.review_queue import latest_decisions
 from arp.orchestration.plan_executor import Step
 from arp.schemas.common import CompanyRef
@@ -56,15 +57,21 @@ def _finished(run_store: RunStore, run_id: str) -> bool:
     return manifest is not None and manifest.status.value not in {"pending", "running"}
 
 
-def _background(run_store: RunStore, create: Callable[..., str], execute: Callable[..., Any]) -> Step:
-    """A run type with a create and an async execute: `finish` executes it unless it already ended. A run left
-    pending or running by a dead worker is executed again; the pipelines skip every company already stored."""
+def _run_as_job(settings: Settings, run_store: RunStore, run_id: str) -> None:
+    """Executes the run unless it already ended, as a `run` job run here: one worker per run, so a resume or a retry
+    cannot start a second execution. A run left pending or running by a dead worker is executed again (the pipelines skip
+    every company already stored); a run that already has an active job is waited for."""
+    if not _finished(run_store, run_id):
+        asyncio.run(run_as_job(run_store, run_id, settings))
+
+
+def _background(settings: Settings, run_store: RunStore, create: Callable[..., str]) -> Step:
+    """A run type with a create: `finish` runs the run's stored execution as a job."""
     def start(launch_key: str | None, **params: Any) -> str:
         return _launch(run_store, launch_key, lambda: create(**params))
 
     def finish(run_id: str, **params: Any) -> dict[str, Any]:
-        if not _finished(run_store, run_id):
-            asyncio.run(execute(run_id, **params))
+        _run_as_job(settings, run_store, run_id)
         return _result(run_id, run_store)
 
     return Step(start, finish)
@@ -90,9 +97,6 @@ def _load_universe(settings: Settings, taxonomy_id: str, source: str):
 
 
 def _universe_step(settings: Settings, run_store: RunStore) -> Step:
-    from arp.llm.factory import build_llm_client, build_verifier_llm_client
-    from arp.retrieval.registry_factory import get_registry
-
     def universe_start(launch_key: str | None, *, taxonomy_id: str, source: str) -> str:
         from arp.research.pipeline import create_theme_run
 
@@ -102,15 +106,10 @@ def _universe_step(settings: Settings, run_store: RunStore) -> Step:
             taxonomy_version=taxonomy.version, extraction_schema=schema))
 
     def universe_finish(run_id: str, *, taxonomy_id: str, source: str) -> dict[str, Any]:
-        from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
-        from arp.research.pipeline import execute_theme_run, load_theme_run_matches
+        from arp.research.pipeline import load_theme_run_matches
 
-        taxonomy, _schema, _path, companies = _load_universe(settings, taxonomy_id, source)
-        if not _finished(run_store, run_id):
-            asyncio.run(execute_theme_run(
-                run_id, taxonomy.theme, companies, llm=build_llm_client(settings),
-                verifier_llm=build_verifier_llm_client(settings), registry=get_registry(), settings=settings,
-                run_store=run_store, indirect_model=resolve_indirect_exposure_model(settings, use_sample=False)))
+        _taxonomy, _schema, _path, companies = _load_universe(settings, taxonomy_id, source)
+        _run_as_job(settings, run_store, run_id)
         best: dict[str, dict] = {c.company_id: {"id": c.company_id, "name": c.name, "exposure": "none",
                                                 "included": False} for c in companies}
         for m in load_theme_run_matches(run_store, run_id) or []:
@@ -132,20 +131,10 @@ def _discovery_step(settings: Settings, run_store: RunStore) -> Step:
         return create_discovery_run(_companies(run_store, universe_run_id, companies), doc_types, "research_plan",
                                     run_store)
 
-    async def discovery_execute(run_id: str, *, universe_run_id: str, doc_types: list[str] | None = None,
-                                companies: list[str] | None = None) -> None:
-        from arp.discovery.pipeline import execute_discovery_run
-
-        await execute_discovery_run(run_id, _companies(run_store, universe_run_id, companies), settings=settings,
-                                    run_store=run_store, doc_types=doc_types)
-
-    return _background(run_store, discovery_create, discovery_execute)
+    return _background(settings, run_store, discovery_create)
 
 
 def _extraction_step(settings: Settings, run_store: RunStore) -> Step:
-    from arp.llm.factory import build_llm_client, build_verifier_llm_client
-    from arp.retrieval.registry_factory import get_registry
-
     def extraction_create(*, universe_run_id: str, schema_id: str, companies: list[str] | None = None) -> str:
         from arp.db.fields import SchemaRegistry
         from arp.extraction.pipeline import create_extraction_run
@@ -154,18 +143,7 @@ def _extraction_step(settings: Settings, run_store: RunStore) -> Step:
         refs = _companies(run_store, universe_run_id, companies)
         return create_extraction_run(schema, refs, settings, run_store)  # refuses an unreleased schema
 
-    async def extraction_execute(run_id: str, *, universe_run_id: str, schema_id: str,
-                                 companies: list[str] | None = None) -> None:
-        from arp.db.fields import SchemaRegistry
-        from arp.extraction.pipeline import execute_extraction_run
-
-        schema = SchemaRegistry(settings.postgres_dsn).get(schema_id)
-        refs = _companies(run_store, universe_run_id, companies)
-        await execute_extraction_run(run_id, schema, refs, llm=build_llm_client(settings),
-                                     verifier_llm=build_verifier_llm_client(settings), registry=get_registry(),
-                                     settings=settings, run_store=run_store)
-
-    return _background(run_store, extraction_create, extraction_execute)
+    return _background(settings, run_store, extraction_create)
 
 
 def _xbrl_step(settings: Settings, run_store: RunStore) -> Step:
@@ -174,31 +152,16 @@ def _xbrl_step(settings: Settings, run_store: RunStore) -> Step:
 
         return create_xbrl_run(_companies(run_store, universe_run_id, companies), None, False, run_store, market=market)
 
-    async def xbrl_execute(run_id: str, *, universe_run_id: str, companies: list[str] | None = None,
-                           market: str = "auto") -> None:
-        from arp.xbrl_pipeline.fetch import execute_xbrl_run
-
-        await execute_xbrl_run(run_id, _companies(run_store, universe_run_id, companies), settings=settings,
-                               run_store=run_store, tags=None, refresh=False, market=market)
-
-    return _background(run_store, xbrl_create, xbrl_execute)
+    return _background(settings, run_store, xbrl_create)
 
 
 def _identity_step(settings: Settings, run_store: RunStore) -> Step:
-    from arp.llm.factory import build_llm_client
-
     def identity_create(*, universe_run_id: str, companies: list[str] | None = None) -> str:
         from arp.discovery.identity_pipeline import create_identity_run
 
         return create_identity_run(_companies(run_store, universe_run_id, companies), run_store)
 
-    async def identity_execute(run_id: str, *, universe_run_id: str, companies: list[str] | None = None) -> None:
-        from arp.discovery.identity_pipeline import execute_identity_run
-
-        await execute_identity_run(run_id, _companies(run_store, universe_run_id, companies),
-                                   llm=build_llm_client(settings), settings=settings, run_store=run_store)
-
-    return _background(run_store, identity_create, identity_execute)
+    return _background(settings, run_store, identity_create)
 
 
 def _report_step(settings: Settings) -> Step:

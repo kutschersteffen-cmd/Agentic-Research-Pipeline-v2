@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-
 /** A runner that calls `fn` unless the previous call is still running (then the call is skipped, not queued). */
 export function oneAtATime(fn: () => unknown): () => void {
   let running = false;
@@ -28,13 +26,4 @@ export function onReturn(win: EventTarget, doc: EventTarget & { hidden: boolean 
     win.removeEventListener("focus", run);
     doc.removeEventListener("visibilitychange", run);
   };
-}
-
-/** `onReturn` for a component: the latest `fn` runs, wired once. */
-export function useRefetchOnFocus(fn: () => unknown) {
-  const fnRef = useRef(fn);
-  useEffect(() => {
-    fnRef.current = fn;
-  });
-  useEffect(() => onReturn(window, document, () => fnRef.current()), []);
 }

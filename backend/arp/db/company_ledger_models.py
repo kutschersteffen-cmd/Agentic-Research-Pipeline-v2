@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from arp.db import models as m
 from arp.db.company_view import HolderOut, IdentifierOut
+from arp.platform.semantic.query_engine import CompanyDriver
 
 Tab = Literal[
     "profile", "activities", "trends", "finances", "segments", "relations", "transition", "stewardship", "holdings",
@@ -179,6 +180,7 @@ class ActivitiesContent(BaseModel):
     themes: list[ThemeRun]
     exposures: list[ExposureRow] = []
     tracked_themes: list[TrackedThemeLine] = []
+    drivers: list[CompanyDriver] = []  # the router fills it from the drivers read (spec theme-drivers, slice 3)
 
 
 class SeriesContent(BaseModel):

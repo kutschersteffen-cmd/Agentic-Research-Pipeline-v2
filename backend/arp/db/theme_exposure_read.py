@@ -39,11 +39,15 @@ def current_exposures(session: Session, company_id: UUID) -> list[Exposure]:
             if (row.taxonomy_id, row.taxonomy_version, row.node_id) not in rejected]
 
 
-def node_exposures(session: Session, taxonomy_id: str, version: int, node_id: str) -> list[Exposure]:
+def node_exposures(session: Session, taxonomy_id: str, version: int, node_id: str,
+                   company_id: UUID | None = None) -> list[Exposure]:
     """The `include` rows on one node: each company's newest finished run on that taxonomy version decides (Decision 4,
-    restricted to the version), so a company whose newest run only excludes the node is not listed."""
+    restricted to the version), so a company whose newest run only excludes the node is not listed. With `company_id`
+    only that company's row is read."""
     on_node = select(Exposure.company_id).where(
         Exposure.taxonomy_id == taxonomy_id, Exposure.taxonomy_version == version, Exposure.node_id == node_id)
+    if company_id is not None:
+        on_node = on_node.where(Exposure.company_id == company_id)
     rows = session.scalars(
         select(Exposure).join(Run, Run.run_id == Exposure.run_id)
         .where(Exposure.taxonomy_id == taxonomy_id, Exposure.taxonomy_version == version,

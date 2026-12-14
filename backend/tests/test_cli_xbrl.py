@@ -34,7 +34,7 @@ def test_fetch_runs_with_patched_source(env, monkeypatch):
         async def resolve_cik(self, cik, ticker):
             return None
 
-    monkeypatch.setattr("arp.cli.xbrl.build_source", lambda settings, refresh=False: Source())
+    monkeypatch.setattr("arp.xbrl_pipeline.fetch.build_source", lambda settings, refresh=False: Source())
     universe = env / "u.json"
     universe.write_text(json.dumps([{"company_id": "ex", "name": "Example Inc"}]))
     result = _invoke("fetch", "--universe", str(universe), "--tags", "", "--market", "sec")
@@ -52,12 +52,12 @@ def test_fetch_market_esef_passes_market(env, monkeypatch):
     async def stub(run_id, companies, **kw):
         seen.update(kw)
 
-    monkeypatch.setattr("arp.cli.xbrl.execute_xbrl_run", stub)
+    monkeypatch.setattr("arp.xbrl_pipeline.fetch.execute_xbrl_run", stub)
     universe = env / "u.json"
     universe.write_text(json.dumps([{"company_id": "ex", "name": "Example Inc"}]))
     result = _invoke("fetch", "--universe", str(universe), "--market", "esef")
     assert result.exit_code == 0, result.output
-    assert seen["market"] == "esef" and seen["source"] is None
+    assert seen["market"] == "esef" and seen.get("source") is None
 
 
 def test_fetch_rejects_unknown_market(env):
@@ -79,7 +79,7 @@ def test_fetch_default_market_is_auto(env, monkeypatch):
     async def stub(run_id, companies, **kw):
         seen.update(kw)
 
-    monkeypatch.setattr("arp.cli.xbrl.execute_xbrl_run", stub)
+    monkeypatch.setattr("arp.xbrl_pipeline.fetch.execute_xbrl_run", stub)
     universe = env / "u.json"
     universe.write_text(json.dumps([{"company_id": "ex", "name": "Example Inc"}]))
     result = _invoke("fetch", "--universe", str(universe))

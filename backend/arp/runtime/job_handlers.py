@@ -4,23 +4,33 @@ slice 2). Each rebuilds what the closure captured from its params, the stored ru
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from pathlib import PurePath
 
 from arp.agent.presentation.gather import PresentationIn, gather
 from arp.agent.presentation.sources import load_source
 from arp.agents.calibration_agent import execute_calibration_run
 from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
-from arp.config import Settings
+from arp.argus.profiles import ProfileSettings
+from arp.argus.run_review import fail_running as fail_review_running
+from arp.argus.run_review import run_review_job
+from arp.argus.run_review import sweep as argus_review_sweep
+from arp.argus_bench.profile_test import INTERRUPTED as PROFILE_TEST_INTERRUPTED
+from arp.argus_bench.profile_test import ProfileTestStore, run_profile_test
+from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
+from arp.extraction.schema_drafts import fail_if_running, run_draft
+from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import hold_run, restore_settings
+from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -30,9 +40,13 @@ from arp.reporting.service import ReportingService
 from arp.research.authority_taxonomy import run as authority_run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
 from arp.research.pipeline import execute_theme_run
+from arp.research_desk import uploads
+from arp.research_desk.turn import run_turn as run_turn_desk
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.registry_factory import _xbrl_source, build_registry
 from arp.rfp import store as rfp_store
+from arp.run_review.agent import review_run
+from arp.run_review.store import ReviewStore
 from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_search_client
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
@@ -71,13 +85,27 @@ def registry_for(settings: Settings):
     return build_registry(settings, content_store_for(settings))
 
 
+def mark_run_failed(run_store: RunStore, run_id: str, exc: BaseException) -> None:
+    """A crash before the run finished would leave it "running" forever: the run fails, with its traceback as an event."""
+    try:
+        JobManager(run_store).finish_run(run_id, error=f"{type(exc).__name__}: {exc}")
+    except Exception:  # noqa: BLE001 - the run's own error is the one to raise
+        logger.exception("could not mark run %s failed", run_id)
+    try:
+        run_store.append_event(run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(), "traceback": traceback_tail(exc)})
+    except Exception:  # noqa: BLE001 - the run's own error is the one to raise
+        logger.exception("could not record run_failed event for run %s", run_id)
+
+
 async def _in_run(params: dict, body: Body) -> None:
-    """The run's job: `body` under the run's lease (which marks the run failed if it raises), with the settings the
-    request ran under."""
+    """The run's job: `body` with the settings the request ran under; a body that raises marks the run failed."""
     settings = restore_settings(params.get("settings") or {})
     run_store = run_store_for(settings)
-    with hold_run(run_store, params["_run_id"]):
+    try:
         await body(params, settings, run_store)
+    except Exception as exc:
+        mark_run_failed(run_store, params["_run_id"], exc)
+        raise
 
 
 def handler(body: Body) -> Callable[[dict], Awaitable[None]]:
@@ -275,3 +303,73 @@ authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
 emerging_themes_run = handler(_emerging_themes)
 transition_refresh_run = handler(_transition_refresh)
+
+
+# --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own
+# (they never raise); `*_gave_up` is the kind's `on_fail`, called after a timeout or the last lost worker. -----------
+
+
+async def desk_upload(params: dict) -> None:
+    await uploads.read_upload(params["upload_id"])
+
+
+async def desk_turn(params: dict) -> None:
+    await run_turn_desk(params["turn_id"], build_llm_client(restore_settings(params.get("settings") or {})))
+
+
+async def run_review(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await review_run(settings, run_store_for(settings), params["run_id"])
+
+
+def run_review_gave_up(params: dict, error: str) -> None:
+    ReviewStore(require_dsn(restore_settings(params.get("settings") or {}))).fail_running(params["run_id"])
+
+
+async def schema_draft(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await run_draft(settings, run_store_for(settings), params["draft_id"])
+
+
+def schema_draft_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    fail_if_running(settings, run_store_for(settings), params["draft_id"])
+
+
+async def argus_run_review(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await run_review_job(run_store_for(settings), params["run_id"], settings, params["started_at"])
+
+
+def argus_run_review_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    fail_review_running(run_store_for(settings), params["run_id"], params["started_at"])
+
+
+async def profile_test(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(run_profile_test, params["name"], ProfileSettings.model_validate(params["profile"]),
+                            params["started_at"], settings)
+
+
+def profile_test_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
+
+
+def sweep_run_reviews(dsn: str) -> int:
+    return ReviewStore(dsn).sweep()
+
+
+def sweep_schema_drafts(dsn: str) -> int:
+    settings = get_settings()
+    return drafts_sweep(settings, run_store_for(settings))
+
+
+def sweep_argus_run_reviews(dsn: str) -> int:
+    settings = get_settings()
+    return argus_review_sweep(settings, run_store_for(settings))
+
+
+def sweep_profile_tests(dsn: str) -> int:
+    return ProfileTestStore(dsn).sweep()

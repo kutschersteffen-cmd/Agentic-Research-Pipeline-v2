@@ -413,13 +413,16 @@ def _set_project(project_id, **values):
 
 def test_autofill_after_a_restart_left_the_run_drafting(env, pg, tmp_path):
     from arp.db.runs import RunStore
-    from arp.job_runtime.jobs import run_lease
+    from arp.job_runtime.jobs import cancel_queued, enqueue
+    from arp.schemas.common import RunManifest
 
     project = _project(env)
+    RunStore(pg, tmp_path / "runs").save_manifest(RunManifest(run_id="rfp_stale", run_type="rfp_draft"))
     _set_project(project["id"], run_status="drafting", run_id="rfp_stale")
-    with run_lease(RunStore(pg, tmp_path / "runs"), "rfp_stale"):  # a live worker: still busy
-        assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 409
-    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 200  # no worker: retried
+    enqueue(pg, "rfp_draft", {}, run_id="rfp_stale")  # its job is queued: still busy
+    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 409
+    assert cancel_queued(pg, "rfp_stale")  # the job is gone
+    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 200  # no job: retried
     env.run_jobs()
     assert env.as_("alice").get(f"/api/rfp/projects/{project['id']}").json()["run_status"] == "done"
 

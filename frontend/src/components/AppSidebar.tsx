@@ -33,15 +33,14 @@ const ICONS: Record<string, string> = {
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
   "#/proxybeacon": "M2.5 8.5h11v5h-11zM6 8.5v-1M10 8.5v-1M9.5 2.5 6.5 6.2l2.4.9 3-3.7z",
+  "#/whatif": "M3 5h5M11 5h2M9.5 3.5v3M3 11h2M8 11h5M6.5 9.5v3",
   "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
   "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
-  "#/selection": "M2.5 4.5l1.2 1.2 2-2.2M2.5 10.5l1.2 1.2 2-2.2M8 5h5.5M8 11h5.5",
   "#/issuer360": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
   "#/stewardship/mandates": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3",
   "#/stewardship/reporting": "M2.5 3h11v8h-11zM8 11v2.5M5.5 13.5h5M5 8.5 7 6.5l1.5 1.5L11 5.5",
-  "#/stewardship/workbench": "M2.5 4h7M2.5 8h5M2.5 12h3M12 3.5v9M10 10.5l2 2 2-2",
   "#/stewardship/drafting": "M2.5 13.5l.7-3L10.5 3.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.5 12.8zM9.3 4.5l2.2 2.2",
-  "#/engagement": "M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5",
+  "#/engagements": "M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5",
   "#/rfp": "M4 2h5.5L12.5 5v9H4zM9.5 2v3h3M6 8h4M6 10.5h4",
   // Transition Intel
   "#/transition/frameworks": "M8 2.5 2.5 5.5 8 8.5l5.5-3zM2.5 8.5 8 11.5l5.5-3zM2.5 11.5 8 14.5l5.5-3",
@@ -64,6 +63,7 @@ const ICONS: Record<string, string> = {
   "#/theme": "M2.5 4h4M9 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM10.5 4h3M2.5 8h1M5 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM6.5 8h7M2.5 12h6.5M10.5 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 12h1.5",
   "#/taxonomy": "M6 2.5h4v3H6zM1.5 10.5h4v3h-4zM10.5 10.5h4v3h-4zM8 5.5v2.5M3.5 10.5V8h9v2.5",
   "#/valueChain": "M1.5 4.5h4v7h-4zM10.5 4.5h4v7h-4zM5.5 8h5M9 6.5 10.5 8 9 9.5",
+  "#/drivers": "M2.5 8h4M6.5 8 10 4.5M6.5 8 10 11.5M11.5 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z",
   // Data Hub
   "#/feeds": "M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5a5.5 5.5 0 0 1 5.5 5.5M3.5 12.5h.01",
   "#/issues": "M8 2.5 14 13H2zM8 6.5v3M8 11.2v.01",

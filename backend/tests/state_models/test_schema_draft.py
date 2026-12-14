@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
 from arp.config import get_settings
-from arp.extraction.schema_drafts import INTERRUPTED, DraftStateError, DraftStore, fail_interrupted, start_draft
+from arp.extraction.schema_drafts import INTERRUPTED, DraftStateError, DraftStore, fail_if_running, start_draft
 from arp.storage.run_store import RunStore
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -60,7 +60,7 @@ class DraftMachine(RuleBasedStateMachine):
 
     @rule()
     def restart(self):
-        fail_interrupted(self.settings, self.runs)
+        fail_if_running(self.settings, self.runs, self.draft_id)
         self.after_step()
         if self.history[-1] == "failed" and self.history[-2] == "running":
             assert self.store.repo.get(self.draft_id)["message"] == INTERRUPTED
