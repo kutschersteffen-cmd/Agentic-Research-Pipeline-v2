@@ -19,7 +19,6 @@
 .ledger-figures dt { color: var(--muted); font-size: var(--text-sm); }
 .ledger-figures dd { margin: 0; overflow-wrap: anywhere; }
 .ledger-figures .link-button { font-weight: 600; }
-.ledger-trail .source-panel { position: static; height: auto; max-height: none; width: 100%; margin-bottom: var(--s-3); }
 .ledger .step-tabs { flex-wrap: nowrap; margin-bottom: var(--s-3); border-bottom: 1px solid var(--panel-border); }
 .ledger .step-tabs .nav-tab { white-space: nowrap; }
 .ledger-panel { min-width: 0; overflow-wrap: anywhere; }

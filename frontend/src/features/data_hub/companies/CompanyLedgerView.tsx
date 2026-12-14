@@ -4,7 +4,7 @@ import { api } from "../../../api/client";
 import { DataHubHead } from "../../../components/DataHubHead";
 import { InspectorModal } from "../../../components/InspectorModal";
 import { StepTabs } from "../../../components/StepTabs";
-import { FactTrailPanel } from "../../../pages/company/FactTrailPanel";
+import { useFactTrailSource } from "../../../pages/company/useFactTrailSource";
 import type { FactCitation, FactTrail, S } from "../../../types";
 import { CLIMATE_FRAMEWORK, assessApi, companyScreenHref, issuerRef } from "../../../lib/frameworkAssess";
 import { companyLedger } from "./api";
@@ -85,6 +85,8 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
     }
   }
 
+  useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+
   if (q.isError) {
     const missing = q.error.message.startsWith("404");
     return (
@@ -141,11 +143,6 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
           </dl>
         </header>
         {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
-        {selected != null && (
-          <div className="ledger-trail">
-            <FactTrailPanel trail={trail} error={trailError} onClose={closeTrail} onOpenCitation={openCitation} />
-          </div>
-        )}
         <StepTabs label="Company ledger sections" tabs={LEDGER_TABS} active={tab} onSelect={(id) => onTab(id as LedgerTab)} />
         <div role="tabpanel" className="ledger-panel" aria-busy={q.isPlaceholderData}>
           <LedgerBody data={q.data} onFact={openFact} />

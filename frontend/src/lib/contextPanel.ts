@@ -167,6 +167,16 @@ export function useContextSelection(selection: PanelSelection | null) {
   }, [publish, selection]);
 }
 
+/** Opens the panel on its `Source` tab each time `key` changes to something (a new source clicked, a new fact trail). */
+export function useShowSource(key: unknown) {
+  const show = useContext(PanelShowContext);
+  const latest = useRef(show); // `show` changes whenever the panel opens or closes: only a new `key` may call it
+  latest.current = show;
+  useEffect(() => {
+    if (key != null) latest.current("source");
+  }, [key]);
+}
+
 /** The sidebar's icon-only form: always from 641 to 1279 px, and from 1280 px when the person collapsed it (Ctrl+B, the button).
  * The choice is kept as `arp.nav` = `"icons"`. `toggle` is undefined where the sidebar is already icon-only or a drawer. */
 export function useNavIcons() {
