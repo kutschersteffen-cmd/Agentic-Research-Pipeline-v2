@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { ArgusProfileTest } from "../components/ArgusProfileTest";
+import { ScreenHead } from "../components/ScreenHead";
 import { errorDetail } from "../lib/barrier";
 import { SECTIONS, copyName, usageLine } from "../lib/argusProfiles";
 import { useQueryClient } from "@tanstack/react-query";
@@ -62,9 +63,13 @@ export function ArgusSettings() {
   };
 
   return (
-    <div className="page hub argus-settings-page">
-      <h1>Extraction settings</h1>
-      <p className="help-text">Named sets of settings for an extraction. Step 3 offers them in a select; the default one is chosen at first.</p>
+    <div className="page hub argus-settings-page scr-page scr-flat">
+      <ScreenHead
+        workspace={["Argus View", "#/argus"]}
+        crumbs={[["Extraction settings"]]}
+        title="Extraction settings"
+        lead="Named sets of settings for an extraction. Step 3 offers them in a select; the default one is chosen at first."
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
       {profiles === null && !error && <p className="muted">Loading the profiles…</p>}
       {profiles && current && draft && (

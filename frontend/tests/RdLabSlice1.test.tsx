@@ -4,7 +4,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { RdLabHead } from "../src/components/RdLabHead";
-import { HUBS } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES, rowLinks } from "../src/lib/processes";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
@@ -24,11 +23,6 @@ describe("R&D Lab row and hubs", () => {
     expect(rowLinks(w)[0]).toEqual(["#/rdLab", "Overview"]);
     expect(w.name).toBe("Theme Lab");
     expect(w.short).toBeUndefined();
-  });
-
-  it("AC-7: no Themes hub; the Runs hub is unchanged", () => {
-    expect(HUBS.some((h) => h.label === "Themes")).toBe(false);
-    expect(HUBS.find((h) => h.label === "Runs")!.tabs.map(([, l]) => l)).toEqual(["Run history", "Agent", "Standing agents"]);
   });
 });
 

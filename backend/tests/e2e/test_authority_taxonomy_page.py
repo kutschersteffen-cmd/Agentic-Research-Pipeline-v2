@@ -135,7 +135,7 @@ def test_working_message_and_cancel(page):
 def test_run_not_found(page):
     Api(page, {}).status["GET /runs/r1"] = (404, {"detail": "run not found"})
     page.goto(f"{URL}/#/taxonomy/authority/r1")
-    page.get_by_text("Run not found").wait_for()
+    page.get_by_role("heading", name="Run not found").wait_for()  # legacy-screens-linear: the head says it, the body keeps the link
     assert page.get_by_role("link", name="Start a new run").get_attribute("href") == "#/taxonomy/authority"
 
 
