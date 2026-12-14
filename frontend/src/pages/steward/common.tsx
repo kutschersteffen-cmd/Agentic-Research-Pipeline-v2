@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { SignedInAs } from "../../components/SignedInAs";
 import { useMe } from "../../lib/reviewer";
@@ -14,7 +14,6 @@ export function fmt(v: unknown): string {
 export const words = (s: string) => s.replace(/_/g, " ");
 
 export const STAGE_TABS = [
-  { id: "workbench", label: "Workbench" },
   { id: "drafting", label: "Drafting" },
   { id: "mandates", label: "Client overlay" },
   { id: "reporting", label: "Reporting" },
@@ -70,35 +69,6 @@ export function Section({ step, title, children, planned }: { step: string; titl
       </h2>
       {children}
     </section>
-  );
-}
-
-/** The rule editor (design, preview, versions) stays folded until someone means to change the rules. */
-export function RuleEditor({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const openRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (open) openRef.current?.focus();
-  }, [open]);
-  if (!open) {
-    return (
-      <section className="card rule-editor-closed">
-        <button className="secondary" aria-expanded={false} onClick={() => setOpen(true)}>
-          Edit {label}…
-        </button>
-        <span className="muted">Change the rules, preview the effect against the active ones, then save a version.</span>
-      </section>
-    );
-  }
-  return (
-    <div ref={openRef} tabIndex={-1} className="rule-editor-open" aria-label={`${label} editor`} role="region">
-      <div className="toolbar rule-editor-bar">
-        <button className="secondary" aria-expanded onClick={() => setOpen(false)}>
-          Close the {label} editor
-        </button>
-      </div>
-      {children}
-    </div>
   );
 }
 

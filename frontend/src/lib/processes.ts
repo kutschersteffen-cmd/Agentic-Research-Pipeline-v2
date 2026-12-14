@@ -56,27 +56,24 @@ export const WORKSPACES: Workspace[] = [
     runTypes: [],
     screens: [
       ["#/proxybeacon", "ProxyBeacon"],
-      ["#/selection", "Selection Workbench"],
       ["#/issuer360", "Issuer 360"],
+      ["#/engagements", "Engagements"],
       ["#/stewardship/mandates", "Client overlay"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
-      ["#/stewardship/workbench", "Priority worklist"],
       ["#/stewardship/drafting", "Drafting"],
-      ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
       ["#/whatif", "What-If Simulator"],
     ],
     row: [
       "#/proxybeacon",
-      "#/selection",
       "#/issuer360",
+      "#/engagements",
       "#/stewardship/mandates",
       "#/stewardship/review",
       "#/stewardship/reporting",
-      "#/stewardship/workbench",
     ],
-    more: ["#/whatif", "#/stewardship/drafting", "#/engagement", "#/rfp"],
+    more: ["#/whatif", "#/stewardship/drafting", "#/rfp"],
     processes: [
       {
         id: "engage",
@@ -84,8 +81,8 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Continuous",
         outcome: "Every issue has an owner, a next step, and reviewed outreach.",
         steps: [
-          { tab: "stewardship", sub: "workbench", label: "Workbench", does: "Prioritise companies for engagement, manage programmes, and record notes.", handsOn: "Selection workbench", carried: true },
-          { tab: "engagement", label: "Engagement", does: "Issue record: contacts, severity, milestone and escalation stage.", handsOn: "Issue record", carried: true },
+          { tab: "issuer360", label: "Issuer 360", does: "One dossier per company: engagements, objectives, commitments and votes.", handsOn: "Dossier", carried: true },
+          { tab: "engagements", label: "Engagements", does: "Open issues, who to engage next, and the thematic universes engagement starts from.", handsOn: "Open issues", carried: true },
           { tab: "stewardship", sub: "drafting", stage: "drafting", label: "Drafting", does: "Dossier, outreach letter and talking points; a person approves before sending.", handsOn: "Sent outreach" },
         ],
       },
@@ -95,7 +92,7 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Quarterly",
         outcome: "Case studies and annual reporting compiled from engagement records.",
         steps: [
-          { tab: "engagement", label: "Engagement", does: "Closed engagements, outcomes, and compiled case studies.", handsOn: "Engagement records", carried: true },
+          { tab: "engagements", label: "Engagements", does: "Closed engagements, outcomes, and compiled case studies.", handsOn: "Engagement records", carried: true },
           { tab: "reporting", label: "Presentations & Reports", does: "Assemble and style house decks." },
         ],
       },
@@ -186,7 +183,7 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "portfolio-monitoring", sub: "holdings", label: "Holdings Intake", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
           { tab: "portfolio-monitoring", sub: "monitoring", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
-          { tab: "stewardship", sub: "workbench", label: "Steward · Workbench", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
+          { tab: "engagements", label: "StewardIQ · Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
       },
       {
@@ -198,7 +195,7 @@ export const WORKSPACES: Workspace[] = [
           { tab: "portfolio-monitoring", sub: "monitoring", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
-          { tab: "stewardship", sub: "workbench", label: "Steward · Workbench", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Selection workbench" },
+          { tab: "engagements", label: "StewardIQ · Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
           { tab: "reporting", label: "Presentations & Reports", does: "Committee pack: the assessment with its evidence." },
         ],
       },

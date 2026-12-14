@@ -31,13 +31,12 @@ import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
-  EngagementDashboard,
+  Engagements,
   Issuer360,
   ProxyBeacon,
   WhatIf,
   ReportBuilder,
   RfpAnswers,
-  SelectionWorkbench,
   StewardWorkflow,
 } from "./features/stewardiq";
 import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
@@ -83,8 +82,7 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
-  { id: "selection", label: "Selection Workbench" },
-  { id: "engagement", label: "Engagement" },
+  { id: "engagements", label: "Engagements" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "drivers", label: "Drivers" },
@@ -349,8 +347,7 @@ function App() {
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
-        {active === "selection" && <SelectionWorkbench />}
-        {active === "engagement" && <EngagementDashboard />}
+        {active === "engagements" && <Engagements sub={route.params[0]} />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}

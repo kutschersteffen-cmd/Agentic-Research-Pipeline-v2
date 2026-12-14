@@ -22,7 +22,11 @@ const RETIRED: [string, string][] = [
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
   ["stewardiq/monitor", "#/issuer360"],
   ["stewardiq/triage", "#/stewardship/review"],
-  ["stewardiq/selection", "#/selection"],
+  ["stewardiq/selection", "#/engagements/universes"],
+  // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
+  ["selection", "#/engagements/universes"],
+  ["engagement", "#/engagements"],
+  ["stewardship/workbench", "#/engagements"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
   // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
   ["portfolioMonitor", "#/issuer360"],
