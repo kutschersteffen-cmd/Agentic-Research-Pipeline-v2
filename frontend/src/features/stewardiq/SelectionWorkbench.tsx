@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { StewardHead } from "../../components/StewardHead";
 import {
   ACTION_LABELS, ASSESSMENT_STATUSES, EXIT_REASON_CODES, QUEUES, allowedActions, errorDetail, formatExposure,
   historyLine, selection,
@@ -17,13 +18,13 @@ export function SelectionWorkbench() {
   const list = useQuery({ queryKey: ["selection", "candidates", queue, search], queryFn: () => selection.candidates(queue, search) });
 
   return (
-    <div className="sw-page">
+    <div className="page scr-page scr-flat">
+      <StewardHead title="Selection Workbench" lead="Decide per programme whether the house starts, continues, ends or declines engagement." />
+      <div className="sw-page">
       <section className="sw-list" aria-label="Candidates">
-        <h1>Selection Workbench</h1>
-        <p className="muted">Decide per programme whether the house starts, continues, ends or declines engagement.</p>
         <div className="toolbar sw-queues">
           {QUEUES.map(([id, label]) => (
-            <button key={id} type="button" className={queue === id ? "" : "secondary"} aria-pressed={queue === id} onClick={() => setQueue(id)}>
+            <button key={id} type="button" className={queue === id ? "nav-tab active" : "nav-tab"} aria-pressed={queue === id} onClick={() => setQueue(id)}>
               {label}
             </button>
           ))}
@@ -45,6 +46,7 @@ export function SelectionWorkbench() {
       <section className="sw-dossier" aria-label="Dossier">
         {chosen ? <DossierPanel key={chosen} companyUuid={chosen} /> : <p className="muted">Choose a company to see its programmes.</p>}
       </section>
+      </div>
     </div>
   );
 }

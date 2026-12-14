@@ -3,6 +3,7 @@ import { FileImg, FileLink } from "../components/FileLink";
 import { useEffect, useRef, useState } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
+import { StewardHead } from "../components/StewardHead";
 import { Modal } from "../components/Modal";
 import type {
   AudienceLevel,
@@ -377,10 +378,9 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
   const listedFindings = groupBySlide(findings);
 
   return (
-    <div className={previewReportId ? "page split-review" : "page"} style={previewReportId ? { maxWidth: 1560 } : undefined}>
+    <div className={previewReportId ? "page scr-page scr-flat split-review" : "page scr-page scr-flat"} style={previewReportId ? { maxWidth: 1560 } : undefined}>
     <div className={previewReportId ? "split-review-main page-body" : "page-body"}>
-      <h1>Presentations &amp; Reports</h1>
-      <p className="help-text">Draft a report plan from your notes and data, edit it, then render it to PowerPoint, Word or PDF.</p>
+      <StewardHead workspace={["Home", "#/home"]} title="Presentations & Reports" lead="Draft a report plan from your notes and data, edit it, then render it to PowerPoint, Word or PDF." />
 
       <section className="card">
         <h2>1. Content</h2>

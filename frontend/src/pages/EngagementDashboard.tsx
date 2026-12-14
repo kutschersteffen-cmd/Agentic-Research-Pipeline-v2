@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { EngagementIssuePanel } from "../components/EngagementIssuePanel";
 import { api } from "../api/client";
+import { StewardHead } from "../components/StewardHead";
 import type { EngagementIssue, EngagementRecord, IssueSeverity, TriggerEvent } from "../types";
 import { activatable } from "../lib/activatable";
 import { unlistedText } from "../lib/engagement";
@@ -121,9 +122,8 @@ export function EngagementDashboard() {
   const selectedIssue: EngagementIssue | null = selectedRecord && selected ? selectedRecord.issues.find((i) => i.issue_id === selected.issueId) ?? null : null;
 
   return (
-    <div className="page">
-      <h1>Engagement</h1>
-      <p className="help-text">One record per company: issues, milestones, escalation stage, correspondence and commitments. Nothing here contacts a company or escalates on its own.</p>
+    <div className="page scr-page scr-flat">
+      <StewardHead title="Engagement" lead="One record per company: issues, milestones, escalation stage, correspondence and commitments. Nothing here contacts a company or escalates on its own." />
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <section className="card">
