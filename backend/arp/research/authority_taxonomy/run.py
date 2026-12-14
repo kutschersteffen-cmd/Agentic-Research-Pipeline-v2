@@ -3,7 +3,7 @@ awaiting_review and resumes on user calls. Nothing reaches the TaxonomyStore bef
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -22,6 +22,7 @@ from arp.schemas.thematic import ThemeDefinition
 Stage = Literal["discovering", "awaiting_sources", "extracting", "awaiting_review", "accepted", "cancelled", "failed"]
 _MAX_CHARS = 400_000
 INTERRUPTED = "interrupted by a server restart"
+ENQUEUE_GAP = timedelta(seconds=10)  # a step is saved before its job is queued: that gap is not a lost worker
 SEARCH_DOWN = "The web search could not be reached, so no new sources were found. Add a URL or upload a document below."
 
 
@@ -184,7 +185,7 @@ def refresh(state: RunState, run_store) -> RunState:
     """A step whose worker died (server restart) would poll forever; fail it the way an error would."""
     if state.stage not in ("discovering", "extracting") or not state.step_started_at:
         return state
-    if datetime.now(UTC) - datetime.fromisoformat(state.step_started_at) < jobs._LEASE_GRACE or jobs.run_alive(run_store, state.run_id):
+    if datetime.now(UTC) - datetime.fromisoformat(state.step_started_at) < ENQUEUE_GAP or jobs.job_alive(run_store.dsn, state.run_id):
         return state
     back = "failed" if state.stage == "discovering" else "awaiting_sources"
     return _finish(state.run_id, run_store, stage=back, error=INTERRUPTED)

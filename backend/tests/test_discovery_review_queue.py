@@ -31,6 +31,7 @@ from tests.discovery_review_support import (
     sha,
     site,
 )
+from tests.job_helpers import jobs
 
 pytestmark = pytest.mark.usefixtures("pg")
 ALICE = Principal(user_id="u_alice", name="Alice", role="analyst")
@@ -152,12 +153,11 @@ def _cli(monkeypatch, tmp_path, pg, bodies, companies):
     settings = settings_for(tmp_path)
     rs = RunStore(pg, settings.runs_dir)
 
-    async def wrapped(cs, *, settings, run_store, doc_types, triggered_by):
-        run_id = create_discovery_run(cs, doc_types, triggered_by, run_store)
+    async def wrapped(run_id, cs, *, settings, run_store, **_kwargs):  # the run's job executes it, in this process
         return await execute_discovery_run(run_id, cs, settings=settings, run_store=run_store, search_client=NullSearch(),
                                            edgar_source=Edgar(), transport=_transport(bodies))
 
-    monkeypatch.setattr(cli_discovery, "run_discovery", wrapped)
+    monkeypatch.setattr("arp.discovery.pipeline.execute_discovery_run", wrapped)
     monkeypatch.setattr(cli_discovery, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_discovery, "_run_store", lambda: rs)
     monkeypatch.setattr(cli_discovery, "load_company_universe", lambda path: companies)
@@ -168,6 +168,7 @@ def test_cli_prints_queued_line(monkeypatch, tmp_path, pg, bodies):
     res = _cli(monkeypatch, tmp_path, pg, bodies, [C1, C2])
     assert res.exit_code == 0, res.output
     assert "3 items queued for review (open the Review page)" in res.output  # AC-10
+    assert [(j["kind"], j["status"]) for j in jobs(pg)] == [("run", "done")]  # AC-71: no worker, the run's one job ran here
 
 
 def test_cli_prints_no_line_when_nothing_queued(monkeypatch, tmp_path, pg, bodies):

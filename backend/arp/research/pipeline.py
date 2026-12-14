@@ -236,6 +236,7 @@ def create_theme_run(
     extraction_schema: DataPointSchema | None = None,
     deep_check_budget: int | None = None,
     field_request_budget: int = 0,
+    resolver_extract: bool = False,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -262,6 +263,7 @@ def create_theme_run(
             "use_sample_io": use_sample_io,
             "revenue_catalogue_path": revenue_catalogue_path,
             "enable_rd_exposure": enable_rd_exposure,
+            "resolver_extract": resolver_extract,  # the resolvers may ask the model for what the catalogue lacks (the CLI)
             "theme_revenue_share": settings.theme_revenue_share_enabled,
             # The saved taxonomy version the theme came from, if any: the output catalog's "used by" link.
             **({"batch": True} if settings.llm_batch else {}),
@@ -318,6 +320,7 @@ async def resume_theme_run(
 
     # use_sample_icio / use_sample_exiobase: runs stored before both became use_sample_io
     use_sample = any(manifest.params.get(k) for k in ("use_sample_io", "use_sample_icio", "use_sample_exiobase"))
+    resolver_extract = bool(manifest.params.get("resolver_extract", False))
     indirect_model = resolve_indirect_exposure_model(settings, use_sample=use_sample)
     revenue_resolver = None
     revenue_catalogue_path = manifest.params.get("revenue_catalogue_path")
@@ -329,7 +332,7 @@ async def resume_theme_run(
         revenue_resolver = RevenueResolverContext(
             catalogue_by_company=catalogue_by_company(load_catalogue(Path(revenue_catalogue_path))),
             mappings=mappings, registry=registry, settings=settings, schema=schema, isic_model=indirect_model,
-            xbrl_store=xbrl_store, extract_enabled=False,  # the run's field-request budget asks for the rest
+            xbrl_store=xbrl_store, extract_enabled=resolver_extract,  # else the run's field-request budget asks for the rest
         )
     elif xbrl_store is not None:
         revenue_resolver = RevenueResolverContext(
@@ -341,7 +344,7 @@ async def resume_theme_run(
     if manifest.params.get("enable_rd_exposure"):
         rd_resolver = RDResolverContext(
             registry=registry, settings=settings, schema=schema, isic_model=indirect_model,
-            search_client=build_web_search_client(settings.discovery_user_agent), extract_enabled=False,
+            search_client=build_web_search_client(settings.discovery_user_agent), extract_enabled=resolver_extract,
         )
 
     return await execute_theme_run(

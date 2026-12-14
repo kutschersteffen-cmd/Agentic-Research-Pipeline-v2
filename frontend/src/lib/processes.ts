@@ -66,6 +66,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/stewardship/drafting", "Drafting"],
       ["#/engagement", "Engagement"],
       ["#/rfp", "RFP Answers"],
+      ["#/whatif", "What-If Simulator"],
     ],
     row: [
       "#/proxybeacon",
@@ -77,7 +78,7 @@ export const WORKSPACES: Workspace[] = [
       "#/stewardship/reporting",
       "#/stewardship/workbench",
     ],
-    more: ["#/stewardship/drafting", "#/engagement", "#/rfp"],
+    more: ["#/whatif", "#/stewardship/drafting", "#/engagement", "#/rfp"],
     processes: [
       {
         id: "engage",
@@ -108,7 +109,7 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "proxybeacon", sub: "lab", label: "SEC lab", does: "Fetch the proxy statement and extract governance facts with their quotes.", handsOn: "Extracted facts", carried: true },
           { tab: "proxybeacon", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
-          { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail.", planned: true },
+          { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail." },
         ],
       },
     ],
@@ -155,11 +156,11 @@ export const WORKSPACES: Workspace[] = [
       ["#/portfolio-monitoring", "Portfolio analytics"],
       ["#/transition/schemas", "Extraction Schemas"],
       ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan Analysis"],
-      ["#/transitionBarrier", "Transition Barriers"],
+      ["#/transition/plans", "Plan assessment"],
+      ["#/transitionBarrier", "Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scorecard"],
+      ["#/transition/scorecard", "Scoring"],
       ["#/transition/rules", "Rules"],
       ["#/transition/assessments", "Assessments & Rankings"],
       ["#/argus/new/transition_plan", "Transition Plans"],
@@ -218,6 +219,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
       ["#/valueChain", "Value Chain Explorer"],
+      ["#/drivers", "Drivers"],
     ],
     // The R&D Lab sidebar: Overview (the workspace itself), the three steps of the thematic universe, Research Desk; Value Chain is under More.
     row: ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],

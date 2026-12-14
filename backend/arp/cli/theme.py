@@ -9,18 +9,18 @@ from pathlib import Path
 
 import typer
 
-from arp.cli._shared import _registry, _run_store, _taxonomy_store, _xbrl_source
+from arp.cli._shared import _and_drain, _exit_if_failed, _run_store, _taxonomy_store, _xbrl_source
 from arp.company_graph import import_edges, parse_edge_csv
 from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.session import require_dsn, transaction
-from arp.discovery.site_finder import build_web_search_client
 from arp.golden_set.exposure import ExposureSet, load_set
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
-from arp.orchestration.resume import resume_run
+from arp.orchestration.resume import check_resumable
 from arp.research.activity_generator import build_theme
 from arp.research.exposure_layers import load_run_layers, parse_as_of
 from arp.research.funnel import funnel_query, score_pair
@@ -30,18 +30,14 @@ from arp.research.indirect_exposure.criticality import apply_criticality_overlay
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
 from arp.research.lifecycle_classifier import classify_theme_lifecycle_stages
 from arp.research.match_graph import _funnel_content_store
-from arp.research.pipeline import Screening, _match_company, run_thematic_universe
-from arp.research.rd_exposure.resolver import RDResolverContext
-from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_company
+from arp.research.pipeline import Screening, _match_company, create_theme_run
 from arp.research.revenue_exposure.catalogue import load_catalogue
-from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.thematic import MatchVerdict, ThemeDefinition
 from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
-from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 
 theme_app = typer.Typer(help="Thematic investment universe screening.")
@@ -271,8 +267,8 @@ def theme_run(
         raise typer.Exit(1) from exc
     theme = taxonomy.theme
     typer.echo(f"Using taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}, schema {schema.schema_id} v{schema.version}.")
-    llm = build_llm_client(settings)
-    verifier_llm = build_verifier_llm_client(settings)
+    build_llm_client(settings)  # a missing key fails here, before a run exists (the job builds its own clients)
+    build_verifier_llm_client(settings)
     companies = load_company_universe(universe)
     try:
         indirect_model = resolve_indirect_exposure_model(settings, use_sample=use_sample_io)
@@ -285,53 +281,29 @@ def theme_run(
     if bool(revenue_catalogue) != bool(catalogue_mapping):
         typer.echo("Provide both --revenue-catalogue and --catalogue-mapping together, or neither.", err=True)
         raise typer.Exit(1)
-    revenue_resolver = None
     mappings: list[ActivityCatalogueMapping] | None = None
     if revenue_catalogue is not None:
-        catalogue = load_catalogue(revenue_catalogue)
+        load_catalogue(revenue_catalogue)  # a catalogue that cannot be read fails here, before a run exists
         mappings = [ActivityCatalogueMapping.model_validate(m) for m in json.loads(catalogue_mapping.read_text())]
-        revenue_resolver = RevenueResolverContext(
-            catalogue_by_company=catalogue_by_company(catalogue), mappings=mappings, registry=_registry(), settings=settings, schema=schema,
-            isic_model=indirect_model, xbrl_store=XbrlStore(settings.xbrl_dir) if settings.theme_revenue_share_enabled else None,
-        )
         typer.echo(f"Revenue-exposure resolution enabled ({len(mappings)} confirmed activity mapping(s)).")
-    elif settings.theme_revenue_share_enabled:
-        revenue_resolver = RevenueResolverContext(
-            catalogue_by_company={}, mappings=[], registry=_registry(), settings=settings, schema=schema,
-            isic_model=indirect_model, xbrl_store=XbrlStore(settings.xbrl_dir), extract_enabled=False,
-        )
-
-    rd_resolver = None
     if enable_rd_exposure:
-        rd_resolver = RDResolverContext(
-            registry=_registry(), settings=settings, schema=schema, isic_model=indirect_model,
-            search_client=build_web_search_client(settings.discovery_user_agent),
-        )
         typer.echo("R&D/news exposure resolution enabled (ideation/innovation-stage activities only).")
 
     typer.echo(f"Running theme '{theme.name}' against {len(companies)} companies...")
-    run_id = asyncio.run(
-        run_thematic_universe(
-            theme,
-            companies,
-            llm=llm,
-            verifier_llm=verifier_llm,
-            registry=_registry(),
-            settings=settings,
-            run_store=_run_store(),
-            indirect_model=indirect_model,
-            revenue_resolver=revenue_resolver,
-            rd_resolver=rd_resolver,
-            universe_path=str(universe),
-            use_sample_io=use_sample_io,
-            revenue_catalogue_path=str(revenue_catalogue) if revenue_catalogue else None,
-            catalogue_mapping=mappings,
-            enable_rd_exposure=enable_rd_exposure,
-            taxonomy_id=taxonomy.taxonomy_id,
-            taxonomy_version=taxonomy.version,
-            extraction_schema=schema,
+    run_store = _run_store()
+
+    async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        run_id = create_theme_run(
+            theme, companies, settings, run_store, universe_path=str(universe), use_sample_io=use_sample_io,
+            revenue_catalogue_path=str(revenue_catalogue) if revenue_catalogue else None, catalogue_mapping=mappings,
+            enable_rd_exposure=enable_rd_exposure, taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version,
+            extraction_schema=schema, resolver_extract=True,  # the resolvers may ask the model for what the catalogue lacks
         )
-    )
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
+
+    run_id = asyncio.run(_and_drain(start()))
+    _exit_if_failed(run_store, run_id)
     typer.echo(f"Run complete: {run_id} (see runs/{run_id}/)")
 
 
@@ -343,17 +315,20 @@ def theme_resume(run_id: str) -> None:
     persisted at creation time. Already-completed companies are skipped
     automatically."""
     settings = get_settings()
-    llm = build_llm_client(settings)
-    verifier_llm = build_verifier_llm_client(settings)
+    build_llm_client(settings)  # a missing key fails here, before the job starts (the job builds its own clients)
+    build_verifier_llm_client(settings)
+    run_store = _run_store()
+
+    async def resume_as_job() -> None:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        check_resumable(run_store, run_id)
+        enqueue_run(run_store, run_id, settings, mode="resume")
+
     try:
-        run_id = asyncio.run(
-            resume_run(
-                run_id, llm=llm, verifier_llm=verifier_llm, registry=_registry(), settings=settings, run_store=_run_store()
-            )
-        )
-    except ValueError as exc:
+        asyncio.run(_and_drain(resume_as_job(), own_run=run_id))
+    except (ValueError, RunBusy) as exc:  # NotResumable is a ClientInputError (a ValueError)
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+    _exit_if_failed(run_store, run_id)
     typer.echo(f"Resumed run complete: {run_id} (see runs/{run_id}/)")
 
 

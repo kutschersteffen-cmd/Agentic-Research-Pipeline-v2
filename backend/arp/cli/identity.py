@@ -6,9 +6,10 @@ from pathlib import Path
 
 import typer
 
-from arp.cli._shared import _run_store, cli_principal
+from arp.cli._shared import _and_drain, _exit_if_failed, _run_store, cli_principal
 from arp.config import get_settings
-from arp.discovery.identity_pipeline import enriched_universe, run_identity_resolution
+from arp.discovery.identity_pipeline import create_identity_run, enriched_universe
+from arp.job_runtime.jobs import enqueue_new_run
 from arp.llm.factory import build_llm_client
 from arp.universe import load_company_universe
 
@@ -36,11 +37,16 @@ def identity_resolve(
     if previous_run and run_store.load_manifest(previous_run) is None:
         typer.echo(f"Run not found: {previous_run}", err=True)
         raise typer.Exit(1)
-    llm = build_llm_client(settings)
+    build_llm_client(settings)  # a missing key fails here, before a run exists (the job builds its own client)
     typer.echo(f"Resolving identity for {len(companies)} companies...")
-    run_id = asyncio.run(run_identity_resolution(
-        companies, llm=llm, settings=settings, run_store=run_store, previous_run_id=previous_run
-    ))
+
+    async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        run_id = create_identity_run(companies, run_store, previous_run)
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
+
+    run_id = asyncio.run(_and_drain(start()))
+    _exit_if_failed(run_store, run_id)
     manifest = run_store.load_manifest(run_id)
     typer.echo(f"Run complete: {run_id} ({manifest.review_count}/{len(companies)} flagged for review)")
 

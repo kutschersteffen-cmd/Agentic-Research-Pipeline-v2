@@ -1,0 +1,36 @@
+/* Driver screens (spec theme-drivers, slice 3): unframed sections, hairlines between rows, tokens only. */
+.drv-page .drv-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 0 0 16px; }
+.drv-page .drv-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
+.drv-bar .drv-field > label { display: block; }
+.drv-page.scr-page .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; max-height: none; }
+.drv-page .data-table thead th { background: var(--arp-ground); }
+.drv-section { margin: 32px 0 0; }
+.drv-section > h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--arp-ink); }
+.drv-section > h3 { margin: 24px 0 8px; font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--arp-ink2); }
+.drv-source { margin: 0 0 8px; max-width: 72ch; }
+.drv-quote { margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; line-height: 1.5; }
+.drv-quote cite { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--arp-ink3); }
+.drv-quote + .drv-quote, td .drv-quote { margin-top: 8px; }
+.drv-summary { margin: 0 0 16px; max-width: 72ch; color: var(--arp-ink2); line-height: 1.5; }
+.drv-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; max-width: 960px; margin: 0 0 16px; }
+.drv-form .drv-wide { grid-column: 1 / -1; }
+.drv-form :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
+.drv-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.drv-cell-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.drv-reason { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 6px; }
+.drv-word { white-space: nowrap; }
+.drv-more { margin: 8px 0 0; font-size: 13px; color: var(--arp-ink3); }
+@media (max-width: 640px) { .drv-form { grid-template-columns: 1fr; } .drv-bar .drv-field { flex: 1 1 140px; } }
+.drv-links td:nth-child(5) { min-width: 24ch; }
+.drv-links td:nth-child(1) { min-width: 14ch; white-space: normal; }
+.drv-links td:nth-child(1) .muted { display: block; }
+.drv-target { min-width: 0; }
+@media (max-width: 560px) {
+  /* a row is one block between hairlines, not a framed card */
+  .drv-page .data-table.stack-on-phone tbody { gap: 0; }
+  .drv-page .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; }
+  .drv-page .data-table.stack-on-phone td[data-label]::before { flex: 0 0 6.5rem; color: var(--arp-ink3); font-size: 13px; }
+  .drv-links td:nth-child(n) { min-width: 0; }
+}
+.drv-field { display: flex; flex-direction: column; gap: 4px; }
+.drv-field > label { font-size: 13px; color: var(--arp-ink2); }

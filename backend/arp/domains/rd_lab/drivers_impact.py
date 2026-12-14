@@ -113,12 +113,13 @@ def _share(value: Any) -> float | None:
     return None if value is None else float(value)
 
 
-def _hits(s: Session, nodes: list[DriverImpactNode], links: list[DriverLinkModel]) -> dict[UUID, list[DriverHit]]:
+def _hits(s: Session, nodes: list[DriverImpactNode], links: list[DriverLinkModel],
+          only: UUID | None = None) -> dict[UUID, list[DriverHit]]:
     """Per company its hits: include exposures on the reached nodes (Decision 8), current classifications on the
-    code links (Decision 6b). Best band first, then largest share (none last), then step."""
+    code links (Decision 6b). Best band first, then largest share (none last), then step. `only` reads one company."""
     out: dict[UUID, list[DriverHit]] = {}
     for n in nodes:
-        for e in node_exposures(s, n.taxonomy_id, n.taxonomy_version, n.node_id):
+        for e in node_exposures(s, n.taxonomy_id, n.taxonomy_version, n.node_id, only):
             out.setdefault(e.company_id, []).append(DriverHit(
                 source="exposure", taxonomy_id=n.taxonomy_id, taxonomy_version=n.taxonomy_version, node_id=n.node_id,
                 node_name=n.node_name, scheme=None, code=None, step=n.step, direction=n.direction,
@@ -126,7 +127,8 @@ def _hits(s: Session, nodes: list[DriverImpactNode], links: list[DriverLinkModel
                 share_high=_share(e.share_high), basis=e.basis, run_id=e.run_id))
     k = m.CompanyClassification
     for link in (x for x in links if x.target == "code"):
-        for c in s.scalars(select(k).where(k.scheme == link.scheme, k.code == link.code, k.valid_to.is_(None))):
+        query = select(k).where(k.scheme == link.scheme, k.code == link.code, k.valid_to.is_(None))
+        for c in s.scalars(query.where(k.company_id == only) if only else query):
             share = None if c.share_pct is None else float(c.share_pct) / 100
             out.setdefault(c.company_id, []).append(DriverHit(
                 source="classification", taxonomy_id=None, taxonomy_version=None, node_id=None, node_name=None,
@@ -173,7 +175,7 @@ def company_drivers(company_id: UUID) -> CompanyDrivers:
     with transaction() as s:
         links = _approved_links(s)
         for driver in s.scalars(select(DriverModel).where(DriverModel.driver_id.in_(list(links)))):
-            mine = _hits(s, _nodes(s, graphs, links[driver.driver_id]), links[driver.driver_id]).get(company_id)
+            mine = _hits(s, _nodes(s, graphs, links[driver.driver_id]), links[driver.driver_id], company_id).get(company_id)
             if mine:
                 found.append(((*_first(mine), driver.title.casefold(), driver.driver_id), CompanyDriver(
                     driver_id=driver.driver_id, title=driver.title, kind=driver.kind, stage=driver.stage, hits=mine)))

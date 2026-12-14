@@ -283,3 +283,19 @@ def test_no_skill_lists_it_and_traverse_relations_is_unchanged(world):  # AC-48
     assert "driver_impact" not in world.client.get("/api/agent/skills").text
     traverse = next(c for c in world.client.get("/api/capabilities").json() if c["id"] == "traverse_relations")
     assert "(SUPPLIES_TO, PPA_SUPPLIES_TO, PARENT_OF, FLOWS_TO)" in str(traverse)
+
+
+def test_a_companys_drivers_read_only_its_own_rows_and_the_ledger_shows_them(world, monkeypatch):  # AC-27, AC-35
+    from arp.domains.rd_lab import drivers_impact
+
+    add_driver()
+    add_link("drv_cbam", "drl_1", world.tid, "p1")
+    asked: list = []
+    real = drivers_impact.node_exposures
+    monkeypatch.setattr(drivers_impact, "node_exposures", lambda *a: (asked.append(a[4:]), real(*a))[1])
+    out = world.client.get(f"/api/companies/{world.a}/drivers").json()
+    assert asked and all(extra == (world.a,) for extra in asked)
+    assert [d["driver_id"] for d in out["drivers"]] == ["drv_cbam"]
+    ledger = world.client.get(f"/api/companies/{world.a}/ledger?tab=activities").json()["content"]
+    assert ledger["drivers"] == out["drivers"]
+    assert world.client.get(f"/api/companies/{world.a}/ledger?tab=profile").json()["content"].get("drivers") is None

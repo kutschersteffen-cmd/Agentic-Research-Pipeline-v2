@@ -512,7 +512,7 @@ Notebook library: `arp.signal_lab.lab.Lab` is the same pipeline as the CLI for n
 - Inputs come from what the run stored at creation: `runs/<id>/companies.json` (an older theme run without one falls back to its `universe_path`), the manifest params, and the manifest's models.
 - Items already in `results.jsonl`, and items stopped for review, are not run again. Plain failures are retried; their old `errors.jsonl` rows stay as history.
 - The counters are rebuilt from the files: completed = result rows, failed = 0. The review count, tokens and cost are kept.
-- One worker per run: every batch run, however it was started (API, CLI, scheduler, launcher or resume), holds a lock on `runs/<id>/.worker` while its batch runs (`hold_run`, taken in `run_company_batch` and `execute_discovery_run`; re-entrant within one task). A second worker on the same run raises `RunBusy`; a resume is refused (`409` from the API, exit 1 from the CLI). The OS frees the lock if the worker dies.
+- One worker per run: a run's work is a `run` job (API, CLI, scheduler, plan step or resume all enqueue one), and the partial unique index `uq_jobs_active_run` allows one `queued` or `running` job per run. A second job on the same run raises `RunBusy`; a resume is refused (`409` from the API, exit 1 from the CLI). `job_alive(dsn, run_id)` says whether a run has a queued job or a running one with a live lease; if the worker dies, its lease runs out and recovery requeues or gives up the job.
 - Not resumable (start a new run instead): completed runs, runs created before inputs were stored, whole-pass jobs (`calibration`, `taxonomy_research`, `emerging_themes`, the barrier refresh) and `voting`.
 - Nothing resumes on its own at API startup.
 

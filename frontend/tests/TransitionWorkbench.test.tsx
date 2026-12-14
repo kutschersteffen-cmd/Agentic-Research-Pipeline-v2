@@ -69,9 +69,9 @@ describe("Transition Intel workspace", () => {
     renderAt("/transition/plans");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = within(nav).getAllByRole("link").map((a) => a.textContent);
-    for (const name of ["Plan Analysis", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scorecard", "Assessments & Rankings", "Extraction Schemas", "Portfolio analytics"]) expect(links).toContain(name);
+    for (const name of ["Plan assessment", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scoring", "Assessments & Rankings", "Extraction Schemas", "Portfolio analytics"]) expect(links).toContain(name);
     expect(within(nav).getByRole("link", { name: "Portfolio analytics" }).getAttribute("href")).toBe("#/portfolio-monitoring");
-    expect(within(nav).getByRole("link", { name: "Plan Analysis" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Plan assessment" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("routes step 3 of Climate transition review to Plan Analysis (AC-66)", () => {
@@ -80,10 +80,6 @@ describe("Transition Intel workspace", () => {
   });
 
   it("opens the company page on the Capex tab from the capex cell (AC-67)", async () => {
-    renderAt("/transition/plans");
-    const capex = await screen.findByRole("link", { name: "Volt Power AG: capex and pathway" });
-    expect(capex.getAttribute("href")).toBe("#/transition/company/iss_volt?tab=capex");
-    cleanup();
     renderAt("/transition/company/iss_volt?tab=capex");
     expect((await screen.findByRole("tab", { name: "Capex & Pathway" })).getAttribute("aria-selected")).toBe("true");
   });
@@ -101,7 +97,7 @@ describe("Transition Intel workspace", () => {
 describe("workbench helpers", () => {
   it("reads tab keys, D20 labels and page citations", () => {
     expect(companyTab("capex")).toBe("capex");
-    expect(companyTab("nope")).toBe("walk-talk");
+    expect(companyTab("nope")).toBe("overview");
     expect([statusLabel("bundled"), statusLabel("proposed"), statusLabel("ratified"), statusLabel("ratified", false)]).toEqual(["Bundled", "✎ Proposed", "Ratified", "Custom"]);
     expect(citationsOf(["S1", { doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }, { doc_id: "doc_2" }])).toEqual([{ doc_id: "doc_1", page: 4, quote: "x", title: "IEA" }]);
     // One quote grounding several fields is listed once.

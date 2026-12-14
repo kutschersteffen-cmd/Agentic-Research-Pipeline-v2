@@ -126,3 +126,11 @@ def test_a_proposed_criterion_and_a_proposed_cell_do_not_count():
     unrated, unrated_cells = _own("TST-R3", "regulation", None)
     matrix = _matrix(extra=[live, proposed, unrated], cells=live_cells | proposed_cells | unrated_cells)
     assert _run(_framework(), matrix, _steel())["pillars"]["regulation"] == "partly"
+
+
+def test_a_ratified_criterion_with_a_pending_change_keeps_counting():
+    """Owner decision 2026-12-13: until the change is ratified, the last ratified version of the criterion counts."""
+    pending, cells = _own("TST-R1", "regulation", "L", status="proposed")
+    new_only, new_cells = _own("TST-R2", "regulation", "M", status="proposed")
+    matrix = framework_matrix({"regions": [EU], "criteria": [pending, new_only], "cells": cells | new_cells}, "fw_x", {}, ratified={"TST-R1"})
+    assert _run(_framework(), matrix, _steel())["pillars"]["regulation"] == "blocks"

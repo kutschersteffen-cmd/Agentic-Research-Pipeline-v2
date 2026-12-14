@@ -133,13 +133,10 @@ def test_install_signal_handlers_registers_sigterm_and_sigint():
 async def test_run_worker_leader_starts_and_shuts_down_cleanly(tmp_path, monkeypatch):
     conn = _FakeConn([True])
     log: list[str] = []
-    reaped: list[tuple[str, object]] = []
 
     monkeypatch.setattr(worker_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(worker_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(worker_main, "_leader_engine", lambda dsn: _FakeEngine(conn))
-    monkeypatch.setattr(worker_main, "reap_stale_turns", lambda *, now: reaped.append(("refine", now)) or 0)
-    monkeypatch.setattr(worker_main, "reap_stale_desk_turns", lambda *, now: reaped.append(("desk", now)) or 0)
     monkeypatch.setattr(
         worker_main,
         "_build_schedulers",
@@ -167,8 +164,8 @@ async def test_run_worker_leader_starts_and_shuts_down_cleanly(tmp_path, monkeyp
     await task
 
     assert conn.isolation_level == "AUTOCOMMIT"
-    assert [name for name, _ in reaped] == ["refine", "desk"]
-    assert all(now is not None for _, now in reaped)
+    assert not hasattr(worker_main, "reap_stale_turns")  # the orphan sweep at the start of `work()` ends such turns
+    assert not hasattr(worker_main, "reap_stale_desk_turns")
     assert plan_cancelled is True
     assert log == ["start:a", "start:b", "shutdown:b", "shutdown:a"]
     assert any("pg_advisory_unlock" in sql for sql, _ in conn.calls)
@@ -182,8 +179,6 @@ async def test_run_worker_standby_promotes_to_leader_and_skips_disabled_plan_wor
     monkeypatch.setattr(worker_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(worker_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(worker_main, "_leader_engine", lambda dsn: _FakeEngine(conn))
-    monkeypatch.setattr(worker_main, "reap_stale_turns", lambda *, now: 0)
-    monkeypatch.setattr(worker_main, "reap_stale_desk_turns", lambda *, now: 0)
     monkeypatch.setattr(worker_main, "_build_schedulers", lambda: [_FakeScheduler("a", log)])
     monkeypatch.setattr(
         worker_main,
@@ -215,8 +210,6 @@ async def test_run_worker_releases_lock_on_startup_failure(tmp_path, monkeypatch
     monkeypatch.setattr(worker_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(worker_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(worker_main, "_leader_engine", lambda dsn: _FakeEngine(conn))
-    monkeypatch.setattr(worker_main, "reap_stale_turns", lambda *, now: 0)
-    monkeypatch.setattr(worker_main, "reap_stale_desk_turns", lambda *, now: 0)
     monkeypatch.setattr(
         worker_main,
         "_build_schedulers",
@@ -283,7 +276,6 @@ async def test_api_lifespan_is_stateless_and_starts_no_schedulers(tmp_path, monk
     monkeypatch.setattr(api_main, "require_postgres", lambda cfg: cfg.postgres_dsn)
     monkeypatch.setattr(api_main, "require_cutover", lambda cfg: None)
     monkeypatch.setattr(api_main, "_fill_observations", lambda cfg: None)
-    monkeypatch.setattr(api_main, "fail_interrupted", lambda cfg, run_store: None)  # reads Postgres, like the fill
     monkeypatch.setattr(api_main, "wait_for_fill", lambda: None)
     monkeypatch.setattr(
         plan_worker,
