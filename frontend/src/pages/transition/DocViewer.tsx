@@ -12,7 +12,7 @@ export function useSourceViewer(docs: Citation[] = []) {
   const [view, setView] = useState<{ doc: Citation; page: number } | null>(null);
   const docsRef = useRef(docs);
   docsRef.current = docs;
-  const docsKey = docs.map((d) => d.doc_id).join("|"); // `docs` is a new array on every render; the selection must not be
+  const docsKey = docs.map((d) => d.doc_id).join("|"); // `docs` is a new array on every render; the selection must not be rebuilt (and published) on every render
   const open = useCallback((c: Citation) => { setView({ doc: c, page: c.page }); show("source"); }, [show]);
   const close = useCallback(() => setView(null), []);
   const goTo = useCallback((page: number) => setView((v) => (v ? { ...v, page } : v)), []);
