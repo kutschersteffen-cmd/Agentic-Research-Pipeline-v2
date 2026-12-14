@@ -11,15 +11,15 @@ test("Portfolio analytics shows Analytics, Financed emissions, Alerts and Compan
   assert.equal(openingSubTab("emissions"), "emissions");
 });
 
-test("the old Portfolio Monitor addresses land on the Financed emissions tab", () => {
-  for (const from of ["#/portfolioMonitor", "#/stewardiq/monitor"]) assert.equal(redirectHash(from), "#/portfolio-monitoring/emissions", from);
+test("the old Portfolio Monitor addresses land on Issuer 360 (spec stewardiq-stewardos, slice 8)", () => {
+  for (const from of ["#/portfolioMonitor", "#/stewardiq/monitor"]) assert.equal(redirectHash(from), "#/issuer360", from);
 });
 
-test("StewardIQ links the tab, and the tab shows Design Studio's sidebar", () => {
+test("StewardIQ no longer links the tab, and the tab shows Design Studio's sidebar", () => {
   const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
-  // ProxyBeacon (spec stewardiq-stewardos, slice 3) leads both lists; Portfolio Monitor follows it.
-  assert.deepEqual(steward.screens[1], ["#/portfolio-monitoring/emissions", "Portfolio Monitor"]);
-  assert.equal(steward.row?.[1], "#/portfolio-monitoring/emissions");
+  // The Portfolio Monitor screen is gone from StewardIQ (spec stewardiq-stewardos, slice 8); the component lives on in the tab.
+  assert.ok(!steward.screens.some(([href]) => href === "#/portfolio-monitoring/emissions"));
+  assert.ok(!steward.row?.includes("#/portfolio-monitoring/emissions"));
   for (const hash of ["#/portfolio-monitoring", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/monitoring"]) {
     assert.equal(workspaceOfRoute(hash), "transitionIntel", hash);
   }

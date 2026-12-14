@@ -55,19 +55,12 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   { title: "Rules and scoring", links: [["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
 ];
 
-/** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones, with the screens it has not replaced yet under "More". */
+/** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
   { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/engagements", "Engagements"], ["#/stewardship/drafting", "Drafting"]] },
   { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"], ["#/whatif", "What-If Simulator"]] },
-  { title: "Review and report", links: [["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
-  {
-    title: "More",
-    links: [
-      ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
-      ["#/triage", "Triage Inbox"],
-    ],
-  },
+  { title: "Review and report", links: [["#/stewardship/review", "Review Queue"], ["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
 ];
 
 /** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),

@@ -268,3 +268,23 @@ def decide_exception(dsn: str, exception_id: str, decision: str, decided_by: str
     if row is None:
         raise AlreadyDecided(f"Exception {exception_id} is already decided")
     return _exception(row)
+
+
+def pending_exceptions(store, dsn: str) -> list[dict]:
+    """Every client exception waiting on a decision, newest first, with its mandate's label and the holding's name."""
+    with transaction(dsn) as s:
+        rows = s.execute(
+            text(f"SELECT {_COLUMNS} FROM stw_client_exceptions WHERE decision = 'pending' ORDER BY created_at DESC, exception_id DESC")
+        ).all()
+    if not rows:
+        return []
+    mandates, funds, names = _mandate_portfolios(store), fund_holdings(store), _company_names(store)
+    held: dict[str, dict[str, str]] = {}  # mandate id -> held company id -> name, read once per mandate
+    out = []
+    for e in map(_exception, rows):
+        m = mandates.get(e["client_id"])
+        if m and e["client_id"] not in held:
+            held[e["client_id"]] = {h["company_id"]: h["name"] for h in _holdings(names, funds, m["portfolio_ids"])[0]}
+        company = None if e["exception_type"] == "voting_override" else held.get(e["client_id"], {}).get(e["company_id"], e["company_id"])
+        out.append({**e, "mandate_label": m["label"] if m else e["client_id"], "company": company})
+    return out

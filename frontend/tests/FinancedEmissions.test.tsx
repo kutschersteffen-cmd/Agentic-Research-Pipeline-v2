@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 const pane = vi.hoisted(() => ({ selectedPortfolioIds: [] as string[] }));
 vi.mock("../src/context/usePortfolioPane", () => ({ usePortfolioPane: () => pane }));
-vi.mock("../src/features/stewardiq", () => ({
+vi.mock("../src/pages/portfolio-monitoring/monitor/PortfolioMonitor", () => ({
   PortfolioMonitor: ({ portfolioId }: { portfolioId?: string }) => <p>monitor for [{portfolioId}]</p>,
 }));
 

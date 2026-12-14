@@ -2,24 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { titleWithoutCategory } from "../src/lib/triageTitle.ts";
 import { stewardActivityWord } from "../src/lib/workspaceCard.ts";
 import { dateText, when } from "../src/lib/runs.ts";
 import { docTypeLabel } from "../src/lib/argusFlow.ts";
 
 const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
 
-test("F4: the title loses the category the chip already shows", () => {
-  assert.equal(titleWithoutCategory("VOICE L3 validation: RWE named 2030", "VOICE L3+ validation"), "RWE named 2030");
-  assert.equal(titleWithoutCategory("Advocacy outreach: Draft letter", "E6 advocacy outreach"), "Draft letter");
-  assert.equal(titleWithoutCategory("Broken commitment: Disclose baseline", "Broken commitment"), "Disclose baseline");
-  assert.equal(titleWithoutCategory("RWE: coal exit", "Broken commitment"), "RWE: coal exit"); // a prefix that is not the category stays
-  assert.equal(titleWithoutCategory("Broken commitment:", "Broken commitment"), "Broken commitment:"); // nothing left: keep it whole
-});
-
-test("F9: StewardIQ's status counts its triage items and engagements", () => {
-  assert.equal(stewardActivityWord(4, 3), "4 items to ratify · 3 engagements");
-  assert.equal(stewardActivityWord(1, 1), "1 item to ratify · 1 engagement");
+test("F9: StewardIQ's status counts its votes to decide and engagements", () => {
+  assert.equal(stewardActivityWord(4, 3), "4 votes to decide · 3 engagements");
+  assert.equal(stewardActivityWord(1, 1), "1 vote to decide · 1 engagement");
   assert.equal(stewardActivityWord(0, 2), "2 engagements");
   assert.equal(stewardActivityWord(null, null), null);
   assert.equal(stewardActivityWord(0, 0), null);

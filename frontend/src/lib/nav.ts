@@ -12,14 +12,17 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/portfolio-monitoring/emissions"],
-  ["stewardiq/triage", "#/triage"],
+  ["stewardiq/monitor", "#/issuer360"],
+  ["stewardiq/triage", "#/stewardship/review"],
   ["stewardiq/selection", "#/engagements/universes"],
   // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
   ["selection", "#/engagements/universes"],
   ["engagement", "#/engagements"],
   ["stewardship/workbench", "#/engagements"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
+  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
+  ["portfolioMonitor", "#/issuer360"],
+  ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
   ["stewardiq/overlay", "#/proxybeacon/policy"],
   ["stewardship/mandates", "#/proxybeacon/policy"],
@@ -28,7 +31,6 @@ const RETIRED: [string, string][] = [
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["portfolioMonitor", "portfolio-monitoring/emissions"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)

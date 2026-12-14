@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WORKSPACES } from "../src/lib/processes.ts";
 import { redirectHash } from "../src/lib/nav.ts";
+import { sidebarGroupsFor } from "../src/lib/sidebar.ts";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const app = read("../src/App.tsx");
@@ -14,25 +15,32 @@ const stageBlock = common.slice(common.indexOf("export const STAGE_TABS = ["), c
 const STAGES = [...stageBlock.matchAll(/\{ id: "([^"]+)", label: "([^"]+)"/g)].map((m) => ({ id: m[1], label: m[2] }));
 const STAGE_IDS = new Set(STAGES.map((s) => s.id));
 
-// D1, in order: address, label, present when, D3 old address and where it lands.
-const D1: { href: string; label: string; present: boolean; old?: [string, string] }[] = [
-  { href: "#/portfolio-monitoring/emissions", label: "Portfolio Monitor", present: TAB_IDS.has("portfolio-monitoring"), old: ["#/stewardiq/monitor", "#/portfolio-monitoring/emissions"] },
-  { href: "#/triage", label: "Triage Inbox", present: TAB_IDS.has("triage"), old: ["#/stewardiq/triage", "#/triage"] },
-  { href: "#/issuer360", label: "Issuer 360", present: TAB_IDS.has("issuer360"), old: ["#/stewardiq/war-room/abc", "#/issuer360/abc"] },
-  { href: "#/engagements", label: "Engagements", present: TAB_IDS.has("engagements") },
-  { href: "#/stewardship/reporting", label: "Reporting", present: STAGE_IDS.has("reporting"), old: ["#/stewardiq/reporting", "#/stewardship/reporting"] },
-  { href: "#/stewardship/drafting", label: "Drafting", present: true },
-  { href: "#/rfp", label: "RFP Answers", present: true },
-];
-const present = D1.filter((e) => e.present);
 const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
 
-test("StewardIQ screens, row and More are the present D1 entries in D1 order (AC-3)", () => {
-  // ProxyBeacon (spec stewardiq-stewardos, slice 3) leads screens and row; the D1 entries follow in D1 order.
-  // What-If Simulator (slice 4) ends screens and leads More.
-  assert.deepEqual(steward.screens, [["#/proxybeacon", "ProxyBeacon"], ...present.map((e) => [e.href, e.label]), ["#/whatif", "What-If Simulator"]]);
-  assert.deepEqual(steward.row, ["#/proxybeacon", ...D1.slice(0, 5).filter((e) => e.present).map((e) => e.href)]);
-  assert.deepEqual(steward.more, ["#/whatif", ...D1.slice(5).map((e) => e.href)]);
+// Final navigation (spec stewardiq-stewardos, slice 8).
+test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () => {
+  assert.deepEqual(steward.screens, [
+    ["#/issuer360", "Issuer 360"],
+    ["#/engagements", "Engagements"],
+    ["#/stewardship/drafting", "Drafting"],
+    ["#/proxybeacon", "ProxyBeacon"],
+    ["#/whatif", "What-If Simulator"],
+    ["#/stewardship/review", "Review Queue"],
+    ["#/stewardship/reporting", "Reporting"],
+    ["#/rfp", "RFP Answers"],
+  ]);
+  assert.deepEqual(steward.row, ["#/issuer360", "#/engagements", "#/proxybeacon", "#/stewardship/review"]);
+  assert.deepEqual(steward.more, ["#/whatif", "#/stewardship/drafting", "#/stewardship/reporting", "#/rfp"]);
+});
+
+test("the StewardIQ sidebar has the final groups and no More (AC-101)", () => {
+  const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
+  assert.deepEqual(groups, [
+    ["StewardIQ", ["Overview"]],
+    ["Engage", ["Issuer 360", "Engagements", "Drafting"]],
+    ["Vote", ["ProxyBeacon", "What-If Simulator"]],
+    ["Review and report", ["Review Queue", "Reporting", "RFP Answers"]],
+  ]);
 });
 
 test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/stewardship (AC-4)", () => {
@@ -43,22 +51,19 @@ test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/steward
   }
 });
 
-test("#63 addresses of present pages redirect, keeping the rest of the path (AC-6, AC-7, AC-8)", () => {
-  const war = D1[2];
-  if (war.present) {
-    assert.equal(redirectHash("#/stewardiq/war-room/abc"), "#/issuer360/abc");
-    assert.equal(redirectHash("#/stewardiq/war-room"), "#/issuer360");
-    assert.equal(redirectHash("#/issuerWarRoom/abc"), "#/issuer360/abc");
-    assert.equal(redirectHash("#/issuerWarRoom"), "#/issuer360");
-  }
-  const cases: [number, string, string][] = [
-    [0, "#/stewardiq/monitor", "#/portfolio-monitoring/emissions"],
-    [0, "#/stewardiq/monitor/x", "#/portfolio-monitoring/emissions"],
-    [0, "#/portfolioMonitor", "#/portfolio-monitoring/emissions"],
-    [1, "#/stewardiq/triage", "#/triage"],
-    [4, "#/stewardiq/reporting", "#/stewardship/reporting"],
+test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7, AC-8, AC-100)", () => {
+  const cases: [string, string][] = [
+    ["#/stewardiq/war-room/abc", "#/issuer360/abc"],
+    ["#/stewardiq/war-room", "#/issuer360"],
+    ["#/issuerWarRoom/abc", "#/issuer360/abc"],
+    ["#/issuerWarRoom", "#/issuer360"],
+    ["#/stewardiq/monitor", "#/issuer360"],
+    ["#/portfolioMonitor", "#/issuer360"],
+    ["#/stewardiq/triage", "#/stewardship/review"],
+    ["#/triage", "#/stewardship/review"],
+    ["#/stewardiq/reporting", "#/stewardship/reporting"],
   ];
-  for (const [i, from, to] of cases) if (D1[i].present) assert.equal(redirectHash(from), to, from);
+  for (const [from, to] of cases) assert.equal(redirectHash(from), to, from);
   assert.equal(redirectHash("#/stewardiq"), null);
 });
 
@@ -72,15 +77,6 @@ test("the Engagement page, the Priority worklist and the Selection Workbench lan
   for (const from of ["#/engagement", "#/stewardship/workbench"]) assert.equal(redirectHash(from), "#/engagements", from);
   for (const from of ["#/selection", "#/stewardiq/selection"]) assert.equal(redirectHash(from), "#/engagements/universes", from);
   assert.equal(redirectHash("#/engagements"), null);
-});
-
-test("an absent page is neither linked nor redirected to (AC-9, AC-10)", () => {
-  for (const e of D1.filter((x) => !x.present)) {
-    assert.ok(!steward.screens.some(([h]) => h === e.href), e.href);
-    assert.ok(!(steward.row ?? []).includes(e.href), e.href);
-    assert.ok(!(steward.more ?? []).includes(e.href), e.href);
-    assert.equal(redirectHash(e.old![0]), null, e.old![0]);
-  }
 });
 
 // Copied from main when this slice branched off (AC-21).
@@ -160,9 +156,8 @@ test("the other workspaces' screens, row and More are unchanged (AC-21)", () => 
   assert.deepEqual(JSON.parse(JSON.stringify(actual)), OTHERS);
 });
 
-test("STAGE_TABS and the engage step labels are the slice-7 ones (AC-22, AC-94)", () => {
-  const expected = ["Drafting", ...(STAGE_IDS.has("reporting") ? ["Reporting"] : [])];
-  assert.deepEqual(STAGES.map((s) => s.label), expected);
+test("STAGE_TABS and the engage step labels are the final ones (AC-22, AC-94)", () => {
+  assert.deepEqual(STAGES.map((s) => s.label), ["Drafting", "Reporting", "Review Queue"]);
   const engage = steward.processes.find((p) => p.id === "engage")!;
   assert.deepEqual(engage.steps.map((s) => s.label), ["Issuer 360", "Engagements", "Drafting"]);
 });

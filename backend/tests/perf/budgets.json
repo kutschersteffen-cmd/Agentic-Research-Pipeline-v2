@@ -452,6 +452,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/review-queue": {
+    "flat": true,
+    "max_sql": 7
+  },
   "GET /api/stewardship/selection": {
     "flat": true,
     "max_sql": 1

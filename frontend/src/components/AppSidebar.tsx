@@ -35,9 +35,8 @@ const ICONS: Record<string, string> = {
   "#/definitions/extraction": "M2.5 3h11v3.5h-11zM2.5 9.5h6v3.5h-6zM11 11.5l1.3 1.3 2.2-2.6",
   // StewardIQ
   "#/proxybeacon": "M2.5 8.5h11v5h-11zM6 8.5v-1M10 8.5v-1M9.5 2.5 6.5 6.2l2.4.9 3-3.7z",
+  "#/stewardship/review": "M3 8.5l3.2 3L13 4.5M3 3h10",
   "#/whatif": "M3 5h5M11 5h2M9.5 3.5v3M3 11h2M8 11h5M6.5 9.5v3",
-  "#/portfolio-monitoring/emissions": "M2.5 5.5h11v8h-11zM6 5.5v-2h4v2M2.5 9h11",
-  "#/triage": "M2.5 3h11l-4.2 5v4.5l-2.6 1V8z",
   "#/issuer360": "M8 2 3 4v3.8c0 3 2 5 5 6.2 3-1.2 5-3.2 5-6.2V4z",
   "#/stewardship/reporting": "M2.5 3h11v8h-11zM8 11v2.5M5.5 13.5h5M5 8.5 7 6.5l1.5 1.5L11 5.5",
   "#/stewardship/drafting": "M2.5 13.5l.7-3L10.5 3.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.5 12.8zM9.3 4.5l2.2 2.2",

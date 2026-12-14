@@ -5,6 +5,7 @@ import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
 import { StewardReporting } from "../features/stewardiq/reporting/StewardReporting";
+import { StewardReviewQueue } from "../features/stewardiq/review/StewardReviewQueue";
 
 export { STAGE_TABS };
 
@@ -59,12 +60,13 @@ function useHouseUniverse(onChanged: () => void) {
 /** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
 const TITLES = { drafting: "Drafting", reporting: "Reporting" } as const;
 
-/** StewardIQ workspace: Outreach Drafting and FIR VOICE Reporting. */
+/** StewardIQ workspace: Outreach Drafting, FIR VOICE Reporting and the Review Queue. */
 export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
-  const tab = initialTab === "reporting" ? initialTab : "drafting";
+  const tab = initialTab === "reporting" || initialTab === "review" ? initialTab : "drafting";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
   const universe = useHouseUniverse(bump);
+  if (tab === "review") return <StewardReviewQueue />; // its own head, none of this page's
 
   return (
     <div className="steward-page page scr-page scr-flat">
