@@ -7875,6 +7875,17 @@
        }
       ],
       "title": "Theme"
+     },
+     "vote_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote Direction"
      }
     },
     "required": [
@@ -7883,6 +7894,7 @@
      "company_id",
      "exception_type",
      "theme",
+     "vote_direction",
      "note",
      "status",
      "decision",
@@ -7897,15 +7909,23 @@
    "ClientExceptionCreate": {
     "properties": {
      "company_id": {
-      "title": "Company Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
      },
      "exception_type": {
       "enum": [
        "exclusion_list",
        "programme_override",
        "threshold_override",
-       "reporting_overlay"
+       "reporting_overlay",
+       "voting_override"
       ],
       "title": "Exception Type",
       "type": "string"
@@ -7924,10 +7944,20 @@
        }
       ],
       "title": "Theme"
+     },
+     "vote_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote Direction"
      }
     },
     "required": [
-     "company_id",
      "exception_type",
      "note"
     ],
@@ -39056,6 +39086,135 @@
     "title": "SourcesRequest",
     "type": "object"
    },
+   "SplitItem": {
+    "properties": {
+     "directions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "house": {
+      "title": "House",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     }
+    },
+    "required": [
+     "item_id",
+     "item_number",
+     "house",
+     "directions"
+    ],
+    "title": "SplitItem",
+    "type": "object"
+   },
+   "SplitMandate": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label"
+    ],
+    "title": "SplitMandate",
+    "type": "object"
+   },
+   "SplitMandateSummary": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     },
+     "split_items": {
+      "title": "Split Items",
+      "type": "integer"
+     },
+     "voting_overrides": {
+      "title": "Voting Overrides",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label",
+     "voting_overrides",
+     "split_items"
+    ],
+    "title": "SplitMandateSummary",
+    "type": "object"
+   },
+   "SplitMatrix": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "mandates": {
+      "items": {
+       "$ref": "#/components/schemas/SplitMandate"
+      },
+      "title": "Mandates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandates",
+     "items"
+    ],
+    "title": "SplitMatrix",
+    "type": "object"
+   },
+   "SplitSummary": {
+    "properties": {
+     "mandates": {
+      "items": {
+       "$ref": "#/components/schemas/SplitMandateSummary"
+      },
+      "title": "Mandates",
+      "type": "array"
+     },
+     "split_items": {
+      "title": "Split Items",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "split_items",
+     "mandates"
+    ],
+    "title": "SplitSummary",
+    "type": "object"
+   },
    "StageCostRow": {
     "properties": {
      "calls": {
@@ -67310,7 +67469,7 @@
     ]
    },
    "post": {
-    "description": "Record where a client departs from the house view for a company it holds.",
+    "description": "Record where a client departs from the house view for a company it holds, or (`voting_override`) votes a\nposition of the house voting guidelines differently.",
     "operationId": "post_exception_api_stewardship_mandates__mandate_id__exceptions_post",
     "parameters": [
      {
@@ -69332,6 +69491,46 @@
     ]
    }
   },
+  "/api/stewardship/voting/export-split.csv": {
+   "get": {
+    "operationId": "get_export_split_csv_api_stewardship_voting_export_split_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Export Split Csv",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/export.csv": {
    "get": {
     "operationId": "get_export_csv_api_stewardship_voting_export_csv_get",
@@ -69815,6 +70014,48 @@
     ]
    }
   },
+  "/api/stewardship/voting/meetings/{meeting_id}/split": {
+   "get": {
+    "operationId": "get_split_api_stewardship_voting_meetings__meeting_id__split_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SplitMatrix"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Split",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/npx-coverage": {
    "get": {
     "operationId": "get_npx_coverage_api_stewardship_voting_npx_coverage_get",
@@ -70158,6 +70399,27 @@
      }
     },
     "summary": "Get Significant Votes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/split-summary": {
+   "get": {
+    "operationId": "get_split_summary_api_stewardship_voting_split_summary_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SplitSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Split Summary",
     "tags": [
      "stewardship"
     ]

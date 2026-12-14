@@ -19,10 +19,11 @@ from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, get_stream_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_lab, vote_report, vote_shadow, vote_store, vote_workflow
+from arp.domains.stewardiq import overlay, vote_lab, vote_report, vote_shadow, vote_split, vote_store, vote_workflow
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.stewardship.config_store import PolicyStore, StreamStore, validate_voting_guidelines
+from arp.storage.portfolio_store_factory import build_portfolio_store
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
 POLICY = "voting_guidelines"
@@ -385,6 +386,33 @@ class SignificantVote(BaseModel):
     reason: Literal["against_management", "override", "engagement_escalation"]
 
 
+class SplitMandate(BaseModel):
+    mandate_id: str
+    label: str
+
+
+class SplitItem(BaseModel):
+    item_id: str
+    item_number: str | None
+    house: str
+    directions: dict[str, str]
+
+
+class SplitMatrix(BaseModel):
+    mandates: list[SplitMandate]
+    items: list[SplitItem]
+
+
+class SplitMandateSummary(SplitMandate):
+    voting_overrides: int
+    split_items: int
+
+
+class SplitSummary(BaseModel):
+    split_items: int
+    mandates: list[SplitMandateSummary]
+
+
 def _run(settings: Settings, fn, *args, **kwargs):
     """One transaction of the vote store, its refusals mapped to HTTP errors."""
     try:
@@ -579,3 +607,22 @@ def get_export_csv(meeting_id: str, settings: Settings = Depends(settings_dep), 
 @router.get("/significant-votes.json", response_model=list[SignificantVote])
 def get_significant_votes(year: int | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[dict]:
     return _run(settings, vote_report.significant_votes, year)
+
+
+# --- Split voting per client mandate (slice 5) -------------------------------------------------------------------
+
+
+@router.get("/meetings/{meeting_id}/split", response_model=SplitMatrix)
+def get_split(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    return _run(settings, vote_split.split, overlay.client_mandates(build_portfolio_store(settings)), meeting_id)
+
+
+@router.get("/split-summary", response_model=SplitSummary)
+def get_split_summary(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    return _run(settings, vote_split.split_summary, overlay.client_mandates(build_portfolio_store(settings)))
+
+
+@router.get("/export-split.csv")
+def get_export_split_csv(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> Response:
+    mandates = overlay.client_mandates(build_portfolio_store(settings))
+    return Response(_run(settings, vote_split.export_csv, mandates, meeting_id), media_type="text/csv")

@@ -38,7 +38,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
       </nav>
       {tab === "ballots" && <Ballots key={meeting ?? ""} meetingParam={meeting} />}
       {tab === "lab" && <SecLab key={meeting ?? ""} meetingId={meeting} onPick={(id) => navigate(`/proxybeacon/lab?meeting=${encodeURIComponent(id)}`)} />}
-      {tab === "policy" && <Policy />}
+      {tab === "policy" && <Policy meetingParam={meeting} />}
       {tab === "shadow" && <Shadow key={meeting ?? ""} meeting={meeting} />}
     </div>
   );

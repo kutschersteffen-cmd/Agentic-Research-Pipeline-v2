@@ -24,6 +24,9 @@ const RETIRED: [string, string][] = [
   ["stewardiq/triage", "#/triage"],
   ["stewardiq/selection", "#/selection"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
+  // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
+  ["stewardiq/overlay", "#/proxybeacon/policy"],
+  ["stewardship/mandates", "#/proxybeacon/policy"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
@@ -32,7 +35,6 @@ const MOVED: [string, string][] = [
   ["portfolioMonitor", "portfolio-monitoring/emissions"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
-  ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 

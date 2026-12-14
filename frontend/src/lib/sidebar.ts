@@ -67,7 +67,6 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
       ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
       ["#/triage", "Triage Inbox"],
       ["#/selection", "Selection Workbench"],
-      ["#/stewardship/mandates", "Client overlay"],
       ["#/stewardship/workbench", "Priority worklist"],
       ["#/engagement", "Engagement"],
     ],
