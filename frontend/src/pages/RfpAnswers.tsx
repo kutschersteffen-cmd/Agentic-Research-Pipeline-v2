@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
+import { StewardHead } from "../components/StewardHead";
 import { announce } from "../lib/announce";
 import { importingLine, importResultLine } from "../lib/progress";
 import { STATUS_BADGE } from "../lib/rfp";
@@ -18,7 +19,7 @@ interface Props {
 
 /** RFP answers: the answer library, incoming RFPs, and each RFP's questions to draft, review and export. */
 export function RfpAnswers({ projectId, onOpen }: Props) {
-  return projectId === null ? <Overview onOpen={onOpen} /> : <ProjectView id={projectId} onBack={() => onOpen(null)} />;
+  return projectId === null ? <Overview onOpen={onOpen} /> : <ProjectView id={projectId} />;
 }
 
 function Overview({ onOpen }: { onOpen: (id: number) => void }) {
@@ -74,13 +75,11 @@ function Overview({ onOpen }: { onOpen: (id: number) => void }) {
 
   const approver = me?.role === "approver";
   return (
-    <div className="page">
-      <h1>RFP Answers</h1>
-      <p className="help-text">
-        Upload an investor's RFP (Word or Excel). Its questions are drafted from the answer library first, then from the
-        reference documents in priority order, each draft showing the sources it came from. A second person approves every answer; approved answers go back into the
-        investor's own file and into the library.
-      </p>
+    <div className="page scr-page scr-flat">
+      <StewardHead
+        title="RFP Answers"
+        lead="Upload an investor's RFP (Word or Excel). Its questions are drafted from the answer library first, then from the reference documents in priority order, each draft showing the sources it came from. A second person approves every answer; approved answers go back into the investor's own file and into the library."
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <section className="card">
@@ -253,7 +252,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
   );
 }
 
-function ProjectView({ id, onBack }: { id: number; onBack: () => void }) {
+function ProjectView({ id }: { id: number }) {
   const me = useMe();
   const [project, setProject] = useState<RfpProject | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -288,7 +287,7 @@ function ProjectView({ id, onBack }: { id: number; onBack: () => void }) {
     }
   }
 
-  if (!project) return <div className="page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>}</div>;
+  if (!project) return <div className="page scr-page scr-flat">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>}</div>;
   const unapproved = project.question_count - project.approved_count;
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
   const download = () => {
@@ -297,9 +296,8 @@ function ProjectView({ id, onBack }: { id: number; onBack: () => void }) {
   };
 
   return (
-    <div className="page">
-      <p><a href="#/rfp" onClick={onBack}>← All RFPs</a></p>
-      <h1>{project.investor}</h1>
+    <div className="page scr-page scr-flat">
+      <StewardHead title={project.investor} crumbs={[["RFP Answers", "#/rfp"], [project.investor]]} />
       <p className="help-text">
         {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} · {project.question_count} questions ·{" "}
         {project.approved_count} approved · {project.not_located} not located · {project.run_status}
