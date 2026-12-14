@@ -11,6 +11,7 @@ import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ScreenHead } from "../components/ScreenHead";
 import { StepTabs } from "../components/StepTabs";
 import {
@@ -527,13 +528,19 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   );
 
   // The thread's stage is the panel's Trace tab: a plan, an exploration, a refine document or a present thread has one.
+  // `refineSel` is "" on the Refine picker, which is no thread: truthiness, not `!== null`.
   const hasTrace = planId !== null || explorationId !== null || !!refineSel || presentSel !== null;
-  const traceTitle = shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question) : rows.find(isSelected)?.title ?? "Stage";
+  const traceTitle = shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
+    : (refineSel ? refine.title : null) ?? rows.find(isSelected)?.title ?? "Stage";
+  const threadKey = `${selected?.kind}:${selected?.id}`;
+  // The panel sits outside the route's error boundary, so the stage has its own, cleared by another thread.
   const selection = useMemo<PanelSelection | null>(
-    () => (hasTrace ? { title: traceTitle, tabs: { trace: <TraceHost slot={slot} /> } } : null), [hasTrace, traceTitle, slot]);
+    () => (hasTrace ? { title: traceTitle, tabs: { trace: <ErrorBoundary resetKey={threadKey}><TraceHost slot={slot} /></ErrorBoundary> } } : null),
+    [hasTrace, traceTitle, threadKey, slot]);
   useContextSelection(selection);
-  slot.node = stage("agent-trace");
+  const stageNode = stage("agent-trace");
   useLayoutEffect(() => { // before paint, so the panel never shows a stage a render behind the stream
+    slot.node = stageNode;
     slot.version++;
     slot.subs.forEach((cb) => cb());
   });

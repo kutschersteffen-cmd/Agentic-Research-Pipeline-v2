@@ -1,7 +1,7 @@
 // Spec legacy-screens-linear, slice 5: the Agent's stage is the Trace tab of the context panel (AC-41, AC-42, AC-43, AC-44).
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { PanelHost } from "./PanelHost";
 import { Agent } from "../src/pages/Agent";
@@ -10,12 +10,13 @@ import type { Selection } from "../src/lib/agent";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
-/** Routes fetch by path (a `*` suffix matches a prefix); an unrouted call answers 404. */
+/** Routes fetch by path (a `*` suffix matches a prefix); a function value answers with the request's method. An unrouted call answers 404. */
 function routeFetch(routes: Record<string, unknown>) {
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const path = new URL(input instanceof Request ? input.url : String(input), "http://x").pathname;
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const req = input instanceof Request ? input : null;
+    const path = new URL(req ? req.url : String(input), "http://x").pathname;
     const hit = Object.entries(routes).find(([k]) => path === k || (k.endsWith("*") && path.startsWith(k.slice(0, -1))));
-    return hit ? json(hit[1]) : new Response(JSON.stringify({ detail: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+    return hit ? json(typeof hit[1] === "function" ? hit[1](req?.method ?? init.method ?? "GET") : hit[1]) : new Response(JSON.stringify({ detail: "not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
   }));
 }
 
@@ -76,5 +77,39 @@ describe("Agent stage in the panel", () => {
     await screen.findByRole("button", { name: "Stage" });
     expect((screen.getByRole("button", { name: "Stage" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("tabpanel", { name: "trace" })).toBeNull();
+  });
+
+  it("titles a refine thread's panel with the document once it has loaded", async () => {
+    routeFetch({
+      ...base, "/api/refine/deck/rpt_1/turns": [], "/api/reports/rpt_1": { report_id: "rpt_1", title: "Climate review", status: "completed", output_files: [], has_deck: true, deck_edited_since_render: false },
+      "/api/reports/rpt_1/deck/html": "<html></html>",
+    });
+    const { container } = render(<Screen initial={{ kind: "refine", id: "deck/rpt_1" }} />);
+    await screen.findByRole("tabpanel", { name: "trace" });
+    await waitFor(() => expect(container.querySelector(".ctx-head h2")?.textContent).toContain("Climate review"));
+  });
+
+  it("Show as mini-app opens the panel on Trace with the Mini-app tab selected and focused, and the Threads drawer opens", async () => {
+    let html: string | null = null;
+    const exploration = () => ({
+      id: "e1", question: "Which holdings lack a plan?", status: "done", label: "exploratory", accepted_at: null, accepted_by: null, code: "", result: [],
+      tool_calls: [], created_at: "2026-12-13T10:00:00Z", source_ask: null, miniapp_html: html, miniapp_asks: [],
+    });
+    routeFetch({
+      ...base, "/api/agent/explorations": [exploration()],
+      "/api/agent/explorations/e1": (method: string) => { if (method === "POST") html = "<p>hi</p>"; return exploration(); },
+      "/api/agent/explorations/e1/miniapp": () => { html = "<p>hi</p>"; return exploration(); },
+      "/api/agent/boards/exploration/e1": { thread_kind: "exploration", thread_id: "e1", blocks: [] },
+    });
+    HTMLDialogElement.prototype.showModal ||= function () { this.setAttribute("open", ""); };
+    const show = vi.fn();
+    render(<Screen initial={{ kind: "exploration", id: "e1" }} show={show} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show as mini-app" }));
+    await waitFor(() => expect(show).toHaveBeenCalledWith("trace"));
+    const tab = await screen.findByRole("tab", { name: "Mini-app" });
+    await waitFor(() => expect(document.activeElement).toBe(tab));
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Threads" }));
+    expect(document.querySelector("dialog.agent-drawer")).toBeTruthy();
   });
 });
