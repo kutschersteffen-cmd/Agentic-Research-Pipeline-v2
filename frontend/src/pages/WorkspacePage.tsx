@@ -7,6 +7,7 @@ import { ThemesInProgress } from "../components/ThemesInProgress";
 import { UniverseLine } from "../components/UniverseLine";
 import { VotesToDecide } from "../components/VotesToDecide";
 import { WorkspaceHead } from "../components/WorkspaceHead";
+import { api } from "../api/client";
 import { useRuns } from "../lib/hubData";
 import { WORKSPACES, stepHref, type Process, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
@@ -14,7 +15,7 @@ import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { useResume } from "../lib/useResume";
-import { cardView, stepState, type Activity as StepActivity } from "../lib/workspaceCard";
+import { cardView, stepState, stewardActivityWord, type Activity as StepActivity } from "../lib/workspaceCard";
 import { headPill, itemsOf, kindPills, oldestFirst, percentDone, workspaceActivity, workspaceKpis, type Kpi, type KpiId } from "../lib/workspacePage";
 import type { ReviewItem, RunManifest, StewardshipFlow } from "../types";
 import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./ProcessHub";
@@ -24,7 +25,7 @@ import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./Pr
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
 const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [string, string]]> = {
   rdLab: [["New theme →", "#/taxonomy/new"], ["Open Theme Radar", "#/emergingThemes"]],
-  stewardiq: [["New engagement →", "#/stewardship"], ["Open Triage Inbox", "#/triage"]],
+  stewardiq: [["New engagement →", "#/stewardship"], ["Open ProxyBeacon", "#/proxybeacon"]],
   transitionIntel: [["Run monitoring →", "#/portfolio-monitoring"], ["Open Scorecard", "#/transition"]],
   dataHub: [["Load feed →", "#/feeds"], ["Open Security Master", "#/securityMaster"]],
   argus: [["New extraction run", "#/argus/new"], ["Open Research Desk", "#/argus/desk"]],
@@ -76,6 +77,7 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
         </>
       )}
 
+      {id === "stewardiq" && <StewardActivity />}
       {id === "stewardiq" && <VotesToDecide />}
 
       <div className="wsp-pills" role="group" aria-label={`${w.name} at a glance`}>
@@ -101,6 +103,14 @@ export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean
       </div>
     </div>
   );
+}
+
+/** StewardIQ's status word under its head: the votes to decide and the engagements. */
+function StewardActivity() {
+  const waiting = useQuery({ queryKey: queryKeys.waiting, queryFn: () => api.getWaiting() });
+  const records = useQuery({ queryKey: ["stewardiq", "engagement-records"], queryFn: () => api.listEngagementRecords() });
+  const word = stewardActivityWord(waiting.data?.ballots ?? null, records.data?.records.length ?? null);
+  return word ? <p className="muted wsp-word">{word}</p> : null;
 }
 
 /** The pressed pill's box: its title and number, its first three rows and the way to all of them. */

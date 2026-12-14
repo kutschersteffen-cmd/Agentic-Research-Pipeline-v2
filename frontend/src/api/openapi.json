@@ -33056,6 +33056,126 @@
     "title": "ReviewIn",
     "type": "object"
    },
+   "ReviewItem": {
+    "properties": {
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "category_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category Label"
+     },
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "kind": {
+      "enum": [
+       "outreach_draft",
+       "vote_override",
+       "guideline_version",
+       "client_exception",
+       "triage_item"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mandate_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mandate Id"
+     },
+     "ref": {
+      "title": "Ref",
+      "type": "string"
+     },
+     "staged_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Staged At"
+     },
+     "staged_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Staged By"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "ref",
+     "title",
+     "company",
+     "staged_by",
+     "staged_at",
+     "authors",
+     "mandate_id",
+     "category_label"
+    ],
+    "title": "ReviewItem",
+    "type": "object"
+   },
+   "ReviewQueue": {
+    "properties": {
+     "ballots": {
+      "title": "Ballots",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "ballots"
+    ],
+    "title": "ReviewQueue",
+    "type": "object"
+   },
    "RfpAnswerIn": {
     "properties": {
      "answer": {
@@ -68458,6 +68578,27 @@
      }
     },
     "summary": "Post Layer B Ratify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/review-queue": {
+   "get": {
+    "operationId": "get_review_queue_api_stewardship_review_queue_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewQueue"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Review Queue",
     "tags": [
      "stewardship"
     ]

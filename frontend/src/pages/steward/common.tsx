@@ -18,6 +18,7 @@ export const STAGE_TABS = [
   { id: "drafting", label: "Drafting" },
   { id: "mandates", label: "Client overlay" },
   { id: "reporting", label: "Reporting" },
+  { id: "review", label: "Review Queue" },
 ] as const;
 
 /** The signed-in user's name, or "" when signed out. The server records who decided. */

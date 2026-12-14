@@ -1,0 +1,11 @@
+/* Review Queue (spec stewardiq-stewardos, slice 8): ruled rows, no cards. Amber is not used: nothing here is an alarm. */
+.rq h2 { margin: 24px 0 8px; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
+.rq-list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--arp-line); }
+.rq-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; border-top: 1px solid var(--arp-line); }
+.rq-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 24rem; }
+.rq-text strong { font-weight: 500; overflow-wrap: anywhere; }
+.rq-kind { color: var(--arp-ink2); font-size: 13px; }
+.rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rq.scr-page .rq-actions a.button-link { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
+.rq.scr-page .rq-actions a.button-link:hover { background: var(--arp-hover); text-decoration: none; }
+.rq-beacon { margin: 20px 0 0; }

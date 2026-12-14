@@ -7881,6 +7881,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review Queue */
+        get: operations["get_review_queue_api_stewardship_review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/selection": {
         parameters: {
             query?: never;
@@ -22379,6 +22396,37 @@ export interface components {
             item_id: string;
             /** Reason */
             reason: string;
+        };
+        /** ReviewItem */
+        ReviewItem: {
+            /** Authors */
+            authors: string[];
+            /** Category Label */
+            category_label: string | null;
+            /** Company */
+            company: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "outreach_draft" | "vote_override" | "guideline_version" | "client_exception" | "triage_item";
+            /** Mandate Id */
+            mandate_id: string | null;
+            /** Ref */
+            ref: string;
+            /** Staged At */
+            staged_at: string | null;
+            /** Staged By */
+            staged_by: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ReviewQueue */
+        ReviewQueue: {
+            /** Ballots */
+            ballots: number;
+            /** Items */
+            items: components["schemas"]["ReviewItem"][];
         };
         /** RfpAnswerIn */
         RfpAnswerIn: {
@@ -41997,6 +42045,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_queue_api_stewardship_review_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueue"];
                 };
             };
         };

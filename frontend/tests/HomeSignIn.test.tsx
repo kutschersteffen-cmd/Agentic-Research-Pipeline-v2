@@ -7,7 +7,6 @@ import { HomePage } from "../src/pages/Home";
 import { useRunBeat } from "../src/lib/runList";
 import { createQueryClient } from "../src/lib/queryClient";
 import { clearToken, setToken } from "../src/lib/auth";
-import { triageApi } from "../src/features/stewardiq/triage/triage";
 
 afterEach(() => {
   cleanup();
@@ -26,7 +25,6 @@ describe("Home after the first sign-in", () => {
     clearToken();
     const listRuns = vi.spyOn(api, "listRuns").mockRejectedValueOnce(new Error("401: unauthorized")).mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-    vi.spyOn(triageApi, "queue").mockResolvedValue({ pending_count: 0 } as never);
     vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [] } as never);
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
     render(

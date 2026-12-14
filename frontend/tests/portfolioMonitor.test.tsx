@@ -8,7 +8,7 @@ import {
   searchIssuers,
   sortIssuers,
   type Issuer,
-} from "../src/features/stewardiq/portfolio-monitor/format";
+} from "../src/pages/portfolio-monitoring/monitor/format";
 
 const issuer = (name: string, composite: number | null, exposure: number): Issuer =>
   ({

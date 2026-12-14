@@ -20,16 +20,18 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/portfolio-monitoring/emissions"],
-  ["stewardiq/triage", "#/triage"],
+  ["stewardiq/monitor", "#/issuer360"],
+  ["stewardiq/triage", "#/stewardship/review"],
   ["stewardiq/selection", "#/selection"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
+  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
+  ["portfolioMonitor", "#/issuer360"],
+  ["triage", "#/stewardship/review"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["portfolioMonitor", "portfolio-monitoring/emissions"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
   ["stewardiq/overlay", "stewardship/mandates"],

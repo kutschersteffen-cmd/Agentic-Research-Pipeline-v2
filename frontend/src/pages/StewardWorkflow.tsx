@@ -5,6 +5,7 @@ import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
 import { WorkbenchStudio } from "./steward/workbench";
 import { StewardReporting } from "../features/stewardiq/reporting/StewardReporting";
+import { StewardReviewQueue } from "../features/stewardiq/review/StewardReviewQueue";
 
 export { STAGE_TABS };
 
@@ -57,9 +58,10 @@ const TITLES = { workbench: "Priority worklist", drafting: "Drafting", mandates:
 
 /** StewardIQ workspace: Selection Workbench, Outreach Drafting, Client overlay and FIR VOICE Reporting. */
 export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string; mandateId?: string }) {
-  const tab = initialTab === "drafting" || initialTab === "mandates" || initialTab === "reporting" ? initialTab : "workbench";
+  const tab = initialTab === "drafting" || initialTab === "mandates" || initialTab === "reporting" || initialTab === "review" ? initialTab : "workbench";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
+  if (tab === "review") return <StewardReviewQueue />; // its own head, none of this page's
 
   return (
     <div className="steward-page">

@@ -103,7 +103,7 @@ export const waitingBadge = (w: Waiting): { text: string; title: string } | null
 export const alsoWaiting = (w: Waiting): { text: string; href: string }[] =>
   sane(w)
     ? [
-        { n: w.decisions, one: "stewardship decision", many: "stewardship decisions", place: "Steward Workflow", href: "#/stewardship" },
+        { n: w.decisions, one: "stewardship decision", many: "stewardship decisions", place: "Review Queue", href: "#/stewardship/review" },
         { n: w.ballots, one: "ballot", many: "ballots", place: "ProxyBeacon", href: "#/proxybeacon" },
       ]
         .filter((p) => p.n > 0)
@@ -139,11 +139,11 @@ export function runningDetail(w: Workspace, runs: RunManifest[] | null, flow: St
   return p && i >= 0 ? `${named ? `${p.title} · ` : ""}${p.steps[i].label} · step ${i + 1} of ${p.steps.length}` : null;
 }
 
-/** StewardIQ's status line while no run exists: its work lives in the triage queue and the engagement records, not
+/** StewardIQ's status line while no run exists: its work lives in the votes and the engagement records, not
  * in runs. Null when neither count is known or both are zero. */
-export function stewardActivityWord(pendingTriage: number | null, engagements: number | null): string | null {
+export function stewardActivityWord(ballots: number | null, engagements: number | null): string | null {
   const parts = [
-    pendingTriage ? `${pendingTriage} ${pendingTriage === 1 ? "item" : "items"} to ratify` : "",
+    ballots ? `${ballots} ${ballots === 1 ? "vote" : "votes"} to decide` : "",
     engagements ? `${engagements} ${engagements === 1 ? "engagement" : "engagements"}` : "",
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
