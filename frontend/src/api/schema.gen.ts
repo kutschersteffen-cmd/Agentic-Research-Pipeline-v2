@@ -2029,6 +2029,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/frameworks/{framework_id}/company-refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Company Refs
+         * @description Which issuers the framework has, for a page that only wants to know whether to link to it.
+         */
+        get: operations["list_company_refs_api_design_studio_frameworks__framework_id__company_refs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/frameworks/{framework_id}/versions": {
         parameters: {
             query?: never;
@@ -17087,6 +17107,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FrameworkCompanyRefs */
+        FrameworkCompanyRefs: {
+            /** Framework Id */
+            framework_id: string;
+            /** Refs */
+            refs: string[];
+        };
         /** FrameworkCompanyRow */
         FrameworkCompanyRow: {
             /** Blocked Share Pct */
@@ -30709,6 +30736,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FrameworkCompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_company_refs_api_design_studio_frameworks__framework_id__company_refs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkCompanyRefs"];
                 };
             };
             /** @description Validation Error */

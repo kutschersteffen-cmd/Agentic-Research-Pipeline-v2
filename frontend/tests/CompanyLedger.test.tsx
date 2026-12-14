@@ -103,8 +103,8 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
     }
-    if (url.pathname.startsWith("/api/design-studio/frameworks/fw_climate_transition/companies/")) {
-      return url.pathname.endsWith("/isin_IE000S9YS762") ? json({ issuer_ref: "isin_IE000S9YS762" }) : json({ detail: "unknown company" }, 404);
+    if (url.pathname === "/api/design-studio/frameworks/fw_climate_transition/company-refs") {
+      return json({ framework_id: "fw_climate_transition", refs: ["isin_IE000S9YS762"] });
     }
     if (url.pathname === "/api/facts/2/trail") return json(TRAIL);
     return json({ detail: "unexpected " + url.pathname }, 500);
@@ -201,8 +201,9 @@ describe("company ledger", () => {
     head = { ...HEAD, identifiers: [] };
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc", level: 1 });
-    await waitFor(() => expect(calls.some((c) => c.endsWith("/companies/c-lin"))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.endsWith("/company-refs"))).toBe(true));
     expect(screen.queryByRole("link", { name: "Open in Design Studio" })).toBeNull();
+    expect(calls.some((c) => c.includes("/framework") && c.includes("/companies/"))).toBe(false);
   });
 
   it("AC-108: head with figures and percentages, the ten tabs in order, Filing link", async () => {

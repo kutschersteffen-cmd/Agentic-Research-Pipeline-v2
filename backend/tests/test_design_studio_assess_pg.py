@@ -177,6 +177,15 @@ def test_companies_list_and_climate_companies_match_plan_analysis(client):
     assert refs == {c["issuer_ref"] for c in analysis}  # AC-213b
 
 
+def test_company_refs_name_the_assessed_companies_without_assessing_them(client):
+    fw = f2(client)
+    refs = get(client, fw, "/company-refs").json()
+    assert refs["refs"] == sorted(r["issuer_ref"] for r in get(client, fw, "/companies").json()["companies"])
+    assert client.get(f"{FW}/fw_climate_transition/company-refs").json()["refs"] == sorted(
+        r["issuer_ref"] for r in client.get(f"{FW}/fw_climate_transition/companies").json()["companies"])
+    assert client.get(f"{FW}/fw_000000000000/company-refs").status_code == 404
+
+
 def test_try_runs_other_scoring_and_stores_nothing(client):
     fw = f2(client)
     path = f"/companies/{ALPHA}/try"

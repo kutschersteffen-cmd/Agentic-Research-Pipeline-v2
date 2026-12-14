@@ -55,6 +55,21 @@ def company_details(framework: dict, only: str | None = None) -> dict[str, dict]
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))
 
 
+def company_refs(framework: dict) -> list[str]:
+    """The issuer refs `company_details` would return, without assessing anyone: a cheap membership check."""
+    project_id = framework["project_id"]
+    every = project_companies(project_id, [])
+    if framework["framework_id"] != CLIMATE_ID:
+        own = stored_inputs(project_id)
+        every = {ref: inputs for ref, inputs in every.items() if ref in own}
+    return sorted(every)
+
+
+class FrameworkCompanyRefs(BaseModel):
+    framework_id: str
+    refs: list[str]
+
+
 class FrameworkCriterion(BaseModel):
     code: str
     sector: str
