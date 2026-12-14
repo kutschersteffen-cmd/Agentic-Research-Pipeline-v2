@@ -125,7 +125,9 @@ def post_exception(
 ) -> dict:
     """Record where a client departs from the house view for a company it holds, or (`voting_override`) votes a
     position of the house voting guidelines differently."""
-    positions = frozenset(p["issue_id"] for p in PolicyStore(streams.root).active("voting_guidelines")["positions"])
+    positions = frozenset()
+    if body.exception_type == "voting_override":
+        positions = frozenset(p["issue_id"] for p in PolicyStore(streams.root).active("voting_guidelines")["positions"])
     try:
         return overlay.create_exception(
             build_portfolio_store(settings), require_dsn(settings), mandate_id, company_id=body.company_id,

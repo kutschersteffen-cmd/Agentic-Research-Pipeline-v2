@@ -30,7 +30,7 @@ def mandate_direction(trace: list[dict], final_direction: str, overrides: list[O
 def _adopted_overrides(s: Session) -> dict[str, list[Override]]:
     rows = s.execute(text(
         "SELECT client_id, theme, vote_direction FROM stw_client_exceptions "
-        "WHERE exception_type = 'voting_override' AND decision = 'adopt' ORDER BY created_at, exception_id"))  # fmt: skip
+        "WHERE exception_type = 'voting_override' AND decision = 'adopt' AND vote_direction IS NOT NULL ORDER BY created_at, exception_id"))  # fmt: skip
     out: dict[str, list[Override]] = {}
     for client_id, theme, direction in rows:
         out.setdefault(client_id, []).append((theme, direction))
