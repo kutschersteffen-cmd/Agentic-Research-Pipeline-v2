@@ -1,5 +1,5 @@
 """The stored run review (spec run-review-agent RS1..RS4): POST a review, the review task finishes, PATCH a suggestion
-applied or dismissed, and 15 minutes pass. The real ReviewStore, `review_run` and `check_drafts` run on Postgres; the
+applied or dismissed, and the review's job is given up. The real ReviewStore, `review_run` and `check_drafts` run on Postgres; the
 facts and the run's context are fixed and the model is the stand-in, which answers with as many documents drafts as the
 model chose."""
 
@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
 
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -87,14 +86,13 @@ class RunReviewMachine(RuleBasedStateMachine):
             assert error.status == 409
 
     @rule()
-    def fifteen_minutes_pass(self):
-        """A running review's start moves 16 minutes back."""
-        doc = self.raw()
-        if doc and doc["status"] == "running":
-            old = doc["started_at"]
-            doc["started_at"] = (datetime.fromisoformat(old) - timedelta(minutes=16)).isoformat()
-            JsonDocumentRepo(self.dsn, NAMESPACE).put(self.run_id, doc)
-            self.tasks = [doc["started_at"] if t == old else t for t in self.tasks]
+    def the_review_job_is_given_up(self):
+        """A lost worker or the timeout: what `on_fail` of the `run_review` kind does to a still running review."""
+        was_running = (self.raw() or {}).get("status") == "running"
+        self.store.fail_running(self.run_id)
+        if was_running:
+            assert self.store.read(self.run_id).status == "failed" or "RS4" in KNOWN_BROKEN, "RS4: a given-up review still reads running"
+            self.tasks.clear()  # its job is gone
 
     @invariant()
     def rs1_a_settled_suggestion_changes_only_with_a_new_review(self):
@@ -111,12 +109,6 @@ class RunReviewMachine(RuleBasedStateMachine):
     def rs2_at_most_five_suggestions_numbered_without_gaps(self):
         ids = [s["id"] for s in (self.raw() or {"suggestions": []})["suggestions"]]
         assert ids == [f"s{n}" for n in range(1, len(ids) + 1)] and len(ids) <= 5 or "RS2" in KNOWN_BROKEN, f"RS2: ids {ids}"
-
-    @invariant()
-    def rs4_an_old_running_review_reads_failed(self):
-        doc = self.raw()
-        if doc and doc["status"] == "running" and datetime.now(UTC) - datetime.fromisoformat(doc["started_at"]) > timedelta(minutes=15):
-            assert self.store.read(self.run_id).status == "failed" or "RS4" in KNOWN_BROKEN, "RS4: a review running for 15 minutes still reads running"
 
 
 def test_run_review_suggestions(pg, tmp_path):

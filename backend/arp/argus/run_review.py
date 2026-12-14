@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -21,6 +20,7 @@ from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.auth import Principal
 from arp.db.session import require_dsn
 from arp.extraction.steps import StepSettings
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, enqueue, has_active_job, settings_patch
 from arp.review.context import build_context
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, now_iso
@@ -29,7 +29,7 @@ from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 REVIEW_FILE = "argus_review.json"
-STALE_AFTER = timedelta(minutes=15)  # a review still "running" after this lost its thread (a restart)
+INTERRUPTED = "The review was interrupted."
 _SYSTEM = Principal(user_id="system", name="system", role="analyst")
 # Route reasons (arp/extraction/routing.py) that still leave a value as "only needs a yes".
 _YES_ROUTE_REASONS = {"below_auto_accept_min", "first_audit_pending", "unreleased_version"}
@@ -74,10 +74,7 @@ def read_review(run_store: RunStore, run_id: str) -> RunReview:
     path = run_store.run_dir(run_id) / REVIEW_FILE
     if not path.is_file():
         return RunReview(run_id=run_id)
-    review = RunReview.model_validate_json(read_text_utf8(path))
-    if review.status == "running" and datetime.now(UTC) - datetime.fromisoformat(review.started_at or now_iso()) > STALE_AFTER:
-        return review.model_copy(update={"status": "failed", "error": "The review was interrupted."})
-    return review
+    return RunReview.model_validate_json(read_text_utf8(path))
 
 
 def _save(run_store: RunStore, review: RunReview) -> None:
@@ -151,23 +148,56 @@ async def compute_review(run_store: RunStore, run_id: str, settings: Settings, s
     return review.model_copy(update={"summary": summary, "started_at": started_at})
 
 
-def _work(run_store: RunStore, run_id: str, settings: Settings, started_at: str) -> None:
+async def run_review_job(run_store: RunStore, run_id: str, settings: Settings, started_at: str) -> None:
+    """The job of a review: computes it and saves it over the `running` one. Never raises: a failure is saved."""
     try:
-        review = asyncio.run(compute_review(run_store, run_id, settings, started_at))
-    except Exception as exc:  # noqa: BLE001 - the page shows it; nobody awaits this thread
+        review = await compute_review(run_store, run_id, settings, started_at)
+    except Exception as exc:  # noqa: BLE001 - the page shows it; nobody awaits the job
         logger.exception("run review of %s failed", run_id)
         review = RunReview(run_id=run_id, status="failed", started_at=started_at, error=f"{type(exc).__name__}: {exc}")
-    _save(run_store, review)
+    await asyncio.to_thread(_save, run_store, review)
+
+
+def fail_running(run_store: RunStore, run_id: str, started_at: str | None = None) -> bool:
+    """The review's job ended without recording it (timeout, lost worker): a review still `running` (with this
+    `started_at`, if given: a newer review stays) is saved failed."""
+    with run_store.lock(run_id):
+        review = read_review(run_store, run_id)
+        if review.status != "running" or (started_at is not None and review.started_at != started_at):
+            return False
+        _save(run_store, review.model_copy(update={"status": "failed", "error": INTERRUPTED}))
+        return True
+
+
+def sweep(settings: Settings, run_store: RunStore) -> int:
+    """`running` reviews started more than `ORPHAN_AFTER_MINUTES` ago that no `argus_run_review` job names: failed."""
+    cutoff = (datetime.now(UTC) - timedelta(minutes=ORPHAN_AFTER_MINUTES)).isoformat()
+    ended = 0
+    for path in settings.runs_dir.glob(f"*/{REVIEW_FILE}"):
+        run_id = path.parent.name
+        try:
+            review = read_review(run_store, run_id)
+        except (OSError, ValueError):
+            continue
+        if (review.status == "running" and (review.started_at or "") < cutoff
+                and not has_active_job(run_store.dsn, "argus_run_review", "run_id", run_id)):
+            ended += fail_running(run_store, run_id, review.started_at)
+    return ended
 
 
 def start_review(run_store: RunStore, run_id: str, settings: Settings) -> None:
-    """Marks the review running and computes it in a background thread; a review already running is left alone."""
+    """Marks the review running and enqueues its job; a review already running is left alone."""
     with run_store.lock(run_id):
         if read_review(run_store, run_id).status == "running":
             return
         started_at = now_iso()
         _save(run_store, RunReview(run_id=run_id, status="running", started_at=started_at))
-    threading.Thread(target=_work, args=(run_store, run_id, settings, started_at), daemon=True, name=f"review-{run_id}").start()
+    try:
+        enqueue(run_store.dsn, "argus_run_review",
+                {"run_id": run_id, "started_at": started_at, "settings": settings_patch(settings)})
+    except Exception:
+        fail_running(run_store, run_id, started_at)
+        raise
 
 
 def _from_flow(settings: Settings, run_id: str) -> bool:

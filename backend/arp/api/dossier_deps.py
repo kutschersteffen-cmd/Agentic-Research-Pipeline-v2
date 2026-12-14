@@ -6,7 +6,7 @@ from fastapi import Depends
 
 from arp.api.deps import get_run_store, settings_dep
 from arp.config import Settings
-from arp.job_runtime.jobs import run_alive
+from arp.job_runtime.jobs import job_alive
 from arp.storage.run_store import RunStore
 from arp.themes.dossiers import DossierStore
 from arp.themes.research import ResearchStore
@@ -20,4 +20,4 @@ def get_research_store(
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
 ) -> ResearchStore:
-    return ResearchStore(settings.runs_dir / "_dossiers" / "research", lambda run_id: run_alive(run_store, run_id))
+    return ResearchStore(settings.runs_dir / "_dossiers" / "research", lambda run_id: job_alive(run_store.dsn, run_id))

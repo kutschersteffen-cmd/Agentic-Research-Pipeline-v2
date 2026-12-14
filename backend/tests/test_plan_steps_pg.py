@@ -20,6 +20,8 @@ def _no_llm(monkeypatch):
 
     monkeypatch.setattr(factory, "build_llm_client", lambda *a, **k: None)
     monkeypatch.setattr(factory, "build_verifier_llm_client", lambda *a, **k: None)
+    monkeypatch.setattr("arp.orchestration.resume.build_llm_client", lambda *a, **k: None)  # the run's job builds its clients here
+    monkeypatch.setattr("arp.orchestration.resume.build_verifier_llm_client", lambda *a, **k: None)
 
 
 @pytest.fixture
@@ -91,36 +93,31 @@ def test_report_step_starts_and_finishes(monkeypatch):
 
 
 class _Recorder:
-    """Stands in for a run type's create/execute pair; records which companies each got."""
+    """Stands in for a run type's execution (the run's job calls it); finishes the run it was given."""
 
-    def __init__(self, run_store, kind):
-        self.run_store, self.kind, self.companies = run_store, kind, None
-
-    def create(self, *args, **kwargs):
-        refs = next(a for a in args if isinstance(a, list))
-        self.companies = [c.company_id for c in refs]
-        return JobManager(self.run_store).create_run(self.kind, {}, len(refs), companies=refs).run_id
+    def __init__(self, run_store):
+        self.run_store, self.executed = run_store, []
 
     async def execute(self, run_id, *args, **kwargs):
+        self.executed.append(run_id)
+        JobManager(self.run_store).finish_run(run_id)
         return run_id
 
 
-@pytest.mark.parametrize(("kind", "module", "create", "execute", "params"), [
-    ("document_discovery", "arp.discovery.pipeline", "create_discovery_run", "execute_discovery_run", {}),
-    ("xbrl_facts", "arp.xbrl_pipeline.fetch", "create_xbrl_run", "execute_xbrl_run", {}),
-    ("identity_resolution", "arp.discovery.identity_pipeline", "create_identity_run", "execute_identity_run", {}),
+@pytest.mark.parametrize(("kind", "module", "execute"), [
+    ("document_discovery", "arp.discovery.pipeline", "execute_discovery_run"),
+    ("xbrl_facts", "arp.xbrl_pipeline.fetch", "execute_xbrl_run"),
+    ("identity_resolution", "arp.discovery.identity_pipeline", "execute_identity_run"),
 ])
-def test_background_adapters_pass_filtered_companies(run_store, universe_run, monkeypatch, kind, module, create,
-                                                     execute, params):
+def test_background_adapters_pass_filtered_companies(run_store, universe_run, monkeypatch, kind, module, execute):
     import importlib
 
-    mod = importlib.import_module(module)
-    rec = _Recorder(run_store, kind)
-    monkeypatch.setattr(mod, create, rec.create)
-    monkeypatch.setattr(mod, execute, rec.execute)
+    rec = _Recorder(run_store)
+    monkeypatch.setattr(importlib.import_module(module), execute, rec.execute)
     monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
-    out = build_steps(get_settings(), run_store)[kind](universe_run_id=universe_run, companies=["beta"], **params)
-    assert rec.companies == ["beta"]
+    out = build_steps(get_settings(), run_store)[kind](universe_run_id=universe_run, companies=["beta"])
+    assert [c.company_id for c in run_store.load_companies(out["run_id"])] == ["beta"]  # the job ran the stored companies
+    assert rec.executed == [out["run_id"]]
     assert out["run_id"] and out["gate"] is False
 
 
@@ -128,13 +125,19 @@ def test_extraction_adapter_loads_schema(run_store, universe_run, monkeypatch):
     import arp.db.fields as fields
     import arp.extraction.pipeline as pipeline
 
-    rec = _Recorder(run_store, "extraction")
+    rec = _Recorder(run_store)
+
+    def create(schema, refs, *a, **k):
+        return JobManager(run_store).create_run("extraction", {}, len(refs), companies=refs).run_id
+
     monkeypatch.setattr(fields.SchemaRegistry, "get", lambda self, sid: f"schema:{sid}")
-    monkeypatch.setattr(pipeline, "create_extraction_run", lambda schema, refs, *a, **k: rec.create(refs))
+    monkeypatch.setattr(pipeline, "create_extraction_run", create)
+    monkeypatch.setattr(pipeline, "load_run_schema", lambda rs, rid: "schema:s")  # what the job reads back
     monkeypatch.setattr(pipeline, "execute_extraction_run", rec.execute)
     monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)
     out = build_steps(get_settings(), run_store)["extraction"](universe_run_id=universe_run, schema_id="s")
-    assert rec.companies == ["acme", "beta"] and out["run_id"]
+    assert [c.company_id for c in run_store.load_companies(out["run_id"])] == ["acme", "beta"] and out["run_id"]
+    assert rec.executed == [out["run_id"]]
 
 
 def test_universe_adapter_takes_best_exposure(run_store, monkeypatch, tmp_path):
@@ -150,13 +153,11 @@ def test_universe_adapter_takes_best_exposure(run_store, monkeypatch, tmp_path):
     def fake_create(theme, companies, *a, **kw):
         return JobManager(run_store).create_run("theme", {}, len(companies), companies=companies).run_id
 
-    async def fake_execute(run_id, *a, **kw):
-        return run_id
-
+    rec = _Recorder(run_store)
     monkeypatch.setattr(ts, "released_run_schema", lambda *a: (NS(theme="t", taxonomy_id="tax", version=1), None))
     monkeypatch.setattr(universe, "load_company_universe", lambda src: [ACME, BETA])
     monkeypatch.setattr(research, "create_theme_run", fake_create)
-    monkeypatch.setattr(research, "execute_theme_run", fake_execute)
+    monkeypatch.setattr(research, "resume_theme_run", rec.execute)  # what the job runs for a theme run
     monkeypatch.setattr(research, "load_theme_run_matches", lambda rs, rid: [
         match("acme", "minor", "exclude"), match("acme", "significant", "include")])
     monkeypatch.setattr("arp.research.indirect_exposure.factory.resolve_indirect_exposure_model", lambda *a, **k: None)
@@ -174,15 +175,8 @@ def test_universe_adapter_takes_best_exposure(run_store, monkeypatch, tmp_path):
 def test_background_adapter_start_finds_its_run_by_launch_key(run_store, universe_run, monkeypatch):  # AC-3 path
     import arp.discovery.pipeline as discovery
 
-    rec = _Recorder(run_store, "discovery")
-    executed = []
-
-    async def execute(run_id, *a, **k):
-        executed.append(run_id)
-        JobManager(run_store).finish_run(run_id)
-
-    monkeypatch.setattr(discovery, "create_discovery_run", rec.create)
-    monkeypatch.setattr(discovery, "execute_discovery_run", execute)
+    rec = _Recorder(run_store)
+    monkeypatch.setattr(discovery, "execute_discovery_run", rec.execute)
     step = build_steps(get_settings(), run_store)["document_discovery"]
     first = step.start("plan:p:v1:2:a1", universe_run_id=universe_run)
     assert run_store.load_manifest(first).params["launch_key"] == "plan:p:v1:2:a1"
@@ -190,7 +184,7 @@ def test_background_adapter_start_finds_its_run_by_launch_key(run_store, univers
     assert step.start("plan:p:v1:2:a2", universe_run_id=universe_run) != first
     step.finish(first, universe_run_id=universe_run)
     step.finish(first, universe_run_id=universe_run)  # ended: attaching reads it, never runs it again
-    assert executed == [first]
+    assert rec.executed == [first]
 
 
 def test_universe_source_stays_inside_the_universes_folder(tmp_path, monkeypatch):  # server-paths-upload-limits D1

@@ -8,10 +8,10 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, has_active_job
 from arp.schemas.common import now_iso
 
 NAMESPACE = "run_review_suggestions"
-STALE_AFTER = timedelta(minutes=15)  # a review still "running" after this lost its task (a restart)
 INTERRUPTED = "The review was interrupted."
 
 
@@ -60,36 +60,22 @@ class SuggestionStateError(Exception):
         self.status = status
 
 
-def _stale(review: StoredReview, now: datetime) -> bool:
-    if review.status != "running" or review.started_at is None:
-        return False
-    started = datetime.fromisoformat(review.started_at)
-    return now - (started if started.tzinfo else started.replace(tzinfo=UTC)) > STALE_AFTER
-
-
-def as_read(review: StoredReview, now: datetime | None = None) -> StoredReview:
-    """A review still running after STALE_AFTER reads as failed."""
-    if _stale(review, now or datetime.now(UTC)):
-        return review.model_copy(update={"status": "failed", "error": INTERRUPTED})
-    return review
-
-
 class ReviewStore:
     def __init__(self, dsn: str) -> None:
         self._repo = JsonDocumentRepo(dsn, NAMESPACE)
 
     def read(self, run_id: str) -> StoredReview:
-        """The stored review as a reader sees it; `status` `none` when there is none."""
+        """The stored review; `status` `none` when there is none."""
         payload = self._repo.get(run_id)
-        return as_read(StoredReview.model_validate(payload)) if payload else StoredReview(run_id=run_id)
+        return StoredReview.model_validate(payload) if payload else StoredReview(run_id=run_id)
 
     def start(self, run_id: str) -> tuple[StoredReview, bool]:
-        """Stores a new `running` review unless one is running and not stale; True when it did (the caller starts the task)."""
+        """Stores a new `running` review unless one is running; True when it did (the caller enqueues the job)."""
         started = False
 
         def apply(current: dict | None) -> dict:
             nonlocal started
-            if current is not None and (cur := StoredReview.model_validate(current)).status == "running" and not _stale(cur, datetime.now(UTC)):
+            if current is not None and StoredReview.model_validate(current).status == "running":
                 return current
             started = True
             return StoredReview(run_id=run_id, status="running", started_at=now_iso()).model_dump(mode="json")
@@ -104,6 +90,29 @@ class ReviewStore:
             return review.model_dump(mode="json")
 
         self._repo.update(review.run_id, apply)
+
+    def fail_running(self, run_id: str) -> bool:
+        """The review's job ended without recording it (timeout, lost worker): a still `running` review fails."""
+        failed = False
+        if self._repo.get(run_id) is None:
+            return False
+
+        def apply(current: dict | None) -> dict:
+            nonlocal failed
+            if current is None or (cur := StoredReview.model_validate(current)).status != "running":
+                return current or {}
+            failed = True
+            return cur.model_copy(update={"status": "failed", "error": INTERRUPTED, "finished_at": now_iso()}).model_dump(mode="json")
+
+        self._repo.update(run_id, apply)
+        return failed
+
+    def sweep(self) -> int:
+        """`running` reviews started more than `ORPHAN_AFTER_MINUTES` ago that no `run_review` job names: failed."""
+        cutoff = (datetime.now(UTC) - timedelta(minutes=ORPHAN_AFTER_MINUTES)).isoformat()
+        return sum(self.fail_running(key) for key, doc in self._repo.list_items()
+                   if doc.get("status") == "running" and (doc.get("started_at") or "") < cutoff
+                   and not has_active_job(self._repo.dsn, "run_review", "run_id", key))
 
     def set_state(self, run_id: str, suggestion_id: str, state: str, by: str) -> Suggestion:
         """Records what the person did with an `open` suggestion; raises SuggestionStateError (404, 409)."""

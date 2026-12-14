@@ -8,10 +8,10 @@ import hashlib
 import logging
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
 from arp.config import Settings, get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
@@ -22,9 +22,10 @@ from arp.db.session import require_dsn, transaction
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
 from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.llm.base import LLMClient
 from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
-from arp.research_desk.uploads import reap_stale_uploads, registry_keys, upload_docs
+from arp.research_desk.uploads import registry_keys, upload_docs
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evidence
 from arp.retrieval.index import index_documents
@@ -49,7 +50,6 @@ _GENERIC_TERMS = set(["risk", "risks", "factor", "factors", "mitigate", "mitigat
 APPROVED = ("approve", "edit", "correct")
 MAX_SUB_QUESTIONS = 4
 HISTORY_TURNS = 5
-TIMEOUT_MIN = 10
 NO_SOURCES = "I found no reports or saved data in this chat's scope."
 
 _SYSTEM = """You answer an analyst's question about companies using only the numbered sources given. Write short
@@ -247,15 +247,21 @@ def _risk_sources(keys: list[str], question: str) -> list[dict]:
     return out
 
 
-def reap_stale_desk_turns(now: datetime | None = None) -> int:
-    """Fail `running` turns with no progress for the timeout; with `now=None` (API start) every `running` turn.
-    `reading` uploads are failed the same way. Returns the number of turns."""
-    q = update(m.DeskTurn).where(m.DeskTurn.status == "running")
-    if now is not None:
-        q = q.where(m.DeskTurn.updated_at < now - timedelta(minutes=TIMEOUT_MIN))
-    reap_stale_uploads(now)
+def fail_turn(turn_id: int) -> None:
+    """The turn's job ended without recording it (timeout, lost worker): a still `running` turn fails."""
     with transaction() as s:
-        return s.execute(q.values(status="failed", error="interrupted", finished_at=func.now())).rowcount
+        s.execute(update(m.DeskTurn).where(m.DeskTurn.id == turn_id, m.DeskTurn.status == "running")
+                  .values(status="failed", error="interrupted", finished_at=func.now()))
+
+
+def sweep(dsn: str) -> int:
+    """`running` turns started more than `ORPHAN_AFTER_MINUTES` ago that no `desk_turn` job names: failed."""
+    del dsn  # the session below is the app's
+    with transaction() as s:
+        return s.execute(update(m.DeskTurn).where(
+            m.DeskTurn.status == "running", m.DeskTurn.created_at < func.now() - timedelta(minutes=ORPHAN_AFTER_MINUTES),
+            text(no_job_names("desk_turn", "turn_id", "desk_turns.id"))).values(
+            status="failed", error="interrupted", finished_at=func.now())).rowcount
 
 
 def _save(turn_id: int, **values) -> None:

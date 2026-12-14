@@ -9,7 +9,7 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app as real_app
 from arp.config import Settings
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import hold_run
+from arp.runtime.job_handlers import mark_run_failed
 from arp.schemas.common import JobStatus, RunManifest
 from arp.storage.run_store import RunStore
 
@@ -51,8 +51,7 @@ def failure(client, run_id="r1", token="ta"):
 
 def test_failure_after_a_failed_job_reads_the_run_log(client, store):  # AC-84
     run_id = JobManager(store).create_run("extraction", {}, 0).run_id
-    with pytest.raises(RuntimeError), hold_run(store, run_id):
-        raise RuntimeError("boom")
+    mark_run_failed(store, run_id, RuntimeError("boom"))
     assert [e["type"] for e in store.read_events(run_id)] == ["run_failed"]
     assert "boom" in failure(client, run_id).json()["traceback"]
 

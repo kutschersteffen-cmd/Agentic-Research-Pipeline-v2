@@ -13,6 +13,7 @@ from arp.argus.assist import is_quick_yes, step_five
 from arp.argus.documents import reading
 from arp.config import Settings
 from arp.storage.parsed_content_cache import ParsedContent
+from tests.job_helpers import run_queued
 from tests.pdf_fixtures import FILLER, make_pdf
 
 LIST = "name,company_id\nApple Inc,aapl\nMicrosoft Corporation,msft\n"
@@ -108,18 +109,19 @@ def test_a_quick_yes_needs_score_one_passage_and_no_verifier_disagreement():
     assert "1 of the 2 open values only need a yes" in step_five([ok, {**ok, "confidence": 0.1}]).template
 
 
-def test_find_documents_can_be_limited_to_one_company(client, fid, monkeypatch):
-    from arp.api.routers import argus as router
+def test_find_documents_can_be_limited_to_one_company(client, fid, monkeypatch, pg):
+    import arp.discovery.pipeline as discovery
 
     started = []
 
     async def fake(run_id, companies, **kw):
         started.append([c.company_id for c in companies])
 
-    monkeypatch.setattr(router, "execute_discovery_run", fake)
+    monkeypatch.setattr(discovery, "execute_discovery_run", fake)
     client.patch(f"/api/argus/flows/{fid}", json={"source": "filings"})
     assert client.post(f"/api/argus/flows/{fid}/documents/find", json={"company_id": "zzz"}).status_code == 400
     assert client.post(f"/api/argus/flows/{fid}/documents/find", json={"company_id": "msft"}).status_code == 200
+    run_queued(pg)
     assert started == [["msft"]]
 
 
