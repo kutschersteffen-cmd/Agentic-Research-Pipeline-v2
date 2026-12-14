@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { PanelHideContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
 import { waitingQuery } from "../lib/sharedQueries";
 import { AgentBoard } from "../components/AgentBoard";
@@ -10,6 +11,8 @@ import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { ScreenHead } from "../components/ScreenHead";
 import { StepTabs } from "../components/StepTabs";
 import {
   answerActions, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff,
@@ -21,8 +24,9 @@ import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationIn } from 
 
 const POLL_MS = 3000;
 const NARROW = "(max-width: 899.98px)";
+const DOCKED = "(min-width: 1600px)"; // the context panel is a page column from here
 
-type Drawer = "threads" | "stage" | null;
+type Drawer = "threads" | null;
 type StageTab = "board" | "steps" | "diff" | "audit" | "miniapp";
 const STAGE_TABS: { id: StageTab; label: string }[] = [
   { id: "board", label: "Board" }, { id: "steps", label: "Steps" }, { id: "diff", label: "Diff" }, { id: "audit", label: "Audit" },
@@ -38,9 +42,27 @@ const EXAMPLE_QUESTIONS = [
 
 const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;
 
+/** The Trace tab's content lives in the app shell's context panel, outside this page's tree, so it cannot read this page's
+ * state. The page hands it the stage it just rendered; the host re-renders on every hand-over. */
+type TraceSlot = { node: ReactNode; version: number; subs: Set<() => void> };
+const newSlot = (): TraceSlot => ({ node: null, version: 0, subs: new Set() });
+function TraceHost({ slot }: { slot: TraceSlot }) {
+  useSyncExternalStore((cb) => { slot.subs.add(cb); return () => void slot.subs.delete(cb); }, () => slot.version);
+  return <div className="agent-trace">{slot.node}</div>;
+}
+
+/** Focus the element once it exists and is enabled; the panel renders a frame or two after the page asks for it. */
+function focusSoon(selector: string, frames = 30) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (el && !(el instanceof HTMLButtonElement && el.disabled)) el.focus();
+    else if (frames > 0) focusSoon(selector, frames - 1);
+  });
+}
+
 /** A side column opened as a drawer: a native modal <dialog>, so showModal() supplies the focus trap, the inert
  * background, Escape and the focus return to the header button, as in components/Modal.tsx. A backdrop click closes it. */
-function DrawerDialog({ side, label, onClose, children }: { side: "left" | "right"; label: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
+function DrawerDialog({ label, onClose, children }: { label: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => ref.current?.close();
   useEffect(() => {
@@ -48,15 +70,15 @@ function DrawerDialog({ side, label, onClose, children }: { side: "left" | "righ
     if (d && !d.open) d.showModal();
   }, []);
   return (
-    <dialog ref={ref} id="agent-drawer" className={`agent-drawer agent-drawer-${side}`} aria-label={label} onClose={onClose}
+    <dialog ref={ref} id="agent-drawer" className="agent-drawer agent-drawer-left" aria-label={label} onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="agent-drawer-body">{children(close)}</div>
     </dialog>
   );
 }
 
-/** The Agent screen: threads on the left, the selected plan's or ask thread's stream in the middle, its stage on the
- * right. Below 900 px the side columns are drawers opened from the header. */
+/** The Agent screen: threads on the left and the selected plan's or ask thread's stream beside them. The thread's stage is
+ * the Trace tab of the context panel. Below 900 px the threads column is a drawer opened from the header. */
 export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken }: {
   selected: Selection;
   onSelect: (s: Selection) => void;
@@ -88,7 +110,9 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [tab, setTab] = useState<StageTab>("board");
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  const showPanel = useContext(PanelShowContext);
+  const hidePanel = useContext(PanelHideContext);
+  const [slot] = useState(newSlot);
   const input = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -96,18 +120,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const follow = useRef(true); // the stream follows new content down; the Refine picker is a list, not a chat
   const [jump, setJump] = useState(false);
   const refocus = useRef(false);
-  const miniappFocus = useRef<"tab" | "button" | null>(null); // where focus goes once Show as mini-app has answered
-  // The drawer Show as mini-app opened: focus was on <body> then (the button was disabled), so the dialog would give
-  // it back there on close. It goes back to the button instead. An Ask chip closes the drawer (it covers the composer)
-  // and sends focus to the composer that now holds the question.
-  const drawerReturn = useRef<"button" | "brief" | null>(null);
-  useEffect(() => {
-    if (drawer !== null || !drawerReturn.current) return;
-    const where = drawerReturn.current;
-    drawerReturn.current = null;
-    if (where === "brief") input.current?.focus();
-    else if (document.activeElement === document.body) document.getElementById("agent-show-miniapp")?.focus();
-  }, [drawer]);
+  /** A question from the stage (an Ask chip, a fix): into the composer. Over the page the panel covers the composer, so it closes. */
+  const toComposer = (q: string) => {
+    setText(q);
+    if (!window.matchMedia(DOCKED).matches) hidePanel();
+    input.current?.focus();
+  };
   // The thread open now, for a request that answers after it changed. It follows the address, and our own `select`
   // at once (the address lands a moment later); an App re-render with the same kind and id leaves it.
   const current = useRef(selected);
@@ -184,14 +202,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     refocus.current = false;
     input.current?.focus();
   }, [sending]);
-  // After Show as mini-app: the Mini-app tab where the stage shows (the drawer below 900 px), or the button on failure.
-  useEffect(() => {
-    if (busy || !miniappFocus.current) return;
-    const where = miniappFocus.current;
-    miniappFocus.current = null;
-    const scope = drawer === "stage" ? document.getElementById("agent-drawer") : document.querySelector(".agent-stage");
-    (where === "tab" ? scope?.querySelector<HTMLElement>('[data-tab="miniapp"]') : document.getElementById("agent-show-miniapp"))?.focus();
-  }, [busy, tab, drawer]);
   // A plan just drafted from an exploration opens at its brief, which takes focus (WCAG 2.4.3); the stream does not
   // follow it down until another thread is opened or the reader sends.
   const briefFirst = useRef<string | null>(null);
@@ -286,11 +296,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     const t = setInterval(() => { loadPlan(); loadInbox(); }, POLL_MS);
     return () => clearInterval(t);
   }, [active, loadPlan, loadInbox]);
-  // Widening past 900 px shows the columns again, so an open drawer goes.
+  // Widening past 900 px shows the column again, so an open drawer goes.
   useEffect(() => {
     const mq = window.matchMedia(NARROW);
     const onChange = () => {
-      setNarrow(mq.matches);
       if (!mq.matches) setDrawer(null);
     };
     mq.addEventListener("change", onChange);
@@ -473,20 +482,14 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       {waiting !== null && <p className="agent-inbox-foot"><a href="#/review" onClick={close}>{needsYouLine(waiting)}</a></p>}
     </>
   );
-  const closeButton = (close?: () => void) => close && <button type="button" className="link-button" onClick={close}>Close</button>;
-  const stage = (id: string, close?: () => void) => refineSel !== null ? (
-    <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} head={closeButton(close)} />
+  const stage = (id: string) => refineSel !== null ? (
+    <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} />
   ) : presentSel !== null ? (
-    <PresentStage p={present} canEdit={canAsk} idPrefix={id} head={closeButton(close)} onFix={(t) => {
-      setText(t);
-      if (drawer === null) input.current?.focus();
-      else { drawerReturn.current = "brief"; setDrawer(null); }
-    }} />
+    <PresentStage p={present} canEdit={canAsk} idPrefix={id} onFix={toComposer} />
   ) : (
     <>
       <div className="agent-side-head">
         <StepTabs label="Stage" tabs={STAGE_TABS} active={tab} onSelect={(t) => setTab(t as StageTab)} />
-        {close && <button type="button" className="link-button" onClick={close}>Close</button>}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-label={STAGE_TABS.find((t) => t.id === tab)!.label}>
         {tab === "miniapp" ? (
@@ -494,9 +497,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <MiniAppFrame key={shownExploration.id} title={`Mini-app: ${shownExploration.question}`} html={shownExploration.miniapp_html} asks={shownExploration.miniapp_asks ?? []}
               onAsk={(q) => {
                 if (canAsk) setMode("Ask");
-                setText(q);
-                if (drawer === null) input.current?.focus();
-                else { drawerReturn.current = "brief"; setDrawer(null); }
+                toComposer(q);
               }} />
           ) : (
             <p className="muted">{shownExploration ? "Show as mini-app, on a done exploration, builds a small page for its result here." : "A done exploration can be shown here as a mini-app."}</p>
@@ -526,26 +527,45 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     </>
   );
 
-  const drawerButton = (which: "threads" | "stage", label: string) => (
-    <button type="button" className="secondary" aria-haspopup="dialog" aria-expanded={drawer === which}
-      aria-controls={drawer === which ? "agent-drawer" : undefined} onClick={() => setDrawer(which)}>
-      {label}
-    </button>
-  );
+  // The thread's stage is the panel's Trace tab: a plan, an exploration, a refine document or a present thread has one.
+  // `refineSel` is "" on the Refine picker, which is no thread: truthiness, not `!== null`.
+  const hasTrace = planId !== null || explorationId !== null || !!refineSel || presentSel !== null;
+  const traceTitle = shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
+    : (refineSel ? refine.title : null) ?? rows.find(isSelected)?.title ?? "Stage";
+  const threadKey = `${selected?.kind}:${selected?.id}`;
+  // The panel sits outside the route's error boundary, so the stage has its own, cleared by another thread.
+  const selection = useMemo<PanelSelection | null>(
+    () => (hasTrace ? { title: traceTitle, tabs: { trace: <ErrorBoundary resetKey={threadKey}><TraceHost slot={slot} /></ErrorBoundary> } } : null),
+    [hasTrace, traceTitle, threadKey, slot]);
+  useContextSelection(selection);
+  const stageNode = stage("agent-trace");
+  useLayoutEffect(() => { // before paint, so the panel never shows a stage a render behind the stream
+    slot.node = stageNode;
+    slot.version++;
+    slot.subs.forEach((cb) => cb());
+  });
 
   return (
-    <div className="page agent-page">
-      <div className="agent-head">
-        <AgentMark size={56} named working={asking !== null} />
-        <h1>Agent</h1>
-        <div className="agent-drawer-buttons">
-          {drawerButton("threads", "Threads")}
-          {drawerButton("stage", "Stage")}
-        </div>
-      </div>
+    <div className="page agent-page scr-page scr-flat">
+      <ScreenHead
+        className="agent-head"
+        workspace={["Home", "#/home"]}
+        crumbs={[["Agent"]]}
+        title="Agent"
+        icon={<AgentMark size={56} named working={asking !== null} />}
+        aside={
+          <span className="agent-drawer-buttons">
+            <span className="agent-threads-only">
+              <button type="button" className="secondary" aria-haspopup="dialog" aria-expanded={drawer === "threads"}
+                aria-controls={drawer === "threads" ? "agent-drawer" : undefined} onClick={() => setDrawer("threads")}>Threads</button>
+            </span>
+            <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("trace")}>Stage</button>
+          </span>
+        }
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      <div className={refineSel !== null || presentSel !== null ? "agent-shell agent-shell-refine" : "agent-shell"}>
+      <div className="agent-shell">
         <aside className="agent-side agent-threads" aria-labelledby="agent-threads-h">{threads("agent-threads")}</aside>
 
         <section className="agent-stream" aria-label="Stream">
@@ -559,12 +579,14 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
               onMiniapp={async () => {
                 const made = await act(() => api.createMiniapp(shownExploration.id));
-                miniappFocus.current = made ? "tab" : "button"; // the button was disabled while it ran: focus fell to <body>
+                // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
+                // closed again, returns it), and on success on to the Mini-app tab.
+                await new Promise(requestAnimationFrame);
+                document.getElementById("agent-show-miniapp")?.focus();
                 if (!made) return;
                 setTab("miniapp");
-                if (!window.matchMedia(NARROW).matches) return;
-                setDrawer("stage");
-                drawerReturn.current = "button";
+                showPanel("trace");
+                focusSoon('.ctx-body [data-tab="miniapp"]');
               }}
               onDrafted={(p) => { briefFirst.current = briefFocus.current = p.id; loadList(); select({ kind: "plan", id: p.id }); }}
               onDeck={canAsk ? () => turnIntoDeck("exploration", shownExploration.id, shownExploration.question) : undefined} />
@@ -596,7 +618,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             </div>
           )}
           {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && (
-          <form className="agent-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <form className="agent-composer" data-box="chat" onSubmit={(e) => { e.preventDefault(); send(); }}>
             {!fixed && (
             <div className="agent-modes" role="group" aria-label="Mode">
               {modes.modes.map((m) => (
@@ -624,12 +646,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           )}
         </section>
 
-        {/* Below 900 px the stage lives in its drawer only, so the Board polls and draws once. */}
-        <aside className={refineSel !== null || presentSel !== null ? "agent-side agent-stage refine-stage" : "agent-side agent-stage"} aria-label="Stage">{!narrow && stage("agent-stage")}</aside>
       </div>
       {drawer && (
-        <DrawerDialog key={drawer} side={drawer === "threads" ? "left" : "right"} label={drawer === "threads" ? "Threads" : "Stage"} onClose={() => setDrawer(null)}>
-          {(close) => (drawer === "threads" ? threads("agent-drawer-threads", close) : stage("agent-drawer-stage", close))}
+        <DrawerDialog label="Threads" onClose={() => setDrawer(null)}>
+          {(close) => threads("agent-drawer-threads", close)}
         </DrawerDialog>
       )}
     </div>
@@ -681,7 +701,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
       </article>
 
       {plan.status === "draft" && (
-        <article className="card agent-card agent-approval" aria-labelledby="agent-approval-h">
+        <article className="card agent-card agent-approval" data-box="decision" aria-labelledby="agent-approval-h">
           <h3 id="agent-approval-h">Approve this plan?</h3>
           {draft === null ? (
             <>
@@ -713,7 +733,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
             const href = c.status === "done" ? resultHref(c) : null;
             const review = c.status === "awaiting_review" ? reviewHref(c) : null;
             return (
-              <li key={c.seq} className="card agent-card agent-call">
+              <li key={c.seq} className="card agent-card agent-call" data-box={c.status === "pending" || c.status === "running" ? "agent" : undefined}>
                 <span className="muted">Step {c.seq}</span> <span className="mono">{c.kind}</span> <Chip status={c.status} />
                 {href && <> <a href={href}>{c.run_id ?? "Open"}</a></>}
                 {review && <> <a href={review}>Review</a></>}

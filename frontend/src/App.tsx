@@ -20,7 +20,7 @@ import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
-import { PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { PanelHideContext, PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
@@ -28,7 +28,7 @@ import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { useRunBeat } from "./lib/runList";
 import { runListQuery, waitingQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
-import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
+import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
@@ -101,13 +101,11 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const hubOf = (id: TabId) => HUBS.find((h) => h.tabs.some(([t]) => t === id));
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
-// Everything the command palette can jump to: every screen (under its hub's
-// name where it has one), plus the Steward stages and Portfolio analytics tabs.
+// Everything the command palette can jump to: every screen, plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
-  ...TABS.map((t) => ({ label: t.label, hint: hubOf(t.id)?.label.replace(t.label, "") || undefined, href: `#/${t.id}` })),
+  ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
@@ -213,8 +211,7 @@ function App() {
   const waiting = waitingState.isError ? null : (waitingState.data ?? null);
   const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
-  const hub = hubOf(active);
-  const tabLabel = hub?.label ?? TABS.find((t) => t.id === active)!.label;
+  const tabLabel = TABS.find((t) => t.id === active)!.label;
   // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
   const [screenTitle, setScreenTitle] = useState<string | null>(null);
   const title = screenTitle ?? tabLabel;
@@ -278,6 +275,7 @@ function App() {
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.show}>
+    <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
@@ -303,15 +301,6 @@ function App() {
       )}
       <main className="app-main" id="main" tabIndex={-1}>
         <ProcessBar tab={active} sub={route.params[0]} />
-        {hub && (
-          <nav className="sub-nav hub-nav" aria-label={hub.label}>
-            {hub.tabs.map(([id, label]) => (
-              <a key={id} href={`#/${id}`} className={id === active ? "nav-tab active" : "nav-tab"} aria-current={id === active ? "page" : undefined}>
-                {label}
-              </a>
-            ))}
-          </nav>
-        )}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
@@ -372,6 +361,7 @@ function App() {
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
     </ScreenTitleContext.Provider>
+    </PanelHideContext.Provider>
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>

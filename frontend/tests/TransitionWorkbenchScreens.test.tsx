@@ -194,7 +194,8 @@ describe("Policies & Pathways", () => {
     fireEvent.change(screen.getByLabelText("Attach PDF"), { target: { files: [file] } });
     fireEvent.click(await screen.findByRole("button", { name: "IEA.pdf" }));
     expect(await screen.findByTestId("viewer-page")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
+    expect(screen.queryByTestId("viewer-page")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }));
     expect(await screen.findByText(/agent draft/)).toBeTruthy();
     expect(screen.getByText("confidence")).toBeTruthy();
@@ -207,6 +208,9 @@ describe("Policies & Pathways", () => {
     fireEvent.change(screen.getByLabelText("Go to page"), { target: { value: "7" } });
     fireEvent.submit(screen.getByLabelText("Go to page"));
     expect(screen.getByTestId("viewer-page").textContent).toBe("Page 7");
+    expect(screen.getByRole("heading", { level: 2, name: "IEA.pdf" }).nextElementSibling?.textContent).toBe("Page 7");
+    fireEvent.keyDown(document.body, { key: "Escape" }); // clears the source, as Close source does
+    expect(screen.queryByTestId("viewer-page")).toBeNull();
   });
 
   it("shows the approved sources of the project's latest research session after a reload", async () => {

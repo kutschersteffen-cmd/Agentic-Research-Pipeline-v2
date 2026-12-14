@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
+import { StewardHead } from "../components/StewardHead";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
@@ -7,8 +8,8 @@ import { StewardReporting } from "../features/stewardiq/reporting/StewardReporti
 
 export { STAGE_TABS };
 
-/** Which companies the house program covers (see backend stewardship/universe.py). */
-function HouseUniverse({ onChanged }: { onChanged: () => void }) {
+/** Which companies the house program covers (see backend stewardship/universe.py): the buttons go in the head, the count and hint under it. */
+function useHouseUniverse(onChanged: () => void) {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof api.getHouseUniverse>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reviewer = useMe()?.name ?? "";
@@ -25,8 +26,7 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
       setError((e as Error).message);
     }
   }
-  if (!info) return error ? <p className="error-text" role="alert">{error}</p> : null;
-  return (
+  const buttons = info && (
     <div className="toolbar">
       <span className="muted">Companies covered:</span>
       {(["sample", "portfolio"] as const).map((s) => (
@@ -40,13 +40,20 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
           {s === "sample" ? "Synthetic sample" : "Portfolio holdings"}
         </button>
       ))}
-      <span className="muted">
-        {info.issuers} companies{info.set_by ? ` · set by ${info.set_by}` : ""}
-        {!reviewer.trim() && " · enter your name at the bottom of the sidebar to change it"}
-      </span>
-      {error && <span className="error-text" role="alert">{error}</span>}
     </div>
   );
+  const note = (
+    <>
+      {info && (
+        <p className="muted">
+          {info.issuers} companies{info.set_by ? ` · set by ${info.set_by}` : ""}
+          {!reviewer.trim() && " · enter your name at the bottom of the sidebar to change it"}
+        </p>
+      )}
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </>
+  );
+  return { buttons, note };
 }
 
 /** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
@@ -57,16 +64,16 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
   const tab = initialTab === "reporting" ? initialTab : "drafting";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
+  const universe = useHouseUniverse(bump);
 
   return (
-    <div className="steward-page">
-      <header className="page-header">
-        <h1>{TITLES[tab]}</h1>
-        <p className="help-text">
-          Draft outreach to companies and review it with four-eyes approval.
-        </p>
-        <HouseUniverse onChanged={bump} />
-      </header>
+    <div className="steward-page page scr-page scr-flat">
+      <StewardHead
+        title={TITLES[tab]}
+        lead="Draft outreach to companies and review it with four-eyes approval."
+        aside={universe.buttons}
+      />
+      {universe.note}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
       {tab === "reporting" && <StewardReporting />}
     </div>

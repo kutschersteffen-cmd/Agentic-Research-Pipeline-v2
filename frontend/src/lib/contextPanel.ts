@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
 import { useNarrow } from "./useNarrow";
@@ -27,6 +27,9 @@ export type PanelSelection = {
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
+   * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
+  clearOnEscape?: () => void;
 };
 
 type Prefs = { width: number; open: boolean };
@@ -39,6 +42,8 @@ function focusIfLost(selector: string) {
     if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>(selector)?.focus();
   });
 }
+
+const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName));
 
 const clampWidth = (px: number) => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(px)));
 
@@ -107,14 +112,28 @@ export function useContextPanel() {
     return () => document.removeEventListener("keydown", onKey);
   }, [shown, show, hide]);
 
-  // Over the page, Esc closes it, but only when it is the overlay opened last (the wait chart may sit above it).
+  // A selection that opted in (`clearOnEscape`) is cleared by Esc from anywhere but a field. Over the page, Esc closes the panel too.
+  const clearOnEscape = selection?.clearOnEscape;
   const lying = shown && !docked;
+  useEffect(() => {
+    if (!clearOnEscape || lying) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || modalOpen() || topOverlay() || inField(e.target)) return;
+      e.preventDefault();
+      clearOnEscape();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [clearOnEscape, lying]);
+
+  // Over the page, Esc closes it, but only when it is the overlay opened last (the wait chart may sit above it).
   useEffect(() => {
     if (!lying) return;
     pushOverlay("panel");
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || topOverlay() !== "panel" || modalOpen()) return;
       e.preventDefault(); // one Esc closes one panel
+      if (clearOnEscape && !inField(e.target)) clearOnEscape();
       hide();
     };
     document.addEventListener("keydown", onKey);
@@ -122,7 +141,7 @@ export function useContextPanel() {
       document.removeEventListener("keydown", onKey);
       dropOverlay("panel");
     };
-  }, [lying, hide]);
+  }, [lying, hide, clearOnEscape]);
 
   return {
     docked, shown, width: prefs.width, chosen, selection,
@@ -138,11 +157,16 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
 
+/** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
+export const PanelHideContext = createContext<() => void>(() => undefined);
+
 /** Publish this page's selection to the panel while the page is shown (`null`: nothing selected). Memoise the selection:
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {
   const publish = useContext(PanelSelectionContext);
-  useEffect(() => {
+  // A layout effect, so the shell shows the selection in the same frame as the click that made it: an `Escape` pressed right after
+  // the click would otherwise close the panel before the selection arrived, and the page would keep its selection.
+  useLayoutEffect(() => {
     publish(selection);
     return () => publish(null);
   }, [publish, selection]);

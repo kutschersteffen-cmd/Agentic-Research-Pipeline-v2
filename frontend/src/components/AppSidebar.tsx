@@ -22,6 +22,8 @@ const LOCKUP =
 const ICONS: Record<string, string> = {
   "#/home": "M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7",
   "#/review": "M2 9h3.5l1 1.5h3L11 9h3M2 9l1.5-5.5h9L14 9v4.5H2z",
+  "#/agent": "M8 2v3M8 11v3M2 8h3M11 8h3M5 5l6 6M11 5l-6 6",
+  "#/history": "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3M8 5v3.2l2 1.3",
   "#/argus": "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z",
   "#/argus/new": "M8 3v10M3 8h10",
   "#/argus/monitor": "M1.5 8h3l2-4.5 3 9 2-4.5h3",
@@ -135,7 +137,7 @@ export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: 
   const current = sidebarWorkspace(hash);
   const groups = sidebarGroupsFor(current);
   const others = SIDEBAR_ORDER.filter((id) => id !== current.id).map((id) => WORKSPACES.find((w) => w.id === id)!);
-  const start: SidebarLink[] = [["#/home", "Home"], ["#/review", "Needs you"]];
+  const start: SidebarLink[] = [["#/home", "Home"], ["#/review", "Needs you"], ["#/agent", "Agent"], ["#/history", "Runs"]];
   const all: SidebarLink[] = [...start, ...groups.flatMap((g) => g.links), ...others.map((w): SidebarLink => [`#/${w.id}`, w.short ?? w.name])];
   const here = currentHref(hash, all.map(([href]) => href));
   const hereLabel = all.find(([href]) => href === here)?.[1];
@@ -213,6 +215,8 @@ export function AppSidebar({ hash, needsYou, onSearch, onCollapse, collapsed }: 
         </div>
         <Row href="#/home" label="Home" icon={icon("#/home")} current={here === "#/home"} />
         <Row href="#/review" label="Needs you" icon={icon("#/review")} count={needsYou} tone="amber" current={here === "#/review"} />
+        <Row href="#/agent" label="Agent" icon={icon("#/agent")} current={here === "#/agent"} />
+        <Row href="#/history" label="Runs" icon={icon("#/history")} current={here === "#/history"} />
         {groups.map((g) => (
           <div key={g.title} className="app-group">
             <p className="app-gt">{g.title}</p>

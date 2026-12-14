@@ -8,7 +8,7 @@ import {
 } from "../src/lib/agent.ts";
 import type { Plan } from "../src/lib/plans.ts";
 import type { AskThread, Exploration } from "../src/types.ts";
-import { HUBS, redirectHash } from "../src/lib/nav.ts";
+import { redirectHash } from "../src/lib/nav.ts";
 
 // Agent screen shell (docs/superpowers/specs/2026-11-21-agent-panel-code-mode.md, slice 6).
 
@@ -44,12 +44,6 @@ test("an old plan link opens the same plan on the Agent screen (AC-37)", () => {
   assert.equal(redirectHash("#/plans"), "#/agent");
   assert.equal(redirectHash("#/plansx"), null);
   assert.equal(redirectHash("#/agent/p_1"), null);
-});
-
-test("the Runs group shows Agent and no Research plans (AC-38)", () => {
-  const labels = HUBS.find((h) => h.label === "Runs")!.tabs.map(([, label]) => label);
-  assert.ok(labels.includes("Agent"));
-  assert.ok(!labels.some((l) => /research plans/i.test(l)));
 });
 
 // Stage tabs: Diff and Audit (slice 8).

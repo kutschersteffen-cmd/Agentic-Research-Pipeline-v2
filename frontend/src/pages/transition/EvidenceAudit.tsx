@@ -5,7 +5,7 @@ import {
   REGION_SHORT, REVIEW_LABEL, VERDICT_LABEL, factCitation, fmtPct, workbench,
   type Citation, type EvidenceAudit as Audit, type Lever,
 } from "../../lib/transitionWorkbench";
-import { DocViewer } from "./DocViewer";
+import { useSourceViewer } from "./DocViewer";
 import { RatingMark } from "./marks";
 
 const href = (ref: string) => `#/transition/evidence/${encodeURIComponent(ref)}`;
@@ -19,19 +19,12 @@ function shown(v: unknown): string {
 }
 
 /** Screen 4 (`#/transition/evidence/<ref>`): one company's levers against the live sector barriers (Section A)
- * and its plan indicators against the Argus extractions (Section B), with the Doc/PDF viewer beside them. */
+ * and its plan indicators against the Argus extractions (Section B), a cited page opening in the context panel. */
 export function EvidenceAudit({ params }: { params: string[] }) {
   const companies = useQuery({ queryKey: ["transition", "analysis"], queryFn: workbench.analysis });
   const list = companies.data?.companies ?? [];
   const ref = params[0] ?? list[0]?.issuer_ref;
-  const [viewing, setViewing] = useState<Citation | null>(null);
-  // In the one-column layout the viewer sits below both tables, so bring it into view.
-  const open = (c: Citation) => {
-    setViewing(c);
-    if (window.matchMedia("(max-width: 980px)").matches) {
-      requestAnimationFrame(() => document.querySelector(".ti-viewer")?.scrollIntoView({ block: "start" }));
-    }
-  };
+  const open = useSourceViewer();
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
       <ScreenHead reportTitle
@@ -56,10 +49,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         </div>
       )}
       {ref && (
-        <div className="ti-focus-grid">
-          <div className="ti-focus-main"><CompanyAudit key={ref} companyRef={ref} onOpen={open} /></div>
-          <DocViewer citation={viewing} onClose={() => setViewing(null)} />
-        </div>
+        <div className="ti-focus-main"><CompanyAudit key={ref} companyRef={ref} onOpen={open} /></div>
       )}
     </div>
   );

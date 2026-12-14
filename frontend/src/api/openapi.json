@@ -2978,7 +2978,7 @@
       "anyOf": [
        {
         "items": {
-         "$ref": "#/components/schemas/TrendPoint"
+         "$ref": "#/components/schemas/arp__schemas__portfolio__TrendPoint"
         },
         "type": "array"
        },
@@ -13354,6 +13354,16 @@
       "title": "Title",
       "type": "string"
      },
+     "trend": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DriverTrend"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "updated_at": {
       "anyOf": [
        {
@@ -13471,6 +13481,16 @@
      "title": {
       "title": "Title",
       "type": "string"
+     },
+     "trend": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DriverTrend"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "updated_at": {
       "anyOf": [
@@ -14406,6 +14426,32 @@
      }
     },
     "title": "DriverPatch",
+    "type": "object"
+   },
+   "DriverTrend": {
+    "properties": {
+     "flag": {
+      "title": "Flag",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__rd_lab__drivers__TrendPoint"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "flag",
+     "share",
+     "history"
+    ],
+    "title": "DriverTrend",
     "type": "object"
    },
    "EdgeIn": {
@@ -29766,7 +29812,7 @@
       "anyOf": [
        {
         "items": {
-         "$ref": "#/components/schemas/TrendPoint"
+         "$ref": "#/components/schemas/arp__schemas__portfolio__TrendPoint"
         },
         "type": "array"
        },
@@ -42593,23 +42639,6 @@
     "title": "TraverseRelationsResponse",
     "type": "object"
    },
-   "TrendPoint": {
-    "properties": {
-     "as_of": {
-      "title": "As Of",
-      "type": "string"
-     },
-     "result": {
-      "$ref": "#/components/schemas/AggregationResult"
-     }
-    },
-    "required": [
-     "as_of",
-     "result"
-    ],
-    "title": "TrendPoint",
-    "type": "object"
-   },
    "TrendsContent": {
     "properties": {
      "cagr_pct": {
@@ -46762,6 +46791,46 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__drivers__TrendPoint": {
+    "properties": {
+     "mention_count": {
+      "title": "Mention Count",
+      "type": "integer"
+     },
+     "period": {
+      "title": "Period",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "period",
+     "mention_count",
+     "share"
+    ],
+    "title": "TrendPoint",
+    "type": "object"
+   },
+   "arp__schemas__portfolio__TrendPoint": {
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "result": {
+      "$ref": "#/components/schemas/AggregationResult"
+     }
+    },
+    "required": [
+     "as_of",
+     "result"
+    ],
+    "title": "TrendPoint",
     "type": "object"
    }
   }
