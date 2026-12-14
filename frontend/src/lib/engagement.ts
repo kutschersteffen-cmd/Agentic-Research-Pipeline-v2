@@ -23,13 +23,6 @@ export function engagementLine(counts: EngagementCounts | null | "error"): strin
   return `Engagement · ${n("open")} open · ${n("stalled")} stalled · ${n("escalated")} escalated`;
 }
 
-/** The trigger scan's note on signals whose company is not in the scanned list (they are skipped). */
-export function unlistedText(count: number, ids: string[]): string {
-  return count === 1
-    ? `1 signal skipped: its company is not in the list (${ids.join(", ")}).`
-    : `${count} signals skipped: their companies are not in the list (${ids.join(", ")}).`;
-}
-
 const DEMO_SOURCES = ["mock_voice_seed", "npx_urth_demo"];
 
 /** An objective is demo data when it, or the issue it sits under, came from a demo seed (`Demo data` label). */
