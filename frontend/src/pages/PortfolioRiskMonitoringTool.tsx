@@ -29,8 +29,8 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
   const [sub, setSub] = useState<SubId>(() => openingSubTab(initialSub));
 
   return (
-    <div className="page scr-page">
-      <ScreenHead crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
+    <div className="page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">

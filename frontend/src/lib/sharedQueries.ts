@@ -12,4 +12,3 @@ export const reviewItemsQuery = queryOptions({
   queryFn: () => api.listReviewItems().then((r) => r.items),
   staleTime: Infinity,
 });
-export const simulatedSchemaQuery = queryOptions({ queryKey: queryKeys.simulatedSchema, queryFn: () => api.getSimulatedSchema(), staleTime: Infinity });

@@ -14,7 +14,11 @@ const RETIRED: [string, string][] = [
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
   ["stewardiq/monitor", "#/portfolio-monitoring/emissions"],
   ["stewardiq/triage", "#/triage"],
-  ["stewardiq/selection", "#/selection"],
+  ["stewardiq/selection", "#/engagements/universes"],
+  // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
+  ["selection", "#/engagements/universes"],
+  ["engagement", "#/engagements"],
+  ["stewardship/workbench", "#/engagements"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
 ];
 

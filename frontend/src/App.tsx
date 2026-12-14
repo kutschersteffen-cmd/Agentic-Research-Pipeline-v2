@@ -19,6 +19,7 @@ import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { ContextPanel } from "./components/ContextPanel";
+import { ScreenTitleContext } from "./lib/screenTitle";
 import { PanelHideContext, PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
@@ -31,13 +32,12 @@ import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
-  EngagementDashboard,
+  Engagements,
   Issuer360,
   ProxyBeacon,
   WhatIf,
   ReportBuilder,
   RfpAnswers,
-  SelectionWorkbench,
   StewardWorkflow,
   TriageInbox,
 } from "./features/stewardiq";
@@ -84,8 +84,7 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
-  { id: "selection", label: "Selection Workbench" },
-  { id: "engagement", label: "Engagement" },
+  { id: "engagements", label: "Engagements" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "drivers", label: "Drivers" },
@@ -212,7 +211,10 @@ function App() {
   const waiting = waitingState.isError ? null : (waitingState.data ?? null);
   const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
-  const title = TABS.find((t) => t.id === active)!.label;
+  const tabLabel = TABS.find((t) => t.id === active)!.label;
+  // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
+  const [screenTitle, setScreenTitle] = useState<string | null>(null);
+  const title = screenTitle ?? tabLabel;
   // The tab title names the screen, for browser tabs and screen readers.
   useEffect(() => {
     document.title = `${title} · ARP`;
@@ -228,7 +230,7 @@ function App() {
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel();
-  const chat = useAskChat(canAsk, `#${location.pathname}`, title, panel.show);
+  const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
   const nav = useNavIcons();
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -274,6 +276,7 @@ function App() {
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.show}>
     <PanelHideContext.Provider value={panel.hide}>
+    <ScreenTitleContext.Provider value={setScreenTitle}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
@@ -340,8 +343,7 @@ function App() {
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
-        {active === "selection" && <SelectionWorkbench />}
-        {active === "engagement" && <EngagementDashboard />}
+        {active === "engagements" && <Engagements sub={route.params[0]} />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
@@ -358,6 +360,7 @@ function App() {
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
+    </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
