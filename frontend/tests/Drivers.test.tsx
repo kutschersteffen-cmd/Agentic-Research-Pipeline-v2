@@ -185,6 +185,16 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     expect(await screen.findByText("No companies exposed to these nodes yet.")).toBeTruthy();
   });
 
+  it("shows the companies of a driver that has only code links, without a Nodes table", async () => {
+    impact = { ...IMPACT, nodes: [] };
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    const impactSection = screen.getByRole("heading", { name: "Impact" }).parentElement!;
+    await within(impactSection).findByRole("heading", { name: "Companies" });
+    expect(within(impactSection).queryByRole("heading", { name: "Nodes" })).toBeNull();
+    expect(within(impactSection).queryByText("No approved links yet.")).toBeNull();
+    expect(rowsOf(within(impactSection).getByRole("table"))[0][0]).toBe("Alpha");
+  });
+
   it("an approver approves a link someone else proposed", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));

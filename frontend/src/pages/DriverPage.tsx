@@ -235,9 +235,10 @@ function ImpactSection({ driverId }: { driverId: string }) {
       <h2>Impact</h2>
       {impact.isPending && <p className="muted" role="status">Loading the impact…</p>}
       {impact.isError && <p className="error-text" role="alert">The impact could not be loaded: {errorDetail(impact.error)}</p>}
-      {data && data.nodes.length === 0 && <p className="help-text">No approved links yet.</p>}
-      {data && data.nodes.length > 0 && (
+      {data && data.nodes.length === 0 && data.companies.length === 0 && <p className="help-text">No approved links yet.</p>}
+      {data && (data.nodes.length > 0 || data.companies.length > 0) && (
         <>
+          {data.nodes.length > 0 && <>
           <h3>Nodes</h3>
           <div className="table-wrap">
             <table className="data-table stack-on-phone">
@@ -253,6 +254,7 @@ function ImpactSection({ driverId }: { driverId: string }) {
               </tbody>
             </table>
           </div>
+          </>}
           <h3>Companies</h3>
           {data.companies.length === 0 ? <p className="help-text">No companies exposed to these nodes yet.</p> : (
             <div className="table-wrap">
