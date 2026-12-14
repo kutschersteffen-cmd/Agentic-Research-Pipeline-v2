@@ -52,6 +52,8 @@ import {
   ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
+  Drivers,
+  DriverPage,
 } from "./features/rd_lab";
 import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
@@ -86,6 +88,7 @@ const TABS = [
   { id: "engagement", label: "Engagement" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
+  { id: "drivers", label: "Drivers" },
   { id: "rfp", label: "RFP Answers" },
   { id: "triage", label: "Triage Inbox" },
   { id: "library", label: "Data Library" },
@@ -352,6 +355,7 @@ function App() {
         {active === "engagement" && <EngagementDashboard />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
+        {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}

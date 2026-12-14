@@ -256,6 +256,14 @@
       "title": "Classifications",
       "type": "array"
      },
+     "drivers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyDriver"
+      },
+      "title": "Drivers",
+      "type": "array"
+     },
      "exposures": {
       "default": [],
       "items": {

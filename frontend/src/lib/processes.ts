@@ -219,6 +219,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
       ["#/valueChain", "Value Chain Explorer"],
+      ["#/drivers", "Drivers"],
     ],
     // The R&D Lab sidebar: Overview (the workspace itself), the three steps of the thematic universe, Research Desk; Value Chain is under More.
     row: ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],

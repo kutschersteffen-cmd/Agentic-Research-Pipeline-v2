@@ -10961,6 +10961,11 @@ export interface components {
             /** Classifications */
             classifications: components["schemas"]["ClassificationRow"][];
             /**
+             * Drivers
+             * @default []
+             */
+            drivers: components["schemas"]["CompanyDriver"][];
+            /**
              * Exposures
              * @default []
              */

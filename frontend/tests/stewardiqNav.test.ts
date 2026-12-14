@@ -100,7 +100,8 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
       ["#/taxonomy", "2 · Define theme"],
       ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"]
+      ["#/valueChain", "Value Chain Explorer"],
+      ["#/drivers", "Drivers"]
     ],
     "row": ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
     "more": ["#/valueChain"]
