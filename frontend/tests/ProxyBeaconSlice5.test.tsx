@@ -86,10 +86,11 @@ describe("Policy and backtest: client mandates and split voting", () => {
   it("adds a voting rule once the note has 20 characters and shows a pending one as waiting", async () => {
     const add = vi.spyOn(votesApi, "addVotingRule").mockResolvedValue(rule());
     mount("policy");
-    fireEvent.click(await screen.findByRole("button", { name: "Add voting rule for Pension fund North" }));
-    const send = screen.getByRole("button", { name: "Add rule" }) as HTMLButtonElement;
+    const row = (await screen.findByText("Pension fund North", { selector: "td" })).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Add voting rule" }));
+    const send = within(row).getByRole("button", { name: "Add rule" }) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Voting position"), { target: { value: "climate.shareholder_proposals" } });
+    fireEvent.change(within(row).getByLabelText("Position"), { target: { value: "climate.shareholder_proposals" } });
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "against" } });
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Client votes climate proposals stricter" } });
     expect(send.disabled).toBe(false);

@@ -50,22 +50,16 @@ function MandateRows({ label, mandateId, open, canAdd, positions, titles, splitI
   adopted: string[]; pending: ClientException[]; onToggle: () => void;
 }) {
   return (
-    <>
-      <tr>
-        <td>{label}</td>
-        <td>
-          {adopted.length > 0 ? adopted.join("; ") : "House guidelines"}
-          {pending.map((e) => <PendingRule key={e.exception_id} rule={e} mandateId={mandateId} title={titles.get(e.theme ?? "") ?? e.theme ?? ""} />)}
-        </td>
-        <td>{splitItems}</td>
-        <td>{canAdd && <button type="button" className="secondary" aria-expanded={open} aria-label={`Add voting rule for ${label}`} onClick={onToggle}>Add voting rule</button>}</td>
-      </tr>
-      {open && (
-        <tr>
-          <td colSpan={4}><AddRule mandateId={mandateId} positions={positions} titles={titles} onDone={onToggle} /></td>
-        </tr>
-      )}
-    </>
+    <tr>
+      <td>{label}</td>
+      <td>
+        {adopted.length > 0 ? adopted.join("; ") : "House guidelines"}
+        {pending.map((e) => <PendingRule key={e.exception_id} rule={e} mandateId={mandateId} title={titles.get(e.theme ?? "") ?? e.theme ?? ""} />)}
+        {open && <AddRule mandateId={mandateId} positions={positions} titles={titles} onDone={onToggle} />}
+      </td>
+      <td>{splitItems}</td>
+      <td>{canAdd && <button type="button" className="secondary" aria-expanded={open} onClick={onToggle}>Add voting rule</button>}</td>
+    </tr>
   );
 }
 
@@ -103,7 +97,7 @@ function AddRule({ mandateId, positions, titles, onDone }: { mandateId: string; 
   });
   return (
     <div className="pb-classform">
-      <label>Voting position<select value={theme} onChange={(e) => setTheme(e.target.value)}>
+      <label>Position<select value={theme} onChange={(e) => setTheme(e.target.value)}>
         {positions.map((p) => <option key={p.issue_id} value={p.issue_id}>{titles.get(p.issue_id) ?? p.issue_id}</option>)}
       </select></label>
       <label>Direction<select value={direction} onChange={(e) => setDirection(e.target.value)}>{DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}</select></label>
