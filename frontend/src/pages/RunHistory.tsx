@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
+import { ScreenHead } from "../components/ScreenHead";
 import type { ReviewableRunKind } from "../types";
 
 function isReviewable(runType: string): runType is ReviewableRunKind {
@@ -55,8 +56,8 @@ export function RunHistory({ onOpenReview, focusRunId = null }: Props = {}) {
   const totalCost = runs.reduce((sum, r) => sum + r.estimated_cost_usd, 0);
 
   return (
-    <div className="page">
-      <h1>Run History</h1>
+    <div className="page scr-page scr-flat">
+      <ScreenHead workspace={["Home", "#/home"]} crumbs={[["Runs"]]} title="Run History" aside={<a href="#/backgroundAgents">Background Agents</a>} />
       <div className="toolbar">
         <label className="field-label inline-label">
           Show

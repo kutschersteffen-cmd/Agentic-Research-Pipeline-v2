@@ -50,7 +50,7 @@ export function Drivers() {
           {list.data && list.data.length > 0 && (
             <div className="table-wrap">
               <table className="data-table stack-on-phone">
-                <thead><tr><th>Title</th><th>Kind</th><th>Jurisdiction</th><th>Stage</th><th>Links</th></tr></thead>
+                <thead><tr><th>Title</th><th>Kind</th><th>Jurisdiction</th><th>Stage</th><th>Links</th><th>Trend</th></tr></thead>
                 <tbody>
                   {list.data.map((d) => (
                     <tr key={d.driver_id}>
@@ -59,6 +59,7 @@ export function Drivers() {
                       <td data-label="Jurisdiction">{d.jurisdiction}</td>
                       <td data-label="Stage">{d.stage}</td>
                       <td data-label="Links">{linksText(d.links_approved, d.links_proposed)}</td>
+                      <td data-label="Trend">{d.trend?.flag ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>

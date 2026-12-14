@@ -1922,8 +1922,7 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
 .argus-head h1 { padding-bottom: 6px; font-family: var(--font-pixel); font-weight: 400; font-size: var(--head-fs, clamp(48px, 6.4vw, 92px)); line-height: 0.94; overflow-wrap: break-word; }
 /* The Agent screen's mark: 56 × 56px before the title. */
-.agent-head > .agent-mark { flex: none; }
-.agent-head > .agent-mark + h1 { margin-right: auto; }
+.agent-head .scr-icon { width: 56px; height: 56px; }
 /* The agent mark (DESIGN.md, The agent mark): the orbit turns, the core pulses while an agent works. */
 .agent-mark-orbit { transform-origin: 100px 100px; animation: agent-mark-turn 48s linear infinite; }
 .agent-mark.work .agent-mark-orbit { animation-duration: 9s; }
@@ -2367,8 +2366,6 @@ a.vc-box:hover { border-color: var(--accent); }
 
 /* Agent screen (agent-panel-code-mode spec): threads | stream | stage; below 900px the side columns are drawers. */
 .page.agent-page { max-width: none; }
-.agent-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
-.agent-head h1 { margin-bottom: 0; }
 .agent-drawer-buttons { display: none; gap: var(--s-2); }
 /* The stream never drops below 360px: between 900px and 1100px the side columns give way first. */
 .agent-shell { display: grid; grid-template-columns: minmax(180px, 240px) minmax(360px, 1fr) minmax(220px, 320px); gap: var(--s-4); align-items: start; }
@@ -3250,8 +3247,7 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-tabs button.nav-tab { border: 0; cursor: pointer; }
 .ti-panel { min-height: 240px; }
 
-/* Full-window focus workbench: ~58% research and drafting, ~42% pinned document viewer. */
-.ti-focus-grid { display: grid; grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: var(--s-4); align-items: start; }
+/* Full-window focus workbench: one column; a cited document opens in the context panel's Source tab (.ti-source). */
 .ti-live { display: flex; align-items: center; gap: var(--s-6); flex-wrap: wrap; }
 .ti-await-box { display: flex; flex-direction: column; gap: var(--s-1); }
 .ti-ratings { display: flex; gap: var(--s-2); border: 0; padding: 0; margin: 0 0 var(--s-2); }
@@ -3276,16 +3272,14 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-origin { font-family: var(--font-mono); font-size: var(--text-xs); min-width: 8.5rem; }
 .ti-origin-ratified { color: var(--text); font-weight: 600; }
 
-.ti-viewer { position: sticky; top: calc(var(--topbar-h) + 12px); display: flex; flex-direction: column; gap: var(--s-2); height: calc(100vh - 24px - var(--topbar-h)); max-height: 960px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-3); }
-.ti-viewer-empty { height: auto; min-height: 200px; justify-content: center; text-align: center; }
-.ti-viewer-head { display: flex; justify-content: space-between; gap: var(--s-2); align-items: flex-start; }
-.ti-viewer-head h3 { margin: 0; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ti-viewer-nav { margin: 0; }
-.ti-viewer-frame { flex: 1; min-height: 320px; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: white; }
-@media (max-width: 980px) {
-  .ti-focus-grid { grid-template-columns: minmax(0, 1fr); }
-  .ti-viewer { position: static; height: 70vh; }
-}
+.ti-source { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); min-height: 0; padding: var(--s-3) 16px 16px; }
+.ti-source > select { max-width: 100%; }
+.ti-source .ti-viewer-nav { align-items: center; flex-wrap: wrap; margin: 0; }
+.ti-source .ti-viewer-nav form { margin: 0; }
+.ti-source .ti-viewer-nav .ti-jump { width: 5rem; }
+.ti-source .source-excerpt { margin: 0; }
+.ti-viewer-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--arp-line); border-radius: 4px; background: white; }
+.ti-source > button { align-self: flex-start; }
 
 /* StewardIQ Portfolio Monitor (#/portfolioMonitor) */
 .pm-filters { flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }

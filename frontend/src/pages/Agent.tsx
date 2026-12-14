@@ -10,6 +10,7 @@ import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
+import { ScreenHead } from "../components/ScreenHead";
 import { StepTabs } from "../components/StepTabs";
 import {
   answerActions, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff,
@@ -534,15 +535,15 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   );
 
   return (
-    <div className="page agent-page">
-      <div className="agent-head">
-        <AgentMark size={56} named working={asking !== null} />
-        <h1>Agent</h1>
-        <div className="agent-drawer-buttons">
-          {drawerButton("threads", "Threads")}
-          {drawerButton("stage", "Stage")}
-        </div>
-      </div>
+    <div className="page agent-page scr-page scr-flat">
+      <ScreenHead
+        className="agent-head"
+        workspace={["Home", "#/home"]}
+        crumbs={[["Agent"]]}
+        title="Agent"
+        icon={<AgentMark size={56} named working={asking !== null} />}
+        aside={<span className="agent-drawer-buttons">{drawerButton("threads", "Threads")}{drawerButton("stage", "Stage")}</span>}
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className={refineSel !== null || presentSel !== null ? "agent-shell agent-shell-refine" : "agent-shell"}>
@@ -596,7 +597,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             </div>
           )}
           {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && (
-          <form className="agent-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <form className="agent-composer" data-box="chat" onSubmit={(e) => { e.preventDefault(); send(); }}>
             {!fixed && (
             <div className="agent-modes" role="group" aria-label="Mode">
               {modes.modes.map((m) => (
@@ -681,7 +682,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
       </article>
 
       {plan.status === "draft" && (
-        <article className="card agent-card agent-approval" aria-labelledby="agent-approval-h">
+        <article className="card agent-card agent-approval" data-box="decision" aria-labelledby="agent-approval-h">
           <h3 id="agent-approval-h">Approve this plan?</h3>
           {draft === null ? (
             <>
@@ -713,7 +714,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
             const href = c.status === "done" ? resultHref(c) : null;
             const review = c.status === "awaiting_review" ? reviewHref(c) : null;
             return (
-              <li key={c.seq} className="card agent-card agent-call">
+              <li key={c.seq} className="card agent-card agent-call" data-box={c.status === "pending" || c.status === "running" ? "agent" : undefined}>
                 <span className="muted">Step {c.seq}</span> <span className="mono">{c.kind}</span> <Chip status={c.status} />
                 {href && <> <a href={href}>{c.run_id ?? "Open"}</a></>}
                 {review && <> <a href={review}>Review</a></>}
