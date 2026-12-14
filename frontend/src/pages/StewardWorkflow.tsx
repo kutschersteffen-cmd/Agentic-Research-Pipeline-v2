@@ -3,7 +3,6 @@ import { api } from "../api/client";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
-import { WorkbenchStudio } from "./steward/workbench";
 import { StewardReporting } from "../features/stewardiq/reporting/StewardReporting";
 
 export { STAGE_TABS };
@@ -51,11 +50,11 @@ function HouseUniverse({ onChanged }: { onChanged: () => void }) {
 }
 
 /** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
-const TITLES = { workbench: "Priority worklist", drafting: "Drafting", reporting: "Reporting" } as const;
+const TITLES = { drafting: "Drafting", reporting: "Reporting" } as const;
 
-/** StewardIQ workspace: Selection Workbench, Outreach Drafting and FIR VOICE Reporting. */
+/** StewardIQ workspace: Outreach Drafting and FIR VOICE Reporting. */
 export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
-  const tab = initialTab === "drafting" || initialTab === "reporting" ? initialTab : "workbench";
+  const tab = initialTab === "reporting" ? initialTab : "drafting";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
 
@@ -64,11 +63,10 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
       <header className="page-header">
         <h1>{TITLES[tab]}</h1>
         <p className="help-text">
-          Prioritise companies for engagement, manage programmes and notes, and review outreach drafts with four-eyes approval.
+          Draft outreach to companies and review it with four-eyes approval.
         </p>
         <HouseUniverse onChanged={bump} />
       </header>
-      {tab === "workbench" && <WorkbenchStudio key={reloadKey} />}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
       {tab === "reporting" && <StewardReporting />}
     </div>
