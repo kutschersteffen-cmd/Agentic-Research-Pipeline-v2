@@ -20,7 +20,6 @@ from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.esef import EsefDocumentSource
 from arp.job_runtime.batch_runner import run_batch, run_sinks
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import hold_run
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
@@ -143,11 +142,13 @@ async def _edgar_filings(company: CompanyRef, edgar: EdgarDocumentSource, doc_ty
 
 
 def create_discovery_run(
-    companies: list[CompanyRef], doc_types: list[DocType] | None, triggered_by: str, run_store: RunStore
+    companies: list[CompanyRef], doc_types: list[DocType] | None, triggered_by: str, run_store: RunStore, *,
+    web: bool = True, expected_year: int | None = None,
 ) -> str:
     job_manager = JobManager(run_store)
     params = DiscoveryRunParams(
-        universe_source=f"{len(companies)} companies", doc_types=doc_types or [], triggered_by=triggered_by
+        universe_source=f"{len(companies)} companies", doc_types=doc_types or [], triggered_by=triggered_by,
+        web=web, expected_year=expected_year,
     )
     manifest = job_manager.create_run("discovery", params.model_dump(mode="json"), len(companies), companies=companies)
     return manifest.run_id
@@ -223,24 +224,23 @@ async def execute_discovery_run(
     def _on_error(company: CompanyRef, exc: Exception) -> None:
         job_manager.record_progress(run_id, failed_delta=1)
 
-    with hold_run(run_store, run_id):  # one worker per run; RunBusy if another holds it
-        # A crash between a result write and its progress write leaves the count short: the queue is the truth.
-        with run_store.lock(run_id):
-            current = run_store.load_manifest(run_id)
-            current.review_count = len({q["item_key"] for q in run_store.read_review_queue(run_id)})
-            run_store.save_manifest(current)
-        await run_batch(
-            companies,
-            item_key=lambda c: c.company_id,
-            worker=_worker,
-            sinks=run_sinks(run_store, run_id),
-            concurrency=settings.max_concurrent_downloads,
-            result_to_json=lambda r: r.model_dump(mode="json"),
-            on_error=_on_error,
-            write_result=_write_result,
-        )
+    # A crash between a result write and its progress write leaves the count short: the queue is the truth.
+    with run_store.lock(run_id):
+        current = run_store.load_manifest(run_id)
+        current.review_count = len({q["item_key"] for q in run_store.read_review_queue(run_id)})
+        run_store.save_manifest(current)
+    await run_batch(
+        companies,
+        item_key=lambda c: c.company_id,
+        worker=_worker,
+        sinks=run_sinks(run_store, run_id),
+        concurrency=settings.max_concurrent_downloads,
+        result_to_json=lambda r: r.model_dump(mode="json"),
+        on_error=_on_error,
+        write_result=_write_result,
+    )
 
-        job_manager.finish_run(run_id)
+    job_manager.finish_run(run_id)
     return run_id
 
 

@@ -25,8 +25,8 @@ describe("Design Studio sidebar", () => {
       "#/transition/frameworks → Frameworks", "#/transition/frameworks/new → New framework",
       "#/portfolio-monitoring → Portfolio analytics",
       "#/definitions/extraction → Schema Workbench", "#/transition/schemas → Extraction Schemas", "#/transition/indicators → Plan Indicators",
-      "#/transition/plans → Plan Analysis", "#/transitionBarrier → Transition Barriers", "#/transition/pathways → Policies & Pathways", "#/transition/evidence → Evidence & Action-Barriers",
-      "#/transition/scorecard → Scorecard", "#/transition/rules → Rules", "#/transition/assessments → Assessments & Rankings",
+      "#/transition/plans → Plan assessment", "#/transitionBarrier → Barriers", "#/transition/pathways → Policies & Pathways", "#/transition/evidence → Evidence & Action-Barriers",
+      "#/transition/scorecard → Scoring", "#/transition/rules → Rules", "#/transition/assessments → Assessments & Rankings",
     ]);
   });
 
@@ -43,7 +43,7 @@ describe("Design Studio sidebar", () => {
     }));
     render(<QueryClientProvider client={createQueryClient()}><AppSidebar hash="#/transition/plans" needsYou={null} onSearch={() => {}} /></QueryClientProvider>);
     const current = within(screen.getByRole("navigation", { name: "Main", hidden: true })).getAllByRole("link", { hidden: true }).filter((a) => a.getAttribute("aria-current") === "page");
-    expect(current.map((a) => a.textContent)).toEqual(["Plan Analysis"]);
+    expect(current.map((a) => a.textContent)).toEqual(["Plan assessment"]);
   });
 });
 
@@ -52,8 +52,8 @@ describe("Design Studio workspace entry", () => {
     expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
     expect(studio.screens).toEqual([
       ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan Analysis"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scorecard"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
+      ["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
+      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
     expect(studio.row).toEqual(studio.screens.slice(0, 11).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);

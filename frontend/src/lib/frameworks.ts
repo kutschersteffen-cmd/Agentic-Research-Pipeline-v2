@@ -10,9 +10,11 @@ export type FrameworkSummary = Served<S["FrameworkSummary"]>;
 export type Scoring = Served<S["FrameworkScoring"]>;
 export type ScoringRule = Served<S["ScoringRule"]>;
 export type Pillars = Served<S["FrameworkPillars"]>;
+export type FrameworkTemplate = Served<S["FrameworkTemplate"]>;
 
-/** The eleven fields a person edits; the rest of a version is set by the server. */
-export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "pillars" | "scoring" | "rule_ids"> & { theme: S["FrameworkTheme"] };
+/** The fields a person edits in the builder; the rest of a version is set by the server. `pillars` is read-only: it lists
+ * the criteria of the framework's project, which are edited on the Barriers page. */
+export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & { theme: S["FrameworkTheme"] };
 
 export const PILLARS: [keyof Pillars, string][] = [["regulation", "Regulation"], ["technology", "Technology"], ["demand", "Demand"], ["economics", "Economics"]];
 export const STATUS_LABEL: Record<Framework["status"], string> = { draft: "Draft", to_ratify: "To ratify", live: "Live", retired: "Retired" };
@@ -23,7 +25,8 @@ const served = <T>(x: T) => x as Served<T>;
 
 export const frameworksApi = {
   list: async () => served(unwrap(await typedApi.GET("/api/design-studio/frameworks"))).frameworks,
-  get: async (id: string) => served(unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}", { params: { path: { framework_id: id } } }))),
+  get: async (id: string, version?: number) =>
+    served(unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}", { params: { path: { framework_id: id }, query: version == null ? undefined : { version } } }))),
   create: async (f: Fields) => {
     const { name, theme, description, standards, sectors, regions, unit } = f;
     return served(unwrap(await typedApi.POST("/api/design-studio/frameworks", { body: { name, theme, description, standards, sectors, regions, unit } })));
@@ -36,18 +39,25 @@ export const frameworksApi = {
   sendBack: async (f: Framework) => served(unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/versions/{version}/return", { params: { path: { framework_id: f.framework_id, version: f.version } } }))),
 };
 
+export const templatesApi = {
+  list: async () => served(unwrap(await typedApi.GET("/api/design-studio/framework-templates"))).templates,
+};
+
+/** The criteria a template creates: its texts per pillar, all in the template's first sector. */
+export const templateCriteria = (t: FrameworkTemplate) =>
+  PILLARS.flatMap(([pillar]) => t.pillars[pillar].map((criterion) => ({ pillar, sector: t.sectors[0], criterion })));
+
 /** A framework nobody has saved yet. Its scoring is empty on purpose: the first save sends only step 1 and the server
  * answers with the default scoring. */
 export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
-  pillars: { regulation: [], technology: [], demand: [], economics: [] },
   scoring: { components: [], rules: [], grades: [] },
-  rule_ids: [],
+  rule_ids: [], pillar_map: {},
 };
 
 export function fieldsOf(f: Fields): Fields {
-  const { name, theme, description, standards, sectors, regions, unit, schema_id, pillars, scoring, rule_ids } = f;
-  return { name, theme, description, standards, sectors, regions, unit, schema_id, pillars, scoring, rule_ids };
+  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map } = f;
+  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map };
 }
 
 export interface SchemaChoice {
@@ -77,9 +87,12 @@ const SIGN: Record<string, string> = { gt: ">", gte: "≥", lt: "<", lte: "≤",
 export const COMPARATORS: [ScoringRule["comparator"], string][] = [["gt", ">"], ["gte", "≥"], ["lt", "<"], ["lte", "≤"], ["eq", "="], ["missing", "is missing"], ["present", "is present"]];
 export const ACTIONS: [ScoringRule["action"], string][] = [["cap", "Cap the score at"], ["floor", "Floor the score at"], ["add", "Add"], ["subtract", "Subtract"], ["set_grade", "Set the grade to"]];
 
+export const FEASIBILITY: [string, string][] = [["score", "Feasibility"], ["blocked_share_pct", "Blocked share"]];
+
 /** Names a rule can read, by `reads`: `names` maps indicator and metric ids to labels. */
 function fieldLabel(rule: Pick<ScoringRule, "reads" | "field">, names: Record<string, string>): string {
   if (rule.reads === "barrier") return rule.field === "any_pillar" ? "Any pillar" : PILLARS.find(([key]) => key === rule.field)?.[1] ?? rule.field;
+  if (rule.reads === "feasibility") return FEASIBILITY.find(([key]) => key === rule.field)?.[1] ?? rule.field;
   return names[rule.field] ?? rule.field;
 }
 

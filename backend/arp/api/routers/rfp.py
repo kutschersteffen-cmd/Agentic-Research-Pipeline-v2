@@ -17,7 +17,7 @@ from arp.core.zip_guard import check_zip
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import run_alive
+from arp.job_runtime.jobs import job_alive
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
@@ -248,7 +248,7 @@ async def autofill_project(
         p = s.get(m.RfpProject, project_id, with_for_update=True)
         if p is None:
             raise HTTPException(404, "RFP project not found")
-        if p.run_status in ("detecting", "drafting") and run_alive(run_store, p.run_id):
+        if p.run_status in ("detecting", "drafting") and job_alive(run_store.dsn, p.run_id):
             raise HTTPException(409, "This RFP is still being processed.")
         redetect = not store.questions_of(s, project_id)
 

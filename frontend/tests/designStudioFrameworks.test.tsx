@@ -7,7 +7,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { BLANK_FIELDS, parseList, thenText, weightTotal, whenText, type Framework, type ScoringRule } from "../src/lib/frameworks";
+import { parseList, thenText, weightTotal, whenText, type Framework, type ScoringRule } from "../src/lib/frameworks";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
@@ -21,13 +21,15 @@ const DEFAULT_SCORING = {
 const doc = (over: Partial<Framework> = {}): Framework => ({
   framework_id: "fw_000000000001", version: 1, name: "Climate transition", theme: { source: "blank", framework_id: null, taxonomy_id: null, taxonomy_version: null, version: null },
   description: "", standards: ["ISSB S2"], sectors: ["Power"], regions: [], unit: "tCO2e", schema_id: "transition_plan_indicators",
-  pillars: { regulation: [], technology: [], demand: [], economics: [] }, scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [],
+  pillars: { regulation: [], technology: [], demand: [], economics: [] }, pillar_map: {}, project_id: "climate_transition",
+  scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [],
   status: "live", author: "system", created_at: "2026-12-12T10:00:00.000000+00:00", submitted_at: null, ratified_by: "system", ratified_at: "2026-12-12T10:00:00.000000+00:00",
   ...over,
 });
 
 let role = "analyst";
 let stored: Framework[];
+let barrierRows: Record<string, unknown>[] = [];
 const calls: string[] = [];
 const bodies: Record<string, any> = {};
 
@@ -52,6 +54,7 @@ const newest = (id: string) => stored.filter((f) => f.framework_id === id).sort(
 beforeEach(() => {
   role = "analyst";
   stored = [doc()];
+  barrierRows = [];
   calls.length = 0;
   for (const k of Object.keys(bodies)) delete bodies[k];
   vi.stubGlobal("scrollTo", vi.fn());
@@ -66,7 +69,7 @@ beforeEach(() => {
     if (u.endsWith("/api/design-studio/frameworks") && method === "GET") return json({ frameworks: stored.map((f) => ({ ...f, live_version: f.status === "live" ? f.version : null })) });
     if (u.endsWith("/api/design-studio/frameworks") && method === "POST") {
       bodies.create = body;
-      const created = doc({ ...body, framework_id: "fw_00000000abcd", status: "draft", author: `${role}1`, ratified_by: null, ratified_at: null, scoring: DEFAULT_SCORING as Framework["scoring"], pillars: BLANK_FIELDS.pillars, rule_ids: [], schema_id: null });
+      const created = doc({ ...body, framework_id: "fw_00000000abcd", status: "draft", author: `${role}1`, ratified_by: null, ratified_at: null, scoring: DEFAULT_SCORING as Framework["scoring"], rule_ids: [], schema_id: null });
       stored.push(created);
       return json(created, 201);
     }
@@ -85,6 +88,17 @@ beforeEach(() => {
       if (tail === "ratify") { target.status = "live"; target.ratified_by = `${role}1`; target.ratified_at = "2026-12-13T08:00:00.000000+00:00"; return json(target); }
       if (tail === "return") { target.status = "draft"; return json(target); }
     }
+    if (u.endsWith("/framework-templates")) return json({ templates: [MINERALS] });
+    if (u.endsWith("/barriers/criteria") && method === "POST") {
+      (bodies.criteria ??= []).push(body);
+      return json({ code: `EVB-X${bodies.criteria.length}`, ...body, status: "proposed", proposed: { by: "analyst1" } }, 201);
+    }
+    if (u.endsWith("/companies")) return json({ framework_id: "fw_000000000001", version: 1, companies: [{ issuer_ref: "f2a", company: "F2 Alpha" }] });
+    if (u.endsWith("/companies/f2a/try")) {
+      bodies.try = body;
+      return json({ issuer_ref: "f2a", company: "F2 Alpha", credibility: 70, final_score: 60, grade: "B", conclusion: "Weak plan", provisional: false, rules: [], components: [], actions: [], pillars: {} });
+    }
+    if (u.endsWith("/barriers")) return json({ framework_id: "x", project_id: "p", regions: [], criteria: barrierRows, cells: {} });
     if (u.endsWith("/api/extraction/schema-drafts")) return json({ drafts: [] });
     if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "transition_plan_indicators", name: "Transition plan indicators", workspace: "Transition", latest_version: 1, latest_released_version: 1, state: "released", field_count: 3, read_only: false }]);
     if (u.endsWith("/api/extraction/presets")) return json([{ preset_id: "transition_plan_indicators", name: "Transition plan indicators", field_count: 3 }, { preset_id: "green_capex", name: "Green capex", field_count: 4 }]);
@@ -120,7 +134,48 @@ describe("Frameworks list", () => {
   });
 });
 
+const MINERALS = {
+  template_id: "critical_minerals", name: "Critical minerals", standards: ["EU Critical Raw Materials Act"], sectors: ["EV battery OEM", "Mining and refining"], unit: "kt_mineral_eq",
+  pillars: { regulation: ["Recycled-content mandate"], technology: ["Black-mass recovery rate"], demand: ["Low-cobalt adoption share"], economics: ["Refining cost premium"] },
+};
+
 describe("Framework builder", () => {
+  it("fills step 1 from a template and creates its criteria as proposals on the first Next (AC-280, AC-281)", async () => {
+    renderAt("/transition/frameworks/new");
+    fireEvent.click(await screen.findByRole("button", { name: "From a template" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use" }));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Critical minerals");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "AC-280 test" } });
+    expect((screen.getByLabelText("Main unit") as HTMLInputElement).value).toBe("kt_mineral_eq");
+    expect((screen.getByLabelText("Sectors") as HTMLInputElement).value).toBe("EV battery OEM, Mining and refining");
+    expect(bodies.criteria).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    await waitFor(() => expect(bodies.criteria?.length).toBe(4));
+    expect(bodies.create).toMatchObject({ name: "AC-280 test", standards: ["EU Critical Raw Materials Act"], sectors: ["EV battery OEM", "Mining and refining"], unit: "kt_mineral_eq", theme: { source: "blank" } });
+    expect(bodies.criteria).toEqual([
+      { pillar: "regulation", sector: "EV battery OEM", criterion: "Recycled-content mandate" },
+      { pillar: "technology", sector: "EV battery OEM", criterion: "Black-mass recovery rate" },
+      { pillar: "demand", sector: "EV battery OEM", criterion: "Low-cobalt adoption share" },
+      { pillar: "economics", sector: "EV battery OEM", criterion: "Refining cost premium" },
+    ]);
+    // a second Next creates nothing more
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Barriers" }));
+    await screen.findByRole("button", { name: /3 Barriers/ });
+    expect(bodies.criteria.length).toBe(4);
+  });
+
+  it("creates no criteria when another source is chosen after the template", async () => {
+    renderAt("/transition/frameworks/new");
+    fireEvent.click(await screen.findByRole("button", { name: "From a template" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start blank" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Plain" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    await waitFor(() => expect(bodies.create).toBeDefined());
+    await screen.findByLabelText("Schema");
+    expect(bodies.criteria).toBeUndefined();
+  });
+
   it("creates a framework from the first step and moves the address to its id", async () => {
     renderAt("/transition/frameworks/new");
     expect(await screen.findByRole("heading", { level: 1, name: "New framework" })).toBeTruthy();
@@ -136,15 +191,60 @@ describe("Framework builder", () => {
     expect(screen.getByRole("button", { name: /2 Schema/ }).getAttribute("aria-current")).toBe("step");
   });
 
-  it("saves a criterion typed under Regulation when Next is pressed", async () => {
+  it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {
+    // Replaces "saves a criterion typed under Regulation": criteria are edited on the Barriers page now (spec design-studio-part2, decision 18).
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    barrierRows = [{ code: "CLI-R1", sector: "Power", criterion: "Water permits", pillar: "regulation", status: "ratified", proposed: null }];
     renderAt("/transition/frameworks/fw_000000000001");
     fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
     const regulation = within(await screen.findByRole("region", { name: "Regulation" }));
-    fireEvent.click(regulation.getByRole("button", { name: "Add criterion" }));
-    fireEvent.change(regulation.getByLabelText("Regulation criterion 1"), { target: { value: "Water permits" } });
+    expect(await regulation.findByText("Water permits")).toBeTruthy();
+    expect(regulation.getByText("CLI-R1")).toBeTruthy();
+    expect(regulation.queryByRole("button", { name: "Add criterion" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Edit on the Barriers page" }).getAttribute("href")).toBe("#/transitionBarrier?fw=fw_000000000001");
     fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
-    await waitFor(() => expect(bodies.put?.pillars.regulation).toEqual(["Water permits"]));
+    await screen.findByText("Total 100");
+    expect(bodies.put).toBeUndefined();
+  });
+
+  it("files a bundled Demand & Economics criterion under a pillar on a Climate transition draft (AC-264)", async () => {
+    stored = [doc({ framework_id: "fw_climate_transition", status: "draft", author: "analyst1", ratified_by: null })];
+    barrierRows = [{ code: "STL-D1", sector: "Steel", criterion: "Green steel demand", pillar: "demand", status: "bundled", proposed: null }];
+    renderAt("/transition/frameworks/fw_climate_transition");
+    fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Pillar" }), { target: { value: "economics" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
+    await screen.findByText("Total 100");
+    expect(bodies.put.pillar_map).toEqual({ "STL-D1": "economics" });
+  });
+
+  it("adds a rule that reads feasibility", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "feasibility" } });
+    expect(within(screen.getByLabelText("Field")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Feasibility", "Blocked share"]);
+    fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "lt" } });
+    fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "45" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add this rule" }));
+    const added = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[2];
+    expect(within(added).getByText("Feasibility < 45")).toBeTruthy();
+    expect(within(added).getByText("Subtract 10")).toBeTruthy();
+  });
+
+  it("tries the draft's scoring on a company without saving it (AC-271)", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001");
+    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    await screen.findByRole("option", { name: "F2 Alpha" });
+    fireEvent.change(screen.getByLabelText("Try it on a company"), { target: { value: "f2a" } });
+    const score = await screen.findByRole("list", { name: "Score" });
+    expect(score.textContent?.endsWith("Final 60.0")).toBe(true);
+    expect(Object.keys((bodies.try as { scoring: object }).scoring)).toEqual(["components", "rules", "grades"]);
+    expect(calls.filter((c) => c.startsWith("PUT"))).toEqual([]);
   });
 
   it("shows the weight total in amber when it is not 100 and adds a rule that can move to the top", async () => {
@@ -178,6 +278,7 @@ describe("Framework builder", () => {
     expect(screen.getByLabelText("Name")).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: /4 Scoring/ }));
     expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
+    expect(screen.queryByLabelText("Try it on a company")).toBeNull();
     await waitFor(() => expect(button).toHaveProperty("disabled", false));
     fireEvent.click(button);
     await waitFor(() => expect(calls).toContain("POST /api/design-studio/frameworks/fw_000000000001/versions"));
@@ -225,6 +326,7 @@ describe("lib/frameworks", () => {
     const names = { waci: "Weighted average carbon intensity" };
     expect(whenText(rule({}), names)).toBe("Weighted average carbon intensity > 600");
     expect(whenText(rule({ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks" }), names)).toBe("Any pillar = blocks");
+    expect(whenText(rule({ reads: "feasibility", field: "blocked_share_pct", comparator: "gte", value: 50 }), names)).toBe("Blocked share ≥ 50");
     expect(whenText(rule({ reads: "indicator", field: "tp_target_scope", comparator: "missing", value: null }), { tp_target_scope: "Target scope" })).toBe("Target scope is missing");
     expect(thenText(rule({ action: "set_grade", amount: "C" }))).toBe("Set the grade to C");
     expect(thenText(rule({ action: "cap", amount: 55 }))).toBe("Cap the score at 55");

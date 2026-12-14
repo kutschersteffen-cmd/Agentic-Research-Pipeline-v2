@@ -8,3 +8,4 @@ export const RfpAnswers = lazy(() => import("../../pages/RfpAnswers").then((x) =
 export const TriageInbox = lazy(() => import("./triage/TriageInbox").then((x) => ({ default: x.TriageInbox })));
 export const Issuer360 = lazy(() => import("./Issuer360").then((x) => ({ default: x.Issuer360 })));
 export const ProxyBeacon = lazy(() => import("./proxybeacon/ProxyBeacon").then((x) => ({ default: x.ProxyBeacon })));
+export const WhatIf = lazy(() => import("./proxybeacon/WhatIf").then((x) => ({ default: x.WhatIf })));

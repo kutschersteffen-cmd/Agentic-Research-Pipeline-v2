@@ -4,7 +4,8 @@ its three routes, with the model stand-in."""
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +14,7 @@ from arp.api.auth import current_user
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.profiles import ProfileStore, standard_settings
-from arp.config import Settings
+from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.run_review.agent import SuggestionDraft, build_prompt, check_drafts
@@ -38,7 +39,14 @@ from tests.run_review_support import (
 
 pytestmark = pytest.mark.usefixtures("pg")
 URL = f"/api/runs/{RUN}/review-suggestions"
-DAY = datetime.now(__import__("zoneinfo").ZoneInfo("Europe/Berlin")).date().isoformat()
+
+
+@pytest.fixture
+def day(monkeypatch):
+    """The review's Berlin date, with the store's clock frozen so a midnight between test and code cannot split them."""
+    now = datetime.now(UTC)
+    monkeypatch.setattr("arp.run_review.store.now_iso", lambda: now.isoformat())
+    return now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
 
 
 class Env:
@@ -68,7 +76,9 @@ class Env:
 
 
 @pytest.fixture
-def env(tmp_path, pg):
+def env(tmp_path, pg, monkeypatch):
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
+    get_settings.cache_clear()
     rs = RunStore(pg, tmp_path / "runs")
     folder = tmp_path / "standins"
     folder.mkdir()
@@ -84,6 +94,7 @@ def env(tmp_path, pg):
         yield Env(client, rs, settings, folder, schema, keys, pg)
     for dep in (get_run_store, settings_dep, current_user):
         app.dependency_overrides.pop(dep, None)
+    get_settings.cache_clear()
 
 
 def test_a_run_without_a_review_reads_none_with_its_costs_by_stage(env):  # AC-1, AC-2, AC-39b
@@ -112,7 +123,7 @@ def test_unknown_run_finished_run_and_role(env):  # AC-3, AC-4, AC-5
     assert env.client.get(URL).json()["status"] == "none"
 
 
-def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-9, AC-10, AC-39
+def test_a_settings_suggestion_becomes_a_profile_action(env, day):  # AC-6, AC-7, AC-9, AC-10, AC-39
     before = [p.name for p in ProfileStore(env.dsn).list()]
     env.standin(settings_draft())
     env.as_(ANALYST)
@@ -123,7 +134,7 @@ def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-
     s = body["suggestions"][0]
     assert (s["id"], s["kind"], s["state"]) == ("s1", "settings", "open")
     assert (s["action"]["method"], s["action"]["path"]) == ("POST", "/api/argus/profiles")
-    name = f"Standard · review {DAY}"
+    name = f"Standard · review {day}"
     assert (s["action"]["body"]["name"], s["action"]["label"]) == (name, f"Create profile {name}")
     expected = standard_settings().model_dump() | {"passages_per_field": 4}
     assert s["action"]["body"]["settings"] == expected
@@ -132,11 +143,11 @@ def test_a_settings_suggestion_becomes_a_profile_action(env):  # AC-6, AC-7, AC-
     assert [p.name for p in ProfileStore(env.dsn).list()] == before  # nothing created (AC-9)
 
 
-def test_the_profile_name_gets_a_number_when_taken(env):  # AC-8
+def test_the_profile_name_gets_a_number_when_taken(env, day):  # AC-8
     store = ProfileStore(env.dsn)
-    store.create(f"Standard · review {DAY}", standard_settings())
+    store.create(f"Standard · review {day}", standard_settings())
     body = env.review(settings_draft())
-    assert body["suggestions"][0]["action"]["body"]["name"] == f"Standard · review {DAY} 2"
+    assert body["suggestions"][0]["action"]["body"]["name"] == f"Standard · review {day} 2"
 
 
 @pytest.mark.parametrize(("cited", "href", "texts"), [
@@ -263,9 +274,12 @@ def test_two_posts_start_one_review(env):  # AC-30
     assert model_calls(env.folder) == 1
 
 
-def test_a_stale_running_review_reads_failed_and_the_next_post_replaces_it(env):  # AC-31, AC-31b
+def test_a_review_whose_job_was_given_up_reads_failed_and_the_next_post_replaces_it(env):  # AC-31, AC-31b
+    from arp.run_review.store import ReviewStore
+
     doc = {"run_id": RUN, "status": "running", "started_at": minutes_ago(16), "suggestions": []}
     JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, doc)
+    assert ReviewStore(env.dsn).fail_running(RUN)  # what the kind's on_fail does
     body = env.client.get(URL).json()
     assert (body["status"], body["error"]) == ("failed", "The review was interrupted.")
     env.standin(settings_draft())
@@ -273,6 +287,21 @@ def test_a_stale_running_review_reads_failed_and_the_next_post_replaces_it(env):
     assert posted.status_code == 202 and posted.json()["status"] == "running"
     assert posted.json()["started_at"] > minutes_ago(1)
     assert env.wait()["status"] == "done"
+
+
+def test_a_running_review_with_a_live_job_reads_running_however_old(env):  # AC-63
+    from sqlalchemy import create_engine, text
+
+    from arp.job_runtime.jobs import enqueue
+    from arp.run_review.store import INTERRUPTED
+
+    JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, {"run_id": RUN, "status": "running", "started_at": minutes_ago(16), "suggestions": []})
+    job_id = enqueue(env.dsn, "run_review", {"run_id": RUN})
+    with create_engine(env.dsn).begin() as conn:
+        conn.execute(text("UPDATE jobs SET status = 'running', lease_expires_at = now() + interval '1 minute' WHERE id = :id"), {"id": job_id})
+    body = env.client.get(URL).json()
+    assert (body["status"], body["error"]) == ("running", None)
+    assert INTERRUPTED == "The review was interrupted."
 
 
 def test_a_person_applies_or_dismisses_a_suggestion_once(env):  # AC-32..36
@@ -322,22 +351,24 @@ def test_the_prompt_is_bounded_and_a_left_out_fact_cannot_be_cited(env):  # AC-4
     assert check_drafts(ctx, [left_out]) == ([], 1)
 
 
-def test_an_old_task_cannot_overwrite_a_newer_review(env):
+def test_an_old_job_cannot_overwrite_a_newer_review(env):
     from arp.run_review.store import ReviewStore, StoredReview
     store = ReviewStore(env.dsn)
     old, _ = store.start(RUN)
-    doc = JsonDocumentRepo(env.dsn, NAMESPACE)
-    stale = doc.get(RUN) | {"started_at": minutes_ago(16)}
-    doc.put(RUN, stale)
+    again, started = store.start(RUN)
+    assert not started and again.started_at == old.started_at  # a running review is not replaced by a POST
+    assert store.fail_running(RUN)  # its job was given up
     new, started = store.start(RUN)
-    assert started and new.started_at != stale["started_at"]
-    store.finish(StoredReview(run_id=RUN, status="done", started_at=stale["started_at"], suggestions=[]))
+    assert started and new.started_at != old.started_at
+    store.finish(StoredReview(run_id=RUN, status="done", started_at=old.started_at, suggestions=[]))
     assert store.read(RUN).status == "running" and store.read(RUN).started_at == new.started_at
-    assert old.started_at != new.started_at
 
 
-def test_a_started_at_without_a_time_zone_still_reads(env):
+def test_the_sweep_fails_an_old_review_no_job_names_even_without_a_time_zone(env):
+    from arp.run_review.store import ReviewStore
+
     JsonDocumentRepo(env.dsn, NAMESPACE).put(RUN, {"run_id": RUN, "status": "running", "started_at": "2020-01-01T00:00:00"})
+    assert ReviewStore(env.dsn).sweep() == 1
     assert env.client.get(URL).json()["status"] == "failed"
 
 

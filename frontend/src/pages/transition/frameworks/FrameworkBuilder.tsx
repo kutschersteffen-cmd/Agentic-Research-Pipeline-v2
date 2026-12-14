@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
-import { BLANK_FIELDS, PILLARS, fieldsOf, frameworksApi, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
+import { barriersApi } from "../../../lib/frameworkBarriers";
+import { BLANK_FIELDS, fieldsOf, frameworksApi, templateCriteria, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
 import { useMe } from "../../../lib/reviewer";
 import { BarriersStep } from "./BarriersStep";
 import { RatifyStep } from "./RatifyStep";
@@ -15,11 +16,6 @@ import { ThemeStep } from "./ThemeStep";
 const STEPS = ["Theme", "Schema", "Barriers", "Scoring", "Rules", "Ratify and publish"];
 const message = (err: unknown) => (err as Error).message;
 const sameFields = (a: Fields, b: Fields) => JSON.stringify(a) === JSON.stringify(b);
-
-/** The pillars as saved: a criterion nobody typed into is dropped. */
-const withoutBlanks = (f: Fields): Fields => ({
-  ...f, pillars: { ...f.pillars, ...Object.fromEntries(PILLARS.map(([key]) => [key, f.pillars[key].filter((c) => c.trim())])) },
-});
 
 /** `#/transition/frameworks/<id>` (and `/new`): six steps that turn a theme into a framework, saved as one draft version. */
 export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }) {
@@ -81,18 +77,28 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     });
   }, [version, location.search]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the version or the address changes
 
+  // The criteria of a chosen template, created as proposals with the first save (spec design-studio-part2, slice 12).
+  // Each one leaves the list when it is created, so a retry after an error adds only the rest.
+  const pendingCriteria = useRef<ReturnType<typeof templateCriteria>>([]);
+  const addTemplateCriteria = async (id: string) => {
+    while (pendingCriteria.current.length) {
+      await barriersApi.add(id, pendingCriteria.current[0]);
+      pendingCriteria.current.shift();
+    }
+  };
+
   const save = async (): Promise<Framework | null> => {
     if (locked) return version;
-    const clean = withoutBlanks(fields);
-    if (!version) {
-      const doc = await frameworksApi.create(clean);
+    let doc = version;
+    if (!doc) {
+      doc = await frameworksApi.create(fields);
       adopt(doc);
       navigate(`/transition/frameworks/${doc.framework_id}`, { replace: true });
-      return doc;
+    } else if (!sameFields(fieldsOf(doc), fields)) {
+      doc = await frameworksApi.save(doc, fields);
+      adopt(doc);
     }
-    if (sameFields(fieldsOf(version), clean)) return version;
-    const doc = await frameworksApi.save(version, clean);
-    adopt(doc);
+    await addTemplateCriteria(doc.framework_id);
     return doc;
   };
 
@@ -148,10 +154,10 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
                 <button type="button" className="secondary" disabled={busy} onClick={editAsNewVersion}>Edit as new version</button>
               </p>
             )}
-            {step === 0 && <ThemeStep {...stepProps} />}
+            {step === 0 && <ThemeStep {...stepProps} onTemplate={(t) => { pendingCriteria.current = t ? templateCriteria(t) : []; }} />}
             {step === 1 && <SchemaStep {...stepProps} choices={choices} draftFrom={canEdit && version ? { frameworkId: version.framework_id, name: version.name } : undefined} />}
-            {step === 2 && <BarriersStep {...stepProps} />}
-            {step === 3 && <ScoringStep {...stepProps} />}
+            {step === 2 && <BarriersStep frameworkId={version?.framework_id} fields={fields} set={set} locked={locked} />}
+            {step === 3 && <ScoringStep {...stepProps} frameworkId={version?.framework_id} />}
             {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (
               <RatifyStep fields={fields} version={version} me={me} busy={busy} error={error}

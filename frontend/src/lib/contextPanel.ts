@@ -135,6 +135,9 @@ export function useContextPanel() {
 /** What a page needs from the panel: to publish its selection. Pages rendered without the app shell publish into nothing. */
 export const PanelSelectionContext = createContext<(selection: PanelSelection | null) => void>(() => undefined);
 
+/** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
+export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
+
 /** Publish this page's selection to the panel while the page is shown (`null`: nothing selected). Memoise the selection:
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {

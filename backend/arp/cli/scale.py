@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typer
 
-from arp.cli._shared import _registry, _run_store
+from arp.cli._shared import _run_store
 from arp.config import get_settings
 from arp.scale.load import live, simulate
 from arp.scale.report import RunReport, render_markdown, run_report
@@ -53,7 +53,7 @@ def load(
     for c in levels:
         if live_mode:
             run_ids.append(
-                asyncio.run(live(universe, schema, c, settings=get_settings(), run_store=store, registry=_registry()))
+                asyncio.run(live(universe, schema, c, settings=get_settings(), run_store=store))
             )
         else:
             run_ids.append(asyncio.run(simulate(issuers, c, run_store=store, latency_s=latency)))

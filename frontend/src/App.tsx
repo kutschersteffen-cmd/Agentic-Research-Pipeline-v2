@@ -19,7 +19,7 @@ import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { ContextPanel } from "./components/ContextPanel";
-import { PanelSelectionContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
@@ -34,6 +34,7 @@ import {
   Engagements,
   Issuer360,
   ProxyBeacon,
+  WhatIf,
   ReportBuilder,
   RfpAnswers,
   StewardWorkflow,
@@ -50,6 +51,8 @@ import {
   ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
+  Drivers,
+  DriverPage,
 } from "./features/rd_lab";
 import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
@@ -73,9 +76,9 @@ const TABS = [
   { id: "themes", label: "Theme dossiers" },
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
-  { id: "transitionBarrier", label: "Transition Barriers" },
+  { id: "transitionBarrier", label: "Barriers" },
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
-  { id: "transition", label: "Plan Analysis" },
+  { id: "transition", label: "Plan assessment" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
@@ -83,6 +86,7 @@ const TABS = [
   { id: "engagements", label: "Engagements" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
+  { id: "drivers", label: "Drivers" },
   { id: "rfp", label: "RFP Answers" },
   { id: "triage", label: "Triage Inbox" },
   { id: "library", label: "Data Library" },
@@ -91,6 +95,7 @@ const TABS = [
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -268,6 +273,7 @@ function App() {
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
+    <PanelShowContext.Provider value={panel.show}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
@@ -346,18 +352,21 @@ function App() {
         {active === "engagements" && <Engagements sub={route.params[0]} />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
+        {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
+    </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
   );

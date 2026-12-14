@@ -66,6 +66,8 @@ class DiscoveryRunParams(BaseModel):
     universe_source: str = Field(description="Path or identifier of the company universe used for this run.")
     doc_types: list[DocType] = Field(default_factory=list, description="Empty = all supported types.")
     triggered_by: str = Field(default="manual", description="'manual' or 'schedule'.")
+    web: bool = Field(default=True, description="Also search the companies' websites; a resumed or queued run passes it on.")
+    expected_year: int | None = Field(default=None, description="The report year an Argus extraction expects, for the web search.")
 
 
 class DiscoveryCompanyResult(BaseModel):

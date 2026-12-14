@@ -1,6 +1,6 @@
 import { settingsHref } from "./argusFlow.ts";
 import { companiesSummary, label } from "./argusStart.ts";
-import type { ArgusDraft, ReviewItem } from "../types";
+import type { ArgusDraft, ReviewItem, S, Served } from "../types";
 
 // The Argus Overview's run list (spec app-layout-linear, slice 3): the rows of `GET /api/argus/runs`, the drafts of
 // `GET /api/argus/flows` and the schedules of `GET /api/argus/schedules`, in five groups.
@@ -20,6 +20,9 @@ export interface ListedRun {
   review_count: number;
   children?: ListedRun[];
 }
+
+/** `GET /api/argus/overview`: the backend types a run row as a plain dict. */
+export type OverviewData = Omit<Served<S["ArgusOverview"]>, "runs"> & { runs: ListedRun[] };
 
 export interface Schedule { schedule_id: string; name: string; schedule: string; enabled: boolean; next_run_at: string | null; last_run_id: string | null }
 
@@ -47,6 +50,8 @@ export interface OverviewRow {
   /** Percent done, or null where a row has no bar (drafts and planned runs). */
   percent: number | null;
   running: boolean;
+  /** A single run (not a batch, draft or schedule): its id can be picked to show its checks and calls in the panel. */
+  run: boolean;
   action: RowAction;
   /** Lower-case text the Filter box searches. */
   search: string;
@@ -88,7 +93,7 @@ function runRow(r: ListedRun): OverviewRow {
     : { kind: "date", text: shortDate(r.created_at) };
   return {
     key: id, group: GROUP_OF[status], id, line: name, percent: percentOf(r.completed_count, r.failed_count, r.company_count),
-    running: status === "running" || status === "open", action,
+    running: status === "running" || status === "open", run: !batch, action,
     search: [id, name, ...(r.children ?? []).map((c) => c.run_id ?? "")].join(" ").toLowerCase(),
   };
 }
@@ -96,7 +101,7 @@ function runRow(r: ListedRun): OverviewRow {
 function draftRow(f: ArgusDraft): OverviewRow {
   const names = companiesSummary(f.companies.map((c) => c.name));
   return {
-    key: f.flow_id, group: "drafts", id: f.flow_id, line: names, percent: null, running: false,
+    key: f.flow_id, group: "drafts", id: f.flow_id, line: names, percent: null, running: false, run: false,
     action: { kind: "setup", href: settingsHref(f.flow_id) }, search: `${f.flow_id} ${names} new extraction`.toLowerCase(),
   };
 }
@@ -104,7 +109,7 @@ function draftRow(f: ArgusDraft): OverviewRow {
 function plannedRow(s: Schedule): OverviewRow {
   const next = s.enabled && s.next_run_at ? `next ${shortDate(s.next_run_at)}` : "off";
   return {
-    key: s.schedule_id, group: "planned", id: s.schedule_id, line: `${s.name} · ${s.schedule} · ${next}`, percent: null, running: false,
+    key: s.schedule_id, group: "planned", id: s.schedule_id, line: `${s.name} · ${s.schedule} · ${next}`, percent: null, running: false, run: false,
     action: { kind: "date", text: s.next_run_at ? shortDate(s.next_run_at) : "—" }, search: `${s.schedule_id} ${s.name}`.toLowerCase(),
   };
 }

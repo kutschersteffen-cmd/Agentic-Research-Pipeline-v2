@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from arp.config import Settings
-from arp.discovery.pipeline import run_discovery
+from arp.discovery.pipeline import create_discovery_run
+from arp.job_runtime.jobs import run_as_job
 from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.schemas.discovery import DiscoveryScheduleConfig
 from arp.storage.run_store import RunStore
@@ -31,10 +32,7 @@ class DiscoveryScheduler(IntervalScheduler):
         return config.enabled and bool(config.universe_path)
 
     async def _run(self, config: DiscoveryScheduleConfig) -> None:
-        config.last_run_id = await run_discovery(
-            load_company_universe(config.universe_path),
-            settings=self.settings,
-            run_store=self.run_store,
-            doc_types=config.doc_types or None,
-            triggered_by="schedule",
-        )
+        run_id = create_discovery_run(
+            load_company_universe(config.universe_path), config.doc_types or None, "schedule", self.run_store)
+        config.last_run_id = run_id
+        await run_as_job(self.run_store, run_id, self.settings)

@@ -50,16 +50,16 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   },
   {
     title: "Plans and barriers",
-    links: [["#/transition/plans", "Plan Analysis"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
+    links: [["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
   },
-  { title: "Rules and scoring", links: [["#/transition/scorecard", "Scorecard"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
+  { title: "Rules and scoring", links: [["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
 ];
 
 /** StewardIQ has fixed groups too (spec stewardiq-stewardos): the final ones, with the screens it has not replaced yet under "More". */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
   { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/engagements", "Engagements"], ["#/stewardship/drafting", "Drafting"]] },
-  { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"]] },
+  { title: "Vote", links: [["#/proxybeacon", "ProxyBeacon"], ["#/whatif", "What-If Simulator"]] },
   { title: "Review and report", links: [["#/stewardship/reporting", "Reporting"], ["#/rfp", "RFP Answers"]] },
   {
     title: "More",

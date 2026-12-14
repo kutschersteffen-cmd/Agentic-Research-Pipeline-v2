@@ -5,12 +5,13 @@ from pathlib import Path
 
 import typer
 
-from arp.cli._shared import _and_drain, _run_store
+from arp.cli._shared import _and_drain, _exit_if_failed, _run_store
 from arp.config import get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
-from arp.discovery.pipeline import run_discovery
+from arp.discovery.pipeline import create_discovery_run
 from arp.discovery.scheduler import DiscoveryScheduler
+from arp.job_runtime.jobs import enqueue_new_run
 from arp.schemas.common import DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
 from arp.universe import load_company_universe
@@ -28,9 +29,14 @@ def discover_run(
     types = [DocType(t.strip()) for t in doc_types.split(",") if t.strip()] or None
     typer.echo(f"Discovering documents for {len(companies)} companies...")
     run_store = _run_store()
-    run_id = asyncio.run(
-        _and_drain(run_discovery(companies, settings=settings, run_store=run_store, doc_types=types, triggered_by="manual"))
-    )
+
+    async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        run_id = create_discovery_run(companies, types, "manual", run_store)
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
+
+    run_id = asyncio.run(_and_drain(start()))
+    _exit_if_failed(run_store, run_id)
     rows = run_store.read_results(run_id)
     unreachable = [r for r in rows if r.get("homepage_unreachable")]
     typer.echo(f"Run complete: {run_id} (see runs/{run_id}/, new documents under data/documents/)")

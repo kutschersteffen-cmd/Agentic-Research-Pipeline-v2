@@ -12,17 +12,17 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, get_stream_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_lab, vote_shadow, vote_store, vote_workflow
+from arp.domains.stewardiq import vote_lab, vote_report, vote_shadow, vote_store, vote_workflow
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.stewardship.config_store import PolicyStore, StreamStore
+from arp.stewardship.config_store import PolicyStore, StreamStore, validate_voting_guidelines
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
 POLICY = "voting_guidelines"
@@ -40,6 +40,7 @@ class MeetingRow(BaseModel):
     ready_by: datetime | None
     items: int
     open_items: int
+    open_recommendations: int
     against_items: int
 
 
@@ -248,6 +249,7 @@ class Disagreement(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     item_id: str
+    meeting_id: str
     company_name: str | None
     item_number: str | None
     filed: str
@@ -255,6 +257,8 @@ class Disagreement(BaseModel):
     issue_ids: list[str]
     proposed_class: str | None
     class_: str | None = Field(alias="class")
+    proposed_by: str | None
+    decided_by: str | None
     class_status: Literal["open", "proposed", "decided"]
     version: int
 
@@ -263,6 +267,7 @@ class CheckResult(BaseModel):
     source: str
     frozen_meetings: int
     reopened_meetings: int
+    policy_versions: list[int]
     checked: int
     agreement_pct: float | None
     not_checkable: int
@@ -320,6 +325,64 @@ class NpxCoverage(BaseModel):
     quarantined: int
     by_reason: dict[str, int]
     files: list[NpxFile]
+
+
+class RuleCheck(BaseModel):
+    issue_id: str
+    parameter: str
+    limit: float | None
+    fires: bool | None
+
+
+class CatalogueIssue(BaseModel):
+    issue_id: str
+    category: str
+    title: str
+
+
+class Catalogue(BaseModel):
+    categories: list[str]
+    issues: list[CatalogueIssue]
+
+
+class PreviewIn(BaseModel):
+    content: dict
+
+
+class PreviewChange(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    item_id: str
+    company_name: str | None
+    item_number: str | None
+    description: str | None
+    from_: str = Field(alias="from")
+    to: str
+    issue_ids: list[str]
+
+
+class PreviewResult(BaseModel):
+    changed: list[PreviewChange]
+    unchanged: int
+
+
+class AuditEvent(BaseModel):
+    event_id: int
+    rec_id: str
+    action: str
+    actor: str
+    at: datetime
+    hash: str
+
+
+class SignificantVote(BaseModel):
+    item_id: str
+    company_name: str | None
+    meeting_date: date | None
+    item_number: str | None
+    final_direction: str
+    management_recommendation: str | None
+    reason: Literal["against_management", "override", "engagement_escalation"]
 
 
 def _run(settings: Settings, fn, *args, **kwargs):
@@ -469,3 +532,50 @@ def post_decide(item_id: str, body: DecideIn, settings: Settings = Depends(setti
 @router.get("/npx-coverage", response_model=NpxCoverage)
 def get_npx_coverage(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     return _run(settings, vote_shadow.npx_coverage)
+
+
+# --- Policy checks, exports (slice 4) ----------------------------------------------------------------------------
+
+
+@router.get("/rule-check", response_model=RuleCheck)
+def get_rule_check(issue_id: str, value: float, streams: StreamStore = Depends(get_stream_store),
+                   _: Principal = Depends(current_user)) -> dict:  # fmt: skip
+    try:
+        return vote_report.rule_check(PolicyStore(streams.root).active(POLICY)["positions"], issue_id, value)
+    except vote_report.UnknownCheck as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@router.get("/catalogue", response_model=Catalogue)
+def get_catalogue(_: Principal = Depends(current_user)) -> dict:
+    return vote_report.catalogue()
+
+
+@router.post("/preview", response_model=PreviewResult, response_model_by_alias=True)
+def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep), streams: StreamStore = Depends(get_stream_store),
+                 _: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
+    try:
+        validate_voting_guidelines(body.content)
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(422, str(e)) from None
+    return _run(settings, vote_report.preview, PolicyStore(streams.root).active(POLICY)["positions"], body.content)
+
+
+@router.get("/audit/events", response_model=list[AuditEvent])
+def get_audit_events(limit: int = 50, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[dict]:
+    return _run(settings, vote_report.audit_events, max(1, min(limit, 500)))
+
+
+@router.get("/providers", response_model=list[str])
+def get_providers(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[str]:
+    return _run(settings, vote_report.providers)
+
+
+@router.get("/export.csv")
+def get_export_csv(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> Response:
+    return Response(_run(settings, vote_report.export_csv, meeting_id), media_type="text/csv")
+
+
+@router.get("/significant-votes.json", response_model=list[SignificantVote])
+def get_significant_votes(year: int | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[dict]:
+    return _run(settings, vote_report.significant_votes, year)
