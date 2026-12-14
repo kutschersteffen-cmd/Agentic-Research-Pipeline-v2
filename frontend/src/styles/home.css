@@ -147,11 +147,11 @@ button.home-button { margin: 0; font-family: inherit; cursor: pointer; }
 .ws-waits-none { color: var(--arp-ink3); }
 .ws-waits a { color: var(--arp-ink2); }
 .ws-waits .ws-waits-steward { color: var(--arp-amber); }
-.ws-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.ws-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ws-chip { display: flex; align-items: center; gap: 8px; max-width: 100%; margin: 0; padding: 4px 10px; border: 0; border-radius: 5px; background: var(--arp-wash); color: var(--arp-ink); font-size: 13px; cursor: pointer; }
 .ws-chip:hover { background: var(--arp-hover); }
 .ws-chip i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--arp-amber); }
-.ws-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-chip time { flex: none; color: var(--arp-ink3); font: 12px var(--font-mono); }
 @media (max-width: 1280px) { .ws-row { grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 24px; } }
 @media (max-width: 980px) { .ws-row { grid-template-columns: 220px minmax(0, 1fr); } .ws-waits { grid-column: 2; } }
