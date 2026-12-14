@@ -1,4 +1,4 @@
-// legacy-screens-linear slice 2: StewardIQ and report screens start with the shared head (spec rows AC-1..3, AC-11, AC-13, AC-50).
+// legacy-screens-linear slice 2: StewardIQ and report screens start with the shared head (spec rows AC-1..3, AC-11).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
@@ -7,7 +7,6 @@ import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { RfpAnswers } from "../src/pages/RfpAnswers";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 
-vi.mock("../src/pages/steward/workbench", () => ({ WorkbenchStudio: () => <p>workbench stub</p> }));
 vi.mock("../src/pages/steward/drafting", () => ({ DraftingStudio: () => <p>drafting stub</p> }));
 vi.mock("../src/features/stewardiq/reporting/StewardReporting", () => ({ StewardReporting: () => <p>reporting stub</p> }));
 
@@ -34,7 +33,7 @@ describe("StewardWorkflow head", () => {
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
     expect(crumbs()).toEqual(["StewardIQ", "Drafting"]);
-    expect(container.querySelector("p.scr-lead")?.textContent).toMatch(/^Prioritise companies for engagement/);
+    expect(container.querySelector("p.scr-lead")?.textContent).toMatch(/^Draft outreach to companies/);
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
     expect(container.querySelector(".scr-aside")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
@@ -43,7 +42,7 @@ describe("StewardWorkflow head", () => {
 
   it("switches the universe once and shows the new choice", async () => {
     const put = setup("sample");
-    render(<StewardWorkflow />);
+    render(<StewardWorkflow initialTab="drafting" />);
     fireEvent.click(await screen.findByRole("button", { name: "Portfolio holdings" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Portfolio holdings" }).getAttribute("aria-pressed")).toBe("true"));
     expect(put).toHaveBeenCalledTimes(1);
@@ -52,11 +51,11 @@ describe("StewardWorkflow head", () => {
 
   it("asks for a name when none is set, and reports a failed load", async () => {
     setup("sample", " ");
-    render(<StewardWorkflow />);
+    render(<StewardWorkflow initialTab="drafting" />);
     expect(await screen.findByText(/enter your name at the bottom of the sidebar/)).toBeTruthy();
     cleanup();
     vi.spyOn(api, "getHouseUniverse").mockRejectedValue(new Error("no universe"));
-    render(<StewardWorkflow />);
+    render(<StewardWorkflow initialTab="drafting" />);
     expect((await screen.findByRole("alert")).textContent).toBe("no universe");
   });
 });

@@ -123,11 +123,11 @@ describe("Workspace page with data (slice 4)", () => {
 });
 
 describe("StewardIQ page titles (F8)", () => {
-  it("names the Priority worklist screen", async () => {
+  it("opens Drafting when no stage is named (AC-106)", async () => {
     vi.spyOn(api, "getHouseUniverse").mockResolvedValue({ source: "sample", issuers: 3, set_by: null } as never);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
-    render(<StewardWorkflow initialTab="workbench" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Priority worklist" })).toBeTruthy();
+    render(<StewardWorkflow />);
+    expect(screen.getByRole("heading", { level: 1, name: "Drafting" })).toBeTruthy();
   });
 });
 

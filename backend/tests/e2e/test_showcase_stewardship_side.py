@@ -59,8 +59,8 @@ def test_outreach_twice_sends_the_same_summary_and_placeholders_show(page):  # A
         route.continue_()
 
     page.route(f"**/issues/{issue_id}/log-outreach-sent", log)
-    page.goto(f"{URL}/#/engagement")
-    page.locator("section.card", has_text=f"({company}) issues").locator(".issue-row").click()
+    page.goto(f"{URL}/#/engagements")
+    page.get_by_role("button", name="Acme Panel: climate").first.click()
     page.get_by_role("button", name="Draft dossier").click()
     page.get_by_role("button", name="Draft outreach letter").click()
     page.get_by_text("Fill in before sending: [Fund name]").wait_for()
@@ -70,19 +70,6 @@ def test_outreach_twice_sends_the_same_summary_and_placeholders_show(page):  # A
         page.wait_for_timeout(500)
         assert len(summaries) == n
     assert summaries[0] == summaries[1]
-
-
-def test_scan_says_which_signals_were_skipped(page):  # AC-111
-    page.route("**/api/engagement/trigger-scan", lambda r: r.fulfill(
-        json={"events": [], "unlisted_signals": {"count": 3, "company_ids": ["C2", "C3"]}}))
-    page.goto(f"{URL}/#/engagement")
-    form = page.locator("section", has=page.get_by_role("button", name="Run scan"))
-    form.get_by_placeholder("e.g. AAPL").nth(0).fill("C1")  # the company row, then the signal row
-    form.get_by_label("Company name").fill("Acme")
-    form.get_by_placeholder("e.g. AAPL").nth(1).fill("C2")
-    form.get_by_label("Theme").first.fill("climate")
-    page.get_by_role("button", name="Run scan").click()
-    page.get_by_text("3 signals skipped: their companies are not in the list (C2, C3).").wait_for()
 
 
 # --- Steward Workflow: four-eyes (AC-144) ---
