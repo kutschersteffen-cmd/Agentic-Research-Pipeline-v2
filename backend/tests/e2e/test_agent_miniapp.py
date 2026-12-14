@@ -88,21 +88,22 @@ def _seed(question, asks, html="<p>x</p>"):
 
 def _open_miniapp(page, exploration):
     page.goto(f"{URL}/#/agent/exploration/{exploration}")
-    page.get_by_role("tab", name="Mini-app").first.click()
-    page.locator(".agent-stage iframe.agent-miniapp").wait_for()
+    page.get_by_role("button", name="Stage").click()  # the stage is the Trace tab of the context panel
+    page.get_by_role("tab", name="Mini-app").click()
+    page.locator("aside.ctx-panel iframe.agent-miniapp").wait_for()
 
 
 def test_nothing_runs_in_the_frame_even_a_script_put_back(page, udp):  # AC-54c, AC-55, AC-55b, AC-55c, AC-57, AC-57b
     port, packets = udp
     _open_miniapp(page, _seed("miniapp isolation e2e", []))
-    frame = page.locator(".agent-stage iframe.agent-miniapp")
+    frame = page.locator("aside.ctx-panel iframe.agent-miniapp")
     assert frame.get_attribute("sandbox") == ""
     seen = {log: log.stat().st_size for log in LOGS}  # the stack's access logs, read from the swap on
     script = ESCAPE % {"data": json.dumps(RESULT), "api": API, "port": port}
     frame.evaluate("(f, s) => { f.srcdoc = f.srcdoc.replace('</body>', s + '</body>'); }", script)
     time.sleep(5)
 
-    assert "script ran" not in page.frame_locator(".agent-stage iframe.agent-miniapp").locator("body").inner_text()
+    assert "script ran" not in page.frame_locator("aside.ctx-panel iframe.agent-miniapp").locator("body").inner_text()
     assert packets == []  # no TURN or STUN packet
     for log, start in seen.items():  # no request carrying the data reached the app
         with log.open("rb") as f:
@@ -115,9 +116,9 @@ def test_an_ask_chip_fills_the_composer_in_ask_mode_and_sends_nothing(page):  # 
     _open_miniapp(page, _seed("miniapp chips e2e", ["why sector X?"]))
     page.get_by_role("group", name="Mode").get_by_role("button", name="Plan").click()
     page.locator("#agent-brief").fill("old")
-    assert page.frame_locator(".agent-stage iframe.agent-miniapp").get_by_text("why sector X?").count() == 0
+    assert page.frame_locator("aside.ctx-panel iframe.agent-miniapp").get_by_text("why sector X?").count() == 0
     seen = {log: log.stat().st_size for log in LOGS}
-    page.locator(".agent-stage").get_by_role("button", name="why sector X?").click()
+    page.locator("aside.ctx-panel").get_by_role("button", name="why sector X?").click()
     time.sleep(2)
 
     assert page.locator("#agent-brief").input_value() == "why sector X?"
@@ -132,9 +133,9 @@ def test_an_ask_chip_fills_the_composer_in_ask_mode_and_sends_nothing(page):  # 
 
 def test_the_keyboard_can_scroll_a_mini_app_taller_than_its_frame(page):  # WCAG 2.1.1, UI review r3
     _open_miniapp(page, _seed("miniapp scroll e2e", ["next?"], '<div style="height:4000px">top</div><p>end</p>'))
-    end = page.frame_locator(".agent-stage iframe.agent-miniapp").get_by_text("end")
+    end = page.frame_locator("aside.ctx-panel iframe.agent-miniapp").get_by_text("end")
     before = end.bounding_box()["y"]
-    page.locator(".agent-stage [data-tab='miniapp']").focus()
+    page.locator("aside.ctx-panel [data-tab='miniapp']").focus()
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.textContent") == "Scroll the mini-app"
     page.keyboard.press("Enter")
@@ -147,14 +148,14 @@ def test_the_keyboard_can_scroll_a_mini_app_taller_than_its_frame(page):  # WCAG
     page.wait_for_function("document.activeElement && document.activeElement.textContent === 'next?'", timeout=5_000)
 
 
-def test_below_900px_an_ask_chip_closes_the_drawer_and_focuses_the_composer(page):  # UI review r3
-    exploration = _seed("miniapp drawer chip e2e", ["why sector Y?"])
+def test_below_1600px_an_ask_chip_closes_the_panel_and_focuses_the_composer(page):  # UI review r3
+    exploration = _seed("miniapp panel chip e2e", ["why sector Y?"])
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{URL}/#/agent/exploration/{exploration}")
     page.get_by_role("button", name="Stage").click()
-    page.locator("#agent-drawer").get_by_role("tab", name="Mini-app").click()
-    page.locator("#agent-drawer").get_by_role("button", name="why sector Y?").click()
-    page.wait_for_function("!document.querySelector('#agent-drawer')", timeout=5_000)
+    page.locator("aside.ctx-panel").get_by_role("tab", name="Mini-app").click()
+    page.locator("aside.ctx-panel").get_by_role("button", name="why sector Y?").click()
+    page.wait_for_function("!document.querySelector('aside.ctx-panel')", timeout=5_000)
     page.wait_for_function("document.activeElement && document.activeElement.id === 'agent-brief'", timeout=5_000)
     assert page.locator("#agent-brief").input_value() == "why sector Y?"
 
@@ -186,14 +187,14 @@ def test_show_as_miniapp_moves_focus_to_the_selected_miniapp_tab(page, plain, wi
     page.keyboard.press("Enter")
     page.wait_for_function("document.activeElement && document.activeElement.dataset.tab === 'miniapp'", timeout=10_000)
     focused = page.evaluate("""() => { const e = document.activeElement;
-        return {selected: e.getAttribute('aria-selected'), visible: !!e.offsetParent, inDrawer: !!e.closest('#agent-drawer')}; }""")
-    assert focused == {"selected": "true", "visible": True, "inDrawer": width < 900}
-    shown = page.frame_locator("dialog iframe.agent-miniapp" if width < 900 else ".agent-stage iframe.agent-miniapp")
+        return {selected: e.getAttribute('aria-selected'), visible: !!e.offsetParent, inPanel: !!e.closest('aside.ctx-panel')}; }""")
+    assert focused == {"selected": "true", "visible": True, "inPanel": True}
+    shown = page.frame_locator("aside.ctx-panel iframe.agent-miniapp")
     shown.locator("p").wait_for()  # the stored page shows in the stage that has focus
     assert page.locator("#agent-show-miniapp").inner_text() == "Regenerate mini-app"  # AC-55f
 
 
-def test_closing_the_drawer_show_as_miniapp_opened_returns_focus_to_the_button(page, plain):  # WCAG 2.4.3, below 900 px
+def test_closing_the_panel_show_as_miniapp_opened_returns_focus_to_the_button(page, plain):  # WCAG 2.4.3, below 1600 px
     page.set_viewport_size({"width": 390, "height": 844})
     _answer_miniapp(page, plain, ok=True)
     page.goto(f"{URL}/#/agent/exploration/{plain}")
@@ -201,7 +202,7 @@ def test_closing_the_drawer_show_as_miniapp_opened_returns_focus_to_the_button(p
     page.keyboard.press("Enter")
     page.wait_for_function("document.activeElement && document.activeElement.dataset.tab === 'miniapp'", timeout=10_000)
     page.keyboard.press("Escape")
-    page.wait_for_function("!document.querySelector('#agent-drawer')", timeout=5_000)
+    page.wait_for_function("!document.querySelector('aside.ctx-panel')", timeout=5_000)
     assert page.evaluate("document.activeElement.id") == "agent-show-miniapp"
 
 

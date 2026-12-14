@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { Agent } from "../src/pages/Agent";
+import { PanelHost } from "./PanelHost";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import type { Selection } from "../src/lib/agent";
 
@@ -78,10 +79,10 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
 function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boolean }) {
   const [selected, setSelected] = useState<Selection>(initial);
   return (
-    <>
+    <PanelHost>
       <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
       <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
-    </>
+    </PanelHost>
   );
 }
 
@@ -102,7 +103,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const stage = () => screen.getByRole("complementary", { name: "Stage" });
+/** The stage is the Trace tab of the context panel (PanelHost shows every published tab). */
+const stage = () => screen.getByRole("tabpanel", { name: "trace" });
 const tab = (name: string) => fireEvent.click(within(stage()).getByRole("tab", { name }));
 
 describe("Present mode", () => {

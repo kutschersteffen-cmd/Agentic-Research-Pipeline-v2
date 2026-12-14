@@ -157,6 +157,9 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
 
+/** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
+export const PanelHideContext = createContext<() => void>(() => undefined);
+
 /** Publish this page's selection to the panel while the page is shown (`null`: nothing selected). Memoise the selection:
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {

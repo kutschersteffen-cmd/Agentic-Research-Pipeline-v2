@@ -75,6 +75,14 @@ def api(page):
     return state
 
 
+def _stage(page):
+    """The thread's stage is the Trace tab of the context panel: open it with the head's Stage button."""
+    page.get_by_role("button", name="Stage").click()
+    stage = page.locator("aside.ctx-panel")
+    stage.get_by_role("tablist", name="Stage").wait_for()
+    return stage
+
+
 def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c, AC-62d, AC-74 (stubbed API)
     page.goto(f"{URL}/#/agent")
     page.get_by_role("button", name="Refine a document").click()
@@ -85,8 +93,8 @@ def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c,
     page.get_by_role("link", name="Deck: Climate review").click()
     page.wait_for_url(f"**/#/agent/refine/deck/{R}")
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
-    stage = page.locator("aside.agent-stage")
-    assert stage.get_by_role("tab").all_inner_texts() == ["Document"]
+    stage = _stage(page)
+    assert stage.get_by_role("tablist", name="Stage").get_by_role("tab").all_inner_texts() == ["Document"]
     stage.get_by_role("button", name="Slide 4").wait_for()
     assert stage.locator(".refine-thumb").count() == 4
     assert page.get_by_role("group", name="Mode").count() == 0
@@ -108,7 +116,7 @@ def test_a_turn_runs_then_shows_its_result(page, api):  # AC-74c, AC-66-style li
     assert page.get_by_role("button", name="Refining…").is_disabled()
     page.get_by_text("Changed: Slide 2").wait_for()
     assert page.get_by_role("list", name="Turns").get_by_text("dev").is_visible()
-    page.locator("aside.agent-stage").get_by_role("button", name="Slide 2, changed").wait_for()
+    _stage(page).get_by_role("button", name="Slide 2, changed").wait_for()
     assert box.is_enabled()
     page.goto(f"{URL}/#/agent")
     assert page.get_by_role("group", name="Mode").get_by_role("button", name="Ask").get_attribute("aria-pressed") == "true"
@@ -147,7 +155,7 @@ def test_a_viewer_reads_the_deck_without_export_or_undo(page, api):  # D3, AC-71
     page.route("**/api/me", lambda r: r.fulfill(json={"user_id": "vic", "name": "vic", "role": "viewer"}))
     page.route(f"**/api/reports/{R}", lambda r: r.fulfill(json={**MANIFEST, "deck_edited_since_render": True}))
     page.goto(f"{URL}/#/agent/refine/deck/{R}")
-    stage = page.locator("aside.agent-stage")
+    stage = _stage(page)
     stage.get_by_text("Preview changed since last export").wait_for()
     page.get_by_text("No changes yet.", exact=True).wait_for()
     assert stage.get_by_role("button", name="Export .pptx").count() == 0
@@ -172,4 +180,4 @@ def test_a_turn_that_vanishes_does_not_leave_the_thread_working(page, api):  # c
     page.get_by_role("list", name="Turns").get_by_text("Working…").wait_for()  # the lock row, on the third read
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     assert page.get_by_label("Instruction").is_enabled()
-    assert page.locator("aside.agent-stage").get_by_role("button", name="Undo last turn").is_enabled()
+    assert _stage(page).get_by_role("button", name="Undo last turn").is_enabled()

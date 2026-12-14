@@ -1,6 +1,6 @@
 // Refine threads on the Agent screen (spec refine-chat-design, amendment 2026-11-22): the picker and the chat go in the
 // stream, the document in the stage's `Document` tab. Agent.tsx mounts these; the rules live in lib/agent.ts.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import {
@@ -253,14 +253,13 @@ export function RefineStream({ refine, emptyLine }: { refine: Refine; emptyLine:
 
 /** The stage of a Refine thread: `Undo last turn`, then one tab, `Document`, holding the live view. `canEdit` false (a
  * viewer, D3) hides Undo and the export button: the export notice still shows. */
-export function RefineStage({ refine, canEdit, idPrefix, head }: { refine: Refine; canEdit: boolean; idPrefix: string; head?: ReactNode }) {
+export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; canEdit: boolean; idPrefix: string }) {
   const { doc, turns, running, project, html, manifest, undoError, exportError, undoing, exporting } = refine;
   const changed = turns ? refineChanged(turns) : [];
   return (
     <>
       <div className="agent-side-head">
         <StepTabs label="Stage" tabs={[{ id: "document", label: "Document" }]} active="document" onSelect={() => {}} />
-        {head}
       </div>
       {doc && canEdit && (
         <div className="refine-undo">
