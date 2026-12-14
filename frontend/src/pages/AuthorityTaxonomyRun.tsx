@@ -17,7 +17,7 @@ function Head({ title, run }: { title: string; run?: boolean }) {
   return (
     <ScreenHead
       workspace={["Theme Lab", "#/rdLab"]}
-      crumbs={[["Define theme", "#/taxonomy"], run ? ["Authority sources", BASE] : ["Authority sources"], ...(run ? [[title] as [string]] : [])]}
+      crumbs={run ? [["Define theme", "#/taxonomy"], ["Authority sources", BASE], [title]] : [["Define theme", "#/taxonomy"], ["Authority sources"]]}
       title={title}
     />
   );
