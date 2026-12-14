@@ -130,7 +130,7 @@ def test_one_item_of_each_kind_newest_first(db):
         "vrec_6", "Item 6 Approve Reverse Stock Split: refer → against", "Test Corp", "analyst1")
     assert override["authors"] == ["analyst1", "analyst2"]
     draft = by_kind["outreach_draft"]
-    assert (draft["ref"], draft["title"], draft["company"], draft["authors"]) == ("drf_1", "letter on climate", "Test Corp", ["analyst1", "analyst3"])
+    assert (draft["ref"], draft["title"], draft["company"], draft["authors"]) == ("drf_1", "Letter on climate", "Test Corp", ["analyst1", "analyst3"])
     version = by_kind["guideline_version"]
     assert (version["ref"], version["title"], version["staged_by"], version["authors"]) == ("1", "Voting guidelines version 1", "approver1", ["approver1"])
     exception = by_kind["client_exception"]
@@ -138,7 +138,7 @@ def test_one_item_of_each_kind_newest_first(db):
         "cexc_1", "exclusion list · Nordic Sovereign", "Alpha AG", "nordic")
     triage = by_kind["triage_item"]
     assert (triage["title"], triage["category_label"], triage["staged_at"], triage["authors"]) == (
-        "Broken commitment: Publish a target", "Broken commitment", None, ["analyst1"])
+        "Publish a target", "Broken commitment", None, ["analyst1"])
     stamps = [i["staged_at"] for i in body["items"] if i["staged_at"]]
     assert stamps == sorted(stamps, reverse=True)
     assert body["items"][-1]["kind"] == "triage_item"  # no staged_at: last

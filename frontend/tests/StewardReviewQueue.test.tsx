@@ -10,13 +10,13 @@ import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardRevi
 import { beaconWaiting, kindLine, mayPress, needsLine, stagedLine, type ReviewItem, type ReviewQueue } from "../src/features/stewardiq/review/review";
 
 const item = (over: Partial<ReviewItem>): ReviewItem => ({
-  kind: "outreach_draft", ref: "drf_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
+  kind: "outreach_draft", ref: "drf_1", title: "Letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
   authors: ["analyst1"], mandate_id: null, category_label: null, ...over,
 });
 const OVERRIDE = item({ kind: "vote_override", ref: "vrec_6", title: "Item 6 Approve Reverse Stock Split: refer → against", authors: ["analyst1", "analyst2"] });
 const VERSION = item({ kind: "guideline_version", ref: "1", title: "Voting guidelines version 1", company: null, staged_by: "approver1", authors: ["approver1"] });
 const EXCEPTION = item({ kind: "client_exception", ref: "cexc_1", title: "exclusion list · Nordic", company: "Alpha AG", mandate_id: "nordic" });
-const TRIAGE = item({ kind: "triage_item", ref: "commitment:cm1", title: "Broken commitment: Publish a target", staged_at: null, category_label: "Broken commitment" });
+const TRIAGE = item({ kind: "triage_item", ref: "commitment:cm1", title: "Publish a target", staged_at: null, category_label: "Broken commitment" });
 const QUEUE: ReviewQueue = { items: [item({}), OVERRIDE, VERSION, EXCEPTION, TRIAGE], ballots: 4 };
 const as = (user_id: string, role: "viewer" | "analyst" | "approver") => ({ user_id, name: user_id, role });
 
