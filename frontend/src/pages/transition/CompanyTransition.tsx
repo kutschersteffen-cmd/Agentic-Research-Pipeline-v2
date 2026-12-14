@@ -36,8 +36,8 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const current = frameworkTab ? framework : legacy;
   const tabs = COMPANY_TABS.filter(([key]) => climate || FRAMEWORK_TABS.includes(key));
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Plan assessment", "#/transition/plans"], [company]]}
         title={company}
         id={head ? [head.sector, head.region, head.issuer_ref].filter(Boolean).join(" · ") : undefined}
