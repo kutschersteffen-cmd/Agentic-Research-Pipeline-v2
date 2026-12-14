@@ -33,8 +33,8 @@ export function EvidenceAudit({ params }: { params: string[] }) {
     }
   };
   return (
-    <div className="page ti-page ti-focus scr-page">
-      <ScreenHead
+    <div className="page ti-page ti-focus scr-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Evidence & Action-Barriers"]]}
         title="Evidence & Action-Barriers"
         lead="Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted."

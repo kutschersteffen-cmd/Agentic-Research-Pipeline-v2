@@ -51,8 +51,8 @@ function Overview() {
   }, [q.data, category, kind, rule, status, search]);
   const proposed = (q.data ?? []).filter((i) => i.status === "proposed").length;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Plan Indicators"]]}
         title="Plan Indicators"
         lead="The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas."

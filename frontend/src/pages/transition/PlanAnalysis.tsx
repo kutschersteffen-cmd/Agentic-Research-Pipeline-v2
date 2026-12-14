@@ -20,8 +20,8 @@ export function PlanAnalysis() {
   const shown = rows.filter(ROW_TABS.find(([key]) => key === tab)![2]);
   const canRun = me?.role === "analyst" || me?.role === "approver";
   return (
-    <div className="page ti-page scr-page pa-page">
-      <ScreenHead
+    <div className="page ti-page scr-page pa-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Plan assessment"]]}
         title="Plan assessment"
         lead="Each company's transition plan against the framework's barriers: how credible the plan is, how feasible it is, and the grade the scoring rules give it."
