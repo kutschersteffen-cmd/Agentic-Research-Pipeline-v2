@@ -13,6 +13,7 @@ import { WORKSPACES, type WorkspaceId } from "../src/lib/processes";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
+import { PanelHost } from "./PanelHost";
 import { ReviewControls } from "../src/components/ReviewControls";
 import * as reviewer from "../src/lib/reviewer";
 
@@ -158,7 +159,7 @@ describe("Agent empty state (F10)", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))));
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<Agent selected={null} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />);
+    render(<PanelHost><Agent selected={{ kind: "plan", id: "p1" }} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} /></PanelHost>);
     fireEvent.click(await screen.findByRole("tab", { name: "Steps" }));
     expect(screen.getByText("The selected plan’s steps, changes and audit trail show here.")).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Script" })).toBeNull();
