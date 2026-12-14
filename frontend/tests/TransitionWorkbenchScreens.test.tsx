@@ -55,6 +55,13 @@ const DETAIL = {
   companies: [{ issuer_ref: "iss_volt", company: "Volt Power AG" }, { issuer_ref: "iss_steel", company: "Nordstahl AG" }],
 };
 
+const FW_DETAIL = {
+  issuer_ref: "iss_volt", company: "Volt Power AG", sector: "Power & Utilities", region: "European Union", credibility: null, credibility_tier: null,
+  feasibility: null, feasibility_tier: null, blocked_share_pct: null, final_score: null, capped: false, grade: null, stewardiq_grade: null,
+  conclusion: "Not placed", provisional: false, pillars: { regulation: null, technology: null, demand: null, economics: null, any_pillar: null },
+  components: [], rules: [], actions: [],
+};
+
 let role = "analyst";
 let cell: Record<string, unknown>;
 let pathway: Record<string, unknown>;
@@ -97,6 +104,7 @@ beforeEach(() => {
     }
     if (u.endsWith("/research/draft-benchmark")) return json({ value: {}, ungrounded: ["low_carbon_capex_pct"], proposal: null });
     if (u.includes("/research/documents/")) return new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 });
+    if (u.includes("/api/design-studio/frameworks/") && u.includes("/companies/")) return json(FW_DETAIL);
     if (u.endsWith("/detail")) return u.includes("missing") ? json({ detail: "no inputs for company missing" }, 404) : json(DETAIL);
     if (u.includes("/barriers/cells/") && u.endsWith("/ratify")) {
       cell = { ...cell, rating: (cell.proposed as { rating: string }).rating, status: "ratified", proposed: null };
@@ -136,7 +144,7 @@ afterEach(() => {
 
 describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
-    renderAt("/transition/company/iss_volt");
+    renderAt("/transition/company/iss_volt?tab=walk-talk");
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
     expect(screen.getByText("Partly")).toBeTruthy();
@@ -147,9 +155,8 @@ describe("Company page", () => {
     expect(await screen.findByText("BREACHED")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
     expect(screen.getByTestId("exposure-PWR-T1-European Union").textContent).toContain("L");
-    fireEvent.click(screen.getByRole("tab", { name: "Actions × Tech Barriers" }));
-    expect(await screen.findByText("Credible")).toBeTruthy();
-    expect(screen.getByText("No barrier match")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Actions and barriers" }));
+    expect(await screen.findByText("No plan actions recorded.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Coverage & Extraction" }));
     expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
     expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
@@ -158,7 +165,7 @@ describe("Company page", () => {
   });
 
   it("shows an unknown company's error", async () => {
-    renderAt("/transition/company/missing");
+    renderAt("/transition/company/missing?tab=walk-talk");
     expect((await screen.findByRole("alert")).textContent).toContain("no inputs");
   });
 });
@@ -246,7 +253,7 @@ describe("Policies & Pathways", () => {
 
 describe("Later screens and helpers", () => {
   it("shows the next-in-plan card and a not-found card", async () => {
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
     cleanup();
     renderAt("/transition/nope");

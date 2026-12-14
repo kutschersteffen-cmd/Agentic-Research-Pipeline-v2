@@ -13,6 +13,7 @@ import { ledgerHref } from "../lib/argusLedger";
 import { TRANSITION_PLAN_TEMPLATE, earlierFailedLine, flowReviewHref, groupByCompany, notInRun, periodText, walkTalkLine } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewDecision, TransitionPlanIndicatorDef } from "../types";
 import { citationSource } from "../lib/citationSource";
+import { CLIMATE_FRAMEWORK, companyScreenHref, issuerRef } from "../lib/frameworkAssess";
 import { useResultRows, type Row } from "./argusResultsData";
 
 /** The row a "How was this found?" link belongs to, named for a screen reader. */
@@ -256,6 +257,7 @@ export function ArgusResults({ flow, title }: { flow: Flow; title?: string }) {
               <li key={r.company_id}>
                 <span className="argus-walk-talk-name">{r.name}</span>
                 <span className="argus-walk-talk-line">{walkTalkLine(r, indicators)}</span>
+                <a href={companyScreenHref(issuerRef(r.company_id, flow.companies.find((c) => c.company_id === r.company_id)?.isin), CLIMATE_FRAMEWORK)}>Open in Design Studio</a>
               </li>
             ))}
           </ul>
