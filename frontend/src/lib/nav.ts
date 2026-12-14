@@ -23,6 +23,9 @@ const RETIRED: [string, string][] = [
   // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
   ["portfolioMonitor", "#/issuer360"],
   ["triage", "#/stewardship/review"],
+  // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
+  ["stewardiq/overlay", "#/proxybeacon/policy"],
+  ["stewardship/mandates", "#/proxybeacon/policy"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
@@ -30,7 +33,6 @@ const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
-  ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 

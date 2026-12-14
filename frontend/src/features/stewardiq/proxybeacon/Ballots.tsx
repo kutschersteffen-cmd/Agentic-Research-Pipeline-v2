@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
 import { ItemDetail } from "./ItemDetail";
 import { SourceColumn } from "./SourceColumn";
-import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
+import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, splitIds, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
 /** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
 export function Ballots({ meetingParam }: { meetingParam: string | null }) {
@@ -19,21 +19,23 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const [itemId, setItemId] = useState<string | null>(null);
   const [factId, setFactId] = useState<string | null>(null);
 
+  const splits = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.split(m.meeting_id), queryFn: () => votesApi.split(m.meeting_id) })) });
+  const splitSet = new Set(splits.flatMap((q) => (q.data ? splitIds(q.data) : [])));
   const details = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.meeting(m.meeting_id), queryFn: () => votesApi.meeting(m.meeting_id) })) });
   const loaded = details.flatMap((d) => (d.data ? [d.data] : []));
   const picked = useQuery({ queryKey: voteKeys.meeting(meetingId ?? ""), queryFn: () => votesApi.meeting(meetingId!), enabled: meetingId !== null });
   const meeting = picked.data ?? null;
 
   const needs = rows.reduce((n, m) => n + m.open_items, 0);
-  const count = (t: ItemTab) => (t === "needs" ? needs : t === "significant" ? significant.size : loaded.reduce((n, d) => n + d.items.filter((i) => inTab(i, t)).length, 0));
+  const count = (t: ItemTab) => (t === "needs" ? needs : t === "significant" ? significant.size : t === "split" ? splitSet.size : loaded.reduce((n, d) => n + d.items.filter((i) => inTab(i, t)).length, 0));
   const has = (m: MeetingRow) => {
     const d = loaded.find((x) => x.meeting_id === m.meeting_id);
-    return tab === "all" || !d || d.items.some((i) => inTab(i, tab, significant));
+    return tab === "all" || !d || d.items.some((i) => inTab(i, tab, significant, splitSet));
   };
   // A meeting named in the address that is not open is added on top, without a count.
   const shown: (MeetingRow | MeetingDetail)[] = [...rows.filter(has)];
   if (meeting && !rows.some((m) => m.meeting_id === meeting.meeting_id)) shown.unshift(meeting);
-  const items = meeting ? meeting.items.filter((i) => inTab(i, tab, significant) || i.item_id === itemId) : [];
+  const items = meeting ? meeting.items.filter((i) => inTab(i, tab, significant, splitSet) || i.item_id === itemId) : [];
   const item = meeting?.items.find((i) => i.item_id === itemId) ?? null;
   const fact = meeting?.facts.find((f) => f.fact_id === factId) ?? null;
   const version = useQuery({ queryKey: voteKeys.version, queryFn: votesApi.guidelinesVersion });
@@ -56,7 +58,8 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
           ))}
         </div>
         <div className="pb-bar2">
-          <ExportDecisions meeting={meetingId} />
+          <ExportCsv meeting={meetingId} path="export.csv" label="Export decisions (CSV)" file="decisions" />
+          <ExportCsv meeting={meetingId} path="export-split.csv" label="Split decisions (CSV)" file="split-decisions" />
           {version.data !== undefined && <span className="muted">Guidelines version {version.data}</span>}
           <a href="#/proxybeacon/policy">Policy and backtest</a>
         </div>
@@ -208,13 +211,13 @@ function Dates({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolea
   );
 }
 
-/** The selected meeting's `export.csv`, fetched with the signed-in token and saved as a file. */
-function ExportDecisions({ meeting }: { meeting: string | null }) {
+/** A CSV of the selected meeting, fetched with the signed-in token and saved as a file. */
+function ExportCsv({ meeting, path, label, file }: { meeting: string | null; path: "export.csv" | "export-split.csv"; label: string; file: string }) {
   const [error, setError] = useState<string | null>(null);
-  const download = () => votesApi.exportText("export.csv", meeting!).then((text) => { saveText(text, "text/csv", `decisions-${meeting}.csv`); setError(null); }, (e: Error) => setError(e.message));
+  const download = () => votesApi.exportText(path, meeting!).then((text) => { saveText(text, "text/csv", `${file}-${meeting}.csv`); setError(null); }, (e: Error) => setError(e.message));
   return (
     <>
-      <button type="button" className="secondary" disabled={!meeting} onClick={() => void download()}>Export decisions (CSV)</button>
+      <button type="button" className="secondary" disabled={!meeting} onClick={() => void download()}>{label}</button>
       {error && <span className="error-text" role="alert">{error}</span>}
     </>
   );

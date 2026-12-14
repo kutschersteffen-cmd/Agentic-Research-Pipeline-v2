@@ -97,3 +97,7 @@
 .pb-slider input[type="range"] { width: 100%; }
 .pb-table th { overflow-wrap: normal; }
 @media (max-width: 699px) { .pb-table { table-layout: auto; min-width: 560px; } }
+
+/* Slice 5: client mandates and split voting. */
+.pb-pending { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.pb-split { margin-top: 12px; }

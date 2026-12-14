@@ -1,4 +1,4 @@
-import { lazy, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { api } from "../api/client";
 import { StewardHead } from "../components/StewardHead";
 import { useMe } from "../lib/reviewer";
@@ -8,8 +8,6 @@ import { StewardReporting } from "../features/stewardiq/reporting/StewardReporti
 import { StewardReviewQueue } from "../features/stewardiq/review/StewardReviewQueue";
 
 export { STAGE_TABS };
-
-const ClientOverlay = lazy(() => import("../features/stewardiq/ClientOverlay").then((x) => ({ default: x.ClientOverlay })));
 
 /** Which companies the house program covers (see backend stewardship/universe.py): the buttons go in the head, the count and hint under it. */
 function useHouseUniverse(onChanged: () => void) {
@@ -60,11 +58,11 @@ function useHouseUniverse(onChanged: () => void) {
 }
 
 /** The page's title is the screen's name from the StewardIQ menu, not the workspace's. */
-const TITLES = { drafting: "Drafting", mandates: "Client overlay", reporting: "Reporting" } as const;
+const TITLES = { drafting: "Drafting", reporting: "Reporting" } as const;
 
-/** StewardIQ workspace: Outreach Drafting, Client overlay and FIR VOICE Reporting. */
-export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string; mandateId?: string }) {
-  const tab = initialTab === "mandates" || initialTab === "reporting" || initialTab === "review" ? initialTab : "drafting";
+/** StewardIQ workspace: Outreach Drafting, FIR VOICE Reporting and the Review Queue. */
+export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
+  const tab = initialTab === "reporting" || initialTab === "review" ? initialTab : "drafting";
   const [reloadKey, setReloadKey] = useState(0);
   const bump = () => setReloadKey((k) => k + 1);
   const universe = useHouseUniverse(bump);
@@ -79,7 +77,6 @@ export function StewardWorkflow({ initialTab, mandateId }: { initialTab?: string
       />
       {universe.note}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
-      {tab === "mandates" && <ClientOverlay key={reloadKey} mandateId={mandateId} />}
       {tab === "reporting" && <StewardReporting />}
     </div>
   );

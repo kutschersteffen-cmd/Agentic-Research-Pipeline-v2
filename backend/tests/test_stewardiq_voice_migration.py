@@ -215,6 +215,7 @@ NEW_TABLE_COLUMNS = {  # AC-6: (column_name, data_type, is_nullable, column_defa
         ('decided_at', 'timestamp with time zone', 'YES', None, 'NEVER'),
         ('created_at', 'timestamp with time zone', 'NO', 'now()', 'NEVER'),
         ('extension_metadata', 'jsonb', 'NO', "'{}'::jsonb", 'NEVER'),
+        ('vote_direction', 'text', 'YES', None, 'NEVER'),  # slice 5, revision 0026
     ],
     "stw_report_runs": [
         ('report_run_id', 'text', 'NO', "('rep_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 12))", 'NEVER'),

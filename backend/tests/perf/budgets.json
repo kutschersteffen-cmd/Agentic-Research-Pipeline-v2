@@ -500,6 +500,9 @@
     "flat": true,
     "max_sql": 5
   },
+  "GET /api/stewardship/voting/export-split.csv": {
+    "skip": "needs a voting meeting; the perf seed has none"
+  },
   "GET /api/stewardship/voting/export.csv": {
     "skip": "needs a voting meeting; the perf seed has none"
   },
@@ -530,6 +533,10 @@
   "GET /api/stewardship/voting/significant-votes.json": {
     "flat": true,
     "max_sql": 2
+  },
+  "GET /api/stewardship/voting/split-summary": {
+    "flat": true,
+    "max_sql": 3
   },
   "GET /api/stewardship/worklist": {
     "class": "page",

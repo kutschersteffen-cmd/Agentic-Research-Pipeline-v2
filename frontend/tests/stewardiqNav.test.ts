@@ -67,6 +67,12 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
   assert.equal(redirectHash("#/stewardiq"), null);
 });
 
+test("the Client overlay addresses land on Policy and backtest, whatever follows (slice 5, AC-75)", () => {
+  for (const from of ["#/stewardship/mandates", "#/stewardiq/overlay", "#/stewardship/mandates/nordic", "#/stewardiq/overlay/nordic"])
+    assert.equal(redirectHash(from), "#/proxybeacon/policy", from);
+  assert.ok(!steward.screens.some(([h]) => h.includes("mandates")) && !STAGE_IDS.has("mandates"));
+});
+
 test("the Engagement page, the Priority worklist and the Selection Workbench land on Engagements (AC-92)", () => {
   for (const from of ["#/engagement", "#/stewardship/workbench"]) assert.equal(redirectHash(from), "#/engagements", from);
   for (const from of ["#/selection", "#/stewardiq/selection"]) assert.equal(redirectHash(from), "#/engagements/universes", from);
@@ -151,8 +157,7 @@ test("the other workspaces' screens, row and More are unchanged (AC-21)", () => 
 });
 
 test("STAGE_TABS and the engage step labels are the final ones (AC-22, AC-94)", () => {
-  // "Client overlay" leaves STAGE_TABS with slice 5; until it is on main it may still be listed.
-  assert.deepEqual(STAGES.map((s) => s.label).filter((l) => l !== "Client overlay"), ["Drafting", "Reporting", "Review Queue"]);
+  assert.deepEqual(STAGES.map((s) => s.label), ["Drafting", "Reporting", "Review Queue"]);
   const engage = steward.processes.find((p) => p.id === "engage")!;
   assert.deepEqual(engage.steps.map((s) => s.label), ["Issuer 360", "Engagements", "Drafting"]);
 });
