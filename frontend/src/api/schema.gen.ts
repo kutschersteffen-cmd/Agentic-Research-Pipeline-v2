@@ -12049,7 +12049,7 @@ export interface components {
             snapshot_dates?: string[];
             spec?: components["schemas"]["AnalyticSpec"] | null;
             /** Trend */
-            trend?: components["schemas"]["TrendPoint"][] | null;
+            trend?: components["schemas"]["arp__schemas__portfolio__TrendPoint"][] | null;
             /**
              * Unit
              * @default
@@ -15685,6 +15685,7 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+            trend?: components["schemas"]["DriverTrend"] | null;
             /** Updated At */
             updated_at: string | null;
             /** Updated By */
@@ -15731,6 +15732,7 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+            trend?: components["schemas"]["DriverTrend"] | null;
             /** Updated At */
             updated_at: string | null;
             /** Updated By */
@@ -16035,6 +16037,15 @@ export interface components {
             summary?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /** DriverTrend */
+        DriverTrend: {
+            /** Flag */
+            flag: string;
+            /** History */
+            history: components["schemas"]["arp__domains__rd_lab__drivers__TrendPoint"][];
+            /** Share */
+            share: number;
         };
         /** EdgeIn */
         EdgeIn: {
@@ -21087,7 +21098,7 @@ export interface components {
             snapshot_dates?: string[];
             spec?: components["schemas"]["AnalyticSpec"] | null;
             /** Trend */
-            trend?: components["schemas"]["TrendPoint"][] | null;
+            trend?: components["schemas"]["arp__schemas__portfolio__TrendPoint"][] | null;
             /**
              * Unit
              * @default
@@ -25644,12 +25655,6 @@ export interface components {
                 [key: string]: components["schemas"]["RelationResult"];
             };
         };
-        /** TrendPoint */
-        TrendPoint: {
-            /** As Of */
-            as_of: string;
-            result: components["schemas"]["AggregationResult"];
-        };
         /** TrendsContent */
         TrendsContent: {
             /** Cagr Pct */
@@ -27013,6 +27018,21 @@ export interface components {
             history?: components["schemas"]["HistoryTurn"][];
             /** Question */
             question: string;
+        };
+        /** TrendPoint */
+        arp__domains__rd_lab__drivers__TrendPoint: {
+            /** Mention Count */
+            mention_count: number;
+            /** Period */
+            period: string;
+            /** Share */
+            share: number;
+        };
+        /** TrendPoint */
+        arp__schemas__portfolio__TrendPoint: {
+            /** As Of */
+            as_of: string;
+            result: components["schemas"]["AggregationResult"];
         };
     };
     responses: never;

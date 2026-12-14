@@ -7,9 +7,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_taxonomy_store
+from arp.api.deps import get_taxonomy_store, settings_dep
+from arp.config import Settings
 from arp.db import company_view as view
-from arp.db.session import transaction
+from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     Driver,
@@ -28,8 +29,10 @@ company_router = APIRouter(prefix="/api/companies", tags=["drivers"])
 
 
 @router.get("", response_model=list[Driver])
-def list_drivers(kind: str | None = None, stage: str | None = None, jurisdiction: str | None = None) -> list[Driver]:
-    return rd_lab.list_drivers(kind, stage, jurisdiction)
+def list_drivers(kind: str | None = None, stage: str | None = None, jurisdiction: str | None = None,
+                 settings: Settings = Depends(settings_dep)) -> list[Driver]:
+    trends = rd_lab.driver_trends(rd_lab.load_documents(require_dsn(settings)))
+    return [d.model_copy(update={"trend": trends.get(d.driver_id)}) for d in rd_lab.list_drivers(kind, stage, jurisdiction)]
 
 
 @router.post("", status_code=201, response_model=Driver)
@@ -44,8 +47,9 @@ def review_link(body: DriverLinkReviewIn, user: Principal = Depends(require_role
 
 
 @router.get("/{driver_id}", response_model=DriverDetail)
-def read_driver(driver_id: str) -> DriverDetail:
-    return rd_lab.get_driver(driver_id)
+def read_driver(driver_id: str, settings: Settings = Depends(settings_dep)) -> DriverDetail:
+    driver = rd_lab.get_driver(driver_id)
+    return driver.model_copy(update={"trend": rd_lab.driver_trends(rd_lab.load_documents(require_dsn(settings))).get(driver_id)})
 
 
 @router.patch("/{driver_id}", response_model=Driver)

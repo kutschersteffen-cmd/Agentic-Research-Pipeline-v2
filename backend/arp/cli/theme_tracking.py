@@ -71,6 +71,8 @@ def list_trends() -> None:
 
 @theme_tracking_app.command("terms")
 def terms() -> None:
-    """The extra queries the radar's EDGAR and GDELT sources take from the tracked definitions, one line per theme."""
-    groups = rd_lab.tracked_query_groups(get_settings())
-    typer.echo("\n".join([*(" OR ".join(g) for g in groups), f"queries: {len(groups)}, terms: {sum(map(len, groups))}"]))
+    """The extra queries the radar's EDGAR and GDELT sources take from the tracked definitions and drivers, one line each."""
+    theme_groups, driver_groups = rd_lab.query_plan(get_settings())
+    lines = [*(" OR ".join(g) for g in theme_groups), *(f"driver {d}: {' OR '.join(g)}" for d, g in driver_groups)]
+    groups = [*theme_groups, *(g for _, g in driver_groups)]
+    typer.echo("\n".join([*lines, f"queries: {len(groups)}, terms: {sum(map(len, groups))}"]))
