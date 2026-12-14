@@ -899,6 +899,7 @@ class StwClientExceptionModel(Base):
     status: Mapped[str] = mapped_column(Text)
     exception_type: Mapped[str] = mapped_column(Text)
     theme: Mapped[str | None] = mapped_column(Text, nullable=True)
+    vote_direction: Mapped[str | None] = mapped_column(Text, nullable=True)
     decision: Mapped[str] = mapped_column(Text)
     rule_payload: Mapped[dict] = mapped_column(JSONB)
     note: Mapped[str] = mapped_column(Text)

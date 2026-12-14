@@ -66,7 +66,6 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     links: [
       ["#/portfolio-monitoring/emissions", "Portfolio Monitor"],
       ["#/triage", "Triage Inbox"],
-      ["#/stewardship/mandates", "Client overlay"],
     ],
   },
 ];

@@ -20,10 +20,12 @@ from arp.stewardship.worklist import fund_holdings
 HOUSE = "house"
 HOUSE_LABEL = "House"
 EXCEPTION_TYPES = ("exclusion_list", "programme_override", "threshold_override", "reporting_overlay")
+VOTING_OVERRIDE = "voting_override"
+VOTE_DIRECTIONS = ("for", "against", "abstain")
 LIVE = ("open", "acknowledged", "pending", "active")
 _CID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _COLUMNS = (
-    "exception_id, client_id, legacy_company_id, exception_type, theme, note, status, decision, "
+    "exception_id, client_id, legacy_company_id, exception_type, theme, vote_direction, note, status, decision, "
     "extension_metadata->>'created_by' AS created_by, decided_by, decided_at, created_at"
 )
 
@@ -63,6 +65,11 @@ def _mandate_portfolios(store) -> dict[str, dict]:
     for cid in sorted(clients):
         out[cid] = clients[cid] | {"label": clients[cid]["label"] or cid}
     return out
+
+
+def client_mandates(store) -> list[dict]:
+    """`[{mandate_id, label}]` of the client mandates by id, without the house and without reading any holdings."""
+    return [{"mandate_id": mid, "label": m["label"]} for mid, m in _mandate_portfolios(store).items() if mid != HOUSE]
 
 
 def _company_names(store) -> dict[str, str]:
@@ -117,6 +124,7 @@ def _exception(row) -> dict:
         "company_id": r["legacy_company_id"],
         "exception_type": r["exception_type"],
         "theme": r["theme"],
+        "vote_direction": r["vote_direction"],
         "note": r["note"],
         "status": r["status"],
         "decision": r["decision"],
@@ -172,24 +180,46 @@ def overlay(store, dsn: str, records, mandate_id: str) -> dict:
     }
 
 
+def _check_voting_override(
+    company_id: str | None, theme: str | None, vote_direction: str | None, positions: frozenset[str]
+) -> None:
+    if theme not in positions:
+        raise ValueError(f"Unknown voting position '{theme}'")
+    if vote_direction is None:
+        raise ValueError("vote_direction is required for voting_override")
+    if vote_direction not in VOTE_DIRECTIONS:
+        raise ValueError("vote_direction must be for, against or abstain")
+    if company_id is not None:
+        raise ValueError("company_id is not allowed for voting_override")
+
+
 def create_exception(
-    store, dsn: str, mandate_id: str, *, company_id: str, exception_type: str, note: str, theme: str | None, created_by: str
-) -> dict:
+    store, dsn: str, mandate_id: str, *, company_id: str | None, exception_type: str, note: str, theme: str | None,
+    created_by: str, vote_direction: str | None = None, voting_positions: frozenset[str] = frozenset(),
+) -> dict:  # fmt: skip
+    """`voting_positions`: the issue ids of the active voting guidelines, which a `voting_override` must name in `theme`."""
     if mandate_id == HOUSE:
         raise UnknownMandate(mandate_id)
     m = _mandate(store, mandate_id)
     if not (note := note.strip()):
         raise ValueError("Note must not be blank")
-    rows, _ = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
-    if company_id not in {r["company_id"] for r in rows}:
-        raise ValueError(f"Company {company_id} is not held by mandate {mandate_id}")
+    if exception_type == VOTING_OVERRIDE:
+        _check_voting_override(company_id, theme, vote_direction, voting_positions)
+    else:
+        if vote_direction is not None:
+            raise ValueError("vote_direction is only allowed for voting_override")
+        rows, _ = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
+        if company_id is None:
+            raise ValueError("company_id is required")
+        if company_id not in {r["company_id"] for r in rows}:
+            raise ValueError(f"Company {company_id} is not held by mandate {mandate_id}")
     exception_id = new_id("cexc")
     with transaction(dsn) as s:
         s.execute(
             text(
                 "INSERT INTO stw_client_exceptions (exception_id, source, client_id, client_name, legacy_company_id, "
-                "exception_type, theme, note, status, decision, extension_metadata) VALUES (:id, 'app', :c, :name, "
-                ":company, :type, :theme, :note, 'open', 'pending', CAST(:meta AS jsonb))"
+                "exception_type, theme, vote_direction, note, status, decision, extension_metadata) VALUES (:id, 'app', :c, :name, "
+                ":company, :type, :theme, :direction, :note, 'open', 'pending', CAST(:meta AS jsonb))"
             ),
             {
                 "id": exception_id,
@@ -198,6 +228,7 @@ def create_exception(
                 "company": company_id,
                 "type": exception_type,
                 "theme": theme,
+                "direction": vote_direction,
                 "note": note,
                 "meta": json.dumps({"created_by": created_by}),
             },

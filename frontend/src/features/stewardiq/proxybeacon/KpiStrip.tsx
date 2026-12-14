@@ -9,6 +9,7 @@ export function KpiStrip() {
   const significant = useQuery({ queryKey: voteKeys.significant, queryFn: votesApi.significant });
   const meetings = useQuery({ queryKey: voteKeys.meetings, queryFn: votesApi.meetings });
   const readiness = useQuery({ queryKey: voteKeys.readiness, queryFn: votesApi.readiness });
+  const split = useQuery({ queryKey: voteKeys.splitSummary, queryFn: votesApi.splitSummary });
   const kpis: Kpi[] = [];
   const c = check.data;
   if (c) {
@@ -31,8 +32,9 @@ export function KpiStrip() {
       kpis.push({ figure: `${pct(ready)} %`, label: `${base}, target ${r.target_pct} %${r.late > 0 ? ` · ${r.late} late` : ""}`, amber: ready < r.target_pct });
     }
   }
-  const settled = [check, significant, meetings, readiness].every((q) => !q.isPending);
-  if (!settled) return null; // all four figures appear together
+  if (split.data) kpis.push({ figure: String(split.data.split_items), label: "split across mandates" });
+  const settled = [check, significant, meetings, readiness, split].every((q) => !q.isPending);
+  if (!settled) return null; // all the figures appear together
   return (
     <dl className="pb-kpis" aria-label="Key figures">
       {kpis.map((k) => (

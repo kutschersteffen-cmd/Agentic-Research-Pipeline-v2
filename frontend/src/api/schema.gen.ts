@@ -7438,7 +7438,8 @@ export interface paths {
         put?: never;
         /**
          * Post Exception
-         * @description Record where a client departs from the house view for a company it holds.
+         * @description Record where a client departs from the house view for a company it holds, or (`voting_override`) votes a
+         *     position of the house voting guidelines differently.
          */
         post: operations["post_exception_api_stewardship_mandates__mandate_id__exceptions_post"];
         delete?: never;
@@ -8214,6 +8215,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/export-split.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export Split Csv */
+        get: operations["get_export_split_csv_api_stewardship_voting_export_split_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/export.csv": {
         parameters: {
             query?: never;
@@ -8371,6 +8389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Split */
+        get: operations["get_split_api_stewardship_voting_meetings__meeting_id__split_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/npx-coverage": {
         parameters: {
             query?: never;
@@ -8516,6 +8551,23 @@ export interface paths {
         };
         /** Get Significant Votes */
         get: operations["get_significant_votes_api_stewardship_voting_significant_votes_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/split-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Split Summary */
+        get: operations["get_split_summary_api_stewardship_voting_split_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13874,20 +13926,24 @@ export interface components {
             status: string;
             /** Theme */
             theme: string | null;
+            /** Vote Direction */
+            vote_direction: string | null;
         };
         /** ClientExceptionCreate */
         ClientExceptionCreate: {
             /** Company Id */
-            company_id: string;
+            company_id?: string | null;
             /**
              * Exception Type
              * @enum {string}
              */
-            exception_type: "exclusion_list" | "programme_override" | "threshold_override" | "reporting_overlay";
+            exception_type: "exclusion_list" | "programme_override" | "threshold_override" | "reporting_overlay" | "voting_override";
             /** Note */
             note: string;
             /** Theme */
             theme?: string | null;
+            /** Vote Direction */
+            vote_direction?: string | null;
         };
         /** ClientExceptionDecision */
         ClientExceptionDecision: {
@@ -24471,6 +24527,51 @@ export interface components {
              * @default []
              */
             urls: string[];
+        };
+        /** SplitItem */
+        SplitItem: {
+            /** Directions */
+            directions: {
+                [key: string]: string;
+            };
+            /** House */
+            house: string;
+            /** Item Id */
+            item_id: string;
+            /** Item Number */
+            item_number: string | null;
+        };
+        /** SplitMandate */
+        SplitMandate: {
+            /** Label */
+            label: string;
+            /** Mandate Id */
+            mandate_id: string;
+        };
+        /** SplitMandateSummary */
+        SplitMandateSummary: {
+            /** Label */
+            label: string;
+            /** Mandate Id */
+            mandate_id: string;
+            /** Split Items */
+            split_items: number;
+            /** Voting Overrides */
+            voting_overrides: number;
+        };
+        /** SplitMatrix */
+        SplitMatrix: {
+            /** Items */
+            items: components["schemas"]["SplitItem"][];
+            /** Mandates */
+            mandates: components["schemas"]["SplitMandate"][];
+        };
+        /** SplitSummary */
+        SplitSummary: {
+            /** Mandates */
+            mandates: components["schemas"]["SplitMandateSummary"][];
+            /** Split Items */
+            split_items: number;
         };
         /** StageCostRow */
         StageCostRow: {
@@ -42656,6 +42757,37 @@ export interface operations {
             };
         };
     };
+    get_export_split_csv_api_stewardship_voting_export_split_csv_get: {
+        parameters: {
+            query: {
+                meeting_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_export_csv_api_stewardship_voting_export_csv_get: {
         parameters: {
             query: {
@@ -42980,6 +43112,37 @@ export interface operations {
             };
         };
     };
+    get_split_api_stewardship_voting_meetings__meeting_id__split_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitMatrix"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_npx_coverage_api_stewardship_voting_npx_coverage_get: {
         parameters: {
             query?: never;
@@ -43229,6 +43392,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_split_summary_api_stewardship_voting_split_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitSummary"];
                 };
             };
         };
