@@ -162,11 +162,11 @@ const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} c
 function HeadLinks({ head }: { head: Head }) {
   const filing = webUrl(head.latest_filing?.source_url);
   const ref = issuerRef(head.id, head.identifiers.find((i) => i.scheme === "ISIN")?.value);
-  // the link shows only when the Climate transition framework has this company (an unknown ref answers 404)
-  const inFramework = useQuery({ queryKey: ["framework-company", CLIMATE_FRAMEWORK, ref], queryFn: () => assessApi.company(CLIMATE_FRAMEWORK, ref), retry: false });
+  // the link shows only when the Climate transition framework has this company; one cheap list serves every ledger page
+  const refs = useQuery({ queryKey: ["framework-company-refs", CLIMATE_FRAMEWORK], queryFn: () => assessApi.companyRefs(CLIMATE_FRAMEWORK), staleTime: 60_000, retry: false });
   return (
     <span className="ledger-links">
-      {inFramework.data && <a href={companyScreenHref(ref, CLIMATE_FRAMEWORK)}>Open in Design Studio</a>}
+      {refs.data?.includes(ref) && <a href={companyScreenHref(ref, CLIMATE_FRAMEWORK)}>Open in Design Studio</a>}
       {filing && <a className="ledger-filing" href={filing} target="_blank" rel="noopener noreferrer">Filing ↗</a>}
       <a href={`${ledgerHref(head.id)}/facts`}>All facts</a>
     </span>
