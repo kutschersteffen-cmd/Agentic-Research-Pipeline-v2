@@ -224,6 +224,15 @@ def test_demo_seed_is_idempotent(head_db, db):  # demo data for #/triage
     ]
 
 
+def test_demo_seed_rows_load_in_engagement_store(head_db, db):  # a bad seed row made Engagements and Drafting 500
+    from arp.storage.postgres_engagement_store import PostgresEngagementStore
+    from scripts.seed_triage_demo import seed
+
+    seed(head_db)
+    store = PostgresEngagementStore(head_db)
+    assert all(store.get(company) is not None for company in ("tridemo_hm", "tridemo_tk"))
+
+
 def test_demo_seed_reset_restores_pending(head_db, db):  # demo rehearsal: ratify, then --reset
     from arp.db.session import transaction
     from arp.domains.stewardiq.triage import queue, ratify
