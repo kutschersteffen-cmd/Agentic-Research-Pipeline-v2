@@ -50,24 +50,26 @@ export function AskThePortfolio() {
         the server.
       </p>
       <p className="selection-summary">Scoped to: {selectionLabel}</p>
-      <textarea aria-label="Question" rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about portfolio exposure..." />
-      <div className="toolbar">
-        <button onClick={() => ask(question)} disabled={asking || !question.trim()}>
-          {asking ? "Asking..." : "Ask"}
-        </button>
-        {EXAMPLE_QUESTIONS.map((q) => (
-          <button
-            key={q}
-            className="link-button"
-            onClick={() => {
-              setQuestion(q);
-              ask(q);
-            }}
-            disabled={asking}
-          >
-            {q}
+      <div className="ask-box" data-box="chat">
+        <textarea aria-label="Question" rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about portfolio exposure..." />
+        <div className="toolbar">
+          <button onClick={() => ask(question)} disabled={asking || !question.trim()}>
+            {asking ? "Asking..." : "Ask"}
           </button>
-        ))}
+          {EXAMPLE_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              className="link-button"
+              onClick={() => {
+                setQuestion(q);
+                ask(q);
+              }}
+              disabled={asking}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {answer && !answer.resolvable && <p className="help-text">Could not resolve the question: {answer.clarification_needed}</p>}

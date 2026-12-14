@@ -3279,8 +3279,9 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 .ti-dl { display: grid; gap: var(--s-1); margin: var(--s-2) 0; }
 .ti-dl div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--s-2); }
 .ti-dl dd { margin: 0; }
-.ti-history { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
-.ti-history li { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; padding-left: var(--s-3); border-left: 1px solid var(--panel-border); }
+.ti-history { list-style: none; padding: 0; margin: 0; display: grid; }
+.ti-history li { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; padding: var(--s-2) 0; }
+.ti-history li:not(:last-child) { border-bottom: 1px solid var(--arp-line); }
 .ti-origin { font-family: var(--font-mono); font-size: var(--text-xs); min-width: 8.5rem; }
 .ti-origin-ratified { color: var(--text); font-weight: 600; }
 

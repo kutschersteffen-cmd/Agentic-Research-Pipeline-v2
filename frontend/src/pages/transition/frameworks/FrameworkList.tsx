@@ -12,8 +12,8 @@ export function FrameworkList() {
   const schemaNames = Object.fromEntries((useSchemaChoices() ?? []).map((c) => [c.id, c.name]));
   const canCreate = me?.role === "analyst" || me?.role === "approver";
   return (
-    <div className="page ti-page scr-page fw-page">
-      <ScreenHead
+    <div className="page ti-page scr-page fw-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Frameworks"]]}
         title="Frameworks"
         lead="A framework turns a theme into something ARP can assess: what to read in a company's reports, which barriers decide feasibility, how to score, and which rules to watch."
