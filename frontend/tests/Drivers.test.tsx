@@ -188,7 +188,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
   it("shows the companies of a driver that has only code links, without a Nodes table", async () => {
     impact = { ...IMPACT, nodes: [] };
     renderIn(<DriverPage driverId="drv_cbam" />);
-    const impactSection = screen.getByRole("heading", { name: "Impact" }).parentElement!;
+    const impactSection = (await screen.findByRole("heading", { name: "Impact" })).parentElement!;
     await within(impactSection).findByRole("heading", { name: "Companies" });
     expect(within(impactSection).queryByRole("heading", { name: "Nodes" })).toBeNull();
     expect(within(impactSection).queryByText("No approved links yet.")).toBeNull();
