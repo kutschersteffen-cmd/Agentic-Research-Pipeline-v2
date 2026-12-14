@@ -33,8 +33,8 @@ export function Rules() {
   const canWrite = me?.role === "analyst" || me?.role === "approver";
 
   return (
-    <div className="page ti-page scr-page rules-page">
-      <ScreenHead
+    <div className="page ti-page scr-page rules-page ds-page">
+      <ScreenHead reportTitle
         crumbs={[["Rules"]]}
         title="Rules"
         lead="Alert rules watch the portfolio every month; screen rules filter companies in Portfolio analytics. A screen rule counts once a second person ratifies it."

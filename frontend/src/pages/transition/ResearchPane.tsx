@@ -54,7 +54,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
     });
 
   return (
-    <section className="card ti-card" aria-labelledby="ti-research">
+    <section className="card ti-card" aria-labelledby="ti-research" data-box={busy === "draft" ? "agent" : undefined}>
       <h2 id="ti-research">Research agent &amp; authoritative sources</h2>
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); if (query.trim()) void withSession("search", async (sid) => setResults((await r.search(PROJECT, sid, query.trim())).results)); }}>
         <input type="search" aria-label="Search authoritative sources" placeholder="EUR-Lex, IEA, IRENA, ACT, SBTi…" value={query} onChange={(e) => setQuery(e.target.value)} className="ti-grow" />
