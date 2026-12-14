@@ -3,7 +3,7 @@ documents that have turns (the threads) and the documents that can be refined.""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -19,7 +19,7 @@ from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.refine.deck_ops import NO_DECK
 from arp.refine.storyline_ops import NO_STORYLINE
-from arp.refine.turns import TurnBusy, finish_turn, list_turns, reap_stale_turns, start_turn, turn_out
+from arp.refine.turns import TurnBusy, finish_turn, list_turns, start_turn, turn_out
 from arp.refine.undo import UndoRefused, undo_last
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
@@ -137,7 +137,6 @@ async def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Princi
                     doc_id: str = Depends(_doc), store: ReportingStore = Depends(get_reporting_store),
                     run_store=Depends(get_run_store), settings: Settings = Depends(settings_dep)) -> RefineTurnStarted:
     _check_doc(kind, doc_id, store)
-    reap_stale_turns(now=datetime.now(UTC))  # a turn whose background task died must not lock its document until restart
     try:
         turn_id = start_turn(kind, doc_id, user.user_id, body.message)  # before scheduling: a busy document is a 409 now
     except TurnBusy:
@@ -220,7 +219,6 @@ def undo(kind: str = Depends(_kind), user: Principal = Depends(_editor), doc_id:
          store: ReportingStore = Depends(get_reporting_store)) -> dict:
     if kind != "rfp":
         _check_doc(kind, doc_id, store)  # a deleted report is a 404, and its folder is not re-created
-    reap_stale_turns(now=datetime.now(UTC))
     try:
         return turn_out(undo_last(kind, doc_id, user.user_id, store))
     except TurnBusy:

@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -17,22 +18,21 @@ from sqlalchemy.exc import IntegrityError
 
 from arp.api.auth import Principal, require_role
 from arp.api.deps import get_llm_client, get_run_store
-from arp.api.run_scheduling import keep_task
 from arp.argus.documents import store_upload
 from arp.catalog import universe_label
 from arp.config import get_settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
-from arp.db.session import transaction
+from arp.db.session import require_dsn, transaction
+from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.research_desk import uploads
 from arp.research_desk.turn import (
     STAGES,
     company_names,
-    reap_stale_desk_turns,
+    fail_turn,
     report_files,
     review_values,
     risk_counts,
-    run_turn,
     scope_companies,
     xbrl_facts,
 )
@@ -253,6 +253,16 @@ def _upload(s, chat_id: int, upload_id: int, user: Principal) -> m.DeskUpload:
     return row
 
 
+async def _enqueue(kind: str, params: dict, fail_row: Callable[[], None]) -> None:
+    """The job of a row just stored, enqueued last; if none can be queued nothing would end the row, so it fails."""
+    settings = get_settings()
+    try:
+        await asyncio.to_thread(enqueue, require_dsn(settings), kind, {**params, "settings": settings_patch(settings)})
+    except Exception:
+        await asyncio.to_thread(fail_row)
+        raise
+
+
 @router.post("/chats/{chat_id}/uploads", status_code=202, response_model=DeskUploadOut)
 async def post_upload(chat_id: int, file: UploadFile, user: Principal = Depends(_analyst)) -> dict:
     with transaction() as s:
@@ -263,7 +273,7 @@ async def post_upload(chat_id: int, file: UploadFile, user: Principal = Depends(
         record = await asyncio.to_thread(uploads.create_upload, user.user_id, chat_id, file.filename or "", data)
     except uploads.UploadError as e:
         raise HTTPException(e.status, e.detail) from None
-    keep_task(uploads.read_upload(record["id"]))
+    await _enqueue("desk_upload", {"upload_id": record["id"]}, lambda: uploads.fail_reading(record["id"]))
     return record
 
 
@@ -345,7 +355,6 @@ async def post_turn(chat_id: int, body: DeskTurnIn, user: Principal = Depends(_a
         _chat(s, chat_id, user)
     if not 1 <= len(question) <= MAX_QUESTION_CHARS:
         raise HTTPException(422, "A question is 1 to 2000 characters.")
-    reap_stale_desk_turns(now=datetime.now(UTC))  # a turn whose task died must not lock its chat until restart
     with transaction() as s:
         if not _scope(s, chat_id):
             raise HTTPException(409, "Add a company, universe, run or upload to this chat first.")
@@ -355,7 +364,7 @@ async def post_turn(chat_id: int, body: DeskTurnIn, user: Principal = Depends(_a
         raise HTTPException(409, BUSY)
     if len(running) >= MAX_RUNNING_PER_USER:
         raise HTTPException(429, "You have 3 questions running. Wait for one to finish.")
-    llm = get_llm_client()  # before the turn exists: a missing key leaves no turn behind
+    get_llm_client()  # before the turn exists: a missing key leaves no turn behind (the job builds its own client)
     try:
         with transaction() as s:  # own transaction: the partial unique index is the lock across API workers
             chat = s.get(m.DeskChat, chat_id)
@@ -372,7 +381,7 @@ async def post_turn(chat_id: int, body: DeskTurnIn, user: Principal = Depends(_a
         if "uq_desk_turns_running" in str(e.orig):
             raise HTTPException(409, BUSY) from None
         raise
-    keep_task(run_turn(turn_id, llm))
+    await _enqueue("desk_turn", {"turn_id": turn_id}, lambda: fail_turn(turn_id))
     return DeskTurnStarted(turn_id=turn_id)
 
 

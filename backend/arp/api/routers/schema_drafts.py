@@ -16,11 +16,11 @@ from pypdf.errors import PyPdfError
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_run_store, read_capped, settings_dep
-from arp.api.run_scheduling import keep_task
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
-from arp.extraction.schema_drafts import DraftStore, read_document, run_draft, schema_id_of, start_draft, store_document
+from arp.extraction.schema_drafts import DraftStore, fail_if_running, read_document, schema_id_of, start_draft, store_document
 from arp.extraction.schema_from_document import KINDS
+from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.datapoints import DataPointSchema
 from arp.storage.run_store import RunStore
 
@@ -172,7 +172,11 @@ async def draft_from_document(
     data = await read_capped(file, settings)
     record = await asyncio.to_thread(
         _start, data, file.filename or "document", name, kind, focus, framework_id, settings, run_store, drafts, principal)
-    keep_task(run_draft(settings, run_store, record["draft_id"]))
+    try:
+        await asyncio.to_thread(enqueue_other, run_store, "schema_draft", record["run_id"], settings, {"draft_id": record["draft_id"]})
+    except Exception:  # no job: nothing would ever end the draft
+        await asyncio.to_thread(fail_if_running, settings, run_store, record["draft_id"], "Drafting could not be started. Start it again.")
+        raise
     return DraftStarted(draft_id=record["draft_id"], run_id=record["run_id"], schema_id=record["schema_id"])
 
 

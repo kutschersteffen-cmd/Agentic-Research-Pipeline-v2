@@ -15,9 +15,11 @@ from arp.api.main import app
 from arp.argus.profiles import ProfileStore, standard_settings
 from arp.argus_bench import bench, profile_test
 from arp.argus_bench.profile_test import NAMESPACE, ProfileTestStore, run_profile_test
-from arp.config import Settings
+from arp.config import Settings, get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.ingestion import local_files
+from arp.runtime import job_handlers
+from tests.job_helpers import jobs
 
 SPAN = "Acme commits to reducing absolute greenhouse gas emissions by 40% by 2033."
 FEW = standard_settings().model_copy(update={"passages_per_field": 1}).model_dump()
@@ -39,13 +41,16 @@ def settings(tmp_path, pg, monkeypatch):
 
 
 @pytest.fixture
-def client(settings):
+def client(settings, monkeypatch):
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
+    get_settings.cache_clear()
     app.dependency_overrides[settings_dep] = lambda: settings
     c = TestClient(app)
     assert c.post("/api/argus/profiles", json={"name": "Few", "settings": FEW}).status_code == 201
     yield c
     app.dependency_overrides.pop(settings_dep, None)
     app.dependency_overrides.pop(current_user, None)
+    get_settings.cache_clear()
 
 
 def _wait(client, name):
@@ -84,22 +89,30 @@ def _seed(settings, started_at):
                                                                   "finished_at": None, "report": None, "error": None})
 
 
-def test_a_post_while_a_fresh_test_runs_changes_nothing_and_starts_no_thread(client, settings, monkeypatch):  # AC-21
-    threads = []
-    monkeypatch.setattr("arp.api.routers.argus_profiles.start_thread", lambda *a: threads.append(a))
+def test_a_post_while_a_test_runs_changes_nothing_and_queues_no_job(client, settings):  # AC-21
     seeded = datetime.now(UTC).isoformat()
     _seed(settings, seeded)
     r = client.post("/api/argus/profiles/Few/test")
-    assert (r.status_code, r.json()["status"], r.json()["started_at"]) == (202, "running", seeded) and threads == []
+    assert (r.status_code, r.json()["status"], r.json()["started_at"]) == (202, "running", seeded)
+    assert jobs(settings.postgres_dsn, "kind = 'profile_test'") == []
 
 
-def test_a_test_running_for_three_hours_reads_as_interrupted_and_a_post_starts_a_new_one(client, settings, monkeypatch):  # AC-22
-    threads = []
-    monkeypatch.setattr("arp.api.routers.argus_profiles.start_thread", lambda *a: threads.append(a))
-    _seed(settings, (datetime.now(UTC) - timedelta(hours=3)).isoformat())
+def test_a_test_whose_job_was_given_up_reads_as_interrupted_and_a_post_starts_a_new_one(client, settings):  # AC-22, AC-73
+    seeded = (datetime.now(UTC) - timedelta(hours=3)).isoformat()
+    _seed(settings, seeded)
+    assert client.get("/api/argus/profiles/Few/test").json()["profile"]["status"] == "running"  # no read-side staleness
+    job_handlers.profile_test_gave_up({"name": "Few", "started_at": seeded}, "interrupted")  # the kind's on_fail
     got = client.get("/api/argus/profiles/Few/test").json()["profile"]
     assert (got["status"], got["error"]) == ("failed", "The test was interrupted.")
-    assert client.post("/api/argus/profiles/Few/test").json()["status"] == "running" and len(threads) == 1
+    assert client.post("/api/argus/profiles/Few/test").json()["status"] == "running"
+    assert [j["kind"] for j in jobs(settings.postgres_dsn, "kind = 'profile_test'")] == ["profile_test"]
+
+
+def test_a_test_job_that_is_given_up_writes_over_no_newer_test(client, settings):  # AC-74
+    seeded = datetime.now(UTC).isoformat()
+    _seed(settings, seeded)
+    job_handlers.profile_test_gave_up({"name": "Few", "started_at": "2020-01-01T00:00:00+00:00"}, "interrupted")
+    assert client.get("/api/argus/profiles/Few/test").json()["profile"]["status"] == "running"
 
 
 def test_a_failing_test_is_stored_with_the_exception(settings):  # AC-23
@@ -144,9 +157,9 @@ def test_a_post_that_loses_the_race_with_a_delete_leaves_no_test(client, setting
         return real(self, name) if len(calls) == 1 else None
 
     monkeypatch.setattr(ProfileStore, "get", get)
-    monkeypatch.setattr("arp.api.routers.argus_profiles.start_thread", lambda *a: calls.append("thread"))
     r = client.post("/api/argus/profiles/Few/test")
-    assert (r.status_code, r.json()["detail"]) == (404, "Profile not found") and "thread" not in calls
+    assert (r.status_code, r.json()["detail"]) == (404, "Profile not found")
+    assert jobs(settings.postgres_dsn, "kind = 'profile_test'") == []
     assert ProfileTestStore(settings.postgres_dsn).read("Few") is None
 
 

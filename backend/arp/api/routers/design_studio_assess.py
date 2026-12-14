@@ -22,11 +22,13 @@ from arp.domains.transition.framework_assessments import (
 )
 from arp.domains.transition.framework_companies import (
     FrameworkBarriers,
+    FrameworkCompanyRefs,
     FrameworkCriterion,
     NewFrameworkCriterion,
     add_criterion,
     barriers_view,
     company_details,
+    company_refs,
 )
 from arp.domains.transition.framework_engine import FrameworkCompanyDetail, FrameworkCompanyRow
 from arp.domains.transition.framework_store import FrameworkStore
@@ -72,6 +74,12 @@ def framework_templates() -> dict:
 def list_companies(framework_id: str, store: FrameworkStore = Depends(frameworks_dep)) -> dict:
     live = store.live(framework_id)
     return {"framework_id": framework_id, "version": live["version"], "companies": _rows(company_details(live))}
+
+
+@router.get(F + "/company-refs", response_model=FrameworkCompanyRefs)
+def list_company_refs(framework_id: str, store: FrameworkStore = Depends(frameworks_dep)) -> dict:
+    """Which issuers the framework has, for a page that only wants to know whether to link to it."""
+    return {"framework_id": framework_id, "refs": company_refs(store.live(framework_id))}
 
 
 @router.get(F + "/companies/{ref}", response_model=FrameworkCompanyDetail)

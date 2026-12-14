@@ -36,15 +36,23 @@ def _group_scores(project_id: str, every: dict[str, dict], raw_matrix: dict) -> 
             for ref, result in evaluate_scorecard(definition, values).items()}
 
 
+def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
+    """issuer_ref -> inputs of the companies the framework has: all of the project's for Climate transition, only those
+    with stored inputs for any other framework."""
+    project_id = framework["project_id"]
+    every = project_companies(project_id, field_ids)
+    if framework["framework_id"] != CLIMATE_ID:
+        own = stored_inputs(project_id)
+        every = {ref: inputs for ref, inputs in every.items() if ref in own}
+    return every
+
+
 def company_details(framework: dict, only: str | None = None) -> dict[str, dict]:
     """issuer_ref -> the engine's detail for every company of the framework (or just `only`, whose group scores are still
     those of the whole project), by company name. `framework` is a live version, or one with a draft's scoring on trial."""
     project_id, framework_id = framework["project_id"], framework["framework_id"]
     preset_fields = _preset_fields()
-    every = project_companies(project_id, [f for fields in preset_fields.values() for f in fields])
-    if framework_id != CLIMATE_ID:
-        own = stored_inputs(project_id)
-        every = {ref: inputs for ref, inputs in every.items() if ref in own}
+    every = _members(framework, [f for fields in preset_fields.values() for f in fields])
     raw = barrier_matrix(project_id)
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
     scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
@@ -53,6 +61,16 @@ def company_details(framework: dict, only: str | None = None) -> dict[str, dict]
                     _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref)
         for ref, inputs in every.items() if only in (None, ref)}
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))
+
+
+def company_refs(framework: dict) -> list[str]:
+    """The issuer refs `company_details` would return, without assessing anyone: a cheap membership check."""
+    return sorted(_members(framework, [f for fields in _preset_fields().values() for f in fields]))
+
+
+class FrameworkCompanyRefs(BaseModel):
+    framework_id: str
+    refs: list[str]
 
 
 class FrameworkCriterion(BaseModel):

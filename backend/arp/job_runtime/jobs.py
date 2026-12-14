@@ -15,7 +15,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -68,66 +67,9 @@ def run_lease(run_store: RunStore, run_id: str) -> Iterator[None]:
         yield
 
 
-_held: ContextVar[frozenset[str]] = ContextVar("held_runs", default=frozenset())
-
-
-@contextmanager
-def hold_run(run_store: RunStore, run_id: str) -> Iterator[None]:
-    """`run_lease`, re-entrant within one task context: a no-op if this
-    context already holds the run (a launcher or resume_run that then calls
-    the pipeline), else takes the lease and marks it held. Every batch run
-    goes through it (run_company_batch, execute_discovery_run), so a second
-    worker on the same run raises RunBusy however it was started. The
-    outermost holder marks the run failed when its body raises."""
-    if run_id in _held.get():
-        yield
-        return
-    with run_lease(run_store, run_id):
-        token = _held.set(_held.get() | {run_id})
-        try:
-            yield
-        except Exception as exc:
-            _mark_failed(run_store, run_id, exc)
-            raise
-        finally:
-            _held.reset(token)
-
-
 def traceback_tail(exc: BaseException, limit: int = 8000) -> str:
     """The end of the formatted traceback, where the failing frame and message are."""
     return "".join(traceback.format_exception(exc))[-limit:]
-
-
-def _mark_failed(run_store: RunStore, run_id: str, exc: Exception) -> None:
-    """A crash before the run finished would leave it "running" forever."""
-    try:
-        JobManager(run_store).finish_run(run_id, error=f"{type(exc).__name__}: {exc}")
-    except Exception:  # noqa: BLE001 - the run's own error is the one to raise
-        logger.exception("could not mark run %s failed", run_id)
-    try:
-        run_store.append_event(
-            run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(), "traceback": traceback_tail(exc)}
-        )
-    except Exception:  # noqa: BLE001 - the run's own error is the one to raise
-        logger.exception("could not record run_failed event for run %s", run_id)
-
-
-_LEASE_GRACE = timedelta(seconds=60)  # a run is launched just after its request returns; its lease comes a moment later
-
-
-def run_alive(run_store, run_id: str | None) -> bool:
-    """A worker holds the run's lease, or the run is too new to have taken it yet. A process restart frees the lease,
-    so a run left `detecting` or `drafting` by a restart can be started again (RFP) or reads as failed (theme research)."""
-    if not run_id:
-        return False
-    manifest = run_store.load_manifest(run_id)
-    if manifest and datetime.now(UTC) - datetime.fromisoformat(manifest.created_at) < _LEASE_GRACE:
-        return True
-    try:
-        with run_lease(run_store, run_id):
-            return False
-    except RunBusy:
-        return True
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -268,6 +210,33 @@ def cancel_queued(dsn: str, run_id: str) -> bool:
     return done.rowcount > 0
 
 
+def job_alive(dsn: str, run_id: str | None) -> bool:
+    """The run has a `queued` job, or a `running` one whose lease has not run out: someone is (about to be) working on it."""
+    if not run_id:
+        return False
+    with get_engine(dsn).connect() as conn:
+        return bool(conn.scalar(text(
+            "SELECT EXISTS (SELECT 1 FROM jobs WHERE run_id = :run_id AND "
+            "(status = 'queued' OR (status = 'running' AND lease_expires_at > now())))"), {"run_id": run_id}))
+
+
+ORPHAN_AFTER_MINUTES = 5  # a row `running` this long with no job behind it lost its job (see `sweep_orphans`)
+
+
+def no_job_names(kind: str, key: str, row_id_sql: str) -> str:
+    """An SQL condition for a sweep: no `queued` or `running` job of `kind` has `params->>key` equal to the row's id."""
+    return (f"NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind = '{kind}' AND j.status IN ('queued', 'running') "
+            f"AND j.params->>'{key}' = ({row_id_sql})::text)")
+
+
+def has_active_job(dsn: str, kind: str, key: str, value: str) -> bool:
+    """A `queued` or `running` job of `kind` has `params->>key` equal to `value` (for the sweeps of rows kept as documents)."""
+    with get_engine(dsn).connect() as conn:
+        return bool(conn.scalar(text(
+            "SELECT EXISTS (SELECT 1 FROM jobs WHERE kind = :kind AND status IN ('queued', 'running') AND params->>:key = :value)"),
+            {"kind": kind, "key": key, "value": value}))
+
+
 def job_runs(dsn: str, job_ids: list[int]) -> dict[int, str | None]:
     """Job id -> its run id (None for a job without one)."""
     with get_engine(dsn).connect() as conn:
@@ -336,6 +305,20 @@ def recover(dsn: str) -> list[dict]:
     for job in given_up:
         _call_on_fail(job["kind"], {**job["params"], "_run_id": job["run_id"]}, "interrupted")
     return given_up
+
+
+def sweep_orphans(dsn: str) -> int:
+    """Every kind's `sweep`, once: ends the rows that say `running` with no job behind them (what was running when the
+    engine was deployed, or whose enqueue failed after the row was committed). Returns how many rows it ended."""
+    ended = 0
+    for kind in _KINDS.values():
+        if kind.sweep is None:
+            continue
+        try:
+            ended += kind.sweep(dsn)
+        except Exception:  # noqa: BLE001 - the other kinds are swept all the same
+            logger.exception("sweep of job kind %s failed", kind.name)
+    return ended
 
 
 def _call_on_fail(kind_name: str, params: dict, error: str) -> None:
@@ -562,6 +545,7 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
     last_recovery = float("-inf")
     stopped = asyncio.ensure_future(stop.wait())
     try:
+        await asyncio.to_thread(sweep_orphans, runner.dsn)
         while not stop.is_set():
             if time.monotonic() - last_recovery >= settings.job_heartbeat_seconds:
                 last_recovery = time.monotonic()
@@ -602,6 +586,37 @@ async def run_until_done(settings: Settings, job_ids: list[int]) -> None:
             return
         await asyncio.sleep(1)
         await asyncio.to_thread(recover, dsn)
+
+
+async def run_as_job(run_store: RunStore, run_id: str, settings: Settings, *, review_after: bool = False) -> None:
+    """Runs the stored execution of a run the caller has just created (a plan step, a scheduler, a CLI command) as a
+    `run` job: enqueued, then run here (or by a worker that claims it first) until it has ended. A run that already has
+    an active job (a plan resumed after a crash) is waited for the same way, a dead worker's job being requeued and run
+    here; if the run is still unfinished when that job has ended, it gets a job of its own. Raises if the job failed."""
+    from arp.db.session import require_dsn
+
+    dsn = require_dsn(settings)
+    while True:
+        try:
+            job_id = enqueue_run(run_store, run_id, settings, review_after=review_after)
+        except RunBusy:
+            await run_until_done(settings, await asyncio.to_thread(_active_job_ids, dsn, run_id))
+            manifest = run_store.load_manifest(run_id)
+            if manifest is not None and manifest.status.value not in {"pending", "running"}:
+                return
+            continue
+        await run_until_done(settings, [job_id])
+        with get_engine(dsn).connect() as conn:
+            status, error = conn.execute(text("SELECT status, error FROM jobs WHERE id = :id"), {"id": job_id}).one()
+        if status == "failed":
+            raise RuntimeError(error)
+        return
+
+
+def _active_job_ids(dsn: str, run_id: str) -> list[int]:
+    with get_engine(dsn).connect() as conn:
+        return [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE run_id = :run_id AND status IN ('queued', 'running') ORDER BY id"),
+                                           {"run_id": run_id})]
 
 
 async def run_now(settings: Settings, job_ids: list[int]) -> None:

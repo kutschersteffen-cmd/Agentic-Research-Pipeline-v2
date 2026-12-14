@@ -10,8 +10,11 @@ from datetime import UTC, datetime
 from arp.argus.run_review import review_after_run
 from arp.config import get_settings
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import JobKind, hold_run, register_kind, restore_settings
+from arp.job_runtime.jobs import JobKind, register_kind, restore_settings
 from arp.orchestration.resume import execute_stored_run, resume_run
+from arp.refine import turns as refine_turns
+from arp.research_desk import turn as desk_turn
+from arp.research_desk import uploads
 from arp.runtime import job_handlers
 from arp.runtime.job_handlers import registry_for as _registry
 from arp.runtime.job_handlers import run_store_for as _run_store
@@ -22,6 +25,11 @@ logger = logging.getLogger(__name__)
 
 RUN_ATTEMPTS = 3  # a lost worker costs at most two repeats: attempts 2 and 3 resume, skipping the companies already done
 REFINE_TIMEOUT_S = 30 * 60
+DESK_UPLOAD_TIMEOUT_S = 60 * 60
+DESK_TURN_TIMEOUT_S = 30 * 60
+REVIEW_TIMEOUT_S = 15 * 60  # the run review and the Argus run review
+SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
+PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
 _registered = False
 
 
@@ -72,22 +80,21 @@ async def _run_job(params: dict) -> None:
     resume = params.get("mode") == "resume" or retry
     ended = True
     try:
-        with hold_run(run_store, run_id):
-            if resume:
-                if company_ids:
-                    run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
-                await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), lease=False,
-                                 company_ids=company_ids)
-            else:
-                if run_store.load_manifest(run_id).params.get("batch_id") and not JobManager(run_store).start_if_pending(run_id):
-                    return  # a batch's sub-run that was cancelled before its turn: nothing to run
-                await execute_stored_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings))
-            if params.get("review_after"):
-                review_after_run(run_store, run_id, settings)
+        if resume:
+            if company_ids:
+                run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
+            await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), company_ids=company_ids)
+        else:
+            if run_store.load_manifest(run_id).params.get("batch_id") and not JobManager(run_store).start_if_pending(run_id):
+                return  # a batch's sub-run that was cancelled before its turn: nothing to run
+            await execute_stored_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings))
+        if params.get("review_after"):
+            review_after_run(run_store, run_id, settings)
     except asyncio.CancelledError:
         ended = False  # a lost lease or a stopping worker: the job is retried, or given up (which cleans up)
         raise
-    except Exception:
+    except Exception as exc:
+        job_handlers.mark_run_failed(run_store, run_id, exc)
         _restore_errors(run_store, run_id, params.get("restore_errors"))  # failed before the company ran again
         raise
     finally:
@@ -140,5 +147,18 @@ def register_job_kinds() -> None:
     register_kind(JobKind("presentation", job_handlers.presentation,
                           on_fail=_and_run_failed(job_handlers.presentation_gave_up)))
     register_kind(JobKind("refine_turn", job_handlers.refine_turn, timeout_s=REFINE_TIMEOUT_S,
-                          on_fail=_and_run_failed(job_handlers.refine_turn_gave_up)))
+                          on_fail=_and_run_failed(job_handlers.refine_turn_gave_up), sweep=refine_turns.sweep))
+    # Kinds with one attempt, that end the row they own themselves, and a sweep for the rows left `running` with no job.
+    register_kind(JobKind("desk_upload", job_handlers.desk_upload, timeout_s=DESK_UPLOAD_TIMEOUT_S,
+                          on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
+    register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,
+                          on_fail=lambda p, _e: desk_turn.fail_turn(p["turn_id"]), sweep=desk_turn.sweep))
+    register_kind(JobKind("run_review", job_handlers.run_review, timeout_s=REVIEW_TIMEOUT_S,
+                          on_fail=job_handlers.run_review_gave_up, sweep=job_handlers.sweep_run_reviews))
+    register_kind(JobKind("schema_draft", job_handlers.schema_draft, timeout_s=SCHEMA_DRAFT_TIMEOUT_S,
+                          on_fail=job_handlers.schema_draft_gave_up, sweep=job_handlers.sweep_schema_drafts))
+    register_kind(JobKind("argus_run_review", job_handlers.argus_run_review, timeout_s=REVIEW_TIMEOUT_S,
+                          on_fail=job_handlers.argus_run_review_gave_up, sweep=job_handlers.sweep_argus_run_reviews))
+    register_kind(JobKind("profile_test", job_handlers.profile_test, timeout_s=PROFILE_TEST_TIMEOUT_S,
+                          on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
     _registered = True

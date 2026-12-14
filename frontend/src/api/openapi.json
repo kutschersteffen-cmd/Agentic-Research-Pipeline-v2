@@ -256,6 +256,14 @@
       "title": "Classifications",
       "type": "array"
      },
+     "drivers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CompanyDriver"
+      },
+      "title": "Drivers",
+      "type": "array"
+     },
      "exposures": {
       "default": [],
       "items": {
@@ -3483,6 +3491,45 @@
      }
     },
     "title": "AudienceProfile",
+    "type": "object"
+   },
+   "AuditEvent": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "actor": {
+      "title": "Actor",
+      "type": "string"
+     },
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "integer"
+     },
+     "hash": {
+      "title": "Hash",
+      "type": "string"
+     },
+     "rec_id": {
+      "title": "Rec Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "event_id",
+     "rec_id",
+     "action",
+     "actor",
+     "at",
+     "hash"
+    ],
+    "title": "AuditEvent",
     "type": "object"
    },
    "AuditResult": {
@@ -6737,6 +6784,53 @@
     "title": "CatalogStatus",
     "type": "string"
    },
+   "Catalogue": {
+    "properties": {
+     "categories": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogueIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+     }
+    },
+    "required": [
+     "categories",
+     "issues"
+    ],
+    "title": "Catalogue",
+    "type": "object"
+   },
+   "CatalogueIssue": {
+    "properties": {
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "category",
+     "title"
+    ],
+    "title": "CatalogueIssue",
+    "type": "object"
+   },
    "CellProposal": {
     "properties": {
      "confidence": {
@@ -7099,6 +7193,13 @@
       "title": "Not Checkable",
       "type": "integer"
      },
+     "policy_versions": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Policy Versions",
+      "type": "array"
+     },
      "reopened_meetings": {
       "title": "Reopened Meetings",
       "type": "integer"
@@ -7112,6 +7213,7 @@
      "source",
      "frozen_meetings",
      "reopened_meetings",
+     "policy_versions",
      "checked",
      "agreement_pct",
      "not_checkable",
@@ -11723,6 +11825,17 @@
       ],
       "title": "Company Name"
      },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
      "filed": {
       "title": "Filed",
       "type": "string"
@@ -11749,9 +11862,24 @@
       ],
       "title": "Item Number"
      },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
      "policy": {
       "title": "Policy",
       "type": "string"
+     },
+     "proposed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed By"
      },
      "proposed_class": {
       "anyOf": [
@@ -11771,6 +11899,7 @@
     },
     "required": [
      "item_id",
+     "meeting_id",
      "company_name",
      "item_number",
      "filed",
@@ -11778,6 +11907,8 @@
      "issue_ids",
      "proposed_class",
      "class",
+     "proposed_by",
+     "decided_by",
      "class_status",
      "version"
     ],
@@ -18130,6 +18261,27 @@
     "title": "FrameworkCompanyList",
     "type": "object"
    },
+   "FrameworkCompanyRefs": {
+    "properties": {
+     "framework_id": {
+      "title": "Framework Id",
+      "type": "string"
+     },
+     "refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Refs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "framework_id",
+     "refs"
+    ],
+    "title": "FrameworkCompanyRefs",
+    "type": "object"
+   },
    "FrameworkCompanyRow": {
     "properties": {
      "blocked_share_pct": {
@@ -24216,6 +24368,10 @@
       "title": "Open Items",
       "type": "integer"
      },
+     "open_recommendations": {
+      "title": "Open Recommendations",
+      "type": "integer"
+     },
      "ready_by": {
       "anyOf": [
        {
@@ -24253,6 +24409,7 @@
      "ready_by",
      "items",
      "open_items",
+     "open_recommendations",
      "against_items"
     ],
     "title": "MeetingRow",
@@ -27816,6 +27973,73 @@
     "title": "PreviewActivity",
     "type": "object"
    },
+   "PreviewChange": {
+    "properties": {
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "from": {
+      "title": "From",
+      "type": "string"
+     },
+     "issue_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issue Ids",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "company_name",
+     "item_number",
+     "description",
+     "from",
+     "to",
+     "issue_ids"
+    ],
+    "title": "PreviewChange",
+    "type": "object"
+   },
    "PreviewField": {
     "properties": {
      "data_type": {
@@ -27908,6 +28132,41 @@
      "company_ids"
     ],
     "title": "PreviewHitsRequest",
+    "type": "object"
+   },
+   "PreviewIn": {
+    "properties": {
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     }
+    },
+    "required": [
+     "content"
+    ],
+    "title": "PreviewIn",
+    "type": "object"
+   },
+   "PreviewResult": {
+    "properties": {
+     "changed": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewChange"
+      },
+      "title": "Changed",
+      "type": "array"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "changed",
+     "unchanged"
+    ],
+    "title": "PreviewResult",
     "type": "object"
    },
    "PriceShockFocus": {
@@ -34042,6 +34301,48 @@
     "title": "Route",
     "type": "string"
    },
+   "RuleCheck": {
+    "properties": {
+     "fires": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fires"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     },
+     "parameter": {
+      "title": "Parameter",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "parameter",
+     "limit",
+     "fires"
+    ],
+    "title": "RuleCheck",
+    "type": "object"
+   },
    "RuleSuggestion": {
     "properties": {
      "field_id": {
@@ -38219,6 +38520,83 @@
      "items_new"
     ],
     "title": "SignalScan",
+    "type": "object"
+   },
+   "SignificantVote": {
+    "properties": {
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "final_direction": {
+      "title": "Final Direction",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "reason": {
+      "enum": [
+       "against_management",
+       "override",
+       "engagement_escalation"
+      ],
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "company_name",
+     "meeting_date",
+     "item_number",
+     "final_direction",
+     "management_recommendation",
+     "reason"
+    ],
+    "title": "SignificantVote",
     "type": "object"
    },
    "SkillOut": {
@@ -52189,6 +52567,49 @@
      }
     },
     "summary": "Try Scoring",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/company-refs": {
+   "get": {
+    "description": "Which issuers the framework has, for a page that only wants to know whether to link to it.",
+    "operationId": "list_company_refs_api_design_studio_frameworks__framework_id__company_refs_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkCompanyRefs"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Company Refs",
     "tags": [
      "design-studio"
     ]
@@ -68628,6 +69049,53 @@
     ]
    }
   },
+  "/api/stewardship/voting/audit/events": {
+   "get": {
+    "operationId": "get_audit_events_api_stewardship_voting_audit_events_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AuditEvent"
+         },
+         "title": "Response Get Audit Events Api Stewardship Voting Audit Events Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Audit Events",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/audit/verify": {
    "get": {
     "operationId": "get_audit_verify_api_stewardship_voting_audit_verify_get",
@@ -68644,6 +69112,27 @@
      }
     },
     "summary": "Get Audit Verify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/catalogue": {
+   "get": {
+    "operationId": "get_catalogue_api_stewardship_voting_catalogue_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Catalogue"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Catalogue",
     "tags": [
      "stewardship"
     ]
@@ -68838,6 +69327,46 @@
      }
     },
     "summary": "Get Document",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/export.csv": {
+   "get": {
+    "operationId": "get_export_csv_api_stewardship_voting_export_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Export Csv",
     "tags": [
      "stewardship"
     ]
@@ -69307,6 +69836,72 @@
     ]
    }
   },
+  "/api/stewardship/voting/preview": {
+   "post": {
+    "operationId": "post_preview_api_stewardship_voting_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreviewResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Preview",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/providers": {
+   "get": {
+    "operationId": "get_providers_api_stewardship_voting_providers_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Get Providers Api Stewardship Voting Providers Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Providers",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/readiness": {
    "get": {
     "operationId": "get_readiness_api_stewardship_voting_readiness_get",
@@ -69459,6 +70054,110 @@
      }
     },
     "summary": "Post Reject Override",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rule-check": {
+   "get": {
+    "operationId": "get_rule_check_api_stewardship_voting_rule_check_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "value",
+      "required": true,
+      "schema": {
+       "title": "Value",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RuleCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Rule Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/significant-votes.json": {
+   "get": {
+    "operationId": "get_significant_votes_api_stewardship_voting_significant_votes_json_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SignificantVote"
+         },
+         "title": "Response Get Significant Votes Api Stewardship Voting Significant Votes Json Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Significant Votes",
     "tags": [
      "stewardship"
     ]

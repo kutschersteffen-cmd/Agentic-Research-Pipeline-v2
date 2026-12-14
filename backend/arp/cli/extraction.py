@@ -8,15 +8,15 @@ from pathlib import Path
 import typer
 
 from arp.checks.effectiveness import effectiveness
-from arp.cli._shared import _and_drain, _registry, _run_store, _xbrl_source
+from arp.cli._shared import _and_drain, _exit_if_failed, _run_store
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db.fields import SchemaRegistry
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_dir
-from arp.extraction.pipeline import run_extraction
+from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.schema_builder import draft_schema
 from arp.extraction.steps import StepSettings
-from arp.job_runtime.jobs import RunBusy, enqueue_run
+from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.presets.registry import PRESETS, install_preset
@@ -111,19 +111,22 @@ def extract_run(
     if schema_file is None or universe is None:
         typer.echo("Pass --schema and --universe, or --run-id to resume a run.", err=True)
         raise typer.Exit(1)
-    llm = build_llm_client(settings)
-    verifier_llm = build_verifier_llm_client(settings)
+    build_llm_client(settings)  # a missing key fails here, before a run exists (the job builds its own clients)
+    build_verifier_llm_client(settings)
     schema = DataPointSchema.model_validate_json(schema_file.read_text())
     companies = load_company_universe(universe)
     typer.echo(f"Extracting schema '{schema.name}' ({len(schema.fields)} fields) across {len(companies)} companies...")
-    run_id = asyncio.run(_and_drain(
-        run_extraction(
-            schema, companies, llm=llm, verifier_llm=verifier_llm, registry=_registry(), settings=settings, run_store=_run_store(), trial=trial,
-            xbrl_source=_xbrl_source() if settings.xbrl_facts_enabled else None,
-        )
-    ))
-    # What the run used, as the API records it: `arp xbrl verify` needs it to tell whether XBRL values were copied.
-    (_run_store().run_dir(run_id) / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
+    run_store = _run_store()
+
+    async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
+        run_id = create_extraction_run(schema, companies, settings, run_store, trial=trial)
+        # What the run uses, as the API records it: `arp xbrl verify` needs it to tell whether XBRL values were copied.
+        (run_store.run_dir(run_id) / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
+        enqueue_new_run(run_store, run_id, settings)
+        return run_id
+
+    run_id = asyncio.run(_and_drain(start()))
+    _exit_if_failed(run_store, run_id)
     typer.echo(f"Run complete: {run_id} (see runs/{run_id}/)")
 
 

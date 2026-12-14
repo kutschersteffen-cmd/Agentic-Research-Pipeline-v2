@@ -32,12 +32,12 @@ import { HUBS, entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
-  EngagementDashboard,
+  Engagements,
   Issuer360,
   ProxyBeacon,
+  WhatIf,
   ReportBuilder,
   RfpAnswers,
-  SelectionWorkbench,
   StewardWorkflow,
   TriageInbox,
 } from "./features/stewardiq";
@@ -52,6 +52,8 @@ import {
   ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
+  Drivers,
+  DriverPage,
 } from "./features/rd_lab";
 import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
@@ -82,10 +84,10 @@ const TABS = [
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
-  { id: "selection", label: "Selection Workbench" },
-  { id: "engagement", label: "Engagement" },
+  { id: "engagements", label: "Engagements" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
+  { id: "drivers", label: "Drivers" },
   { id: "rfp", label: "RFP Answers" },
   { id: "triage", label: "Triage Inbox" },
   { id: "library", label: "Data Library" },
@@ -94,6 +96,7 @@ const TABS = [
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -351,16 +354,17 @@ function App() {
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} mandateId={route.params[1]} />}
-        {active === "selection" && <SelectionWorkbench />}
-        {active === "engagement" && <EngagementDashboard />}
+        {active === "engagements" && <Engagements sub={route.params[0]} />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
+        {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
