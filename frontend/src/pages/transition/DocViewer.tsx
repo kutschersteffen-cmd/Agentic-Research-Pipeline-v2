@@ -1,70 +1,60 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { FileFrame } from "../../components/FileLink";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { documentUrl, type Citation } from "../../lib/transitionWorkbench";
 
-/** The side-panel Doc/PDF viewer: the cited document opened on the cited page, the quoted passage shown
- * highlighted on Evidence Paper above it, page stepping and a jump box. `onExtract` puts a selected passage
- * into the assessment form ("Extract Highlighted Passage"). */
-export function DocViewer({ citation, docs, onClose, onExtract }: {
-  citation: Citation | null;
-  docs?: Citation[];
-  onClose: () => void;
-  onExtract?: (quote: string) => void;
-}) {
-  const [page, setPage] = useState(citation?.page ?? 1);
-  const [doc, setDoc] = useState(citation);
+/** The Doc/PDF viewer lives in the context panel's Source tab (spec design-studio-linear decision 6): the cited document opened
+ * on the cited page, the quoted passage shown highlighted above it, page stepping and a jump box. `open` publishes the selection
+ * and opens the panel on Source; `Close source` and `Escape` clear it. `docs` are the other citations of the page, for the
+ * document select. The page and document shown live here, so they survive a switch to the Ask tab and back. */
+export function useSourceViewer(docs: Citation[] = []) {
+  const show = useContext(PanelShowContext);
+  const [view, setView] = useState<{ doc: Citation; page: number } | null>(null);
+  const docsRef = useRef(docs);
+  docsRef.current = docs;
+  const docsKey = docs.map((d) => d.doc_id).join("|"); // `docs` is a new array on every render; the selection must not be rebuilt (and published) on every render
+  const open = useCallback((c: Citation) => { setView({ doc: c, page: c.page }); show("source"); }, [show]);
+  const close = useCallback(() => setView(null), []);
+  const goTo = useCallback((page: number) => setView((v) => (v ? { ...v, page } : v)), []);
+  const pick = useCallback((doc: Citation) => setView({ doc, page: doc.page }), []);
+  const selection = useMemo<PanelSelection | null>(() => view && {
+    title: view.doc.title,
+    detail: `Page ${view.page}`,
+    clearOnEscape: close,
+    tabs: { source: <SourceTab doc={view.doc} page={view.page} docs={docsRef.current} goTo={goTo} pick={pick} close={close} /> },
+  }, [view, docsKey, goTo, pick, close]);
+  useContextSelection(selection);
+  return open;
+}
+
+function SourceTab({ doc, page, docs, goTo, pick, close }: {
+  doc: Citation; page: number; docs: Citation[]; goTo: (page: number) => void; pick: (doc: Citation) => void; close: () => void;
+}): ReactNode {
   const [jump, setJump] = useState("");
-  const [picked, setPicked] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    setDoc(citation);
-    setPage(citation?.page ?? 1);
-    heading.current?.focus({ preventScroll: true });
-  }, [citation]);
-  if (!doc) {
-    return (
-      <aside className="ti-viewer ti-viewer-empty" aria-label="Document viewer">
-        <p className="muted">Click a cited figure or an approved source to read it here, beside the assessment.</p>
-      </aside>
-    );
-  }
   const shown: Citation = { ...doc, page, quote: page === doc.page ? doc.quote : "" };
   return (
-    <aside className="ti-viewer" aria-label="Document viewer">
-      <div className="ti-viewer-head">
-        <h3 ref={heading} tabIndex={-1} title={doc.title}>{doc.title}</h3>
-        <button type="button" className="link-button" onClick={onClose}>Close</button>
-      </div>
-      {docs && docs.length > 1 && (
-        <select aria-label="Document" value={doc.doc_id} onChange={(e) => { const d = docs.find((x) => x.doc_id === e.target.value); if (d) { setDoc(d); setPage(d.page); } }}>
+    <div className="ti-source">
+      {docs.length > 1 && (
+        <select aria-label="Document" value={doc.doc_id} onChange={(e) => { const d = docs.find((x) => x.doc_id === e.target.value); if (d) pick(d); }}>
           {docs.map((d) => <option key={d.doc_id} value={d.doc_id}>{d.title}</option>)}
         </select>
       )}
       <div className="toolbar ti-viewer-nav">
-        <button type="button" className="secondary" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>Prev</button>
+        <button type="button" className="secondary" onClick={() => goTo(Math.max(1, page - 1))} disabled={page <= 1}>Prev</button>
         <span className="mono" data-testid="viewer-page">Page {page}</span>
-        <button type="button" className="secondary" onClick={() => setPage((p) => p + 1)}>Next</button>
-        <form onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (Number.isInteger(n) && n >= 1) setPage(n); setJump(""); }}>
+        <button type="button" className="secondary" onClick={() => goTo(page + 1)}>Next</button>
+        <form onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (Number.isInteger(n) && n >= 1) goTo(n); setJump(""); }}>
           <input aria-label="Go to page" inputMode="numeric" placeholder="Page" value={jump} onChange={(e) => setJump(e.target.value)} className="ti-jump" />
         </form>
       </div>
       {shown.quote && (
         <figure className="source-excerpt">
           <figcaption className="source-excerpt-meta">Cited passage · p. {doc.page}</figcaption>
-          <blockquote
-            className="source-excerpt-page cite-highlight"
-            onMouseUp={() => setPicked(window.getSelection()?.toString().trim() ?? "")}
-          >
-            <mark>{shown.quote}</mark>
-          </blockquote>
+          <blockquote className="source-excerpt-page cite-highlight"><mark>{shown.quote}</mark></blockquote>
         </figure>
       )}
-      {onExtract && (
-        <button type="button" className="secondary" disabled={!(picked || shown.quote)} onClick={() => onExtract(picked || shown.quote)}>
-          Extract Highlighted Passage
-        </button>
-      )}
       <FileFrame key={`${doc.doc_id}:${page}`} className="ti-viewer-frame" url={documentUrl(shown)} title={`${doc.title}, page ${page}`} />
-    </aside>
+      <button type="button" className="secondary" onClick={close}>Close source</button>
+    </div>
   );
 }

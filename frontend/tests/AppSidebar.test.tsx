@@ -42,16 +42,25 @@ describe("sidebar links", () => {
     stub();
     mount("#/home");
     expect(nav().querySelector('a svg[aria-label="ARP"]')).toBeTruthy();
-    expect(hrefs()).toEqual(["#/home", "#/home", "#/review", "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings", "#/definitions/extraction",
+    expect(hrefs()).toEqual(["#/home", "#/home", "#/review", "#/agent", "#/history", "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings", "#/definitions/extraction",
       "#/rdLab", "#/stewardiq", "#/transitionIntel", "#/dataHub"]);
-    expect(within(nav()).getAllByRole("link", { hidden: true }).map((a) => a.textContent).slice(3, 4)).toEqual(["Overview"]);
+    expect(within(nav()).getAllByRole("link", { hidden: true }).map((a) => a.textContent).slice(5, 6)).toEqual(["Overview"]);
+  });
+
+  it("legacy-screens-linear AC-22/AC-23: Agent and Runs follow Needs you; Background Agents counts as Runs", () => {
+    stub();
+    mount("#/backgroundAgents");
+    const labels = within(nav()).getAllByRole("link", { hidden: true }).map((a) => a.textContent);
+    expect(labels.slice(1, 5)).toEqual(["Home", "Needs you", "Agent", "Runs"]);
+    expect(labels.some((l) => /research plans/i.test(l ?? ""))).toBe(false);
+    expect(nav().querySelector('a[aria-current="page"]')?.textContent).toBe("Runs");
   });
 
   it("AC-10: another workspace shows its own groups, then Argus and the rest", () => {
     stub();
     mount("#/rdLab");
     const own = sidebarGroups(WORKSPACES.find((w) => w.id === "rdLab")!).flatMap((g) => g.links.map(([h]) => h));
-    expect(hrefs().slice(3)).toEqual([...own, "#/argus", "#/stewardiq", "#/transitionIntel", "#/dataHub"]);
+    expect(hrefs().slice(5)).toEqual([...own, "#/argus", "#/stewardiq", "#/transitionIntel", "#/dataHub"]);
   });
 
   it("every screen link of every workspace has its own icon, not the generic list", () => {

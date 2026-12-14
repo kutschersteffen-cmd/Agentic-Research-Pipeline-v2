@@ -106,3 +106,12 @@
 .scr-page.scr-flat .ledger { background: none; border: 0; border-radius: 0; padding: 0; }
 .scr-page.scr-flat .ledger-side { padding-left: 20px; border-left: 1px solid var(--arp-line); }
 @media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
+.scr-page.scr-flat li.card:not([data-box]) { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
+/* What may keep a frame: a decision a person takes now, a live agent's work, a chat composer. */
+.scr-page.scr-flat [data-box] { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
+/* Pressed and current controls keep the selected look the .scr-page button rule would otherwise wipe (Agent modes, Refine). */
+.scr-page :is(.agent-modes button[aria-pressed="true"], .agent-refine-new[aria-current="true"]) { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
+/* Walkthrough run figures: a KPI strip, not boxes. */
+.scr-page.scr-flat .argus-run-tile { border: 0; border-radius: 0; background: none; padding: 0 20px 0 0; }
+/* A keyword chip's remove button stays a small glyph inside the chip. */
+.scr-page.scr-flat .chip button { height: auto; min-height: 0; padding: 0 4px; background: transparent; color: var(--arp-ink2); border: 0; font-weight: 400; }

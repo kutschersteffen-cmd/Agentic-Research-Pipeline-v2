@@ -56,7 +56,7 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(shell().classList.contains("app-shell-ctx")).toBe(true);
     expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("440px");
     expect(within(panel()!).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ask"]);
-    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Runs");
+    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Run History");
   });
 
   it("closes with Close panel, remembers it, and the status line's Open panel brings it back", async () => {
