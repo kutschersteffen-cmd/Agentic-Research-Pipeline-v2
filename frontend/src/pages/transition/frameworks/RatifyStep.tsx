@@ -10,7 +10,7 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act }
   const mine = !version || version.author === me?.user_id;
   const summary = `${fields.name || "New framework"} v${version?.version ?? 1}: schema ${schemaName ?? "none"}, ${version ? criteriaCount(version.pillars) : 0} barrier criteria, ${fields.scoring.rules.length} rules.`;
   return (
-    <section className="card fw-decision" aria-label="Ratify and publish">
+    <section className="card fw-decision" aria-label="Ratify and publish" data-box="decision">
       <p>{summary}</p>
       {status === "draft" && mine && me && me.role !== "viewer" && (
         <button type="button" disabled={busy} onClick={() => act("submit")}>Submit for ratification</button>

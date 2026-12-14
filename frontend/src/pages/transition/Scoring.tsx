@@ -39,8 +39,8 @@ function Scoring() {
     }
   };
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Scoring"]]} title="Scoring" lead="How a framework turns its credibility and feasibility into a score and a grade: weighted components, ordered rules, grades." />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Scoring"]]} title="Scoring" lead="How a framework turns its credibility and feasibility into a score and a grade: weighted components, ordered rules, grades." />
       <FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={select} />
       {live.error && <p className="error-text" role="alert">{live.error.message}</p>}
       {live.isPending && liveVersion != null && <p className="muted" role="status">Loading…</p>}
