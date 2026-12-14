@@ -2035,11 +2035,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .company-status .proposed-tag { margin: 0; }
 .company-hits { list-style: none; padding: 0; margin: var(--s-4) 0; border-top: 1px solid var(--panel-border); }
 .company-hits li { padding: var(--s-2) 0; border-bottom: 1px solid var(--panel-border); }
-/* The trail reuses the docked source panel, but scrolls its own list. */
-.trail-panel { overflow-y: auto; }
-.trail-panel h2 { margin: 0; font-size: 1rem; }
-.trail-panel h2:focus { outline: none; }
-.trail-panel h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .trail-versions { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
 .trail-version { padding: var(--s-3) 0; border-top: 1px solid var(--panel-border); }
 .trail-version.superseded > .trail-version-head strong { text-decoration: line-through; text-decoration-color: var(--muted); }
@@ -2052,15 +2047,11 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .trail-citations li + li, .trail-decisions li + li { margin-top: var(--s-2); }
 .trail-citations .badge { margin-left: var(--s-1); }
 .trail-citations q { display: block; quotes: none; }
-@media (max-width: 900px) {
-  .company-page .trail-panel { max-height: none; }
-}
 .company-status .status-pill, .company-status .proposed-tag { white-space: nowrap; }
 /* Long field ids (prov:msci_esg:carbon_intensity) wrap here, so the table keeps its share beside the trail. */
 .company-facts td:first-child, .company-facts .link-button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .company-page .split-review-main > .table-wrap { border: 1px solid var(--panel-border); padding: 0 var(--s-2); }
 @media (max-width: 560px) { .company-page .split-review-main > .table-wrap:has(> .data-table.stack-on-phone) { padding: 0; border: 0; } }
-.company-page .trail-panel { flex-basis: min(38%, 440px); height: auto; max-height: calc(100vh - 24px); }
 
 /* Schema screen Rules list: a waiting suggestion is a proposed item (dashed, neutral box; only its
    "Waiting" tag carries the signal); an accepted rule is solid. Fields-editor markers link into this list. */

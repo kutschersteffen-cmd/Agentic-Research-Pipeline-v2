@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
+import { PanelHost } from "./PanelHost";
 import { CompanyLedger } from "../src/features/data_hub/companies/CompanyLedger";
 import { ledgerTab, relationText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
 
@@ -126,7 +127,7 @@ function Where() {
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
 const renderAt = (path: string) =>
-  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><CompanyLedger companyRef={path.split("/")[2]?.split("?")[0]} /><Where /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><PanelHost><CompanyLedger companyRef={path.split("/")[2]?.split("?")[0]} /></PanelHost><Where /></MemoryRouter></QueryClientProvider>);
 
 describe("company list", () => {
   it("AC-106: headers, rows by revenue, amounts in USD million with the fiscal year", async () => {
@@ -247,8 +248,9 @@ describe("company ledger", () => {
     fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
     const panel = await screen.findByRole("complementary");
     expect(await within(panel).findByText(/STRATA SEC XBRL/)).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(TRAIL.field_id);
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
-    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
@@ -283,11 +285,11 @@ describe("company ledger", () => {
     };
     await openTrail();
     expect(window.open).toHaveBeenCalledWith("https://sec.example/lin", "_blank", "noopener");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_url: null });
     await openTrail();
     expect((await screen.findByRole("alert")).textContent).toContain("has no stored file to open");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_filename: "lin.pdf" });
     await openTrail();
     expect(await screen.findByRole("dialog", { name: /Linde 10-K — p\. 4/ })).toBeTruthy();

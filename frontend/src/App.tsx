@@ -20,7 +20,7 @@ import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
-import { PanelHideContext, PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
@@ -275,6 +275,7 @@ function App() {
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.show}>
+    <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
@@ -362,6 +363,7 @@ function App() {
     </div>
     </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>
+    </PanelShownContext.Provider>
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>

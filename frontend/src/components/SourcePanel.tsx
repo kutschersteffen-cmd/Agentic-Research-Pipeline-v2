@@ -40,6 +40,8 @@ interface Props {
   onClose: () => void;
   /** Argus Detail: the header gets zoom buttons for the page image and the excerpt. */
   zoomable?: boolean;
+  /** In the context panel's `Source` tab: the panel head names the document, so no header here, and `Close source` ends the content. */
+  inPanel?: boolean;
 }
 
 const ZOOM_STEP = 0.25;
@@ -81,7 +83,7 @@ function centreMark(el: HTMLElement | null | undefined) {
  * down a results table doesn't lose their place or re-open a modal for
  * every single citation; clicking a different "view source" link just
  * swaps this pane's contents in place. */
-export function SourcePanel({ source, onClose, zoomable }: Props) {
+export function SourcePanel({ source, onClose, zoomable, inPanel }: Props) {
   const [zoom, setZoom] = useState(1);
   if (!source) {
     return (
@@ -93,14 +95,16 @@ export function SourcePanel({ source, onClose, zoomable }: Props) {
   // the original file in a frame cannot be scaled from here
   const framed = !source.text && !(source.page && source.quote && isPdfUrl(source.src));
   return (
-    <div className={`source-panel${zoomable ? " source-panel-zoomable" : ""}`} style={{ "--zoom": zoom } as CSSProperties}>
-      <div className="source-panel-header">
-        <h3 title={source.title}>{source.title}</h3>
-        {zoomable && !framed && <ZoomGroup zoom={zoom} onZoom={setZoom} />}
-        <button className="link-button" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <div className={`source-panel${zoomable ? " source-panel-zoomable" : ""}${inPanel ? " source-panel-in-panel" : ""}`} style={{ "--zoom": zoom } as CSSProperties}>
+      {!inPanel && (
+        <div className="source-panel-header">
+          <h3 title={source.title}>{source.title}</h3>
+          {zoomable && !framed && <ZoomGroup zoom={zoom} onZoom={setZoom} />}
+          <button className="link-button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      )}
       <Excerpt source={source} />
       {source.text ? (
         <TextView
@@ -113,6 +117,7 @@ export function SourcePanel({ source, onClose, zoomable }: Props) {
       ) : (
         <FileFrame className="source-panel-iframe" url={source.src} title={source.title} />
       )}
+      {inPanel && <button type="button" className="link-button source-panel-close" onClick={onClose}>Close source</button>}
     </div>
   );
 }

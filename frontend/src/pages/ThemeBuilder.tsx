@@ -12,7 +12,7 @@ import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
 import { RdLabHead } from "../components/RdLabHead";
 import { ThemeStepBar } from "../components/ThemeStepBar";
 import { chipCount, chipRows, countsText, resultCounts, stepStates, type ChipKey } from "../lib/themeSteps";
-import { SourceSplit, useSourcePanel } from "../components/SourceSplit";
+import { useSourcePanel } from "../components/SourceSplit";
 import type { ActivityCatalogueMapping, ActivityDefinition, CompanyMatch, DataPointSchema, RunManifest, RunQuality, SchemaRef, Taxonomy, ThemeDefinition } from "../types";
 import { activatable } from "../lib/activatable";
 import { ProposedTag } from "../components/ProposedTag";
@@ -69,7 +69,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [sendBusy, setSendBusy] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
   const [sentUniverse, setSentUniverse] = useState<{ path: string; runId: string | null } | null>(null);
-  const { source: activeSource, open: setActiveSource, close: closeSource } = useSourcePanel();
+  const { source: activeSource, open: setActiveSource } = useSourcePanel();
   const [savedDraft, setSavedDraft] = useState<Taxonomy | null>(null);
   const [riskRunId, setRiskRunId] = useState<string | null>(null);
 
@@ -581,64 +581,62 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
             </>
           )}
           {filteredResults.length > 0 && (
-            <SourceSplit source={activeSource} onClose={closeSource}>
-              <div className="theme-results" data-panel={selected ? "" : undefined}>
-                <div className="table-wrap">
-                  <table className="data-table tb-review-table">
-                    <thead>
-                      <tr>
-                        <th>Company</th>
-                        <th>Activity</th>
-                        <th>Verdict</th>
-                        <th>Exposure</th>
-                        <th>Confidence</th>
-                        <th className="tb-aside">Source</th>
-                        {hasStructural && <th className="tb-aside">Structural</th>}
-                        <th>Review</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredResults.map((m) => {
-                        const key = keyOf(m);
-                        const io = m.indirect_exposure;
-                        const revenue = m.revenue_exposure?.revenue;
-                        return (
-                          <tr key={key} {...activatable(() => (selectedKey === key ? closeDetail() : setSelectedKey(key)))} aria-current={selectedKey === key ? "true" : undefined} className="clickable-row">
-                            <td>{m.name} {m.ticker && <span className="muted">({m.ticker})</span>}</td>
-                            <td className="tb-activity">{m.activity_name}</td>
-                            <td><VerdictBadge verdict={m.verdict} /></td>
-                            <td>{EXPOSURE_LABEL[m.exposure_estimate] ?? m.exposure_estimate}</td>
-                            <td><ConfidenceBadge value={m.calibrated_confidence ?? m.confidence} /></td>
+            <div className="theme-results" data-panel={selected ? "" : undefined}>
+              <div className="table-wrap">
+                <table className="data-table tb-review-table">
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Activity</th>
+                      <th>Verdict</th>
+                      <th>Exposure</th>
+                      <th>Confidence</th>
+                      <th className="tb-aside">Source</th>
+                      {hasStructural && <th className="tb-aside">Structural</th>}
+                      <th>Review</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredResults.map((m) => {
+                      const key = keyOf(m);
+                      const io = m.indirect_exposure;
+                      const revenue = m.revenue_exposure?.revenue;
+                      return (
+                        <tr key={key} {...activatable(() => (selectedKey === key ? closeDetail() : setSelectedKey(key)))} aria-current={selectedKey === key ? "true" : undefined} className="clickable-row">
+                          <td>{m.name} {m.ticker && <span className="muted">({m.ticker})</span>}</td>
+                          <td className="tb-activity">{m.activity_name}</td>
+                          <td><VerdictBadge verdict={m.verdict} /></td>
+                          <td>{EXPOSURE_LABEL[m.exposure_estimate] ?? m.exposure_estimate}</td>
+                          <td><ConfidenceBadge value={m.calibrated_confidence ?? m.confidence} /></td>
+                          <td className="tb-aside">
+                            {revenue && revenue.value_pct != null ? (
+                              <span className={revenue.source === "catalogue" ? "badge badge-high" : "badge badge-mid"}>
+                                {revenue.source} ({(revenue.value_pct * 100).toFixed(1)}%)
+                              </span>
+                            ) : (
+                              <span className="muted">qualitative</span>
+                            )}
+                          </td>
+                          {hasStructural && (
                             <td className="tb-aside">
-                              {revenue && revenue.value_pct != null ? (
-                                <span className={revenue.source === "catalogue" ? "badge badge-high" : "badge badge-mid"}>
-                                  {revenue.source} ({(revenue.value_pct * 100).toFixed(1)}%)
+                              {io && (
+                                <span className="muted">
+                                  &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
                                 </span>
-                              ) : (
-                                <span className="muted">qualitative</span>
                               )}
                             </td>
-                            {hasStructural && (
-                              <td className="tb-aside">
-                                {io && (
-                                  <span className="muted">
-                                    &uarr;{Math.round(io.upstream_exposure * 100)}% &darr;{Math.round(io.downstream_exposure * 100)}%
-                                  </span>
-                                )}
-                              </td>
-                            )}
-                            <td>{m.flagged_for_review ? <ProposedTag /> : ""}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {selected && (
-                  <CompanyDetail match={selected} tab={detailTab} onTab={setDetailTab} onClose={closeDetail} onOpenSource={setActiveSource} sourceOpen={activeSource !== null} />
-                )}
+                          )}
+                          <td>{m.flagged_for_review ? <ProposedTag /> : ""}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </SourceSplit>
+              {selected && (
+                <CompanyDetail match={selected} tab={detailTab} onTab={setDetailTab} onClose={closeDetail} onOpenSource={setActiveSource} sourceOpen={activeSource !== null} />
+              )}
+            </div>
           )}
           {results.length > 0 && (
             <>

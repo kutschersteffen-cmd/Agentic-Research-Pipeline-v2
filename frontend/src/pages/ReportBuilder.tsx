@@ -1,10 +1,11 @@
 import { when } from "../lib/runs";
 import { FileImg, FileLink } from "../components/FileLink";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
 import { StewardHead } from "../components/StewardHead";
 import { Modal } from "../components/Modal";
+import { useContextSelection, useShowSource, type PanelSelection } from "../lib/contextPanel";
 import type {
   AudienceLevel,
   ChartType,
@@ -353,6 +354,7 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
   }
 
   async function openPreview(reportId: string, title: string) {
+    showSource();
     setPreviewReportId(reportId);
     setPreviewTitle(title);
     setEnlargedPage(null);
@@ -369,17 +371,45 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
     }
   }
 
-  function closePreview() {
+  const closePreview = useCallback(() => {
     setPreviewReportId(null);
     setPreviewPageCount(0);
     setEnlargedPage(null);
-  }
+  }, []);
+
+  // The preview is the context panel's Source tab: the report's page thumbnails under `Preview — <title>`.
+  const previewSelection = useMemo<PanelSelection | null>(() => previewReportId === null ? null : {
+    title: `Preview — ${previewTitle}`,
+    clearOnEscape: closePreview,
+    tabs: {
+      source: (
+        <div className="preview-source">
+          {previewLoading && <p className="muted">Rendering preview...</p>}
+          {previewError && <p className="error-text" role="alert">{previewError}</p>}
+          {!previewLoading && !previewError && previewPageCount === 0 && <p className="muted">No pages to show.</p>}
+          {!previewLoading && !previewError && previewPageCount > 0 && (
+            <div className="preview-thumb-grid">
+              {Array.from({ length: previewPageCount }, (_, i) => i + 1).map((p) => (
+                <button key={p} className="preview-thumb" onClick={() => setEnlargedPage(p)}>
+                  <FileImg url={api.reportPreviewPageUrl(previewReportId, p)} alt={`Page ${p}`} />
+                  <span>{p}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="link-button source-panel-close" onClick={closePreview}>Close source</button>
+        </div>
+      ),
+    },
+  }, [previewReportId, previewTitle, previewLoading, previewError, previewPageCount, closePreview]);
+  useContextSelection(previewSelection);
+  const showSource = useShowSource();
 
   const listedFindings = groupBySlide(findings);
 
   return (
-    <div className={previewReportId ? "page scr-page scr-flat split-review" : "page scr-page scr-flat"} style={previewReportId ? { maxWidth: 1560 } : undefined}>
-    <div className={previewReportId ? "split-review-main page-body" : "page-body"}>
+    <div className="page scr-page scr-flat">
+    <div className="page-body">
       <StewardHead workspace={["Home", "#/home"]} title="Presentations & Reports" lead="Draft a report plan from your notes and data, edit it, then render it to PowerPoint, Word or PDF." />
 
       <section className="card">
@@ -754,28 +784,6 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
         )}
       </section>
     </div>
-
-    {previewReportId && (
-      <aside className="source-panel">
-        <div className="source-panel-header">
-          <h3>Preview — {previewTitle}</h3>
-          <button className="link-button" onClick={closePreview}>Close</button>
-        </div>
-        {previewLoading && <p className="muted">Rendering preview...</p>}
-        {previewError && <p className="error-text" role="alert">{previewError}</p>}
-        {!previewLoading && !previewError && previewPageCount === 0 && <p className="muted">No pages to show.</p>}
-        {!previewLoading && !previewError && previewPageCount > 0 && (
-          <div className="preview-thumb-grid">
-            {Array.from({ length: previewPageCount }, (_, i) => i + 1).map((p) => (
-              <button key={p} className="preview-thumb" onClick={() => setEnlargedPage(p)}>
-                <FileImg url={api.reportPreviewPageUrl(previewReportId, p)} alt={`Page ${p}`} />
-                <span>{p}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </aside>
-    )}
 
     {enlargedPage && previewReportId && (
       <Modal title={`${previewTitle} — page ${enlargedPage} / ${previewPageCount}`} onClose={() => setEnlargedPage(null)}>

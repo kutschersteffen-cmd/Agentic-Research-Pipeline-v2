@@ -69,19 +69,19 @@ def test_no_view_source_without_a_safe_source(page, url):  # AC-41, AC-113
 def test_no_empty_source_panel(page):  # AC-42, AC-43; rd-lab-target-state AC-70: measured with no panel open
     theme_results(page, citation(), open_panel=False)
     assert page.get_by_text('Click "view source" on any citation').count() == 0
-    table = page.locator(".split-review .table-wrap").bounding_box()["width"]
-    column = page.locator(".split-review").bounding_box()["width"]
+    table = page.locator(".theme-results .table-wrap").bounding_box()["width"]
+    column = page.locator(".theme-results").bounding_box()["width"]
     assert table >= 0.9 * column
     page.get_by_role("cell", name="Acme").click()
     page.get_by_text('"Revenue rose"').wait_for()
     assert page.get_by_text('Click "view source" on any citation').count() == 0
 
 
-def test_stored_file_still_opens_the_panel(page):  # AC-114
+def test_stored_file_still_opens_the_panel(page):  # AC-114; legacy-screens-linear AC-36: the source is the context panel's Source tab
     theme_results(page, citation(source_filename="r.pdf"))
     page.get_by_role("button", name="view source").click()
-    page.locator(".source-panel").wait_for()
-    assert page.locator(".split-review .source-panel").count() == 1
+    page.locator("aside.ctx-panel .source-panel").wait_for()
+    assert page.locator("main#main .source-panel, main#main .split-review").count() == 0
 
 
 # Sub-pixel text layout can make the content one pixel wider than the box (CI measured 395 against 394); an unwrapped 600
