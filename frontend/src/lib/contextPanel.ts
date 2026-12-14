@@ -26,6 +26,9 @@ export type PanelSelection = {
   chart?: ReactNode;
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
+  /** Opt in to `Escape` clearing this selection (a document, a rule): the shell calls it and publishes nothing, so the page
+   * resets what it showed. `Escape` inside an input, select or textarea does not (spec design-studio-linear decision 6). */
+  clearOnEscape?: () => void;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
 };
 
@@ -123,6 +126,23 @@ export function useContextPanel() {
       dropOverlay("panel");
     };
   }, [lying, hide]);
+
+  // Escape clears a selection that opted in, from the page or the panel but not from a field. Below 1600 px the overlay's own
+  // handler above closes the panel on the same key, and only the overlay opened last takes it.
+  const clearOnEscape = selection?.clearOnEscape;
+  useEffect(() => {
+    if (!clearOnEscape) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || modalOpen()) return;
+      if (e.target instanceof Element && e.target.closest("input, select, textarea")) return;
+      const top = topOverlay();
+      if (top && top !== "panel") return; // the wait chart or another overlay opened later takes this Esc
+      clearOnEscape();
+      setSelection(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [clearOnEscape]);
 
   return {
     docked, shown, width: prefs.width, chosen, selection,
