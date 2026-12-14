@@ -115,3 +115,6 @@
 .scr-page.scr-flat .argus-run-tile { border: 0; border-radius: 0; background: none; padding: 0 20px 0 0; }
 /* A keyword chip's remove button stays a small glyph inside the chip. */
 .scr-page.scr-flat .chip button { height: auto; min-height: 0; padding: 0 4px; background: transparent; color: var(--arp-ink2); border: 0; font-weight: 400; }
+/* StewardIQ screens: the frames they drew around their own sections (Drafting, report review items). */
+.scr-page.scr-flat :is(.review-item, .position-card) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.scr-page.scr-flat .review-item { padding: var(--s-2) 0; border-bottom: 1px solid var(--arp-line); }

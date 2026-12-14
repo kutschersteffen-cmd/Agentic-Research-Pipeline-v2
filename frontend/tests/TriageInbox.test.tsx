@@ -31,7 +31,7 @@ function setup(items: TriageItem[], me = { user_id: "approver1", name: "approver
   render(<QueryClientProvider client={createQueryClient()}><TriageInbox /></QueryClientProvider>);
   return ratify;
 }
-const rows = () => screen.getAllByRole("listitem");
+const rows = () => screen.getAllByRole("listitem").filter((r) => r.classList.contains("triage-row"));  // not the breadcrumb items of the head
 const current = () => rows().findIndex((r) => r.getAttribute("aria-current") === "true");
 
 afterEach(() => {

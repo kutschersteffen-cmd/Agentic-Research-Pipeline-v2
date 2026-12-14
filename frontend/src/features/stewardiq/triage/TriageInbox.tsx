@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
+import { StewardHead } from "../../../components/StewardHead";
 import { titleWithoutCategory } from "../../../lib/triageTitle";
 import { CATEGORY_LABELS, errorDetail, ratifyBlock, shortcut, triageApi, triageKey, visibleItems, type TriageItem, type TriageQueue, type TriageTab } from "./triage";
 
@@ -54,11 +55,8 @@ export function TriageInbox() {
   }, []);
 
   return (
-    <div className="page triage-page">
-      <header>
-        <h1>Triage Inbox</h1>
-        <p className="muted">Checkpoints that need a second person. <kbd>J</kbd> / <kbd>K</kbd> move, <kbd>A</kbd> ratifies.</p>
-      </header>
+    <div className="page scr-page scr-flat triage-page">
+      <StewardHead title="Triage Inbox" lead={<>Checkpoints that need a second person. <kbd>J</kbd> / <kbd>K</kbd> move, <kbd>A</kbd> ratifies.</>} />
       {q.isError && <p className="error-text" role="alert">{errorDetail(q.error)}</p>}
       {!q.data && !q.isError && <p className="muted" role="status">Loading…</p>}
       {q.data && (
@@ -93,7 +91,7 @@ export function TriageInbox() {
               {items.map((item, idx) => {
                 const block = ratifyBlock(item, me);
                 return (
-                  <li key={item.id} className={idx === selected ? "card triage-row selected" : "card triage-row"} aria-current={idx === selected ? "true" : undefined} onClick={() => setSelected(idx)}>
+                  <li key={item.id} data-box="decision" className={idx === selected ? "card triage-row selected" : "card triage-row"} aria-current={idx === selected ? "true" : undefined} onClick={() => setSelected(idx)}>
                     <div className="triage-main">
                       <span className="chip">{item.category_label}</span>
                       <strong title={item.title}>{titleWithoutCategory(item.title, item.category_label)}</strong>
