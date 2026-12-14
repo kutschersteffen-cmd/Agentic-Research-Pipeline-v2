@@ -6,6 +6,7 @@ import { api } from "../src/api/client";
 import { DataLibrary } from "../src/pages/DataLibrary";
 import { Company } from "../src/pages/Company";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
+import { PanelShownContext } from "../src/lib/contextPanel";
 import { PanelHost } from "./PanelHost";
 
 afterEach(() => {
@@ -84,13 +85,44 @@ describe("Presentations & Reports", () => {
     vi.spyOn(api, "listReportTemplates").mockResolvedValue({ templates: [] } as never);
     vi.spyOn(api, "getReportPreview").mockResolvedValue({ page_count: 2 } as never);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Blob(["x"]), { status: 200 })));
-    render(<PanelHost><ReportBuilder /></PanelHost>);
+    const show = vi.fn();
+    render(<PanelHost show={show}><ReportBuilder /></PanelHost>);
     fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
+    expect(show).toHaveBeenLastCalledWith("source");
     const ctx = await screen.findByRole("complementary", { name: "Context" });
     expect(within(ctx).getByRole("heading", { level: 2 }).textContent).toBe("Preview — Q3 pack");
     await waitFor(() => expect(ctx.querySelectorAll(".preview-thumb")).toHaveLength(2));
     noSourceInPage();
-    fireEvent.click(within(ctx).getByRole("button", { name: "Close source" }));
+    // the person closed the panel with its ×: the same Preview opens it again
+    show.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(show).toHaveBeenCalledWith("source");
+    fireEvent.click(within(panel()!).getByRole("button", { name: "Close source" }));
     expect(panel()).toBeNull();
+  });
+});
+
+describe("Company facts page, panel closed with its ×", () => {
+  it("clicking the open fact's row again opens the panel instead of clearing the source", async () => {
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    const fact = { fact_id: 7, field_id: "Revenue", kind: "extracted", status: "approved", value: 5, period_end: "2025-12-31", basis: "annual", canonical_value: null, canonical_unit: null, source_kind: "extraction", source_label: "Run r1", licence: null, conflicting_sources: false, valid_from: "2026-01-01T00:00:00Z", valid_to: null };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const u = String(input);
+      if (u.includes("/trail")) return json({ fact_id: 7, company_id: "c1", field_id: "Revenue", period_end: "2025-12-31", basis: "annual", versions: [] });
+      if (u.includes("/risk-factors")) return json({ filing: null, risks: [] });
+      if (u.includes("/transition")) return json({ in_scope: false, reason: "no" });
+      if (u.includes("/simulated-esg")) return json([]);
+      if (u.includes("/facts")) return json([fact]);
+      return json({ id: "c1", name: "Acme", country: "DE", sector: "Energy", isic_code: null, fiscal_year_end: null, regimes: [], identifiers: [], fact_counts: {}, open_review_items: 0, documents: 0, runs: 0, holders: [], holders_available: false });
+    }));
+    const show = vi.fn();
+    render(<PanelShownContext.Provider value={false}><PanelHost show={show}><Company companyRef="c1" /></PanelHost></PanelShownContext.Provider>);
+    const row = await screen.findByRole("button", { name: "Revenue" });
+    fireEvent.click(row);
+    await screen.findByRole("complementary", { name: "Context" });
+    show.mockClear();
+    fireEvent.click(row);
+    expect(show).toHaveBeenCalledWith("source");
+    expect(panel()).not.toBeNull();
   });
 });

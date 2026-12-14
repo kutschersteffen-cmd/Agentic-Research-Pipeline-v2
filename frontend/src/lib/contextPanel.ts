@@ -167,14 +167,16 @@ export function useContextSelection(selection: PanelSelection | null) {
   }, [publish, selection]);
 }
 
-/** Opens the panel on its `Source` tab each time `key` changes to something (a new source clicked, a new fact trail). */
-export function useShowSource(key: unknown) {
+/** Whether the panel is open now (a page that toggles its selection must reopen a closed panel instead). */
+export const PanelShownContext = createContext(true);
+
+/** A stable function that opens the panel on its `Source` tab: call it from every action that opens a source, also for
+ * the one already open (the person may have closed the panel with its ×). */
+export function useShowSource() {
   const show = useContext(PanelShowContext);
-  const latest = useRef(show); // `show` changes whenever the panel opens or closes: only a new `key` may call it
+  const latest = useRef(show); // `show` changes whenever the panel opens or closes
   latest.current = show;
-  useEffect(() => {
-    if (key != null) latest.current("source");
-  }, [key]);
+  return useCallback(() => latest.current("source"), []);
 }
 
 /** The sidebar's icon-only form: always from 641 to 1279 px, and from 1280 px when the person collapsed it (Ctrl+B, the button).

@@ -53,6 +53,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
   function openFact(factId: number, el: HTMLElement) {
     opener.current = el;
     setSelected(factId);
+    showTrail();
   }
   function closeTrail() {
     setSelected(null);
@@ -85,7 +86,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
     }
   }
 
-  useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+  const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
 
   if (q.isError) {
     const missing = q.error.message.startsWith("404");

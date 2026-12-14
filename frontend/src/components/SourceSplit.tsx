@@ -7,13 +7,14 @@ import { SourcePanel, type ActiveSource } from "./SourcePanel";
 export function useSourcePanel() {
   const [source, setSource] = useState<ActiveSource | null>(null);
   const close = useCallback(() => setSource(null), []);
+  const showSource = useShowSource();
+  const open = useCallback((s: ActiveSource) => { setSource(s); showSource(); }, [showSource]);
   const selection = useMemo<PanelSelection | null>(
     () => source && { title: source.title, clearOnEscape: close, tabs: { source: <SourcePanel inPanel source={source} onClose={close} /> } },
     [source, close],
   );
   useContextSelection(selection);
-  useShowSource(source);
-  return { source, open: setSource, close };
+  return { source, open, close };
 }
 
 /**

@@ -19,7 +19,7 @@ import { AppSidebar } from "./components/AppSidebar";
 import { StatusLine } from "./components/StatusLine";
 import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
 import { ContextPanel } from "./components/ContextPanel";
-import { PanelSelectionContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
@@ -276,6 +276,7 @@ function App() {
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
     <PanelShowContext.Provider value={panel.show}>
+    <PanelShownContext.Provider value={panel.shown}>
     <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
@@ -369,6 +370,7 @@ function App() {
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
+    </PanelShownContext.Provider>
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>

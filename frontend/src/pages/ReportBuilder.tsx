@@ -354,6 +354,7 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
   }
 
   async function openPreview(reportId: string, title: string) {
+    showSource();
     setPreviewReportId(reportId);
     setPreviewTitle(title);
     setEnlargedPage(null);
@@ -402,7 +403,7 @@ export function ReportBuilder({ openId }: { openId?: string } = {}) {
     },
   }, [previewReportId, previewTitle, previewLoading, previewError, previewPageCount, closePreview]);
   useContextSelection(previewSelection);
-  useShowSource(previewReportId);
+  const showSource = useShowSource();
 
   const listedFindings = groupBySlide(findings);
 

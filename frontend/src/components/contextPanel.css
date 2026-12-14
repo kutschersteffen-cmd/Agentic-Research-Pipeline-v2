@@ -49,4 +49,4 @@
 .source-panel-in-panel :is(.source-page, .source-text) { flex: none; overflow: visible; }
 .source-panel-in-panel .source-text { max-height: 60vh; overflow: auto; }
 .source-panel-in-panel .source-panel-iframe { flex: 1 1 auto; min-height: 40vh; }
-.source-panel-close { display: block; margin-top: 16px; }
+.source-panel-close { display: block; align-self: flex-start; margin-top: 16px; }

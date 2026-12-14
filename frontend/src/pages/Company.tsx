@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
+import { PanelShownContext } from "../lib/contextPanel";
 import { InspectorModal } from "../components/InspectorModal";
 import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
@@ -99,7 +100,8 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     }
   }
 
-  useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+  const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+  const panelShown = useContext(PanelShownContext);
 
   /** A transition figure opens its fact's current primary citation; without one, the fact's trail. */
   function openFact(factId: number, el: HTMLElement) {
@@ -108,9 +110,9 @@ function CompanyView({ companyRef }: { companyRef: string }) {
       (t) => {
         const c = primaryCitation(t);
         if (c && (c.source_filename || /^https?:\/\//i.test(c.source_url ?? ""))) openCitation(c);
-        else setSelected(factId);
+        else { setSelected(factId); showTrail(); }
       },
-      () => setSelected(factId), // the trail drawer shows the error
+      () => { setSelected(factId); showTrail(); }, // the panel shows the error
     );
   }
 
@@ -191,6 +193,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           onOpenTrail={(id, el) => {
             opener.current = el;
             setSelected(id);
+            showTrail();
           }}
         />
       )}
@@ -235,7 +238,9 @@ function CompanyView({ companyRef }: { companyRef: string }) {
             selected={selected}
             onSelect={(id, el) => {
               opener.current = el;
-              setSelected(id === selected ? null : id);
+              if (id === selected && panelShown) { setSelected(null); return; }
+              setSelected(id);
+              showTrail();
             }}
           />
         )}

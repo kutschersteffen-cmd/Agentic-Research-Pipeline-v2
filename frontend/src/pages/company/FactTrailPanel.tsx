@@ -80,7 +80,7 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
           ))}
         </ol>
       )}
-      <button type="button" className="link-button" onClick={onClose}>Close source</button>
+      <button type="button" className="link-button source-panel-close" onClick={onClose}>Close source</button>
     </div>
   );
 }

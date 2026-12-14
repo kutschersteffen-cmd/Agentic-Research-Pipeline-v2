@@ -4,7 +4,8 @@ import type { FactCitation, FactTrail } from "../../types";
 import { FactTrailPanel } from "./FactTrailPanel";
 
 /** Shows the open fact's trail in the context panel's `Source` tab: the panel head names the field (`period_end · basis`
- * under it), `Escape` and `Close source` call `onClose`. `selected` is the open fact's id, null when none is open. */
+ * under it), `Escape` and `Close source` call `onClose`. `selected` is the open fact's id, null when none is open.
+ * Returns the function the page calls when it opens a trail, so a closed panel opens again. */
 export function useFactTrailSource(selected: number | null, trail: FactTrail | null, error: string, onClose: () => void, onOpenCitation: (c: FactCitation) => void) {
   const latest = useRef({ onClose, onOpenCitation }); // the page's handlers are new on every render: the published selection must not be
   latest.current = { onClose, onOpenCitation };
@@ -17,5 +18,5 @@ export function useFactTrailSource(selected: number | null, trail: FactTrail | n
     tabs: { source: <FactTrailPanel trail={trail} error={error} onClose={close} onOpenCitation={open} /> },
   }, [selected, trail, error, close, open]);
   useContextSelection(selection);
-  useShowSource(selected);
+  return useShowSource();
 }
