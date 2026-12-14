@@ -7,7 +7,7 @@ model missing from the cache fails at once instead of waiting on huggingface.co.
 
 Which models: ARP_LAUNCH_MODELS, registry keys (backend/arp/models/registry.json) separated by spaces; default
 `embed rerank nli docling` (hybrid search, rerank, the theme funnel's NLI, and docling's PDF layout, table and OCR
-models for parsing). The docling check builds the converter Argus uses and loads its models, so a torchvision that does
+models for parsing). The docling check imports torchvision and builds the converter Argus uses, so a torchvision that does
 not match torch (`operator torchvision::nms does not exist`) fails here and not in the first run.
 """
 
@@ -47,6 +47,9 @@ def load(key: str, *, offline: bool) -> None:
         TextCrossEncoder(RERANK_MODEL_NAME, lazy_load=True, local_files_only=offline)
     elif key == "docling":
         if offline:
+            # docling loads its layout model lazily, so a torchvision built for another torch passes
+            # initialize_pipeline and fails only on the first PDF; this import fails at once
+            import torchvision.ops  # noqa: F401
             from docling.datamodel.base_models import InputFormat
 
             from arp.ingestion.local_files import _docling_converter
