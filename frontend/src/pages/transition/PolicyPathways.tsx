@@ -5,9 +5,9 @@ import { useFrameworkProject } from "../../lib/frameworkAssess";
 import { useMe } from "../../lib/reviewer";
 import {
   PROJECT, REGIONS, REGION_SHORT, citationsOf, fmtPct, workbench,
-  type Citation, type Criterion, type MatrixCell, type Pathway, type Rating,
+  type Criterion, type MatrixCell, type Pathway, type Rating,
 } from "../../lib/transitionWorkbench";
-import { DocViewer } from "./DocViewer";
+import { useSourceViewer } from "./DocViewer";
 import { RatingMark, StatusMark } from "./marks";
 import { ResearchPane } from "./ResearchPane";
 
@@ -102,15 +102,12 @@ function PathwayTable() {
   );
 }
 
-/** The 58/42 full-window layout: research and drafting on the left, the pinned document viewer on the right. */
-export function FocusLayout({ back, title, kicker, children, viewer }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode; viewer: React.ReactNode }) {
+/** The full-window workbench page: research and drafting in one column; a cited document opens in the context panel's Source tab. */
+export function FocusLayout({ back, title, kicker, children }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode }) {
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
       <ScreenHead reportTitle crumbs={[[back[1], back[0]], [title]]} title={title} id={kicker} />
-      <div className="ti-focus-grid">
-        <div className="ti-focus-main">{children}</div>
-        {viewer}
-      </div>
+      <div className="ti-focus-main">{children}</div>
     </div>
   );
 }
@@ -126,19 +123,18 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   const project = projectId ?? PROJECT;
   const matrix = useQuery({ queryKey: [...KEYS.matrix, project], queryFn: () => workbench.matrix(project), enabled: projectId != null });
   const history = useQuery({ queryKey: ["transition", "history", project, code, region], queryFn: () => workbench.cellHistory(code, region, project), enabled: projectId != null });
-  const [viewing, setViewing] = useState<Citation | null>(null);
   const cell = matrix.data?.cells[code]?.[region as MatrixCell["region"]];
   const crit = matrix.data?.criteria.find((c) => c.code === code);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["transition"] });
   };
   const cited = citationsOf(cell?.proposed?.approved_sources);
+  const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
       back={projectId === PROJECT ? ["#/transition/pathways", "Policies & Pathways"] : [`#/transitionBarrier?fw=${encodeURIComponent(frameworkId)}`, "Barriers"]}
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
-      viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
     >
       {(matrix.isError || projectError) && <p className="error-text" role="alert">{((matrix.error ?? projectError) as Error).message}</p>}
       {matrix.data && !cell && <p className="error-text" role="alert">No cell {code} / {region} in this project.</p>}
@@ -163,7 +159,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
               <ul className="ti-cited">
                 {cited.map((c, i) => (
                   <li key={i}>
-                    <button type="button" className="link-button" onClick={() => setViewing({ ...c })}>“{c.quote || c.title}”</button>
+                    <button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button>
                     <span className="muted ti-sub"> {c.title} · p. {c.page}</span>
                   </li>
                 ))}
@@ -173,7 +169,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
           <ResearchPane
             agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(project, sid, ids, { criterion_code: code, region }) }}
             onDraft={refresh}
-            onOpen={setViewing}
+            onOpen={openSource}
           />
           <CellForm key={`${cell.rating}:${cell.proposed?.at ?? ""}`} cell={cell} code={code} region={region} project={project} onSaved={refresh} />
           <History entries={history.data} />
@@ -244,16 +240,15 @@ function History({ entries }: { entries: { origin: string; value: Record<string,
 function SectorWorkbench({ sector }: { sector: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
-  const [viewing, setViewing] = useState<Citation | null>(null);
   const p = q.data?.find((x) => x.sector === sector);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["transition"] });
   const cited = citationsOf(p?.proposed?.approved_sources);
+  const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
       back={["#/transition/pathways/sectors", "Policies & Pathways"]}
       kicker="Sector pathway & benchmarks"
       title={sector}
-      viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
     >
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {q.data && !p && <p className="error-text" role="alert">No pathway for {sector}.</p>}
@@ -268,11 +263,11 @@ function SectorWorkbench({ sector }: { sector: string }) {
             <div className="card ti-card">
               <h2>Cited figures</h2>
               <ul className="ti-cited">
-                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => setViewing({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
+                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
               </ul>
             </div>
           )}
-          <ResearchPane agent={{ label: "Pathway Research Agent", run: (sid, ids) => workbench.research.draftBenchmark(PROJECT, sid, ids, sector) }} onDraft={refresh} onOpen={setViewing} />
+          <ResearchPane agent={{ label: "Pathway Research Agent", run: (sid, ids) => workbench.research.draftBenchmark(PROJECT, sid, ids, sector) }} onDraft={refresh} onOpen={openSource} />
           <PathwayForm key={`${p.low_carbon_capex_pct}:${p.proposed?.at ?? ""}`} p={p} onSaved={refresh} />
           <div className="card ti-card">
             <h2>Benchmark detail</h2>

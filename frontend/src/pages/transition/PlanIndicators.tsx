@@ -4,9 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../lib/reviewer";
 import {
   PROJECT, citationsOf, workbench,
-  type Citation, type DataType, type Indicator, type IndicatorCategory, type IndicatorFields, type IndicatorRule, type OverlayStatus,
+  type DataType, type Indicator, type IndicatorCategory, type IndicatorFields, type IndicatorRule, type OverlayStatus,
 } from "../../lib/transitionWorkbench";
-import { DocViewer } from "./DocViewer";
+import { useSourceViewer } from "./DocViewer";
 import { StatusMark } from "./marks";
 import { FocusLayout } from "./PolicyPathways";
 import { ResearchPane } from "./ResearchPane";
@@ -113,16 +113,15 @@ function Overview() {
 function IndicatorWorkbench({ id }: { id: string | null }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: KEY, queryFn: workbench.indicators });
-  const [viewing, setViewing] = useState<Citation | null>(null);
   const item = id ? q.data?.find((i) => i.id === id) : undefined;
   const refresh = () => void qc.invalidateQueries({ queryKey: ["transition"] });
   const cited = citationsOf(item?.proposed?.approved_sources);
+  const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
       back={["#/transition/indicators", "Plan Indicators"]}
       kicker={id ? `${item?.category ?? "indicator"} · ${item?.classification ?? ""}` : "New indicator"}
       title={id ?? "Add indicator"}
-      viewer={<DocViewer citation={viewing} docs={cited} onClose={() => setViewing(null)} />}
     >
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
       {id && q.data && !item && <p className="error-text" role="alert">No indicator {id} in this project.</p>}
@@ -138,7 +137,7 @@ function IndicatorWorkbench({ id }: { id: string | null }) {
             <div className="card ti-card">
               <h2>Cited passages</h2>
               <ul className="ti-cited">
-                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => setViewing({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
+                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
               </ul>
             </div>
           )}
@@ -146,7 +145,7 @@ function IndicatorWorkbench({ id }: { id: string | null }) {
             <ResearchPane
               agent={{ label: "Indicator Research Agent", run: (sid, ids) => workbench.research.draftIndicator(PROJECT, sid, ids, item.id) }}
               onDraft={refresh}
-              onOpen={setViewing}
+              onOpen={openSource}
             />
           )}
           <IndicatorForm key={`${item?.id ?? "new"}:${item?.proposed?.at ?? item?.status ?? ""}`} item={item ?? null} known={(q.data ?? []).map((i) => i.id)} onSaved={refresh} />
