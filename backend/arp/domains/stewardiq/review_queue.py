@@ -6,7 +6,6 @@ ids that may not decide the item, which the page uses to show "Needs an approver
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -35,7 +34,7 @@ def _item(kind: str, ref: str, title: str, company: str | None, staged_by: str |
 
 def _drafts(drafts: list[dict]) -> list[dict]:
     return [
-        _item("outreach_draft", d["draft_id"], f"{d['type'].capitalize()} on {d['theme']}", d.get("company"), d["created_by"], d["created_at"],
+        _item("outreach_draft", d["draft_id"], f"{d['type']} on {d['theme']}", d.get("company"), d["created_by"], d["created_at"],
               [h["by"] for h in d["history"] if h["action"] in ("created", "edited")])  # fmt: skip
         for d in drafts
         if d["status"] == "draft"
@@ -78,20 +77,9 @@ def _exceptions(pending: list[dict]) -> list[dict]:
     ]
 
 
-def _words(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
-
-
-def _without_category(title: str, label: str) -> str:
-    """The title without its leading "<category>: ", which the kind line above it already says."""
-    head, sep, rest = title.partition(": ")
-    prefix, cat = _words(head), _words(label)
-    return rest.strip() if sep and rest.strip() and prefix and (cat in prefix or prefix in cat) else title
-
-
 def _triage(s: Session) -> list[dict]:
     return [
-        _item("triage_item", t["id"], _without_category(t["title"], t["category_label"]), t["issuer_name"], t["proposed_by"], None, [t["proposed_by"] or ""],
+        _item("triage_item", t["id"], t["title"], t["issuer_name"], t["proposed_by"], None, [t["proposed_by"] or ""],
               category_label=t["category_label"])  # fmt: skip
         for t in triage.queue(s, "pending")["items"]
     ]
