@@ -36,10 +36,20 @@ async def _and_drain(coro, own_run: str | None = None):
         while pending := [job_id for job_id in enqueued if job_id not in ran]:
             ran += pending
             await run_until_done(settings, pending)
+    own_run = own_run or (result if isinstance(result, str) else None)  # a command that starts a run returns its id
     started = [run_id for run_id in job_runs(require_dsn(settings), ran).values() if run_id and run_id != own_run] if ran else []
     if started:
         typer.echo(f"Refresh runs started: {', '.join(started)}")
     return result
+
+
+def _exit_if_failed(run_store: RunStore, run_id: str) -> None:
+    """A run started as a job does not raise its failure into the command: say it and exit 1."""
+    from arp.schemas.common import JobStatus
+
+    if (manifest := run_store.load_manifest(run_id)).status == JobStatus.FAILED:
+        typer.echo(manifest.error or "The run failed.", err=True)
+        raise typer.Exit(1)
 
 
 def _engagement_store() -> PostgresEngagementStore:

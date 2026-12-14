@@ -10,16 +10,17 @@ export const REGIONS = ["European Union", "United States", "China"] as const;
 type Region = (typeof REGIONS)[number];
 export const REGION_SHORT: Record<string, string> = { "European Union": "EU", "United States": "US", China: "CN" };
 
-/** The five company-page tabs; the key is the `?tab=` value (AC-67). */
+/** The company-page tabs; the key is the `?tab=` value (AC-67). Without one the page opens on `overview`. */
 export const COMPANY_TABS = [
+  ["overview", "Overview"],
   ["walk-talk", "Walk / Talk"],
   ["capex", "Capex & Pathway"],
   ["redlines", "Redlines, Flags & Barriers"],
-  ["actions", "Actions × Tech Barriers"],
+  ["actions", "Actions and barriers"],
   ["coverage", "Coverage & Extraction"],
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
-export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "walk-talk");
+export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "overview");
 export const companyHref = (ref: string, tab?: CompanyTab) =>
   `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
 
@@ -75,7 +76,7 @@ export interface Pathway {
   proposed: (Proposal & { low_carbon_capex_pct?: number }) | null;
 }
 
-export interface CompanyRow {
+interface CompanyRow {
   issuer_ref: string;
   company: string;
   sector: string | null;
@@ -189,21 +190,22 @@ export function factCitation(e: FactEvidence | null): Citation | null {
 }
 
 const pid = { project_id: PROJECT };
-const cellPath = (code: string, region: string) => ({ ...pid, code, region });
+const cellPath = (code: string, region: string, project_id: string) => ({ project_id, code, region });
 
 export const workbench = {
   analysis: () => typedApi.GET("/api/transition-projects/{project_id}/analysis", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Analysis),
   company: (ref: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/detail", { params: { path: { ...pid, ref } } }).then((r) => unwrap(r) as unknown as CompanyDetail),
-  matrix: () => typedApi.GET("/api/transition-projects/{project_id}/barriers/matrix", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Matrix),
-  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: cellPath(code, region) }, body: body as never })
+  // The cell calls take the project of the framework the cell page was opened for (`?fw=`); Climate transition by default.
+  matrix: (project_id = PROJECT) => typedApi.GET("/api/transition-projects/{project_id}/barriers/matrix", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Matrix),
+  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }, project_id = PROJECT) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: cellPath(code, region, project_id) }, body: body as never })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  ratifyCell: (code: string, region: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: cellPath(code, region) } })
+  ratifyCell: (code: string, region: string, project_id = PROJECT) =>
+    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: cellPath(code, region, project_id) } })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  cellHistory: (code: string, region: string) =>
-    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: cellPath(code, region) } })
+  cellHistory: (code: string, region: string, project_id = PROJECT) =>
+    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: cellPath(code, region, project_id) } })
       .then((r) => unwrap(r) as unknown as HistoryEntry[]),
   pathways: () => typedApi.GET("/api/transition-projects/{project_id}/pathways", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Pathway[]),
   proposePathway: (sector: string, body: { low_carbon_capex_pct?: number | null }) =>

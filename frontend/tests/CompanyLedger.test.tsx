@@ -42,6 +42,12 @@ const CONTENT: Record<string, unknown> = {
         evidence: [{ activity_id: "a1", content_hash: "h1", keyword: "electrolyser", published_at: null, snippet: "Acme ships electrolysers.", title: "Acme news", url: "https://news.example/acme" }] },
       { candidate_id: "tc_s", name: "Solar PV", flag: "rising", period: "2026-W49", mention_count: 3, role: "supplier", role_rationale: "sells panels", in_company_search: false, evidence: [] },
     ],
+    drivers: [
+      { driver_id: "drv_cbam", title: "CBAM", kind: "regulation", stage: "in_effect", hits: [
+        { source: "exposure", taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_c1", node_name: "Cell assembly", scheme: null, code: null, step: 0, direction: "positive", mechanism: "demand", band: "medium", share: 0.4, share_low: null, share_high: null, basis: "reported", run_id: "theme_9" },
+        { source: "classification", taxonomy_id: null, taxonomy_version: null, node_id: null, node_name: null, scheme: "HS2022", code: "7208.10", step: 0, direction: "negative", mechanism: "cost", band: "strong", share: null, share_low: null, share_high: null, basis: "mapped", run_id: null },
+      ] },
+    ],
   },
   trends: {
     years: [2024, 2025], cagr_pct: 2.5,
@@ -63,7 +69,7 @@ const CONTENT: Record<string, unknown> = {
   },
 };
 const EMPTY: Record<string, unknown> = {
-  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [], exposures: [] },
+  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [], exposures: [], drivers: [] },
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
@@ -102,6 +108,9 @@ beforeEach(() => {
       if (url.pathname.includes("missing")) return json({ detail: "Company not found" }, 404);
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
+    }
+    if (url.pathname === "/api/design-studio/frameworks/fw_climate_transition/company-refs") {
+      return json({ framework_id: "fw_climate_transition", refs: ["isin_IE000S9YS762"] });
     }
     if (url.pathname === "/api/facts/2/trail") return json(TRAIL);
     return json({ detail: "unexpected " + url.pathname }, 500);
@@ -190,6 +199,19 @@ describe("company list", () => {
 });
 
 describe("company ledger", () => {
+  it("AC-254b: links Open in Design Studio with the isin_ ref when the Climate transition framework has the company", async () => {
+    renderAt("/companies/c-lin");
+    const link = await screen.findByRole("link", { name: "Open in Design Studio" });
+    expect(link.getAttribute("href")).toBe("#/transition/company/isin_IE000S9YS762");
+    cleanup();
+    head = { ...HEAD, identifiers: [] };
+    renderAt("/companies/c-lin");
+    await screen.findByRole("heading", { name: "Linde plc", level: 1 });
+    await waitFor(() => expect(calls.some((c) => c.endsWith("/company-refs"))).toBe(true));
+    expect(screen.queryByRole("link", { name: "Open in Design Studio" })).toBeNull();
+    expect(calls.some((c) => c.includes("/framework") && c.includes("/companies/"))).toBe(false);
+  });
+
   it("AC-108: head with figures and percentages, the ten tabs in order, Filing link", async () => {
     renderAt("/companies/c-lin");
     expect(await screen.findByRole("heading", { name: "Linde plc", level: 1 })).toBeTruthy();
@@ -315,6 +337,31 @@ describe("company ledger", () => {
     content = { ...CONTENT, activities: { ...(CONTENT.activities as object), classifications: [], themes: [], tracked_themes: [] } };
     renderAt("/companies/c-lin?tab=activities");
     await screen.findByText("Stack manufacturing");
+    expect(screen.queryByText("No data yet.")).toBeNull();
+  });
+
+  it("the activities tab lists the drivers after the theme exposures, one row per hit (spec theme-drivers AC-35)", async () => {
+    renderAt("/companies/c-lin?tab=activities");
+    const heading = await screen.findByRole("heading", { name: "Drivers" });
+    const rows = within(heading.parentElement!).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((td) => td.textContent));
+    expect(rows).toEqual([
+      ["CBAM", "regulation", "Cell assembly", "positive", "demand", "medium", "40 %"],
+      ["CBAM", "regulation", "HS2022 7208.10", "negative", "cost", "strong", "—"],
+    ]);
+    expect(within(heading.parentElement!).getAllByRole("link", { name: "CBAM" })[0].getAttribute("href")).toBe("#/drivers/drv_cbam");
+    const order = [...document.querySelectorAll(".ledger-section h3")].map((h) => h.textContent);
+    expect(order.indexOf("Drivers")).toBe(order.indexOf("Theme exposures") + 1);
+  });
+
+  it("no Drivers section without hits, and the empty text stays only when every section is empty (AC-35b)", async () => {
+    content = { ...CONTENT, activities: { ...(CONTENT.activities as object), drivers: [] } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByText("20.11");
+    expect(screen.queryByRole("heading", { name: "Drivers" })).toBeNull();
+    cleanup();
+    content = { ...EMPTY, activities: { ...(EMPTY.activities as object), drivers: (CONTENT.activities as { drivers: unknown }).drivers } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByRole("heading", { name: "Drivers" });
     expect(screen.queryByText("No data yet.")).toBeNull();
   });
 

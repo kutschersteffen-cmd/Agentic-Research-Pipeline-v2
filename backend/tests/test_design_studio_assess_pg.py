@@ -177,6 +177,24 @@ def test_companies_list_and_climate_companies_match_plan_analysis(client):
     assert refs == {c["issuer_ref"] for c in analysis}  # AC-213b
 
 
+def test_company_refs_name_the_assessed_companies_without_assessing_them(client, monkeypatch):
+    from arp.domains.transition import argus_values
+
+    real = argus_values.argus_companies
+    only_argus = {"company": "Argus Only", "sector": "Power & Utilities", "region": "European Union", "indicators": {}, "levers": [],
+                  "origin": "argus", "argus": {}}
+    # like the real query, which finds nothing for an empty field list
+    monkeypatch.setattr(argus_values, "argus_companies",
+                        lambda field_ids, *a, **k: {**real(field_ids, *a, **k), "isin_DE000PROBE01": only_argus} if field_ids else {})
+    fw = f2(client)
+    refs = get(client, fw, "/company-refs").json()
+    assert refs["refs"] == sorted(r["issuer_ref"] for r in get(client, fw, "/companies").json()["companies"])
+    climate = client.get(f"{FW}/fw_climate_transition/company-refs").json()["refs"]
+    assert climate == sorted(r["issuer_ref"] for r in client.get(f"{FW}/fw_climate_transition/companies").json()["companies"])
+    assert "isin_DE000PROBE01" in climate and "isin_DE000PROBE01" not in refs["refs"]  # Argus facts count for Climate only
+    assert client.get(f"{FW}/fw_000000000000/company-refs").status_code == 404
+
+
 def test_try_runs_other_scoring_and_stores_nothing(client):
     fw = f2(client)
     path = f"/companies/{ALPHA}/try"
@@ -283,6 +301,21 @@ def test_pillars_are_read_only_and_listed_from_the_project(client):
     fw = f2(client)
     assert client.get(f"{FW}/{fw['framework_id']}").json()["pillars"] == {
         "regulation": ["Carbon price"], "technology": ["Scrap EAF"], "demand": ["Green steel offtake"], "economics": ["Power cost"]}
+
+
+def test_a_pending_change_on_a_ratified_criterion_does_not_take_it_out_of_the_pillars(client):
+    from arp.db.postgres_models import ProjectBarrierCriterionModel
+    from arp.domains.transition.overlays import _propose, ratified_criterion_codes
+    from arp.domains.transition.store import tx
+
+    fw = f2(client)
+    value = {"code": "FTW-R1", "sector": "Steel", "category": "regulation", "criterion": "Carbon price, changed", "pillar": "regulation"}
+    with tx() as session:
+        _propose(session, ProjectBarrierCriterionModel, {"project_id": fw["project_id"], "code": "FTW-R1"}, None, value, "analyst1")
+    assert "FTW-R1" in ratified_criterion_codes(fw["project_id"])
+    view = get(client, fw, "/barriers").json()
+    assert {c["code"]: c["status"] for c in view["criteria"]}["FTW-R1"] == "proposed"
+    assert get(client, fw, f"/companies/{ALPHA}").json()["pillars"]["regulation"] == "blocks"
 
 
 def test_a_criterion_is_added_with_a_generated_code(client):

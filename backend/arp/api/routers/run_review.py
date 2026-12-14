@@ -11,11 +11,10 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, require_role
 from arp.api.deps import get_run_store, settings_dep
-from arp.api.run_scheduling import keep_task
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
 from arp.db.session import require_dsn
-from arp.run_review.agent import review_run
+from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.run_review.facts import LOOKED_AT_LABELS, stage_costs
 from arp.run_review.store import ReviewStore, StoredReview, Suggestion, SuggestionStateError
 from arp.schemas.common import JobStatus, RunManifest
@@ -81,6 +80,15 @@ def get_review_suggestions(
     return _view(settings, ReviewStore(require_dsn(settings)).read(run_id))
 
 
+def _enqueue(settings: Settings, run_id: str) -> None:
+    """The review's job, last: the `running` review it ends is already stored. If no job can be queued the review fails."""
+    try:
+        enqueue(require_dsn(settings), "run_review", {"run_id": run_id, "settings": settings_patch(settings)})
+    except Exception:
+        ReviewStore(require_dsn(settings)).fail_running(run_id)
+        raise
+
+
 def _start(settings: Settings, run_store: RunStore, run_id: str) -> tuple[StoredReview, bool]:
     manifest = _run(run_store, run_id)
     if manifest.run_type != "extraction" or manifest.status not in _FINISHED:
@@ -96,7 +104,7 @@ async def post_review_suggestions(
     running is returned unchanged."""
     review, started = await asyncio.to_thread(_start, settings, run_store, run_id)
     if started:
-        keep_task(review_run(settings, run_store, run_id))
+        await asyncio.to_thread(_enqueue, settings, run_id)
     return await asyncio.to_thread(_view, settings, review)
 
 

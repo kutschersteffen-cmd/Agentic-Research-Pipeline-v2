@@ -34,6 +34,7 @@ import {
   EngagementDashboard,
   Issuer360,
   ProxyBeacon,
+  WhatIf,
   ReportBuilder,
   RfpAnswers,
   SelectionWorkbench,
@@ -51,6 +52,8 @@ import {
   ThemeGraph,
   ThemeDossiers,
   ValueChainExplorer,
+  Drivers,
+  DriverPage,
 } from "./features/rd_lab";
 import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
@@ -74,9 +77,9 @@ const TABS = [
   { id: "themes", label: "Theme dossiers" },
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
-  { id: "transitionBarrier", label: "Transition Barriers" },
+  { id: "transitionBarrier", label: "Barriers" },
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
-  { id: "transition", label: "Plan Analysis" },
+  { id: "transition", label: "Plan assessment" },
   { id: "review", label: "Needs you" },
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
@@ -85,6 +88,7 @@ const TABS = [
   { id: "engagement", label: "Engagement" },
   { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
+  { id: "drivers", label: "Drivers" },
   { id: "rfp", label: "RFP Answers" },
   { id: "triage", label: "Triage Inbox" },
   { id: "library", label: "Data Library" },
@@ -93,6 +97,7 @@ const TABS = [
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -339,12 +344,14 @@ function App() {
         {active === "engagement" && <EngagementDashboard />}
         {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
+        {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "triage" && <TriageInbox />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
         <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />

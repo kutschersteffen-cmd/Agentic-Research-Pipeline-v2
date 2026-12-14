@@ -6,11 +6,10 @@ import asyncio
 from pathlib import Path
 
 from arp.config import Settings
-from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
-from arp.ingestion.registry import DocumentSourceRegistry
+from arp.extraction.pipeline import create_extraction_run
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
-from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.job_runtime.jobs import run_as_job
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
@@ -70,9 +69,8 @@ async def live(
     *,
     settings: Settings,
     run_store: RunStore,
-    registry: DocumentSourceRegistry,
 ) -> str:
-    """A real extraction run at `concurrency`; costs real API money."""
+    """A real extraction run at `concurrency`, run as a job like every run; costs real API money."""
     settings = settings.model_copy(update={"max_concurrent_llm_calls": concurrency})
     schema = DataPointSchema.model_validate_json(schema_path.read_text())
     companies = load_company_universe(universe_path)
@@ -80,13 +78,5 @@ async def live(
     manifest = run_store.load_manifest(run_id)
     manifest.params["concurrency"] = concurrency
     run_store.save_manifest(manifest)
-    return await execute_extraction_run(
-        run_id,
-        schema,
-        companies,
-        llm=build_llm_client(settings),
-        verifier_llm=build_verifier_llm_client(settings),
-        registry=registry,
-        settings=settings,
-        run_store=run_store,
-    )
+    await run_as_job(run_store, run_id, settings)
+    return run_id

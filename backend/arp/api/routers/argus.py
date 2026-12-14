@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from collections import Counter
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -28,7 +28,6 @@ from arp.api.routers import extraction
 from arp.api.routers.argus_profiles import profile_store
 from arp.api.routers.desk import recent_chats
 from arp.api.routers.universe_workbench import MAX_COMPANIES
-from arp.api.run_scheduling import keep_task
 from arp.argus import assist as assist_cards
 from arp.argus.assist import AssistAction
 from arp.argus.assist_step_three import draft_fields, profile_advice, read_results
@@ -52,7 +51,7 @@ from arp.db import models as db_models
 from arp.db.fields import FieldVersionError, SchemaRegistry
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
-from arp.discovery.pipeline import create_discovery_run, execute_discovery_run
+from arp.discovery.pipeline import create_discovery_run
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.model_roles import ModelRole, model_roles
 from arp.ingestion.edgar import EdgarDocumentSource
@@ -63,7 +62,7 @@ from arp.ingestion.registry import (
     read_only_documents,
 )
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, enqueue_run, run_lease
+from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run, job_alive, run_lease
 from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.llm.factory import build_llm_client
@@ -83,8 +82,6 @@ from arp.walkthrough.view import build_walkthrough
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus", tags=["argus"])
-# A discovery run with no progress for this long is taken as dead (its worker was restarted), so it can be started again.
-DISCOVERY_STALE_AFTER = timedelta(minutes=30)
 
 
 CONFLICT_IN_RUN = "Identifiers match more than one company. Correct them in a new extraction."
@@ -489,15 +486,14 @@ async def find_documents(
     only = req.company_id if req else None
     if only is not None and only not in {c.company_id for c in flow.companies}:
         raise HTTPException(400, "That company is not in this extraction.")
-    m = run_store.load_manifest(flow.discovery_run_id) if flow.discovery_run_id else None
-    if m and m.status in ("pending", "running") and datetime.now(UTC) - datetime.fromisoformat(m.updated_at) < DISCOVERY_STALE_AFTER:
+    if await asyncio.to_thread(job_alive, run_store.dsn, flow.discovery_run_id):
         raise HTTPException(409, "Documents are still being searched for.")
     with transaction(require_dsn(settings)) as session:
         companies = [with_register_ids(session, c) for c in flow.companies if only is None or c.company_id == only]
-    run_id = create_discovery_run(companies, None, "argus", run_store)
+    run_id = create_discovery_run(companies, None, "argus", run_store, web=flow.source == "filings_web",
+                                  expected_year=expected_year(flow))
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
-    keep_task(execute_discovery_run(run_id, companies, settings=settings, run_store=run_store,
-                                    web=flow.source == "filings_web", expected_year=expected_year(flow)))
+    enqueue_new_run(run_store, run_id, settings)
     return view(store.update(flow_id, lambda f: setattr(f, "discovery_run_id", run_id)))
 
 

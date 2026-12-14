@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy import delete, exists, func, select, text, update
 from sqlalchemy.orm import defer
 
 from arp.config import Settings, get_settings
@@ -27,6 +27,7 @@ from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, Docu
 from arp.db.session import transaction
 from arp.ingestion.intake import IntakeState, check_intake
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.retrieval.index import index_documents
 from arp.retrieval.sections import CHAT_ONLY_PREFIX
 from arp.schemas.common import DocType, SourceDocument
@@ -38,12 +39,12 @@ SUFFIXES = (".pdf", ".docx", ".xlsx")
 DOC_PREFIX = "desk_upload_"  # the index key of an upload; its company key is CHAT_ONLY_PREFIX + the chat id
 MAX_STEM_CHARS = 120  # a longer file name would fail on the file system
 READ_SLOTS = 2  # uploads read at once per process, so a batch of 20 cannot starve the turns
-READ_TIMEOUT_MIN = 60
 DETECT_PAGES, DETECT_CHARS = 3, 6000
 MIN_NAME_CHARS = 4
 _LEI = re.compile(r"\b[A-Z0-9]{18}[0-9]{2}\b")
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b")
 _READERS = ThreadPoolExecutor(READ_SLOTS, thread_name_prefix="desk-upload")  # its size is the cap; the rest wait in `reading`
+# A read cannot be cancelled: after a job timeout or a lost lease it runs on in its slot (its writes are refused) until it ends.
 
 
 class UploadError(Exception):
@@ -201,13 +202,21 @@ def _source_doc(row: m.DeskUpload, spans=()) -> SourceDocument:
         content_key=row.sha256, parser_version=parser_version())
 
 
-def reap_stale_uploads(now: datetime | None) -> int:
-    """Fails `reading` uploads that stopped (the process died): every one with `now=None`, else those older than the timeout."""
-    q = update(m.DeskUpload).where(m.DeskUpload.status == "reading")
-    if now is not None:
-        q = q.where(m.DeskUpload.created_at < now - timedelta(minutes=READ_TIMEOUT_MIN))
+READ_STOPPED = "Reading stopped. Upload the file again."
+
+
+def fail_reading(upload_id: int) -> None:
+    """The upload's job ended without recording it (timeout, lost worker): a still `reading` upload fails."""
+    _step(upload_id, status="failed", error=READ_STOPPED)
+
+
+def sweep(dsn: str) -> int:
+    """`reading` uploads started more than `ORPHAN_AFTER_MINUTES` ago that no `desk_upload` job names: failed."""
+    del dsn  # the session below is the app's
     with transaction() as s:
-        return s.execute(q.values(status="failed", error="Reading stopped. Upload the file again.")).rowcount
+        return s.execute(update(m.DeskUpload).where(
+            m.DeskUpload.status == "reading", m.DeskUpload.created_at < func.now() - timedelta(minutes=ORPHAN_AFTER_MINUTES),
+            text(no_job_names("desk_upload", "upload_id", "desk_uploads.id"))).values(status="failed", error=READ_STOPPED)).rowcount
 
 
 # --- company detection -----------------------------------------------------------------------------------------

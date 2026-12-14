@@ -91,7 +91,8 @@ def meeting_dates(meeting: VoteMeetingModel) -> dict:
 
 # --- Meetings ----------------------------------------------------------------------------------------------------
 
-_OPEN = f"(r.rec_id IS NULL OR r.status IN ({', '.join(repr(s) for s in wf.OPEN_STATUSES)}))"
+_OPEN_STATUSES = ", ".join(repr(s) for s in wf.OPEN_STATUSES)
+_OPEN = f"(r.rec_id IS NULL OR r.status IN ({_OPEN_STATUSES}))"
 _MEETINGS = f"""
 SELECT * FROM (
   SELECT m.meeting_id, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
@@ -101,6 +102,8 @@ SELECT * FROM (
     (SELECT count(*) FROM vote_items i WHERE i.meeting_id = m.meeting_id) AS items,
     (SELECT count(*) FROM vote_items i LEFT JOIN vote_recommendations r ON r.item_id = i.item_id
        WHERE i.meeting_id = m.meeting_id AND {_OPEN}) AS open_items,
+    (SELECT count(*) FROM vote_recommendations r
+       WHERE r.meeting_id = m.meeting_id AND r.status IN ({_OPEN_STATUSES})) AS open_recommendations,
     (SELECT count(*) FROM vote_recommendations r
        WHERE r.meeting_id = m.meeting_id AND r.final_direction = 'against') AS against_items,
     (SELECT count(*) FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id)

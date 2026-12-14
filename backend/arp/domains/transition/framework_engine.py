@@ -138,11 +138,12 @@ def criterion_pillar(criterion: dict, pillar_map: dict[str, str]) -> str | None:
     return CATEGORY_PILLAR.get(str(criterion.get("category") or "").strip().lower())
 
 
-def framework_matrix(raw: dict, framework_id: str, pillar_map: dict[str, str]) -> dict:
+def framework_matrix(raw: dict, framework_id: str, pillar_map: dict[str, str], ratified: frozenset[str] | set[str] = frozenset()) -> dict:
     """The project's `barrier_matrix` as the framework reads it: bundled criteria and their cells only for Climate
-    transition, every criterion with its derived `pillar`."""
+    transition, every criterion with its derived `pillar` and `counts`. A criterion counts unless it is only a proposal:
+    one in `ratified` (a ratified criterion with a pending change) keeps counting with its last ratified version."""
     climate = framework_id == CLIMATE_ID
-    criteria = [{**c, "pillar": criterion_pillar(c, pillar_map if climate else {})}
+    criteria = [{**c, "pillar": criterion_pillar(c, pillar_map if climate else {}), "counts": c["status"] != "proposed" or c["code"] in ratified}
                 for c in raw["criteria"] if climate or c["status"] != "bundled"]
     codes = {c["code"] for c in criteria}
     return {"regions": raw["regions"], "criteria": criteria,
@@ -152,7 +153,7 @@ def framework_matrix(raw: dict, framework_id: str, pillar_map: dict[str, str]) -
 def _live_by_pillar(matrix: dict) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {p: [] for p in PILLARS}
     for c in matrix["criteria"]:
-        if c["status"] != "proposed" and c["pillar"] in out:
+        if c["counts"] and c["pillar"] in out:
             out[c["pillar"]].append(c)
     return out
 

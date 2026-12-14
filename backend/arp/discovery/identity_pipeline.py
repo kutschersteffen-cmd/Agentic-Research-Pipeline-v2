@@ -29,9 +29,10 @@ class IdentityResolutionOutcome:
         self.usage = usage
 
 
-def create_identity_run(companies: list[CompanyRef], run_store: RunStore) -> str:
+def create_identity_run(companies: list[CompanyRef], run_store: RunStore, previous_run_id: str | None = None) -> str:
     job_manager = JobManager(run_store)
-    manifest = job_manager.create_run("identity", {"company_count": len(companies)}, len(companies), companies=companies)
+    manifest = job_manager.create_run(
+        "identity", {"company_count": len(companies), "previous_run_id": previous_run_id}, len(companies), companies=companies)
     return manifest.run_id
 
 
@@ -117,7 +118,7 @@ async def run_identity_resolution(
     """Convenience wrapper (create + execute in one call) for synchronous
     callers such as the CLI. `previous_run_id` reuses that run's results for
     companies that need no re-check (match_rules.needs_recheck)."""
-    run_id = create_identity_run(companies, run_store)
+    run_id = create_identity_run(companies, run_store, previous_run_id)
     return await execute_identity_run(
         run_id, companies, llm=llm, settings=settings, run_store=run_store, edgar=edgar, search_client=search_client,
         previous_run_id=previous_run_id,

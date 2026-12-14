@@ -240,7 +240,7 @@ def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
 
     monkeypatch.setitem(resume._RESUME, "extraction", fake)
     inner = _Registry([_doc("a"), _doc("b")])
-    asyncio.run(resume.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y", lease=False))
+    asyncio.run(resume.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y"))
     assert [d.content_key for d in seen["docs"]] == ["a"]
 
 
