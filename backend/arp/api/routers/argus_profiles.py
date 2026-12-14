@@ -18,9 +18,10 @@ from arp.argus.profiles import (
     TemplateList,
     templates,
 )
-from arp.argus_bench.profile_test import ProfileTest, ProfileTestStore, ProfileTestView, start_thread
+from arp.argus_bench.profile_test import INTERRUPTED, ProfileTest, ProfileTestStore, ProfileTestView
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.job_runtime.jobs import enqueue, settings_patch
 
 router = APIRouter(prefix="/api/argus/profiles", tags=["argus"])
 
@@ -96,7 +97,12 @@ def start_profile_test(
         tests.delete(name)
         raise HTTPException(404, "Profile not found")
     if started:
-        start_thread(name, profile.settings, test.started_at, settings)
+        try:
+            enqueue(require_dsn(settings), "profile_test", {"name": name, "started_at": test.started_at,
+                    "profile": profile.settings.model_dump(mode="json"), "settings": settings_patch(settings)})
+        except Exception:  # no job: nothing would ever end the test
+            tests.finish(name, test.started_at, error=INTERRUPTED)
+            raise
     return test
 
 

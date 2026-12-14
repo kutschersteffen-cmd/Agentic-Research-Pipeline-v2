@@ -1,6 +1,6 @@
 """A profile's stored test (spec argus-bench PT1..PT5): the real ProfileTestStore on Postgres, with a clock the model moves.
-A POST is `start`; the thread of a POST is `finish` with that POST's `started_at`; two hours after it started a running test
-reads as failed. `delete` is what deleting the profile does to it."""
+A POST is `start`; the job of a POST is `finish` with that POST's `started_at`; a job that is given up (a lost worker, the
+two-hour timeout) finishes its test failed (`The test was interrupted.`). `delete` is what deleting the profile does to it."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_stat
 
 from arp.argus_bench import profile_test
 from arp.argus_bench.bench import BenchReport
-from arp.argus_bench.profile_test import STALE_AFTER, ProfileTestStore
+from arp.argus_bench.profile_test import INTERRUPTED as GIVE_UP_ERROR
+from arp.argus_bench.profile_test import ProfileTestStore
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
@@ -46,9 +47,9 @@ class ProfileTestMachine(RuleBasedStateMachine):
         self.threads: list[str] = []  # the started_at of every POST that started a test: one thread each
         self.deleted = True  # no test document since the last delete
 
-    def raw_age(self) -> timedelta | None:
+    def raw_running(self) -> bool:
         doc = self.store._repo.get(NAME)
-        return None if doc is None or doc["status"] != "running" else self.clock.now - datetime.fromisoformat(doc["started_at"])
+        return doc is not None and doc["status"] == "running"
 
     def tick(self) -> None:
         self.clock.now += timedelta(seconds=1)  # so two POSTs never share a started_at
@@ -56,9 +57,9 @@ class ProfileTestMachine(RuleBasedStateMachine):
     @rule()
     def post(self):
         self.tick()
-        before, age = self.store.read(NAME), self.raw_age()
+        before, running = self.store.read(NAME), self.raw_running()
         test, started = self.store.start(NAME)
-        if age is not None and age < STALE_AFTER:
+        if running:
             assert (test, started) == (before, False) or "PT2" in KNOWN_BROKEN, "PT2: a POST while the test was running changed it"
         else:
             assert started and test.status == "running" and test.started_at == self.clock.now.isoformat() or "PT4" in KNOWN_BROKEN, (
@@ -66,10 +67,19 @@ class ProfileTestMachine(RuleBasedStateMachine):
             self.threads.append(test.started_at)
         self.deleted = False
 
-    @rule(failed=st.booleans())
-    def the_latest_thread_ends_three_hours_late(self, failed):
-        self.clock.now += timedelta(hours=3)
-        self.a_thread_finishes(len(self.threads) - 1, failed)
+    @rule(which=st.integers(min_value=0, max_value=5))
+    def a_job_is_given_up(self, which):
+        self.tick()
+        if not self.threads:
+            return
+        started_at = self.threads[which % len(self.threads)]
+        before, raw = self.store.read(NAME), self.store._repo.get(NAME)
+        self.store.finish(NAME, started_at, error=GIVE_UP_ERROR)  # what `on_fail` of the `profile_test` kind does
+        after = self.store.read(NAME)
+        if raw is not None and raw["status"] == "running" and started_at == raw["started_at"]:
+            assert (after.status, after.error) == ("failed", INTERRUPTED) or "PT4" in KNOWN_BROKEN, f"PT4: a given-up test reads {after.status}"
+        else:
+            assert after == before or "PT5" in KNOWN_BROKEN, "PT5: a job that does not own the test wrote it"
 
     @rule(failed=st.booleans())
     def the_latest_thread_finishes_twice(self, failed):
@@ -82,27 +92,23 @@ class ProfileTestMachine(RuleBasedStateMachine):
         if not self.threads:
             return
         started_at = self.threads[which % len(self.threads)]
-        before, age, raw = self.store.read(NAME), self.raw_age(), self.store._repo.get(NAME)
+        before, raw = self.store.read(NAME), self.store._repo.get(NAME)
         self.store.finish(NAME, started_at, report=None if failed else REPORT, error="boom" if failed else None)
         after = self.store.read(NAME)
         if raw is None:
             assert after is None or "PT3" in KNOWN_BROKEN, "PT3: a thread wrote a test after its profile was deleted"
         elif raw["status"] != "running":
             assert after == before or "PT1" in KNOWN_BROKEN, "PT1: a finished test changed without a new POST"
-        elif age < STALE_AFTER and started_at == raw["started_at"]:
-            assert after.status == ("failed" if failed else "done"), "PT5: the thread of the current POST did not finish its test"
+        elif started_at == raw["started_at"]:
+            assert after.status == ("failed" if failed else "done"), "PT5: the job of the current POST did not finish its test"
         else:
-            assert after == before or "PT5" in KNOWN_BROKEN, f"PT5: a thread that does not own the test wrote it ({before} -> {after})"
+            assert after == before or "PT5" in KNOWN_BROKEN, f"PT5: a job that does not own the test wrote it ({before} -> {after})"
 
     @rule()
     def delete_the_profile(self):
         self.tick()
         self.store.delete(NAME)
         self.deleted = True
-
-    @rule(minutes=st.sampled_from([1, 30, 119, 150]))
-    def wait(self, minutes):
-        self.clock.now += timedelta(minutes=minutes)
 
     @invariant()
     def pt1_a_finished_test_does_not_change_on_its_own(self):
@@ -115,11 +121,10 @@ class ProfileTestMachine(RuleBasedStateMachine):
         assert not self.deleted or self.store.read(NAME) is None or "PT3" in KNOWN_BROKEN, "PT3: a test exists after its profile was deleted"
 
     @invariant()
-    def pt4_a_test_running_for_two_hours_reads_failed(self):
-        age = self.raw_age()
-        if age is not None and age >= STALE_AFTER:
-            test = self.store.read(NAME)
-            assert (test.status, test.error) == ("failed", INTERRUPTED) or "PT4" in KNOWN_BROKEN, f"PT4: a stale test reads {test.status}"
+    def pt4_a_running_test_reads_running_until_its_job_ends(self):
+        doc = self.store._repo.get(NAME)
+        if doc is not None and doc["status"] == "running":
+            assert self.store.read(NAME).status == "running" or "PT4" in KNOWN_BROKEN, "PT4: a running test reads as ended with no job ending it"
 
 
 def test_profile_tests(pg):

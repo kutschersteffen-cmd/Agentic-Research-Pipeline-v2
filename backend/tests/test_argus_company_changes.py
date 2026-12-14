@@ -220,13 +220,7 @@ def test_every_ticker_lookup_runs_on_the_apps_event_loop(settings, run_store):
     assert len(loops) == 3 and loops[0] is loops[1] is loops[2]
 
 
-def test_official_filings_get_the_cik_the_ticker_gave(client, fid, sec, run_store, monkeypatch):  # AC-140
-    from arp.api.routers import argus as router
-
-    async def no_search(run_id, companies, **kw):
-        pass
-
-    monkeypatch.setattr(router, "execute_discovery_run", no_search)
+def test_official_filings_get_the_cik_the_ticker_gave(client, fid, sec, run_store):  # AC-140
     sec.tickers = {"MSFT": "789019"}
     add(client, fid, name="Microsoft", ticker="MSFT")
     client.patch(f"/api/argus/flows/{fid}", json={"source": "filings"})

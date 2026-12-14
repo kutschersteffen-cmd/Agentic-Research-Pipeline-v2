@@ -23,7 +23,6 @@
     "arp.golden_set.role_runner -> arp.emerging_themes.company_role",
     "arp.golden_set.runner -> arp.extraction.field_graph",
     "arp.orchestration.plan_steps -> arp.extraction.pipeline",
-    "arp.orchestration.plan_steps -> arp.research.indirect_exposure.factory",
     "arp.orchestration.plan_steps -> arp.research.pipeline",
     "arp.orchestration.plan_steps -> arp.research.taxonomy_schema",
     "arp.orchestration.plan_steps -> arp.xbrl_pipeline.fetch",

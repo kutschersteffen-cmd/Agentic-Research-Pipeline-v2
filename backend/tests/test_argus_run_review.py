@@ -13,7 +13,7 @@ from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.flows import FlowStore
 from arp.argus.run_review import read_review, review_after_run
-from arp.config import Settings
+from arp.config import Settings, get_settings
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.review import field_item_key
 from arp.storage.document_store import DocumentContentStore
@@ -44,7 +44,9 @@ def _put(rs: RunStore, fields: list[tuple[dict, bool]], *, company="C1") -> None
 
 
 @pytest.fixture
-def env(tmp_path, pg):
+def env(tmp_path, pg, monkeypatch):
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
+    get_settings.cache_clear()
     rs = RunStore(pg, tmp_path / "runs")
     (tmp_path / "standins" / "model").mkdir(parents=True)
     settings = Settings(runs_dir=tmp_path / "runs", postgres_dsn=pg, standins_dir=tmp_path / "standins",
@@ -59,6 +61,7 @@ def env(tmp_path, pg):
     yield rs, settings, tmp_path
     for dep in (get_run_store, settings_dep, get_document_content_store, current_user):
         app.dependency_overrides.pop(dep, None)
+    get_settings.cache_clear()
 
 
 def _thirty(rs: RunStore) -> None:

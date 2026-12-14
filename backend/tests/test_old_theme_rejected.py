@@ -13,7 +13,6 @@ from arp.api import deps
 from arp.api.main import app
 from arp.cli import theme as cli_theme
 from arp.config import Settings
-from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.pipeline import create_theme_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
@@ -155,7 +154,7 @@ def test_resume_rejects(tmp_path, pg, monkeypatch):  # AC-62
     _oldify(store.run_dir(run_id) / "theme.json")
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
-    monkeypatch.setattr(cli_theme, "_registry", lambda: DocumentSourceRegistry([]))
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
     res = CliRunner().invoke(cli_theme.theme_app, ["resume", run_id])
     assert res.exit_code == 1
     assert M8 in res.stderr

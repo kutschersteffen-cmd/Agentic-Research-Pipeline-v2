@@ -18,6 +18,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.schema_from_document import draft_fields
 from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, has_active_job
 from arp.llm.factory import build_llm_client
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -150,11 +151,24 @@ async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> N
         jobs.finish_run(record["run_id"], error=str(exc))
 
 
-def fail_interrupted(settings: Settings, run_store: RunStore) -> None:
-    """On API start: a `running` draft lost its background task with the old process, so it is failed. This assumes one
-    API process: a second one starting would also fail the drafts the first is still working on (spec decision 1)."""
+def fail_if_running(settings: Settings, run_store: RunStore, draft_id: str, message: str = INTERRUPTED) -> bool:
+    """The draft's job ended without recording it (timeout, lost worker, no job queued): a still `running` draft and its
+    run fail with `message`. False when the draft was not running."""
     store = DraftStore(settings.postgres_dsn)
-    for record in store.items():
-        if record["status"] == "running":
-            store.move(record["draft_id"], "failed", message=INTERRUPTED)
-            JobManager(run_store).finish_run(record["run_id"], error=INTERRUPTED)
+    record = store.repo.get(draft_id)
+    if record is None or record["status"] != "running":
+        return False
+    try:
+        store.move(draft_id, "failed", message=message)
+    except DraftStateError:  # it finished since the read
+        return False
+    JobManager(run_store).finish_run(record["run_id"], error=message)
+    return True
+
+
+def sweep(settings: Settings, run_store: RunStore) -> int:
+    """`running` drafts started more than `ORPHAN_AFTER_MINUTES` ago that no `schema_draft` job names: failed."""
+    store, cutoff = DraftStore(settings.postgres_dsn), datetime.now(UTC) - timedelta(minutes=ORPHAN_AFTER_MINUTES)
+    return sum(fail_if_running(settings, run_store, r["draft_id"]) for r in store.items()
+               if r["status"] == "running" and datetime.fromisoformat(r["created_at"]) < cutoff
+               and not has_active_job(settings.postgres_dsn, "schema_draft", "draft_id", r["draft_id"]))

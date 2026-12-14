@@ -42,4 +42,5 @@ def get_company_ledger(
         dsn = require_dsn(settings)
         lines = rd_lab.ledger_themes(rd_lab.load_records(dsn), rd_lab.load_documents(dsn), str(company_id))
         out.content.tracked_themes = [TrackedThemeLine(**line) for line in lines]
+        out.content.drivers = rd_lab.company_drivers(company_id).drivers
     return out

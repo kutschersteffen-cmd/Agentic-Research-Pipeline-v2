@@ -32,9 +32,10 @@ const steward = WORKSPACES.find((w) => w.id === "stewardiq")!;
 
 test("StewardIQ screens, row and More are the present D1 entries in D1 order (AC-3)", () => {
   // ProxyBeacon (spec stewardiq-stewardos, slice 3) leads screens and row; the D1 entries follow in D1 order.
-  assert.deepEqual(steward.screens, [["#/proxybeacon", "ProxyBeacon"], ...present.map((e) => [e.href, e.label])]);
+  // What-If Simulator (slice 4) ends screens and leads More.
+  assert.deepEqual(steward.screens, [["#/proxybeacon", "ProxyBeacon"], ...present.map((e) => [e.href, e.label]), ["#/whatif", "What-If Simulator"]]);
   assert.deepEqual(steward.row, ["#/proxybeacon", ...D1.slice(0, 7).filter((e) => e.present).map((e) => e.href)]);
-  assert.deepEqual(steward.more, D1.slice(7).map((e) => e.href));
+  assert.deepEqual(steward.more, ["#/whatif", ...D1.slice(7).map((e) => e.href)]);
 });
 
 test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/stewardship (AC-4)", () => {
@@ -99,7 +100,8 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
       ["#/taxonomy", "2 · Define theme"],
       ["#/theme", "3 · Theme Builder"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"]
+      ["#/valueChain", "Value Chain Explorer"],
+      ["#/drivers", "Drivers"]
     ],
     "row": ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
     "more": ["#/valueChain"]

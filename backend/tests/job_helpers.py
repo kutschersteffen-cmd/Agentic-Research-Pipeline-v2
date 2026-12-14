@@ -1,11 +1,15 @@
 """Tests run the jobs a request queued in the test process, as `arp worker run` would (spec postgres-job-engine)."""
 
 import asyncio
+from datetime import timedelta
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, func, text, update
 
 from arp.config import get_settings
+from arp.db import models as m
+from arp.db.session import transaction
 from arp.job_runtime.jobs import run_now
+from arp.refine import turns
 
 
 def jobs(dsn: str, *where: str) -> list[dict]:
@@ -23,3 +27,10 @@ def run_queued(dsn: str) -> list[dict]:
     ids = [j["id"] for j in jobs(dsn, "status = 'queued'")]
     asyncio.run(run_now(get_settings(), ids))
     return [j for j in jobs(dsn) if j["id"] in ids]
+
+
+def reap_refine_turns() -> int:
+    """The orphan sweep for refine turns, with every running turn made old first: a turn whose job is gone fails."""
+    with transaction() as s:
+        s.execute(update(m.RefineTurn).where(m.RefineTurn.status == "running").values(created_at=func.now() - timedelta(minutes=10)))
+    return turns.sweep("")

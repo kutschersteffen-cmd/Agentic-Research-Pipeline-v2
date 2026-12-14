@@ -26,6 +26,7 @@ const id = (framework_id: string) => ({ params: { path: { framework_id } } });
 
 export const assessApi = {
   companies: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/companies", id(framework_id))) as Served<S["FrameworkCompanyList"]>,
+  companyRefs: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/company-refs", id(framework_id))).refs,
   company: async (framework_id: string, ref: string) =>
     unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/companies/{ref}", { params: { path: { framework_id, ref } } })) as CompanyDetail,
   tryScoring: async (framework_id: string, ref: string, scoring: Scoring) =>

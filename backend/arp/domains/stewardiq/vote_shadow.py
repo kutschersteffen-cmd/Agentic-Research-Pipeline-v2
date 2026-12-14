@@ -171,13 +171,15 @@ def check(s: Session, meeting_id: str | None, source: str) -> dict:
     for item_id, (version, rec) in sorted(snapshots.items()):
         row = classes.get((item_id, version))
         items.append({
-            "item_id": item_id, "company_name": names.get(rec["meeting_id"]), "item_number": numbers.get(item_id),
+            "item_id": item_id, "meeting_id": rec["meeting_id"], "company_name": names.get(rec["meeting_id"]), "item_number": numbers.get(item_id),
             "filed": vote_season.compared_value(votes.get(item_id, [])), "policy": rec["policy_direction"],
             "issue_ids": [t["issue_id"] for t in rec["trace"] if t["outcome"] == "fired"],
             "proposed_class": row.proposed_class if row else None, "class": row.decided_class if row else None,
+            "proposed_by": row.proposed_by if row else None, "decided_by": row.decided_by if row else None,
             "class_status": vote_season.class_status(row and _row(row)), "version": version,
         })  # fmt: skip
     return {"source": source, "frozen_meetings": len(freezes), "reopened_meetings": sum(f.version > 1 for f in freezes),
+            "policy_versions": sorted({f.policy_version for f in freezes}),
             **vote_season.compare(items)}  # fmt: skip
 
 
