@@ -134,6 +134,19 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(screen.queryByText("No values yet.")).toBeNull();
   });
 
+  it("a value shows only the value; its click opens how it is stored in the panel's Value tab", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    await screen.findByText(/6 of 12 values/);
+    expect(document.querySelector(".run-fields")).toBeNull();
+    const cellButton = screen.getAllByRole("button", { name: /^Company c1, Field f0$/ })[0];
+    expect(cellButton.textContent).not.toMatch(/p\./);
+    fireEvent.click(cellButton);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.textContent).toContain("Confidence");
+    expect(tab.textContent).toContain("Field id");
+  });
+
   it("the filter chips narrow the rows", async () => {
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);

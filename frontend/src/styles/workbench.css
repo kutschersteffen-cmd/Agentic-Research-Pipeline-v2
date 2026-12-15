@@ -175,11 +175,12 @@
 
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
-.run-fields .mono { margin-left: 8px; color: var(--arp-ink3); }
-.run-fields { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--arp-ink2); font-size: 13px; }
 .run-grid td { white-space: nowrap; }
 .run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
-.run-cell small { color: var(--arp-ink3); }
+.run-value-facts { display: grid; gap: 0; margin: 8px 0 16px; font-size: 13px; }
+.run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
+.run-value-facts dt { color: var(--arp-ink3); }
+.run-value-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
 
 /* The panel's Run, Log and Step tabs. */
 .run-tab, .step-detail, .flow-setup, .run-log { padding: 12px 16px 24px; }
