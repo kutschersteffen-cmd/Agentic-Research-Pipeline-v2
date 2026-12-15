@@ -248,21 +248,21 @@
   --brand-apex: #E8914A; /* the logo's apex square: the app's amber, ink wordmark (owner, 2026-12-01) */
   /* Schneeweiß: the light values of the --arp-* tokens. */
   --arp-ground: #FFFFFF;
-  --arp-rail: #F2F2F4;
+  --arp-rail: #FBFBFC;
   --arp-wash: #F6F6F8;
-  --arp-band: #F7FAFC;
-  --arp-hover: #F1F6FA;
-  --arp-sel: #E4EEFB;
-  --arp-line: #D5DFE6;
+  --arp-band: #F8F9FA;
+  --arp-hover: #F4F5F7;
+  --arp-sel: #EDF1F6;
+  --arp-line: #E6E8EB;
   --arp-ink: #071426;
   --arp-ink2: #455B6E;
   --arp-ink3: #526577;
   --arp-btn: #071426;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #FFFFFF;
-  --arp-ghostEdge: #C1D1DE;
-  --arp-card: #F7FAFC;
-  --arp-cardEdge: #C1D1DE;
+  --arp-ghostEdge: #D3D7DC;
+  --arp-card: #F8F9FA;
+  --arp-cardEdge: #D3D7DC;
   --arp-teal: #1C5E63;
   --arp-fill: #226B70;
   --arp-amber: #9A5218;
@@ -1663,6 +1663,9 @@ button.pipeline-pill.status-done:hover:not(:disabled) { background: color-mix(in
 }
 /* The palette panel is --arp-band (= --well), so the selected item needs the selection colour to show. */
 .palette-item.active { background: var(--arp-sel); }
+.palette-item a { display: flex; flex: 1; justify-content: space-between; gap: var(--s-3); color: inherit; text-decoration: none; }
+.palette-keys { margin: var(--s-3) 0 0; padding-top: var(--s-2); border-top: 1px solid var(--arp-line); color: var(--arp-ink3); font: 12px var(--font-mono); }
+.palette-keys kbd { padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font: inherit; }
 
 /* Start page and process overview pages (pages/ProcessHub.tsx). Peach marks
    only what waits on a person, as everywhere else. */

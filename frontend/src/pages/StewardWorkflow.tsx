@@ -48,7 +48,7 @@ function useHouseUniverse(onChanged: () => void) {
       {info && (
         <p className="muted">
           {info.issuers} companies{info.set_by ? ` · set by ${info.set_by}` : ""}
-          {!reviewer.trim() && " · enter your name at the bottom of the sidebar to change it"}
+          {!reviewer.trim() && " · enter your name under Account on the left rail to change it"}
         </p>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

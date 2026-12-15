@@ -55,7 +55,8 @@ def page(linked):  # noqa: F811
 
 def field(scope, label):
     """A labelled control: a wrapping <label> adds the control's value to its name, so match the label's start."""
-    return scope.get_by_label(re.compile(rf"^{re.escape(label)}"))
+    # not a link: the rail's "Portfolios" link carries an aria-label too
+    return scope.get_by_label(re.compile(rf"^{re.escape(label)}")).and_(scope.locator("input, select, textarea"))
 
 
 def holding_row(page, name):

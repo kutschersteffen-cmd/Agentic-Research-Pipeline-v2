@@ -37,12 +37,12 @@ def test_opening_arp_lands_on_the_landing_page(page):
     page.wait_for_load_state("networkidle")
 
     assert page.get_by_role("heading", name="Company research and stewardship at scale.").is_visible()
-    assert page.locator(".app-sidebar").count() == 0
+    assert page.locator("nav.wb-rail").count() == 0
     page.get_by_role("link", name="Open ARP →").click()
     # The app sets the tab title in an effect after it mounts, so wait for it rather than for the network.
     page.wait_for_function("document.title === 'Start · ARP'", timeout=10_000)
-    # Every app page has the Linear sidebar (spec app-layout-linear).
-    assert page.locator(".app-sidebar").count() == 1
+    # Every app page has the rail (spec research-workbench).
+    assert page.locator("nav.wb-rail").count() == 1
     assert page.console_errors == []
 
 
@@ -51,11 +51,12 @@ def test_start_page_signs_in_and_loads_without_errors(page):
     page.wait_for_load_state("networkidle")
 
     assert page.title() == "Start · ARP"
-    assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered; the account block sits at the bottom of the sidebar
+    page.get_by_role("button", name="Account").click()
+    assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered; the account popover is on the rail
     assert page.console_errors == []
 
 
-# The user menu (and its focus return) is gone: the account block is part of the sidebar (spec app-layout-linear).
+# The user menu (and its focus return) is gone: the account block is a popover of the rail (spec research-workbench).
 
 
 def test_start_top_bar_never_pushes_a_narrow_phone_sideways(page):
@@ -71,11 +72,11 @@ def test_navigating_to_the_review_queue_loads_it_from_the_api(page):
     page.wait_for_load_state("networkidle")
 
     with page.expect_response(lambda r: "/api/review" in r.url) as resp:
-        page.get_by_role("navigation", name="Main").get_by_role("link", name="Needs you").click()  # ui-trim-workspaces: renamed
+        page.get_by_role("navigation", name="Main").get_by_role("link", name="Inbox").click()  # research-workbench slice 1: #/inbox lands on the Needs you page until slice 2
     assert resp.value.ok
 
     page.wait_for_load_state("networkidle")
-    # The sidebar's own review-items request can answer first; wait for the lazy page itself.
+    # The rail's own request can answer first; wait for the lazy page itself.
     expect(page.get_by_role("heading", name="Needs you")).to_be_visible()
     assert page.title() == "Needs you · ARP"
     assert page.console_errors == []
@@ -95,25 +96,34 @@ def _open(page, path, width=1440, height=900):
 
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
 def test_every_route_has_one_navigation(page, width, height):
-    # AC-1, AC-1b: one sidebar on wide screens, one phone bar with a menu button on a phone, never both.
+    # AC-1, AC-4: one rail on every screen, at the left on a wide screen and a 56 px bar at the bottom on a phone; no top bar.
     for path in ROUTES:
         _open(page, path, width, height)
-        assert page.get_by_role("navigation", name="Main").count() == (1 if width > 640 else 0), path
-        assert page.get_by_role("banner").count() == (0 if width > 640 else 1), path
-        assert page.get_by_role("button", name="Open navigation").count() == (0 if width > 640 else 1), path
-        assert page.locator(".app-topbar, .start-topbar").count() == 0, path
+        assert page.get_by_role("navigation", name="Main").count() == 1, path
+        assert page.get_by_role("banner").count() == 0, path
+        assert page.locator(".app-topbar, .start-topbar, .app-sidebar, .app-phonebar").count() == 0, path
+        box = page.locator("nav.wb-rail").bounding_box()
+        if width > 760:
+            assert abs(box["width"] - 56) <= 1 and box["x"] == 0, path
+        else:
+            assert box["y"] >= height - 57 and abs(box["height"] - 56) <= 1, path
+            assert page.evaluate("() => document.documentElement.scrollWidth") == width, path
 
 
-def test_sidebar_on_argus(page):
-    # AC-11: the Argus screens are sidebar links; the old workspace row is gone.
+def test_list_pane_on_argus(page):
+    # AC-3: the Argus screens are links of the list pane; the old workspace row and the sidebar are gone.
     _open(page, "/#/argus")
     assert page.locator(".ws-row").count() == 0
-    links = page.get_by_role("navigation", name="Main").get_by_role("link")
+    pane = page.get_by_role("complementary", name="Argus View")
+    assert abs(pane.bounding_box()["width"] - 300) <= 1
+    assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
+    links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
     assert [got[k] for k in ("Overview", "New extraction", "Monitor", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings")] == [
         "#/argus", "#/argus/new", "#/argus/monitor", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings"]
     assert "Walkthrough" not in got
-    assert page.get_by_role("link", name="Overview", exact=True).get_attribute("aria-current") == "page"
+    assert pane.get_by_role("link", name="Overview", exact=True).get_attribute("aria-current") == "page"
+    assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"
 
 
 def test_no_row_on_review_detail(page):
@@ -128,16 +138,14 @@ def test_top_bar_fits_tablet_widths(page, width):
         assert page.evaluate("() => document.documentElement.scrollWidth") <= width, path
 
 
-def test_phone_bar_is_one_row_at_360(page):
-    # AC-16, with a long Needs you count (123 waiting): the phone bar stays 52 px, tap targets are 44 px, nothing scrolls sideways.
+def test_phone_rail_is_one_row_at_360(page):
+    # AC-4, with a long Inbox count (100 waiting for review): the rail stays a 56 px row at the bottom, tap targets are 44 px, nothing scrolls sideways.
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
-    bar = page.locator("header.app-phonebar")
-    assert bar.bounding_box()["height"] == 52
-    assert page.get_by_role("button", name="Open navigation").bounding_box()["height"] >= 44
-    page.get_by_role("button", name="Open navigation").click()
-    assert page.get_by_role("dialog", name="Main").get_by_role("link", name="Needs you 123").count() == 1
-    assert page.evaluate("() => document.documentElement.scrollWidth") <= 360
+    assert page.locator("nav.wb-rail").bounding_box()["height"] == 56
+    assert page.get_by_role("button", name="Search").bounding_box()["height"] >= 44
+    assert page.get_by_role("link", name="Inbox").inner_text() == "100"
+    assert page.evaluate("() => document.documentElement.scrollWidth") == 360
 
 
 @pytest.mark.parametrize("path", ["/#/stewardiq", "/#/argus"])
@@ -155,10 +163,10 @@ def _long_badge(route):
 
 
 @pytest.mark.parametrize("width", [761, 800, 900])
-def test_compact_sidebar_never_overlaps_the_page(page, width):
-    # Review fix of the top bar, now for the 64 px icon sidebar: it and the page never share pixels, nothing scrolls sideways.
+def test_rail_never_overlaps_the_page(page, width):
+    # Review fix of the top bar, now for the 56 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
-    side, main = page.locator(".app-sidebar").bounding_box(), page.locator("main").bounding_box()
-    assert side["width"] == 64 and side["x"] + side["width"] <= main["x"] + 1
+    rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
+    assert rail["width"] == 56 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width

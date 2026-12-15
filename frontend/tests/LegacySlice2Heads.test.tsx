@@ -52,7 +52,7 @@ describe("StewardWorkflow head", () => {
   it("asks for a name when none is set, and reports a failed load", async () => {
     setup("sample", " ");
     render(<StewardWorkflow initialTab="drafting" />);
-    expect(await screen.findByText(/enter your name at the bottom of the sidebar/)).toBeTruthy();
+    expect(await screen.findByText(/enter your name under Account on the left rail/)).toBeTruthy();
     cleanup();
     vi.spyOn(api, "getHouseUniverse").mockRejectedValue(new Error("no universe"));
     render(<StewardWorkflow initialTab="drafting" />);

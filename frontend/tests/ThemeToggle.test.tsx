@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ThemeToggle } from "../src/components/AppSidebar";
+import { Rail } from "../src/components/workbench/Rail";
 
 beforeEach(() => {
   localStorage.clear();
@@ -13,22 +13,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const bar = () => render(<ThemeToggle />);
+const rail = () => render(<Rail hash="#/home" inbox={null} onSearch={() => {}} panelShown onPanel={() => {}} />);
 
-describe("Theme toggle in the sidebar", () => {
+describe("Theme button on the rail (spec research-workbench, AC-75)", () => {
   it("starts dark with no stored choice and switches to light and back, storing each choice", () => {
-    bar();
-    fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    rail();
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(localStorage.getItem("arp.theme")).toBe("light");
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("arp.theme")).toBe("dark");
   });
 
-  it("offers the dark theme when the page was set light before first paint", () => {
+  it("switches to dark when the page was set light before first paint", () => {
     document.documentElement.dataset.theme = "light";
-    bar();
-    expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeTruthy();
+    rail();
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

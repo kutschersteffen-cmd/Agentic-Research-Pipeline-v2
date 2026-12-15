@@ -2,7 +2,7 @@ import { WORKSPACES, stepHref, workspaceOfRoute, type Workspace, type WorkspaceI
 
 // What the sidebar shows: the current workspace's groups of screens, and which link is the current one.
 
-export type SidebarLink = [href: string, label: string];
+type SidebarLink = [href: string, label: string];
 export type SidebarGroup = { title: string; links: SidebarLink[] };
 
 /** The order of the workspaces in the sidebar's "Workspaces" list. */

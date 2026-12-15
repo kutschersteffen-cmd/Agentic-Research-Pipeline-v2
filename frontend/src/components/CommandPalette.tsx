@@ -1,23 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
+import type { KeyHints } from "../lib/keys";
 
 import type { PaletteItem } from "../lib/commandPalette";
 export type { PaletteItem };
 
 /** Ctrl/⌘K: type part of a screen's name, Enter to go there. Every word
  * typed must appear in the label or its hint, in any order. With `onAsk`, a last
- * option sends the typed text to Ask ARP; Enter with no matching screen does too. */
-export function CommandPalette({ items, onClose, onAsk }: { items: PaletteItem[]; onClose: () => void; onAsk?: (question: string) => void }) {
+ * option sends the typed text to Ask ARP; Enter with no matching screen does too. An entry named exactly as typed comes first.
+ * `keys` are the page's own keys, shown in the footer. */
+export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: PaletteItem[]; onClose: () => void; onAsk?: (question: string) => void; keys?: KeyHints }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   // After Modal's showModal(), which would otherwise focus its Close button.
   useEffect(() => input.current?.focus(), []);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = items.filter((it) => {
+  const found = items.filter((it) => {
     const hay = ` ${it.label} ${it.hint ?? ""}`.toLowerCase().replace(/[^a-z0-9]+/g, " ");
     return words.every((w) => hay.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`));
   });
+  const typed = query.trim().toLowerCase();
+  const matches = [...found.filter((it) => it.label.toLowerCase() === typed), ...found.filter((it) => it.label.toLowerCase() !== typed)];
+  const hints: KeyHints = [...keys, [["↑", "↓"], "move"], [["Enter"], "open"], [["Esc"], "close"]];
   const question = query.trim();
   const askRow = onAsk && question ? matches.length : -1;
   const count = matches.length + (askRow >= 0 ? 1 : 0);
@@ -71,10 +76,12 @@ export function CommandPalette({ items, onClose, onAsk }: { items: PaletteItem[]
             aria-selected={i === current}
             className={i === current ? "palette-item active" : "palette-item"}
             onMouseMove={() => setIndex(i)}
-            onClick={() => go(it)}
+            onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(it); }}
           >
-            {it.label}
-            {it.hint && <span className="muted">{it.hint}</span>}
+            <a href={it.href} tabIndex={-1}>
+              {it.label}
+              {it.hint && <span className="muted">{it.hint}</span>}
+            </a>
           </li>
         ))}
         {askRow >= 0 && (
@@ -91,6 +98,13 @@ export function CommandPalette({ items, onClose, onAsk }: { items: PaletteItem[]
         )}
         {count === 0 && <li className="muted">No screen matches “{query}”.</li>}
       </ul>
+      <p className="palette-keys">
+        {hints.map(([k, does]) => (
+          <Fragment key={does}>
+            {k.map((x, j) => <Fragment key={x}>{j > 0 && " "}<kbd>{x}</kbd></Fragment>)} {does}{" "}
+          </Fragment>
+        ))}
+      </p>
     </Modal>
   );
 }

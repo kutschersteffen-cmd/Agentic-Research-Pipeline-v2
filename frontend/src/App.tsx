@@ -10,17 +10,18 @@ import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processe
 import { STAGE_TABS } from "./pages/steward/common";
 import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
-import { runItem, type PaletteItem } from "./lib/commandPalette";
+import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
-import { AppSidebar } from "./components/AppSidebar";
-import { StatusLine } from "./components/StatusLine";
-import { ASK_KEY, HOME_KEYS, REVIEW_KEYS, WAIT_KEY } from "./lib/keys";
+import { ListPane } from "./components/workbench/ListPane";
+import { Rail } from "./components/workbench/Rail";
+import { ASK_KEY, HOME_KEYS, REVIEW_KEYS } from "./lib/keys";
+import { areaOf, listOf } from "./lib/workbench";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
-import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel, useNavIcons } from "./lib/contextPanel";
+import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
@@ -101,14 +102,13 @@ type TabId = (typeof TABS)[number]["id"];
 
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
-// Everything the command palette can jump to: every screen, plus the Steward stages and Portfolio analytics tabs.
+// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
-  { label: "Walkthrough", href: "#/argus/walkthrough" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -229,7 +229,11 @@ function App() {
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel();
   const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
-  const nav = useNavIcons();
+  // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
+  const list = listOf(areaOf(`#${location.pathname}`));
+  const [picked, setPicked] = useState(false);
+  useEffect(() => setPicked(false), [location.pathname]);
+  const showList = !!list && !picked && `#${location.pathname}` === list.root;
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -276,7 +280,7 @@ function App() {
     <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
-    <div className={`app-shell app-shell-linear${nav.icons ? " app-shell-nav-icons" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
+    <div className={`app-shell app-shell-linear${list ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -290,15 +294,18 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <AppSidebar hash={`#${location.pathname}`} needsYou={waiting?.total || null} onSearch={() => setPaletteOpen(true)} onCollapse={nav.toggle} collapsed={nav.collapsed} />
+      <Rail hash={`#${location.pathname}`} inbox={waiting?.review || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
+      {list && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {paletteOpen && (
         <CommandPalette
-          items={[...PALETTE_ITEMS, ...recentRuns.map(runItem)]}
+          items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
           onClose={() => setPaletteOpen(false)}
           onAsk={canAsk ? chat.askNow : undefined}
+          keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), ASK_KEY]}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
+        {list && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
@@ -354,7 +361,6 @@ function App() {
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
-        <StatusLine home={active === "home"} asking={chat.asking !== null} onOpenPanel={panel.shown ? undefined : () => panel.show()} keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), WAIT_KEY, ASK_KEY]} />
       </main>
       {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
