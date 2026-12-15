@@ -204,10 +204,13 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
             if not page.locator("aside.ctx-panel").count():
                 page.get_by_role("button", name="Panel").click()  # the selected run's Run tab links to its review items
             page.locator("aside.ctx-panel").get_by_role("link", name=re.compile(r"\d+ to review")).click()
-            page.wait_for_url(re.compile(re.escape(run_id)))
-            if run_type in ("extraction", "transition_plan"):  # Argus Review lists the run's items; the other types keep their own review page
+            if run_type in ("extraction", "transition_plan"):  # their review is the Argus Review of that run (the old Needs you list is the Inbox now)
+                page.wait_for_url(f"**/#/argus/review/{run_id}")
                 expect(page.locator("p.rv-need")).to_have_text(f"{reviews} need you")
                 assert page.locator("main#main table tbody tr").count() == reviews, run_type
+            else:
+                page.wait_for_url("**/#/inbox")
+                page.get_by_role("heading", name="Inbox").wait_for()
     assert page.console_errors == []
 
 

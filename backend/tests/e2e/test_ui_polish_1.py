@@ -83,10 +83,10 @@ def test_reviewer_field_returns_after_sign_out(page):
 def test_ac8_badge_padding(page):
     from tests.e2e.test_app_smoke import _long_badge
 
-    page.route("**/api/waiting", _long_badge)
+    page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq")
     badge = page.locator("nav.wb-rail .wb-count").first
-    assert badge.inner_text() == "100"  # the Inbox count is the review count, not the total, until slice 2
+    assert badge.inner_text() == "100"  # the Inbox count is the number of Inbox rows
     assert badge.bounding_box()["height"] <= 24
 
 
@@ -109,10 +109,11 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
 def test_ac10_captions_and_passes_on(page):
     _open(page, "/#/home")
     import re
-    page.locator("li.ws-row").first.wait_for()
-    # app-a1b-layout slice 1: the row's process line says how many more processes the workspace has.
-    for cap in page.locator(".ws-process-title span").all_inner_texts():
-        assert re.fullmatch(r"\+\d+ process(es)?", cap.strip(), re.I), cap
+    page.locator(".hubs a").first.wait_for()
+    # research-workbench slice 2: the five workspace cards are links with a drawing, a name and the purpose; no buttons.
+    assert page.locator(".hubs a").count() == 5 and page.locator(".hubs button").count() == 0
+    for card in page.locator(".hubs a").all():
+        assert not re.search(r"process(es)?\b", card.inner_text(), re.I)
 
 
 # legacy-screens-linear: no hub is left; the Runs screens have the shared head and no tab strip above it.
