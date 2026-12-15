@@ -285,7 +285,7 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
   const startExtraction = () => {
     if (!ledger) return;
     const { name, ticker, isin, lei, cik } = ledger;
-    openNewFlow({ company: { name, ticker: ticker ?? undefined, isin: isin ?? undefined, lei: lei ?? undefined, cik: cik ?? undefined }, firstScreen: "settings" })
+    openNewFlow({ company: { name, ticker: ticker ?? undefined, isin: isin ?? undefined, lei: lei ?? undefined, cik: cik ?? undefined } })
       .catch((err) => setStartError(errorDetail(err as Error)));
   };
 

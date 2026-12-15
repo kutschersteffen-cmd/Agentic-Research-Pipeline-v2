@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import { BatchToggle } from "../components/BatchToggle";
 import { ruleMarkers, RulesList } from "../components/RulesList";
-import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { SchemaAsk } from "../components/argus/SchemaAsk";
 import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
 import { errorDetail } from "../lib/barrier";
-import { NO_OVERRIDES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../lib/argusProfiles";
+import { NO_OVERRIDES, pickedProfile } from "../lib/argusProfiles";
 import { ruleInputs, sameRule } from "../lib/ruleSentence";
-import { bumpChangedFields, canStart, draftHint, flowHref, lastRunText, newDocsLine, newFieldId, newSchemaId, newestVersions, presetCountText, releaseQuestion, startLabel } from "../lib/argusFlow";
-import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, StepSettings, DataPointSchema, FieldDefinition, RuleSuggestion, RunManifest } from "../types";
+import { bumpChangedFields, newDocsLine, newFieldId, newSchemaId, newestVersions, presetCountText, releaseQuestion } from "../lib/argusFlow";
+import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, DataPointSchema, FieldDefinition, RuleSuggestion } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
 type Preset = { preset_id: string; name: string; field_count: number };
@@ -59,7 +57,7 @@ function Clamped({ text }: { text: string }) {
   );
 }
 
-/** Step 3 of an Argus flow: what to extract, its fields, optional settings, the repeat warning and the start. */
+/** The Profile step of an Argus flow: what to extract, its fields and the repeat warning. The settings and the start are in the panel. */
 export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -87,23 +85,9 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
   const [role, setRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [evidence, setEvidence] = useState(flow.settings.evidence_passages?.toString() ?? ""); // saved on blur and before Start
-  const starting = useRef(false);
-  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable): the settings below are the flow's own
-  const [overrides, setOverrides] = useState<ArgusProfileOverrides>(flow.settings.overrides ?? NO_OVERRIDES); // changed for this run, saved when a field is left
-  const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
+  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable)
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
-  const seeded = useRef(false);
-  useEffect(() => {
-    // A flow that chose a quality or evidence count before profiles existed keeps them, as overrides of the default profile.
-    if (seeded.current || !picked || !modes || flow.settings.profile) return;
-    seeded.current = true;
-    const old = flow.settings;
-    const patch = { ...(old.mode !== "normal" && modePatch(old.mode, modes)), ...(old.evidence_passages && { passages_per_field: old.evidence_passages }) };
-    if (Object.keys(patch).length) setOverrides(nextOverrides(picked.settings, overrides, patch));
-  }, [picked, modes]); // eslint-disable-line react-hooks/exhaustive-deps
   const [indicatorCount, setIndicatorCount] = useState<number | null>(null);
-  const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const choice = flow.schema_choice ?? null;
 
   useEffect(() => {
@@ -111,19 +95,9 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     api.listPresets().then(setPresets, (e: Error) => setLoadError(errorDetail(e)));
     api.getMe().then((m) => setRole(m.role), () => setRole(null));
     api.listArgusProfiles().then(setProfiles, () => setProfiles(null));
-    api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => setModes(null));
     api.getTransitionPlanIndicators().then((i) => setIndicatorCount(i.length), () => setIndicatorCount(null));
   }, []);
   const runType = "extraction";
-  useEffect(() => {
-    setPastRuns(null);
-    if (!choice) return;
-    let live = true;
-    api.listRuns(runType).then((r) => live && setPastRuns((r as { runs: RunManifest[] }).runs), () => live && setPastRuns(null));
-    return () => {
-      live = false;
-    };
-  }, [runType, choice?.schema_id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setSchema(null);
     if (choice?.kind) setGone(false);
@@ -193,14 +167,9 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
     el?.focus({ preventScroll: true });
   }
 
-  /** Saves the profile and this run's overrides on the flow, unless it holds them already. */
   const profileChoice = (name: string, o: ArgusProfileOverrides) => ({ ...flow.settings, profile: name, overrides: o });
-  const saveOverrides = (o: ArgusProfileOverrides) => {
-    if (picked && (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, o))) act(() => api.patchArgusFlow(id, { settings: profileChoice(picked.name, o) }));
-  };
-  /** Picks a profile for this run, dropping the run's overrides (the PROFILE select and Ask ARP's Use button). */
+  /** Picks a profile for this run, dropping the run's overrides (Ask ARP's Use button). */
   const pickProfile = (name: string) => {
-    setOverrides(NO_OVERRIDES);
     act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
   };
   /** Ask ARP's + Add: the fields join the unsaved draft, started from the shown schema or, with none, a new one named after
@@ -213,7 +182,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
       const rules = new Map(added.map((f) => [f.field_id, (f.rules ?? []).filter((r) => ruleInputs(r).every((i) => ids.has(i)))]));
       return { ...base, fields: fields.map((f) => (rules.has(f.field_id) ? { ...f, rules: rules.get(f.field_id) ?? [] } : f)) };
     });
-  const evidenceValue = () => (evidence.trim() ? Number(evidence) : null);
   const shown = editing ?? schema;
   const keptBy = new Map<string, number>();
   // as the run counts them: kept files with a content key (every stored file has one)
@@ -223,11 +191,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   const companies = flow.companies.filter((c) => keptBy.has(c.company_id) && !skipped(c.company_id));
   const added = new Map(flow.repeat_rows.filter((r) => r.kind === "added").map((r) => [r.company_id, r.added]));
   const nameOf = (cid: string) => flow.companies.find((c) => c.company_id === cid)?.name ?? cid;
-  const released = !!schema?.release_flag;
-  const label = choice
-    ? startLabel(schema?.name ?? null, choice.version ?? null, released, companies.length)
-    : editing ? "Save the schema to continue" : "Choose what to extract";
-  const ready = !!choice && !editing && !!schema && companies.length > 0 && canStart(flow.repeat_rows, flow.repeat);
   const isChosen = (s: SavedSchema) => choice?.kind === "schema" && choice.schema_id === s.schema_id && choice.version === s.version;
 
   return (
@@ -428,57 +391,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
         </section>
       </div>
 
-      <details className="card argus-settings">
-        <summary>Settings (optional)</summary>
-        <div className="argus-settings-body">
-          {picked ? (
-            <>
-              <label className="field-label argus-profile-pick">
-                PROFILE
-                <select id="argus-profile" value={picked.name} disabled={busy} onChange={(e) => pickProfile(e.target.value)}>
-                  {(profiles ?? []).map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
-                </select>
-              </label>
-              <p className="muted">Saved in Extraction settings. Changes here apply to this run only.</p>
-              <ArgusProfileFields
-                prefix="argus" modes={modes} disabled={busy} base={picked.settings} value={effectiveSettings(picked.settings, overrides)}
-                onChange={(patch, now) => { const o = nextOverrides(picked.settings, overrides, patch); setOverrides(o); if (now) saveOverrides(o); }}
-                onCommit={() => saveOverrides(overrides)}
-              />
-            </>
-          ) : (
-            <>
-              <label className="field-label">
-                Quality
-                <select id="argus-mode" value={flow.settings.mode} disabled={busy} onChange={(e) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, mode: e.target.value as Flow["settings"]["mode"] } }))}>
-                  <option value="cheap">Cheap</option>
-                  <option value="normal">Normal</option>
-                  <option value="max">Max</option>
-                </select>
-              </label>
-              <label className="field-label">
-                Evidence passages
-                <input
-                  id="argus-evidence"
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={evidence}
-                  placeholder="app default"
-                  disabled={busy}
-                  onChange={(e) => setEvidence(e.target.value)}
-                  onBlur={() => {
-                    const v = evidenceValue();
-                    if (v !== (flow.settings.evidence_passages ?? null)) act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } }));
-                  }}
-                />
-              </label>
-            </>
-          )}
-          <BatchToggle checked={flow.settings.batch} disabled={busy} onChange={(batch) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, batch } }))} />
-        </div>
-      </details>
-
       {same.length > 0 && (
         <section className="banner banner-warning argus-repeat" aria-label="Extracted before from the same files">
           <p>These companies were extracted before with this version from the same files. Choose for each one:</p>
@@ -517,43 +429,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           ))}
         </ul>
       </section>
-
-      <div className="row-actions argus-flow-actions">
-        <button
-          type="button"
-          disabled={busy || !ready}
-          onClick={() => {
-            if (starting.current) return; // one run per click, even before `busy` re-renders the button
-            starting.current = true;
-            act(async () => {
-              try {
-                if (picked) {
-                  // the profile and what was changed for this run, even when no field was left before the click
-                  if (flow.settings.profile !== picked.name || !sameOverrides(flow.settings.overrides, overrides)) await api.patchArgusFlow(id, { settings: profileChoice(picked.name, overrides) });
-                } else {
-                  const v = evidenceValue(); // a value typed but not yet saved (no blur before the click)
-                  if (v !== (flow.settings.evidence_passages ?? null)) await api.patchArgusFlow(id, { settings: { ...flow.settings, evidence_passages: v } });
-                }
-                const f = await api.startArgusFlow(id);
-                window.location.hash = f.run_id ? `#/argus/monitor/${encodeURIComponent(f.run_id)}` : flowHref(id, 4);
-                return f;
-              } finally {
-                starting.current = false;
-              }
-            });
-          }}
-        >
-          {label}
-        </button>
-        {choice && pastRuns && (
-          <span className="muted" role="note">
-            {lastRunText(pastRuns.filter((r) => r.params.schema_id === choice.schema_id))}
-          </span>
-        )}
-        {choice?.kind === "schema" && schema && draftHint(released, companies.length, role === "approver") && (
-          <span className="muted" role="note">{draftHint(released, companies.length, role === "approver")}</span>
-        )}
-      </div>
     </div>
   );
 }

@@ -7,7 +7,7 @@ export type CellStatus = Cell["status"];
 export interface RunFilters { company: string; field: string; status: string; min_cost: string }
 export const NO_FILTERS: RunFilters = { company: "", field: "", status: "", min_cost: "" };
 
-export const STATUS_WORD: Record<CellStatus, string> = { needs_you: "Needs you", accepted: "Accepted", rejected: "Rejected", not_found: "Not found" };
+const STATUS_WORD: Record<CellStatus, string> = { needs_you: "Needs you", accepted: "Accepted", rejected: "Rejected", not_found: "Not found" };
 /** The status a table cell shows when it holds several periods: the first present, in this order. */
 const SHOWN_FIRST: CellStatus[] = ["needs_you", "rejected", "not_found", "accepted"];
 

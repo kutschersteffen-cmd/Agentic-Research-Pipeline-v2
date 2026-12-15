@@ -75,8 +75,8 @@ describe("step bar and log (pure)", () => {
     ]);
   });
 
-  it("titles a run by workspace, type and schema, linking the Monitor only for extraction (AC-14, AC-16)", () => {
-    expect(runTitle(R1)).toEqual({ text: "Argus View: Data extraction, Standard climate profile", href: "#/argus/monitor/R1" });
+  it("titles a run by workspace, type and schema, linking the run page only for extraction (AC-14, AC-16)", () => {
+    expect(runTitle(R1)).toEqual({ text: "Argus View: Data extraction, Standard climate profile", href: "#/argus/run/R1" });
     expect(runTitle(run("R2", { run_type: "theme" }))).toEqual({ text: "Theme Lab: Thematic universe", href: "#/history/R2" });
     expect(runTitle(run("R3", { run_type: "calibration_x" })).text).toBe("Agent: calibration x");
   });

@@ -1,187 +1,80 @@
-import { canResumeRun, hasFailureDetails, isTrialRun, resumableFailedRuns, REVIEWABLE_RUN_TYPES, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
-import { FailureDetails } from "../components/FailureDetails";
-import { FileLink } from "../components/FileLink";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
+import { ScreenHead } from "../components/argus/ScreenHead";
+import { useRunSelection } from "../components/argus/RunPanel";
+import { activatable } from "../lib/activatable";
+import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
+import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
-import { ScreenHead } from "../components/ScreenHead";
-import type { ReviewableRunKind } from "../types";
 
-function isReviewable(runType: string): runType is ReviewableRunKind {
-  return REVIEWABLE_RUN_TYPES.has(runType);
-}
-
-interface Props {
-  onOpenReview?: (kind: ReviewableRunKind, runId: string) => void;
-  /** A run linked to from elsewhere (`#/history/<run id>`): scrolled to and marked. */
-  focusRunId?: string | null;
-}
-
-export function RunHistory({ onOpenReview, focusRunId = null }: Props = {}) {
+/** `#/argus/runs[?run=<id>]`: every run in one table, the chosen one with all its details in the panel's `Run` tab (spec research-workbench, slice 5). */
+export function RunHistory({ search }: { search: string }) {
   const [filter, setFilter] = useState<string>("");
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const { busyId, error: resumeError, summary, resume, resumeAll, clearError } = useResume();
-  // The shared run list; a type chosen in `Show` filters it here, no request carries it.
+  const { busyId, error: resumeError, summary, resumeAll } = useResume();
   const list = useQuery(runListQuery);
   const all = list.data;
   const runs = useMemo(() => (filter ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
-  const loaded = all !== undefined;
-  const error = list.error ? `Runs could not be loaded: ${list.error.message}.` : null;
-
-  useEffect(() => {
-    if (loaded && focusRunId) document.getElementById(`run-${focusRunId}`)?.scrollIntoView({ block: "center" });
-  }, [loaded, focusRunId]);
-
-  // A run that leaves failed/partially_completed starts closed if it fails again.
-  useEffect(() => {
-    const failed = new Set((all ?? []).filter((r) => hasFailureDetails(r.status)).map((r) => r.run_id));
-    setOpen((prev) => (prev.size === 0 ? prev : new Set([...prev].filter((id) => failed.has(id)))));
-  }, [all]);
-
-  async function load() {
-    clearError();
-    await list.refetch();
-  }
-
-  const shownError = error ?? resumeError?.message;
+  const wanted = new URLSearchParams(search).get("run");
+  const chosen = runs.find((r) => r.run_id === wanted) ?? null;
+  useRunSelection(chosen, true);
   const resumable = resumableFailedRuns(runs);
-  const toggle = (id: string) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
   const totalCost = runs.reduce((sum, r) => sum + r.estimated_cost_usd, 0);
+  const shownError = list.error ? `Runs could not be loaded: ${list.error.message}.` : resumeError?.message;
 
   return (
-    <div className="page scr-page scr-flat">
-      <ScreenHead workspace={["Home", "#/home"]} crumbs={[["Runs"]]} title="Run History" aside={<a href="#/backgroundAgents">Background Agents</a>} />
+    <section className="scr">
+      <ScreenHead screen="Argus View" crumbs="Run history">
+        <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
+      </ScreenHead>
       <div className="toolbar">
         <label className="field-label inline-label">
-          Show
+          Run type
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">All run types</option>
-            {Object.entries(RUN_TYPE_LABEL).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
+            <option value="">All</option>
+            {Object.entries(RUN_TYPE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <button className="secondary" onClick={load}>
-          Refresh
-        </button>
+        <button className="secondary" onClick={() => void list.refetch()}>Refresh</button>
         {resumable.length > 0 && (
-          <button
-            className="secondary"
-            disabled={busyId !== null}
-            onClick={() => resumeAll(resumable.map((r) => r.run_id), load)}
-          >
+          <button className="secondary" disabled={busyId !== null} onClick={() => void resumeAll(resumable.map((r) => r.run_id), async () => { await list.refetch(); })}>
             Resume all failed ({resumable.length})
           </button>
         )}
         <span className="muted">
-          {runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">${totalCost.toFixed(2)}</span>
+          {runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span>
         </span>
       </div>
       {shownError && <p className="error-text" role="alert">{shownError}</p>}
       {summary && <p role="alert">{summary}</p>}
-
-      <section className="card">
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Run ID</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Progress</th>
-                <th>Awaiting decision</th>
-                <th>Cost</th>
-                <th>Created</th>
-                <th></th>
+      <div className="wb-scroll" role="region" aria-label="Runs" tabIndex={0}>
+        <table className="plain-table">
+          <thead>
+            <tr>
+              <th scope="col">Run ID</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
+              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((r) => (
+              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; })}>
+                <td className="mono">{r.run_id}</td>
+                <td>{runTypeLabel(r.run_type)}</td>
+                <td>
+                  {r.status.replace(/_/g, " ")}
+                  {r.params?.batch === true && " · batch"}
+                  {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
+                </td>
+                <td className="mono">{r.completed_count}/{r.company_count}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
+                <td className="mono">{r.review_count}</td>
+                <td className="mono">{dollars(r.estimated_cost_usd)}</td>
+                <td className="mono">{when(r.created_at)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {loaded && runs.length === 0 && (
-                <tr><td colSpan={8} className="muted">No runs{filter ? " of this type" : ""} yet.</td></tr>
-              )}
-              {runs.map((r) => {
-                const runType = r.run_type;
-                return (
-                  <Fragment key={r.run_id}>
-                  <tr id={`run-${r.run_id}`} aria-current={r.run_id === focusRunId ? "true" : undefined}>
-                    <td className="mono">{r.run_id}</td>
-                    <td>{runTypeLabel(runType)}</td>
-                    <td>
-                      <span className={`status-pill status-${r.status}`}>{r.status}</span>
-                      {r.params?.batch === true && <> <span className="badge badge-mid">batch</span></>}
-                      {isTrialRun(r) && <> <span className="badge badge-mid" title={TRIAL_TITLE}>trial</span></>}
-                      {r.error && <div className="run-error">{r.error}</div>}
-                    </td>
-                    <td className="mono">
-                      {r.completed_count}/{r.company_count}
-                      {r.failed_count > 0 && <span className="muted"> · {r.failed_count} companies failed</span>}
-                    </td>
-                    <td className={r.review_count > 0 ? "mono await-text" : "mono"}>{r.review_count}</td>
-                    <td>${r.estimated_cost_usd.toFixed(2)}</td>
-                    <td className="mono">{when(r.created_at)}</td>
-                    <td>
-                      <FileLink url={api.exportRunCsvUrl(r.run_id)} name={`${r.run_id}.csv`}>
-                        CSV
-                      </FileLink>
-                      {r.review_count > 0 && isReviewable(runType) && onOpenReview && (
-                        <>
-                          {" "}
-                          <button className="link-button" onClick={() => onOpenReview(runType, r.run_id)}>
-                            Review
-                          </button>
-                        </>
-                      )}
-                      {hasFailureDetails(r.status) && (
-                        <>
-                          {" "}
-                          <button
-                            className="link-button"
-                            aria-label={`Details for ${r.run_id}`}
-                            aria-expanded={open.has(r.run_id)}
-                            onClick={() => toggle(r.run_id)}
-                          >
-                            Details
-                          </button>
-                        </>
-                      )}
-                      {canResumeRun(r.run_type, r.status) && (
-                        <>
-                          {" "}
-                          <button
-                            className="link-button"
-                            aria-label={`Resume run ${r.run_id}`}
-                            disabled={busyId !== null}
-                            onClick={() => resume(r.run_id, load)}
-                          >
-                            Resume
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                  {open.has(r.run_id) && hasFailureDetails(r.status) && (
-                    <tr>
-                      <td colSpan={8}>
-                        <FailureDetails runId={r.run_id} />
-                      </td>
-                    </tr>
-                  )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+            ))}
+          </tbody>
+        </table>
+        {list.isSuccess && runs.length === 0 && <p className="scr-empty">No runs{filter ? " of this type" : ""} yet.</p>}
+      </div>
+    </section>
   );
 }

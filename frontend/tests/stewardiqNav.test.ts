@@ -88,8 +88,8 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
         "New extraction"
       ],
       [
-        "#/argus/walkthrough",
-        "Walkthrough"
+        "#/argus/inspector",
+        "Inspector"
       ]
     ],
     "row": [

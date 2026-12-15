@@ -1,0 +1,156 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
+import { ScreenHead } from "../components/argus/ScreenHead";
+import { FileLink } from "../components/FileLink";
+import { SourcePanel } from "../components/SourcePanel";
+import { citationSource } from "../lib/citationSource";
+import { useContextSelection, useShowSource, type PanelSelection } from "../lib/contextPanel";
+import { valueLabel } from "../lib/fieldValue";
+import { queryKeys } from "../lib/queryClient";
+import { STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary } from "../lib/runTrace";
+import { runListQuery } from "../lib/sharedQueries";
+import { allResults } from "./argusResultsData";
+import { POLL_MS } from "../lib/useArgusRun";
+import type { ExtractedField, ExtractionRecord } from "../types";
+
+const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
+type Filter = "review" | "missing" | "running";
+const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
+
+/** `#/argus/run/<run>`: one run, the values it has found of the companies × fields it covers (spec research-workbench, slice 5). The
+ * panel's `Log` tab holds its model calls; a value opens its page in the `Source` tab. */
+export function ArgusRunPage({ runId }: { runId: string }) {
+  const manifest = useQuery(runListQuery).data?.find((r) => r.run_id === runId);
+  const live = isActive(manifest);
+  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: live ? POLL_MS : false });
+  const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
+  const [filters, setFilters] = useState<Set<Filter>>(new Set());
+  const [picked, setPicked] = useState<{ company: string; field: string } | null>(null);
+  const showSource = useShowSource();
+
+  // One pass over the results: the records with fields, the field columns, each company's best cell per field, and what is done.
+  const grid = useMemo(() => {
+    const records = (results.data ?? []).filter((r) => Array.isArray(r.fields));
+    const names = new Map<string, string>();
+    const cells = new Map<string, Map<string, ExtractedField>>();
+    for (const r of records) {
+      const row = new Map<string, ExtractedField>();
+      for (const f of r.fields) {
+        if (!names.has(f.field_id)) names.set(f.field_id, f.field_name);
+        const have = row.get(f.field_id);
+        if (!have || (!hasValue(have) && hasValue(f))) row.set(f.field_id, f);
+      }
+      cells.set(r.company_id, row);
+    }
+    const fields = [...names];
+    const found = (r: ExtractionRecord, id: string) => hasValue(cells.get(r.company_id)?.get(id));
+    return {
+      records, fields, cells,
+      total: records.length * fields.length,
+      done: records.reduce((n, r) => n + fields.filter(([id]) => found(r, id)).length, 0),
+      perField: new Map(fields.map(([id]) => [id, records.filter((r) => found(r, id)).length])),
+      found,
+    };
+  }, [results.data]);
+  const { records, fields, total, done, found } = grid;
+  const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
+  const percent = total ? Math.floor((100 * done) / total) : 0;
+  const running = new Set((progress.data?.companies ?? []).filter((c) => companyStatus(c) === "running").map((c) => c.company_id));
+  const shown = records.filter((r) => filters.size === 0
+    || (filters.has("review") && r.needs_review)
+    || (filters.has("missing") && fields.some(([id]) => !found(r, id)))
+    || (filters.has("running") && running.has(r.company_id)));
+  const toggle = (f: Filter) => setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; });
+
+  const pickedRecord = picked ? records.find((r) => r.company_id === picked.company) : undefined;
+  const pickedField = pickedRecord && picked ? cell(pickedRecord, picked.field) : undefined;
+  const source = citationSource(pickedField?.citations[0]);
+  const selection = useMemo<PanelSelection>(() => ({
+    title: pickedField ? pickedField.field_name : runId,
+    detail: pickedField ? pickedRecord?.name : "Model calls",
+    tabs: source ? { source: <SourcePanel source={source} onClose={() => setPicked(null)} inPanel /> } : {},
+    named: [{ label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} /> }],
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [runId, live, pickedField, source, progress.data]);
+  useContextSelection(selection);
+
+  return (
+    <section className="scr run-page">
+      <ScreenHead screen="Argus View" crumbs={<span className="mono scr-run">{runId}</span>}>
+        <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Walkthrough and inspector</a>
+        <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
+        {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
+        <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
+        {manifest?.status === "running" && <button type="button" className="secondary" onClick={() => void api.cancelRun(runId)}>Stop run</button>}
+      </ScreenHead>
+      {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
+      {results.isPending && <p className="muted" role="status">Loading…</p>}
+      {results.isSuccess && (
+        <>
+          <h2 className="run-progress">{done} of {total} values <span className="mono">{percent}%</span></h2>
+          <ul className="run-fields">
+            {fields.map(([id, name]) => (
+              <li key={id}>{name} <span className="mono">{grid.perField.get(id)} of {records.length} companies</span></li>
+            ))}
+          </ul>
+          <div role="group" aria-label="Show" className="show-chips">
+            {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
+          </div>
+          <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0}>
+            <table className="plain-table run-grid">
+              <thead>
+                <tr><th scope="col">Company</th>{fields.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.company_id}>
+                    <th scope="row">{r.name}</th>
+                    {fields.map(([id]) => {
+                      const f = cell(r, id);
+                      const page = f?.citations[0]?.page;
+                      return (
+                        <td key={id}>
+                          {hasValue(f) ? (
+                            <button type="button" className="link-button run-cell" onClick={() => { setPicked({ company: r.company_id, field: id }); showSource(); }}>
+                              {valueLabel(f!)}{page ? <small className="mono"> p. {page}</small> : null}
+                            </button>
+                          ) : "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {records.length === 0 && <p className="scr-empty">No values yet.</p>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The panel's `Log` tab: every model call of the run, newest last, narrowed by what is typed. */
+function RunLog({ runId, live, names }: { runId: string; live: boolean; names: Map<string, string> }) {
+  const [text, setText] = useState("");
+  const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: live ? POLL_MS : false });
+  if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
+  if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id ?? "", c.model].filter(Boolean).join(" · ");
+  const needle = text.trim().toLowerCase();
+  const rows = [...calls.data].sort((a, b) => a.created_at.localeCompare(b.created_at)).filter((c) => !needle || line(c).toLowerCase().includes(needle));
+  return (
+    <div className="run-log">
+      <input type="search" aria-label="Filter calls" placeholder="Filter" value={text} onChange={(e) => setText(e.target.value)} />
+      <ol className="ctx-trace">
+        {rows.map((c) => (
+          <li key={c.call_id}>
+            {line(c)} <span className="mono">{c.seconds.toFixed(1)} s</span>{c.error && <span className="error-text"> failed</span>}
+          </li>
+        ))}
+      </ol>
+      {rows.length === 0 && <p className="muted ctx-empty">No model calls{needle ? " match" : " yet"}.</p>}
+    </div>
+  );
+}

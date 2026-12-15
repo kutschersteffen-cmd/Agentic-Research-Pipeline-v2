@@ -1,4 +1,5 @@
 import { WORKSPACES, workspaceOfRoute, type WorkspaceId } from "./processes.ts";
+import { ARGUS_SCREENS } from "./sidebar.ts";
 
 // The workbench's rail and list pane (spec research-workbench, slice 1): which area an address belongs to.
 
@@ -23,7 +24,7 @@ const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 // workspaceOfRoute cannot say. `portfolio-monitoring` is where the Portfolios rail item lands until slice 4.
 const TAB_AREA: Record<string, AreaId> = {
   "portfolio-monitoring": "portfolios",
-  argus: "argus", history: "argus", backgroundAgents: "argus",
+  argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
   transitionIntel: "transitionIntel", definitions: "transitionIntel", transition: "transitionIntel",
@@ -36,8 +37,21 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** The list pane an area has in slice 1 (the workspaces): the workspace and the address of its own page. null: no list pane. */
-export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId } | null {
+/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
+export type ListKind = "links" | "runs" | "flow";
+
+// The Argus pages that stand alone: a run, the run history, the Inspector and Argus Review have no list pane.
+const ARGUS_FULL = new Set(["run", "runs", "inspector", "review"]);
+
+/** The list pane an area has at `hash` (`#/...`, no query): the workspace, the address of its own page and what the pane holds.
+ * null: no list pane. */
+export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; kind: ListKind } | null {
   const w = WORKSPACES.find((x) => x.id === area);
-  return w ? { root: `#/${w.id}`, workspace: w.id } : null;
+  if (!w) return null;
+  const root = `#/${w.id}`;
+  if (w.id !== "argus" || hash.replace(/^#\/?/, "").split("/")[0] !== "argus") return { root, workspace: w.id, kind: "links" };
+  const second = hash.replace(/^#\/?/, "").split("/")[1];
+  if (!second) return { root, workspace: w.id, kind: "runs" };
+  if (ARGUS_FULL.has(second)) return null;
+  return { root, workspace: w.id, kind: ARGUS_SCREENS.has(second) && second !== "new" ? "links" : "flow" };
 }

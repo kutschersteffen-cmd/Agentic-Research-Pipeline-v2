@@ -1,11 +1,10 @@
-// #/argus/settings and the profile select of step 3 (argus-target-state slice 8, AC-64 to AC-66).
+// #/argus/settings and the settings of a flow, now the panel's Setup tab (argus-target-state slice 8, AC-64 to AC-66; research-workbench slice 5).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusSettings } from "../src/pages/ArgusSettings";
-import { ArgusSchema } from "../src/pages/ArgusSchema";
-import { ArgusFlowSettings } from "../src/pages/ArgusFlowSettings";
+import { FlowSetup } from "../src/components/argus/FlowSetup";
 import type { ArgusFlow, ArgusProfile, ArgusProfileSettings, ArgusProfileTest, ArgusProfileTestView } from "../src/types";
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true,
@@ -210,38 +209,34 @@ describe("Extraction settings page", () => {
   });
 });
 
-describe("Step 3 profile select", () => {
-  const flow = (settings: Partial<ArgusFlow["settings"]> = {}) => ({
+describe("The flow's Setup tab: profile and rows", () => {
+  const flow = (settings: Record<string, unknown> = {}, overrides: Record<string, unknown> = {}) => ({
     flow_id: "f1", step: 3, companies: [], files: [], repeat: {}, repeat_rows: [], schema_choice: null,
-    settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null }, ...settings },
+    settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
-  function step3(f: ArgusFlow) {
-    vi.spyOn(api, "listSchemas").mockResolvedValue([]);
-    vi.spyOn(api, "listPresets").mockResolvedValue([]);
-    vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
-    vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
-    vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES);
+  function setup(f: ArgusFlow, profiles = PROFILES) {
+    vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
     pipeline();
     const act = vi.fn();
-    render(<ArgusSchema flow={f} busy={false} act={act} />);
+    render(<FlowSetup flow={f} busy={false} act={act} summary={[]} error="" onStart={vi.fn()} />);
     return act;
   }
 
-  it("shows the default profile, its settings and the note (AC-66)", async () => {
-    step3(flow());
-    const select = (await screen.findByLabelText("PROFILE")) as HTMLSelectElement;
+  it("shows the default profile and its settings (AC-66)", async () => {
+    setup(flow());
+    const select = (await screen.findByLabelText("Profile")) as HTMLSelectElement;
     expect(select.value).toBe("Standard");
-    expect(screen.getByText("Saved in Extraction settings. Changes here apply to this run only.")).toBeTruthy();
-    expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("12");
+    expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("12");
+    expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("normal");
   });
 
   it("changes the settings rows when another profile is chosen, and saves that choice on the flow (AC-66)", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ profile: "Quick" }));
-    const act = step3(flow({ profile: "Quick" }));
-    expect(((await screen.findByLabelText("PROFILE")) as HTMLSelectElement).value).toBe("Quick");
-    expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("3");
-    expect((document.querySelector("#argus-mode") as HTMLSelectElement).value).toBe("cheap");
-    fireEvent.change(screen.getByLabelText("PROFILE"), { target: { value: "Thorough" } });
+    const act = setup(flow({ profile: "Quick" }));
+    expect(((await screen.findByLabelText("Profile")) as HTMLSelectElement).value).toBe("Quick");
+    expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("3");
+    expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("cheap");
+    fireEvent.change(screen.getByLabelText("Profile"), { target: { value: "Thorough" } });
     expect(act).toHaveBeenCalledTimes(1);
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Thorough" }) });
@@ -249,96 +244,40 @@ describe("Step 3 profile select", () => {
 
   it("a change in a row is an override for this run only", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
-    const act = step3(flow({ profile: "Quick" }));
-    await screen.findByLabelText("PROFILE");
-    const input = screen.getByLabelText(/Evidence passages/) as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "5" } });
-    fireEvent.blur(input);
+    const act = setup(flow({ profile: "Quick" }));
+    await screen.findByLabelText("Profile");
+    fireEvent.change(screen.getByLabelText("Passages per field"), { target: { value: "5" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Quick", overrides: expect.objectContaining({ passages_per_field: 5, mode: null }) }) });
   });
 
   it("choosing the quality Max alone takes Max's evidence count and review score", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
-    const act = step3(flow());
-    await screen.findByLabelText("PROFILE");
+    const act = setup(flow());
+    await screen.findByLabelText("Profile");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
-    fireEvent.change(document.querySelector("#argus-mode")!, { target: { value: "max" } });
+    fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "max" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Standard", overrides: expect.objectContaining({ mode: "max", passages_per_field: 20, send_below_score: 0.8 }) }) });
   });
 
-  it("a flow that chose a quality before profiles keeps it as an override", async () => {
-    step3(flow({ mode: "cheap", evidence_passages: 4 }));
-    await screen.findByLabelText("PROFILE");
-    // the three fields are filled one render after the other: wait for each, not only the first
-    await waitFor(() => expect((document.querySelector("#argus-mode") as HTMLSelectElement).value).toBe("cheap"));
-    await waitFor(() => expect((document.querySelector("#argus-evidence") as HTMLInputElement).value).toBe("4"));
-    await waitFor(() => expect((document.querySelector("#argus-score") as HTMLInputElement).value).toBe("0.5"));
-  });
-});
-
-describe("Step 3 and flow settings rows for the profile keys", () => {
-  const flow = (overrides: Record<string, unknown> = {}) => ({
-    flow_id: "f1", step: 3, companies: [], files: [], repeat: {}, repeat_rows: [], schema_choice: null,
-    settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides } },
-  }) as unknown as ArgusFlow;
-  const mocks = (profiles = PROFILES) => {
-    vi.spyOn(api, "listSchemas").mockResolvedValue([]);
-    vi.spyOn(api, "listPresets").mockResolvedValue([]);
-    vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
-    vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
-    vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
-    vi.spyOn(api, "listModelRoles").mockResolvedValue([]);
-    pipeline();
-  };
-
-  it("step 3 lists the six rows and saves a PDF reader choice as this run's override only (AC-31, AC-32)", async () => {
-    mocks();
+  it("lists the rows of the profile keys and saves a PDF reader choice as this run's override only (AC-31, AC-32, AC-39, AC-40)", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const update = vi.spyOn(api, "updateArgusProfile");
-    const act = vi.fn();
-    render(<ArgusSchema flow={flow()} busy={false} act={act} />);
-    await screen.findByLabelText("PROFILE");
-    for (const label of ["PDF reader", "Search", "Reranker", "Passages the reranker sees", "Verifier model", "Adjudicator model"]) expect(screen.getByLabelText(new RegExp(label))).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/PDF reader/), { target: { value: "text" } });
-    await act.mock.calls[0][0]();
-    expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ parser: "text" }) }) });
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("step 3 offers App setting only for a key the profile leaves unset", async () => {
-    mocks([{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
-    render(<ArgusSchema flow={flow()} busy={false} act={vi.fn()} />);
-    await screen.findByLabelText("PROFILE");
-    expect([...(screen.getByLabelText(/PDF reader/) as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
-    expect([...(screen.getByLabelText(/Search/) as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
-  });
-
-  it("the flow settings page lists the four rows and saves a PDF reader choice on the flow (AC-39, AC-40)", async () => {
-    mocks();
-    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
-    const act = vi.fn();
-    render(<ArgusFlowSettings flow={flow()} busy={false} act={act} />);
+    const act = setup(flow());
     await screen.findByLabelText("Profile");
     for (const label of ["PDF reader", "Search", "Reranker", "Passages the reranker sees"]) expect(screen.getByLabelText(label)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("PDF reader"), { target: { value: "text" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ parser: "text" }) }) });
+    expect(update).not.toHaveBeenCalled();
   });
 
-  it("the flow settings page leaves a decimal reranker passage count unsaved", async () => {
-    mocks();
-    const act = vi.fn();
-    render(<ArgusFlowSettings flow={flow()} busy={false} act={act} />);
-    const input = (await screen.findByLabelText("Passages the reranker sees")) as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "5.5" } });
-    fireEvent.blur(input);
-    expect(act).not.toHaveBeenCalled();
-    expect(input.value).toBe("");
-    fireEvent.change(input, { target: { value: "40" } });
-    fireEvent.blur(input);
-    expect(act).toHaveBeenCalledTimes(1);
+  it("offers App setting only for a key the profile leaves unset", async () => {
+    setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
+    await screen.findByLabelText("Profile");
+    expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
+    expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
   });
 });

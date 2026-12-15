@@ -10,7 +10,8 @@ const STEP = 16; // px per arrow key on the grip
  * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
 export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
   const { selection } = panel;
-  const tabs: PanelTab[] = [...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
+  const named = selection?.named ?? [];
+  const tabs: PanelTab[] = [...named.map((n) => n.label), ...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
   const tab = panel.chosen && tabs.includes(panel.chosen) ? panel.chosen : tabs[0];
   return (
     <aside className="ctx-panel" aria-label="Context">
@@ -28,11 +29,11 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
       </header>
       <div className="ctx-tabs" role="tablist" aria-label="Panel">
         {tabs.map((t) => (
-          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{PANEL_TAB_LABEL[t]}</button>
+          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{PANEL_TAB_LABEL[t as keyof typeof PANEL_TAB_LABEL] ?? t}</button>
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : selection?.tabs[tab]}
+        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : named.find((n) => n.label === tab)?.content ?? selection?.tabs[tab as "source"]}
       </div>
     </aside>
   );

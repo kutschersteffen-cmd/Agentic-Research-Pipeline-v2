@@ -34,7 +34,7 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
-    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/monitor", "Monitor"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
+    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
   },
   { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
@@ -75,7 +75,7 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
   w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "monitor", "inspector", "review", "run-review", "ratings", "walkthrough"]);
+export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {

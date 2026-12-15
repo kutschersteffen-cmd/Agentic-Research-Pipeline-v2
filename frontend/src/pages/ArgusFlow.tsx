@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
 import { AskArpCard } from "../components/argus/AskArpCard";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { SetupChain } from "../components/argus/SetupChain";
-import { companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { FlowSetup } from "../components/argus/FlowSetup";
+import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
-import { ArgusFlowSettings } from "./ArgusFlowSettings";
 import { ArgusSource } from "./ArgusSource";
-import { ReviewAndStart } from "./ReviewAndStart";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
-import type { ArgusFlow as Flow } from "../types";
+import type { ArgusFlow as Flow, DataPointSchema } from "../types";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -51,8 +51,9 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   );
 }
 
-/** #/argus/<flow_id>/<step>: one extraction being set up (Settings, Companies, Documents, Schema). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
- * The retired steps 4 and 5 and /review send you to where the flow's run is now (Monitor, Review). */
+/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile, `check`. The settings and the Start
+ * are the panel's `Setup` tab. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
+ * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
 export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; param: string | undefined; itemKey?: string; view?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [missing, setMissing] = useState(false);
@@ -62,8 +63,9 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   // while the form is open. `opened` is the id it was opened under, the form's key, so what was typed stays.
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
   const [companiesTable, focusRow] = useRowFocus();
-  const [reviewing, setReviewing] = useState(false);
-  const [schemaName, setSchemaName] = useState<string | null>(null);
+  const [schema, setSchema] = useState<DataPointSchema | null>(null);
+  const starting = useRef(false); // one run per click, even before `busy` re-renders the button
+  const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
@@ -84,15 +86,15 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     };
   }, [retired, flowId, param, itemKey]);
 
-  // the chosen schema's name is the page's title; until it is read (or when none is chosen) the title stays "New extraction"
+  // the chosen schema: its name and whether it is released are part of what the Check step says will happen
   const choice = flow?.schema_choice;
   const choiceId = choice?.schema_id ?? null;
   const choiceVersion = choice?.version ?? null;
   useEffect(() => {
-    setSchemaName(null);
+    setSchema(null);
     if (!choiceId || !choiceVersion) return;
     let live = true;
-    api.getSchema(choiceId, choiceVersion).then((s) => live && setSchemaName(s.name), () => {});
+    api.getSchema(choiceId, choiceVersion).then((s) => live && setSchema(s), () => {});
     return () => {
       live = false;
     };
@@ -138,6 +140,31 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     return () => clearInterval(t);
   }, [step, identityRuns, refresh]);
 
+  /** Starts the run and opens its page. */
+  const start = () => {
+    if (starting.current || !flow) return;
+    starting.current = true;
+    void act(async () => {
+      try {
+        const f = await api.startArgusFlow(flow.flow_id);
+        window.location.hash = `#/argus/run/${encodeURIComponent(f.run_id ?? "")}`;
+        return f;
+      } finally {
+        starting.current = false;
+      }
+    });
+  };
+  const plan = flow ? runPlan(flow, schema, role === "approver") : null;
+  const selection = useMemo<PanelSelection | null>(() => flow && plan ? {
+    title: "Setup",
+    detail: flow.flow_id,
+    tabs: {},
+    named: [{ label: "Setup", content: <FlowSetup flow={flow} busy={busy} act={act} summary={plan.lines} error={error} onStart={start} /> }],
+  // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  } : null, [flow, busy, act, error, schema, role]);
+  useContextSelection(selection);
+
   if (missing)
     return (
       <div className="page">
@@ -157,57 +184,29 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} />;
   if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 
+  const files = continueFilesLabel(flow.files);
+  const moveTo = (to: number | "check", href: string) =>
+    act(async () => {
+      const f = await api.patchArgusFlow(flow.flow_id, { step: to === "check" ? 3 : to });
+      window.location.hash = href;
+      return f;
+    });
+
   return (
     <div className="page argus-flow">
       <ScreenHead screen="New extraction" crumbs={<><span className="mono scr-run">{flow.flow_id}</span>{n > 0 && <> · {companiesSummary(flow.companies.map((c) => c.name))}</>}</>}>
-        {step === "settings" && <a className="button-link" href={flowHref(flow.flow_id, 1)}>Continue to companies</a>}
         {step === 1 && (
-          <button
-            type="button"
-            disabled={busy || n === 0}
-            onClick={() =>
-              act(async () => {
-                const f = await api.patchArgusFlow(flow.flow_id, { step: 2 });
-                window.location.hash = flowHref(flow.flow_id, 2);
-                return f;
-              })
-            }
-          >
-            Continue to documents
-          </button>
+          <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
-        {step === 2 && (
-          <button
-            type="button"
-            disabled={busy || continueFilesLabel(flow.files).disabled}
-            onClick={() =>
-              act(async () => {
-                const f = await api.patchArgusFlow(flow.flow_id, { step: 3 });
-                window.location.hash = flowHref(flow.flow_id, 3);
-                return f;
-              })
-            }
-          >
-            Continue to schema
-          </button>
-        )}
-        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => setReviewing(true)}>Review and start</button>}
+        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>
-      <SetupChain flowId={flow.flow_id} current={step} />
       {error && <p className="error-text" role="alert">{error}</p>}
-      {reviewing && <ReviewAndStart flow={flow} schemaName={schemaName} onClose={() => setReviewing(false)} />}
-      {step === "settings" ? (
-        <ArgusFlowSettings flow={flow} busy={busy} act={act} />
-      ) : step === 2 ? (
-        <ArgusDocuments
-          flow={flow}
-          busy={busy}
-          act={act}
-          refresh={refresh}
-        />
+      {step === "check" ? (
+        <FlowCheck plan={plan!} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : (
+        <>
         <div className="stp">
           <div className="stp-main">
             <div className="table-wrap">
@@ -326,7 +325,45 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
             />
           </aside>
         </div>
+        <h2 className="argus-docs-head">Documents</h2>
+        <ArgusDocuments flow={flow} busy={busy} act={act} refresh={refresh} />
+        </>
       )}
     </div>
+  );
+}
+
+/** What starting the flow will do, in lines (the panel's "What will happen") and the one note a draft schema adds. */
+function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean) {
+  const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
+  const withFiles = new Set(kept.map((f) => f.company_id));
+  const skipped = (id: string) => flow.repeat[id] === "skip" && flow.repeat_rows.some((r) => r.kind === "same" && r.company_id === id);
+  const companies = flow.companies.filter((c) => withFiles.has(c.company_id) && !skipped(c.company_id));
+  const settings = flow.settings;
+  const note = schema ? draftHint(!!schema.release_flag, companies.length, canRelease) : null;
+  const lines = [
+    `${companies.length} ${companies.length === 1 ? "company" : "companies"} with ${kept.length} ${kept.length === 1 ? "document" : "documents"} are read.`,
+    `Schema: ${schema ? `${schema.name}${flow.schema_choice?.version ? ` v${flow.schema_choice.version}` : ""}` : "not chosen yet"}.`,
+    `Settings: ${settings.profile ?? "Standard"}, mode ${settings.overrides?.mode ?? settings.mode}.`,
+    ...(note ? [note] : []),
+    "The run starts at once and opens its own page.",
+  ];
+  return { lines, ready: !!flow.schema_choice && companies.length > 0 && canStart(flow.repeat_rows, flow.repeat) };
+}
+
+/** The Check step: the four things the run takes, before it starts. Starting is the panel's `Setup` tab. */
+function FlowCheck({ plan }: { plan: { lines: string[]; ready: boolean } }) {
+  const show = useContext(PanelShowContext);
+  return (
+    <section aria-label="Check" className="flow-check">
+      <h2>Check</h2>
+      <ul className="flow-summary">
+        {plan.lines.map((line) => <li key={line}>{line}</li>)}
+      </ul>
+      {!plan.ready && <p className="muted">Something is still missing: choose what to extract, and keep a document for at least one company.</p>}
+      <p>
+        <button type="button" className="secondary" onClick={() => show("Setup")}>Show the settings</button>
+      </p>
+    </section>
   );
 }

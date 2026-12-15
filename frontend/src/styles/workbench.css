@@ -76,3 +76,57 @@
   .app-shell-list .wb-back { display: inline-block; margin: 0 0 var(--s-3); color: var(--arp-ink2); }
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
+
+/* Argus (slice 5). Tables: plain horizontal lines, no fills (decision 7); the chosen row is marked by a rule at its left and bold text. */
+.wb-scroll { max-width: 100%; overflow-x: auto; }
+.plain-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
+.plain-table th, .plain-table td { padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: transparent; box-shadow: none; color: var(--arp-ink); text-align: left; vertical-align: top; }
+.plain-table thead th { position: static; color: var(--arp-ink3); font: 500 12px var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; }
+.plain-table tbody th { font-weight: 400; }
+.plain-table tbody tr, .plain-table tbody tr:hover { background: transparent; }
+.plain-table tr[aria-selected="true"] > :first-child, .plain-table tr[aria-current="true"] > :first-child { padding-left: 10px; border-left: 2px solid var(--arp-navy); font-weight: 600; }
+.plain-table tr[aria-selected="true"], .plain-table tr[aria-current="true"] { font-weight: 600; }
+.plain-table tbody tr[tabindex] { cursor: pointer; }
+.plain-table tbody tr[tabindex]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
+.show-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
+.show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
+.wb-plain { margin: 0; padding: 0; list-style: none; }
+
+/* Argus View's list pane: a run, its id, its state and its steps in a row. */
+.wb-runs li a { display: grid; gap: 4px; height: auto; padding: 8px; }
+.wb-runs li a small { color: var(--arp-ink3); font-size: 12px; }
+.wb-runs .dot-stepper { gap: 4px 10px; }
+.wb-runs .dot-stepper li { font-size: 12px; }
+
+/* The run page: progress, fields, the results grid. */
+.run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
+.run-fields .mono { margin-left: 8px; color: var(--arp-ink3); }
+.run-fields { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--arp-ink2); font-size: 13px; }
+.run-grid td { white-space: nowrap; }
+.run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
+.run-cell small { color: var(--arp-ink3); }
+
+/* The panel's Run, Log and Step tabs. */
+.run-tab, .step-detail, .flow-setup, .run-log { padding: 12px 16px 24px; }
+.run-tab { display: grid; gap: 16px; }
+.run-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.run-facts dt { color: var(--arp-ink3); font: 12px var(--font-mono); }
+.run-facts dd { margin: 0; }
+.run-decision { display: grid; gap: 8px; }
+.run-decision p { margin: 0; }
+.run-actions, .run-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.run-log { display: grid; gap: 8px; }
+.step-detail { display: grid; gap: 8px; }
+.step-detail pre { margin: 0; max-height: 280px; padding: 0; overflow: auto; background: none; border: 0; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+
+/* The flow: its Setup tab and Check step. */
+.flow-setup { display: grid; gap: 12px; }
+.flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
+.flow-set-row select { width: 100%; }
+.flow-summary { margin: 0; padding-left: 18px; color: var(--arp-ink2); font-size: 13px; }
+.flow-check { display: grid; gap: 12px; max-width: 640px; }
+.argus-docs-head { margin: 32px 0 8px; font: 500 16px var(--font-display); }
+.run-log .ctx-trace { padding: 0; }
+.ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; box-shadow: none; background: transparent; }

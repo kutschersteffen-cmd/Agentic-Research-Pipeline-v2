@@ -14,17 +14,11 @@
 .rv-pills button:hover { background: var(--arp-hover); }
 .rv-pills button[aria-pressed="true"] { border-color: var(--arp-navy); background: var(--arp-sel); color: var(--arp-ink); }
 
-/* The table has a fixed height and scrolls inside. */
-.rv-table { display: grid; grid-template-rows: auto 1fr; height: clamp(300px, 52vh, 560px); }
-.rv-rows { overflow-y: auto; }
-.rv-rows, .rv-page { scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
-.rv-row { display: grid; grid-template-columns: minmax(80px, 1.2fr) minmax(60px, 1fr) 56px minmax(70px, 1fr) 48px 84px minmax(120px, 1.6fr); gap: 12px; align-items: center; min-height: 46px; padding: 0 8px; border-bottom: 1px solid var(--arp-line); font-size: 14px; cursor: pointer; }
-.rv-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-row small { margin-left: 8px; color: var(--arp-ink3); font: 11px var(--font-mono); }
-.rv-row:hover { background: var(--arp-hover); }
-.rv-row[aria-current="true"] { background: var(--arp-sel); }
-.rv-row-head { min-height: 32px; color: var(--arp-ink3); font-size: 13px; cursor: default; }
-.rv-row-head:hover { background: none; }
+/* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
+.rv-table { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.rv-page { scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.rv-grid td small { margin-left: 8px; color: var(--arp-ink3); font: 11px var(--font-mono); }
 .rv-dim { color: var(--arp-ink3); }
 .rv-num { font-family: var(--font-mono); text-align: right; }
 .rv-verifier { font-size: 13px; }
@@ -83,7 +77,6 @@
 /* Phone: the table keeps company, value and reason, and the page head gives way to the phone bar. */
 @media (max-width: 640px) {
   .rv-main { padding-inline: 16px; }
-  .rv-row { grid-template-columns: minmax(70px, 1fr) minmax(60px, 1fr) minmax(90px, 1.2fr); }
-  .rv-row > :nth-child(2), .rv-row > :nth-child(3), .rv-row > :nth-child(5), .rv-row > :nth-child(6) { display: none; }
+  .rv-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { display: none; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }
 }

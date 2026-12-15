@@ -31,7 +31,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
-    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/history/R1", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/definitions/extraction", "Design Studio"]]) {
+    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/definitions/extraction", "Design Studio"]]) {
       const { unmount } = rail(hash);
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);
@@ -97,8 +97,8 @@ describe("the list pane (AC-3)", () => {
 
   it("tells the shell when a link is followed", () => {
     const onPick = vi.fn();
-    render(<ListPane workspace="argus" hash="#/argus" onPick={onPick} />);
-    fireEvent.click(screen.getByRole("link", { name: "Monitor" }));
+    render(<ListPane workspace="argus" hash="#/argus/desk" onPick={onPick} />);
+    fireEvent.click(screen.getByRole("link", { name: "Run history" }));
     expect(onPick).toHaveBeenCalled();
   });
 });
@@ -114,7 +114,7 @@ describe("the palette's list (AC-6, AC-7)", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
     expect(href(items, "Needs you")).toEqual(["#/review"]);
     expect(href(items, "Company ledger")).toEqual(["#/argus/ledger"]);
-    expect(href(items, "Walkthrough")).toEqual(["#/argus/walkthrough"]);
+    expect(href(items, "Walkthrough")).toEqual(["#/argus/inspector"]); // slice 5 is on main
     expect(href(items, "Inspector")).toEqual(["#/argus/inspector"]);
     expect(href(items, "Presentations & Reports")).toEqual(["#/reporting"]);
     expect(href(items, "Feeds")).toEqual(["#/feeds"]);

@@ -2,8 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
-import { ArgusMonitor } from "../src/pages/ArgusMonitor";
 import { PanelHost } from "./PanelHost";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -49,7 +47,7 @@ function stub({ quick = ["a", "b"], assistStatus = 200, runParams = { settings_p
   return { decisions, assists };
 }
 const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} /></PanelHost></QueryClientProvider>);
-const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
+const rows = () => screen.getAllByRole("row").filter((b) => b.classList.contains("rv-row"));
 const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
 // The panel follows the table by one effect: look the button up again on every try.
 const ready = async () => await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
@@ -263,21 +261,5 @@ describe("Review Ask card", () => {
     mount();
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
-  });
-});
-
-describe("Monitor profile crumb", () => {
-  const monitor = () => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ArgusMonitor runId="R" /></MemoryRouter></QueryClientProvider>);
-
-  it("AC-52: the crumbs end with the run's profile", async () => {
-    stub();
-    monitor();
-    await waitFor(() => expect(document.querySelector(".scr-run")?.textContent).toMatch(/· Profile Standard climate$/));
-  });
-
-  it("AC-53: a run without a profile reads Standard", async () => {
-    stub({ runParams: { schema_name: "S" } });
-    monitor();
-    await waitFor(() => expect(document.querySelector(".scr-run")?.textContent).toMatch(/· Profile Standard$/));
   });
 });

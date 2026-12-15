@@ -5,7 +5,7 @@ const ARGUS_TABS = [
   { id: "desk", label: "Research Desk", href: "#/argus/desk" },
   { id: "ledger", label: "Company ledger", href: "#/argus/ledger" },
   { id: "ratings", label: "Ratings", href: "#/argus/ratings" },
-  { id: "walkthrough", label: "Walkthrough", href: "#/argus/walkthrough" },
+  { id: "inspector", label: "Inspector", href: "#/argus/inspector" },
   { id: "settings", label: "Extraction settings", href: "#/argus/settings" },
 ] as const;
 
@@ -18,7 +18,7 @@ export function argusTab(params: string[]): ArgusTabId {
   if (first === "desk") return "desk";
   if (first === "ledger") return "ledger";
   if (first === "ratings") return "ratings";
-  if (first === "walkthrough") return "walkthrough";
+  if (first === "inspector") return "inspector";
   if (first === "settings") return "settings";
   return "new"; // #/argus/new and every #/argus/<flow>/...
 }

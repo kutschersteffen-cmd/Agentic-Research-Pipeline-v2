@@ -50,13 +50,29 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
+ * part of the Inspector. A run id after `#/argus/monitor/` or `#/history/` is kept, and so is what follows a walkthrough's run. */
+function argusMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, second, third] = parts;
+  if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
+  if (head !== "argus") return null;
+  if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
+  if (second !== "walkthrough") return null;
+  const rest = parts.slice(2);
+  if (rest.length === 0 || (rest.length === 1 && rest[0] === "run")) return "#/argus/inspector";
+  return `#/argus/inspector/${rest.join("/")}${query}`;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
  * only the walkthrough keeps it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
-  if (walkthrough) return walkthrough;
+  if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
+  const argus = argusMoved(hash, query);
+  if (argus) return argus;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

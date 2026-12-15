@@ -21,7 +21,7 @@ async function runRows(runId: string): Promise<{ rows: ResultRow[]; records: Ext
 }
 
 /** Every result of the run: the endpoint returns at most a page at a time, and a flow may hold thousands of companies. */
-async function allResults(runId: string): Promise<ExtractionRecord[]> {
+export async function allResults(runId: string): Promise<ExtractionRecord[]> {
   const out: ExtractionRecord[] = [];
   for (;;) {
     const page = (await api.getExtractionResults(runId, out.length, PAGE)) as { total: number; results: ExtractionRecord[] };

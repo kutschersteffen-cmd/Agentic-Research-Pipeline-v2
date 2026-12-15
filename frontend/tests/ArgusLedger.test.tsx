@@ -68,14 +68,14 @@ describe("Argus company ledger", () => {
     expect(document.querySelectorAll(".argus-ledger-kpis > div")[2].textContent).toBe("Last run—");
   });
 
-  it("adds the company to a new draft with its identifiers and opens the flow's settings", async () => {
+  it("adds the company to a new draft with its identifiers and opens the flow's first step", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
     vi.spyOn(api, "getArgusLedger").mockResolvedValue({ ...LEDGER, name: "Acme", lei: "L1", isin: "I1", rows: [], runs: [] });
     vi.spyOn(api, "createArgusFlow").mockResolvedValue({ flow_id: "f9" } as never);
     const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue({} as never);
     render(<ArgusLedger companyId="C" />);
     fireEvent.click(await screen.findByRole("button", { name: "New extraction for Acme" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/f9/settings"));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/f9/1"));
     expect(add).toHaveBeenCalledWith("f9", { company: { name: "Acme", lei: "L1", isin: "I1" } });
   });
 
