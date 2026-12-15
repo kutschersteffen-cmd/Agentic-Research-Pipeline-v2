@@ -27,7 +27,8 @@ const TAB_AREA: Record<string, AreaId> = {
   argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
-  transitionIntel: "transitionIntel", definitions: "transitionIntel", transition: "transitionIntel",
+  transitionIntel: "transitionIntel", transition: "transitionIntel",
+  definitions: "argus", // Schema Workbench sits in the Argus list (Steffen 2026-12-15)
 };
 
 /** The area a route (`#/...`, no query) belongs to: the rail item that is current and the list pane that shows. null: none. */
@@ -37,11 +38,8 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
-export type ListKind = "links" | "runs" | "flow";
-
-// The Argus pages that stand alone: a run, the run history, the Inspector and Argus Review have no list pane.
-const ARGUS_FULL = new Set(["run", "runs", "inspector", "review"]);
+/** What an area's list pane holds: the workspace's screens as links, or the steps of an Argus flow. */
+export type ListKind = "links" | "flow";
 
 /** The list pane an area has at `hash` (`#/...`, no query): the workspaces list their screens (`workspace`) and, in Argus, what the pane holds (`kind`);
  * Notes & reports has a pane its page publishes, the `name` of its slot; Portfolios its saved groups (neither). `root` is the address of the area's own
@@ -55,7 +53,6 @@ export function listOf(area: AreaId | null, hash = ""): { root: string; workspac
   const root = `#/${w.id}`;
   if (w.id !== "argus" || hash.replace(/^#\/?/, "").split("/")[0] !== "argus") return { root, workspace: w.id, name: w.name, kind: "links" };
   const second = hash.replace(/^#\/?/, "").split("/")[1];
-  if (!second) return { root, workspace: w.id, name: w.name, kind: "runs" };
-  if (ARGUS_FULL.has(second)) return null;
-  return { root, workspace: w.id, name: w.name, kind: ARGUS_SCREENS.has(second) && second !== "new" ? "links" : "flow" };
+  // Every Argus page lists the same screens (Steffen 2026-12-15); only a flow being set up shows its steps.
+  return { root, workspace: w.id, name: w.name, kind: !second || (ARGUS_SCREENS.has(second) && second !== "new") ? "links" : "flow" };
 }

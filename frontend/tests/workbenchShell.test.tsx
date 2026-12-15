@@ -31,7 +31,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
-    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/definitions/extraction", "Design Studio"]]) {
+    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/definitions/extraction", "Argus View"], ["#/transition/schemas", "Design Studio"]] /* Schema Workbench moved to Argus (2026-12-15) */) {
       const { unmount } = rail(hash);
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);
@@ -91,7 +91,7 @@ describe("the list pane (AC-3)", () => {
     render(<ListPane workspace="argus" hash="#/argus/new" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
-    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Data"]);
+    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([]); // one Argus group, named like the workspace (2026-12-15)
     expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
   });
 

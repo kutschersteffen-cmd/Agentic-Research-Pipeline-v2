@@ -32,7 +32,7 @@ describe("Design Studio sidebar", () => {
   it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's groups (AC-3, AC-4)", () => {
     for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View", "Data"]);
+    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]); // one Argus list since 2026-12-15
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {

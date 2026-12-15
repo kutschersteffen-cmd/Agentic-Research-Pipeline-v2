@@ -40,8 +40,8 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Run history", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings", "Definitions"]);
-  assert.deepEqual(ARGUS_GROUPS[1].links, [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]]); // AC-57
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Review", "Inspector", "Run history", "Research Desk", "Schema Workbench"]);
+  assert.equal(ARGUS_GROUPS.length, 1); // Steffen 2026-12-15: one Argus list, no Data group (supersedes AC-57)
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS); // spec research-workbench slice 9
   assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data", ["Data Library", "Search", "Smart Search", "Outputs"]], ["Reference", ["Security Master", "Feeds", "Issues"]]]);
   assert.deepEqual(sidebarGroupsFor(ws("rdLab")), sidebarGroups(ws("rdLab")));
@@ -59,7 +59,7 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/new/transition_plan", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
-  assert.equal(currentHref("#/argus/ledger/RWE", ARGUS), "#/argus/ledger");
+  assert.equal(currentHref("#/definitions/extraction/sch_a", ARGUS), "#/definitions/extraction"); // ledger left the Argus list (Steffen 2026-12-15)
   assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);

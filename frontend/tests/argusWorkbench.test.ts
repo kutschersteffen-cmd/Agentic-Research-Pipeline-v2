@@ -4,11 +4,11 @@ import test from "node:test";
 import { listOf } from "../src/lib/workbench.ts";
 import { runSteps, stageSteps } from "../src/lib/runSteps.ts";
 
-test("listOf: Argus View lists runs, a flow its steps, the full pages have no list pane", () => {
-  assert.equal(listOf("argus", "#/argus")?.kind, "runs");
+test("listOf: every Argus page lists the same screens, only a flow being set up shows its steps", () => {
+  assert.equal(listOf("argus", "#/argus")?.kind, "links");
   assert.equal(listOf("argus", "#/argus/new")?.kind, "flow");
   assert.equal(listOf("argus", "#/argus/F1/3")?.kind, "flow");
-  for (const h of ["#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review"]) assert.equal(listOf("argus", h), null, h);
+  for (const h of ["#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review"]) assert.equal(listOf("argus", h)?.kind, "links", h);
   assert.equal(listOf("argus", "#/argus/desk")?.kind, "links");
   assert.equal(listOf("argus", "#/backgroundAgents")?.kind, "links");
   assert.equal(listOf("rdLab", "#/rdLab")?.kind, "links");

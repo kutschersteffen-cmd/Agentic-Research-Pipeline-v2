@@ -30,13 +30,12 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its six screens, then the company ledger, ratings and schema definitions under Data. */
+/** Argus has one fixed list, the same on every Argus page (Steffen 2026-12-15): its screens, then the Schema Workbench. */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
-    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
+    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/runs", "Run history"], ["#/argus/desk", "Research Desk"], ["#/definitions/extraction", "Schema Workbench"]],
   },
-  { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
 
 /** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). The list pane's
