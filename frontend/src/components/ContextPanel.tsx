@@ -1,6 +1,6 @@
 import "./contextPanel.css";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, type ContextPanelState, type PanelTab } from "../lib/contextPanel";
+import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, namedTab, type ContextPanelState, type PanelTab } from "../lib/contextPanel";
 import type { AskChatState } from "../lib/useAskChat";
 import { AskTab } from "./AskTab";
 
@@ -10,7 +10,9 @@ const STEP = 16; // px per arrow key on the grip
  * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
 export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
   const { selection } = panel;
-  const tabs: PanelTab[] = [...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
+  const named = Object.keys(selection?.named ?? {});
+  const tabs: PanelTab[] = [...named.map(namedTab), ...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
+  const labelOf = (t: PanelTab) => (t.startsWith("named:") ? t.slice(6) : PANEL_TAB_LABEL[t as keyof typeof PANEL_TAB_LABEL]);
   const tab = panel.chosen && tabs.includes(panel.chosen) ? panel.chosen : tabs[0];
   return (
     <aside className="ctx-panel" aria-label="Context">
@@ -28,11 +30,11 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
       </header>
       <div className="ctx-tabs" role="tablist" aria-label="Panel">
         {tabs.map((t) => (
-          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{PANEL_TAB_LABEL[t]}</button>
+          <button key={t} type="button" role="tab" id={`ctx-tab-${t.replace(/\W+/g, "-")}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{labelOf(t)}</button>
         ))}
       </div>
-      <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : selection?.tabs[tab]}
+      <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab.replace(/\W+/g, "-")}`}>
+        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : tab.startsWith("named:") ? selection?.named?.[tab.slice(6)] : selection?.tabs[tab as "source" | "checks" | "trace"]}
       </div>
     </aside>
   );

@@ -139,7 +139,7 @@ describe("Themes list: Ask banner (D4)", () => {
 
   it("is absent on a dossier page", async () => {  // AC-53
     mockList([], { d1: dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started")) });
-    render(<ThemeDossiers params={["d1"]} onFindCompanies={() => {}} onAsk={() => {}} />);
+    render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} onAsk={() => {}} /></QueryClientProvider>);
     expect(await screen.findByRole("heading", { level: 1, name: "Hydrogen" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Ask about Themes" })).toBeNull();
   });
@@ -183,7 +183,7 @@ describe("Themes list: R&D Lab head (D14)", () => {
 
   it("leaves a dossier page without the R&D Lab drawing", async () => {  // D14: dossier pages keep their heads
     mockList([], { d1: dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started")) });
-    const { container } = render(<ThemeDossiers params={["d1"]} onFindCompanies={() => {}} />);
+    const { container } = render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} /></QueryClientProvider>);
     await screen.findByRole("heading", { level: 1, name: "Hydrogen" });
     expect(container.querySelector('[data-workspace-drawing="rdLab"]')).toBeNull();
   });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { STATE_CLASS, STATE_LABEL, dossierHref, shelvedBanner, stepLinkText, stepSegments, visibleDossiers } from "../lib/dossiers";
 import type { Dossier, DossierItem, Taxonomy } from "../types";
@@ -6,7 +7,13 @@ import { ContextBriefBody } from "../components/ContextBrief";
 import { RdLabHead } from "../components/RdLabHead";
 import { NO_BRIEF } from "../lib/contextBrief";
 import { ThemeResearch } from "./ThemeResearch";
+import { SignalChart } from "../components/workbench/SignalChart";
+import { signalOf } from "../lib/themeLab";
+import { useRadar } from "../lib/useRadar";
+import { GraphPanel } from "./TaxonomyStepper";
+import { useThemeGraph } from "../lib/useThemeGraph";
 import "../styles/rdLabThemes.css";
+import "../styles/themeLab.css";
 
 type Props = { params: string[]; onFindCompanies: (taxonomyId: string) => void; onAsk?: (question: string) => void };
 
@@ -180,6 +187,7 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
   const reactivatedRef = useRef<HTMLParagraphElement>(null);
   const bannerRef = useRef<HTMLSpanElement>(null);
   const taxonomies = useTaxonomies();
+  const radar = useRadar();
 
   useEffect(() => {
     if (moved) (moved.to === "active" ? reactivatedRef : bannerRef).current?.focus();
@@ -210,8 +218,11 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
   if (error) return <div className="page scr-page rdl-dossier"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
   if (!dossier) return <p className="muted" role="status">Loading…</p>;
   const banner = shelvedBanner(dossier);
+  const step = (n: number) => dossier.steps.find((s) => s.number === n);
+  const [spot, define, research, match] = [step(1), step(2), step(3), step(4)];
+  const radarTheme = (radar.data?.themes ?? []).find((t) => t.candidate && t.candidate.run_id === dossier.run_id && t.candidate.theme_id === dossier.theme_id) ?? signalOf(dossier.name, radar.data?.themes ?? []);
   return (
-    <div className="page scr-page rdl-dossier">
+    <div className="page scr-page rdl-dossier tl-page">
       <p><a href="#/themes">All theme dossiers</a></p>
       <h1>{dossier.name}</h1>
       <p className="muted meta">
@@ -239,72 +250,123 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
         </p>
       )}
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
-      <ol className="dossier-steps" aria-label="Steps">
-        {dossier.steps.map((s) => (
-          <li key={s.number} className="card dossier-step">
-            <span className="stepper-num">{s.number}</span>
-            <div>
-              <h2>{s.title}</h2>
-              <p>
-                <span className={STATE_CLASS[s.state]}>{STATE_LABEL[s.state]}</span> <span className="mono">{s.detail}</span>
-              </p>
-              {s.href &&
-                (s.number === 4 && s.href === "#/theme" && dossier.taxonomy_id ? (
-                  <a href="#/theme" onClick={(e) => { e.preventDefault(); onFindCompanies(dossier.taxonomy_id!); }}>
-                    {stepLinkText(4, s.href)}
-                  </a>
-                ) : (
-                  <a href={s.href}>{stepLinkText(s.number, s.href)}</a>
-                ))}
-              {s.number === 1 && dossier.origin === "candidate" &&
-                (!dossier.context_brief ? (
-                  <p className="muted">{NO_BRIEF}</p>
-                ) : showBrief ? (
-                  <ContextBriefBody brief={dossier.context_brief} />
-                ) : (
-                  <button type="button" className="secondary" onClick={() => setShowBrief(true)}>
-                    Show context brief
-                  </button>
-                ))}
-              {s.number === 2 && !dossier.taxonomy_id && (
-                <form
-                  className="inline-fields"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (chosen) patch({ taxonomy_id: chosen });
-                  }}
-                >
-                  <label htmlFor="dossier-choose">Choose a taxonomy</label>
-                  <TaxonomySelect id="dossier-choose" value={chosen} onChange={setChosen} taxonomies={taxonomies} />
-                  <button type="submit" disabled={busy || !chosen}>
-                    Choose a taxonomy
-                  </button>
-                </form>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {dossier.status === "active" && (
-        <form
-          className="card inline-fields"
-          aria-label="Shelve"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy || !reason.trim()) return;
-            if (await patch({ status: "shelved", reason })) {
-              setReason("");
-              focusAfter("shelved");
-            }
-          }}
-        >
-          <label htmlFor="dossier-reason">Reason</label>
-          <input id="dossier-reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
-          <button type="submit" className="secondary" aria-disabled={busy || !reason.trim()}>
-            Shelve
-          </button>
-        </form>
-      )}
+
+      <section aria-labelledby="th-thesis">
+        <h2 id="th-thesis">Thesis</h2>
+        <p>{spot ? <><span className={STATE_CLASS[spot.state]}>{STATE_LABEL[spot.state]}</span> <span className="mono">{spot.detail}</span></> : "—"}</p>
+        {spot?.href && <p><a href={spot.href}>{stepLinkText(1, spot.href)}</a></p>}
+        {dossier.origin === "candidate" &&
+          (!dossier.context_brief ? (
+            <p className="muted">{NO_BRIEF}</p>
+          ) : showBrief ? (
+            <ContextBriefBody brief={dossier.context_brief} />
+          ) : (
+            <button type="button" className="secondary" onClick={() => setShowBrief(true)}>
+              Show context brief
+            </button>
+          ))}
+      </section>
+
+      <section aria-labelledby="th-definition">
+        <h2 id="th-definition">Definition</h2>
+        {dossier.taxonomy_id ? <DefinitionOf taxonomyId={dossier.taxonomy_id} state={define} /> : <p>—</p>}
+        {!dossier.taxonomy_id && (
+          <form
+            className="inline-fields"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (chosen) patch({ taxonomy_id: chosen });
+            }}
+          >
+            <label htmlFor="dossier-choose">Choose a taxonomy</label>
+            <TaxonomySelect id="dossier-choose" value={chosen} onChange={setChosen} taxonomies={taxonomies} />
+            <button type="submit" disabled={busy || !chosen}>
+              Choose a taxonomy
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section aria-labelledby="th-universe">
+        <h2 id="th-universe">Universe</h2>
+        <p>{match ? <><span className={STATE_CLASS[match.state]}>{STATE_LABEL[match.state]}</span> <span className="mono">{match.detail}</span></> : "—"}</p>
+        {match?.href &&
+          (match.href === "#/theme" && dossier.taxonomy_id ? (
+            <a href="#/rdLab/match" onClick={(e) => { e.preventDefault(); onFindCompanies(dossier.taxonomy_id!); }}>
+              {stepLinkText(4, match.href)}
+            </a>
+          ) : (
+            <a href={match.href}>{stepLinkText(4, match.href)}</a>
+          ))}
+      </section>
+
+      <section aria-labelledby="th-chain">
+        <h2 id="th-chain">Value chain</h2>
+        {dossier.taxonomy_id ? <ValueChainOf taxonomyId={dossier.taxonomy_id} /> : <p>—</p>}
+      </section>
+
+      <section aria-labelledby="th-signals">
+        <h2 id="th-signals">Signals</h2>
+        <SignalChart theme={radarTheme} label={dossier.name} />
+        {radarTheme ? <p><a href={`#/emergingThemes/${encodeURIComponent(radarTheme.radar_id)}`}>Open in Theme Radar</a></p> : <p className="muted">No scans of this theme yet.</p>}
+      </section>
+
+      <section aria-labelledby="th-notes">
+        <h2 id="th-notes">Notes</h2>
+        <p>{research ? <><span className={STATE_CLASS[research.state]}>{STATE_LABEL[research.state]}</span> <span className="mono">{research.detail}</span></> : "—"}</p>
+        {research?.href && <p><a href={research.href}>{stepLinkText(3, research.href)}</a></p>}
+        {dossier.status === "active" && (
+          <form
+            className="inline-fields"
+            aria-label="Shelve"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy || !reason.trim()) return;
+              if (await patch({ status: "shelved", reason })) {
+                setReason("");
+                focusAfter("shelved");
+              }
+            }}
+          >
+            <label htmlFor="dossier-reason">Reason</label>
+            <input id="dossier-reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
+            <button type="submit" className="secondary" aria-disabled={busy || !reason.trim()}>
+              Shelve
+            </button>
+          </form>
+        )}
+      </section>
     </div>
   );
+}
+
+/** The latest version of the taxonomy a dossier names: its name, version and activities; "—" until it loads or when it cannot be read. */
+function useLatestVersion(taxonomyId: string): Taxonomy | null {
+  const versions = useQuery({ queryKey: ["taxonomy-versions", taxonomyId], queryFn: () => api.listTaxonomyVersions(taxonomyId), retry: false });
+  const list = versions.data?.versions ?? [];
+  return list.length ? list.reduce((a, b) => (b.version > a.version ? b : a)) : null;
+}
+
+function DefinitionOf({ taxonomyId, state }: { taxonomyId: string; state: Dossier["steps"][number] | undefined }) {
+  const latest = useLatestVersion(taxonomyId);
+  if (!latest) return <p>—</p>;
+  return (
+    <>
+      <p>
+        <a href={`#/taxonomy/theme/${encodeURIComponent(taxonomyId)}`}>{latest.name}</a> <span className="mono">v{latest.version} · {latest.status}</span>
+        {state && <> <span className={STATE_CLASS[state.state]}>{STATE_LABEL[state.state]}</span></>}
+      </p>
+      <p>{latest.theme.description || "No description."}</p>
+      <ul className="plain-list">{latest.theme.activities.map((a) => <li key={a.activity_id}>{a.name}</li>)}</ul>
+    </>
+  );
+}
+
+function ValueChainOf({ taxonomyId }: { taxonomyId: string }) {
+  const latest = useLatestVersion(taxonomyId);
+  return latest ? <GraphOf latest={latest} /> : <p>—</p>;
+}
+
+function GraphOf({ latest }: { latest: Taxonomy }) {
+  return <GraphPanel latest={latest} graph={useThemeGraph(latest.taxonomy_id, latest.version)} />;
 }

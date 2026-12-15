@@ -33,8 +33,8 @@ def test_title_wraps_between_words(page, width):  # noqa: F811
 @pytest.mark.parametrize("width", [1100, 1280, 1440])
 def test_step_text_stays_in_its_card(page, width):  # noqa: F811
     page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": [R1]}))
-    _open(page, "/#/rdLab", width, 900)
-    sec = page.locator(".wsp-band", has=page.get_by_role("heading", name="Build a thematic universe"))
+    _open(page, "/#/transitionIntel", width, 900)  # Theme Lab is a list page since research-workbench slice 6; Design Studio keeps the step cards
+    sec = page.locator(".wsp-band", has=page.get_by_role("heading", name="Implement a theme"))
     sec.locator("a.wsp-step").first.wait_for()
     over = sec.evaluate("""s => [...s.querySelectorAll('a.wsp-step')].flatMap((b) => {
         const box = b.getBoundingClientRect();

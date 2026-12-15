@@ -50,6 +50,15 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
+ * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
+function themeLabMoved(hash: string): string | null {
+  if (hash === "#/taxonomy") return "#/rdLab/new";
+  if (hash === "#/theme") return "#/rdLab/match";
+  const run = /^#\/theme\/([^/]+)$/.exec(hash);
+  return run ? `#/rdLab/match/${run[1]}/review` : null;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
  * only the walkthrough keeps it. */
 export function redirectHash(full: string): string | null {
@@ -57,6 +66,8 @@ export function redirectHash(full: string): string | null {
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
   if (walkthrough) return walkthrough;
+  const themeLab = themeLabMoved(hash);
+  if (themeLab) return themeLab;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

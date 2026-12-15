@@ -204,7 +204,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
       setManifestStatus(null);
       setSelectedKey(null);
       // The address names the run (reloadable, shareable) without remounting the form.
-      history.replaceState(null, "", `#/theme/${encodeURIComponent(res.run_id)}`);
+      history.replaceState(null, "", `#/rdLab/match/${encodeURIComponent(res.run_id)}/results`);
     } catch (err) {
       setError((err as Error).message);
     } finally {

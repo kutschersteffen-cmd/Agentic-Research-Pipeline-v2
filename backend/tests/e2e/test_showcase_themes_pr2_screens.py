@@ -23,7 +23,7 @@ THEME_RESULTS = "**/api/themes/runs/{}/results*"
 def _card(page, **kw):
     page.route("**/api/runs/run_t", lambda r: r.fulfill(json=manifest(**kw)))
     page.route(THEME_RESULTS.format("run_t"), lambda r: r.fulfill(json={"results": []}))
-    page.goto(f"{URL}/#/theme/run_t")
+    page.goto(f"{URL}/#/rdLab/match/run_t/results")
     page.locator(".run-progress").wait_for()
 
 
@@ -185,11 +185,11 @@ def test_start_names_the_run_and_results_load_when_it_finishes(page):  # AC-78, 
     page.route("**/api/themes/runs", lambda r: r.fulfill(json={"run_id": "run_9", "company_count": 2}))
     Counter(page, "**/api/runs/run_9", lambda n: manifest("running" if n < 2 else "completed", run_id="run_9"))
     page.route(THEME_RESULTS.format("run_9"), lambda r: r.fulfill(json={"results": [acme]}))
-    page.goto(f"{URL}/#/theme")
+    page.goto(f"{URL}/#/rdLab/match")
     page.get_by_role("button", name="Load", exact=True).click()
     page.get_by_label("Or pick a saved universe").select_option("runs/_universes/eu.json")
     page.get_by_role("button", name="Run screen against 2 companies").click()
-    page.wait_for_function("() => location.hash === '#/theme/run_9'")
+    page.wait_for_function("() => location.hash === '#/rdLab/match/run_9/results'")
     assert page.get_by_label("Or pick a saved universe").input_value() == "runs/_universes/eu.json"
     page.get_by_role("cell", name="Acme").wait_for(timeout=10_000)
     page.get_by_role("button", name="Save 1 company as a universe").wait_for()  # AC-80
@@ -202,7 +202,7 @@ def test_one_company_saved(page):  # AC-80, AC-126
     page.route("**/api/runs/run_t", lambda r: r.fulfill(json=manifest()))
     page.route(THEME_RESULTS.format("run_t"), lambda r: r.fulfill(json={"results": [one]}))
     page.route("**/api/universe/from-companies", lambda r: r.fulfill(json={"path": "x.json", "company_count": 1, "sample": []}))
-    page.goto(f"{URL}/#/theme/run_t")
+    page.goto(f"{URL}/#/rdLab/match/run_t/results")
     page.get_by_role("button", name="Save 1 company as a universe").click()
     page.get_by_text("Saved 1 company as a universe.").wait_for()
 
@@ -210,7 +210,7 @@ def test_one_company_saved(page):  # AC-80, AC-126
 def test_compare_lists_a_taxonomy_created_meanwhile(page):  # AC-83
     other = dict(TAXONOMY, taxonomy_id="tax2", name="Hydrogen later")
     Counter(page, "**/api/taxonomies", lambda n: {"taxonomies": [TAXONOMY] if n == 1 else [TAXONOMY, other]})
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="Compare & merge").click()
     page.wait_for_function("() => [...document.querySelectorAll('option')].some(o => o.textContent.includes('Hydrogen later'))")
 

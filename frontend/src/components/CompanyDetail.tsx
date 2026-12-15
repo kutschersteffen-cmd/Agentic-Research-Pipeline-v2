@@ -20,7 +20,7 @@ function Opinion({ title, o }: { title: string; o: AgentOpinion }) {
   );
 }
 
-function Debate({ m }: { m: CompanyMatch }) {
+export function Debate({ m }: { m: CompanyMatch }) {
   const empty = !m.advocate && !m.opposing && !m.adjudicator_rationale && m.calibrated_confidence == null;
   if (empty) return <p className="muted">{NOTHING}</p>;
   return (
@@ -38,7 +38,7 @@ function Debate({ m }: { m: CompanyMatch }) {
   );
 }
 
-function Checks({ m }: { m: CompanyMatch }) {
+export function Checks({ m }: { m: CompanyMatch }) {
   const rev = m.revenue_exposure;
   const io = m.indirect_exposure;
   if (!rev && !io) return <p className="muted">{NOTHING}</p>;

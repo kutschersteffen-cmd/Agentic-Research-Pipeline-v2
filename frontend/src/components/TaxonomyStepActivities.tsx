@@ -3,18 +3,23 @@ import { api } from "../api/client";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
 import type { ActivityDefinition, Taxonomy } from "../types";
-import { ActivityEditorTable } from "./ActivityEditorTable";
+import { ActivityTable } from "./ActivityTable";
 import { FileLink } from "./FileLink";
 import { TaxonomySchemaLine } from "./TaxonomySchemaLine";
 
 /** Step 1 of a theme: the activity editor, the standards mapping and every version of the taxonomy. */
-export function TaxonomyStepActivities({ latest, versions, activities, onActivities, onChange }: {
+export function TaxonomyStepActivities({ latest, versions, activities, onActivities, onChange, descoped, onDescope, selectedId, onSelect }: {
   latest: Taxonomy;
   versions: Taxonomy[];
   activities: ActivityDefinition[];
   onActivities: (a: ActivityDefinition[]) => void;
   onChange: () => void;
+  descoped: ReadonlySet<string>;
+  onDescope: (id: string) => void;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [notes, setNotes] = useState("Manual edit.");
   const [useSampleIo, setUseSampleIo] = useState(false);
   const [useSampleStandards, setUseSampleStandards] = useState(false);
@@ -49,7 +54,7 @@ export function TaxonomyStepActivities({ latest, versions, activities, onActivit
   return (
     <>
       <p className="muted">{latest.source_notes}</p>
-      <ActivityEditorTable activities={activities} onChange={onActivities} />
+      <ActivityTable activities={activities} descoped={descoped} selectedId={selectedId} editingId={editingId} onSelect={onSelect} onEdit={setEditingId} onDescope={onDescope} onChange={onActivities} />
       <label className="field-label">
         Version notes
         <input value={notes} onChange={(e) => setNotes(e.target.value)} />

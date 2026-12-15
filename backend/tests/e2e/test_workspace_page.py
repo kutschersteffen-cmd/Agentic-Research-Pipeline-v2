@@ -9,7 +9,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"stewardiq": "StewardIQ", "transitionIntel": "Design Studio", "rdLab": "Theme Lab", "dataHub": "Data Hub"}
+WORKSPACES = {"stewardiq": "StewardIQ", "transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
 FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review_count": 0, "company_count": 0,
           "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
 
@@ -27,7 +27,7 @@ def test_head_pills_and_bands(page, ws):  # noqa: F811  AC-46, AC-48, AC-50
 
 
 def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
-    _open(page, "/#/rdLab", 1440, 900)
+    _open(page, "/#/dataHub", 1440, 900)
     box = page.locator("section.wsp-box")
     assert box.get_by_role("heading").inner_text().startswith("Needs you")
     page.get_by_role("button", name="Runs this month").click()
@@ -48,9 +48,10 @@ def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F81
 
 def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52
     page.route("**/api/runs", lambda route: route.fulfill(json={"runs": [FAILED]}))
+    page.route("**/api/runs/r_failed", lambda route: route.fulfill(json=FAILED))
     posted = []
     page.route("**/api/runs/r_failed/resume", lambda route: (posted.append(route.request.method), route.fulfill(json={})))
-    _open(page, "/#/rdLab")
+    _open(page, "/#/rdLab/match/r_failed")  # the Match companies page of a failed run offers Resume (research-workbench slice 6)
     page.get_by_role("button", name="Resume").click()
     page.wait_for_function("true")
     assert posted == ["POST"]

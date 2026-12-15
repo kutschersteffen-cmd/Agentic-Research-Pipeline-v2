@@ -11,8 +11,12 @@ export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
 const PANEL_KEY = "arp.ctxPanel";
 
-export type PanelTab = "source" | "checks" | "trace" | "ask";
-export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", checks: "Checks", trace: "Trace", ask: "Ask" };
+type FixedTab = "source" | "checks" | "trace" | "ask";
+/** A tab a page names itself (spec research-workbench: `Theme`, `Setup`, `Activity`): its id is `named:<label>`. */
+export type NamedTab = `named:${string}`;
+export type PanelTab = FixedTab | NamedTab;
+export const PANEL_TAB_LABEL: Record<FixedTab, string> = { source: "Source", checks: "Checks", trace: "Trace", ask: "Ask" };
+export const namedTab = (label: string): NamedTab => `named:${label}`;
 
 /** What a page's selection shows in the panel: a head and the content of the tabs it has (`Ask` is always there). */
 export type PanelSelection = {
@@ -24,7 +28,9 @@ export type PanelSelection = {
   chart?: ReactNode;
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
-  tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  tabs: Partial<Record<"source" | "checks" | "trace", ReactNode>>;
+  /** Tabs named for what they hold, by label, shown before the fixed ones (the first of them is the one open by default). */
+  named?: Record<string, ReactNode>;
   /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
    * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
   clearOnEscape?: () => void;
