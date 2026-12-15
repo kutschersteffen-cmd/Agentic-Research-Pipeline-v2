@@ -55,8 +55,7 @@ def test_runs_table_lists_the_running_run_first_and_shows_it_in_the_panel(page):
     assert box.locator("tbody tr td:first-child").first.inner_text() == "r-run"  # running first
     assert "50%" in box.locator("tr", has_text="r-run").inner_text()
     assert box.get_by_role("link", name="Open run r-run").get_attribute("href") == "#/argus/run/r-run"
-    page.get_by_role("button", name="Panel").click()
-    panel = page.locator("aside.ctx-panel")
+    panel = page.locator("aside.ctx-panel")  # it opens with the page
     panel.get_by_role("tab", name="Run").wait_for()
     assert panel.locator("ol.dot-stepper").count() == 1  # the first running run is the one shown
     box.locator("tr", has_text="r-done").click()
