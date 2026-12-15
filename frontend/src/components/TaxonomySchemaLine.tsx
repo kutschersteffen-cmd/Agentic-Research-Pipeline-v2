@@ -8,8 +8,9 @@ import { openNewFlow } from "../pages/ArgusStart";
 import type { DataPointSchema, Taxonomy } from "../types";
 import { ConfirmSignedIn } from "./ConfirmSignedIn";
 
-/** The extraction schema attached to one taxonomy version, with the shared Schema Workbench. `inline` (stepper step 4) shows the workbench at once instead of behind a button. */
-export function TaxonomySchemaLine({ taxonomy, inline = false }: { taxonomy: Taxonomy; inline?: boolean }) {
+/** The extraction schema attached to one taxonomy version, with the shared Schema Workbench. `inline` shows the workbench at once instead of
+ * behind a button. `flow` (the last step of New theme, spec research-workbench slice 6) has no builder: it opens the Schema Workbench page. */
+export function TaxonomySchemaLine({ taxonomy, inline = false, flow = false }: { taxonomy: Taxonomy; inline?: boolean; flow?: boolean }) {
   const me = useMe();
   const client = useQueryClient();
   const options = taxonomySchemaQuery(taxonomy);
@@ -38,8 +39,13 @@ export function TaxonomySchemaLine({ taxonomy, inline = false }: { taxonomy: Tax
   }
 
   if (!ratified) return <p className="muted">Schema: ratify this version first</p>;
-  if (schema === undefined) return error ? <p className="error-text" role="alert">{error}</p> : null;
-  const showBench = schema && (inline || open);
+  const flowLink = flow && (
+    <button type="button" onClick={() => { window.location.hash = `#/definitions/extraction?theme=${encodeURIComponent(taxonomy.taxonomy_id)}`; }}>
+      Open in Schema Workbench
+    </button>
+  );
+  if (schema === undefined) return <>{error && <p className="error-text" role="alert">{error}</p>}{flowLink}</>;
+  const showBench = schema && !flow && (inline || open);
   return (
     <div>
       <div className="toolbar">
@@ -66,7 +72,8 @@ export function TaxonomySchemaLine({ taxonomy, inline = false }: { taxonomy: Tax
             Generate schema
           </button>
         )}
-        {schema && !inline && (
+        {flowLink}
+        {schema && !inline && !flow && (
           <button type="button" className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
             Schema Workbench
           </button>

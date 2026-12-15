@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { StepTabs } from "../../../components/StepTabs";
@@ -93,6 +93,14 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
   const [saveError, setSaveError] = useState<string | null>(null);
   const query = new URLSearchParams(search);
   const draftId = schemaId ? null : query.get("draft");
+  // From a theme's last step (`?theme=<taxonomy id>`, spec research-workbench slice 6): the New schema dialog opens with the theme's name.
+  const themeId = query.get("theme");
+  const theme = useQuery({ queryKey: ["taxonomy-versions", themeId], queryFn: () => api.listTaxonomyVersions(themeId!), enabled: !!themeId, retry: false });
+  const themeName = theme.data?.versions.reduce<{ name: string; version: number } | null>((a, v) => (!a || v.version > a.version ? v : a), null)?.name ?? null;
+  const [themeOffered, setThemeOffered] = useState(false);
+  useEffect(() => {
+    if (themeName && canCreate && !schemaId && !draftId && !themeOffered) { setThemeOffered(true); setCreating(true); }
+  }, [themeName, canCreate, schemaId, draftId, themeOffered]);
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
   const drafts = useQuery({
     queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
@@ -102,7 +110,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
   const row = rows.find((r) => r.schema_id === schemaId);
   const generated = row?.workspace === "R&D Lab" && schemaId ? taxonomyOfSchemaId(schemaId) : null;
 
-  const open = (id: string) => { window.location.hash = href(id).slice(1); };
+  const open = (id: string) => { window.location.hash = href(id).slice(1) + (themeId ? `?theme=${encodeURIComponent(themeId)}` : ""); };
   const created = (id: string) => { setCreating(false); void client.invalidateQueries({ queryKey: ["schema-overview"] }); open(id); };
   const drafted = (schema: DataPointSchema) => { setCreating(false); setUnsaved(schema); open(schema.schema_id); };
   const listDrafts = () => client.invalidateQueries({ queryKey: ["schema-drafts"] });
@@ -134,6 +142,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
         />
         <div className="defs-pane">
           {(schemaId || draftId) && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
+          {themeId && schemaId && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
           {saveError && <p className="error-text" role="alert">{saveError}</p>}
           {draftId
             ? <DraftPane draftId={draftId} onSaved={(saved) => void draftSaved(saved)} />
@@ -150,7 +159,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
       </div>
       {creating && (
         <NewSchemaDialog
-          rows={rows} onClose={() => setCreating(false)} onCreated={created} onDrafted={drafted}
+          rows={rows} initialName={themeName ?? undefined} onClose={() => setCreating(false)} onCreated={created} onDrafted={drafted}
           onDocumentStarted={() => void listDrafts()} onDocumentReady={documentReady}
         />
       )}

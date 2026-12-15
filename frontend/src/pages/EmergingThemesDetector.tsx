@@ -1,6 +1,6 @@
 import "../components/radar.css";
 import "../styles/rdLabOverview.css";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { RdLabHead } from "../components/RdLabHead";
 import { RadarChart } from "../components/RadarChart";
@@ -8,7 +8,9 @@ import { RunProgress } from "../components/RunProgress";
 import { ThemePanel } from "../components/ThemePanel";
 import { UniversePicker } from "../components/UniversePicker";
 import { activatable } from "../lib/activatable";
-import { countBy, filterThemes, FLAGS, flagLabel, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { Sparkline } from "../components/workbench/Sparkline";
+import { countBy, filterThemes, FLAGS, flagLabel, flagLine, historyText, one, sourceMixText, statusGroup, statusLabel, STATUSES, type StatusGroup } from "../lib/radar";
 import { errorDetail } from "../lib/themeLayers";
 import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
 import { useRadar } from "../lib/useRadar";
@@ -38,7 +40,10 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
   const [scheduleStatus, setScheduleStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const radar = useRadar();
-  const [selectedId, setSelectedId] = useState<string | null>(radarId);
+  const refetch = radar.refetch;
+  const showPanel = useContext(PanelShowContext);
+  const [selectedId, setSelected] = useState<string | null>(radarId);
+  const setSelectedId = (id: string | null) => { setSelected(id); if (id) showPanel(); };
   const [flags, setFlags] = useState<Set<RadarFlag>>(new Set());
   const [statuses, setStatuses] = useState<Set<StatusGroup>>(new Set());
   const themes = radar.data?.themes ?? [];
@@ -47,8 +52,21 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
   const statusCounts = countBy(themes, (t) => statusGroup(t.status));
   const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
 
+  // `onNavigate` is a new function on every App render: read it through a ref, or the selection would be published again on every render.
+  const navigateRef = useRef(onNavigate);
+  navigateRef.current = onNavigate;
+  // The selected theme's details are the panel's Theme tab (spec research-workbench, slice 6).
+  const panel = useMemo<PanelSelection | null>(() => selected && {
+    title: selected.label,
+    detail: flagLine(selected),
+    tabs: {},
+    clearOnEscape: () => setSelected(null),
+    panes: [{ id: "theme", label: "Theme", content: <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onDecided={() => void refetch()} onNavigate={onNavigate && ((t) => navigateRef.current?.(t))} /> }],
+  }, [selected, universePath, refetch]);
+  useContextSelection(panel);
+
   // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.
-  useEffect(() => setSelectedId(radarId), [radarId]);
+  useEffect(() => setSelected(radarId), [radarId]);
 
   useEffect(() => {
     api.getEmergingThemesSchedule().then(
@@ -92,7 +110,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
     <div className="page scr-page">
       <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans." />
 
-      <div className="radar-layout" data-open={selected ? "" : undefined}>
+      <div className="radar-layout">
         <section className="card radar-card">
           <div className="radar-head">
             <h2>Themes on the radar</h2>
@@ -139,7 +157,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
                           <tr key={t.radar_id} data-radar-id={t.radar_id} data-selected={t.radar_id === selectedId || undefined} className="clickable-row" {...activatable(() => setSelectedId(t.radar_id))}>
                             <td>{t.label}</td>
                             <td><span className="radar-flag" data-tone={t.flag}>{flagLabel(t.flag)}</span></td>
-                            <td className="mono radar-history">{historyText(t)}</td>
+                            <td className="mono radar-history"><Sparkline counts={t.history.map((h) => h.mention_count)} /><span className="visually-hidden">{historyText(t)}</span></td>
                             <td className="mono">{one(t.burst)}</td>
                             <td className="mono muted">{sourceMixText(t.source_mix)}</td>
                             <td className="mono">{t.company_count}</td>
@@ -154,9 +172,6 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
             </>
           )}
         </section>
-        {selected && (
-          <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onClose={() => setSelectedId(null)} onDecided={() => radar.refetch()} onNavigate={onNavigate} />
-        )}
       </div>
 
       <section className="card radar-form">

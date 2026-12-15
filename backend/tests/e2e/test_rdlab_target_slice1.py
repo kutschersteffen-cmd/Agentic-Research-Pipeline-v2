@@ -11,11 +11,11 @@ pytestmark = [
 ]
 
 PANEL_PAGES = [  # the Ask tab asks about the workspace on these pages (spec context-panel: the per-page Ask ARP panels are gone)
-    ("/#/taxonomy", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
+    ("/#/taxonomy/library", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
     ("/#/valueChain", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
     ("/#/designStrategy", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
 ]
-HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy", "/#/designStrategy", "/#/valueChain"]
+HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy/library", "/#/designStrategy", "/#/valueChain"]
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
@@ -59,7 +59,7 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
 
 
 def test_taxonomy_panel_on_every_sub_tab(page):  # noqa: F811  AC-82
-    _open(page, "/#/taxonomy")
+    _open(page, "/#/taxonomy/library")
     for name in ["Library", "New taxonomy", "Compare & merge", "Universe builder", "ETF holdings overlap"]:
         page.get_by_role("button", name=name).click()
         panel = _open_panel(page)
@@ -86,7 +86,7 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     expect(panel.locator("li button")).to_have_text(["Which runs failed?", "Which issues are open?"])  # once /api/me has answered
 
 
-@pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])
+@pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy/library", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])
 def test_phone_fits(page, path):  # noqa: F811  AC-15, AC-67
     _open(page, path, 390, 900)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
