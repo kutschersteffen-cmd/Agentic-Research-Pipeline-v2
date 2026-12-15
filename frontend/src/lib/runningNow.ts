@@ -1,19 +1,17 @@
 import type { RunManifest } from "../types";
-import { STAGES, type CallSummary, type CompanyProgress, type RunProgress, type Stage } from "./runTrace";
+import { STAGES, type CompanyProgress, type RunProgress, type Stage } from "./runTrace";
 import { decisionRunType, runTypeLabel } from "./runs";
 import { WORKSPACES } from "./processes";
 
-// What the Home page's "Running now" box shows for one running run (spec app-a1b-layout, slice 1): its title, a step bar
-// and the tail of its log. Pure functions of the run, its `/progress` and its `/calls`.
+// What Home's "Running now" table shows for one running run: its title and where it stands. Pure functions of the run and its `/progress`.
 
 type Segment = "done" | "now" | "failed" | "todo";
 export type StepBar = { segments: Segment[]; text: string; failed: boolean };
 
 const MAX_UNTRACED_SEGMENTS = 10;
-const LOG_LINES = 3;
 
 /** A run is traced when some company has a stage that started. */
-export const isTraced = (p: RunProgress | undefined): p is RunProgress =>
+const isTraced = (p: RunProgress | undefined): p is RunProgress =>
   !!p && p.companies.some((c) => STAGES.some((s) => c.stages[s]?.status && c.stages[s].status !== "not_reached"));
 
 const some = (cs: CompanyProgress[], stage: Stage, status: string) => cs.some((c) => c.stages[stage]?.status === status);
@@ -46,24 +44,6 @@ export function stepBar(run: RunManifest, progress: RunProgress | undefined): St
     text: `companies ${finished}/${run.company_count}`,
     failed: false,
   };
-}
-
-/** The company whose calls the log shows: the first with a running stage, else the last one. */
-export const logCompany = (p: RunProgress): CompanyProgress | undefined =>
-  p.companies.find((c) => STAGES.some((s) => c.stages[s]?.status === "running")) ?? p.companies.at(-1);
-
-const two = (n: number) => String(n).padStart(2, "0");
-const clock = (iso: string) => {
-  const d = new Date(iso);
-  return `${two(d.getHours())}:${two(d.getMinutes())}`;
-};
-
-/** The last three calls, oldest first: `{time, text}` with `text` as `extract · Nucor · revenue · failed`. */
-export function logLines(calls: CallSummary[], company: string): { time: string; text: string }[] {
-  return [...calls]
-    .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
-    .slice(-LOG_LINES)
-    .map((c) => ({ time: clock(c.created_at), text: [c.stage, company, c.field_id, c.error && "failed"].filter(Boolean).join(" · ") }));
 }
 
 /** A run's title: `<workspace>: <run type>[, <schema name>]`, and where it links (the Monitor for extraction runs). */

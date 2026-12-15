@@ -1,158 +1,115 @@
-import { useContext, useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DecisionPanel } from "../components/DecisionPanel";
-import { RunningNow } from "../components/RunningNow";
-import { WorkspaceRows } from "../components/WorkspaceRows";
-import { WorkspaceIcon } from "../components/WorkspaceIcon";
-import { activatable } from "../lib/activatable";
-import { crumbDate, homeRows, homeSentence, itemChip, itemValue, openCounts, pillWorkspaces, workspaceOfItem } from "../lib/home";
-import { plainKey } from "../lib/keys";
-import { AskPanelContext } from "../lib/useAskChat";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { WorkspaceDrawing } from "../components/WorkspaceDrawing";
+import { reviewApi, reviewKey } from "../features/stewardiq/review/review";
+import { age, greeting, openValues, type InboxRow } from "../lib/inbox";
 import { useRuns } from "../lib/hubData";
-import { itemTitle } from "../lib/itemTitle";
-import type { WorkspaceId } from "../lib/processes";
-import { reviewItemsQuery, waitingQuery as waitingQ } from "../lib/sharedQueries";
-import { queryKeys } from "../lib/queryClient";
-import { useNarrow } from "../lib/useNarrow";
-import type { ReviewItem } from "../types";
-import { useActivity, useHouseFlow } from "./ProcessHub";
-import "../styles/home.css";
+import { WORKSPACES } from "../lib/processes";
+import { useRunProgress } from "../lib/runList";
+import { runTitle, stepBar } from "../lib/runningNow";
+import { useInboxRows } from "../lib/useInbox";
+import { RAIL_WORKSPACES } from "../lib/workbench";
+import type { RunManifest } from "../types";
+import "../styles/inbox.css";
 
-const DECIDED_NOTE_MS = 8000;
-// An item key is only unique within its run.
-const keyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+const WEEK_MS = 7 * 24 * 3600 * 1000;
 
-/** `#/home`: what waits for a decision, the agents running, the five workspaces, and the review items that wait longest, decided in place. */
+type Row = Pick<InboxRow, "key" | "item" | "subject" | "why" | "since" | "href"> & { kind: string };
+
+const go = (href: string) => () => { window.location.hash = href.slice(1); };
+
+/** One table of rows that open somewhere: a click on the row follows the link in its Item cell. */
+function DecisionTable({ rows, now }: { rows: Row[]; now: Date }) {
+  return (
+    <table className="wb-table wb-five">
+      <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.key} data-href={r.href} onClick={go(r.href)}>
+            <td>{r.kind}</td>
+            <td><a href={r.href}>{r.item}</a></td>
+            <td>{r.subject}</td>
+            <td>{r.why}</td>
+            <td>{age(r.since, now)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function RunningRow({ run }: { run: RunManifest }) {
+  const progress = useRunProgress(run);
+  const title = runTitle(run);
+  const done = Math.round((100 * (run.completed_count + run.failed_count)) / Math.max(run.company_count, 1));
+  return (
+    <tr data-href={title.href} onClick={go(title.href)}>
+      <td><a href={title.href}>{title.text}</a></td>
+      <td>{done} %</td>
+      <td>{stepBar(run, progress.data).text}</td>
+    </tr>
+  );
+}
+
+/** `#/home`: what needs a decision (the Inbox and what the workspaces wait on), the five workspaces, and what runs now. */
 export function HomePage() {
   const { runs, error, retry } = useRuns();
-  const { flow, error: flowError } = useHouseFlow();
-  const activity = useActivity();
-  // The query App keeps for the sidebar count, so a decision here (announce() fires "arp:decided") refreshes both.
-  const waitingQuery = useQuery(waitingQ);
-  const waiting = waitingQuery.isError ? null : (waitingQuery.data?.total ?? null);
-  const stewardship = (waitingQuery.data?.decisions ?? 0) + (waitingQuery.data?.ballots ?? 0);
-  const items = useQuery(reviewItemsQuery).data ?? [];
-  const queryClient = useQueryClient();
-  const ask = useContext(AskPanelContext);
-  const phone = useNarrow("(max-width: 640px)");
-  const [opened] = useState(() => new Date());
-  const counts = openCounts(items);
+  const inbox = useInboxRows();
+  const queue = useQuery({ queryKey: reviewKey, queryFn: reviewApi.queue });
+  const now = new Date();
 
-  const [filter, setFilter] = useState<WorkspaceId | null>(null);
-  const [chosen, setChosen] = useState<ReviewItem | null>(null);
-  const { rows, total, dateOf } = homeRows(items, runs ?? [], filter);
-
-  // J K choose the next or previous row, A and R press the open panel's Approve and Send back.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!plainKey(e)) return;
-      const k = e.key.toLowerCase();
-      if (k === "j" || k === "k") {
-        const at = chosen ? rows.findIndex((r) => keyOf(r) === keyOf(chosen)) : -1;
-        const next = rows[Math.min(Math.max(at + (k === "j" ? 1 : -1), 0), rows.length - 1)];
-        if (next) setChosen(next);
-      } else if (k === "a" || k === "r") {
-        const label = k === "a" ? "Approve" : "Send back";
-        [...document.querySelectorAll<HTMLButtonElement>(".decision-actions button")].find((b) => b.textContent === label && !b.disabled)?.click();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
-  // A chip on a workspace row chooses its item here: the list shows that workspace, scrolled to the row.
-  const choose = (item: ReviewItem) => {
-    setFilter(workspaceOfItem(item).id);
-    setChosen(item);
-  };
-  useEffect(() => {
-    // Braces: scrollIntoView may return a Promise, which React would call as the effect's cleanup.
-    document.querySelector("[data-chosen]")?.scrollIntoView?.({ block: "nearest" });
-  }, [chosen]);
-
-  const panel = chosen && (
-    <DecisionPanel
-      item={chosen}
-      onClose={() => setChosen(null)}
-      // The decided item leaves the list; its panel stays while the note shows, then closes.
-      onDecided={() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
-        const decided = keyOf(chosen);
-        window.setTimeout(() => setChosen((c) => (c && keyOf(c) === decided ? null : c)), DECIDED_NOTE_MS);
-      }}
-    />
-  );
+  const rows = useMemo<Row[]>(() => {
+    const created = new Map((runs ?? []).map((r) => [r.run_id, r.created_at]));
+    const values = inbox.items.filter((i) => i.kind === "value" || i.kind === "conflict");
+    const waiting = openValues(inbox.items);
+    const second = queue.data?.items?.length ?? 0;
+    const since = values.map((i) => created.get(i.run_id)).filter((c): c is string => !!c).sort()[0] ?? null;
+    const failed = (runs ?? []).filter((r) => r.status === "failed" && Date.now() - new Date(r.created_at).getTime() <= WEEK_MS);
+    return [
+      ...inbox.rows.map((r) => ({ ...r, kind: r.kind as string })),
+      ...(waiting > 0 ? [{ key: "values", kind: "Values", item: `Argus Review: ${waiting} extracted values`, subject: "—", why: "Flagged for a decision", since, href: "#/argus/review" }] : []),
+      ...(second > 0 ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${second} items for a second person`, subject: "—", why: "Waiting for a second person", since: null, href: "#/stewardship/review" }] : []),
+      ...failed.map((r) => ({ key: `failed/${r.run_id}`, kind: "Failed run", item: runTitle(r).text, subject: r.run_id, why: r.error ?? "The run failed", since: r.created_at, href: runTitle(r).href })),
+    ];
+  }, [inbox.rows, inbox.items, runs, queue.data]);
+  const running = (runs ?? []).filter((r) => r.status === "running");
+  const known = inbox.loaded && runs !== null && !queue.isPending;
 
   return (
     <div className="home">
-      <header className="home-head">
-        <p className="home-crumb">{crumbDate(opened)}</p>
-        <h1>
-          {waiting === null ? "Home" : waiting === 0 ? "Nothing waits for your decision" : (
-            <><span>{waiting}</span> {waiting === 1 ? "item waits" : "items wait"} for your decision</>
-          )}
-        </h1>
-        <div className="home-lead-row">
-          <p className="home-lead">{homeSentence(items, error ? null : runs, ask.asking)}</p>
-          <div className="home-actions">
-            <button type="button" className="home-button" onClick={ask.show}>Ask ARP <kbd>/</kbd></button>
-            <a className="home-button home-button-primary" href="#/argus/new">New extraction</a>
-          </div>
-        </div>
-      </header>
+      <h1>{greeting(now)}</h1>
+
+      <h2>Needs your decision {rows.length > 0 && <span>{rows.length}</span>}</h2>
+      {rows.length > 0 ? <DecisionTable rows={rows} now={now} /> : <p className="home-none">{known ? "Nothing needs you." : "Loading…"}</p>}
+
+      <h2>Workspaces</h2>
+      <div className="hubs">
+        {RAIL_WORKSPACES.map((id) => {
+          const w = WORKSPACES.find((x) => x.id === id)!;
+          return (
+            <a key={id} href={`#/${id}`}>
+              <span className="hubs-fig"><WorkspaceDrawing id={id} accent={null} fit /></span>
+              <span className="hubs-name">{w.name}</span>
+              <span className="hubs-purpose">{w.purpose}</span>
+            </a>
+          );
+        })}
+      </div>
+
+      <h2>Running now {running.length > 0 && <span>{running.length}</span>}</h2>
       {error && (
         <p className="error-text" role="alert">
           Runs could not be loaded: {error}. {runs ? "Showing the last answer." : "Counts are unknown until the backend responds."}{" "}
-          <button className="link-button" onClick={retry}>
-            Retry
-          </button>
+          <button className="link-button" onClick={retry}>Retry</button>
         </p>
       )}
-
-      <div className="home-body">
-        {runs && <RunningNow runs={runs} />}
-        <WorkspaceRows runs={runs} items={items} flow={flow} activity={activity} stewardship={stewardship} known={runs !== null && (flow !== null || flowError !== null)} onChoose={choose} />
-
-        <section className="home-needs" aria-labelledby="home-needs-title">
-          <div className="home-title">
-            <h2 id="home-needs-title">Needs you, oldest first</h2>
-            <p>Across all workspaces.</p>
-          </div>
-          <div className="home-pills">
-            <button type="button" className="home-chip" aria-pressed={filter === null} onClick={() => setFilter(null)}>
-              All <span>{items.length}</span>
-            </button>
-            {pillWorkspaces(items).map((w) => (
-              <button key={w.id} type="button" className="home-chip" aria-pressed={filter === w.id} onClick={() => setFilter(w.id)}>
-                {w.short ?? w.name} <span>{counts[w.id]}</span>
-              </button>
-            ))}
-          </div>
-          <div className={chosen && !phone ? "home-split home-split-open" : "home-split"}>
-            <div>
-              <div className="home-rows">
-                {rows.map((item) => (
-                  <div key={keyOf(item)} className="home-row" role="button" data-chosen={(chosen && keyOf(chosen) === keyOf(item)) || undefined} {...activatable(() => setChosen(item))}>
-                    <WorkspaceIcon id={workspaceOfItem(item).id} hot />
-                    <span className="home-row-title">{itemTitle(item)}</span>
-                    <span className="home-row-chip">{itemChip(item)}</span>
-                    <span className="home-row-value">{itemValue(item)}</span>
-                    <span className="home-row-date">{dateOf(item)}</span>
-                  </div>
-                ))}
-              </div>
-              {total > 0 && <p className="home-showing">Showing {rows.length} of {total}</p>}
-            </div>
-            {panel && !phone && <div className="home-panel">{panel}</div>}
-          </div>
-        </section>
-      </div>
-      {panel && phone && (
-        <>
-          <div className="home-scrim" onClick={() => setChosen(null)} aria-hidden="true" />
-          <div className="home-sheet" role="dialog" aria-modal="true" aria-label="Decide a review item">
-            {panel}
-          </div>
-        </>
+      {running.length > 0 ? (
+        <table className="wb-table">
+          <thead><tr><th>Run</th><th>Progress</th><th>Now</th></tr></thead>
+          <tbody>{running.map((r) => <RunningRow key={r.run_id} run={r} />)}</tbody>
+        </table>
+      ) : (
+        !error && <p className="home-none">{runs === null ? "Loading…" : "Nothing running."}</p>
       )}
     </div>
   );

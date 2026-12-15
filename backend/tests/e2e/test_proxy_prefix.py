@@ -140,7 +140,7 @@ def test_app_works_under_the_proxy_prefix(proxied_app):
 
         page.goto(proxied_app + "#home")
         page.wait_for_load_state("networkidle")
-        assert page.locator(".home-head h1").is_visible()  # app-a1b-layout slice 1: the head counts what waits, no greeting
+        assert page.locator(".home h1").is_visible()  # research-workbench slice 2: Home opens with its greeting
         for tab in ("theme", "argus"):  # other views must stay inside the prefix too
             page.goto(proxied_app + "#" + tab)
             page.wait_for_load_state("networkidle")

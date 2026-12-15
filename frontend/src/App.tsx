@@ -3,6 +3,7 @@ import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-q
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
+import { Inbox } from "./pages/Inbox";
 import { ProcessBar } from "./pages/ProcessHub";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { singleFlight } from "./lib/argusFlow";
@@ -17,17 +18,17 @@ import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { Rail } from "./components/workbench/Rail";
-import { ASK_KEY, HOME_KEYS, REVIEW_KEYS } from "./lib/keys";
+import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
+import { useInboxRows } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
-import { REVIEWABLE_RUN_TYPES } from "./lib/runs";
 import { useRunBeat } from "./lib/runList";
-import { runListQuery, waitingQuery } from "./lib/sharedQueries";
+import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
@@ -56,7 +57,7 @@ import {
   DriverPage,
 } from "./features/rd_lab";
 import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
-import { Agent, BackgroundAgents, ReviewQueue, RunHistory } from "./features/agent";
+import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
   { id: "home", label: "Start" },
@@ -80,7 +81,7 @@ const TABS = [
   { id: "transitionBarrier", label: "Barriers" },
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
-  { id: "review", label: "Needs you" },
+  { id: "inbox", label: "Inbox" },
   { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
@@ -191,6 +192,7 @@ function App() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
   }, [route, queryClient]);
 
   useEffect(() => {
@@ -198,15 +200,15 @@ function App() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
     };
     window.addEventListener("arp:decided", onDecided);
     return () => window.removeEventListener("arp:decided", onDecided);
   }, [queryClient]);
 
-  // Counts on the "Needs you" items, refreshed on every navigation and after
-  // every decision. Failure leaves them off rather than showing a zero nobody measured.
-  const waitingState = useQuery(waitingQuery);
-  const waiting = waitingState.isError ? null : (waitingState.data ?? null);
+  // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
+  const inbox = useInboxRows();
+  const inboxCount = inbox.failed ? 0 : inbox.rows.length; // a count nobody received is unknown, never zero: the badge goes
   const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
   const tabLabel = TABS.find((t) => t.id === active)!.label;
@@ -217,11 +219,6 @@ function App() {
   useEffect(() => {
     document.title = `${title} · ARP`;
   }, [title]);
-
-  const pendingReview =
-    active === "review" && route.params.length === 2 && REVIEWABLE_RUN_TYPES.has(route.params[0])
-      ? { kind: route.params[0] as ReviewableRunKind, runId: route.params[1] }
-      : null;
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
@@ -270,7 +267,7 @@ function App() {
   }
 
   function openReview(kind: ReviewableRunKind, runId: string) {
-    navigate("review", kind, runId);
+    routerNavigate(`/review/${encodeURIComponent(kind)}/${encodeURIComponent(runId)}`); // lib/nav sends it to the run's review
   }
 
   return (
@@ -294,14 +291,14 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <Rail hash={`#${location.pathname}`} inbox={waiting?.review || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
+      <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
       {list && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
           onClose={() => setPaletteOpen(false)}
           onAsk={canAsk ? chat.askNow : undefined}
-          keys={[...(active === "home" ? HOME_KEYS : (active === "argus" && route.params[0] === "review") || active === "review" ? REVIEW_KEYS : []), ASK_KEY]}
+          keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
         />
       )}
       <main className="app-main" id="main" tabIndex={-1}>
@@ -310,6 +307,7 @@ function App() {
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
+        {active === "inbox" && <Inbox search={location.search} />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
@@ -341,7 +339,6 @@ function App() {
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
-        {active === "review" && <ReviewQueue key={pendingReview ? `${pendingReview.kind}/${pendingReview.runId}` : "review"} pendingReview={pendingReview} waiting={waiting} />}
         {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
