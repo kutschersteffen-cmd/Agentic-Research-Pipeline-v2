@@ -23,15 +23,13 @@ import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./Pr
 // A workspace's page (spec app-layout-linear, slice 4): its head, four pills, one band per process and, beside them, what needs you.
 
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
-const HEAD_BUTTONS: Record<WorkspaceId, [primary: [string, string], ghost: [string, string]]> = {
+const HEAD_BUTTONS: Record<Exclude<WorkspaceId, "transitionIntel" | "dataHub">, [primary: [string, string], ghost: [string, string]]> = {
   rdLab: [["New theme →", "#/taxonomy/new"], ["Open Theme Radar", "#/emergingThemes"]],
   stewardiq: [["New engagement →", "#/engagements"], ["Open ProxyBeacon", "#/proxybeacon"]],
-  transitionIntel: [["Run monitoring →", "#/portfolio-monitoring"], ["Open Scorecard", "#/transition"]],
-  dataHub: [["Load feed →", "#/feeds"], ["Open Security Master", "#/securityMaster"]],
   argus: [["New extraction run", "#/argus/new"], ["Open Research Desk", "#/argus/desk"]],
 };
 
-export function WorkspacePage({ id, canAsk }: { id: WorkspaceId; canAsk: boolean }) {
+export function WorkspacePage({ id, canAsk }: { id: Exclude<WorkspaceId, "transitionIntel" | "dataHub">; canAsk: boolean }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
   const { runs, error, retry } = useRuns();
   const { flow, error: flowError } = useHouseFlow();

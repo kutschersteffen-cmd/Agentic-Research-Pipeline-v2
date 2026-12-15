@@ -109,7 +109,7 @@
 /* What may keep a frame: a decision a person takes now, a live agent's work, a chat composer. */
 .scr-page.scr-flat [data-box] { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
 /* Pressed and current controls keep the selected look the .scr-page button rule would otherwise wipe (Agent modes, Refine). */
-.scr-page :is(.agent-modes button[aria-pressed="true"], .agent-refine-new[aria-current="true"]) { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
+.scr-page .agent-modes button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
 /* Walkthrough run figures: a KPI strip, not boxes. */
 .scr-page.scr-flat .argus-run-tile { border: 0; border-radius: 0; background: none; padding: 0 20px 0 0; }
 /* A keyword chip's remove button stays a small glyph inside the chip. */

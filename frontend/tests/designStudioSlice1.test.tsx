@@ -17,11 +17,10 @@ afterEach(() => {
 });
 
 describe("Design Studio sidebar", () => {
-  it("shows the six groups in order, with the links of the slice 1 table (AC-1, AC-2)", () => {
+  it("shows the five groups in order (no self-named one), with the links of the slice 1 table (AC-1, AC-2)", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
-    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio", "Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]);
+    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
-      "#/transitionIntel → Overview",
       "#/transition/frameworks → Frameworks", "#/transition/frameworks/new → New framework",
       "#/portfolio-monitoring → Portfolio analytics",
       "#/definitions/extraction → Schema Workbench", "#/transition/schemas → Extraction Schemas", "#/transition/indicators → Plan Indicators",
