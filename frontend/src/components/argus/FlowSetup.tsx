@@ -20,18 +20,12 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
   );
 }
 
-/** The panel's `Setup` tab of an Argus flow (spec research-workbench, slice 5): every setting of the run as a select, in five groups, then
- * what will happen and `Start`. A change is saved on the flow at once. */
-export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
+/** "Setup and calibration" on the Profile step of an Argus flow: every setting of the run as a select, in five groups
+ * side by side. A change is saved on the flow at once. */
+export function FlowSetup({ flow, busy, act }: {
   flow: Flow;
   busy: boolean;
-  /** The flow has what the backend asks for first (a chosen profile); until then Start waits instead of answering 400. */
-  ready: boolean;
   act: (fn: () => Promise<Flow | void>) => void;
-  /** What will happen, one line each. */
-  summary: string[];
-  error: string;
-  onStart: () => void;
 }) {
   const id = flow.flow_id;
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
@@ -53,13 +47,15 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
   const app = (key: keyof ArgusProfileSettings) => !!picked && picked.settings[key] == null;
 
   return (
-    <div className="flow-setup">
+    <section className="flow-setup" aria-label="Setup and calibration">
+      <h2>Setup and calibration</h2>
       {!picked || !now ? (
         <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings profile found."}</p>
       ) : (
-        <>
+        <div className="flow-set-groups">
+          <div className="flow-set-group">
           <h3>Scope</h3>
-          <Row id="fs-profile" label="Profile">
+          <Row id="fs-profile" label="Settings preset">
             <select id="fs-profile" value={picked.name} disabled={busy} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>
               {profiles!.map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
             </select>
@@ -77,6 +73,8 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
             </select>
           </Row>
 
+          </div>
+          <div className="flow-set-group">
           <h3>Documents</h3>
           <Row id="fs-parser" label="PDF reader">
             <select id="fs-parser" value={now.parser ?? ""} disabled={busy} onChange={(e) => change({ parser: (e.target.value || null) as typeof now.parser })}>
@@ -84,6 +82,8 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
             </select>
           </Row>
 
+          </div>
+          <div className="flow-set-group">
           <h3>Extraction</h3>
           <Row id="fs-search" label="Search">
             <select id="fs-search" value={now.search ?? ""} disabled={busy} onChange={(e) => change({ search: (e.target.value || null) as typeof now.search })}>
@@ -102,6 +102,8 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
             </select>
           </Row>
 
+          </div>
+          <div className="flow-set-group">
           <h3>Verification</h3>
           <Row id="fs-reranker" label="Reranker">
             <select id="fs-reranker" value={now.reranker ?? ""} disabled={busy} onChange={(e) => change({ reranker: (e.target.value || null) as typeof now.reranker })}>
@@ -115,6 +117,8 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
             </select>
           </Row>
 
+          </div>
+          <div className="flow-set-group">
           <h3>Output</h3>
           <Row id="fs-review" label="Review the whole run at the end">
             <select id="fs-review" value={now.run_review ? "yes" : "no"} disabled={busy} onChange={(e) => change({ run_review: e.target.value === "yes" })}>
@@ -122,16 +126,10 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
               <option value="no">No</option>
             </select>
           </Row>
-          <p className="muted"><a href="#/argus/settings">Edit the profiles and the models in Settings</a></p>
-        </>
+          </div>
+        </div>
       )}
-      <h3>What will happen</h3>
-      <ul className="flow-summary">
-        {summary.map((line) => <li key={line}>{line}</li>)}
-      </ul>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {!ready && <p className="muted">Choose what to extract first (the Profile step), then start.</p>}
-      <button type="button" disabled={busy || !ready} onClick={onStart}>Start</button>
-    </div>
+      <p className="muted"><a href="#/argus/settings">Edit the presets and the models in Settings</a></p>
+    </section>
   );
 }

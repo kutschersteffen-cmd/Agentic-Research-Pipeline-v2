@@ -22,11 +22,6 @@ CSV = ("name,lei,isin,cik,sector,country\n"
        "Acme,,,,,\n")
 
 
-def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
-
-
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -45,7 +40,6 @@ def page():
 def _new_flow(page):
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
-    _close_panel(page)
     page.get_by_role("table", name="Companies").wait_for()
     return page.url.split("#/argus/")[1].split("/")[0]
 
@@ -77,7 +71,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     _new_flow(page)
     path = tmp_path / "universe.csv"
     path.write_text(CSV)
-    page.locator('input[type="file"]').set_input_files(str(path))
+    page.get_by_label("Upload a list").set_input_files(str(path))
     table = page.get_by_role("table", name="Companies")
     table.get_by_text("Acme").wait_for()
     assert _names(page) == ["Apple", "Microsoft", "SAP", "Acme"]
@@ -107,7 +101,7 @@ def test_resolve_identities_starts_one_run_for_the_unmatched(page, tmp_path):
     _new_flow(page)
     path = tmp_path / "universe.csv"
     path.write_text(CSV)
-    page.locator('input[type="file"]').set_input_files(str(path))
+    page.get_by_label("Upload a list").set_input_files(str(path))
     page.get_by_role("table", name="Companies").get_by_text("Acme").wait_for()
     assert calls == []
     page.get_by_role("button", name="Resolve identities").click()

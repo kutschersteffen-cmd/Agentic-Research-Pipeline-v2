@@ -62,12 +62,6 @@ export const matchedText = (problem: string | null) => (problem ? `● ${problem
 export const readingText = (f: { pages?: number | null; scanned_pages?: number | null }) =>
   f.pages == null ? "—" : f.scanned_pages ? `scanned, ${f.scanned_pages} ${f.scanned_pages === 1 ? "page needs" : "pages need"} OCR` : "born-digital";
 
-/** The line of step 2's "Ask these documents first" box. */
-export const askFirstLine = (files: { company_id: string; duplicate_of?: string | null }[]) => {
-  const real = files.filter((f) => !f.duplicate_of);
-  return `${real.length} ${real.length === 1 ? "document" : "documents"} · ${new Set(real.map((f) => f.company_id)).size} ${new Set(real.map((f) => f.company_id)).size === 1 ? "company" : "companies"}`;
-};
-
 export const continueLabel = (n: number) => `Continue with ${n} ${n === 1 ? "company" : "companies"}`;
 
 /** What was typed into a company form, without the fields left empty. */
@@ -103,8 +97,6 @@ export const docTypeLabel = (code: string) => DOC_TYPES.find(([c]) => c === code
  * by id across all schemas, so a counter (`field_3`) clashed with another schema's third field. */
 export const newFieldId = () =>
   `fld_${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
-
-export const newSchemaId = () => newFieldId().replace("fld_", "sch_");
 
 /** What Release asks before it releases: a released version cannot be taken back. */
 export const releaseQuestion = (name: string, version: number, companies: number) =>

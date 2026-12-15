@@ -1,14 +1,10 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
-import { AskArpCard } from "../components/argus/AskArpCard";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { FlowSetup } from "../components/argus/FlowSetup";
 import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
-import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
-import { useOpenPanel } from "../lib/useOpenPanel";
 import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
@@ -52,8 +48,8 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   );
 }
 
-/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile, `check`. The settings and the Start
- * are the panel's `Setup` tab. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
+/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile (schema, setup and calibration),
+ * `check` (what will happen, and Start). It has no right panel. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
 export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; param: string | undefined; itemKey?: string; view?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -70,7 +66,6 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
-  useOpenPanel(step !== null, "setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
   const sourceHash = param === "5" && view === "source" && !!itemKey;
   const showSource = sourceHash && !!flow?.run_id;
@@ -168,16 +163,6 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   };
   const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params?.schema_id === choiceId)) : null;
   const plan = flow ? runPlan(flow, schema, role === "approver", lastRun) : null;
-  const selection = useMemo<PanelSelection | null>(() => flow && plan ? {
-    title: "Setup",
-    detail: flow.flow_id,
-    tabs: {},
-    panes: [{ id: "setup", label: "Setup", content: <FlowSetup flow={flow} busy={busy} ready={!!flow.schema_choice} act={act} summary={plan.lines} error={error} onStart={start} /> }],
-  // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  } : null, [flow, busy, act, error, schema, role, lastRun]);
-  useContextSelection(selection);
-
   if (missing)
     return (
       <div className="page">
@@ -215,12 +200,44 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck plan={plan!} />
+        <FlowCheck flow={flow} plan={plan!} busy={busy} onStart={start} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} onReleased={setSchema} />
       ) : (
         <>
         <div className="stp">
+          <section className="stp-bar" aria-label="Select companies">
+            <div className="stp-bar-head">
+              <h2>Companies</h2>
+              <span className="mono" aria-label="Selected companies">{n} selected</span>
+              {identity && (
+                <span role="status">
+                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
+                </span>
+              )}
+              {unmatched.length > 0 && (!identity || identity.again) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    act(async () => {
+                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
+                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
+                    })
+                  }
+                >
+                  Resolve identities
+                </button>
+              )}
+            </div>
+            <CompanyPicker
+              busy={busy}
+              onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
+              onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+              onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
+            />
+          </section>
           <div className="stp-main">
             <div className="table-wrap">
               <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
@@ -293,50 +310,6 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
             </div>
             {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
           </div>
-          <aside className="stp-rail" aria-label="Selected companies">
-            <div className="stp-rail-head">
-              <h2>Selected</h2>
-              <span className="mono">{n}</span>
-            </div>
-            <AskArpCard
-              flowId={flow.flow_id}
-              step={1}
-              watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
-              disabled={busy || locked}
-              onAction={(a) => {
-                const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
-                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
-              }}
-            />
-            <div className="row-actions argus-flow-actions">
-              {identity && (
-                <span role="status">
-                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
-                </span>
-              )}
-              {unmatched.length > 0 && (!identity || identity.again) && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    act(async () => {
-                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
-                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
-                    })
-                  }
-                >
-                  Resolve identities
-                </button>
-              )}
-            </div>
-            <CompanyPicker
-              busy={busy}
-              onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
-              onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-              onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-            />
-          </aside>
         </div>
         <h2 className="argus-docs-head">Documents</h2>
         <ArgusDocuments flow={flow} busy={busy} act={act} refresh={refresh} />
@@ -346,7 +319,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   );
 }
 
-/** What starting the flow will do, in lines (the panel's "What will happen") and the one note a draft schema adds. */
+/** What starting the flow will do, in lines (the Check step's list) and the one note a draft schema adds. */
 function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean, lastRun: string | null) {
   const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
   const withFiles = new Set(kept.map((f) => f.company_id));
@@ -365,9 +338,8 @@ function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean
   return { lines, ready: !!flow.schema_choice && companies.length > 0 && canStart(flow.repeat_rows, flow.repeat) };
 }
 
-/** The Check step: the four things the run takes, before it starts. Starting is the panel's `Setup` tab. */
-function FlowCheck({ plan }: { plan: { lines: string[]; ready: boolean } }) {
-  const show = useContext(PanelShowContext);
+/** The Check step: what the run takes, before it starts, and Start. Start waits for a chosen schema, which the backend asks for first. */
+function FlowCheck({ flow, plan, busy, onStart }: { flow: Flow; plan: { lines: string[]; ready: boolean }; busy: boolean; onStart: () => void }) {
   return (
     <section aria-label="Check" className="flow-check">
       <h2>Check</h2>
@@ -375,8 +347,9 @@ function FlowCheck({ plan }: { plan: { lines: string[]; ready: boolean } }) {
         {plan.lines.map((line) => <li key={line}>{line}</li>)}
       </ul>
       {!plan.ready && <p className="muted">Something is still missing: choose what to extract, and keep a document for at least one company.</p>}
-      <p>
-        <button type="button" className="secondary" onClick={() => show("setup")}>Show the settings</button>
+      <p className="row-actions">
+        <button type="button" disabled={busy || !flow.schema_choice} onClick={onStart}>Start</button>
+        <a href={flowHref(flow.flow_id, 3)}>Change the schema or settings</a>
       </p>
     </section>
   );

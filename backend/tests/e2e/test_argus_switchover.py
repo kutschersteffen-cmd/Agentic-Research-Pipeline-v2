@@ -16,7 +16,7 @@ pytestmark = [
 ]
 
 STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a hand-over with companies opens step 1
-NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are the panel's Setup tab (spec research-workbench, slice 5)
+NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are on the Profile step
 
 
 @pytest.fixture

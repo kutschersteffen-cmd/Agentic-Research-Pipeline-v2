@@ -23,11 +23,6 @@ APPLE, MSFT, SAP = f"Applewood {TAG}", f"Microsail {TAG}", f"Sapling {TAG}"
 CSV = f"name\n{APPLE}\n{MSFT}\n{SAP}\n"
 
 
-def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
-
-
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -46,36 +41,34 @@ def page():
 def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
-    _close_panel(page)
     csv = tmp_path / "u.csv"
     csv.write_text(CSV)
-    page.locator('input[type="file"]').set_input_files(str(csv))
+    page.get_by_label("Upload a list").set_input_files(str(csv))
     page.get_by_role("table", name="Companies").get_by_text(SAP).wait_for()
     # the documents sit under the companies on step 1 (spec research-workbench, slice 5): no step of their own
     page.locator("#argus-reporting-year").fill("2025")
     page.locator("#argus-reporting-year").blur()
-    page.get_by_label("I upload them").click()  # saved on the flow first, then shown checked
-    page.get_by_label(APPLE, exact=True).wait_for()
+    page.get_by_label(APPLE, exact=True).wait_for()  # a company without a usable file offers its upload
     good = make_pdf(tmp_path / "apple-2025.pdf", [f"{APPLE} Annual Report 2025", FILLER], n_pages=2)
     bad = make_pdf(tmp_path / "apple-other.pdf", [f"{MSFT} Annual Report 2025", FILLER], n_pages=2)
-    files = page.get_by_role("table", name="Files")
-    for path in (good, bad):
+    files = page.get_by_role("list", name="Documents by company")
+    # the file that fails its check first: Applewood still has no usable file, so its upload stays; the good one then replaces the need
+    for path in (bad, good):
         page.get_by_label(APPLE, exact=True).set_input_files(str(path))
         files.get_by_text(path.name).wait_for()
-    assert f"✓ {APPLE}, 2025" in files.locator("tr", has_text="apple-2025.pdf").inner_text()
-    other = files.locator("tr", has_text="apple-other.pdf")
-    assert "Company not found in document" in other.inner_text() and "argus-row-await" in other.get_attribute("class")
+    assert f"✓ {APPLE}, 2025" in files.locator("li.docs-file", has_text="apple-2025.pdf").inner_text()
+    other = files.locator("li.docs-file", has_text="apple-other.pdf")
+    assert "Company not found in document" in other.inner_text() and other.locator(".await-text").count() == 1
     page.get_by_role("button", name="Keep all that pass").click()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()  # the strip says what moves on; the head button is enabled
     expect(page.get_by_role("button", name="Continue to profile")).to_be_enabled()
-    assert "Kept" in files.locator("tr", has_text="apple-2025.pdf").inner_text()
+    expect(files.locator("li.docs-file", has_text="apple-2025.pdf").get_by_role("checkbox", name="Keep")).to_be_checked()
     page.get_by_role("button", name="apple-2025.pdf").hover()
     page.get_by_role("img", name="First page of apple-2025.pdf").wait_for()
     page.get_by_role("button", name="apple-2025.pdf").click()
     page.locator(".source-panel").wait_for()
     page.reload()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()
-    _close_panel(page)  # it opens again with the page
     assert page.locator('[role="tablist"]').count() == 0
     bar = page.locator("aside.wb-list ol.dot-stepper > li")
     assert bar.nth(0).get_attribute("aria-current") == "step" and bar.nth(0).inner_text() == "Companies and documents"

@@ -182,7 +182,7 @@
 .run-cell small { color: var(--arp-ink3); }
 
 /* The panel's Run, Log and Step tabs. */
-.run-tab, .step-detail, .flow-setup, .run-log { padding: 12px 16px 24px; }
+.run-tab, .step-detail, .run-log { padding: 12px 16px 24px; }
 .run-tab { display: grid; gap: 16px; }
 .run-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
 .run-facts dt { color: var(--arp-ink3); font: 12px var(--font-mono); }
@@ -194,9 +194,12 @@
 .step-detail { display: grid; gap: 8px; }
 .step-detail pre { margin: 0; max-height: 280px; padding: 0; overflow: auto; background: none; border: 0; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
 
-/* The flow: its Setup tab and Check step. */
-.flow-setup { display: grid; gap: 12px; }
-.flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+/* The flow: the setup and calibration on the Profile step, and the Check step. */
+.flow-setup { display: grid; gap: 12px; margin: 0 0 24px; }
+.flow-setup h2 { margin: 0; font-size: 18px; }
+.flow-set-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; }
+.flow-set-group { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.flow-setup h3 { margin: 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .flow-set-row select { width: 100%; }
 .flow-summary { margin: 0; padding-left: 18px; color: var(--arp-ink2); font-size: 13px; }

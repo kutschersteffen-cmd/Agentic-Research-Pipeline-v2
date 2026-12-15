@@ -1,5 +1,6 @@
-// Argus target state, slice 2 (spec argus-target-state): step 1 matched column and Ask ARP, step 2 reading column and boxes.
+// Argus target state, slice 2 (spec argus-target-state): step 1 matched column, the documents by company with how each is read.
 // Since research-workbench slice 5 the documents sit under the companies on step 1; the fixtures' `step: 2` only says how far the flow got.
+// The Ask ARP cards of steps 1 and 2 are gone (Steffen, 2026-12-15): the server's /assist for them is no longer called.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
@@ -14,15 +15,14 @@ const base = { flow_id: "f1", step: 1, created_at: "2026-11-30", updated_at: "20
   companies: [company("eon", "E.ON SE"), company("nuc", "Nucor Corp")], rows: [row("eon", "E.ON SE", "Two issuers match"), row("nuc", "Nucor Corp", null)], files: [], repeat: {}, repeat_rows: [], schema_choice: null, settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: null } };
 
 const calls: { path: string; body: string | null }[] = [];
-function stub(flow: Record<string, unknown>, assist: Record<string, unknown> | ((step: number) => Record<string, unknown>)) {
+function stub(flow: Record<string, unknown>) {
   calls.length = 0;
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     const path = new URL(url, "http://x").pathname;
     calls.push({ path, body: (init?.body as string | undefined) ?? null });
     if (path === "/api/argus/flows/f1") return json(flow);
-    if (path === "/api/argus/flows/f1/assist") return json(typeof assist === "function" ? assist(JSON.parse(String(init?.body)).step) : assist);
-    if (path === "/api/argus/flows/f1/documents/find") return json(flow);
+    if (path === "/api/argus/flows/f1/documents/find" || path === "/api/argus/flows/f1/files") return json(flow);
     if (path.startsWith("/api/")) return json({});
     return json({ detail: "unrouted" }, 500);
   }));
@@ -33,9 +33,8 @@ afterEach(() => {
 });
 
 describe("Argus step 1", () => {
-  it("has a Matched column and an Ask ARP card whose buttons open the edit forms", async () => {
-    const assist = { message: "Check E.ON.", template: "t", issues: 2, actions: [{ kind: "edit_company", label: "Edit E.ON SE", company_id: "eon" }] };
-    stub(base, (step) => (step === 1 ? assist : { message: "", template: "", issues: 0, actions: [] })); // the documents below the table ask for step 2
+  it("has a Matched column, and Edit opens the row's form", async () => {
+    stub(base);
     render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Companies" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Matched");
@@ -43,50 +42,55 @@ describe("Argus step 1", () => {
     expect(within(rows[1]).getByText("● Two issuers match")).toBeTruthy();
     expect(rows[1].className).toContain("argus-row-issue");
     expect(within(rows[2]).getByText("✓ one issuer")).toBeTruthy();
-    const card = await screen.findByRole("region", { name: "Ask ARP" });
-    expect(card.textContent).toContain("2 issues");
-    expect(card.textContent).toContain("Check E.ON.");
-    fireEvent.click(within(card).getByRole("button", { name: "Edit E.ON SE" }));
+    fireEvent.click(within(rows[1]).getByRole("button", { name: "Edit E.ON SE" }));
     expect(await screen.findByRole("form", { name: "Edit E.ON SE" })).toBeTruthy();
   });
 
-  it("shows no card when the server finds no issue, or cannot answer", async () => {
-    stub(base, { message: "", template: "", issues: 0, actions: [] });
+  it("shows no Ask ARP card and does not ask the server for one", async () => {
+    stub(base);
     render(<ArgusFlow flowId="f1" param="1" />);
     await screen.findByRole("table", { name: "Companies" });
-    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/assist"))).toBe(true));
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
+    expect(calls.some((c) => c.path.endsWith("/assist"))).toBe(false);
   });
 });
 
-describe("Argus step 2", () => {
-  const two = { ...base, step: 2, rows: [row("eon", "E.ON SE", null), row("nuc", "Nucor Corp", null)],
+describe("Argus step 1 documents", () => {
+  const two = { ...base, source: "upload", step: 2, rows: [row("eon", "E.ON SE", null), row("nuc", "Nucor Corp", null)],
     files: [file("eon", "E.ON SE"), file("eon", "E.ON SE", { key: "eon:b", filename: "b.pdf", pages: 10, scanned_pages: 0 }), file("x", "X", { key: "x", filename: "x.xlsx", pages: null, scanned_pages: null })] };
 
-  it("reads each file's pages, offers the Research Desk and finds documents for one company", async () => {
-    const assist = { message: "Nucor Corp has no document yet.", template: "t", issues: 1, actions: [{ kind: "find_documents", label: "Find documents for Nucor Corp", company_id: "nuc" }] };
-    stub(two, (step) => (step === 2 ? assist : { message: "", template: "", issues: 0, actions: [] }));
+  it("lists each company's files as line items with how they are read, links the Research Desk and finds one company", async () => {
+    stub(two);
     render(<ArgusFlow flowId="f1" param="1" />);
-    const table = await screen.findByRole("table", { name: "Files" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("How it will be read");
-    expect(within(table).getByText("scanned, 34 pages need OCR")).toBeTruthy();
-    expect(within(table).getByText("born-digital")).toBeTruthy();
-    expect(within(table).getByText("—")).toBeTruthy();
-    const box = screen.getByRole("region", { name: "Ask these documents first" });
-    expect(box.textContent).toContain("3 documents · 2 companies");
-    expect(within(box).getByRole("link", { name: "Open in Research Desk →" }).getAttribute("href")).toBe("#/argus/desk?flow=f1");
-    fireEvent.click(await screen.findByRole("button", { name: "Find documents for Nucor Corp" }));
+    const list = await screen.findByRole("list", { name: "Documents by company" });
+    const eon = within(list).getAllByRole("listitem")[0];
+    expect(within(eon).getByText(/scanned, 34 pages need OCR/)).toBeTruthy();
+    expect(within(eon).getByText(/born-digital/)).toBeTruthy();
+    expect(within(eon).queryByRole("button", { name: /Find E.ON SE/ })).toBeNull(); // it has a usable file: no actions
+    expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ask these documents in Research Desk →" }).getAttribute("href")).toBe("#/argus/desk?flow=f1");
+    fireEvent.click(screen.getByRole("button", { name: "Find Nucor Corp in filings" }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/documents/find"))?.body).toBe(JSON.stringify({ company_id: "nuc" })));
+    expect(calls.find((c) => c.path === "/api/argus/flows/f1" && c.body)?.body).toBe(JSON.stringify({ source: "filings" })); // the search reads the flow's source
   });
 
-  it("says 1 page needs OCR for a single scanned page, and has no box without files", async () => {
-    stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] }, { message: "", template: "", issues: 0, actions: [] });
+  it("says 1 page needs OCR for a single scanned page, and has no Research Desk link without files", async () => {
+    stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] });
     const { unmount } = render(<ArgusFlow flowId="f1" param="1" />);
-    expect(await screen.findByText("scanned, 1 page needs OCR")).toBeTruthy();
+    expect(await screen.findByText(/scanned, 1 page needs OCR/)).toBeTruthy();
     unmount();
-    stub({ ...two, files: [] }, { message: "", template: "", issues: 0, actions: [] });
+    stub({ ...two, files: [] });
     render(<ArgusFlow flowId="f1" param="1" />);
-    await screen.findByText(/No documents yet/);
-    expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull();
+    await screen.findAllByText("No document yet.");
+    expect(screen.queryByRole("link", { name: /Research Desk/ })).toBeNull();
+  });
+
+  it("Keep is a checkbox that keeps or removes the file", async () => {
+    stub({ ...two, files: [file("eon", "E.ON SE", { state: null })] });
+    render(<ArgusFlow flowId="f1" param="1" />);
+    const keep = (await screen.findByRole("checkbox", { name: "Keep" })) as HTMLInputElement;
+    expect(keep.checked).toBe(false);
+    fireEvent.click(keep);
+    await waitFor(() => expect(calls.find((c) => c.path.endsWith("/files"))?.body).toContain('"state":"kept"'));
   });
 });
