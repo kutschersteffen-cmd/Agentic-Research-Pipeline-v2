@@ -1,6 +1,6 @@
 import "../styles/workspacePage.css";
 import "../styles/themeLab.css";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
@@ -33,10 +33,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const { flow } = useHouseFlow();
   const activity = useActivity();
   const tone = cardView(WORKSPACES.find((w) => w.id === "rdLab")!, runs, flow, new Date(), activity).status.tone;
-  const select = (kind: "theme" | "candidate", id: string) => { window.location.hash = labHref(kind, id); showPanel(); };
+  const select = (kind: "theme" | "candidate", id: string) => { window.location.hash = labHref(kind, id); };
   const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[] });
   const radar = useRadar();
   const selected = labSelection(useLocation().search);
+  // A pick in the list pane only changes the address: the panel opens for it too, as it does for a row click.
+  const showRef = useRef(showPanel);
+  showRef.current = showPanel;
+  const selectedKey = selected ? `${selected.kind}:${selected.id}` : null;
+  useEffect(() => { if (selectedKey) showRef.current(); }, [selectedKey]);
   const themes = latestThemes(taxonomies.data ?? []);
   const radarThemes = radar.data?.themes ?? NONE;
   const candidates = flaggedFirst(radarThemes);
