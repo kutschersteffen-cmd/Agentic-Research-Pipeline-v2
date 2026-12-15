@@ -3,7 +3,7 @@ import { openIssues } from "./engagements.ts";
 
 // The StewardIQ cockpit (spec research-workbench, slice 7): the rules the page applies to what the API answers. Pure, so testable.
 
-export const WINDOW_DAYS = 30;
+const WINDOW_DAYS = 30;
 
 /** Today and today + 30 days as `yyyy-mm-dd` (local date), the window of the two "Upcoming" tables. */
 export function windowOf(now: Date): { from: string; to: string } {
