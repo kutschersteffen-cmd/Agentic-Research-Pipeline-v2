@@ -87,7 +87,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     };
   }, [retired, flowId, param, itemKey]);
 
-  // the chosen schema: its name and whether it is released are part of what the Check step says will happen
+  // the chosen schema: its name and whether it is released are part of what the panel says will happen
   const choice = flow?.schema_choice;
   const choiceId = choice?.schema_id ?? null;
   const choiceVersion = choice?.version ?? null;
@@ -330,7 +330,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   );
 }
 
-/** What starting the flow will do, in lines (the Check step's list) and the one note a draft schema adds. */
+/** What starting the flow will do, in lines (the panel's "What will happen") and the one note a draft schema adds. */
 function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean, lastRun: string | null) {
   const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
   const withFiles = new Set(kept.map((f) => f.company_id));

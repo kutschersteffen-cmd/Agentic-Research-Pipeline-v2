@@ -82,9 +82,10 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
       </span>
       <span className="muted">{docTypeLabel(f.doc_type)}{f.year ? ` · ${f.year}` : ""} · {SOURCE_WORDS[f.source]}</span>
       <span className={f.passes ? "muted" : "await-text"}>{f.check}</span>
-      <span className="muted">{readingText(f)}</span>
+      <span className="muted">{f.pages != null && readingText(f)}</span>
       {!f.duplicate_of && (
-        <label className="docs-keep">
+        <span className="docs-keep">
+        <label>
           <input
             type="checkbox"
             checked={f.state === "kept"}
@@ -93,6 +94,8 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
           />
           Keep
         </label>
+          <span className="muted">{f.state === "kept" ? "kept" : f.state === "removed" ? "removed" : "not decided"}</span>
+        </span>
       )}
     </li>
   );
@@ -140,16 +143,6 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               <button type="button" className="link-button" disabled={busy || !!running} onClick={() => find("filings_web")}>Find all in filings + websites</button>
             </span>
           )}
-          {flow.companies.length > 0 && (
-            <label className="field-label">
-              Type of uploaded files
-              <select id="argus-upload-type" value={docType} onChange={(e) => setDocType(e.target.value)}>
-                {DOC_TYPES.map(([v, l]) => (
-                  <option key={v} value={v}>{l}</option>
-                ))}
-              </select>
-            </label>
-          )}
           {real.length > 0 && (
             <a className="docs-desk" href={`#/argus/desk?flow=${encodeURIComponent(id)}`}>Ask these documents in Research Desk →</a>
           )}
@@ -162,6 +155,16 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
         {flow.companies.length === 0 ? (
           <p className="muted">Add companies above, then their documents show here.</p>
         ) : (
+          <>
+          <label className="docs-type">
+            Type of uploaded files
+            <select id="argus-upload-type" value={docType} onChange={(e) => setDocType(e.target.value)}>
+              {DOC_TYPES.map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </select>
+            <span className="muted">applies to the files you upload below</span>
+          </label>
           <ul className="docs-list" aria-label="Documents by company">
             {flow.companies.map((c) => {
               const mine = flow.files.filter((f) => f.company_id === c.company_id);
@@ -200,6 +203,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               );
             })}
           </ul>
+          </>
         )}
       </div>
       {open && <SourcePanel source={open} onClose={() => setOpen(null)} />}

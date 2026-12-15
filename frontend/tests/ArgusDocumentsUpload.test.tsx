@@ -52,7 +52,7 @@ describe("Argus step 1 documents without a usable file", () => {
     const click = vi.spyOn(input, "click");
     fireEvent.click(screen.getByRole("button", { name: "Upload file for Beta plc" }));
     expect(click).toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Type of uploaded files"), { target: { value: "sustainability_report" } });
+    fireEvent.change(screen.getByLabelText(/^Type of uploaded files/), { target: { value: "sustainability_report" } });
     fireEvent.change(input, { target: { files: [new File(["x"], "beta.pdf", { type: "application/pdf" })] } });
     expect(act).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(calls)).toContain("/documents");

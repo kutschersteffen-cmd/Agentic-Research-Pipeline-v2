@@ -5,6 +5,7 @@ import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { PanelHost } from "./PanelHost";
 import { setupTarget } from "../src/lib/argusFlow";
+import { SECTIONS, SETTING_LABELS } from "../src/lib/argusProfiles";
 
 const base = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true };
 const PROFILES = [{ name: "Standard", default: true, settings: base }];
@@ -119,6 +120,11 @@ describe("New extraction setup", () => {
     expect(await within(panel).findByText(/Capex v1 · released · 1 field/)).toBeTruthy();
     expect(within(panel).getByText("Total capex")).toBeTruthy();
     expect(within(panel).getByText("Settings preset").nextElementSibling?.textContent).toBe("Standard");
+    // every setting of the Settings page is listed, under the same labels
+    for (const sec of SECTIONS) {
+      expect(within(panel).getByText(sec.title)).toBeTruthy();
+      for (const k of sec.keys) expect(within(panel).getByText(SETTING_LABELS[k])).toBeTruthy();
+    }
   });
 
   it("AC-60: Start extraction in the Profile panel posts one start and opens the run's page", async () => {
