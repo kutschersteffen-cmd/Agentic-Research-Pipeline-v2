@@ -59,30 +59,33 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Run History");
   });
 
-  it("closes with Close panel, remembers it, and the status line's Open panel brings it back", async () => {
+  it("closes with Close panel, remembers it, and the rail's Panel button brings it back", async () => {
     mount();
+    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     expect(panel()).toBeNull();
     expect(stored()).toEqual({ width: 440, open: false });
-    fireEvent.click(screen.getByRole("button", { name: "Open panel" }));
+    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(panel()).toBeTruthy();
     expect(stored()).toEqual({ width: 440, open: true });
-    expect(screen.queryByRole("button", { name: "Open panel" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("keeps keyboard focus in reach: on Open panel after closing, on the selected tab after opening", async () => {
+  it("keeps keyboard focus in reach: on the rail's Panel button after closing, and there after opening it again", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open panel" })));
-    fireEvent.click(screen.getByRole("button", { name: "Open panel" }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Ask" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Panel" })));
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Ask" })).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Panel" }));
   });
 
   it("starts closed when the stored state says so, and Escape does not close it", async () => {
     localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: false }));
     mount("/home");
     expect(panel()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open panel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(panel()).toBeTruthy();
   });
@@ -127,40 +130,6 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(panel()).toBeTruthy();
     expect(stored().open).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Question" })));
-  });
-});
-
-describe("the sidebar collapse (AC-8, AC-9, AC-9b)", () => {
-  it("Ctrl+B and the button switch the sidebar to icons, kept as arp.nav, from 1280 px", () => {
-    viewport(1440);
-    mount();
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(false);
-    fireEvent.keyDown(document.body, { key: "b", code: "KeyB", ctrlKey: true });
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(true);
-    expect(localStorage.getItem("arp.nav")).toBe("icons");
-    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(false);
-    expect(localStorage.getItem("arp.nav")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(localStorage.getItem("arp.nav")).toBe("icons");
-  });
-
-  it("is already icon-only from 641 to 1279 px, with no button and no key", () => {
-    viewport(1024);
-    mount();
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(true);
-    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
-    fireEvent.keyDown(document.body, { key: "b", code: "KeyB", ctrlKey: true });
-    expect(localStorage.getItem("arp.nav")).toBeNull();
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(true);
-  });
-
-  it("a phone keeps its drawer: no icon class, no button", () => {
-    viewport(390);
-    localStorage.setItem("arp.nav", "icons");
-    mount();
-    expect(shell().classList.contains("app-shell-nav-icons")).toBe(false);
-    expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
   });
 });
 

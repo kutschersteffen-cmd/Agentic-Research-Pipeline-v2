@@ -5,13 +5,11 @@ import { useNarrow } from "./useNarrow";
 
 /** The context panel on the right of every app page (spec context-panel). From 1600 px it is a column of the page grid and
  * its open state is remembered; below that it lies over the page, starts closed and `Escape` closes it.
- * The sidebar can collapse from 1280 px (`WIDE`). */
+ */
 const DOCKED = "(min-width: 1600px)";
-const WIDE = "(min-width: 1280px)";
 export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
 const PANEL_KEY = "arp.ctxPanel";
-const NAV_KEY = "arp.nav";
 
 export type PanelTab = "source" | "checks" | "trace" | "ask";
 export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", checks: "Checks", trace: "Trace", ask: "Ask" };
@@ -97,7 +95,7 @@ export function useContextPanel() {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
-    focusIfLost(".app-status-open");
+    focusIfLost(".wb-rail-panel");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.
@@ -182,35 +180,4 @@ export function useShowSource() {
   const latest = useRef(show); // `show` changes whenever the panel opens or closes
   latest.current = show;
   return useCallback(() => latest.current("source"), []);
-}
-
-/** The sidebar's icon-only form: always from 641 to 1279 px, and from 1280 px when the person collapsed it (Ctrl+B, the button).
- * The choice is kept as `arp.nav` = `"icons"`. `toggle` is undefined where the sidebar is already icon-only or a drawer. */
-export function useNavIcons() {
-  const wide = useNarrow(WIDE);
-  const middle = useNarrow("(min-width: 641px) and (max-width: 1279px)");
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(NAV_KEY) === "icons";
-    } catch {
-      return false;
-    }
-  });
-  const toggle = useCallback(() => {
-    setCollapsed((c) => {
-      store(NAV_KEY, c ? null : "icons");
-      return !c;
-    });
-  }, []);
-  useEffect(() => {
-    if (!wide) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !(e.code === "KeyB" || e.key.toLowerCase() === "b") || modalOpen()) return;
-      e.preventDefault();
-      toggle();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [wide, toggle]);
-  return { icons: middle || (wide && collapsed), collapsed, toggle: wide ? toggle : undefined };
 }

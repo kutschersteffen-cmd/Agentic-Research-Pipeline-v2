@@ -3,6 +3,9 @@
 
 // Removed screens and the screen that now does their job.
 const RETIRED: [string, string][] = [
+  // The rail's Inbox and Portfolios links, until slices 2 and 4 of spec research-workbench build those pages (each removes its line).
+  ["inbox", "#/review"],
+  ["portfolios", "#/portfolio-monitoring"],
   ["dashboard", "#/home"],
   ["tape", "#/review"],
   // The old Extraction screens: the Argus flow does their job (#/argus/new opens step 1 of a new flow).

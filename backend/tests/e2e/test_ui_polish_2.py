@@ -77,7 +77,8 @@ def test_ac2b_card_purpose(page):
 
 def test_ac4c_kbd_normal(page):
     _open(page, "/#/stewardiq")
-    assert _style(page.locator(".app-sidebar kbd").first, "letterSpacing") == "normal"
+    page.keyboard.press("Control+k")
+    assert _style(page.locator(".palette-keys kbd").first, "letterSpacing") == "normal"
 
 
 def test_ac5_heading_weights(page):
@@ -107,15 +108,15 @@ def test_ac6_dark_hairline(page):
 
 def test_ac7b_button_duration(page):
     _open(page, "/#/stewardiq")
-    assert "0.1s" in _style(page.locator(".app-sidebar button").first, "transitionDuration")
+    assert "0.1s" in _style(page.locator(".wb-rail button").first, "transitionDuration")
 
 
 # AC-9 (translucent top bar) is retired: the sidebar is a solid --arp-rail surface (spec app-layout-linear).
 
 
-def test_ac9b_phone_bar_opaque(page):
+def test_ac9b_phone_rail_opaque(page):
     _open(page, "/#/stewardiq", 390, 844)
-    bar = page.locator(".app-phonebar")
+    bar = page.locator(".wb-rail")
     assert _style(bar, "backdropFilter") == "none"
     assert _rgb(page, _style(bar, "backgroundColor"))[3] == 1
 
@@ -124,8 +125,8 @@ def test_ac9b_phone_bar_opaque(page):
 def test_ac9c_badge_solid(page, scheme):
     page.route("**/api/waiting", lambda r: r.fulfill(json={"review": 100, "decisions": 20, "ballots": 3, "total": 123}))
     _open(page, "/#/stewardiq", scheme=scheme)
-    badge = page.locator(".app-sidebar .app-count").first
-    bg = _style(page.locator(".app-sidebar"), "backgroundColor")  # the count is text on the sidebar, no chip of its own
+    badge = page.locator("nav.wb-rail .wb-count").first
+    bg = _style(badge, "backgroundColor")  # the count is a small solid chip on the rail
     assert _rgb(page, bg)[3] == 1
     assert _contrast(page, _style(badge, "color"), bg) >= 4.5
 

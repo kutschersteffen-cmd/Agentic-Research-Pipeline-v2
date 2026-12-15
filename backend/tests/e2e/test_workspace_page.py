@@ -59,5 +59,6 @@ def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52
 @pytest.mark.parametrize("ws", WORKSPACES)
 def test_fits_a_phone(page, ws):  # noqa: F811  AC-86
     _open(page, f"/#/{ws}", 390, 844)
+    page.locator("aside.wb-list a").first.click()  # on a phone the list pane is the page until a row is opened (spec research-workbench)
     page.locator(".wsp-band").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

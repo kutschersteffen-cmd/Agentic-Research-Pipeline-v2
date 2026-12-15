@@ -3,8 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RunningNow } from "../src/components/RunningNow";
-import { StatusLine } from "../src/components/StatusLine";
-import { HOME_KEYS, REVIEW_KEYS } from "../src/lib/keys";
 import { createQueryClient } from "../src/lib/queryClient";
 import { homeSentence } from "../src/lib/home";
 import { logLines, runTitle, stepBar } from "../src/lib/runningNow";
@@ -143,55 +141,5 @@ describe("RunningNow", () => {
     wrap(<RunningNow runs={[run("R3", { status: "completed" })]} />);
     expect(document.querySelector(".running-now")).toBeNull();
     expect(requests).toEqual([]);
-  });
-});
-
-describe("StatusLine", () => {
-  it("shows what waits, the agents, the last sync and the page's keys (AC-4, AC-4b, AC-8)", async () => {
-    stub({ runs: [R1, run("R2")] });
-    wrap(<StatusLine keys={REVIEW_KEYS} home={false} />);
-    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("2 agents running"));
-    // Slice 3 turned the link into the wait chart's button.
-    expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart 6 waiting");
-    expect(document.querySelector("button.app-status-wait")?.getAttribute("aria-expanded")).toBe("false");
-    // Slice 4: the agent mark replaces the pulse dot.
-    const mark = document.querySelector(".app-status-agents svg.agent-mark.work")!;
-    expect([mark.getAttribute("width"), mark.getAttribute("height")]).toEqual(["16", "16"]);
-    expect(document.querySelectorAll(".app-status-agents svg.agent-mark")).toHaveLength(1);
-    expect(document.querySelector(".app-status-agents .pulse")).toBeNull();
-    expect(text(document.querySelector(".app-status-sync"))).toMatch(/^last sync \d\d:\d\d$/);
-    expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · E edit · R reject");
-    expect(document.querySelectorAll(".app-status-keys kbd")).toHaveLength(5);
-  });
-
-  it("says so when nothing waits or runs, and has Home's keys (AC-6, AC-8)", async () => {
-    stub({ runs: [run("R3", { status: "completed" })], waiting: { review: 0, decisions: 0, ballots: 0, total: 0 } });
-    wrap(<StatusLine keys={HOME_KEYS} home />);
-    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("No agent running"));
-    expect(text(document.querySelector(".app-status-wait"))).toBe("Wait chart Nothing waiting");
-    expect(document.querySelector(".pulse")).toBeNull();
-    expect(text(document.querySelector(".app-status-keys"))).toBe("J K move · A approve · R reject");
-  });
-
-  it("counts a question out in the Ask drawer as an agent at work (AC-70)", async () => {
-    stub({ runs: [run("R3", { status: "completed" })] });
-    wrap(<StatusLine keys={[]} home={false} asking />);
-    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("1 agent running"));
-    expect(document.querySelectorAll(".app-status-agents svg.agent-mark.work")).toHaveLength(1);
-  });
-
-  it("has no agent mark when no agent runs (AC-70)", async () => {
-    stub({ runs: [run("R3", { status: "completed" })] });
-    wrap(<StatusLine keys={[]} home={false} />);
-    await waitFor(() => expect(text(document.querySelector(".app-status-agents"))).toBe("No agent running"));
-    expect(document.querySelector(".app-status svg.agent-mark")).toBeNull();
-  });
-
-  it("leaves out figures it could not fetch, and has empty keys on other pages (AC-7, AC-8)", async () => {
-    stub({ fail: true });
-    wrap(<StatusLine keys={[]} home={false} />);
-    await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(2));
-    expect(document.querySelector(".app-status-wait, .app-status-agents, .app-status-sync")).toBeNull();
-    expect(document.querySelector(".app-status-keys")?.textContent).toBe("");
   });
 });

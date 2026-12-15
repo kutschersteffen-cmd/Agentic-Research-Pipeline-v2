@@ -98,14 +98,18 @@ describe("askContext (AC-49, AC-49b)", () => {
   });
 });
 
-describe("the status line keys (AC-40)", () => {
-  const keys = () => document.querySelector(".app-status-keys")!.textContent!.replace(/\s+/g, " ").trim();
-  it("end with / ask on every page, after the page's own keys and W wait chart", async () => {
+describe("the keys in the palette's footer (AC-40, spec research-workbench slice 1)", () => {
+  const keys = () => document.querySelector(".palette-keys")!.textContent!.replace(/\s+/g, " ").trim();
+  it("end with / ask on every page, after the page's own keys, then the palette's own", async () => {
     mount();
-    await waitFor(() => expect(keys()).toBe("J K move · A approve · R reject · W wait chart · / ask"));
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    await waitFor(() => expect(keys()).toBe("J K move A approve R reject / ask ↑ ↓ move Enter open Esc close"));
     cleanup();
     mount("/history");
-    await waitFor(() => expect(keys()).toBe("W wait chart · / ask"));
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    await waitFor(() => expect(keys()).toBe("/ ask ↑ ↓ move Enter open Esc close"));
   });
 });
 
@@ -194,7 +198,7 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     expect(posts[1]).toMatchObject({ question: "second", thread_id: "TH1" });
   });
 
-  it("shows the agent mark on the Ask tab's first line and before each answer; it works, and the status line and Home count an agent, while a question is out (AC-72)", async () => {
+  it("shows the agent mark on the Ask tab's first line and before each answer; it works, and Home counts an agent, while a question is out (AC-72)", async () => {
     mount();
     await screen.findByRole("heading", { level: 1 });
     await openPanel();
@@ -207,7 +211,6 @@ describe("asking (AC-45 to AC-47, AC-53, AC-54)", () => {
     press("Enter");
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(lineMark().classList.contains("work")).toBe(true);
-    await waitFor(() => expect(document.querySelector(".app-status-agents")?.textContent).toBe("1 agent running"));
     expect(document.querySelector(".home-lead")?.textContent).toMatch(/1 agent running\.$/);
     answer({ question: "zzqx which runs failed" });
     await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));

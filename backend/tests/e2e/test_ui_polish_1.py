@@ -34,8 +34,9 @@ def _open(page, path, width=1440, height=900):
 
 
 def _account(page):
-    """The account block at the bottom of the sidebar (the user menu of the top bar is gone)."""
-    return page.get_by_role("navigation", name="Main").locator(".app-account")
+    """The account popover of the rail (the user menu of the top bar is gone)."""
+    page.get_by_role("button", name="Account").click()
+    return page.get_by_role("group", name="Account")
 
 
 # --- F1: the signed-in name is the reviewer ---
@@ -76,13 +77,7 @@ def test_reviewer_field_returns_after_sign_out(page):
 # AC-3/AC-3b (the workspace row lines up with the content) are retired: the row is the sidebar now (spec app-layout-linear).
 
 
-def test_ac4_closed_menus_not_tabbable(page):
-    # The closed phone drawer must not take focus.
-    _open(page, "/#/stewardiq", 390, 844)
-    page.get_by_role("button", name="Open navigation").focus()
-    for _ in range(12):
-        page.keyboard.press("Tab")
-        assert not page.evaluate("() => !!document.activeElement.closest('.app-sidebar')")
+# test_ac4_closed_menus_not_tabbable is retired: the phone drawer is gone, the rail is a bar (spec research-workbench).
 
 
 def test_ac8_badge_padding(page):
@@ -90,8 +85,8 @@ def test_ac8_badge_padding(page):
 
     page.route("**/api/waiting", _long_badge)
     _open(page, "/#/stewardiq")
-    badge = page.locator(".app-sidebar .app-count").first
-    assert badge.inner_text() == "123"
+    badge = page.locator("nav.wb-rail .wb-count").first
+    assert badge.inner_text() == "100"  # the Inbox count is the review count, not the total, until slice 2
     assert badge.bounding_box()["height"] <= 24
 
 

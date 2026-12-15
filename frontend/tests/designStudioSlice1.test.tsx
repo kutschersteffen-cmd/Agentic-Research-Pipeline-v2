@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { AppSidebar } from "../src/components/AppSidebar";
+import { ListPane } from "../src/components/workbench/ListPane";
 import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES } from "../src/lib/processes";
@@ -36,13 +36,9 @@ describe("Design Studio sidebar", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View", "Data"]);
   });
 
-  it("marks exactly one link as the current page (AC-5)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
-      return json(path === "/api/runs" ? { runs: [] } : path === "/api/review/items" ? { items: [] } : {});
-    }));
-    render(<QueryClientProvider client={createQueryClient()}><AppSidebar hash="#/transition/plans" needsYou={null} onSearch={() => {}} /></QueryClientProvider>);
-    const current = within(screen.getByRole("navigation", { name: "Main", hidden: true })).getAllByRole("link", { hidden: true }).filter((a) => a.getAttribute("aria-current") === "page");
+  it("marks exactly one link as the current page (AC-5)", () => {
+    render(<ListPane workspace="transitionIntel" hash="#/transition/plans" onPick={() => {}} />);
+    const current = within(screen.getByRole("complementary", { name: "Design Studio" })).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
     expect(current.map((a) => a.textContent)).toEqual(["Plan assessment"]);
   });
 });

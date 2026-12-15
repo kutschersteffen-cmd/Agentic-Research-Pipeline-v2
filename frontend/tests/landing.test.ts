@@ -68,10 +68,10 @@ test("landing_hex_rgb", () => {
   assert.equal(hexRgb(""), null);
 });
 const ARP_TOKENS: Record<string, [string, string]> = {
-  ground: ["#0B0E14", "#FFFFFF"], rail: ["#11151D", "#F2F2F4"], wash: ["#07090D", "#F6F6F8"], band: ["#131824", "#F7FAFC"],
-  hover: ["#171D2A", "#F1F6FA"], sel: ["#1C2A46", "#E4EEFB"], line: ["#222A38", "#D5DFE6"], ink: ["#EAF1F7", "#071426"],
+  ground: ["#0B0E14", "#FFFFFF"], rail: ["#11151D", "#FBFBFC"], wash: ["#07090D", "#F6F6F8"], band: ["#131824", "#F8F9FA"],
+  hover: ["#171D2A", "#F4F5F7"], sel: ["#1C2A46", "#EDF1F6"], line: ["#222A38", "#E6E8EB"], ink: ["#EAF1F7", "#071426"],
   ink2: ["#A8B0BD", "#455B6E"], ink3: ["#8B94A7", "#526577"], btn: ["#A9D8E2", "#071426"], onBtn: ["#071426", "#FFFFFF"],
-  ghost: ["#131824", "#FFFFFF"], ghostEdge: ["#323C50", "#C1D1DE"], card: ["#131824", "#F7FAFC"], cardEdge: ["#2A3345", "#C1D1DE"],
+  ghost: ["#131824", "#FFFFFF"], ghostEdge: ["#323C50", "#D3D7DC"], card: ["#131824", "#F8F9FA"], cardEdge: ["#2A3345", "#D3D7DC"],
   teal: ["#73C4CA", "#1C5E63"], fill: ["#73C4CA", "#226B70"], amber: ["#F0A06E", "#9A5218"], amberDot: ["#EC844A", "#D2731F"],
   red: ["#F06A7D", "#C8281E"], green: ["#6FD08C", "#1B7F31"], run: ["#8FB4F0", "#2A4FB0"], navy: ["#A9C3EE", "#1F3A8A"],
   segEdge: ["#465266", "#B5C6D4"], segLine: ["#606E87", "#7D8FA1"], chip: ["#1C2A46", "#EDF4F9"],
@@ -88,6 +88,7 @@ test("landing_ac1_ac2_arp_tokens", async () => {
   }
   assert.equal(Object.keys(ARP_TOKENS).length, 28);
 });
+// research-workbench decision 10: Schneeweiß gets lighter and neutral (rail, band, hover, sel, line, ghostEdge, card, cardEdge).
 // app-layout-linear item 1.1: two Schneeweiß values darken, and both blocks gain --arp-tint and --arp-scrim.
 test("shell_ac1_ac3_tint_and_scrim", async () => {
   const src = await css();

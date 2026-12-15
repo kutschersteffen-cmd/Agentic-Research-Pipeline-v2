@@ -301,6 +301,7 @@ def _choose(page, name):
 
 
 def test_a_saved_schema_with_long_texts_keeps_its_layout(page):
+    page.set_viewport_size({"width": 1440, "height": 800})  # the 300 px list pane takes room from 1280, which this table's two 240 px columns no longer fit
     look_in = ("Annual report, sustainability report and the notes on capital expenditure. " * 8)[:600].strip()
     name = f"Wraps{TAG}".ljust(60, "x")
     # names and a unit as a real schema has them: they must still leave the table inside its box
