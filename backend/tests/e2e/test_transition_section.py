@@ -416,7 +416,7 @@ def marker_left(row):
 def shoot(page, section, variant):
     """The Delivery KPIs part, from its heading down to the Plan actions heading."""
     box = section.evaluate("""s => {
-        const [kpis, plan] = ["Delivery KPIs", "Plan actions"].map((t) => [...s.querySelectorAll("h3")].find((h) => h.textContent === t).getBoundingClientRect());
+        const [kpis, plan] = ["Delivery KPIs", "Plan actions"].map((t) => [...s.querySelectorAll("h4")].find((h) => h.textContent === t).getBoundingClientRect());
         const r = s.getBoundingClientRect();
         return {x: r.left, y: kpis.top + scrollY - 8, width: r.width, height: plan.bottom - kpis.top + 16};
     }""")
@@ -429,7 +429,7 @@ def test_ac187_ac200_ac201_ac203_k(page, k_transition):
     section = open_company(page, "K", company("K", "Fixture Cement SA", "2394"), [], k_transition)
     table = kpi_table(section)
     table.wait_for()
-    headings = [h.inner_text() for h in section.get_by_role("heading", level=3).all()]
+    headings = [h.inner_text() for h in section.get_by_role("heading", level=4).all()]
     assert headings[headings.index("Delivery KPIs") + 1] == "Plan actions"  # AC-187: directly before Plan actions
     assert [h.text_content() for h in table.get_by_role("columnheader").all()] == ["KPI", "Actual", "Year", "Range", "Action · barrier"]
     (row,) = table.get_by_role("row").all()[1:]

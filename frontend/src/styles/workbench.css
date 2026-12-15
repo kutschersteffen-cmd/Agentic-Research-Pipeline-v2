@@ -99,6 +99,12 @@
 .app-main .wb-page .i360-dossier .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .app-main .wb-page .i360-dossier .data-table :is(th, td) { padding: 8px 10px 8px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--arp-line); }
 .app-main .wb-page .i360-actions button { background: none; border: 1px solid var(--arp-ghostEdge); color: var(--arp-ink); }
+/* The kept Plan alignment on the Transition tab: no frames, no tinted cells, no amber fill (amber is for decisions), plain sources (decision 7). */
+.wb-page .page-body .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.wb-page .page-body .data-table :is(th, td) { background: none; box-shadow: none; }
+.wb-page .page-body .banner-warning { border: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; color: var(--arp-ink); }
+.wb-page .page-body .link-button { color: inherit; text-align: left; }
+@media (max-width: 560px) { .wb-page .page-body .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
 .wb-spark { display: block; color: var(--arp-run); }
 
 /* A phone (759 px and less): the rail is a 56 px bar at the bottom, and the list pane is the page until a row is opened. */
