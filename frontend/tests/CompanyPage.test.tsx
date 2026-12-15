@@ -37,10 +37,12 @@ const WARROOM = {
 let calls: string[] = [];
 let projects: unknown[] = [{ project_id: "climate_transition" }];
 let detailStatus = 200;
+let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
 beforeEach(() => {
   calls = [];
   projects = [{ project_id: "climate_transition" }];
   detailStatus = 200;
+  plan = null;
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
@@ -61,6 +63,7 @@ beforeEach(() => {
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
     if (p === "/api/portfolio/groups") return json([{ group_id: "g2", name: "Utilities watch", kind: "companies", members: ["c-rwe"] }]);
     if (p === "/api/documents/c-rwe") return json({ documents: [] });
+    if (p === "/api/companies/c-rwe/transition") return plan ? json(plan) : json({ detail: "unknown" }, 404);
     if (p === "/api/transition-projects") return json(projects);
     if (p.endsWith("/companies/isin_DE0007037129/detail")) return detailStatus === 200 ? json(DETAIL) : json({ detail: "no inputs" }, 404);
     if (p.endsWith("/barriers/matrix")) return json(MATRIX);
@@ -213,6 +216,14 @@ describe("Transition (AC-27, AC-28)", () => {
     detailStatus = 404;
     renderPage("transition");
     expect((await screen.findAllByText("No transition assessment yet.")).length).toBe(2);
+    expect(h2s()).toEqual(["Indicators", "Sector barriers"]);
+  });
+
+  it("keeps the older plan alignment under the indicators as an h3, and shows nothing for a company the API does not know", async () => {
+    plan = { in_scope: false, reason: "no benchmark for the sector", sector: null, benchmarks_version: "1", capex: null };
+    renderPage("transition");
+    expect(await screen.findByRole("heading", { level: 3, name: "Plan alignment" })).toBeTruthy();
+    expect(screen.getByText("Not in scope: no benchmark for the sector")).toBeTruthy();
     expect(h2s()).toEqual(["Indicators", "Sector barriers"]);
   });
 

@@ -167,12 +167,12 @@ function ConsistencyBox({ header, flags, onOpenFact }: { header: string; flags: 
 }
 
 /** The company's transition check against its sector benchmarks (spec section 6); each company figure opens its fact. */
-export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTransition | null; error: string; onOpenFact: OpenFact }) {
+export function TransitionSection({ data, error, onOpenFact, heading }: { data: CompanyTransition | null; error: string; onOpenFact: OpenFact; heading?: string }) {
   const c = data?.capex;
   const ry = c?.reporting_year;
   return (
     <section className="page-body" aria-labelledby="transition-heading">
-      <h2 id="transition-heading">Transition</h2>
+      {heading ? <h3 id="transition-heading">{heading}</h3> : <h2 id="transition-heading">Transition</h2>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {!data && !error && <p className="muted" role="status">Loading…</p>}
       {data && !data.in_scope && <p>Not in scope: {data.reason}</p>}

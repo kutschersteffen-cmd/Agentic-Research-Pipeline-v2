@@ -5,6 +5,7 @@ import { factCitation, workbench, type CompanyDetail, type EvidenceAudit } from 
 import type { S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
 import { issuerRefOf } from "./companyQueries";
+import { PlanAlignment } from "./PlanAlignment";
 
 type Indicator = CompanyDetail["walk_talk_indicators"][number];
 const PILLARS = ["target", "governance", "strategy", "tracking"];
@@ -117,6 +118,7 @@ export function CompanyTransition({ head, openSource }: { head: S["LedgerHead"];
         {none && <p className="muted">No transition assessment yet.</p>}
         {project && detail && <Barriers project={project} sector={detail.sector} />}
       </section>
+      <PlanAlignment head={head} openSource={openSource} />
     </>
   );
 }
