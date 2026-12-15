@@ -32,10 +32,11 @@ def card(page, heading):
 
 # --- defect 9: opening tab and Company Profiles ---
 
-def test_portfolio_analytics_opens_on_analytics_and_the_alerts_address_opens_alerts(page):
-    # design-studio-redesign slice 3: the page opens on Analytics; Alerts keeps its own address.
+def test_portfolio_analytics_address_opens_portfolios_and_the_alerts_address_opens_alerts(page):
+    # research-workbench slice 4: Portfolio analytics is the Portfolios page; the alert rules keep their own address.
     page.goto(f"{URL}/#/portfolio-monitoring")
-    assert page.get_by_role("button", name="Analytics", exact=True).get_attribute("aria-pressed") == "true"
+    page.get_by_role("heading", name="Portfolios", level=1).wait_for()
+    assert page.url.endswith("#/portfolios")
     page.goto(f"{URL}/#/portfolio-monitoring/monitoring")
     assert page.get_by_role("button", name="Alerts", exact=True).get_attribute("aria-pressed") == "true"
     page.get_by_role("heading", name="Add a monitoring rule").wait_for()
