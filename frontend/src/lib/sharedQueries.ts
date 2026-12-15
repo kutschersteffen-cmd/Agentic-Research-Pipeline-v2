@@ -12,3 +12,4 @@ export const reviewItemsQuery = queryOptions({
   queryFn: () => api.listReviewItems().then((r) => r.items),
   staleTime: Infinity,
 });
+export const ratingListQuery = queryOptions({ queryKey: queryKeys.ratings, queryFn: () => api.listRatings(), staleTime: Infinity });

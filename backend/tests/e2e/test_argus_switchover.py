@@ -201,11 +201,12 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
         assert f"{results}/{results}" in cells, (run_type, cells)
         if reviews:
             row.get_by_role("button", name="Review").click()
-            page.wait_for_function("() => [...document.querySelectorAll('option')].some(o => /^All runs \\(\\d+ items\\)$/.test(o.textContent))")
-            # the run's option shows (0) until its items have loaded (the status line used to load them before this page opened), so wait for the count
-            page.wait_for_function("([id, n]) => [...document.querySelectorAll('option')].some(o => o.textContent.includes(id) && o.textContent.endsWith(`(${n})`))", arg=[run_id, reviews])
-            option = page.locator("option").filter(has_text=run_id)
-            assert option.inner_text().endswith(f"({reviews})"), (run_type, option.inner_text())
+            if run_type in ("extraction", "transition_plan"):  # their review is the Argus Review of that run (the old Needs you list is the Inbox now)
+                page.wait_for_url(f"**/#/argus/review/{run_id}")
+                page.get_by_text(f"{reviews} need you", exact=True).wait_for()
+            else:
+                page.wait_for_url("**/#/inbox")
+                page.get_by_role("heading", name="Inbox").wait_for()
     assert page.console_errors == []
 
 
