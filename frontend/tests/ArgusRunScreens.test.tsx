@@ -147,6 +147,50 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(tab.textContent).toContain("Field id");
   });
 
+  it("the Value tab lists every stored attribute and opens the cited document; a not-found value says no source is cited", async () => {
+    const full = { ...field("f0", 5), raw_value_text: "5,0", unit: "EUR m", canonical_value: 5000000, canonical_unit: "EUR", period_start: "2025-01-01", period_end: "2025-12-31",
+      basis: "group", qualifiers: ["restated"], conflicting_sources: true, grounded: false, value_state: "found", route: "review", review_reasons: ["verifier_disagrees"],
+      checks: [{ check_id: "range", layer: 1, outcome: "fail", severity: "warn", detail: "too high" }, { check_id: "unit", layer: 1, outcome: "pass", severity: "info", detail: "" }],
+      citations: [{ doc_id: "d", page: 7, quote: "q", company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] };
+    const missing = { ...field("f1", null), value_state: "not_found", not_found_reason: "no_passage" };
+    const one = { total: 1, results: [{ ...record("c1", []), fields: [full, missing] }] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": one });
+    mount(<ArgusRunPage runId="rA" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Company c1, Field f0" }));
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    for (const word of ["As written", "5,0", "Normalised", "5000000 EUR", "2025-01-01 to 2025-12-31", "restated", "Sources disagree", "range: too high", "no"]) expect(tab.textContent).toContain(word);
+    expect(tab.textContent).not.toContain("unit:");
+    expect(tab.textContent).toContain("ar.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
+    await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No source document is cited"));
+    expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("no_passage");
+  });
+
+  it("a company still running sits under the stored ones; one failed company reads in the singular; an empty run says so", async () => {
+    const stage = (status: string) => ({ status, done_fields: 0, total_fields: null, started_at: null, ended_at: null, error: null });
+    const st = (a: string[]) => Object.fromEntries(["read", "find", "extract", "check", "combine"].map((k, i) => [k, stage(a[i] ?? "not_reached")]));
+    stub([run("rA", { status: "running" })], {
+      "GET /api/extraction/runs/rA/results": { total: 1, results: [record("c1", [1, null])] },
+      "GET /api/runs/rA/progress": { companies: [{ company_id: "c2", name: "Late Co", percent: null, stages: st(["done", "running"]) }] },
+    });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText(/1 of 4 values/)).toBeTruthy();
+    const late = [...screen.getByRole("table").querySelectorAll("tbody tr")].at(-1)!;
+    expect(late.textContent).toBe("Late Co Find……");
+    cleanup();
+    stub([run("rB", { status: "running" })], {
+      "GET /api/extraction/runs/rB/results": { total: 0, results: [] },
+      "GET /api/runs/rB/progress": { companies: [{ company_id: "c3", name: "Bad Co", percent: null, stages: st(["done", "failed"]) }] },
+    });
+    mount(<ArgusRunPage runId="rB" />);
+    expect(await screen.findByText("1 company in progress")).toBeTruthy();
+    expect(screen.getByRole("table").textContent).toContain("Failed in Find");
+    cleanup();
+    stub([run("rC")], { "GET /api/extraction/runs/rC/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rC" />);
+    expect(await screen.findByText("No values yet.")).toBeTruthy();
+  });
+
   it("the filter chips narrow the rows", async () => {
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);
