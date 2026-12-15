@@ -76,7 +76,7 @@ export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: Pa
             aria-selected={i === current}
             className={i === current ? "palette-item active" : "palette-item"}
             onMouseMove={() => setIndex(i)}
-            onClick={(e) => { e.preventDefault(); go(it); }}
+            onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(it); }}
           >
             <a href={it.href} tabIndex={-1}>
               {it.label}

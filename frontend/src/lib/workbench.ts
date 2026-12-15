@@ -19,8 +19,10 @@ export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "t
 
 const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 
-// First segments that belong to a workspace although its screen list does not name them.
-const TAB_AREA: Record<string, WorkspaceId> = {
+// First segments that belong to an area although the workspace screen lists (processes.ts) do not name them; keep this to what
+// workspaceOfRoute cannot say. `portfolio-monitoring` is where the Portfolios rail item lands until slice 4.
+const TAB_AREA: Record<string, AreaId> = {
+  "portfolio-monitoring": "portfolios",
   argus: "argus", history: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
