@@ -96,27 +96,6 @@ export type Selection = { kind: "plan" | "ask" | "exploration" | "refine" | "pre
 export const sameThread = (a: Selection, b: Selection): boolean =>
   a === null || b === null ? a === null && b === null : a.kind === b.kind && a.id === b.id;
 
-/** The composer's modes as the Notes & reports segment names them (spec research-workbench, slice 8). */
-export const MODE_LABEL: Record<Mode, string> = { Ask: "Ask", Plan: "Research", Explore: "Explore", Present: "Presentation" };
-
-/** `?mode=` of `#/agent`: the composer's four modes, and the RFP answers page. */
-const MODE_PARAM: Record<string, Mode | "rfp"> = { ask: "Ask", research: "Plan", explore: "Explore", presentation: "Present", rfp: "rfp" };
-export const paramOfMode = (m: Mode | "rfp"): string => Object.entries(MODE_PARAM).find(([, v]) => v === m)![0];
-
-/** The query's mode of an `#/agent` address (`?mode=research&id=…`), null when it has none or an unknown one. */
-export const modeOfSearch = (search: string): Mode | "rfp" | null => MODE_PARAM[new URLSearchParams(search).get("mode") ?? ""] ?? null;
-
-/** The mode an address puts the composer in: the thread's own (an ask thread asks, a plan thread plans), else the query's, else the
- * first one the person has. A viewer cannot ask or make a deck: those fall back to the first mode. */
-export function addressMode(selected: Selection, search: string, canAsk: boolean): Mode {
-  const byThread = { ask: "Ask", plan: "Plan", exploration: "Explore", presentation: "Present", refine: null } as const;
-  const asked = selected ? byThread[selected.kind] : null;
-  const param = modeOfSearch(search);
-  const mode = asked ?? (param && param !== "rfp" ? param : null);
-  const { modes, initial } = composerModes(canAsk);
-  return mode && modes.includes(mode) ? mode : initial;
-}
-
 /** The composer's mode buttons, and the one pressed when it opens: a viewer cannot ask or make a deck. */
 export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
   canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
@@ -143,25 +122,6 @@ export function composerRequest(mode: Mode, text: string, selected: Selection): 
   if (mode === "Explore") return { path: "/api/agent/explorations", body: { question: text } };
   return { path: "/api/agent/asks", body: selected?.kind === "ask" ? { question: text, thread_id: selected.id } : { question: text } };
 }
-
-/** `#/agent/<plan_id>` selects a plan, `#/agent/ask/<thread_id>` an ask thread, `#/agent/exploration/<id>` an exploration,
- * `#/agent/presentation/<report_id>` a Present thread, `#/agent/refine/<kind>/<doc_id>` a Refine thread and `#/agent/refine`
- * the Refine picker. */
-export function agentSelection(params: string[]): Selection {
-  if (params[0] === "refine") return { kind: "refine", id: params[1] && params[2] ? `${params[1]}/${params[2]}` : "" };
-  if (params[0] === "ask" || params[0] === "exploration" || params[0] === "presentation") return params[1] ? { kind: params[0], id: params[1] } : null;
-  return params[0] ? { kind: "plan", id: params[0] } : null;
-}
-
-/** The address params of an Agent selection (the inverse of agentSelection). */
-export function agentParams(s: NonNullable<Selection>): string[] {
-  if (s.kind === "plan") return [s.id];
-  if (s.kind === "refine") return s.id ? ["refine", s.id.slice(0, s.id.indexOf("/")), s.id.slice(s.id.indexOf("/") + 1)] : ["refine"];
-  return [s.kind, s.id];
-}
-
-/** The link of a thread row in the list pane. */
-export const agentHref = (s: NonNullable<Selection>): string => `#/agent/${agentParams(s).map(encodeURIComponent).join("/")}`;
 
 /** Where Ctrl/⌘J goes: the Agent screen with no thread selected, or nowhere for a viewer. */
 export const ctrlJTarget = (canAsk: boolean): string | null => (canAsk ? "#/agent" : null);

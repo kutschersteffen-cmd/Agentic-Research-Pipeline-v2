@@ -11,12 +11,8 @@ export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
 const PANEL_KEY = "arp.ctxPanel";
 
-export type PanelTab = "source" | "checks" | "trace" | "thread" | "slide" | "answer" | "library" | "ask";
-export const PANEL_TAB_LABEL: Record<PanelTab, string> = {
-  source: "Source", checks: "Checks", trace: "Trace", thread: "Thread", slide: "Slide", answer: "Answer", library: "Library", ask: "Ask",
-};
-/** The order a selection's tabs show in; `Ask` is always last. */
-export const PANEL_TAB_ORDER: Exclude<PanelTab, "ask">[] = ["thread", "slide", "answer", "library", "source", "checks", "trace"];
+export type PanelTab = "source" | "checks" | "trace" | "ask";
+export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", checks: "Checks", trace: "Trace", ask: "Ask" };
 
 /** What a page's selection shows in the panel: a head and the content of the tabs it has (`Ask` is always there). */
 export type PanelSelection = {

@@ -47,14 +47,14 @@ const crumbs = () => [...screen.getByRole("navigation", { name: "Breadcrumb" }).
 const base = { "/api/agent/ask-threads": [], "/api/agent/explorations": [], "/api/agent/inbox": [], "/api/waiting": { total: 0 }, "/api/refine/threads": [], "/api/agent/presentations": [] };
 
 describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
-  it("has the shared head with the mark and the Stage button (the Threads drawer is the list pane), and frames the approval card and the composer only", async () => {
+  it("has the shared head with the mark and the drawer buttons, and frames the approval card and the composer only", async () => {
     routeFetch({ ...base, "/api/plans": [plan("draft", [])], "/api/plans/p1": plan("draft", []) });
     const { container } = render(<Screen />);
     await screen.findByRole("heading", { name: "Approve this plan?" });
     expect(crumbs()).toBe("Home / Agent");
     const head = container.querySelector("header.scr-head.agent-head")!;
     expect(head.querySelector("svg.agent-mark")).toBeTruthy();
-    expect(head.querySelectorAll(".scr-aside button")).toHaveLength(1);
+    expect(head.querySelectorAll(".scr-aside button")).toHaveLength(2);
     expect([...container.querySelectorAll("[data-box]")].map((e) => (e as HTMLElement).dataset.box)).toEqual(["decision", "chat"]);
   });
 

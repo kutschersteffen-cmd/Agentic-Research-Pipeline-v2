@@ -1,10 +1,11 @@
 import { when } from "../lib/runs";
 import { FileImg, FileLink } from "../components/FileLink";
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
+import { StewardHead } from "../components/StewardHead";
 import { Modal } from "../components/Modal";
-import { PanelShowContext, useShowSource, type PanelSelection } from "../lib/contextPanel";
+import { useContextSelection, useShowSource, type PanelSelection } from "../lib/contextPanel";
 import type {
   AudienceLevel,
   ChartType,
@@ -101,86 +102,8 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
   );
 }
 
-/** One report section in the panel's Slide tab: heading, layout, the narrative one point per line, its chart, and its place in the list. */
-function SectionEditor({ index, section, last, onPatch, onMove, onRemove }: {
-  index: number; section: ReportSection; last: boolean;
-  onPatch: (i: number, patch: Partial<ReportSection>) => void; onMove: (i: number, delta: number) => void; onRemove: (i: number) => void;
-}) {
-  return (
-    <div className="slide-editor">
-      <div className="inline-fields">
-        <input type="text" aria-label={`Section ${index + 1} heading`} value={section.heading} onChange={(e) => onPatch(index, { heading: e.target.value })} placeholder="Section heading" />
-        <select aria-label={`Section ${index + 1} layout`} value={section.layout_hint} onChange={(e) => onPatch(index, { layout_hint: e.target.value as SectionLayoutHint })}>
-          {LAYOUT_HINTS.map((h) => (
-            <option key={h} value={h}>{h}</option>
-          ))}
-        </select>
-      </div>
-      {section.layout_hint !== "section_header" && (
-        <>
-          <label className="field-label">
-            Narrative (one point per line)
-            <textarea rows={6} value={narrativeToText(section.narrative)} onChange={(e) => onPatch(index, { narrative: textToNarrative(e.target.value) })} />
-          </label>
-          {section.chart && (
-            <div className="inline-fields">
-              <span className="chip">Chart on dataset {section.chart.dataset_id}</span>
-              <select
-                aria-label={`Section ${index + 1} chart type`}
-                value={section.chart.chart_type}
-                onChange={(e) => onPatch(index, { chart: { ...section.chart!, chart_type: e.target.value as ChartType } })}
-              >
-                {CHART_TYPES.filter((c) => c !== "table").map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          {section.table && <span className="chip">Table on dataset {section.table.dataset_id}</span>}
-        </>
-      )}
-      <div className="toolbar">
-        <label className="checkbox-label">
-          <input type="checkbox" checked={section.appendix} onChange={(e) => onPatch(index, { appendix: e.target.checked })} /> Appendix
-        </label>
-        <button className="link-button" onClick={() => onMove(index, -1)} disabled={index === 0}>&uarr; up</button>
-        <button className="link-button" onClick={() => onMove(index, 1)} disabled={last}>&darr; down</button>
-        <button className="danger" onClick={() => onRemove(index)}>Remove</button>
-      </div>
-    </div>
-  );
-}
-
-/** One house-deck slide in the panel's Slide tab: its headline, subheading (a template has one), purpose and place in the list. */
-function SlideEditor({ index, slide, last, approved, templated, onPatch, onMove, onRemove }: {
-  index: number; slide: StorylineSlide; last: boolean; approved: boolean; templated: boolean;
-  onPatch: (i: number, patch: Partial<StorylineSlide>) => void; onMove: (i: number, delta: number) => void; onRemove: (i: number) => void;
-}) {
-  return (
-    <div className="slide-editor">
-      <input type="text" aria-label={`Slide ${index + 1} headline`} value={slide.headline} disabled={approved} onChange={(e) => onPatch(index, { headline: e.target.value })} placeholder={`Slide ${index + 1} headline`} />
-      {templated && (
-        <input type="text" aria-label={`Slide ${index + 1} subheading`} value={slide.subheading ?? ""} disabled={approved} onChange={(e) => onPatch(index, { subheading: e.target.value })} placeholder="Subheading (one sentence under the headline)" />
-      )}
-      <input type="text" aria-label={`Slide ${index + 1} purpose`} value={slide.purpose} disabled={approved} onChange={(e) => onPatch(index, { purpose: e.target.value })} placeholder="Purpose (what this slide shows)" />
-      {!approved && (
-        <div className="toolbar">
-          <button className="link-button" onClick={() => onMove(index, -1)} disabled={index === 0}>&uarr; up</button>
-          <button className="link-button" onClick={() => onMove(index, 1)} disabled={last}>&darr; down</button>
-          <button className="danger" onClick={() => onRemove(index)}>Remove</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The report builder, a mode of Notes & reports (`#/agent?mode=presentation`). `openId` (`&id=<report_id>`, e.g. a Present thread's
- * **Open in Report Builder**) opens that report; `onOpen` moves the address to a report (null: to the builder). The report's sections
- * (a house deck's slides) are a list, and the one picked is edited in the panel's `Slide` tab. `onSelection` takes what the page puts
- * in the panel. */
-export function ReportBuilder({ openId, onOpen, onSelection }: {
-  openId?: string; onOpen: (id: string | null) => void; onSelection: (selection: PanelSelection | null) => void;
-}) {
+/** `openId` (from `#/reporting/<report_id>`, e.g. a Present thread's **Open in Report Builder**) opens that report. */
+export function ReportBuilder({ openId }: { openId?: string } = {}) {
   // Request inputs
   const [title, setTitle] = useState("");
   const [goal, setGoal] = useState("");
@@ -220,8 +143,6 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [enlargedPage, setEnlargedPage] = useState<number | null>(null);
-  const [picked, setPicked] = useState<number | null>(null); // the section or slide open in the panel's Slide tab
-  const showPanel = useContext(PanelShowContext);
 
   useEffect(() => {
     refreshReports();
@@ -327,20 +248,13 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
 
   async function openReport(reportId: string) {
     setError(null);
-    setPicked(null);
     try {
-      // The plan alone lists the sections, so a manifest that cannot be read does not hide them.
-      const m = await api.getReport(reportId).catch(() => null);
+      const m = await api.getReport(reportId);
       setManifest(m);
-      const house = m?.output_format === "house_deck";
-      const opened = house ? null : await api.getReportPlan(reportId).catch(() => null);
-      if (m === null && opened === null) throw new Error("The report could not be opened.");
-      setPlan(opened);
-      const [deck, found] = house
-        ? await Promise.all([api.getStoryline(reportId).catch(() => null), api.getReportFindings(reportId)])
-        : [null, { findings: [] }];
-      setStoryline(deck);
-      setFindings(found.findings);
+      const house = m.output_format === "house_deck";
+      setPlan(house ? null : await api.getReportPlan(reportId).catch(() => null));
+      setStoryline(house ? await api.getStoryline(reportId).catch(() => null) : null);
+      setFindings(house ? (await api.getReportFindings(reportId)).findings : []);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -348,13 +262,6 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
 
   useEffect(() => {
     if (openId) void openReport(openId);
-    else {
-      setManifest(null);
-      setPlan(null);
-      setStoryline(null);
-      setFindings([]);
-      setPicked(null);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open the linked report once per address
   }, [openId]);
 
@@ -387,20 +294,21 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     }
   }
 
-  const patchSection = useCallback((index: number, patch: Partial<ReportSection>) => {
-    setPlan((p) => p && { ...p, sections: p.sections.map((x, i) => (i === index ? { ...x, ...patch } : x)) });
-  }, []);
-  const moveSection = useCallback((index: number, delta: number) => {
-    setPlan((p) => {
-      const sections = p && moved(p.sections, index, delta);
-      return p && sections ? { ...p, sections } : p;
-    });
-    setPicked(index + delta);
-  }, []);
-  const removeSection = useCallback((index: number) => {
-    setPlan((p) => p && { ...p, sections: p.sections.filter((_, i) => i !== index) });
-    setPicked(null);
-  }, []);
+  function updateSection(index: number, patch: Partial<ReportSection>) {
+    if (!plan) return;
+    const sections = plan.sections.map((s, i) => (i === index ? { ...s, ...patch } : s));
+    setPlan({ ...plan, sections });
+  }
+
+  function moveSection(index: number, delta: number) {
+    const sections = plan && moved(plan.sections, index, delta);
+    if (plan && sections) setPlan({ ...plan, sections });
+  }
+
+  function removeSection(index: number) {
+    if (!plan) return;
+    setPlan({ ...plan, sections: plan.sections.filter((_, i) => i !== index) });
+  }
 
   async function saveStoryline() {
     if (!manifest || !storyline) return;
@@ -435,20 +343,15 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     }
   }
 
-  const patchSlide = useCallback((index: number, patch: Partial<StorylineSlide>) => {
-    setStoryline((st) => st && { ...st, slides: st.slides.map((x, i) => (i === index ? { ...x, ...patch } : x)) });
-  }, []);
-  const moveSlide = useCallback((index: number, delta: number) => {
-    setStoryline((st) => {
-      const slides = st && moved(st.slides, index, delta);
-      return st && slides ? { ...st, slides } : st;
-    });
-    setPicked(index + delta);
-  }, []);
-  const removeSlide = useCallback((index: number) => {
-    setStoryline((st) => st && { ...st, slides: st.slides.filter((_, i) => i !== index) });
-    setPicked(null);
-  }, []);
+  function updateSlide(index: number, patch: Partial<StorylineSlide>) {
+    if (!storyline) return;
+    setStoryline({ ...storyline, slides: storyline.slides.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
+  }
+
+  function moveSlide(index: number, delta: number) {
+    const slides = storyline && moved(storyline.slides, index, delta);
+    if (storyline && slides) setStoryline({ ...storyline, slides });
+  }
 
   async function openPreview(reportId: string, title: string) {
     showSource();
@@ -474,30 +377,12 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     setEnlargedPage(null);
   }, []);
 
-  // The panel: the Slide tab edits the section (or house-deck slide) picked on the page; the preview is its Source tab, the report's
-  // page thumbnails under `Preview — <title>`.
-  const house = storyline !== null;
-  const itemCount = plan ? plan.sections.length : storyline ? storyline.slides.length : 0;
-  const slideTitle = picked !== null && picked < itemCount ? `${house ? "Slide" : "Section"} ${picked + 1}` : null;
-  const templated = !!manifest?.template_id;
-  const approved = storyline?.approved ?? false;
-  const slideNode = useMemo<ReactNode>(() => {
-    if (picked === null) return null;
-    if (plan && picked < plan.sections.length) {
-      return <SectionEditor index={picked} section={plan.sections[picked]} last={picked === plan.sections.length - 1} onPatch={patchSection} onMove={moveSection} onRemove={removeSection} />;
-    }
-    if (storyline && picked < storyline.slides.length) {
-      return <SlideEditor index={picked} slide={storyline.slides[picked]} last={picked === storyline.slides.length - 1} approved={approved} templated={templated}
-        onPatch={patchSlide} onMove={moveSlide} onRemove={removeSlide} />;
-    }
-    return null;
-  }, [picked, plan, storyline, approved, templated, patchSection, moveSection, removeSection, patchSlide, moveSlide, removeSlide]);
-  const selection = useMemo<PanelSelection | null>(() => {
-    if (slideNode === null && previewReportId === null) return null;
-    const tabs: PanelSelection["tabs"] = {};
-    if (slideNode !== null) tabs.slide = slideNode;
-    if (previewReportId !== null) {
-      tabs.source = (
+  // The preview is the context panel's Source tab: the report's page thumbnails under `Preview — <title>`.
+  const previewSelection = useMemo<PanelSelection | null>(() => previewReportId === null ? null : {
+    title: `Preview — ${previewTitle}`,
+    clearOnEscape: closePreview,
+    tabs: {
+      source: (
         <div className="preview-source">
           {previewLoading && <p className="muted">Rendering preview...</p>}
           {previewError && <p className="error-text" role="alert">{previewError}</p>}
@@ -514,33 +399,19 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
           )}
           <button type="button" className="link-button source-panel-close" onClick={closePreview}>Close source</button>
         </div>
-      );
-    }
-    return {
-      title: slideNode !== null ? (slideTitle ?? "Slide") : `Preview — ${previewTitle}`,
-      clearOnEscape: () => { closePreview(); setPicked(null); },
-      tabs,
-    };
-  }, [slideNode, slideTitle, previewReportId, previewTitle, previewLoading, previewError, previewPageCount, closePreview]);
-  const publish = onSelection;
-  useLayoutEffect(() => {
-    publish(selection);
-    return () => publish(null);
-  }, [publish, selection]);
+      ),
+    },
+  }, [previewReportId, previewTitle, previewLoading, previewError, previewPageCount, closePreview]);
+  useContextSelection(previewSelection);
   const showSource = useShowSource();
-  const pick = (i: number) => {
-    setPicked(i);
-    showPanel("slide");
-  };
 
   const listedFindings = groupBySlide(findings);
 
   return (
     <div className="page scr-page scr-flat">
     <div className="page-body">
+      <StewardHead workspace={["Home", "#/home"]} title="Presentations & Reports" lead="Draft a report plan from your notes and data, edit it, then render it to PowerPoint, Word or PDF." />
 
-      <details className="plan-by-hand">
-      <summary>Build the plan by hand</summary>
       <section className="card">
         <h2>1. Content</h2>
         <label className="field-label">
@@ -685,13 +556,12 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
         {drafting && <ElapsedLine text={(seconds) => draftingLine(outputFormat, seconds)} />}
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
-      </details>
 
-      {plan && (
+      {manifest && plan && (
         <section className="card">
           <div className="section-heading">
             <h2>3. Review &amp; render</h2>
-            {manifest && <span className={`status-pill status-${manifest.status}`}>{manifest.status}</span>}
+            <span className={`status-pill status-${manifest.status}`}>{manifest.status}</span>
           </div>
 
           <label className="field-label">
@@ -703,35 +573,69 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
             <input type="text" value={plan.subtitle} onChange={(e) => setPlan({ ...plan, subtitle: e.target.value })} />
           </label>
 
-          <ol className="slide-items" aria-label="Sections">
-            {plan.sections.map((section, i) => (
-              <li key={i}>
-                <button type="button" aria-pressed={picked === i} onClick={() => pick(i)}>
-                  <span className="mono">{i + 1}</span>
-                  <span>{section.heading || "(no heading)"}</span>
-                  <span className="muted">{section.layout_hint}{section.appendix ? " · appendix" : ""}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-
-          {manifest && (
-            <div className="toolbar">
-              <button onClick={savePlan} disabled={busy}>Save plan changes</button>
-              <button onClick={render} disabled={busy}>Render {manifest.output_format}</button>
-              {manifest.status === "completed" && (
+          {plan.sections.map((section, i) => (
+            <div className="review-item" key={i}>
+              <div className="inline-fields">
+                <input type="text" aria-label={`Section ${i + 1} heading`} value={section.heading} onChange={(e) => updateSection(i, { heading: e.target.value })} placeholder="Section heading" />
+                <select aria-label={`Section ${i + 1} layout`} value={section.layout_hint} onChange={(e) => updateSection(i, { layout_hint: e.target.value as SectionLayoutHint })}>
+                  {LAYOUT_HINTS.map((h) => (
+                    <option key={h} value={h}>{h}</option>
+                  ))}
+                </select>
+              </div>
+              {section.layout_hint !== "section_header" && (
                 <>
-                  <button className="link-button" onClick={() => openPreview(manifest.report_id, plan.title || manifest.title)}>
-                    Preview
-                  </button>
-                  <FileLink url={api.reportDownloadUrl(manifest.report_id)} name={`${manifest.report_id}.${manifest.output_format}`}>
-                    Download {manifest.output_format}
-                  </FileLink>
+                  <label className="field-label">
+                    Narrative (one point per line)
+                    <textarea
+                      rows={3}
+                      value={narrativeToText(section.narrative)}
+                      onChange={(e) => updateSection(i, { narrative: textToNarrative(e.target.value) })}
+                    />
+                  </label>
+                  {section.chart && (
+                    <div className="inline-fields">
+                      <span className="chip">Chart on dataset {section.chart.dataset_id}</span>
+                      <select
+                        aria-label={`Section ${i + 1} chart type`}
+                        value={section.chart.chart_type}
+                        onChange={(e) => updateSection(i, { chart: { ...section.chart!, chart_type: e.target.value as ChartType } })}
+                      >
+                        {CHART_TYPES.filter((c) => c !== "table").map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {section.table && <span className="chip">Table on dataset {section.table.dataset_id}</span>}
                 </>
               )}
+              <div className="toolbar">
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={section.appendix} onChange={(e) => updateSection(i, { appendix: e.target.checked })} /> Appendix
+                </label>
+                <button className="link-button" onClick={() => moveSection(i, -1)} disabled={i === 0}>&uarr; up</button>
+                <button className="link-button" onClick={() => moveSection(i, 1)} disabled={i === plan.sections.length - 1}>&darr; down</button>
+                <button className="danger" onClick={() => removeSection(i)}>Remove</button>
+              </div>
             </div>
-          )}
-          {manifest?.error && <p className="error-text" role="alert">{manifest.error}</p>}
+          ))}
+
+          <div className="toolbar">
+            <button onClick={savePlan} disabled={busy}>Save plan changes</button>
+            <button onClick={render} disabled={busy}>Render {manifest.output_format}</button>
+            {manifest.status === "completed" && (
+              <>
+                <button className="link-button" onClick={() => openPreview(manifest.report_id, plan.title || manifest.title)}>
+                  Preview
+                </button>
+                <FileLink url={api.reportDownloadUrl(manifest.report_id)} name={`${manifest.report_id}.${manifest.output_format}`}>
+                  Download {manifest.output_format}
+                </FileLink>
+              </>
+            )}
+          </div>
+          {manifest.error && <p className="error-text" role="alert">{manifest.error}</p>}
         </section>
       )}
 
@@ -752,17 +656,22 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
             <input type="text" value={storyline.subtitle} disabled={storyline.approved} onChange={(e) => setStoryline({ ...storyline, subtitle: e.target.value })} />
           </label>
 
-          <ol className="slide-items" aria-label="Slides">
-            {storyline.slides.map((slide, i) => (
-              <li key={i}>
-                <button type="button" aria-pressed={picked === i} onClick={() => pick(i)}>
-                  <span className="mono">{i + 1}</span>
-                  <span>{slide.headline || "(no headline)"}</span>
-                  <span className="muted">{slide.purpose}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          {storyline.slides.map((slide, i) => (
+            <div className="review-item" key={i}>
+              <input type="text" aria-label={`Slide ${i + 1} headline`} value={slide.headline} disabled={storyline.approved} onChange={(e) => updateSlide(i, { headline: e.target.value })} placeholder={`Slide ${i + 1} headline`} />
+              {manifest.template_id && (
+                <input type="text" aria-label={`Slide ${i + 1} subheading`} value={slide.subheading ?? ""} disabled={storyline.approved} onChange={(e) => updateSlide(i, { subheading: e.target.value })} placeholder="Subheading (one sentence under the headline)" />
+              )}
+              <input type="text" aria-label={`Slide ${i + 1} purpose`} value={slide.purpose} disabled={storyline.approved} onChange={(e) => updateSlide(i, { purpose: e.target.value })} placeholder="Purpose (what this slide shows)" />
+              {!storyline.approved && (
+                <div className="toolbar">
+                  <button className="link-button" onClick={() => moveSlide(i, -1)} disabled={i === 0}>&uarr; up</button>
+                  <button className="link-button" onClick={() => moveSlide(i, 1)} disabled={i === storyline.slides.length - 1}>&darr; down</button>
+                  <button className="danger" onClick={() => setStoryline({ ...storyline, slides: storyline.slides.filter((_, j) => j !== i) })}>Remove</button>
+                </div>
+              )}
+            </div>
+          ))}
 
           <div className="toolbar">
             {!storyline.approved && (
@@ -832,14 +741,14 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
               </thead>
               <tbody>
                 {reports.map((r) => (
-                  <tr key={r.report_id} className="clickable-row" {...activatable(() => onOpen(r.report_id))}>
+                  <tr key={r.report_id} className="clickable-row" {...activatable(() => openReport(r.report_id))}>
                     <td>{r.title}</td>
                     <td>{r.output_format}</td>
                     <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
                     <td className="mono">{when(r.created_at)}</td>
                     <td>
                       {(r.status === "plan_ready" || r.status === "storyline_ready") && (
-                        <button className="link-button" style={{ marginRight: 10 }} onClick={(e) => { e.stopPropagation(); onOpen(r.report_id); }}>
+                        <button className="link-button" style={{ marginRight: 10 }} onClick={(e) => { e.stopPropagation(); openReport(r.report_id); }}>
                           Open
                         </button>
                       )}

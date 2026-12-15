@@ -156,7 +156,7 @@ def test_plans_list_follows_the_open_plan(page):  # AC-90
     detail = Counter(page, "**/api/plans/p1", lambda n: _plan("running" if n < 2 else "failed", calls))
     page.route("**/api/plans", lambda r: r.fulfill(json=[_plan("running" if detail.count < 2 else "failed", calls)]))
     page.goto(f"{URL}/#/plans/p1")
-    row = page.locator("li").filter(has=page.get_by_role("link", name="b", exact=True))
+    row = page.locator("li").filter(has=page.get_by_role("button", name="b", exact=True))
     row.get_by_text("running").wait_for()
     row.get_by_text("failed").wait_for(timeout=8_000)
 

@@ -85,7 +85,7 @@ def _stage(page):
 
 def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c, AC-62d, AC-74 (stubbed API)
     page.goto(f"{URL}/#/agent")
-    page.get_by_role("link", name="Refine a document").click()
+    page.get_by_role("button", name="Refine a document").click()
     page.wait_for_url("**/#/agent/refine")
     page.get_by_role("list", name="RFP responses").wait_for()
     assert page.get_by_role("list", name="RFP responses").get_by_role("link").all_inner_texts() == ["RFP: Nordic Pension Fund"]
@@ -97,7 +97,7 @@ def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c,
     assert stage.get_by_role("tablist", name="Stage").get_by_role("tab").all_inner_texts() == ["Document"]
     stage.get_by_role("button", name="Slide 4").wait_for()
     assert stage.locator(".refine-thumb").count() == 4
-    assert page.get_by_role("group", name="Mode").get_by_role("button", pressed=True).count() == 0  # a Refine thread has no mode of its own
+    assert page.get_by_role("group", name="Mode").count() == 0
     assert page.get_by_label("Instruction").is_visible()
     assert page.get_by_role("button", name="Refine", exact=True).is_visible()
 

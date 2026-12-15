@@ -114,7 +114,7 @@ def test_nothing_runs_in_the_frame_even_a_script_put_back(page, udp):  # AC-54c,
 
 def test_an_ask_chip_fills_the_composer_in_ask_mode_and_sends_nothing(page):  # AC-54d, AC-56, AC-56b, AC-56c
     _open_miniapp(page, _seed("miniapp chips e2e", ["why sector X?"]))
-    page.get_by_role("group", name="Mode").get_by_role("button", name="Research").click()
+    page.get_by_role("group", name="Mode").get_by_role("button", name="Plan").click()
     page.locator("#agent-brief").fill("old")
     assert page.frame_locator("aside.ctx-panel iframe.agent-miniapp").get_by_text("why sector X?").count() == 0
     seen = {log: log.stat().st_size for log in LOGS}

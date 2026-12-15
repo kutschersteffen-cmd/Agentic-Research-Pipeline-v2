@@ -336,7 +336,7 @@ function DeckTab({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (
         )}
         <button type="button" className="secondary" onClick={() => download("output.pptx")}>Download PPTX</button>
         <button type="button" className="secondary" onClick={() => download("output.pdf")}>Download PDF</button>
-        <a className="button-link" href={`#/agent?mode=presentation&id=${encodeURIComponent(m.report_id)}`}>Open in Report Builder</a>
+        <a className="button-link" href={`#/reporting/${encodeURIComponent(m.report_id)}`}>Open in Report Builder</a>
       </div>
       {error && (
         <p className="error-text" role="alert">

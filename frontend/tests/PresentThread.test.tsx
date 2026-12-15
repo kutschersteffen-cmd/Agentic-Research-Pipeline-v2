@@ -8,7 +8,6 @@ import { Agent } from "../src/pages/Agent";
 import { PanelHost } from "./PanelHost";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import type { Selection } from "../src/lib/agent";
-import { SlotListPane } from "../src/components/workbench/ListSlot";
 
 type Handler = (body: unknown) => unknown;
 type Call = { key: string; body: unknown };
@@ -70,8 +69,7 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
     "GET /api/waiting": () => ({ total: 0 }),
     "GET /api/refine/threads": () => [],
     "GET /api/agent/presentations": () => [row("storyline_ready")],
-    "GET /api/reports": () => ({ reports: [] }),
-    "GET /api/reports/templates": () => ({ templates: [{ template_id: "t1", source_filename: "house.pptx", layouts: [] }] }),
+    "GET /api/reports/templates": () => ({ templates: [{ template_id: "t1", source_filename: "house.pptx" }] }),
     "GET /api/runs": () => ({ runs: [{ run_id: "run_9", run_type: "extraction", status: "completed", updated_at: "2026-11-29T00:00:00Z" }] }),
     ...extra,
   };
@@ -80,12 +78,10 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
 /** The Agent screen with its selection held here, as App holds it. */
 function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boolean }) {
   const [selected, setSelected] = useState<Selection>(initial);
-  const [search, setSearch] = useState("");
   return (
     <PanelHost>
       <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
-      <SlotListPane name="Notes & reports" onPick={() => undefined} />
-      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} search={search} onSearch={setSearch} />
+      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
     </PanelHost>
   );
 }
@@ -107,10 +103,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The stage is the Thread tab of the context panel (PanelHost shows every published tab). */
-const stage = () => screen.getByRole("tabpanel", { name: "thread" });
-/** The composer's form: the Presentation page's report builder has fields of the same names above it. */
-const composer = () => within(screen.getByRole("form", { name: "Composer" }));
+/** The stage is the Trace tab of the context panel (PanelHost shows every published tab). */
+const stage = () => screen.getByRole("tabpanel", { name: "trace" });
 const tab = (name: string) => fireEvent.click(within(stage()).getByRole("tab", { name }));
 
 describe("Present mode", () => {
@@ -123,19 +117,19 @@ describe("Present mode", () => {
       "GET /api/refine/*": () => [],
     }));
     render(<Screen initial={null} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(composer().getByLabelText("Profile"), { target: { value: "executive" } });
-    fireEvent.change(composer().getByLabelText("Purpose"), { target: { value: "review" } });
-    fireEvent.change(composer().getByLabelText("Theme"), { target: { value: "dark" } });
-    fireEvent.change(await composer().findByLabelText("Template"), { target: { value: "t1" } });
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
-    const files = composer().getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
+    fireEvent.click(await screen.findByRole("button", { name: "Present" }));
+    fireEvent.change(screen.getByLabelText("Profile"), { target: { value: "executive" } });
+    fireEvent.change(screen.getByLabelText("Purpose"), { target: { value: "review" } });
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "dark" } });
+    fireEvent.change(await screen.findByLabelText("Template"), { target: { value: "t1" } });
+    fireEvent.change(await screen.findByLabelText("Run"), { target: { value: "run_9" } });
+    const files = screen.getByLabelText("Files (CSV, XLSX, PNG, JPEG)");
     fireEvent.change(files, { target: { files: [new File(["a,b"], "q3.csv"), new File(["x"], "My Logo.png")] } });
     await screen.findByText("My-logo".toLowerCase());
     fireEvent.change(files, { target: { files: [new File(["x"], "notes.txt")] } });
     expect(await screen.findByText("notes.txt: attach a CSV, XLSX, PNG or JPEG file.")).toBeTruthy();
-    fireEvent.change(composer().getByLabelText("Deck brief"), { target: { value: "Q3 climate update" } });
-    fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
+    fireEvent.change(screen.getByLabelText("Deck brief"), { target: { value: "Q3 climate update" } });
+    fireEvent.click(screen.getByRole("button", { name: "Draft storyline" }));
     await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
     const post = calls.find((c) => c.key === "POST /api/agent/presentations")!;
     expect(post.body).toEqual({
@@ -146,20 +140,18 @@ describe("Present mode", () => {
     expect(await screen.findByText("Gathering sources and drafting the storyline…")).toBeTruthy();
   });
 
-  it("clears attachments, and a viewer has no Ask button or deck composer", async () => {
+  it("clears attachments, and a viewer has no Present button", async () => {
     routeFetch(agentRoutes());
     const { unmount } = render(<Screen initial={null} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
-    fireEvent.change(await composer().findByLabelText("Run"), { target: { value: "run_9" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Present" }));
+    fireEvent.change(await screen.findByLabelText("Run"), { target: { value: "run_9" } });
     expect(screen.getByText("Run run_9")).toBeTruthy();
-    fireEvent.click(composer().getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryByText("Run run_9")).toBeNull();
     unmount();
     render(<Screen initial={null} canAsk={false} />);
-    await screen.findByRole("button", { name: "Research" });
-    expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Presentation" })); // the builder page is open to a viewer, without the composer
-    expect(screen.queryByRole("form", { name: "Composer" })).toBeNull();
+    await screen.findByRole("button", { name: "Plan" });
+    expect(screen.queryByRole("button", { name: "Present" })).toBeNull();
   });
 });
 
@@ -178,7 +170,7 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("1,320 tokens")).toBeTruthy();
-    expect(within(screen.getByRole("complementary", { name: "Notes & reports" }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("complementary", { name: /Threads/ }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
     expect(await within(stage()).findByText("A and B compared")).toBeTruthy();
     expect(within(stage()).getByText("How it works")).toBeTruthy();
     expect(within(stage()).getByText("B leads A.")).toBeTruthy();
@@ -228,7 +220,7 @@ describe("a Present thread", () => {
     expect(screen.getByText("Check figures: Slide 2")).toBeTruthy();
     expect(screen.getByText("Model down")).toBeTruthy();
     expect(screen.getByText("undone")).toBeTruthy();
-    expect(within(stage()).getByRole("link", { name: "Open in Report Builder" }).getAttribute("href")).toBe(`#/agent?mode=presentation&id=${R}`);
+    expect(within(stage()).getByRole("link", { name: "Open in Report Builder" }).getAttribute("href")).toBe(`#/reporting/${R}`);
     tab("Findings");
     expect(within(stage()).getByRole("heading", { name: "lint" })).toBeTruthy();
     fireEvent.click(within(stage()).getAllByRole("button", { name: "Slide 2" })[0]);
@@ -376,7 +368,7 @@ it("Report Builder opens the report named in the address", async () => {
     [`GET /api/reports/${R}/findings`]: () => ({ findings: [] }),
     "GET *": () => ({}),
   });
-  render(<ReportBuilder openId={R} onOpen={() => undefined} onSelection={() => undefined} />);
+  render(<ReportBuilder openId={R} />);
   await waitFor(() => expect(calls.some((c) => c.key === `GET /api/reports/${R}`)).toBe(true));
 });
 
