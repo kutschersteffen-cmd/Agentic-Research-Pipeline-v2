@@ -202,7 +202,9 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
         if reviews:
             row.get_by_role("button", name="Review").click()
             page.wait_for_function("() => [...document.querySelectorAll('option')].some(o => /^All runs \\(\\d+ items\\)$/.test(o.textContent))")
-            option = page.locator("option").filter(has_text=run_id)  # counted once the items have loaded
+            # the run's option shows (0) until its items have loaded (the status line used to load them before this page opened), so wait for the count
+            page.wait_for_function("([id, n]) => [...document.querySelectorAll('option')].some(o => o.textContent.includes(id) && o.textContent.endsWith(`(${n})`))", arg=[run_id, reviews])
+            option = page.locator("option").filter(has_text=run_id)
             assert option.inner_text().endswith(f"({reviews})"), (run_type, option.inner_text())
     assert page.console_errors == []
 
