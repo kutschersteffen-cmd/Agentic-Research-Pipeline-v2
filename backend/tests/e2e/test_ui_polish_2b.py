@@ -15,7 +15,7 @@ def _box(loc):
 
 
 # app-layout-linear slice 4: the workspace head (WorkspaceHead) keeps the purpose directly under the title.
-@pytest.mark.parametrize("path", ["/#/stewardiq", "/#/rdLab"])
+@pytest.mark.parametrize("path", ["/#/dataHub", "/#/rdLab"])
 def test_ac11_two_column_head(page, path):  # noqa: F811
     _open(page, path)
     h1, intro = _box(page.locator(".wk-head h1")), _box(page.locator(".wk-head-purpose"))
@@ -23,16 +23,16 @@ def test_ac11_two_column_head(page, path):  # noqa: F811
     assert abs(intro["x"] - h1["x"]) <= 4, (h1, intro)
 
 
-@pytest.mark.parametrize("path,width", [("/#/stewardiq", 1099), ("/#/review", 1440)])
+@pytest.mark.parametrize("path,width", [("/#/dataHub", 1099), ("/#/review", 1440)])
 def test_ac11b_stacked_below_1100_and_elsewhere(page, path, width):  # noqa: F811
     _open(page, path, width)
-    head = path == "/#/stewardiq"  # a workspace page has the shared head, Needs you (the Review screen) its head and help line
+    head = path == "/#/dataHub"  # a workspace page has the shared head, Needs you (the Review screen) its head and help line
     h1, intro = _box(page.locator(".wk-head h1" if head else ".rv-head h1")), _box(page.locator(".wk-head-purpose" if head else ".rv-main > .help-text"))
     assert intro["y"] >= h1["y"] + h1["height"] - 0.5, (h1, intro)
 
 
 def test_filter_chips_leave_other_chips_alone(page):  # noqa: F811
     # Final check: the filter chips must not restyle the app's existing `.chip` tags (cadence chips on workspace pages).
-    _open(page, "/#/stewardiq")
+    _open(page, "/#/dataHub")
     cadence = page.locator(".wsp-band .chip").first
     assert _style(cadence, "cursor") != "pointer" and _box(cadence)["height"] < 32

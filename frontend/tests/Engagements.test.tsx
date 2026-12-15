@@ -85,7 +85,7 @@ describe("Engagements: objectives and dialogues", () => {
   it("opens the issue in the panel's Engagement tab, with its stage as dots, and closes it again", async () => {
     stub();
     show();
-    const row = await screen.findByRole("button", { name: "Test Corp" });
+    const row = await screen.findByRole("button", { name: /Test Corp: board_governance/ });
     fireEvent.click(row);
     expect(await screen.findByText("Escalation-lever decision")).toBeTruthy();
     const stage = document.querySelector("aside ol.dot-stepper [aria-current='step'], aside ol.dot-stepper li[aria-current='step']");

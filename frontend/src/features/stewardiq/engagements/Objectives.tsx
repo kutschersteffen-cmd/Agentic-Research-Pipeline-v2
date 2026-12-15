@@ -63,7 +63,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
                 const contact = lastContact(r.issue);
                 return (
                   <tr key={`${r.record.company_id}/${r.issue.issue_id}`} data-row aria-selected={on} onClick={() => pick(on, () => setPicked({ companyId: r.record.company_id, issueId: r.issue.issue_id }), () => setPicked(null))}>
-                    <td><button type="button" className="eng-issue" aria-expanded={on}>{r.record.name}</button></td>
+                    <td><button type="button" className="eng-issue" aria-expanded={on} aria-label={`${r.record.name}: ${r.issue.theme}`}>{r.record.name}</button></td>
                     <td>{r.issue.theme.replace(/_/g, " ")}</td>
                     <td className="muted">{issueLine(r.issue)}</td>
                     <td className="muted">{contact ?? "–"}</td>
