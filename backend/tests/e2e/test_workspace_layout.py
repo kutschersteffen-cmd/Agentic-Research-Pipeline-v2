@@ -30,16 +30,8 @@ def test_title_wraps_between_words(page, width):  # noqa: F811
         assert split == [], (ws, width, split)
 
 
-@pytest.mark.parametrize("width", [1100, 1280, 1440])
-def test_step_text_stays_in_its_card(page, width):  # noqa: F811
-    page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": [R1]}))
-    _open(page, "/#/rdLab", width, 900)
-    sec = page.locator(".wsp-band", has=page.get_by_role("heading", name="Build a thematic universe"))
-    sec.locator("a.wsp-step").first.wait_for()
-    over = sec.evaluate("""s => [...s.querySelectorAll('a.wsp-step')].flatMap((b) => {
-        const box = b.getBoundingClientRect();
-        return [...b.querySelectorAll('span')].filter((x) => x.getBoundingClientRect().right > box.right + 0.5).map((x) => x.textContent); })""")
-    assert over == [], (width, over)
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more
+
 
 
 def test_no_ask_button_for_a_viewer(page):  # noqa: F811

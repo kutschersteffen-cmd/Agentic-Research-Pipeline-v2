@@ -297,10 +297,10 @@ def test_cancel_run_then_start_again(page):
 
 
 def test_library_entry_point_and_old_option_gone(page):
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="Build from authority sources").click()
     page.wait_for_url("**/#/taxonomy/authority")
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="New taxonomy").click()
     options = page.get_by_label("Derivation method").locator("option").all_inner_texts()
     assert options and not any("Authority source" in o for o in options)
@@ -319,7 +319,7 @@ def test_other_create_methods_and_fund_discovery_unchanged(page):
 
     page.route("**/api/taxonomies", lambda r: create(r) if r.request.method == "POST" else r.fallback())
     page.route("**/api/taxonomies/discover-sources", discover)
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="New taxonomy").click()
     page.get_by_role("button", name="Draft & save taxonomy").click()
     page.get_by_text("stub").wait_for()
