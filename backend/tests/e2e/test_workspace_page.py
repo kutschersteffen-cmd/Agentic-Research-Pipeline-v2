@@ -40,7 +40,7 @@ def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
     assert page.locator(".wsp-band, .wsp-step").count() == 0
     for name in INVENTORY[ws]:  # every kind answers with a table or a line saying it is empty
         page.get_by_role("button", name=name, exact=True).click()
-        page.locator("main#main table, main#main p.muted").first.wait_for()
+        page.locator("main#main table, main#main p.muted:not([role=status]):not(.wbo-note)").first.wait_for()
         assert page.locator("main#main [role=alert]").count() == 0, name
 
 
