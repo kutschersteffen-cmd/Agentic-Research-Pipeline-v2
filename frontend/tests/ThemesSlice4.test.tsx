@@ -139,7 +139,7 @@ describe("Themes list: Ask banner (D4)", () => {
 
   it("is absent on a dossier page", async () => {  // AC-53
     mockList([], { d1: dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started")) });
-    render(<ThemeDossiers params={["d1"]} onFindCompanies={() => {}} onAsk={() => {}} />);
+    render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} onAsk={() => {}} /></QueryClientProvider>);
     expect(await screen.findByRole("heading", { level: 1, name: "Hydrogen" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Ask about Themes" })).toBeNull();
   });
@@ -183,8 +183,59 @@ describe("Themes list: R&D Lab head (D14)", () => {
 
   it("leaves a dossier page without the R&D Lab drawing", async () => {  // D14: dossier pages keep their heads
     mockList([], { d1: dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started")) });
-    const { container } = render(<ThemeDossiers params={["d1"]} onFindCompanies={() => {}} />);
+    const { container } = render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} /></QueryClientProvider>);
     await screen.findByRole("heading", { level: 1, name: "Hydrogen" });
     expect(container.querySelector('[data-workspace-drawing="rdLab"]')).toBeNull();
+  });
+});
+
+describe("the dossier page sections (research-workbench slice 6)", () => {
+  const withTaxonomy = (): Dossier => ({ ...dossier("d1", "Hydrogen", states("done", "done", "done", "waiting")), taxonomy_id: "tx1", steps: dossier("d1", "Hydrogen", states("done", "done", "done", "waiting")).steps.map((s, i) => ({ ...s, href: i === 3 ? "#/theme" : i === 2 ? "#/research" : i === 0 ? "#/spot" : null })) }) as Dossier;
+  const versions = [
+    { taxonomy_id: "tx1", version: 1, status: "ratified", name: "Hydrogen", theme: { name: "Hydrogen", description: "", activities: [] } },
+    { taxonomy_id: "tx1", version: 2, status: "draft", name: "Hydrogen", theme: { name: "Hydrogen", description: "Green hydrogen.", activities: [{ activity_id: "a1", name: "Electrolysers" }] } },
+  ];
+
+  it("shows Thesis, Definition, Universe, Value chain, Signals and Notes, each with its content", async () => {
+    mockList([], { d1: withTaxonomy() });
+    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions } as never);
+    vi.spyOn(api, "getEmergingThemesRadar").mockResolvedValue({ periods: [], companies: [], themes: [] } as never);
+    typed.GET.mockResolvedValue({ error: { detail: "no graph" } });
+    const onFind = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={onFind} /></QueryClientProvider>);
+    await screen.findByRole("heading", { level: 1, name: "Hydrogen" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Thesis", "Definition", "Universe", "Value chain", "Signals", "Notes"]);
+    expect(await screen.findByText("Green hydrogen.")).toBeTruthy();
+    expect(screen.getByText("Electrolysers")).toBeTruthy();
+    expect(screen.getByText("v2 · draft")).toBeTruthy();
+    expect(screen.getByText("No scans of this theme yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: /Find companies|Match/i }));
+    expect(onFind).toHaveBeenCalledWith("tx1");
+  });
+
+  it("shelves with a reason and offers Un-shelve", async () => {
+    const d = dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started"));
+    mockList([], { d1: d });
+    vi.spyOn(api, "getEmergingThemesRadar").mockResolvedValue({ periods: [], companies: [], themes: [] } as never);
+    const patch = vi.spyOn(api, "patchDossier").mockResolvedValue({ ...d, status: "shelved", shelved_reason: "Too early", shelved_by: "ana" } as never);
+    render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} /></QueryClientProvider>);
+    fireEvent.change(await screen.findByLabelText("Reason"), { target: { value: "Too early" } });
+    fireEvent.click(screen.getByRole("button", { name: "Shelve" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("d1", { status: "shelved", reason: "Too early" }));
+    expect(await screen.findByRole("button", { name: "Un-shelve" })).toBeTruthy();
+  });
+
+  it("chooses a taxonomy for a dossier that has none", async () => {
+    const d = dossier("d1", "Hydrogen", states("done", "not_started", "not_started", "not_started"));
+    mockList([], { d1: d });
+    vi.spyOn(api, "getEmergingThemesRadar").mockResolvedValue({ periods: [], companies: [], themes: [] } as never);
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [{ taxonomy_id: "tx9", name: "Alpha", version: 1, status: "ratified", theme: { name: "Alpha", description: "", activities: [] } }] } as never);
+    const patch = vi.spyOn(api, "patchDossier").mockResolvedValue({ ...d, taxonomy_id: "tx9" } as never);
+    render(<QueryClientProvider client={createQueryClient()}><ThemeDossiers params={["d1"]} onFindCompanies={() => {}} /></QueryClientProvider>);
+    const select = await screen.findByLabelText("Choose a taxonomy", { selector: "select" });
+    await waitFor(() => expect(within(select).getAllByRole("option").length).toBeGreaterThan(1));
+    fireEvent.change(select, { target: { value: "tx9" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Choose a taxonomy" })[0]);
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("d1", { taxonomy_id: "tx9" }));
   });
 });

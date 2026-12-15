@@ -73,6 +73,15 @@ function argusMoved(path: string, query: string): string | null {
   return `#/argus/inspector/${rest.join("/")}${query}`;
 }
 
+/** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
+ * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
+function themeLabMoved(hash: string): string | null {
+  if (hash === "#/taxonomy") return "#/rdLab/new";
+  if (hash === "#/theme") return "#/rdLab/match";
+  const run = /^#\/theme\/([^/]+)$/.exec(hash);
+  return run ? `#/rdLab/match/${run[1]}/review` : null;
+}
+
 /** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
  * query on the old address has no other meaning. */
 function agentModeMoved(path: string): string | null {
@@ -100,6 +109,8 @@ export function redirectHash(full: string): string | null {
   if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
   const argus = argusMoved(hash, query);
   if (argus) return argus;
+  const themeLab = themeLabMoved(hash);
+  if (themeLab) return themeLab;
   const portfolios = portfolioMonitoringMoved(hash);
   if (portfolios) return portfolios;
   const review = reviewMoved(hash);

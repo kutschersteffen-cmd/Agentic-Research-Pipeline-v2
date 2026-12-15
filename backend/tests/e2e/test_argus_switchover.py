@@ -120,7 +120,7 @@ def _shows_handed_over(page, names):
 
 
 def test_thematic_universe_hands_over_to_step_1(page):  # AC-65
-    page.goto(f"{URL}/#/theme/{_theme_run()}")
+    page.goto(f"{URL}/#/rdLab/match/{_theme_run()}/results")
     page.get_by_role("button", name=re.compile(r"Save 2 companies as a universe")).click()
     page.get_by_role("button", name=re.compile(r"Argus")).click()
     _shows_handed_over(page, ["Handover Alpha", "Handover Beta"])

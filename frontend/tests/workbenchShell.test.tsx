@@ -110,6 +110,9 @@ describe("the palette's list (AC-6, AC-7)", () => {
       { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/taxonomy" },
       { label: "Match companies", href: "#/theme" }, { label: "New note", href: "#/agent" }]);
   });
+  it("sends New theme and Match companies to Theme Lab once slice 6 is on main", () => {
+    expect(paletteItems([], [], new Set([1, 6])).slice(1, 3)).toEqual([{ label: "New theme", href: "#/rdLab/new" }, { label: "Match companies", href: "#/rdLab/match" }]);
+  });
   it("sends each old name to its 'until then' address until its slice is on main, and then to the new one", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
     expect(href(items, "Needs you")).toEqual(["#/inbox"]);

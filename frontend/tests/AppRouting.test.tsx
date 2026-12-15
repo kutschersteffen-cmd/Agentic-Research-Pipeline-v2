@@ -68,6 +68,9 @@ beforeEach(() => {
       if (url.includes("/api/stewardship/drafts")) {
         return new Response(JSON.stringify({ drafts: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("/api/theme-graph")) {
+        return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -236,7 +239,7 @@ describe("Taxonomy routes (theme-catalog slice 6)", () => {
     vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
     renderEntry(["/taxonomy/open/tax_wind"]);
     expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
-    expect(screen.getByRole("tablist", { name: "Steps" })).toBeTruthy();
+    expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull(); // slice 6: the steps are the list pane's dot stepper
   });
 
   it("#/taxonomy/new opens the New taxonomy tab", async () => {
