@@ -7,24 +7,24 @@ import { ContextBriefBody } from "./ContextBrief";
 import { DecisionBar } from "./DecisionBar";
 import { MentionCitationList } from "./MentionCitationList";
 import { dossierHref, dossierOfCandidate } from "../lib/dossiers";
-import { useWatched } from "../lib/watchedThemes";
-import { SignalChart } from "./workbench/SignalChart";
 import { errorDetail } from "../lib/themeLayers";
-import { one, percent } from "../lib/radar";
+import { flagLine, one, percent } from "../lib/radar";
 import type { EmergingThemeCandidate, RadarTheme } from "../types";
 
 type Decision = "promote" | "reject" | "disconfirm";
 
-/** The panel's Theme tab of one radar theme (spec theme-radar-screen, research-workbench slice 6): why the flag is up, the chart of its scans,
- * the news and filings that mention it, and either its candidate with the decision actions or the signals it has so far. */
+/** The side panel of one radar theme (spec theme-radar-screen): why the flag is up, its scans, and either its candidate with
+ * the decision actions or the signals it has so far. */
 export function ThemePanel({
   theme,
   universePath,
+  onClose,
   onDecided,
   onNavigate,
 }: {
   theme: RadarTheme;
   universePath: string | null;
+  onClose: () => void;
   /** Called after a decision went through, so the radar loads again. */
   onDecided: () => void;
   onNavigate?: (tab: "taxonomy" | "theme") => void;
@@ -41,7 +41,6 @@ export function ThemePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gated, setGated] = useState<string | null>(null);
-  const { watched, toggle } = useWatched();
 
   async function decide(c: EmergingThemeCandidate, kind: Decision) {
     const why = reason.trim();
@@ -69,7 +68,7 @@ export function ThemePanel({
     setError(null);
     try {
       const started = await api.startThemeRun({ taxonomy_id: c.promoted_to_taxonomy_id, universe_path: universePath });
-      window.location.hash = `#/rdLab/match/${encodeURIComponent(started.run_id)}`;
+      window.location.hash = `#/theme/${encodeURIComponent(started.run_id)}`;
     } catch (err) {
       const message = (err as Error).message;
       // A promoted taxonomy is a draft: it runs once ratified and its schema released in the Library.
@@ -85,8 +84,12 @@ export function ThemePanel({
   const disabled = busy || !reason.trim();
 
   return (
-    <div className="radar-panel" aria-label="Theme details">
-      <SignalChart theme={theme} label={theme.label} />
+    <aside className="radar-panel" aria-label="Theme details">
+      <div className="radar-panel-head">
+        <h2>{theme.label}</h2>
+        <button className="secondary" onClick={onClose}>Close</button>
+      </div>
+      <p className="radar-flagline">{flagLine(theme)}</p>
 
       <h3>Scan history</h3>
       <table aria-label="Scan history">
@@ -118,10 +121,8 @@ export function ThemePanel({
             </p>
             <p><strong>Rationale:</strong> {candidate.rationale}</p>
             <p><strong>Why this would move markets:</strong> {candidate.economic_rationale}</p>
-            <h3>News flow</h3>
-            <MentionCitationList citations={candidate.corroborating_sources.filter((c) => c.source_type !== "edgar_fts")} />
-            <h3>Filings that mention it</h3>
-            <MentionCitationList citations={candidate.corroborating_sources.filter((c) => c.source_type === "edgar_fts")} />
+            <p><strong>Corroborating sources:</strong></p>
+            <MentionCitationList citations={candidate.corroborating_sources} />
 
             {candidate.xbrl_corroboration.length > 0 && (
               <>
@@ -173,8 +174,7 @@ export function ThemePanel({
               <div className="toolbar">
                 <input aria-label="Reason" placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <input aria-label="Existing ratified taxonomy id" placeholder="Existing ratified taxonomy_id (optional)" value={taxonomyId} onChange={(e) => setTaxonomyId(e.target.value)} />
-                <DecisionBar approveLabel="Promote" rejectLabel="Not a candidate" onApprove={() => decide(candidate, "promote")} onReject={() => decide(candidate, "reject")} disabled={disabled}>
-                  <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}>Watch</button>
+                <DecisionBar approveLabel="Promote" onApprove={() => decide(candidate, "promote")} onReject={() => decide(candidate, "reject")} disabled={disabled}>
                   <button onClick={() => decide(candidate, "disconfirm")} disabled={disabled} className="danger-outline">Disconfirm</button>
                 </DecisionBar>
               </div>
@@ -200,23 +200,16 @@ export function ThemePanel({
             {error && <p className="error-text" role="alert">{error}</p>}
           </>
         ) : (
-          <>
-            {!loaded.isError && !(ref && loaded.isPending) && (
-              <>
-                <h3>Signals</h3>
-                <ul>{theme.labels.map((l) => <li key={l}>{l}</li>)}</ul>
-                <p className="muted">No candidate yet: this theme has not passed the source and action checks.</p>
-                <p className="muted">{theme.company_count} companies named</p>
-              </>
-            )}
-            <div className="toolbar decision-bar">
-              <button type="button" disabled>Promote</button>
-              <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}>Watch</button>
-              <button type="button" className="danger-outline" disabled>Not a candidate</button>
-            </div>
-          </>
+          !loaded.isError && !(ref && loaded.isPending) && (
+            <>
+              <h3>Signals</h3>
+              <ul>{theme.labels.map((l) => <li key={l}>{l}</li>)}</ul>
+              <p className="muted">No candidate yet: this theme has not passed the source and action checks.</p>
+              <p className="muted">{theme.company_count} companies named</p>
+            </>
+          )
         )}
       </div>
-    </div>
+    </aside>
   );
 }

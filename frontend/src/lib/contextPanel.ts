@@ -165,17 +165,6 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
 
-/** Opens the panel once when the page opens, from 761 px up (a phone keeps the page and opens the panel on request): for a page whose
- * settings live in the panel, which would otherwise stay hidden below 1600 px. */
-export function useShowPanelOnMount() {
-  const show = useContext(PanelShowContext);
-  const latest = useRef(show);
-  latest.current = show;
-  useEffect(() => {
-    if (window.matchMedia?.("(min-width: 761px)").matches) latest.current();
-  }, []);
-}
-
 /** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
 export const PanelHideContext = createContext<() => void>(() => undefined);
 

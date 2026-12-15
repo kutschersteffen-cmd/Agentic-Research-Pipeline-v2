@@ -53,14 +53,12 @@ interface Props {
   catalog?: boolean;
   /** `#/taxonomy/new` shows the New taxonomy tab. */
   creating?: boolean;
-  /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6). */
-  tab?: string;
 }
 
 const themeUrl = (id: string) => `#/taxonomy/theme/${encodeURIComponent(id)}`;
 
-export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Props = {}) {
-  const routedTab = SUB_TABS.find((t) => t.id === tab)?.id ?? (catalog ? "catalog" : creating ? "new" : null);
+export function TaxonomyLibrary({ catalog = false, creating = false }: Props = {}) {
+  const routedTab = catalog ? "catalog" : creating ? "new" : null;
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(routedTab ?? "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
@@ -80,14 +78,15 @@ export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Prop
     refreshLibrary();
   }, [sub]);
 
-  // The address follows the tab: `#/taxonomy/<tab>`; with none it is the Library.
+  // The address follows the Library, Theme catalog and New taxonomy tabs; leaving a routed tab for another moves it back to the Library.
   useEffect(() => {
-    setSub(routedTab ?? "library");
+    setSub((s) => routedTab ?? (s === "catalog" || s === "new" ? "library" : s));
   }, [routedTab]);
 
   function chooseTab(id: (typeof SUB_TABS)[number]["id"]) {
     setSub(id);
-    window.location.hash = `#/taxonomy/${id}`;
+    if (id === "catalog" || id === "new") window.location.hash = `#/taxonomy/${id}`;
+    else if (routedTab) window.location.hash = "#/taxonomy";
   }
 
   return (

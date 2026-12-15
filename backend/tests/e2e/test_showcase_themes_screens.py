@@ -46,7 +46,7 @@ def match(citations, rationale="Builds batteries."):
 def theme_results(page, *citations, rationale="Builds batteries.", open_panel=True):
     page.route("**/api/runs/run_t", lambda r: r.fulfill(json=manifest()))
     page.route("**/api/themes/runs/run_t/results*", lambda r: r.fulfill(json={"results": [match(list(citations), rationale)]}))
-    page.goto(f"{URL}/#/rdLab/match/run_t/results")
+    page.goto(f"{URL}/#/theme/run_t")
     page.get_by_role("cell", name="Acme").wait_for()
     if open_panel:  # a row opens the Company detail panel, on its Source tab (rd-lab-target-state D8)
         page.get_by_role("cell", name="Acme").click()
@@ -118,7 +118,7 @@ def test_long_candidate_detail_wraps(page):  # theme-radar-screen AC-49 (was sho
     page.route("**/api/emerging-themes/runs/et1/candidates", lambda r: r.fulfill(json={"candidates": [candidate]}))
     page.goto(f"{URL}/#/emergingThemes")
     page.locator("tr[data-radar-id=r2]").click()
-    panel = page.get_by_role("complementary", name="Context")
+    panel = page.get_by_role("complementary", name="Theme details")
     panel.get_by_text("Rationale:").wait_for()
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
 
@@ -137,7 +137,7 @@ class Polls:
 def _running_card(page, answers):
     polls = Polls(page, answers)
     page.route("**/api/themes/runs/run_t/results*", lambda r: r.fulfill(json={"results": []}))
-    page.goto(f"{URL}/#/rdLab/match/run_t/results")
+    page.goto(f"{URL}/#/theme/run_t")
     page.locator(".run-progress").wait_for()
     return polls
 

@@ -72,18 +72,18 @@ describe("opening Argus with a schema", () => {
 });
 
 describe("Stepper step 4", () => {
-  it("sends to the central Schema Workbench instead of embedding it, beside the state line and a Release schema button (AC-136, AC-52)", async () => {
+  it("shows the workbench at once, beside the state line and a Release schema button (AC-136)", async () => {
     mockSchema(schema());
     render(<TaxonomyStepSchema ratified={taxonomy} />);
-    expect(await screen.findByText(/Not released/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open in Schema Workbench" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Schema Workbench" })).toBeNull();
+    expect(await screen.findByRole("region", { name: "Schema Workbench" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Schema Workbench" })).toBeNull();
+    expect(screen.getByText(/Not released/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Release schema" })).toBeTruthy();
   });
 
   it("asks for a ratified version first", () => {
     render(<TaxonomyStepSchema ratified={null} />);
-    expect(screen.getByText(/Ratify in Check and send first/)).toBeTruthy();
+    expect(screen.getByText(/Ratify in step 3 first/)).toBeTruthy();
   });
 });
 

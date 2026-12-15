@@ -61,7 +61,7 @@ def test_radar_lists_filters_and_opens_a_panel(page):  # AC-30, AC-33, AC-38
     assert page.locator("circle[data-radar-id]").count() == 1
     page.locator("[data-flag=rising]").click()
     page.locator("tr[data-radar-id=r1]").click()
-    panel = page.get_by_role("complementary", name="Context")
+    panel = page.get_by_role("complementary", name="Theme details")
     panel.get_by_text("Accelerating · burst 73.6 · share 20.0% vs 4.0% baseline").wait_for()
     assert panel.get_by_role("table", name="Scan history").locator("tbody tr").count() == 6
 
@@ -71,7 +71,7 @@ def test_radar_and_panel_fit_the_screen(page, size):  # AC-47, AC-49
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.goto(f"{URL}/#/emergingThemes")
     page.locator("tr[data-radar-id=r2]").click()
-    panel = page.get_by_role("complementary", name="Context")
+    panel = page.get_by_role("complementary", name="Theme details")
     panel.get_by_text("Rationale:").wait_for()
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
     assert page.evaluate("document.scrollingElement.scrollWidth") <= size[0]

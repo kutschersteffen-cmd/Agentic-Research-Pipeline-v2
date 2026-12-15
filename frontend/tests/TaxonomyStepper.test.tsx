@@ -22,6 +22,7 @@ const GRAPH = { taxonomy_id: "tax_s", version: 1, taxonomy_status: "draft", node
 let versions: Taxonomy[];
 let graph: (() => Response) | null;
 const onUse = vi.fn();
+const tabs = () => within(screen.getByRole("tablist", { name: "Steps" })).getAllByRole("tab");
 const renderStepper = (step?: string) => render(<QueryClientProvider client={createQueryClient()}><TaxonomyStepper taxonomyId="tax_s" step={step} onUseInTheme={onUse} /></QueryClientProvider>);
 
 beforeEach(() => {
@@ -47,14 +48,16 @@ afterEach(() => {
 });
 
 describe("the theme stepper", () => {
-  it("AC-11, AC-12, AC-15 (slice 6): a draft opens on Activities with its value chain, and the page has no tab strip", async () => {
+  it("AC-11, AC-12, AC-15: a draft with an open proposal starts on the graph step, and only that tab is in the tab order", async () => {
     versions = [tax(1, "draft")];
     graph = () => json(GRAPH);
     renderStepper();
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Stepper test");
-    expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).toBeTruthy();
-    expect(await screen.findByText("Open full graph")).toBeTruthy();
-    expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull();
+    await waitFor(() => expect(within(tabs()[1]).getByText("2 nodes · 1 open")).toBeTruthy());
+    expect(screen.getByRole("tablist", { name: "Steps" })).toBeTruthy();
+    expect(tabs().map((t) => t.getAttribute("data-state"))).toEqual(["done", "open", "locked", "locked"]);
+    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
+    expect(tabs().map((t) => t.getAttribute("tabindex"))).toEqual(["-1", "0", "-1", "-1"]);
   });
 
   it("AC-13: while proposals are open the ratify button is disabled and says why", async () => {
@@ -65,13 +68,28 @@ describe("the theme stepper", () => {
     expect(await screen.findByText("Decide the 1 open graph proposals first.")).toBeTruthy();
   });
 
+  it("AC-14: arrow keys, Home and End move between the tabs and wrap", async () => {
+    versions = [tax(1, "draft")];
+    graph = () => json(GRAPH);
+    renderStepper("graph");
+    await screen.findByRole("tabpanel");
+    const press = (key: string) => { fireEvent.keyDown(document.activeElement ?? tabs()[1], { key }); return window.location.hash; };
+    tabs()[1].focus();
+    expect(press("ArrowRight")).toBe("#/taxonomy/theme/tax_s/ratify");
+    expect(press("End")).toBe("#/taxonomy/theme/tax_s/schema");
+    expect(press("ArrowRight")).toBe("#/taxonomy/theme/tax_s/activities");
+    expect(press("Home")).toBe("#/taxonomy/theme/tax_s/activities");
+    expect(press("ArrowLeft")).toBe("#/taxonomy/theme/tax_s/schema");
+  });
+
   it("AC-16, AC-17: an unknown step acts as the current one; schema before ratifying says what it waits for", async () => {
     versions = [tax(1, "draft")];
     const view = renderStepper("bogus");
-expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).toBeTruthy();
+    await screen.findByRole("tabpanel");
+    expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
     view.unmount();
     renderStepper("schema");
-    expect(await screen.findByText("The schema is generated from a ratified version. Ratify in Check and send first.")).toBeTruthy();
+    expect(await screen.findByText("The schema is generated from a ratified version. Ratify in step 3 first.")).toBeTruthy();
   });
 
   it("AC-22, AC-28: a ratified version without a graph says so and offers the way on", async () => {
@@ -79,9 +97,9 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     renderStepper("graph");
     expect(await screen.findByText("Version 1 is ratified without a graph. Start version 2 in step 1 to add one.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start the graph" })).toBeNull();
-    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/new");
-    expect(screen.getAllByText("v1 · ratified").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("link", { name: "Next: Match companies →" }));
+    expect(screen.getByRole("link", { name: "Define theme" }).getAttribute("href")).toBe("#/taxonomy");
+    expect(screen.getByText("v1 · ratified")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Next: Theme Builder →" }));
     expect(onUse).toHaveBeenCalledWith("tax_s");
   });
 
@@ -89,8 +107,9 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     versions = [tax(2, "draft"), tax(1, "ratified")];
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue({ schema_id: "s", version: 1, release_flag: false, fields: [] } as never);
     renderStepper();
-    expect((await screen.findAllByText("v2 · draft")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("v1 · ratified").length).toBeGreaterThan(0);
+    expect(await screen.findByText("v2 · draft")).toBeTruthy();
+    expect(screen.getByText("v1 · ratified")).toBeTruthy();
+    await waitFor(() => expect(within(tabs()[3]).getByText("v1 · Not released")).toBeTruthy());
   });
 
   it("step 1 saves a new version, maps standards and reports a failure", async () => {
@@ -132,7 +151,7 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     await ask();
     expect((await screen.findByRole("alert")).textContent).toBe("1 graph proposals are still open");
     await ask();
-    await waitFor(() => expect(screen.getAllByText("Ratified by approver1 on 2026-12-01")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText("Ratified by approver1 on 2026-12-01")).toHaveLength(2)); // the tab and the panel
     expect(ratify).toHaveBeenCalledWith("tax_s", { version: 1 });
     expect(screen.queryByRole("button", { name: "Ratify version 1…" })).toBeNull();
   });
@@ -142,27 +161,5 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     vi.spyOn(api, "getTaxonomySchema").mockResolvedValue({ schema_id: "s", version: 1, release_flag: false, fields: [] } as never);
     renderStepper("schema");
     expect(await screen.findByText("Schema: Not released")).toBeTruthy();
-  });
-  it("slice 6: Describe shows the theme's own fields, and Material topics says none exist yet", async () => {
-    versions = [tax(1, "draft", { source_notes: "From the catalog.", derivation_method: "llm_draft" })];
-    const view = renderStepper("describe");
-    expect(await screen.findByText("From the catalog.")).toBeTruthy();
-    expect(screen.getByText("llm draft")).toBeTruthy();
-    view.unmount();
-    renderStepper("topics");
-    expect(await screen.findByText("No material topics defined yet.")).toBeTruthy();
-  });
-
-  it("slice 6: a row selects an activity and Descope marks it out of scope", async () => {
-    versions = [tax(1, "draft")];
-    graph = () => json(GRAPH);
-    renderStepper("activities");
-    const row = (await screen.findByText("Stack making", { selector: "td, td *" })).closest("tr")!;
-    fireEvent.click(row);
-    await waitFor(() => expect(row.getAttribute("data-selected")).toBe("true"));
-    fireEvent.click(within(row).getByRole("button", { name: /Descope/ }));
-    expect(await screen.findByText("Out of scope", { selector: "td *, td" })).toBeTruthy();
-    fireEvent.click(within(row).getByRole("button", { name: /Restore/ }));
-    await waitFor(() => expect(within(row).queryByText("Out of scope")).toBeNull());
   });
 });

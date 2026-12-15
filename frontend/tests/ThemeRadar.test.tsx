@@ -7,7 +7,6 @@ import { api } from "../src/api/client";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { dropRadar } from "../src/lib/useRadar";
-import { PanelHost } from "./PanelHost";
 import type { RadarResponse, RadarTheme } from "../src/types";
 
 const PERIODS = ["2026-W40", "2026-W41", "2026-W42", "2026-W43", "2026-W44", "2026-W45"];
@@ -43,7 +42,7 @@ function setup(radar: RadarResponse | Error = R, radarId: string | null = null) 
   const candidates = vi.spyOn(api, "getEmergingThemesCandidates").mockResolvedValue({ total: 1, candidates: [CANDIDATE] } as never);
   vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
   vi.spyOn(api, "listDossiers").mockResolvedValue({ items: [] } as never);
-  const view = render(<QueryClientProvider client={createQueryClient()}><PanelHost><EmergingThemesDetector radarId={radarId} /></PanelHost></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={createQueryClient()}><EmergingThemesDetector radarId={radarId} /></QueryClientProvider>);
   return { load, candidates, view };
 }
 const rowIds = () => Array.from(document.querySelectorAll("table[aria-label='Themes on the radar'] tbody tr")).map((r) => r.getAttribute("data-radar-id"));
@@ -107,7 +106,7 @@ describe("Theme Radar page", () => {
     setup();
     await screen.findByText("Sodium-ion batteries", { selector: "td" });
     fireEvent.click(document.querySelector("tr[data-radar-id=r1]")!);
-    const panel = screen.getByRole("complementary", { name: "Context" });
+    const panel = screen.getByRole("complementary", { name: "Theme details" });
     expect(within(panel).getByRole("heading", { name: "Sodium-ion batteries" })).toBeTruthy();
     expect(within(panel).getByText("Accelerating · burst 73.6 · share 20.0% vs 5.0% baseline")).toBeTruthy();
     const rows = within(within(panel).getByRole("table", { name: "Scan history" })).getAllByRole("row");
@@ -116,13 +115,13 @@ describe("Theme Radar page", () => {
     expect(within(panel).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["cell plant", "grid storage"]);
     expect(within(panel).getByText("No candidate yet: this theme has not passed the source and action checks.")).toBeTruthy();
     fireEvent.click(document.querySelector("circle[data-radar-id=r3]")!);
-    expect(within(screen.getByRole("complementary", { name: "Context" })).getByRole("heading", { name: "Solid-state transformers" })).toBeTruthy();
+    expect(within(screen.getByRole("complementary", { name: "Theme details" })).getByRole("heading", { name: "Solid-state transformers" })).toBeTruthy();
     expect(screen.getByText("New this scan: no growth rate until its second scan.")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "Escape" }); // the shell's Escape; the panel has no Close button of its own
-    expect(screen.queryByRole("complementary", { name: "Context" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary", { name: "Theme details" })).toBeNull();
     cleanup();
     setup(R, "r4");
-    expect((await screen.findByRole("complementary", { name: "Context" })).querySelector("h2")!.textContent).toBe("Industrial heat pumps");
+    expect((await screen.findByRole("complementary", { name: "Theme details" })).querySelector("h2")!.textContent).toBe("Industrial heat pumps");
   });
 
   it("decides a candidate from the panel and loads the radar again", async () => {  // AC-40, AC-41
@@ -133,7 +132,7 @@ describe("Theme Radar page", () => {
     await screen.findByText("Two utilities placed firm orders.");
     expect((screen.getByRole("button", { name: "Promote" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "noise" } });
-    fireEvent.click(screen.getByRole("button", { name: "Not a candidate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(reject).toHaveBeenCalledWith("et1", "e2", "noise"));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   });

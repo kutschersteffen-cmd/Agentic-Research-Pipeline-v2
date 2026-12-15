@@ -70,5 +70,5 @@ def test_candidates_failure_shows_one_line(page):
 
 def test_taxonomy_list_failure_is_shown(page):
     fail(page, "**/api/taxonomies")
-    page.goto(f"{URL}/#/taxonomy/library")
+    page.goto(f"{URL}/#/taxonomy")
     page.get_by_role("alert").filter(has_text="The taxonomy list could not be loaded: boom").wait_for()

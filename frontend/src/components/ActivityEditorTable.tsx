@@ -12,7 +12,7 @@ function CodeList({ label, codes }: { label: string; codes: { code: string; labe
   );
 }
 
-export function StandardsMappingDisplay({ mapping }: { mapping: ActivityStandardsMapping }) {
+function StandardsMappingDisplay({ mapping }: { mapping: ActivityStandardsMapping }) {
   const hasAny = mapping.nace_codes.length || mapping.naics_codes.length || mapping.sic_codes.length || mapping.gics.length;
   if (!hasAny && mapping.unmapped_sectors.length === 0) return null;
   return (

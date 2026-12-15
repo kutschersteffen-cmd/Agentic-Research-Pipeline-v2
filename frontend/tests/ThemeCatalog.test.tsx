@@ -253,7 +253,7 @@ describe("catalog states and tabs", () => {
     expect((await screen.findByText(/The sector gaps could not be loaded/)).textContent).toContain("boom");
   });
 
-  it("the tabs move the address: each tab has its own #/taxonomy/<tab> address, the Library tab is #/taxonomy/library", async () => {
+  it("the tabs move the address: Theme catalog to #/taxonomy/catalog, any other tab back to #/taxonomy", async () => {
     window.location.hash = "#/taxonomy";
     const view = render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary /></QueryClientProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Theme catalog" }));
@@ -261,7 +261,7 @@ describe("catalog states and tabs", () => {
     expect(await screen.findByText("Theme candidates")).toBeTruthy();
     view.rerender(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary catalog /></QueryClientProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Compare & merge" }));
-    expect(window.location.hash).toBe("#/taxonomy/compare");
+    expect(window.location.hash).toBe("#/taxonomy");
     expect(screen.queryByText("Theme candidates")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
     expect(window.location.hash).toBe("#/taxonomy/new");

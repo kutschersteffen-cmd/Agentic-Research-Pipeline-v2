@@ -11,7 +11,6 @@ import { TraceColumns, TraceList } from "../components/ThemeGraphCanvas";
 import { useNarrow } from "../lib/useNarrow";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
-import { useThemeGraph } from "../lib/useThemeGraph";
 import { columnsOf, countsLine, queueItems, graphUrl, type Direction, type GraphEdge, type GraphEntry, type GraphNode } from "../lib/themeGraphView";
 
 const DIRECTIONS: { id: Direction; label: string }[] = [
@@ -25,6 +24,16 @@ interface Props {
   version: number;
   /** The focus node; the graph's theme node when the URL names none. */
   nodeId?: string;
+}
+
+/** The graph of one taxonomy version; shared by this page and the theme stepper, so one cache entry serves both. */
+export function useThemeGraph(taxonomyId: string, version: number) {
+  const path = { taxonomy_id: taxonomyId, version };
+  return useQuery({
+    queryKey: ["theme-graph", taxonomyId, version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path } })),
+    retry: false,
+  });
 }
 
 /** True when the server answered "no graph" for this version: the graph was never started. */

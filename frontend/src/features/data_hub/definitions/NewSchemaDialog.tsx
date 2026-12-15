@@ -14,17 +14,15 @@ const ROUTES: [Route, string][] = [["text", "From text"], ["document", "From a d
 /** `New schema`: a name and one of four routes. A preset or a copy is saved at once as v1; a draft from text is handed to
  * `onDrafted` and saved from the editor; a document starts a draft in the background (`onDocumentStarted`) and, once it is
  * ready while the dialog is open, `onDocumentReady` opens it in the editor. */
-export function NewSchemaDialog({ rows, initialName = "", onClose, onCreated, onDrafted, onDocumentStarted, onDocumentReady }: {
+export function NewSchemaDialog({ rows, onClose, onCreated, onDrafted, onDocumentStarted, onDocumentReady }: {
   rows: SchemaOverviewRow[];
-  /** The name the field starts with (a theme's name, from its Extraction schema step). */
-  initialName?: string;
   onClose: () => void;
   onCreated: (schemaId: string) => void;
   onDrafted: (schema: DataPointSchema) => void;
   onDocumentStarted: () => void;
   onDocumentReady: (draftId: string) => void;
 }) {
-  const [name, setName] = useState(initialName);
+  const [name, setName] = useState("");
   const [route, setRoute] = useState<Route>("text");
   const [text, setText] = useState("");
   const [presetId, setPresetId] = useState("");
