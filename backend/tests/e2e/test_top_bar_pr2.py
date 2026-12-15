@@ -13,13 +13,8 @@ def _box(loc):
     return loc.bounding_box()
 
 
-def test_step_focus_visible(page):  # noqa: F811
-    _open(page, "/#/rdLab")
-    step = page.locator("a.wsp-step").first  # workspace page slice 4: a step card is a link
-    step.focus()
-    page.keyboard.press("Shift+Tab")
-    page.keyboard.press("Tab")
-    assert _style(step, "outlineStyle") != "none"
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more
+
 
 
 def _runs_stub(pg, runs, pattern="**/api/runs"):

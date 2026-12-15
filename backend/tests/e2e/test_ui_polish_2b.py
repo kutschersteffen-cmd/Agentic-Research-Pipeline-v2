@@ -30,8 +30,4 @@ def test_ac11b_stacked_below_1100_and_elsewhere(page, path, width):  # noqa: F81
     assert intro["y"] >= h1["y"] + h1["height"] - 0.5, (h1, intro)
 
 
-def test_filter_chips_leave_other_chips_alone(page):  # noqa: F811
-    # Final check: the filter chips must not restyle the app's existing `.chip` tags (cadence chips on workspace pages).
-    _open(page, "/#/rdLab")
-    cadence = page.locator(".wsp-band .chip").first
-    assert _style(cadence, "cursor") != "pointer" and _box(cadence)["height"] < 32
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more

@@ -44,12 +44,8 @@ def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
         assert page.locator("main#main [role=alert]").count() == 0, name
 
 
-def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
-    _open(page, "/#/dataHub", 1440, 900)
-    box = page.locator("section.wsp-box")
-    assert box.get_by_role("heading").inner_text().startswith("Needs you")
-    page.get_by_role("button", name="Runs this month").click()
-    assert box.get_by_role("heading").inner_text().startswith("Runs this month")
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more
+
 
 
 def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F811  AC-47, AC-51; the context panel replaced the drawer (context-panel AC-4, AC-8)
