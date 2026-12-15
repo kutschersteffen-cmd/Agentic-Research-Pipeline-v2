@@ -117,11 +117,11 @@ export function Portfolios({ group }: { group: string | null }) {
       {portfolios.data && rows.length === 0 && <p className="muted" role="status">No portfolios match.</p>}
       {rows.length > 0 && (
         <div className="table-wrap">
-          <table className="data-table wb-table">
+          <table className="data-table pf-table">
             <thead><tr><th>Portfolio</th><th>Strategy</th><th>Client</th><th className="r">Alerts</th></tr></thead>
             <tbody>
               {sections(rows, by, groupList).flatMap((s) => [
-                ...(by === "none" ? [] : [<tr key={`g:${s.label}`} className="wb-grouprow"><th colSpan={4} scope="colgroup">{s.label} <span className="muted">· {s.rows.length}</span></th></tr>]),
+                ...(by === "none" ? [] : [<tr key={`g:${s.label}`} className="pf-grouprow"><th colSpan={4} scope="colgroup">{s.label} <span className="muted">· {s.rows.length}</span></th></tr>]),
                 ...s.rows.map((p) => <Row key={`${s.label}:${p.portfolio_id}`} p={p} alerts={live.get(p.portfolio_id) ?? 0} onDrag={drag(p.portfolio_id)} />),
               ])}
             </tbody>

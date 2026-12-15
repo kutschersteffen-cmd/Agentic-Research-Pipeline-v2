@@ -8,12 +8,12 @@ export function PortfolioListPane({ hash, search, onPick }: { hash: string; sear
   const total = useQuery(portfoliosQuery).data?.length;
   const groups = savedGroups(useQuery(groupsQuery).data ?? []);
   const open = new URLSearchParams(search).get("group");
-  const root = hash === "#/portfolios";
+  const root = hash === "#/portfolios"; // else a portfolio's page: "All portfolios" is where it sits
   return (
     <aside className="wb-list" aria-label="Portfolios" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2>Portfolios</h2>
       <ul>
-        <li><a href="#/portfolios" aria-current={root && !open ? "page" : undefined}>All portfolios{total === undefined ? "" : ` · ${total}`}</a></li>
+        <li><a href="#/portfolios" aria-current={!open ? (root ? "page" : "true") : undefined}>All portfolios{total === undefined ? "" : ` · ${total}`}</a></li>
       </ul>
       {groups.length > 0 && (
         <>

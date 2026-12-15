@@ -147,6 +147,12 @@ describe("the list pane", () => {
     expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([["All portfolios · 3", "#/portfolios", null], ["Pilot", "#/portfolios?group=g2", "page"]]);
     expect(within(pane).getByRole("heading", { name: "Saved groups" })).toBeTruthy();
   });
+
+  it("marks All portfolios as where a portfolio's page sits", async () => {
+    stub();
+    wrap(<PortfolioListPane hash="#/portfolios/p1/holdings" search="" onPick={() => {}} />);
+    expect((await screen.findByRole("link", { name: /All portfolios/ })).getAttribute("aria-current")).toBe("true");
+  });
 });
 
 describe("the page (AC-35)", () => {
@@ -160,6 +166,21 @@ describe("the page (AC-35)", () => {
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
     fireEvent.click(screen.getByText("RWE").closest("tr")!);
     expect(window.location.hash).toBe("#/companies/rwe/overview");
+  });
+
+  it("keeps the Holdings h2 when there are no holdings, and right-aligns only the number columns of Alerts", async () => {
+    stub();
+    api.GET.mockImplementation((path: string) => Promise.resolve({ data: path === "/api/portfolio/groups" ? GROUPS : { ...monitor, issuers: [] } }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    expect(await screen.findByRole("heading", { name: "Holdings", level: 2 })).toBeTruthy();
+    expect(screen.getByText("No registry-linked holdings yet.")).toBeTruthy();
+    cleanup();
+    stub();
+    client.listAlerts.mockResolvedValue([{ alert_id: "a1", scope_id: "s", portfolio_id: "p1", status: "open", category: "threshold", observed_value: 3, threshold_value: 2 }]);
+    wrap(<PortfolioPage portfolioId="p1" tab="engagement" />);
+    await screen.findByText("threshold");
+    const cells = within(screen.getByText("threshold").closest("tr")!).getAllByRole("cell");
+    expect(cells.map((c) => c.className)).toEqual(["", "", "", "r", "r", ""]);
   });
 
   it("opens an address without a tab on holdings", async () => {

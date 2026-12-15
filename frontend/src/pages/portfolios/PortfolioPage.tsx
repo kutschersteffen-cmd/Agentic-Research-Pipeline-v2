@@ -66,7 +66,7 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
         <>
           <h2>Programme gaps</h2>
           {data.programme_gaps.length === 0 ? <p className="muted">No programme gaps.</p> : (
-            <Table head={["Programme", "Assessed", "Flagged", "Average gap"]}>
+            <Table head={["Programme", "Assessed", "Flagged", "Average gap"]} numeric={["Assessed", "Flagged", "Average gap"]}>
               {data.programme_gaps.map((g) => (
                 <tr key={g.programme_id}><td>{g.label}</td><td className="r">{g.assessed_issuers}</td><td className="r">{g.flagged_issuers}</td><td className="r">{g.avg_gap_score === null ? "—" : formatNum(g.avg_gap_score)}</td></tr>
               ))}
@@ -80,11 +80,12 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
   );
 }
 
-function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+/** A table of the page; the columns named in `numeric` are right-aligned (their cells carry class `r`). */
+function Table({ head, numeric, children }: { head: string[]; numeric: string[]; children: React.ReactNode }) {
   return (
     <div className="table-wrap">
-      <table className="data-table wb-table">
-        <thead><tr>{head.map((h, i) => <th key={h} className={i > 0 ? "r" : undefined}>{h}</th>)}</tr></thead>
+      <table className="data-table pf-table">
+        <thead><tr>{head.map((h) => <th key={h} className={numeric.includes(h) ? "r" : undefined}>{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>
@@ -92,28 +93,24 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 }
 
 function Holdings({ issuers }: { issuers: Issuer[] }) {
-  if (issuers.length === 0) return <p className="muted" role="status">No registry-linked holdings yet.</p>;
   return (
     <>
       <h2>Holdings</h2>
-      <div className="table-wrap">
-        <table className="data-table wb-table">
-          <thead><tr><th>Issuer</th><th>Sector</th><th>Region</th><th className="r">Exposure</th><th className="r">Financed emissions</th><th className="r">WACI</th><th className="r">Composite</th></tr></thead>
-          <tbody>
-            {issuers.map((i) => (
-              <tr key={i.company_id} onClick={() => { window.location.hash = `#/companies/${encodeURIComponent(i.company_id)}/overview`; }}>
-                <td><a href={`#/companies/${encodeURIComponent(i.company_id)}/overview`}>{i.issuer_name}</a></td>
-                <td>{i.sector}</td>
-                <td>{i.region}</td>
-                <td className="r">{formatEur(i.exposure_eur)}</td>
-                <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
-                <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
-                <td className="r">{formatNum(i.composite_risk_score)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {issuers.length === 0 ? <p className="muted" role="status">No registry-linked holdings yet.</p> : (
+        <Table head={["Issuer", "Sector", "Region", "Exposure", "Financed emissions", "WACI", "Composite"]} numeric={["Exposure", "Financed emissions", "WACI", "Composite"]}>
+          {issuers.map((i) => (
+            <tr key={i.company_id} onClick={() => { window.location.hash = `#/companies/${encodeURIComponent(i.company_id)}/overview`; }}>
+              <td><a href={`#/companies/${encodeURIComponent(i.company_id)}/overview`}>{i.issuer_name}</a></td>
+              <td>{i.sector}</td>
+              <td>{i.region}</td>
+              <td className="r">{formatEur(i.exposure_eur)}</td>
+              <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
+              <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
+              <td className="r">{formatNum(i.composite_risk_score)}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
     </>
   );
 }
@@ -121,7 +118,7 @@ function Holdings({ issuers }: { issuers: Issuer[] }) {
 function Breakdowns({ rows }: { rows: Breakdown[] }) {
   if (rows.length === 0) return <p className="muted">Nothing to break down.</p>;
   return (
-    <Table head={["Name", "Weight", "Exposure", "Financed emissions", "Issuers"]}>
+    <Table head={["Name", "Weight", "Exposure", "Financed emissions", "Issuers"]} numeric={["Weight", "Exposure", "Financed emissions", "Issuers"]}>
       {rows.map((r) => (
         <tr key={r.label}><td>{r.label}</td><td className="r">{formatPct(r.weight_pct)}</td><td className="r">{formatEur(r.exposure_eur)}</td><td className="r">{formatNum(r.financed_emissions_ktco2e)} kt</td><td className="r">{r.issuer_count}</td></tr>
       ))}
@@ -131,15 +128,15 @@ function Breakdowns({ rows }: { rows: Breakdown[] }) {
 
 function AlertRows({ alerts }: { alerts: Alert[] }) {
   return (
-    <Table head={["Company", "Category", "Status", "Observed", "Threshold", "Triggered"]}>
+    <Table head={["Company", "Category", "Status", "Observed", "Threshold", "Triggered"]} numeric={["Observed", "Threshold"]}>
       {alerts.map((a) => (
         <tr key={`${a.scope_id}/${a.alert_id}`}>
           <td>{a.company_name ?? a.company_id ?? "—"}</td>
-          <td className="r">{a.category}</td>
-          <td className="r">{a.status}</td>
+          <td>{a.category}</td>
+          <td>{a.status}</td>
           <td className="r">{formatNum(a.observed_value)}</td>
           <td className="r">{formatNum(a.threshold_value)}</td>
-          <td className="r">{a.triggered_at?.slice(0, 10) ?? "—"}</td>
+          <td>{a.triggered_at?.slice(0, 10) ?? "—"}</td>
         </tr>
       ))}
     </Table>
