@@ -80,9 +80,9 @@ describe("areaOf", () => {
   });
 });
 
-describe("the rail's links until slices 2 and 4 build their pages", () => {
-  it("lands #/inbox on the Needs you page and #/portfolios on Portfolio analytics", () => {
-    expect([redirectHash("#/inbox"), redirectHash("#/portfolios"), redirectHash("#/portfolios/p1/holdings")]).toEqual(["#/review", "#/portfolio-monitoring", "#/portfolio-monitoring"]);
+describe("the rail's Portfolios link until slice 4 builds its page", () => {
+  it("lands #/portfolios on Portfolio analytics; #/inbox is a page of its own (slice 2)", () => {
+    expect([redirectHash("#/inbox"), redirectHash("#/portfolios"), redirectHash("#/portfolios/p1/holdings")]).toEqual([null, "#/portfolio-monitoring", "#/portfolio-monitoring"]);
   });
 });
 
@@ -104,8 +104,7 @@ describe("the list pane (AC-3)", () => {
 });
 
 describe("the palette's list (AC-6, AC-7)", () => {
-  // Slice 1 alone: each later slice that lands adds its number to LANDED_SLICES, so this list pins the set instead of reading main's.
-  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], [], new Set([1]));
+  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], []);
   it("lists the four actions first, going where slice 1 leaves them", () => {
     expect(items.slice(0, 4)).toEqual([
       { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/taxonomy" },
@@ -113,8 +112,8 @@ describe("the palette's list (AC-6, AC-7)", () => {
   });
   it("sends each old name to its 'until then' address until its slice is on main, and then to the new one", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
-    expect(href(items, "Needs you")).toEqual(["#/review"]);
-    expect(href(items, "Company ledger")).toEqual(["#/argus/ledger"]);
+    expect(href(items, "Needs you")).toEqual(["#/inbox"]);
+    expect(href(items, "Company ledger")).toEqual(["#/companies"]);
     expect(href(items, "Walkthrough")).toEqual(["#/argus/walkthrough"]);
     expect(href(items, "Inspector")).toEqual(["#/argus/inspector"]);
     expect(href(items, "Presentations & Reports")).toEqual(["#/reporting"]);
@@ -127,9 +126,6 @@ describe("the palette's list (AC-6, AC-7)", () => {
     expect(href(later, "Define theme")).toEqual(["#/rdLab/new"]);
     expect(later.slice(0, 4).map((i) => i.href)).toEqual(["#/argus/new", "#/rdLab/new", "#/rdLab/match", "#/agent"]);
     expect(href(later, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
-  });
-  it("sends Company ledger to Companies now that slice 3 is on main", () => {
-    expect(paletteItems([], []).filter((i) => i.label === "Company ledger").map((i) => i.href)).toEqual(["#/companies"]);
   });
 });
 

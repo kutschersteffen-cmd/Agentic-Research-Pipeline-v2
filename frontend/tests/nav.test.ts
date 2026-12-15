@@ -5,7 +5,7 @@ import { redirectHash } from "../src/lib/nav.ts";
 test("redirectHash sends each removed screen, and any path under it, to its replacement", () => {
   assert.equal(redirectHash("#/dashboard"), "#/home");
   assert.equal(redirectHash("#/dashboard/x"), "#/home");
-  assert.equal(redirectHash("#/tape"), "#/review");
+  assert.equal(redirectHash("#/tape"), "#/inbox");
   assert.equal(redirectHash("#/identity"), "#/argus/new");
   assert.equal(redirectHash("#/identity/abc"), "#/argus/new");
   assert.equal(redirectHash("#/discovery"), "#/argus/new");
@@ -42,7 +42,7 @@ test("redirectHash sends the company addresses to the company page (research-wor
 });
 
 test("redirectHash leaves every other hash alone", () => {
-  assert.equal(redirectHash("#/review"), null);
+  assert.equal(redirectHash("#/inbox"), null);
   assert.equal(redirectHash("#/dashboardx"), null);
   assert.equal(redirectHash(""), null);
 });

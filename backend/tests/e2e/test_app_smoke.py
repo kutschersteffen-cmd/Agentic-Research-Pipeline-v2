@@ -67,25 +67,25 @@ def test_start_top_bar_never_pushes_a_narrow_phone_sideways(page):
     assert page.evaluate("() => document.documentElement.scrollWidth") <= 360
 
 
-def test_navigating_to_the_review_queue_loads_it_from_the_api(page):
+def test_navigating_to_the_inbox_loads_it_from_the_api(page):
     page.goto(URL + "/#/home")
     page.wait_for_load_state("networkidle")
 
     with page.expect_response(lambda r: "/api/review" in r.url) as resp:
-        page.get_by_role("navigation", name="Main").get_by_role("link", name="Inbox").click()  # research-workbench slice 1: #/inbox lands on the Needs you page until slice 2
+        page.get_by_role("navigation", name="Main").get_by_role("link", name="Inbox").click()
     assert resp.value.ok
 
     page.wait_for_load_state("networkidle")
     # The rail's own request can answer first; wait for the lazy page itself.
-    expect(page.get_by_role("heading", name="Needs you")).to_be_visible()
-    assert page.title() == "Needs you · ARP"
+    expect(page.get_by_role("heading", name="Inbox", level=1)).to_be_visible()
+    assert page.title() == "Inbox · ARP"
     assert page.console_errors == []
 
 
 # App-wide top bar (spec 2026-11-15-app-wide-top-bar): the phone drawer is gone, so
 # test_phone_drawer_takes_focus_on_a_screen_without_a_sidebar_link is retired.
 
-ROUTES = ["/#/home", "/#/review", "/#/stewardiq", "/#/argus", "/#/history", "/#/library"]
+ROUTES = ["/#/home", "/#/inbox", "/#/stewardiq", "/#/argus", "/#/history", "/#/library"]
 
 
 def _open(page, path, width=1440, height=900):
@@ -139,8 +139,8 @@ def test_top_bar_fits_tablet_widths(page, width):
 
 
 def test_phone_rail_is_one_row_at_360(page):
-    # AC-4, with a long Inbox count (100 waiting for review): the rail stays a 56 px row at the bottom, tap targets are 44 px, nothing scrolls sideways.
-    page.route("**/api/waiting", _long_badge)
+    # AC-4, with a long Inbox count (100 rows): the rail stays a 56 px row at the bottom, tap targets are 44 px, nothing scrolls sideways.
+    page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
     assert page.locator("nav.wb-rail").bounding_box()["height"] == 56
     assert page.get_by_role("button", name="Search").bounding_box()["height"] >= 44
@@ -158,14 +158,16 @@ def test_overview_has_no_crumb_or_screens(page, path):
 
 
 
-def _long_badge(route):
-    route.fulfill(json={"review": 100, "decisions": 20, "ballots": 3, "total": 123})
+def _long_badge(route):  # 100 Inbox rows: sector-code items of one run
+    items = [{"item_key": f"k{n}", "kind": "sector_code", "run_id": "r1", "run_type": "extraction", "payload": {"name": f"C{n}"},
+              "state": "pending", "escalated": False, "high_risk": False, "decision": None} for n in range(100)]
+    route.fulfill(json={"items": items})
 
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
     # Review fix of the top bar, now for the 56 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
-    page.route("**/api/waiting", _long_badge)
+    page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
     assert rail["width"] == 56 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
