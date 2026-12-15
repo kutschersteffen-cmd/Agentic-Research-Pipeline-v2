@@ -3,11 +3,10 @@
 
 // Removed screens and the screen that now does their job.
 const RETIRED: [string, string][] = [
-  // The rail's Inbox and Portfolios links, until slices 2 and 4 of spec research-workbench build those pages (each removes its line).
-  ["inbox", "#/review"],
+  // The rail's Portfolios link, until slice 4 of spec research-workbench builds that page (it removes this line).
   ["portfolios", "#/portfolio-monitoring"],
   ["dashboard", "#/home"],
-  ["tape", "#/review"],
+  ["tape", "#/inbox"],
   // The old Extraction screens: the Argus flow does their job (#/argus/new opens step 1 of a new flow).
   ["extraction", "#/argus"],
   ["argusUniverse", "#/argus/new"],
@@ -39,6 +38,18 @@ const MOVED: [string, string][] = [
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 
+const OLD_REVIEW = "#/review";
+
+/** `#/review[/<run type>/<run>]` (the Needs you screen, spec research-workbench slice 2): extraction and transition-plan runs go to
+ * their Argus Review, theme runs to Theme Builder, everything else to the Inbox. */
+function reviewMoved(path: string): string | null {
+  if (path !== OLD_REVIEW && !path.startsWith(`${OLD_REVIEW}/`)) return null;
+  const [type, run] = path.slice(OLD_REVIEW.length).split("/").filter(Boolean);
+  if (!run) return "#/inbox";
+  if (type === "extraction" || type === "transition_plan") return `#/argus/review/${run}`;
+  return type === "theme" ? `#/theme/${run}` : "#/inbox";
+}
+
 const OLD_WALKTHROUGH = "#/argusWalkthrough";
 
 /** `#/argusWalkthrough[/run[/<run>] | /<run>[/<company>…]]` as it is now: under `#/argus/walkthrough`, where the whole run is
@@ -66,6 +77,8 @@ export function redirectHash(full: string): string | null {
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
   if (walkthrough) return walkthrough;
+  const review = reviewMoved(hash);
+  if (review) return review;
   const agentMode = agentModeMoved(hash);
   if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
