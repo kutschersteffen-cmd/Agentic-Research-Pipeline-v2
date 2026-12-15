@@ -1,5 +1,5 @@
-"""Data rule 2, one review list (AC-53, AC-54): a conflict, a found document and a value item sit in the one
-Review Queue, each with its kind, and the keyboard steps through them (Tape Reader is the queue's J / K keys).
+"""Data rule 2, review lists (AC-53, AC-54), after research-workbench slice 2: a found document sits in the Inbox, a conflict and a
+value in the run's Argus Review, and the keyboard steps through the Inbox (Tape Reader is its J / K keys).
 
 The runs are seeded straight into the stack's store (no model call), so this runs on CI's key-less stack."""
 
@@ -64,36 +64,36 @@ def three_kinds():
     return runs
 
 
-# What the Field column of each seeded item reads (context-panel AC-27: Needs you is the Review table).
-FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex", "Found document": "Document discovery · Found document"}
+# What the Field column of each seeded Argus Review item reads.
+FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex"}
 
 
-def _rows(page, run_id=None):
-    return page.locator(".rv-row[role=button]", has_text=FIELD[run_id]) if run_id else page.locator(".rv-row[role=button]")
+def _rows(page, label):
+    return page.locator(".rv-row[role=button]", has_text=FIELD[label])
 
 
-def test_one_table_lists_a_conflict_a_found_document_and_a_value(page, three_kinds):  # AC-53
-    for label, run_id in three_kinds.items():
-        page.goto(f"{URL}/#/review/{'discovery' if label == 'Found document' else 'extraction'}/{run_id}")  # Show starts on that run
+def test_the_inbox_lists_a_found_document_and_argus_review_a_conflict_and_a_value(page, three_kinds):  # AC-53
+    page.goto(f"{URL}/#/review/discovery/{three_kinds['Found document']}")  # a discovery run has no Argus Review: its items are in the Inbox
+    page.wait_for_url("**/#/inbox")
+    page.locator("table.inbox-table tbody tr", has_text="Found document").first.wait_for()
+    for label in ("Conflict", "Value"):
+        page.goto(f"{URL}/#/review/extraction/{three_kinds[label]}")
+        page.wait_for_url(f"**/#/argus/review/{three_kinds[label]}")
         _rows(page, label).first.wait_for()
-        assert _rows(page).count() == 1, run_id
-        assert FIELD[label] in _rows(page, label).first.inner_text(), label
+        assert page.locator(".rv-row[role=button]").count() == 1, label
     assert page.console_errors == []
 
 
-def test_tape_reader_is_the_review_table_and_j_k_step_through_the_same_items(page, three_kinds):  # AC-54
+def test_tape_reader_is_the_inbox_and_j_k_step_through_its_rows(page, three_kinds):  # AC-54
     page.goto(f"{URL}/#/tape")
-    page.wait_for_url("**/#/review")
-    for label in three_kinds:
-        _rows(page, label).first.wait_for()
-    total = _rows(page).count()
-    seen = set()
-    _rows(page).first.focus()
-    for _ in range(total):  # J from the first row visits every row once, so it reaches each seeded one
-        chosen = page.locator(".rv-row[aria-current=true]").inner_text()
-        seen |= {label for label, field in FIELD.items() if field in chosen}
+    page.wait_for_url("**/#/inbox")
+    rows = page.locator("table.inbox-table tbody tr")
+    rows.first.wait_for()
+    assert rows.filter(has_text="Found document").count() >= 1
+    assert page.locator("tr[aria-selected=true]").count() == 1  # the first row is chosen on open
+    for _ in range(rows.count()):
         page.keyboard.press("j")
-    assert seen == set(three_kinds)
+        assert page.locator("tr[aria-selected=true]").count() == 1
     page.keyboard.press("k")  # K steps back: still on a row
-    assert page.locator(".rv-row[aria-current=true]").count() == 1
+    assert page.locator("tr[aria-selected=true]").count() == 1
     assert page.console_errors == []

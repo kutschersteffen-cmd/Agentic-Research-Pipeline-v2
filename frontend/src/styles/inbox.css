@@ -1,0 +1,48 @@
+/* The Inbox and Home tables (spec research-workbench, slice 2): plain tables with horizontal hairlines only, no cell or row fills.
+   A chosen row is marked by a 2 px bar and its text, never a background. */
+.inbox { min-width: 0; }
+.inbox-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 24px; margin-bottom: 16px; }
+.inbox-head h1 { margin: 0; color: var(--arp-ink); font: 600 28px/1.15 var(--font-display); letter-spacing: -0.01em; }
+.inbox-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.inbox-chips button { margin: 0; height: 28px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
+.inbox-chips button[aria-pressed="true"] { border-color: var(--arp-ink2); color: var(--arp-ink); }
+.inbox-chips span { margin-left: 4px; color: var(--arp-ink3); font-family: var(--font-mono); }
+
+.inbox-table, .home-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 14px; }
+.inbox-table th, .home-table th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }
+.inbox-table td, .home-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: top; }
+.inbox-table tbody tr, .home-table tbody tr[data-href] { cursor: pointer; }
+.inbox-table tbody tr:hover td, .home-table tbody tr[data-href]:hover td { color: var(--arp-ink); }
+.inbox-table td:first-child, .home-table td:first-child { padding-left: 10px; border-left: 2px solid transparent; }
+.inbox-table th:first-child, .home-table th:first-child { padding-left: 12px; }
+.inbox-table tr[aria-selected="true"] td { color: var(--arp-ink); }
+.inbox-table tr[aria-selected="true"] td:first-child { border-left-color: var(--arp-run); }
+/* A phone: the company and the reason of each row are in the panel or on its page, so the table drops those columns and fits. */
+@media (max-width: 759px) {
+  :is(.inbox-table, .home-five) :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
+  .inbox-table th, .inbox-table td, .home-table th, .home-table td { padding-right: 8px; }
+}
+.inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
+.inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { background: none; box-shadow: none; color: var(--arp-ink); }
+.inbox-pick { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.inbox-empty { margin: 16px 0; color: var(--arp-ink3); }
+.inbox-decision { display: grid; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-md); }
+.inbox-results table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.inbox-results th, .inbox-results td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--arp-line); text-align: left; background: none; }
+.inbox-results { padding: 16px; }
+
+/* Home: the greeting, what needs a decision, the five workspaces, what runs. */
+.home { min-width: 0; }
+.home h1 { margin: 0 0 24px; color: var(--arp-ink); font: 600 32px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.home h2 { display: flex; align-items: baseline; gap: 10px; margin: 32px 0 12px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
+.home h2 span { color: var(--arp-amber); font-family: var(--font-mono); font-size: 15px; }
+.home-none { margin: 0; color: var(--arp-ink3); }
+.hubs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 1180px) { .hubs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .hubs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hubs a { display: grid; align-content: start; gap: 8px; color: inherit; text-decoration: none; }
+.hubs a:hover .hubs-name { text-decoration: underline; }
+.hubs-fig { display: block; height: 96px; }
+.hubs-fig .ws-drawing { width: 100%; height: 100%; }
+.hubs-name { color: var(--arp-ink); font: 500 17px/1.2 var(--font-display); }
+.hubs-purpose { color: var(--arp-ink2); font-size: 14px; line-height: 1.4; }

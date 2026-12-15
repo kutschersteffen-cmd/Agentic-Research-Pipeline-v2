@@ -14,7 +14,7 @@ export const runItem = (r: RunManifest): PaletteItem => ({
 
 /** The slices of spec research-workbench that are on `main`. A slice adds its number here when it merges: an old name then
  * goes to its new page instead of the address it had until then. */
-const LANDED_SLICES: ReadonlySet<number> = new Set([1, 6]);
+const LANDED_SLICES: ReadonlySet<number> = new Set([1, 2, 6]);
 
 // Old screen name, where it goes, where it goes until slice `slice` is on main (spec research-workbench, slice 1).
 const OLD_NAMES: { name: string; to: string; until: string; slice: number | null }[] = [
