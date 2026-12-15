@@ -6,8 +6,14 @@ import { api } from "../src/api/client";
 import { DataLibrary } from "../src/pages/DataLibrary";
 import { Company } from "../src/pages/Company";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
-import { PanelShownContext } from "../src/lib/contextPanel";
+import { useContext } from "react";
+import { PanelSelectionContext, PanelShownContext } from "../src/lib/contextPanel";
 import { PanelHost } from "./PanelHost";
+
+/** The builder as the Agent page mounts it: its selection goes to the panel. */
+function HostedBuilder() {
+  return <ReportBuilder onOpen={() => undefined} onSelection={useContext(PanelSelectionContext)} />;
+}
 
 afterEach(() => {
   cleanup();
@@ -86,7 +92,7 @@ describe("Presentations & Reports", () => {
     vi.spyOn(api, "getReportPreview").mockResolvedValue({ page_count: 2 } as never);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Blob(["x"]), { status: 200 })));
     const show = vi.fn();
-    render(<PanelHost show={show}><ReportBuilder /></PanelHost>);
+    render(<PanelHost show={show}><HostedBuilder /></PanelHost>);
     fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
     expect(show).toHaveBeenLastCalledWith("source");
     const ctx = await screen.findByRole("complementary", { name: "Context" });

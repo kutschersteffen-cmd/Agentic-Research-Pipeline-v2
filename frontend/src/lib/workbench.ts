@@ -37,22 +37,24 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** What an area's list pane holds: the workspace's screens (or Portfolios' saved groups) as links, Argus View's runs, or the steps of an Argus flow. */
+/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
 export type ListKind = "links" | "runs" | "flow";
 
 // The Argus pages that stand alone: a run, the run history, the Inspector and Argus Review have no list pane.
 const ARGUS_FULL = new Set(["run", "runs", "inspector", "review"]);
 
-/** The list pane an area has at `hash` (`#/...`, no query): the workspace (null for Portfolios), the address of its own page and what the pane holds.
- * null: no list pane. */
-export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; kind: ListKind } | { root: string; workspace: null } | null {
+/** The list pane an area has at `hash` (`#/...`, no query): the workspaces list their screens (`workspace`) and, in Argus, what the pane holds (`kind`);
+ * Notes & reports has a pane its page publishes, the `name` of its slot; Portfolios its saved groups (neither). `root` is the address of the area's own
+ * page. null: no list pane. */
+export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; name: string; kind: ListKind } | { root: string; workspace: null; name?: string } | null {
+  if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   const w = WORKSPACES.find((x) => x.id === area);
   if (!w) return null;
   const root = `#/${w.id}`;
-  if (w.id !== "argus" || hash.replace(/^#\/?/, "").split("/")[0] !== "argus") return { root, workspace: w.id, kind: "links" };
+  if (w.id !== "argus" || hash.replace(/^#\/?/, "").split("/")[0] !== "argus") return { root, workspace: w.id, name: w.name, kind: "links" };
   const second = hash.replace(/^#\/?/, "").split("/")[1];
-  if (!second) return { root, workspace: w.id, kind: "runs" };
+  if (!second) return { root, workspace: w.id, name: w.name, kind: "runs" };
   if (ARGUS_FULL.has(second)) return null;
-  return { root, workspace: w.id, kind: ARGUS_SCREENS.has(second) && second !== "new" ? "links" : "flow" };
+  return { root, workspace: w.id, name: w.name, kind: ARGUS_SCREENS.has(second) && second !== "new" ? "links" : "flow" };
 }
