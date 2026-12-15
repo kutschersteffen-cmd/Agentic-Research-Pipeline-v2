@@ -17,36 +17,24 @@ function Sparkline({ values }: { values: number[] }) {
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="wb-section"><h2>{title}</h2>{children}</section>;
 
-const VALUES_SHOWN = 10;
-
-/** Values: the Trends series, one row each with its latest value, fiscal year and a sparkline where the ledger has more than one year.
- * Where the ledger has no Trends (no provider figures, as in the demo pack), the numbers of the Transition tab stand in. */
+/** Values: the Trends series, one row each with its latest value, fiscal year and a sparkline where the ledger has more than one year. */
 function Values({ company }: { company: string }) {
   const trends = useLedgerTab(company, "trends");
-  const transition = useLedgerTab(company, "transition", !trends.isPending);
   const series = (trends.data?.content as Partial<S["TrendsContent"]> | undefined)?.series ?? {};
-  let rows = Object.entries(series).flatMap(([key, list]) => {
+  const rows = Object.entries(series).flatMap(([key, list]) => {
     const found = (Array.isArray(list) ? list : []).filter((r): r is Row => !!r && typeof r.value === "number");
-    return found.length ? [{ key, label: SERIES_LABEL[key] ?? key, latest: found[found.length - 1], values: found.map((r) => r.value as number) }] : [];
+    return found.length ? [{ key, latest: found[found.length - 1], values: found.map((r) => r.value as number) }] : [];
   });
-  if (rows.length === 0) {
-    const byField = new Map<string, Row[]>(); // the transition rows come newest period first
-    for (const r of (transition.data?.content as Partial<S["TransitionContent"]> | undefined)?.rows ?? []) {
-      if (typeof r.value === "number") byField.set(r.field_id, [...(byField.get(r.field_id) ?? []), r]);
-    }
-    rows = [...byField.entries()].slice(0, VALUES_SHOWN).map(([key, list]) => ({ key, label: list[0].label, latest: list[0], values: list.map((r) => r.value as number).reverse() }));
-  }
-  const error = trends.error ?? transition.error;
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (rows.length === 0) return <p className="muted">{trends.isPending || transition.isPending ? "Loading…" : "No values yet."}</p>;
+  if (trends.isError) return <p className="error-text" role="alert">{trends.error.message}</p>;
+  if (rows.length === 0) return <p className="muted">{trends.isPending ? "Loading…" : "No values yet."}</p>;
   return (
     <table className="co-table">
       <caption className="visually-hidden">Values</caption>
       <thead><tr><th scope="col">Value</th><th scope="col">Latest</th><th scope="col">Year</th><th scope="col">Trend</th></tr></thead>
       <tbody>
-        {rows.map(({ key, label, latest, values }) => (
+        {rows.map(({ key, latest, values }) => (
           <tr key={key}>
-            <td>{label}</td>
+            <td>{SERIES_LABEL[key] ?? key}</td>
             <td className="mono">{valueText(latest.value, latest.unit)}</td>
             <td className="mono">{latest.fy != null ? `FY${latest.fy}` : "—"}</td>
             <td><Sparkline values={values} /></td>

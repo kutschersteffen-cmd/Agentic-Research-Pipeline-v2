@@ -37,13 +37,11 @@ const WARROOM = {
 let calls: string[] = [];
 let projects: unknown[] = [{ project_id: "climate_transition" }];
 let detailStatus = 200;
-let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
 beforeEach(() => {
   calls = [];
   projects = [{ project_id: "climate_transition" }];
   detailStatus = 200;
-  providerless = false;
   plan = null;
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
@@ -60,11 +58,6 @@ beforeEach(() => {
         stewardship: { engagements: [{ engagement_id: "E1", status: "open", theme: "Coal exit" }, { engagement_id: "E2", status: "closed", theme: "Old" }], votes: [] },
         sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [], argus_ledger: null },
       };
-      if (providerless) {
-        const row = (fact_id: number, fy: number, value: number) => ({ fact_id, field_id: "tp_capex", label: "Total capex", fy, value, unit: "USD million", marks: [] });
-        content.trends = { years: [], cagr_pct: null, series: { revenue: [], capex: [], rnd: [] } };
-        content.transition = { rows: [row(7, 2025, 3422), row(8, 2024, 3173), { ...row(9, 2025, 1), field_id: "tp_flag", label: "New blast furnace", value: true }] };
-      }
       return json({ head: HEAD, tab, content: content[tab] ?? {} });
     }
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
@@ -112,19 +105,6 @@ describe("the company page header (AC-25, AC-26)", () => {
     expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Data and documents", "Transition", "Stewardship"]);
     expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["#/companies/c-rwe/overview", "#/companies/c-rwe/data", "#/companies/c-rwe/transition", "#/companies/c-rwe/stewardship"]);
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent)).toEqual(["Overview"]);
-  });
-
-  it("without Trends the Overview's Values are the Transition numbers, latest first, and the Data tab opens on Transition", async () => {
-    providerless = true;
-    renderPage("overview");
-    expect(await screen.findByText("3,422 USD m")).toBeTruthy();
-    const rows = [...document.querySelectorAll("#main .co-table tbody tr")].map((r) => r.textContent);
-    expect(rows).toHaveLength(1); // the yes/no row is not a number
-    expect(rows[0]).toContain("Total capex");
-    expect(rows[0]).toContain("FY2025");
-    cleanup();
-    renderPage("data");
-    await waitFor(() => expect(within(screen.getByRole("group", { name: "Ledger section" })).getByRole("button", { name: "Transition" }).getAttribute("aria-pressed")).toBe("true"));
   });
 
   it("AC-26: a figure's Source link opens the filing in the panel's Source tab", async () => {
