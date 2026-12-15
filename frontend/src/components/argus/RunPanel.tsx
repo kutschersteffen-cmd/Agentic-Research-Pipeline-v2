@@ -8,7 +8,7 @@ import { DotStepper } from "../workbench/DotStepper";
 import { useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { useRunProgress } from "../../lib/runList";
 import { queryKeys } from "../../lib/queryClient";
-import { hasFailureDetails, isTrialRun, runTypeLabel, TRIAL_TITLE, waitingCount, when } from "../../lib/runs";
+import { canResumeRun, hasFailureDetails, isTrialRun, runTypeLabel, TRIAL_TITLE, waitingCount, when } from "../../lib/runs";
 import { reviewHref } from "../../lib/argusFlow";
 import { ARGUS_RUN_TYPES } from "../../lib/argusStart";
 import { dollars } from "../../lib/runReview";
@@ -25,6 +25,8 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
   const progress = useRunProgress(run);
   const stages = progress.data?.companies ?? [];
   const failed = hasFailureDetails(run.status);
+  const resumable = canResumeRun(run.run_type, run.status); // the backend resumes only some run types
+  const stopped = run.status === "cancelled" && resumable;
   const retry = () => resume(run.run_id, () => queryClient.invalidateQueries({ queryKey: queryKeys.allRuns }));
   return (
     <div className="run-tab">
@@ -40,12 +42,12 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
         <div><dt>Started</dt><dd>{when(run.created_at)}</dd></div>
       </dl>
       {run.error && <p className="error-text">{run.error}</p>}
-      {failed && !skipped && (
+      {(failed || stopped) && !skipped && (
         <div data-box="decision" className="run-decision">
-          <p>This run did not finish.</p>
+          <p>{failed ? "This run did not finish." : "This run was stopped."}</p>
           {error && <p className="error-text" role="alert">{error.message}</p>}
           <div className="run-actions">
-            <button type="button" disabled={busyId !== null} onClick={() => void retry()}>Retry</button>
+            {resumable && <button type="button" disabled={busyId !== null} onClick={() => void retry()}>{failed ? "Retry" : "Resume"}</button>}
             <button type="button" className="secondary" onClick={onSkip}>Skip</button>
           </div>
         </div>

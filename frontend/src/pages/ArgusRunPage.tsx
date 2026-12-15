@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FileLink } from "../components/FileLink";
@@ -28,6 +28,21 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [picked, setPicked] = useState<{ company: string; field: string } | null>(null);
   const showSource = useShowSource();
+  const queryClient = useQueryClient();
+  const [stopping, setStopping] = useState(false);
+  const [stopError, setStopError] = useState("");
+  async function stop() {
+    setStopping(true);
+    setStopError("");
+    try {
+      await api.cancelRun(runId);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.allRuns }); // the button goes with the status
+    } catch (e) {
+      setStopError((e as Error).message);
+    } finally {
+      setStopping(false);
+    }
+  }
 
   // One pass over the results: the records with fields, the field columns, each company's best cell per field, and what is done.
   const grid = useMemo(() => {
@@ -70,9 +85,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     title: pickedField ? pickedField.field_name : runId,
     detail: pickedField ? pickedRecord?.name : "Model calls",
     tabs: source ? { source: <SourcePanel source={source} onClose={() => setPicked(null)} inPanel /> } : {},
-    named: [{ label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} /> }],
+    named: [{ label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> }],
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [runId, live, pickedField, source, progress.data]);
+  }), [runId, live, pickedField, source, progress.data, fields]);
   useContextSelection(selection);
 
   return (
@@ -82,8 +97,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
-        {manifest?.status === "running" && <button type="button" className="secondary" onClick={() => void api.cancelRun(runId)}>Stop run</button>}
+        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
+      {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {results.isPending && <p className="muted" role="status">Loading…</p>}
       {results.isSuccess && (
@@ -132,12 +148,12 @@ export function ArgusRunPage({ runId }: { runId: string }) {
 }
 
 /** The panel's `Log` tab: every model call of the run, newest last, narrowed by what is typed. */
-function RunLog({ runId, live, names }: { runId: string; live: boolean; names: Map<string, string> }) {
+function RunLog({ runId, live, names, fieldNames }: { runId: string; live: boolean; names: Map<string, string>; fieldNames: Map<string, string> }) {
   const [text, setText] = useState("");
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: live ? POLL_MS : false });
   if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
   if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
-  const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id ?? "", c.model].filter(Boolean).join(" · ");
+  const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, (c.field_id && fieldNames.get(c.field_id)) || c.field_id || "", c.model].filter(Boolean).join(" · ");
   const needle = text.trim().toLowerCase();
   const rows = [...calls.data].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "")).filter((c) => !needle || line(c).toLowerCase().includes(needle));
   return (

@@ -18,7 +18,7 @@ const SHOWN = 200;
 
 /** Where an output (or a consumer of it) is opened. */
 function href(kind: string, _id: string): string | null {
-  if (kind === "run") return "#/history";
+  if (kind === "run") return "#/argus/runs";
   if (kind === "taxonomy") return "#/taxonomy";
   if (kind === "report") return "#/reporting";
   return null;

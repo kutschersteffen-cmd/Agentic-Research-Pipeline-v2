@@ -22,9 +22,11 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
 
 /** The panel's `Setup` tab of an Argus flow (spec research-workbench, slice 5): every setting of the run as a select, in five groups, then
  * what will happen and `Start`. A change is saved on the flow at once. */
-export function FlowSetup({ flow, busy, act, summary, error, onStart }: {
+export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
   flow: Flow;
   busy: boolean;
+  /** The flow has what the backend asks for first (a chosen profile); until then Start waits instead of answering 400. */
+  ready: boolean;
   act: (fn: () => Promise<Flow | void>) => void;
   /** What will happen, one line each. */
   summary: string[];
@@ -128,7 +130,8 @@ export function FlowSetup({ flow, busy, act, summary, error, onStart }: {
         {summary.map((line) => <li key={line}>{line}</li>)}
       </ul>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="button" disabled={busy} onClick={onStart}>Start</button>
+      {!ready && <p className="muted">Choose what to extract first (the Profile step), then start.</p>}
+      <button type="button" disabled={busy || !ready} onClick={onStart}>Start</button>
     </div>
   );
 }

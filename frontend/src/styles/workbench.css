@@ -75,6 +75,7 @@
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list { display: none; }
   .app-shell-list .wb-back { display: inline-block; margin: 0 0 var(--s-3); color: var(--arp-ink2); }
+  .app-shell-list .scr-head { margin-top: 0; } /* the Argus bar pulls up by the page padding: here the Back link sits above it */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
 

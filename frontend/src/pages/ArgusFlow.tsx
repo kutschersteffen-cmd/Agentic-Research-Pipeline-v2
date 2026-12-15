@@ -8,6 +8,7 @@ import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
@@ -69,6 +70,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
+  useOpenPanel(step !== null, "Setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
   const sourceHash = param === "5" && view === "source" && !!itemKey;
   const showSource = sourceHash && !!flow?.run_id;
@@ -170,7 +172,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     title: "Setup",
     detail: flow.flow_id,
     tabs: {},
-    named: [{ label: "Setup", content: <FlowSetup flow={flow} busy={busy} act={act} summary={plan.lines} error={error} onStart={start} /> }],
+    named: [{ label: "Setup", content: <FlowSetup flow={flow} busy={busy} ready={!!flow.schema_choice} act={act} summary={plan.lines} error={error} onStart={start} /> }],
   // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   } : null, [flow, busy, act, error, schema, role, lastRun]);
@@ -309,7 +311,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
             <div className="row-actions argus-flow-actions">
               {identity && (
                 <span role="status">
-                  {identity.text} <a href="#/history">Open identity runs</a>
+                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
                 </span>
               )}
               {unmatched.length > 0 && (!identity || identity.again) && (

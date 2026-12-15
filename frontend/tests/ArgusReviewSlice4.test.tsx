@@ -263,3 +263,15 @@ describe("Review Ask card", () => {
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
   });
 });
+
+describe("the panel opens below 1600 px (spec research-workbench, slice 5)", () => {
+  it("with the first row and on a click on another row, so the decision box can be reached", async () => {
+    stub();
+    const show = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost show={show}><ArgusReview runId="R" itemKey={null} /></PanelHost></QueryClientProvider>);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() => expect(show).toHaveBeenCalledTimes(1)); // once, with the first row chosen
+    fireEvent.click(rows()[2]);
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+});

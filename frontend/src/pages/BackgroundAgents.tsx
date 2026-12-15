@@ -41,7 +41,7 @@ export function BackgroundAgents() {
     <div className="page scr-page scr-flat">
       <ScreenHead
         workspace={["Home", "#/home"]}
-        crumbs={[["Runs", "#/history"], ["Background Agents"]]}
+        crumbs={[["Runs", "#/argus/runs"], ["Background Agents"]]}
         title="Background Agents"
         lead="Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide."
       />

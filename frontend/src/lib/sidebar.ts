@@ -81,7 +81,7 @@ export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run"
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
-  if (tab === "backgroundAgents" && hrefs.includes("#/history")) return "#/history"; // Background Agents is reached from Run History
+  if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents is reached from Run History
   if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

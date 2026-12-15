@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { DotStepper, type DotStep } from "../components/workbench/DotStepper";
+import { allResults } from "./argusResultsData";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
 import { queryKeys } from "../lib/queryClient";
@@ -37,6 +38,8 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const every = live ? POLL_MS : false;
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: every });
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: every });
+  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: every }); // the field names (shared with the run page)
+  const fieldNames = new Map((results.data ?? []).flatMap((r) => (Array.isArray(r.fields) ? r.fields : []).map((f) => [f.field_id, f.field_name] as const)));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [all, setAll] = useState(false);
@@ -50,7 +53,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const visible = all ? ordered : ordered.slice(0, SHOWN);
   const at = visible.findIndex((c) => c.call_id === picked);
   const steps: DotStep[] = visible.map((c, i) => ({
-    label: [STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id].filter(Boolean).join(" · "),
+    label: [STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id && (fieldNames.get(c.field_id) ?? c.field_id)].filter(Boolean).join(" · "),
     state: at < 0 ? "done" : i < at ? "done" : i === at ? "now" : "wait",
     onSelect: () => { setPicked(c.call_id); showPanel("Step"); }, // the panel may be closed
   }));

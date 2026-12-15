@@ -15,7 +15,10 @@ export function runSteps(run: Pick<RunManifest, "status" | "review_count">): Dot
   else if (run.status === "completed" || run.status === "partially_completed") {
     if (run.review_count > 0) mark(2, 2);
     else mark(4);
-  } else mark(1, 1); // failed or cancelled: it stopped while running
+  } else {
+    mark(1, 1); // failed or cancelled: it stopped while running, and the step says so
+    steps[1].label = run.status === "cancelled" ? "Stopped" : "Failed";
+  }
   return steps;
 }
 

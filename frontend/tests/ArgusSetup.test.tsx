@@ -112,6 +112,30 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
   });
 
+  it("Start waits until the flow has a chosen profile, and says what is missing", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
+    mount("check");
+    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
+    const button = await within(tab).findByRole("button", { name: "Start" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(within(tab).getByText(/Choose what to extract first/)).toBeTruthy();
+    fireEvent.click(button);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("below 1600 px the panel opens once with the page, on its Setup tab", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    const show = vi.fn();
+    const { rerender } = render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
+    await screen.findByRole("tabpanel", { name: "Setup" });
+    await waitFor(() => expect(show).toHaveBeenCalledWith("Setup"));
+    rerender(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
   it("a failed start shows the error and allows another try", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);

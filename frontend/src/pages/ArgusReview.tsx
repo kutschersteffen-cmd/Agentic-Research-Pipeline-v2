@@ -7,6 +7,7 @@ import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } fro
 import { SignedInAs } from "../components/SignedInAs";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
 import { queryKeys } from "../lib/queryClient";
@@ -107,6 +108,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  const showPanel = useOpenPanel(!!chosen); // below 1600 px the decision box is in the panel: it opens with the first row and on every pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
@@ -124,6 +126,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     setPicked(next.key);
     setOverriding(false);
     setError(null);
+    showPanel();
   }
 
   /** The chosen item is decided: it leaves the table and the next row is chosen. */

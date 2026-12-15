@@ -16,11 +16,12 @@ const call = (id: number, stage: string, extra: Partial<CallSummary> = {}): Call
   created_at: `2026-12-06T10:0${id}:00Z`, chunks: [], ...extra });
 const calls = [call(1, "read"), call(2, "extract", { error: "timed out" }), call(3, "check")];
 
-function stub(viewer = false) {
+function stub(viewer = false, named = false) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/runs") return json({ runs: [run] });
     if (url.pathname === "/api/runs/R/calls") return json(calls);
+    if (named && url.pathname === "/api/extraction/runs/R/results") return json({ total: 1, results: [{ company_id: "C", name: "Acme", fields: [{ field_id: "F", field_name: "Scope 1 emissions" }] }] });
     if (url.pathname === "/api/runs/R/progress") return json({ companies: [{ company_id: "C", name: "Acme", percent: 100, stages: {} }] });
     const m = /^\/api\/model-calls\/(\d+)$/.exec(url.pathname);
     if (m) return json({ ...calls[Number(m[1]) - 1], system: null, prompt: viewer ? null : `PROMPT-${m[1]}`, answer: viewer ? null : { v: Number(m[1]) }, redacted: viewer });
@@ -46,6 +47,12 @@ describe("Inspector page (research-workbench AC-45)", () => {
     expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Inspector", "Walkthrough"]);
     expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
     expect([...document.querySelectorAll("ol.dot-stepper > li")].map((li) => li.textContent)).toEqual(["Read · Acme · F", "Extract · Acme · F", "Check · Acme · F"]);
+  });
+
+  it("a step names its field where the run\'s results know it", async () => {
+    stub(false, true);
+    mount(["R", null, null]);
+    await screen.findByRole("button", { name: "Extract · Acme · Scope 1 emissions" });
   });
 
   it("a click on a step opens its prompt and answer in the panel's Step tab", async () => {

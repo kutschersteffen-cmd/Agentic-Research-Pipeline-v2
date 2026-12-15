@@ -71,6 +71,31 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     await waitFor(() => expect(posts).toEqual(["POST /api/runs/rCC/resume"]));
   });
 
+  it("Retry is offered only where the backend can resume the run; Skip always", async () => {
+    stub([run("rT", { run_type: "transition_barrier_derivation", status: "failed" })]);
+    mount(<ArgusView search="?run=rT" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    expect(await within(tab).findByRole("button", { name: "Skip" })).toBeTruthy();
+    expect(within(tab).queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("a stopped run that can resume offers Resume", async () => {
+    stub([run("rS", { status: "cancelled" })]);
+    mount(<ArgusView search="?run=rS" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    fireEvent.click(await within(tab).findByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(posts).toEqual(["POST /api/runs/rS/resume"]));
+  });
+
+  it("below 1600 px the panel opens once, with the page, on the Run tab", async () => {
+    stub(runs);
+    const show = vi.fn();
+    const { rerender } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(show).toHaveBeenCalledWith("Run"));
+    rerender(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="?run=rB" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
   it("Skip dismisses the box of a failed run", async () => {
     stub(runs);
     mount(<ArgusView search="?run=rCC" />);
@@ -110,10 +135,28 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     const log = await screen.findByRole("tabpanel", { name: "Log" });
     await waitFor(() => expect(log.querySelectorAll("ol.ctx-trace > li")).toHaveLength(5));
+    expect(log.textContent).toContain("Field f0"); // the field's name, not its id
+  });
+
+  it("Stop run says when the run could not be stopped", async () => {
+    stub([run("rA", { status: "running" })], { "GET /api/extraction/runs/rA/results": results });
+    const plain = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/cancel") ? json({ detail: "Run already ended" }, 409) : plain(input, init)));
+    mount(<ArgusRunPage runId="rA" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop run" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be stopped");
   });
 });
 
 describe("Run History (AC-44)", () => {
+  it("below 1600 px the panel opens with a run in the address", async () => {
+    stub([run("rA")]);
+    const show = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><RunHistory search="?run=rA" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(show).toHaveBeenCalledWith("Run"));
+  });
+
   it("lists every run, with the Run type select on All and the chosen run open in the panel", async () => {
     const many = Array.from({ length: 14 }, (_, i) => run(i === 0 ? "rA" : `r${String(i).padStart(2, "0")}`));
     stub(many);

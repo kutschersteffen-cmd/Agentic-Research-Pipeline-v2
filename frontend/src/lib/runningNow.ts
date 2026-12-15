@@ -54,6 +54,6 @@ export function runTitle(run: RunManifest): { text: string; href: string } {
   const id = encodeURIComponent(run.run_id);
   return {
     text: `${workspace}: ${runTypeLabel(type)}${typeof schema === "string" && schema ? `, ${schema}` : ""}`,
-    href: type === "extraction" || type === "transition_plan" ? `#/argus/run/${id}` : `#/history/${id}`,
+    href: type === "extraction" || type === "transition_plan" ? `#/argus/run/${id}` : `#/argus/runs?run=${id}`,
   };
 }

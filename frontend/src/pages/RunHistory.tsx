@@ -1,8 +1,8 @@
-import { useContext, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
-import { PanelShowContext } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { activatable } from "../lib/activatable";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
@@ -15,13 +15,13 @@ const ALL = "All"; // the select reads "All" as its text and its value
 export function RunHistory({ search }: { search: string }) {
   const [filter, setFilter] = useState<string>(ALL);
   const { busyId, error: resumeError, summary, resumeAll } = useResume();
-  const showPanel = useContext(PanelShowContext); // a click on a row opens the panel that shows it
   const list = useQuery(runListQuery);
   const all = list.data;
   const runs = useMemo(() => (filter !== ALL ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
   const wanted = new URLSearchParams(search).get("run");
   const chosen = runs.find((r) => r.run_id === wanted) ?? null;
   useRunSelection(chosen, true);
+  const showPanel = useOpenPanel(!!chosen, "Run"); // below 1600 px the panel opens once with a run in the address and on a click on a row
   const resumable = resumableFailedRuns(runs);
   const totalCost = runs.reduce((sum, r) => sum + (r.estimated_cost_usd ?? 0), 0);
   const shownError = list.error ? `Runs could not be loaded: ${list.error.message}.` : resumeError?.message;
@@ -61,7 +61,7 @@ export function RunHistory({ search }: { search: string }) {
           </thead>
           <tbody>
             {runs.map((r) => (
-              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel("Run"); })}>
+              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
                 <td className="mono">{r.run_id}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
                 <td>

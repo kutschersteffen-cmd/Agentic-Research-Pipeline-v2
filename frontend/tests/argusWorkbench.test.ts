@@ -22,6 +22,9 @@ test("runSteps: Queued, Running, Review, Done from the manifest", () => {
   assert.deepEqual(states("completed", 2), ["done", "done", "now", "wait"]);
   assert.deepEqual(states("completed"), ["done", "done", "done", "done"]);
   assert.deepEqual(runSteps({ status: "running", review_count: 0 } as never).map((s) => s.label), ["Queued", "Running", "Review", "Done"]);
+  // a run that stopped is not "Running" in the list pane
+  assert.equal(runSteps({ status: "failed", review_count: 0 } as never)[1].label, "Failed");
+  assert.equal(runSteps({ status: "cancelled", review_count: 0 } as never)[1].label, "Stopped");
 });
 
 test("stageSteps: a stage is done when every company is past it, now while one works in it", () => {
