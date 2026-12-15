@@ -143,7 +143,8 @@ afterEach(() => {
 describe("Scorecard Builder", () => {
   it("starts from the template, saves a draft, and the trace shows the previewed letter", async () => {
     renderAt("/transition/scorecard?tab=builder");
-    expect(await screen.findByText("✎ Unsaved template")).toBeTruthy();
+    // The first render of the file loads the lazy pages; on a loaded CI runner under coverage that took longer than the default 1 s.
+    expect(await screen.findByText("✎ Unsaved template", {}, { timeout: 10_000 })).toBeTruthy();
     expect(screen.getAllByLabelText("Indicator id").map((i) => (i as HTMLInputElement).value)).toEqual(["tp_a_ambition_4", "tp_g_1"]);
     expect(await screen.findByTestId("trace-letter")).toHaveProperty("textContent", "AAA");
     expect((bodies.preview as { values: Record<string, unknown> }).values).toEqual({ iss_g: { tp_a_ambition_4: true }, iss_a: { tp_a_ambition_4: true } });
