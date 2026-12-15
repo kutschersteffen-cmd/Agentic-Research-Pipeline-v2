@@ -346,8 +346,6 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     }
   }
 
-  /** A row of Previous reports: the address moves to the report (the builder opens it from there), else it opens here. */
-
   useEffect(() => {
     if (openId) void openReport(openId);
     else {

@@ -124,6 +124,20 @@ describe("the builder pages sit outside the conversation", () => {
   });
 });
 
+describe("the conversation after a builder page", () => {
+  it("observes the new scroller when the mode goes from RFP answers back to Ask", async () => {
+    const seen: Element[] = [];
+    vi.stubGlobal("ResizeObserver", class { observe(el: Element) { seen.push(el); } unobserve() {} disconnect() {} });
+    routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
+    render(<Screen search="?mode=rfp" />);
+    await screen.findByText("No RFPs yet. Upload one in the Library.");
+    expect(seen.some((el) => el.matches(".agent-scroll"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    const scroller = await screen.findByRole("region", { name: "Conversation" });
+    expect(seen).toContain(scroller);
+  });
+});
+
 describe("the Thread tab of a running plan", () => {
   it("shows the plan's steps as a vertical dot stepper in an agent box", async () => {
     const plan = {

@@ -100,6 +100,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const modeParam = selected === null ? modeOfSearch(search) : null;
   const rfpPage = modeParam === "rfp";
   const builderPage = modeParam === "Present";
+  const ownsPanel = rfpPage || builderPage; // the builder and RFP pages replace the chat: they are not its scroller
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +237,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     ro.observe(content.current);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [ownsPanel]); // the chat's scroller is only there outside the builder and RFP pages: observe the new one when it comes back
   // The text box grows with its text; CSS caps it at about 8 lines, then it scrolls inside itself.
   useLayoutEffect(() => {
     const el = input.current;
@@ -525,7 +526,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   // RFP answers and the report builder publish their own selection (a question, a slide) through `setPageSel`. The panel sits
   // outside the route's error boundary, so the stage has its own, cleared by another thread.
   const [pageSel, setPageSel] = useState<PanelSelection | null>(null);
-  const ownsPanel = rfpPage || builderPage;
   const selection = useMemo<PanelSelection | null>(
     () => ownsPanel ? pageSel : { title: hasTrace ? traceTitle : "Thread", tabs: { thread: <ErrorBoundary resetKey={threadKey}><TraceHost slot={slot} /></ErrorBoundary> } },
     [ownsPanel, pageSel, hasTrace, traceTitle, threadKey, slot]);
