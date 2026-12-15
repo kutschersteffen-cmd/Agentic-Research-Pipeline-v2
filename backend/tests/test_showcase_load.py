@@ -168,6 +168,7 @@ def test_dataset_companies_open_on_the_company_page_with_their_simulated_values(
     with transaction() as s:
         uuid = company_view.resolve_ref(s, f"UNIVERSE:{a['company_id']}")
         assert uuid is not None and company_view.resolve_ref(s, f"ISIN:{a['isin']}") == uuid
+        assert company_view.resolve_ref(s, a["company_id"]) == uuid  # a bare key is the Argus company id (old ledger address)
         assert [h.id for h in company_view.search(s, a["name"])] == [uuid]
     values = {o.field_id: o for o in get_simulated_esg(str(uuid), store)}
     assert set(values) == {*CLIMATE_FIELD_IDS, *FIELD_IDS} and {o.source for o in values.values()} == {"simulated"}
