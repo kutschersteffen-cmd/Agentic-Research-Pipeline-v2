@@ -17,10 +17,10 @@ export type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
 /** What the Ask tab asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
 export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 
-/** The page open at `hash` (`#/argus/monitor/R1`) as an Ask target. `title` is the page's title, as the tab shows it without ` · ARP`. */
+/** The page open at `hash` (`#/argus/run/R1`) as an Ask target. `title` is the page's title, as the tab shows it without ` · ARP`. */
 export function askContext(hash: string, title: string): AskPage {
   const [tab, a, b] = hash.replace(/^#\/?/, "").split("?")[0].split("/").map(safeDecode);
-  if (tab === "argus" && b && ["monitor", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
+  if (tab === "argus" && b && ["monitor", "run", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
   if (tab === "argus" && a === "ledger" && b) return { label: title, kind: "Company", context: { workspace: "argus", company_id: b } };
   if (tab === "companies" && a) return { label: title, kind: "Company", context: { workspace: "data_hub", company_id: a } };
   if (tab === "taxonomy" && b && (a === "theme" || a === "graph")) return { label: title, kind: "Theme", context: { workspace: "rd_lab", taxonomy_id: b } };

@@ -18,6 +18,8 @@ import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
+import { RunsList } from "./components/workbench/RunsList";
+import { FlowStepList } from "./components/workbench/FlowStepList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
@@ -30,13 +32,13 @@ import { ScreenTitleContext } from "./lib/screenTitle";
 import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
-import type { ReviewableRunKind, RunManifest, SchemaRef } from "./types";
+import type { RunManifest, SchemaRef } from "./types";
 import { useRunBeat } from "./lib/runList";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusMonitor, ArgusReview, ArgusRunSuggestions, ArgusNew, ArgusOverview, ArgusSettings, ArgusWalkthrough, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -90,7 +92,6 @@ const TABS = [
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
-  { id: "history", label: "Run History" },
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
@@ -220,7 +221,7 @@ function App() {
   const panel = useContextPanel();
   const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
-  const list = listOf(areaOf(`#${location.pathname}`));
+  const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
   useEffect(() => setPicked(false), [location.pathname]);
   const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
@@ -259,10 +260,6 @@ function App() {
     navigate("rdLab", "match");
   }
 
-  function openReview(kind: ReviewableRunKind, runId: string) {
-    routerNavigate(`/review/${encodeURIComponent(kind)}/${encodeURIComponent(runId)}`); // lib/nav sends it to the run's review
-  }
-
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
@@ -285,13 +282,13 @@ function App() {
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
       <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
-      {list && (list.workspace === "rdLab"
-        ? <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />
-        : list.workspace
-          ? <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
-          : list.name
-            ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list && !list.workspace && (list.name
+        ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+        : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list?.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+      {list?.workspace && list.workspace !== "rdLab" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
+      {list?.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list?.workspace && list.workspace !== "rdLab" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
@@ -311,13 +308,13 @@ function App() {
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
-        {active === "argus" && route.params[0] === "walkthrough" && <ArgusWalkthrough key={route.params.join("/")} params={route.params.slice(1)} search={location.search} />}
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
-        {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1] ?? "monitor"} runId={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
+        {active === "argus" && route.params[0] === "runs" && <RunHistory search={location.search} />}
         {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusView search={location.search} />)}
         {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
@@ -346,7 +343,6 @@ function App() {
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
-        {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}

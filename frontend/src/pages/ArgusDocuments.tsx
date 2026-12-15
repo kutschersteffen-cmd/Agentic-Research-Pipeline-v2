@@ -108,7 +108,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               </button>
               {flow.discovery && (
                 <span role="status" className="muted">
-                  {searchStatusText(flow.discovery.status, flow.files.length)} <a href="#/history">Run history</a>
+                  {searchStatusText(flow.discovery.status, flow.files.length)} <a href="#/argus/runs">Run history</a>
                 </span>
               )}
             </div>

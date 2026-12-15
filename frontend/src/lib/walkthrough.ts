@@ -35,7 +35,7 @@ const PLAN_SCHEMA = "sch_transition_plan_actions";
 const LIST_BASIS = /^(action|region|target|phaseout):/;
 
 /** The basis that puts a plan list row on its own route, else null. `schemaId` undefined: a review item. */
-export function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
+function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
   const basis = field.basis ?? null;
   if (schemaId === undefined) return basis && LIST_BASIS.test(basis) ? basis : null;
   return schemaId === PLAN_SCHEMA && !field.field_id.startsWith("ta_operates_") ? basis : null;
@@ -83,7 +83,7 @@ export function notRecordedNote(reason: string, retentionDays: number): string |
 }
 
 /** A number as printed in a label: grouped thousands, its decimals kept. */
-export function fmt(v: unknown): string {
+function fmt(v: unknown): string {
   if (typeof v === "number") return v.toLocaleString("en-US", { maximumFractionDigits: 6 });
   return v == null ? "—" : String(v);
 }
@@ -91,12 +91,12 @@ const conf = (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "—");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The data-point or plan row the route picks (its period), else the first. */
-export function pickRow(w: Walkthrough, periodEnd?: string): Obj {
+function pickRow(w: Walkthrough, periodEnd?: string): Obj {
   return w.rows.find((r) => (r.period_end ?? "unspecified") === periodEnd) ?? w.rows[0] ?? {};
 }
 
 /** Every citation in a row or section, at any depth (`citations`, `description_citations`, ...). */
-export function allCitations(v: unknown): Obj[] {
+function allCitations(v: unknown): Obj[] {
   if (Array.isArray(v)) return v.flatMap(allCitations);
   if (!v || typeof v !== "object") return [];
   return Object.entries(v as Obj).flatMap(([k, x]) => (k.endsWith("citations") ? list(x) : allCitations(x)));

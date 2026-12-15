@@ -109,9 +109,9 @@ export const WORKSPACES: Workspace[] = [
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
     screens: [
       ["#/argus/new", "New extraction"],
-      ["#/argus/walkthrough", "Walkthrough"],
+      ["#/argus/inspector", "Inspector"],
     ],
-    // Walkthrough is the Argus page's "How it works" link; Needs you is in the top bar.
+    // Needs you is in the top bar.
     row: ["#/argus/new"],
     processes: [
       {

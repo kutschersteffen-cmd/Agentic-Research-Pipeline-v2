@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { api } from "../src/api/client";
-import { ArgusMonitor } from "../src/pages/ArgusMonitor";
+import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { FactTrailPanel } from "../src/pages/company/FactTrailPanel";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { FactTrail } from "../src/types";
@@ -41,7 +41,7 @@ describe("audit package links", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Requires role 'analyst' or higher");
   });
 
-  it("the Monitor head has the run's package right after Open inspector, before Run review", async () => {
+  it("the run page's head has the run's package right after the inspector link, before Run review", async () => {
     const run = { run_id: "R", run_type: "extraction", status: "completed", created_at: "2026-12-06T10:00:00Z", updated_at: "2026-12-06T10:05:00Z",
       params: { schema_name: "S" }, company_count: 1, completed_count: 1, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, estimated_cost_usd: 0 };
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -51,13 +51,13 @@ describe("audit package links", () => {
     }));
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter><ArgusMonitor runId="R" /></MemoryRouter>
+        <MemoryRouter><ArgusRunPage runId="R" /></MemoryRouter>
       </QueryClientProvider>,
     );
     const link = await screen.findByRole("link", { name: "Download audit package" });
     await waitFor(() => expect(screen.getByRole("link", { name: "Run review" })).toBeTruthy());
-    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Open inspector", "Download audit package", "Run review"].includes(t ?? ""));
-    expect(names).toEqual(["Open inspector", "Download audit package", "Run review"]);
+    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Walkthrough and inspector", "Download audit package", "Run review"].includes(t ?? ""));
+    expect(names).toEqual(["Walkthrough and inspector", "Download audit package", "Run review"]);
     expect(link.className).toBe("button-link secondary");
     expect(link.getAttribute("href")).toMatch(/\/api\/runs\/R\/audit-package\.zip$/);
   });

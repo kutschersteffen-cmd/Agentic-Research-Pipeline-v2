@@ -36,7 +36,7 @@ export type KpiId = "needs" | "running" | "month" | "last";
 export type KpiRow = { key: string; title: string; note: string; href: string };
 export type Kpi = { id: KpiId; label: string; value: string; total: number; rows: KpiRow[]; all: string };
 
-const runRow = (r: RunManifest): KpiRow => ({ key: r.run_id, title: runTypeLabel(r.run_type), note: `${r.status.replace(/_/g, " ")} · ${dayMonth(r.created_at)}`, href: `#/history/${encodeURIComponent(r.run_id)}` });
+const runRow = (r: RunManifest): KpiRow => ({ key: r.run_id, title: runTypeLabel(r.run_type), note: `${r.status.replace(/_/g, " ")} · ${dayMonth(r.created_at)}`, href: `#/argus/runs?run=${encodeURIComponent(r.run_id)}` });
 
 /** The four pills of a workspace page. `rows` is the three the pressed pill lists, `total` what "Showing 3 of n" counts. */
 export function workspaceKpis(w: Workspace, runs: RunManifest[], items: ReviewItem[], now: Date): Kpi[] {
@@ -49,9 +49,9 @@ export function workspaceKpis(w: Workspace, runs: RunManifest[], items: ReviewIt
   const itemRow = (i: ReviewItem): KpiRow => ({ key: `${i.run_id}/${i.item_key}`, title: itemTitle(i), note: `${ITEM_KIND_LABEL[i.kind]} · ${created.has(i.run_id) ? dayMonth(created.get(i.run_id)!) : "—"}`, href: itemHref(i) });
   return [
     { id: "needs", label: "Needs you", value: String(open.length), total: open.length, rows: open.slice(0, 3).map(itemRow), all: "#/review" },
-    { id: "running", label: "Running", value: String(running.length), total: running.length, rows: running.slice(0, 3).map(runRow), all: "#/history" },
-    { id: "month", label: "Runs this month", value: String(thisMonth.length), total: thisMonth.length, rows: thisMonth.slice(0, 3).map(runRow), all: "#/history" },
-    { id: "last", label: "Last run", value: mine[0] ? dayMonth(mine[0].created_at) : "—", total: mine.length, rows: mine.slice(0, 3).map(runRow), all: "#/history" },
+    { id: "running", label: "Running", value: String(running.length), total: running.length, rows: running.slice(0, 3).map(runRow), all: "#/argus/runs" },
+    { id: "month", label: "Runs this month", value: String(thisMonth.length), total: thisMonth.length, rows: thisMonth.slice(0, 3).map(runRow), all: "#/argus/runs" },
+    { id: "last", label: "Last run", value: mine[0] ? dayMonth(mine[0].created_at) : "—", total: mine.length, rows: mine.slice(0, 3).map(runRow), all: "#/argus/runs" },
   ];
 }
 

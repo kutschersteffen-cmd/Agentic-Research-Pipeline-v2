@@ -69,7 +69,7 @@ FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex"
 
 
 def _rows(page, label):
-    return page.locator(".rv-row[role=button]", has_text=FIELD[label])
+    return page.locator("tr.rv-row", has_text=FIELD[label])
 
 
 def test_the_inbox_lists_a_found_document_and_argus_review_a_conflict_and_a_value(page, three_kinds):  # AC-53
@@ -80,7 +80,7 @@ def test_the_inbox_lists_a_found_document_and_argus_review_a_conflict_and_a_valu
         page.goto(f"{URL}/#/review/extraction/{three_kinds[label]}")
         page.wait_for_url(f"**/#/argus/review/{three_kinds[label]}")
         _rows(page, label).first.wait_for()
-        assert page.locator(".rv-row[role=button]").count() == 1, label
+        assert page.locator("tr.rv-row").count() == 1, label
     assert page.console_errors == []
 
 
