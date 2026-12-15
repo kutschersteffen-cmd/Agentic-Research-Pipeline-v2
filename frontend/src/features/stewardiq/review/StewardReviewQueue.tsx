@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
 import { WorkspaceDrawing } from "../../../components/WorkspaceDrawing";
-import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../proxybeacon/votes";
@@ -38,6 +38,7 @@ export function StewardReviewQueue() {
 
   const items = q.data?.items ?? [];
   const [picked, setPicked] = useState<string | null>(null);
+  const pick = useRowPick();
   const item = items.find((i) => rowKey(i) === picked) ?? null;
   // Every detail and the decision are in the context panel's Item tab (spec research-workbench, slice 7).
   const selection = useMemo<PanelSelection | null>(() => {
@@ -72,7 +73,7 @@ export function StewardReviewQueue() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `press` only reads the state listed here and stable setters
   }, [item, me, busy, errors]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
   return (
     <div className="page scr-page rq">
       <ScreenHead
@@ -98,7 +99,7 @@ export function StewardReviewQueue() {
                   const key = rowKey(it);
                   const note = needsLine(it, me);
                   return (
-                    <tr key={key} data-row aria-selected={picked === key} onClick={() => setPicked(picked === key ? null : key)}>
+                    <tr key={key} data-row aria-selected={picked === key} onClick={() => pick(picked === key, () => setPicked(key), () => setPicked(null))}>
                       <td className="rq-kind">{it.category_label ?? KIND_LABELS[it.kind]}</td>
                       <td><button type="button" className="rq-pick" aria-expanded={picked === key}>{it.title}</button></td>
                       <td className="muted">{it.company ?? "–"}</td>

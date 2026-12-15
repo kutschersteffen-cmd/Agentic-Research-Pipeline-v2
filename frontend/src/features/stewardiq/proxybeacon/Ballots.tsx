@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useOpenedSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
 import { ItemDetail } from "./ItemDetail";
@@ -20,6 +20,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const [itemId, setItemId] = useState<string | null>(null);
   const [factId, setFactId] = useState<string | null>(null);
   const showSource = useShowSource();
+  const pick = useRowPick();
   const pickFact = useCallback((id: string | null) => { setFactId(id); if (id) showSource(); }, [showSource]);
 
   const splits = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.split(m.meeting_id), queryFn: () => votesApi.split(m.meeting_id) })) });
@@ -54,7 +55,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
       tabs: { source: <SourceBody meeting={meeting} fact={item ? fact : null} /> },
     };
   }, [meeting, item, me, frozen, factId, fact, pickFact]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
 
   const pickMeeting = (id: string) => {
     setMeetingId(id);
@@ -112,7 +113,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
                 <table className="pb-rows">
                   <thead><tr><th>#</th><th>Item</th><th>Management</th><th>Recommendation</th></tr></thead>
                   <tbody>
-                    {items.map((i) => <ItemRow key={i.item_id} item={i} open={i.item_id === itemId} onPick={() => { setItemId(i.item_id === itemId ? null : i.item_id); setFactId(null); }} />)}
+                    {items.map((i) => <ItemRow key={i.item_id} item={i} open={i.item_id === itemId} onPick={() => pick(i.item_id === itemId, () => { setItemId(i.item_id); setFactId(null); }, () => { setItemId(null); setFactId(null); })} />)}
                   </tbody>
                 </table>
               )}

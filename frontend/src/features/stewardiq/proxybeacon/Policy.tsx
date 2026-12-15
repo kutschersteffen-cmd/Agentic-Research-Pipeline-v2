@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, NUMERIC, withParameters } from "./guidelines";
 import { Mandates } from "./Mandates";
@@ -14,6 +14,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: votesApi.catalogue });
   const [changes, setChanges] = useState<Record<string, Record<string, unknown>>>({});
   const [picked, setPicked] = useState<string | null>(null);
+  const pick = useRowPick();
   const p = policy.data;
   const canWrite = me != null && me.role !== "viewer";
   const preview = useMutation({ mutationFn: (content: Guidelines) => votesApi.preview(content) });
@@ -44,7 +45,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
     );
     return { title, detail: position ? position.issue_id : `Version ${p.active_version}`, panes: [{ id: "position", label: "Position", content }], tabs: {} };
   }, [p, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
   if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted">Loading the guidelines…</p>;
 
   const last = p.activations.at(-1);
@@ -69,7 +70,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
             <Fragment key={category}>
               <tr className="pb-cat"><th colSpan={5} scope="colgroup">{category}</th></tr>
               {list.map((x) => (
-                <tr key={x.issue_id} data-row aria-selected={picked === x.issue_id} onClick={() => setPicked(picked === x.issue_id ? null : x.issue_id)}>
+                <tr key={x.issue_id} data-row aria-selected={picked === x.issue_id} onClick={() => pick(picked === x.issue_id, () => setPicked(x.issue_id), () => setPicked(null))}>
                   <td><button type="button" className="pb-item" aria-expanded={picked === x.issue_id}>{titles.get(x.issue_id)?.title ?? x.issue_id}</button> <span className="muted pb-key">{x.issue_id}</span></td>
                   <td>{actionText(x.action)}</td>
                   <td className="muted">{x.vote_target}</td>

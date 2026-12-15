@@ -197,11 +197,13 @@ export function useShowPanel() {
   return useCallback(() => latest.current(), []);
 }
 
-/** `useContextSelection` for a page whose picked row has named tabs: a new pick also opens the panel, which below 1600 px starts
- * closed (spec research-workbench: every selection opens its details in the panel). */
-export function useOpenedSelection(selection: PanelSelection | null) {
-  useContextSelection(selection);
+/** A table row's click for a page whose picked row opens in the panel: the pick opens the panel (below 1600 px it starts closed),
+ * and a click on the picked row clears it, unless the panel is closed: then it opens again on that row. */
+export function useRowPick() {
   const show = useShowPanel();
-  const picked = selection?.panes?.length ? selection.title : null;
-  useEffect(() => { if (picked !== null) show(); }, [picked, show]);
+  const shown = useContext(PanelShownContext);
+  return useCallback((on: boolean, select: () => void, clear: () => void) => {
+    if (on && shown) clear();
+    else { select(); show(); }
+  }, [shown, show]);
 }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
-import { useOpenedSelection, type PanelSelection } from "../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
@@ -257,6 +257,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
   const [drafts, setDrafts] = useState<OutreachDraft[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const pick = useRowPick();
   const load = () => api.listDrafts().then((r) => setDrafts(r.drafts), (e) => setError((e as Error).message));
   useEffect(() => {
     load();
@@ -286,7 +287,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh only reloads the list
     [draft, actor],
   );
-  useOpenedSelection(selection);
+  useContextSelection(selection);
   return (
     <>
       <ActorField />
@@ -311,7 +312,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
               </thead>
               <tbody>
                 {[...drafts].reverse().map((d) => (
-                  <tr key={d.draft_id} data-row aria-selected={picked === d.draft_id} onClick={() => setPicked(picked === d.draft_id ? null : d.draft_id)}>
+                  <tr key={d.draft_id} data-row aria-selected={picked === d.draft_id} onClick={() => pick(picked === d.draft_id, () => setPicked(d.draft_id), () => setPicked(null))}>
                     <td>
                       <button type="button" className="row-pick" aria-expanded={picked === d.draft_id}>{d.company} · {words(d.theme)}</button>
                     </td>

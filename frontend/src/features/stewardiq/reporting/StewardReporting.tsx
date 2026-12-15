@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
-import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
 
@@ -38,6 +38,7 @@ function LayerA({ role }: { role: string }) {
   });
   const d = q.data;
   const [pickedLine, setPickedLine] = useState<string | null>(null);
+  const pick = useRowPick();
   const lineKey = (row: Record<string, string | number | null>) => `${row.case_id}:${row.objective_id}`;
   const line = (d?.rows as Record<string, string | number | null>[] | undefined)?.find((r) => lineKey(r) === pickedLine) ?? null;
   const selection = useMemo<PanelSelection | null>(() => {
@@ -66,7 +67,7 @@ function LayerA({ role }: { role: string }) {
       clearOnEscape: () => setPickedLine(null),
     };
   }, [line]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
   return (
     <section aria-label="Layer A ledger">
       <div className="toolbar">
@@ -114,7 +115,7 @@ function LayerA({ role }: { role: string }) {
               {d.rows.map((r) => {
                 const row = r as Record<string, string | number | null>;
                 return (
-                  <tr key={lineKey(row)} data-row aria-selected={pickedLine === lineKey(row)} onClick={() => setPickedLine(pickedLine === lineKey(row) ? null : lineKey(row))}>
+                  <tr key={lineKey(row)} data-row aria-selected={pickedLine === lineKey(row)} onClick={() => pick(pickedLine === lineKey(row), () => setPickedLine(lineKey(row)), () => setPickedLine(null))}>
                     <td data-label="Issuer"><button type="button" className="row-pick" aria-expanded={pickedLine === lineKey(row)}>{row.issuer_name}</button></td>
                     <td data-label="Objective">{row.objective_description ?? row.objective_id}</td>
                     <td data-label="Level">{row.reportable_influence_level ?? "withheld"}</td>
@@ -217,6 +218,7 @@ function LayerB() {
   };
   const canWrite = !!me && RANK[me.role] >= 1;
   const [pickedRun, setPickedRun] = useState<string | null>(null);
+  const pick = useRowPick();
   const run = runs.data?.find((r) => r.report_run_id === pickedRun) ?? null;
   const ratifyPending = ratify.isPending || (run ? ratifying.has(run.report_run_id) : false);
   const mayRatify = run ? canRatify(run, me) : false;
@@ -252,7 +254,7 @@ function LayerB() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ratifyRun only touches refs and stable setters
   }, [run, mayRatify, ratifyPending]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
 
   return (
     <section aria-label="Layer B narrative">
@@ -320,7 +322,7 @@ function LayerB() {
             </thead>
             <tbody>
               {runs.data.map((r) => (
-                <tr key={r.report_run_id} data-row aria-selected={pickedRun === r.report_run_id} onClick={() => setPickedRun(pickedRun === r.report_run_id ? null : r.report_run_id)}>
+                <tr key={r.report_run_id} data-row aria-selected={pickedRun === r.report_run_id} onClick={() => pick(pickedRun === r.report_run_id, () => setPickedRun(r.report_run_id), () => setPickedRun(null))}>
                   <td data-label="Saved"><button type="button" className="row-pick" aria-expanded={pickedRun === r.report_run_id}>{r.created_at?.slice(0, 16).replace("T", " ")}</button></td>
                   <td data-label="Framework">{r.framework}</td>
                   <td data-label="Status">{r.status}</td>

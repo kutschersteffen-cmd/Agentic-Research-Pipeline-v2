@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { CLASSES, dateTimeText, errorDetail, openText, pct, saveText, voteKeys, votesApi, type CheckResult, type Disagreement } from "./votes";
 
@@ -17,6 +17,7 @@ export function Shadow({ meeting }: { meeting: string | null }) {
   const coverage = useQuery({ queryKey: voteKeys.npx, queryFn: votesApi.npxCoverage });
   const provided = useQueries({ queries: (providers.data ?? []).map((p) => ({ queryKey: voteKeys.check(meeting, p), queryFn: () => votesApi.check(meeting, p) })) });
   const [picked, setPicked] = useState<{ source: string; itemId: string } | null>(null);
+  const pick = useRowPick();
   const c = npx.data;
   const compared: Compared[] = [
     ...(c ? [{ source: "npx", title: "Against filed votes (N-PX)", column: "Filed", check: c }] : []),
@@ -33,7 +34,7 @@ export function Shadow({ meeting }: { meeting: string | null }) {
     } : { title: "Shadow and audit", panes: [{ id: "disagreement", label: "Disagreement", content: <><p className="muted">Pick a disagreement to see the comparison and decide its class.</p><AuditVerify /></> }], tabs: {} }),
     [chosen, picked, column],
   );
-  useOpenedSelection(selection);
+  useContextSelection(selection);
   return (
     <div className="pb-shadow">
       <Exports meeting={meeting} />
@@ -45,7 +46,7 @@ export function Shadow({ meeting }: { meeting: string | null }) {
         </>
       )}
       {compared.map((x, i) => (
-        <Section key={x.source} title={x.title} source={x.source} check={x.check} column={x.column} picked={picked?.source === x.source ? picked.itemId : null} onPick={(itemId) => setPicked({ source: x.source, itemId })}
+        <Section key={x.source} title={x.title} source={x.source} check={x.check} column={x.column} picked={picked?.source === x.source ? picked.itemId : null} onPick={(itemId) => pick(picked?.source === x.source && picked.itemId === itemId, () => setPicked({ source: x.source, itemId }), () => setPicked(null))}
           note={i === 0 && x.source === "npx" && coverage.data ? `N-PX rows ${thousands(coverage.data.rows)} · accepted ${thousands(coverage.data.accepted)} · quarantined ${thousands(coverage.data.quarantined)}` : null} />
       ))}
       {providers.data?.length === 0 && <p className="muted">No provider file loaded.</p>}

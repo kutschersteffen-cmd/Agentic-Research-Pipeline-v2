@@ -60,7 +60,7 @@ describe("StewardIQ cockpit", () => {
     mount();
     const voting = (await screen.findByRole("heading", { name: "Voting" })).closest("section")!;
     await waitFor(() => expect(within(voting).getByText("For").parentElement!.textContent).toContain("2"));
-    expect(within(voting).getByText("Against").parentElement!.textContent).toContain("2") // two meetings this year, one for and one against each;
+    expect(within(voting).getByText("Against").parentElement!.textContent).toContain("3") // the meeting rows' against items of this year (2 + 1), as in Statistics;
     const pipe = (await screen.findByRole("heading", { name: "Pipeline" })).closest("section")!;
     expect(pipe.querySelectorAll(".hub-mark-wait").length).toBe(0); // amber waits for a person, not an empty stage
     expect(within(pipe).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Identified · 0", "Contacted · 1", "Dialogue opened · 0", "Response received · 0", "Commitment made · 0", "Commitment verified · 0"]);

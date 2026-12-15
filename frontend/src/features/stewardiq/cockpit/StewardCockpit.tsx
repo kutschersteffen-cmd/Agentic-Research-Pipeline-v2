@@ -41,6 +41,7 @@ export function StewardCockpit() {
   }, [issuers.data]);
   const stats = statistics(segment, recs, where, thisYear);
   const voting = votingThisYear(details.flatMap((d) => (d.data ? [d.data] : [])), year);
+  const againstAll = thisYear.reduce((n, m) => n + m.against_items, 0); // from the meeting rows, like Statistics: all of this year, not the latest 100
   const figures = keyFigures(recs, thisYear);
   const steps = pipeline(openIssues(recs).map((r) => r.issue));
   const failed = meetings.error ?? records.error;
@@ -103,7 +104,7 @@ export function StewardCockpit() {
       <section aria-labelledby="sc-voting">
         <h2 id="sc-voting">Voting</h2>
         {thisYear.length > DETAIL_CAP && <p className="muted">For and Abstain count the latest {DETAIL_CAP} of {thisYear.length} meetings this year.</p>}
-        <KeyFigures figures={[{ label: "For", value: String(voting.for) }, { label: "Against", value: String(voting.against) }, { label: "Abstain", value: String(voting.abstain) }]} />
+        <KeyFigures figures={[{ label: "For", value: String(voting.for) }, { label: "Against", value: String(againstAll) }, { label: "Abstain", value: String(voting.abstain) }]} />
       </section>
 
       <section aria-labelledby="sc-pipe">

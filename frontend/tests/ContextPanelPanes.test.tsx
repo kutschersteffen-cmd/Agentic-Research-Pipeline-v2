@@ -1,8 +1,8 @@
 // Named tabs of the context panel (spec research-workbench, decision 9): `Item`, `Position`, `Draft` … before Source, Checks, Trace and Ask.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { ContextPanel } from "../src/components/ContextPanel";
-import { PanelSelectionContext, PanelShowContext, useContextPanel, useOpenedSelection, type ContextPanelState, type PanelSelection } from "../src/lib/contextPanel";
+import { PanelShowContext, PanelShownContext, useContextPanel, useRowPick, type ContextPanelState, type PanelSelection } from "../src/lib/contextPanel";
 
 vi.mock("../src/components/AskTab", () => ({ AskTab: () => <p>ask tab</p> }));
 
@@ -50,23 +50,40 @@ describe("the context panel's named tabs", () => {
   });
 });
 
-describe("a pick with named tabs opens the panel", () => {
-  const Page = ({ s }: { s: PanelSelection | null }) => { useOpenedSelection(s); return null; };
-  const mount = (show: () => void, s: PanelSelection | null) =>
-    render(<PanelShowContext.Provider value={show}><PanelSelectionContext.Provider value={() => undefined}><Page s={s} /></PanelSelectionContext.Provider></PanelShowContext.Provider>);
+describe("a row pick opens the panel", () => {
+  const Row = ({ on, select, clear }: { on: boolean; select: () => void; clear: () => void }) => {
+    const pick = useRowPick();
+    return <button type="button" onClick={() => pick(on, select, clear)}>row</button>;
+  };
+  const mount = (show: () => void, shown: boolean, on: boolean) => {
+    const select = vi.fn();
+    const clear = vi.fn();
+    render(<PanelShowContext.Provider value={show}><PanelShownContext.Provider value={shown}><Row on={on} select={select} clear={clear} /></PanelShownContext.Provider></PanelShowContext.Provider>);
+    fireEvent.click(screen.getByText("row"));
+    return { select, clear };
+  };
 
-  it("calls show once per pick, not for a selection without named tabs", () => {
+  it("selects the row and opens the panel", () => {
     const show = vi.fn();
-    const { rerender } = mount(show, null);
-    expect(show).not.toHaveBeenCalled();
-    const page = (s: PanelSelection | null) => rerender(<PanelShowContext.Provider value={show}><PanelSelectionContext.Provider value={() => undefined}><Page s={s} /></PanelSelectionContext.Provider></PanelShowContext.Provider>);
-    page({ title: "Meeting", tabs: { source: <p>x</p> } });
-    expect(show).not.toHaveBeenCalled();
-    page(selection("Row 1"));
+    const { select, clear } = mount(show, false, false);
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(clear).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledTimes(1);
-    page({ ...selection("Row 1") }); // same pick, new object
+  });
+
+  it("clears the picked row when the panel is open", () => {
+    const show = vi.fn();
+    const { select, clear } = mount(show, true, true);
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("opens the panel again on the picked row after it was closed with ×", () => {
+    const show = vi.fn();
+    const { select, clear } = mount(show, false, true);
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(clear).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledTimes(1);
-    page(selection("Row 2"));
-    expect(show).toHaveBeenCalledTimes(2);
   });
 });

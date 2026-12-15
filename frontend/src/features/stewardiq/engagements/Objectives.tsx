@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
-import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
@@ -15,6 +15,7 @@ import { closedIssues, closedMonth, engageNext, issueLine, lastContact, nextMeet
 export function Objectives({ records }: { records: EngagementRecord[] }) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<{ companyId: string; issueId: string } | null>(null);
+  const pick = useRowPick();
   const open = useMemo(() => openIssues(records), [records]); // stable: the panel selection below depends on it
   const closed = closedIssues(records);
   const calls = recentCalls(records);
@@ -46,7 +47,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
       clearOnEscape: () => setPicked(null),
     };
   }, [sel, qc]);
-  useOpenedSelection(selection);
+  useContextSelection(selection);
 
   return (
     <>
@@ -61,7 +62,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
                 const on = sel === r;
                 const contact = lastContact(r.issue);
                 return (
-                  <tr key={`${r.record.company_id}/${r.issue.issue_id}`} data-row aria-selected={on} onClick={() => setPicked(on ? null : { companyId: r.record.company_id, issueId: r.issue.issue_id })}>
+                  <tr key={`${r.record.company_id}/${r.issue.issue_id}`} data-row aria-selected={on} onClick={() => pick(on, () => setPicked({ companyId: r.record.company_id, issueId: r.issue.issue_id }), () => setPicked(null))}>
                     <td><button type="button" className="eng-issue" aria-expanded={on}>{r.record.name}</button></td>
                     <td>{r.issue.theme.replace(/_/g, " ")}</td>
                     <td className="muted">{issueLine(r.issue)}</td>
