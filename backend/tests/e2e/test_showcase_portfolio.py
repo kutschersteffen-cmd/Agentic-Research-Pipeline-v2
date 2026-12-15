@@ -87,6 +87,7 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     page.route("**/api/reports/rpt_draft0000000/plan", lambda route: route.fulfill(json=PLAN))
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(f"{URL}/#/reporting")
+    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()
@@ -203,6 +204,7 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
 
     page.route("**/api/reports?render=false", lambda route: None)  # never answered: drafting keeps running
     page.goto(f"{URL}/#/reporting")
+    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()

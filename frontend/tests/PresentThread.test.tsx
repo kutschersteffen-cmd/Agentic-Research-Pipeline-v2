@@ -376,7 +376,7 @@ it("Report Builder opens the report named in the address", async () => {
     [`GET /api/reports/${R}/findings`]: () => ({ findings: [] }),
     "GET *": () => ({}),
   });
-  render(<ReportBuilder openId={R} />);
+  render(<ReportBuilder openId={R} onOpen={() => undefined} onSelection={() => undefined} />);
   await waitFor(() => expect(calls.some((c) => c.key === `GET /api/reports/${R}`)).toBe(true));
 });
 

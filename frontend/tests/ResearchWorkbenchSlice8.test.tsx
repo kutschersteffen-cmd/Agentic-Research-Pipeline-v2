@@ -46,6 +46,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ fillStyle: "", fillRect: () => {}, getImageData: () => ({ data: [0, 0, 0, 255] }) } as unknown as CanvasRenderingContext2D); // the Board reads theme colours
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   window.HTMLElement.prototype.scrollTo = vi.fn();
 });
@@ -94,6 +95,53 @@ describe("Presentation mode (AC-65)", () => {
     const slide = await screen.findByRole("tabpanel", { name: "slide" });
     expect(within(slide).getByDisplayValue("Emissions")).toBeTruthy();
     expect(within(items).getAllByRole("button")[1].getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("the builder pages sit outside the conversation", () => {
+  it("renders the report builder and RFP answers as pages, the deck brief first, the by-hand steps folded", async () => {
+    routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
+    const { unmount } = render(<Screen search="?mode=presentation" />);
+    const composer = await screen.findByRole("form", { name: "Composer" });
+    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+    const hand = document.querySelector("details.plan-by-hand") as HTMLDetailsElement;
+    expect(hand.open).toBe(false);
+    expect(hand.querySelector("summary")?.textContent).toBe("Build the plan by hand");
+    expect(composer.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the brief comes first
+    unmount();
+    render(<Screen search="?mode=rfp" />);
+    await screen.findByText("No RFPs yet. Upload one in the Library.");
+    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+  });
+
+  it("forgets the open report when the address has none", async () => {
+    const sections = [{ heading: "Overview", layout_hint: "standard", appendix: false, narrative: [], chart: null, table: null, speaker_notes: "" }];
+    routeFetch({ ...base, "GET /api/reports/p1/plan": () => ({ title: "Q3", subtitle: "", sections }) });
+    render(<Screen search="?mode=presentation&id=p1" />);
+    await screen.findByRole("list", { name: "Sections" });
+    fireEvent.click(screen.getByRole("button", { name: "Presentation" })); // `?mode=presentation` again, no report
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Sections" })).toBeNull());
+  });
+});
+
+describe("the Thread tab of a running plan", () => {
+  it("shows the plan's steps as a vertical dot stepper in an agent box", async () => {
+    const plan = {
+      id: "p1", brief: "Compare A and B", script: "a = x()", status: "running", approved_by: "a", approved_at: "2026-12-13T10:00:00Z", error: null, version: 1,
+      previous_scripts: [], created_at: "2026-12-13T10:00:00Z", source_ask_id: null, source_ask: null, source_exploration_id: null, source_exploration: null,
+      dry_run: [{ seq: 1, kind: "extraction", params: {}, depends_on: null }, { seq: 2, kind: "report_render", params: {}, depends_on: 1 }],
+      calls: [{ seq: 1, kind: "extraction", params: {}, status: "done", run_id: "r1", result_ref: null }],
+    };
+    routeFetch({ ...base, "GET /api/plans": () => [plan], "GET /api/plans/p1": () => plan, "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }) });
+    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
+    const thread = await screen.findByRole("tabpanel", { name: "thread" });
+    const dots = await waitFor(() => {
+      const el = thread.querySelector('.agent-plan-dots[data-box="agent"]');
+      if (!el) throw new Error("no dots yet");
+      return el;
+    });
+    expect(dots.textContent).toContain("Step 1 · extraction");
+    expect(dots.textContent).toContain("Step 2 · report_render");
   });
 });
 

@@ -547,37 +547,79 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     if (m === "rfp" || m === "Present" || selected === null) onSearch(`?mode=${paramOfMode(m)}`);
   }
   const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent";
+  const segmentNode = (
+    <div className="agent-modes" role="group" aria-label="Mode">
+      {segment.map((m) => (
+        <button key={m} type="button" className="secondary" aria-pressed={pressed === m} onClick={() => pickMode(m)}>
+          {m === "rfp" ? "RFP answers" : MODE_LABEL[m]}
+        </button>
+      ))}
+    </div>
+  );
+  const composerNode = (
+      <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
+        <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
+        <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
+        <div className="agent-composer-foot">
+          <p id="agent-brief-help" className="muted">{copy.help}</p>
+          <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
+        </div>
+        {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
+        {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
+      </form>
+  );
+
+  const head = (
+    <ScreenHead
+      className="agent-head"
+      workspace={["Home", "#/home"]}
+      crumbs={[[headTitle]]}
+      title={headTitle}
+      icon={<AgentMark size={56} named working={asking !== null} />}
+      aside={ownsPanel ? undefined : (
+        <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
+      )}
+    />
+  );
+
+  // The report builder and the RFP questions are pages, not a conversation: they scroll with the page, outside the chat's scroller.
+  if (ownsPanel) {
+    return (
+      <div className="page notes-page scr-page scr-flat">
+        {head}
+        {error && <p className="error-text" role="alert">{error}</p>}
+        {segmentNode}
+        {builderPage && canAsk && composerNode}
+        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+          {rfpPage ? (
+            <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+          ) : (
+            <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
+          )}
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div className="page agent-page scr-page scr-flat">
-      <ScreenHead
-        className="agent-head"
-        workspace={["Home", "#/home"]}
-        crumbs={[[headTitle]]}
-        title={headTitle}
-        icon={<AgentMark size={56} named working={asking !== null} />}
-        aside={ownsPanel ? undefined : (
-          <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
-        )}
-      />
+      {head}
       {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className="agent-shell">
         <section className="agent-stream" aria-label="Stream">
-          <div className="agent-modes" role="group" aria-label="Mode">
-            {segment.map((m) => (
-              <button key={m} type="button" className="secondary" aria-pressed={pressed === m} onClick={() => pickMode(m)}>
-                {m === "rfp" ? "RFP answers" : MODE_LABEL[m]}
-              </button>
-            ))}
-          </div>
+          {segmentNode}
           <div className="agent-scroll" ref={scroller} onScroll={onStreamScroll} tabIndex={0} role="region" aria-label="Conversation">
           <div ref={content}>
-          {rfpPage ? (
-            <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-              <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
-            </Suspense>
-          ) : refineSel !== null ? (
+          {refineSel !== null ? (
             refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />
           ) : presentSel !== null ? (
             <PresentStream p={present} canEdit={canAsk} />
@@ -602,10 +644,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           ) : askId || (selected === null && askingIn(asking, null)) ? (
             <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored}
               onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
-          ) : builderPage ? (
-            <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-              <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
-            </Suspense>
           ) : (
             canAsk && !fixed && !closed && (
               <ul className="agent-examples" aria-label="Example questions">
@@ -624,26 +662,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
               <button type="button" className="secondary" onClick={jumpToLatest}>Jump to latest</button>
             </div>
           )}
-          {!rfpPage && (refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && (!builderPage || canAsk) && (
-          <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
-            <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
-            <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
-            <div className="agent-composer-foot">
-              <p id="agent-brief-help" className="muted">{copy.help}</p>
-              <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
-            </div>
-            {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
-            {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
-          </form>
-          )}
+          {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && composerNode}
         </section>
 
       </div>

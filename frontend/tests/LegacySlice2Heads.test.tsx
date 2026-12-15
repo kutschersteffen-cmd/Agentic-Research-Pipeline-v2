@@ -67,7 +67,7 @@ describe("RFP detail head", () => {
   it("has no head of its own and the file line first", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "t", name: "T", role: "approver" });
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project as never);
-    const { container } = render(<RfpAnswers projectId={1} onOpen={() => undefined} />);
+    const { container } = render(<RfpAnswers projectId={1} onOpen={() => undefined} onSelection={() => undefined} />);
     expect(screen.getByText("Loading…")).toBeTruthy();
     await waitFor(() => expect(container.querySelector("p.help-text")?.textContent).toContain("rfp_in.xlsx"));
     expect(container.querySelector("p.help-text")?.textContent).toContain("Nordic Pension Fund");
@@ -81,7 +81,7 @@ describe("Presentations & Reports head", () => {
   it("has no head of its own, and lists the previous reports", async () => {
     vi.spyOn(api, "listReportTemplates").mockResolvedValue({ templates: [] } as never);
     vi.spyOn(api, "listReports").mockResolvedValue({ reports: [] } as never);
-    render(<ReportBuilder />);
+    render(<ReportBuilder onOpen={() => undefined} onSelection={() => undefined} />);
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     await waitFor(() => expect(api.listReports).toHaveBeenCalled());
   });

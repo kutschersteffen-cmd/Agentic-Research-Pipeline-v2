@@ -76,7 +76,7 @@
 .agent-plan-dots { margin: 0 0 12px; padding: 12px 16px 0; }
 .agent-plan-dots[data-box] { padding: 12px 16px; }
 .rfp-page { display: grid; gap: 12px; }
-.rfp-questions tbody tr[aria-selected="true"] { background: var(--arp-sel); }
+.rfp-questions tbody tr[aria-current="true"] { background: var(--arp-sel); }
 .rfp-question { display: grid; gap: 12px; padding: 12px 16px; }
 .rfp-decision { display: grid; gap: 8px; }
 .rfp-decision .decision-title { margin: 0; font-weight: 600; }
@@ -99,3 +99,9 @@
   .app-shell-list .wb-back { display: inline-block; margin: 0 0 var(--s-3); color: var(--arp-ink2); }
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
+
+/* Notes & reports builder pages (Presentation, RFP answers): a normal page, not the chat's scroller. */
+.notes-page .agent-modes { margin: var(--s-4) 0; }
+.notes-page .agent-composer { margin-bottom: var(--s-6); padding: var(--s-3); border: 1px solid var(--panel-border); }
+.plan-by-hand { margin: var(--s-4) 0; }
+.plan-by-hand > summary { cursor: pointer; font-weight: 500; padding: var(--s-2) 0; }

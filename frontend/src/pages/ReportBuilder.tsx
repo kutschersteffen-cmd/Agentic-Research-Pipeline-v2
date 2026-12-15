@@ -4,7 +4,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
 import { Modal } from "../components/Modal";
-import { PanelSelectionContext, PanelShowContext, useShowSource, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, useShowSource, type PanelSelection } from "../lib/contextPanel";
 import type {
   AudienceLevel,
   ChartType,
@@ -177,10 +177,10 @@ function SlideEditor({ index, slide, last, approved, templated, onPatch, onMove,
 /** The report builder, a mode of Notes & reports (`#/agent?mode=presentation`). `openId` (`&id=<report_id>`, e.g. a Present thread's
  * **Open in Report Builder**) opens that report; `onOpen` moves the address to a report (null: to the builder). The report's sections
  * (a house deck's slides) are a list, and the one picked is edited in the panel's `Slide` tab. `onSelection` takes what the page puts
- * in the panel (default: the app shell's panel). */
+ * in the panel. */
 export function ReportBuilder({ openId, onOpen, onSelection }: {
-  openId?: string; onOpen?: (id: string | null) => void; onSelection?: (selection: PanelSelection | null) => void;
-} = {}) {
+  openId?: string; onOpen: (id: string | null) => void; onSelection: (selection: PanelSelection | null) => void;
+}) {
   // Request inputs
   const [title, setTitle] = useState("");
   const [goal, setGoal] = useState("");
@@ -347,10 +347,16 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   }
 
   /** A row of Previous reports: the address moves to the report (the builder opens it from there), else it opens here. */
-  const openFromList = (reportId: string) => (onOpen ? onOpen(reportId) : void openReport(reportId));
 
   useEffect(() => {
     if (openId) void openReport(openId);
+    else {
+      setManifest(null);
+      setPlan(null);
+      setStoryline(null);
+      setFindings([]);
+      setPicked(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open the linked report once per address
   }, [openId]);
 
@@ -518,8 +524,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       tabs,
     };
   }, [slideNode, slideTitle, previewReportId, previewTitle, previewLoading, previewError, previewPageCount, closePreview]);
-  const publishToShell = useContext(PanelSelectionContext);
-  const publish = onSelection ?? publishToShell;
+  const publish = onSelection;
   useLayoutEffect(() => {
     publish(selection);
     return () => publish(null);
@@ -536,6 +541,8 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     <div className="page scr-page scr-flat">
     <div className="page-body">
 
+      <details className="plan-by-hand">
+      <summary>Build the plan by hand</summary>
       <section className="card">
         <h2>1. Content</h2>
         <label className="field-label">
@@ -680,6 +687,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
         {drafting && <ElapsedLine text={(seconds) => draftingLine(outputFormat, seconds)} />}
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
+      </details>
 
       {plan && (
         <section className="card">
@@ -826,14 +834,14 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
               </thead>
               <tbody>
                 {reports.map((r) => (
-                  <tr key={r.report_id} className="clickable-row" {...activatable(() => openFromList(r.report_id))}>
+                  <tr key={r.report_id} className="clickable-row" {...activatable(() => onOpen(r.report_id))}>
                     <td>{r.title}</td>
                     <td>{r.output_format}</td>
                     <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
                     <td className="mono">{when(r.created_at)}</td>
                     <td>
                       {(r.status === "plan_ready" || r.status === "storyline_ready") && (
-                        <button className="link-button" style={{ marginRight: 10 }} onClick={(e) => { e.stopPropagation(); openFromList(r.report_id); }}>
+                        <button className="link-button" style={{ marginRight: 10 }} onClick={(e) => { e.stopPropagation(); onOpen(r.report_id); }}>
                           Open
                         </button>
                       )}

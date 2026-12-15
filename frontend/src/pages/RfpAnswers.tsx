@@ -3,7 +3,7 @@ import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
 import { announce } from "../lib/announce";
 import { activatable } from "../lib/activatable";
-import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, type PanelSelection } from "../lib/contextPanel";
 import { importingLine, importResultLine } from "../lib/progress";
 import { STATUS_BADGE } from "../lib/rfp";
 import { errorDetail } from "../lib/themeLayers";
@@ -17,15 +17,14 @@ interface Props {
   /** The RFP in the address (`&project=7`); null opens the newest one. */
   projectId: number | null;
   onOpen: (id: number | null) => void;
-  /** Where the page puts its Answer and Library tabs (default: the app shell's panel). */
-  onSelection?: (selection: PanelSelection | null) => void;
+  /** Where the page puts its Answer and Library tabs. */
+  onSelection: (selection: PanelSelection | null) => void;
 }
 
 /** RFP answers, a mode of Notes & reports (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
  * question opens in the panel's `Answer` tab; the `Library` tab holds the RFPs, the answer library and the reference documents. */
 export function RfpAnswers({ projectId, onOpen, onSelection }: Props) {
-  const publishToShell = useContext(PanelSelectionContext);
-  const publish = onSelection ?? publishToShell;
+  const publish = onSelection;
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
   const open = useCallback((id: number | null) => onOpenRef.current(id), []);
@@ -387,7 +386,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
             <thead><tr><th>#</th><th>Question</th><th>Draft</th><th>Assigned to</th></tr></thead>
             <tbody>
               {shown.map((q) => (
-                <tr key={q.id} className="clickable-row" aria-selected={selected === q.id} {...activatable(() => { setSelected(q.id); showPanel("answer"); })}>
+                <tr key={q.id} className="clickable-row" aria-current={selected === q.id ? "true" : undefined} {...activatable(() => { setSelected(q.id); showPanel("answer"); })}>
                   <td className="mono">{q.location}</td>
                   <td>{q.question}</td>
                   <td>
