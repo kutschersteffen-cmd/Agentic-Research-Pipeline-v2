@@ -30,30 +30,32 @@ export function ActivityTable({ activities, descoped, selectedId, editingId, onS
   const stop = (act: () => void) => (e: { stopPropagation: () => void }) => { e.stopPropagation(); act(); };
   return (
     <>
+      <div className="tl-scroll">
       <table className="tl-table" aria-label="Activities">
-        <thead><tr><th>Activity</th><th>Scope</th><th>In scope</th><th>Codes</th><th>Keywords</th><th>Source</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+        <thead><tr><th>Activity</th><th><span className="visually-hidden">Actions</span></th><th>Scope</th><th>In scope</th><th>Codes</th><th>Keywords</th><th>Source</th></tr></thead>
         <tbody>
           {activities.map((a) => {
             const out = descoped.has(a.activity_id);
             return (
               <tr key={a.activity_id} data-selected={a.activity_id === selectedId || undefined} className="clickable-row" {...activatable(() => onSelect(a.activity_id))}>
                 <td>{a.name}</td>
-                <td>{out ? "Out of scope" : "In scope"}</td>
-                <td>{a.in_scope_description || "—"}</td>
-                <td className="mono">{codes(a) || "—"}</td>
-                <td>{a.seed_keywords.join(", ") || "—"}</td>
-                <td>{a.source_citation ? `“${a.source_citation.quote.slice(0, 60)}”` : "—"}</td>
                 <td className="tl-actions">
                   <button type="button" className="secondary" onClick={stop(() => onEdit(a.activity_id === editingId ? null : a.activity_id))}>Edit</button>{" "}
                   <button type="button" className="secondary" onClick={stop(() => onDescope(a.activity_id))}>{out ? "Restore" : "Descope"}</button>{" "}
                   <button type="button" className="secondary" onClick={stop(() => onChange(activities.filter((x) => x.activity_id !== a.activity_id)))}>Delete</button>
                 </td>
+                <td>{out ? "Out of scope" : "In scope"}</td>
+                <td>{a.in_scope_description || "—"}</td>
+                <td className="mono">{codes(a) || "—"}</td>
+                <td>{a.seed_keywords.join(", ") || "—"}</td>
+                <td>{a.source_citation ? `“${a.source_citation.quote.slice(0, 60)}”` : "—"}</td>
               </tr>
             );
           })}
           {activities.length === 0 && <tr><td colSpan={7} className="muted">No activities yet.</td></tr>}
         </tbody>
       </table>
+      </div>
       <div className="toolbar">
         <button type="button" onClick={() => { const a = blankActivity(); onChange([...activities, a]); onSelect(a.activity_id); onEdit(a.activity_id); }}>Add activity</button>
       </div>

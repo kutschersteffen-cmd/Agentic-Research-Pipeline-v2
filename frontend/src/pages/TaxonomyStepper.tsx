@@ -12,7 +12,7 @@ import { taxonomySchemaQuery } from "../lib/taxonomySchemaQuery";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
 import { taxonomySteps } from "../lib/taxonomySteps";
-import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
 import { flowStepOf } from "../lib/themeFlow";
 import { useThemeSetup } from "../lib/themeSetup";
 import type { ActivityDefinition, Taxonomy } from "../types";
@@ -65,6 +65,7 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
     named: { ...(selected ? { Activity: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> } : {}), Setup: <ThemeSetup values={setup.values} onChange={setup.change} /> },
   }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change]);
   useContextSelection(panel);
+  useShowPanelOnMount();
 
   return (
     <div className="page scr-page ts-page tl-page">

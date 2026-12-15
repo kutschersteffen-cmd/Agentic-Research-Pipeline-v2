@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { RdLabHead } from "../components/RdLabHead";
-import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
 import { flowHref } from "../lib/themeFlow";
 import { latestThemes } from "../lib/themeLab";
 import { useThemeSetup } from "../lib/themeSetup";
@@ -36,6 +36,7 @@ export function ThemeNew() {
 
   const panel = useMemo<PanelSelection>(() => ({ title: "New theme", detail: "Setup", tabs: {}, named: { Setup: <ThemeSetup values={setup.values} onChange={setup.change} /> } }), [setup.values, setup.change]);
   useContextSelection(panel);
+  useShowPanelOnMount();
 
   const ready = busy ? false : start === "new" ? !!name.trim() : start === "promote" ? !!picked && !!reason.trim() : !!copied && !!name.trim();
 

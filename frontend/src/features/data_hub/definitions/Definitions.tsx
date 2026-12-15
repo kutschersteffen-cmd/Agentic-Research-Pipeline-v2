@@ -142,7 +142,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
         />
         <div className="defs-pane card">
           {(schemaId || draftId) && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
-          {themeId && schemaId && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema?schema=${encodeURIComponent(schemaId)}`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
+          {themeId && schemaId && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
           {saveError && <p className="error-text" role="alert">{saveError}</p>}
           {draftId
             ? <DraftPane draftId={draftId} onSaved={(saved) => void draftSaved(saved)} />

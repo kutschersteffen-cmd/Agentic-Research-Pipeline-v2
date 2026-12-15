@@ -5,6 +5,9 @@
 .tl-table { width: 100%; border-collapse: collapse; background: none; }
 .tl-table th, .tl-table td { padding: 9px 12px 9px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; text-align: left; vertical-align: top; }
 .tl-table th { color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 400; }
+.tl-scroll { overflow-x: auto; }
+.tl-scroll .tl-table { min-width: 760px; }
+.tl-scroll .tl-table th, .tl-scroll .tl-table td { position: relative; }
 .tl-table tbody tr { box-shadow: none; }
 .tl-table tbody tr.clickable-row { cursor: pointer; }
 .tl-table tbody tr.clickable-row:hover, .tl-table tbody tr[data-selected] { background: var(--arp-hover); }
@@ -26,7 +29,7 @@
 .tl-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .tl-options label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; cursor: pointer; }
 .tl-options input:checked + span { color: var(--arp-ink); font-weight: 500; }
-.tl-setup { display: grid; gap: var(--s-4); }
+.tl-setup { display: grid; gap: var(--s-4); padding: 0 16px 16px; }
 .tl-setup fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
 .tl-setup legend { padding: 0; margin-bottom: 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .tl-funnel { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
