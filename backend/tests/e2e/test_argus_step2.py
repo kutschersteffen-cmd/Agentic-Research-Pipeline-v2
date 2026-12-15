@@ -1,7 +1,6 @@
 """Argus step 2 Documents (#/argus/<flow_id>/2) against the running app."""
 
 import os
-import re
 from uuid import uuid4
 
 import pytest
