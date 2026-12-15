@@ -13,6 +13,6 @@ export const modalOpen = (): boolean => !!document.querySelector('dialog[open], 
 export type KeyHints = [keys: string[], does: string][];
 
 const MOVE: KeyHints[number] = [["J", "K"], "move"];
-export const HOME_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["R"], "reject"]];
+export const INBOX_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["O"], "override"], [["R"], "reject"]];
 export const REVIEW_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["E"], "edit"], [["R"], "reject"]];
 export const ASK_KEY: KeyHints[number] = [["/"], "ask"];
