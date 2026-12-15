@@ -1,0 +1,20 @@
+/* The overview of Design Studio and Data Hub (spec research-workbench, slice 9): titles, tables and hairlines, no frames. Colours from --arp-* only. */
+.wbo-title { padding: 40px 0 0; }
+.wbo-title h1 { margin: 0; color: var(--arp-ink); font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+@media (max-width: 560px) { .wbo-title { padding-top: 16px; } .wbo-title h1 { font-size: 28px; } }
+.wb-overview > section { margin: 28px 0 0; }
+.wb-overview .key-figures { margin-top: 20px; }
+.wb-overview h2 { margin: 0 0 8px; color: var(--arp-ink); font: 600 17px/1.3 var(--font-display); }
+.wbo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wbo-head h2 { margin: 0; }
+.wbo-head .hub-run { margin: 0 0 0 auto; }
+.wbo-done { margin: 6px 0 10px; color: var(--arp-ink2); }
+.wbo-done strong { color: var(--arp-ink); font-weight: 500; }
+.wbo-count { margin: 8px 0 0; color: var(--arp-ink3); font: 13px var(--font-mono); }
+.wb-overview td:first-child, .wb-overview td:last-child { white-space: nowrap; }
+.wb-overview .sub-nav { margin: 0 0 12px; }
+.wbo-note { margin: 12px 0 0; }
+.wb-overview td.wbo-wait { color: var(--arp-amber); }
+.wb-overview td.wbo-now { color: var(--arp-run); }
+.wb-overview td.wbo-failed, .wb-overview td.wbo-failed span { color: var(--arp-red); }
+.wb-overview td.wbo-planned { color: var(--arp-ink3); }

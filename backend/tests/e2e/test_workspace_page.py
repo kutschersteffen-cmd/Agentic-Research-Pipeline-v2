@@ -14,7 +14,12 @@ FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review
           "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
 
 
-@pytest.mark.parametrize("ws", WORKSPACES)
+# Design Studio and Data Hub have their own overview (research-workbench slice 9): what they hold, one table per kind.
+INVENTORY = {"transitionIntel": ["Schemas", "Frameworks", "Rules", "Rating models", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
+BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY]
+
+
+@pytest.mark.parametrize("ws", BAND_PAGES)
 def test_head_pills_and_bands(page, ws):  # noqa: F811  AC-46, AC-48, AC-50
     _open(page, f"/#/{ws}", 1440, 900)
     assert page.locator("h1").count() == 1 and page.locator("h1").inner_text().startswith(WORKSPACES[ws])
@@ -24,6 +29,19 @@ def test_head_pills_and_bands(page, ws):  # noqa: F811  AC-46, AC-48, AC-50
     assert page.locator(".hub-step").count() == 0
     for href in page.locator("a.wsp-step").evaluate_all("els => els.map((e) => e.getAttribute('href'))"):
         assert href.startswith("#/"), href
+
+
+@pytest.mark.parametrize("ws", INVENTORY)
+def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
+    _open(page, f"/#/{ws}", 1440, 900)
+    assert page.locator("h1").count() == 1 and page.locator("h1").inner_text().startswith(WORKSPACES[ws])
+    kinds = page.locator("main#main .sub-nav button")
+    assert kinds.all_inner_texts() == INVENTORY[ws]
+    assert page.locator(".wsp-band, .wsp-step").count() == 0
+    for name in INVENTORY[ws]:  # every kind answers with a table or a line saying it is empty
+        page.get_by_role("button", name=name, exact=True).click()
+        page.locator("main#main table, main#main p.muted:not([role=status]):not(.wbo-note)").first.wait_for()
+        assert page.locator("main#main [role=alert]").count() == 0, name
 
 
 def test_pressing_a_pill_changes_the_box(page):  # noqa: F811  AC-48
@@ -59,6 +77,6 @@ def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52
 @pytest.mark.parametrize("ws", WORKSPACES)
 def test_fits_a_phone(page, ws):  # noqa: F811  AC-86
     _open(page, f"/#/{ws}", 390, 844)
-    page.locator("aside.wb-list a").first.click()  # on a phone the list pane is the page until a row is opened (spec research-workbench)
-    page.locator(".wsp-band").first.wait_for()
+    page.locator("aside.wb-list h2 a").click()  # on a phone the list pane is the page until a link is followed; its title is the way to the overview
+    page.locator("main#main .wsp-band, main#main .sub-nav").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
