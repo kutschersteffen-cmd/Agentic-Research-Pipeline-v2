@@ -1,11 +1,15 @@
 import type { RatingSummary } from "./ratingBoard";
 import { ITEM_KIND_LABEL, flaggedReasons } from "./reviewKeys";
 import { reasonSentence } from "./routeReasons";
-import type { ReviewItem, ReviewItemKind } from "../types";
+import { runTitle } from "./runningNow";
+import type { ReviewItem, ReviewItemKind, RunManifest } from "../types";
 
-// The Inbox (spec research-workbench, slice 2): the decisions that belong to no workspace page, one row each.
+// The Inbox: everything that waits for a person, one row each. Classification, Document and Rating rows are decided in the
+// panel; Fields (the extracted values of one run), Runs (failed) and Stewardship rows open the page that decides them.
 
-export type InboxKind = "Classification" | "Document" | "Rating";
+export type InboxKind = "Classification" | "Document" | "Rating" | "Fields" | "Runs" | "Stewardship";
+
+const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 const CLASSIFICATION: ReviewItemKind[] = ["sector_code", "identity", "security", "barrier_cell", "other"];
 const DOCUMENT: ReviewItemKind[] = ["quarantined_document", "discovered_document", "no_documents", "restatement_candidate"];
@@ -22,9 +26,12 @@ export type InboxRow = {
   since: string | null;
   review?: ReviewItem;
   rating?: { id: string; version: number };
-  /** The address that opens this row on the Inbox. */
+  /** The address that opens this row: the Inbox with the row chosen, or (no `review`, no `rating`) the page that decides it. */
   href: string;
 };
+
+/** A row decided in the Inbox's panel. */
+export const inPanel = (r: InboxRow): boolean => !!(r.review || r.rating);
 
 const named = (i: ReviewItem): string => {
   const { name } = i.payload;
@@ -49,17 +56,39 @@ const rowOfRating = (r: RatingSummary, version: number): InboxRow => ({
   why: "Draft version waits for ratification", since: null, href: `#/inbox?rating=${encodeURIComponent(`${r.id}/${version}`)}`,
 });
 
-/** The Inbox rows: the classification and document items of every run, then every draft rating version. Items of kind `value` and
- * `conflict` belong to Argus Review. An item that waits for a second reviewer is still listed (the backend refuses a double decision). */
-export function inboxRows(items: ReviewItem[], ratings: RatingSummary[], runs: { run_id: string; created_at: string }[]): InboxRow[] {
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The rows that open a page: one per run with open values or conflicts, one per run that failed in the last 7 days, one for
+ * StewardIQ's second-person items. */
+function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now: number): InboxRow[] {
+  const byRun = new Map<string, RunManifest>(runs.map((r) => [r.run_id, r]));
+  const counts = new Map<string, number>();
+  for (const i of items) if (i.kind === "value" || i.kind === "conflict") counts.set(i.run_id, (counts.get(i.run_id) ?? 0) + 1);
+  const fields = [...counts].map(([runId, n]): InboxRow => {
+    const run = byRun.get(runId);
+    return {
+      key: `fields/${runId}`, kind: "Fields", item: `${plural(n, "extracted value", "extracted values")}`, subject: run ? runTitle(run).text : runId,
+      why: "Flagged for a decision", since: run?.created_at ?? null, href: `#/argus/review/${encodeURIComponent(runId)}`,
+    };
+  });
+  const failed = runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).map((r): InboxRow => ({
+    key: `run/${r.run_id}`, kind: "Runs", item: runTitle(r).text, subject: "—", why: r.error ?? "The run failed", since: r.created_at, href: runTitle(r).href,
+  }));
+  const steward: InboxRow[] = second > 0
+    ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${plural(second, "item", "items")} for a second person`, subject: "—", why: "Waiting for a second person", since: null, href: "#/stewardship/review" }]
+    : [];
+  return [...fields, ...failed, ...steward];
+}
+
+/** The Inbox rows: the classification and document items of every run, every draft rating version, then the rows that open a
+ * page (values per run, failed runs, StewardIQ's second-person items). An item that waits for a second reviewer is still
+ * listed (the backend refuses a double decision). */
+export function inboxRows(items: ReviewItem[], ratings: RatingSummary[], runs: RunManifest[], second = 0, now: number = Date.now()): InboxRow[] {
   const created = new Map(runs.map((r) => [r.run_id, r.created_at]));
   const fromItems = items.flatMap((i) => rowOfItem(i, created) ?? []);
   const fromRatings = ratings.flatMap((r) => r.versions.filter((v) => v.status === "draft").map((v) => rowOfRating(r, v.version)));
-  return [...fromItems, ...fromRatings];
+  return [...fromItems, ...fromRatings, ...pageRows(items, runs, second, now)];
 }
-
-/** The open values and conflicts: what Home's `Values` row counts. */
-export const openValues = (items: ReviewItem[]): number => items.filter((i) => i.kind === "value" || i.kind === "conflict").length;
 
 const MINUTE = 60_000;
 /** `5 min`, `3 h` or `2 d` since `iso`; `—` when there is none or it is in the future. */
@@ -69,6 +98,3 @@ export function age(iso: string | null, now: Date = new Date()): string {
   const m = Math.floor(ms / MINUTE);
   return m < 60 ? `${m} min` : m < 24 * 60 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / (24 * 60))} d`;
 }
-
-/** `Good morning` before 12, `Good afternoon` before 18, else `Good evening`, by the local hour. */
-export const greeting = (now: Date = new Date()): string => `Good ${now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening"}`;

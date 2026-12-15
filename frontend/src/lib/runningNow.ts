@@ -46,10 +46,13 @@ export function stepBar(run: RunManifest, progress: RunProgress | undefined): St
   };
 }
 
+/** The workspace a run belongs to, by its run type; undefined for a type no workspace lists. */
+export const workspaceOf = (run: RunManifest) => WORKSPACES.find((w) => w.runTypes.includes(decisionRunType(run)));
+
 /** A run's title: `<workspace>: <run type>[, <schema name>]`, and where it links (the Monitor for extraction runs). */
 export function runTitle(run: RunManifest): { text: string; href: string } {
   const type = decisionRunType(run);
-  const workspace = WORKSPACES.find((w) => w.runTypes.includes(type))?.name ?? "Agent";
+  const workspace = workspaceOf(run)?.name ?? "Agent";
   const schema = run.params?.schema_name;
   const id = encodeURIComponent(run.run_id);
   return {
