@@ -66,7 +66,7 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
   return (
     <div className="page scr-page scr-flat defs-page">
       <ScreenHead
-        workspace={["Argus View", "#/argus"]}
+        workspace={["Design Studio", "#/transitionIntel"]}
         crumbs={[["Definitions"]]}
         title="Definitions"
         lead="Create and verify extraction schemas for Argus View, Theme Lab and Design Studio."

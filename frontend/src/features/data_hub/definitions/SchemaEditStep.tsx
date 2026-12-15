@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { FileLink } from "../../../components/FileLink";
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
-import { useContextSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useShowSource } from "../../../lib/contextPanel";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { PreviewHitsButton } from "./PreviewHitsButton";
 import { fieldTags, schemaChanges, searchTerms, termKey } from "./schemaEdit";
@@ -111,12 +111,13 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
   useFieldSelection(schema, field);
+  const showField = useShowSource(); // below 1600 px the panel is closed until a field is picked
   return (
     <>
       <ul className="defs-fields" aria-label="Fields">
         {fields.map((f) => (
           <li key={f.field_id}>
-            <button type="button" className="defs-field" aria-current={f === field} onClick={() => onField(f.field_id)}>
+            <button type="button" className="defs-field" aria-current={f === field} onClick={() => { onField(f.field_id); showField(); }}>
               <span>
                 {f.name}
                 {tags.get(f.field_id) && <span className={`defs-tag defs-tag-${tags.get(f.field_id)}`}>{tags.get(f.field_id)}</span>}

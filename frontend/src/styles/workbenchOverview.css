@@ -12,6 +12,8 @@
 .wbo-done strong { color: var(--arp-ink); font-weight: 500; }
 .wbo-count { margin: 8px 0 0; color: var(--arp-ink3); font: 13px var(--font-mono); }
 .wb-overview td:first-child, .wb-overview td:last-child { white-space: nowrap; }
+.wb-overview .sub-nav { margin: 0 0 12px; }
+.wbo-note { margin: 12px 0 0; }
 .wb-overview td.wbo-wait { color: var(--arp-amber); }
 .wb-overview td.wbo-now { color: var(--arp-run); }
 .wb-overview td.wbo-failed, .wb-overview td.wbo-failed span { color: var(--arp-red); }
