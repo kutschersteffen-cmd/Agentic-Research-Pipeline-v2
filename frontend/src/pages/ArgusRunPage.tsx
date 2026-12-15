@@ -8,7 +8,7 @@ import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowSource, type PanelSelection } from "../lib/contextPanel";
 import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
-import { STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary } from "../lib/runTrace";
+import { STAGES, STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { allResults } from "./argusResultsData";
 import { POLL_MS } from "../lib/useArgusRun";
@@ -17,6 +17,16 @@ import type { ExtractedField, ExtractionRecord } from "../types";
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
+
+/** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
+function stageText(c: CompanyProgress): string {
+  const failed = STAGES.find((s) => c.stages[s]?.status === "failed");
+  if (failed) return `Failed in ${STAGE_LABEL[failed]}`;
+  const now = STAGES.filter((s) => c.stages[s]?.status === "running").pop();
+  if (!now) return companyStatus(c) === "completed" ? "Saving" : "Queued";
+  const { done_fields: done, total_fields: total } = c.stages[now];
+  return total ? `${STAGE_LABEL[now]} · ${done} of ${total} fields` : STAGE_LABEL[now];
+}
 
 /** `#/argus/run/<run>`: one run, the values it has found of the companies × fields it covers (spec research-workbench, slice 5). The
  * panel's `Log` tab holds its model calls; a value opens its page in the `Source` tab. */
@@ -70,8 +80,11 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   }, [results.data]);
   const { records, fields, total, done, found } = grid;
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
-  const percent = total ? Math.floor((100 * done) / total) : 0;
   const running = new Set((progress.data?.companies ?? []).filter((c) => companyStatus(c) === "running").map((c) => c.company_id));
+  // A company's values are stored when all its stages are done, so until then its row shows the stage it is in.
+  const pending = (progress.data?.companies ?? []).filter((c) => !records.some((r) => r.company_id === c.company_id));
+  const planned = total + pending.length * fields.length;
+  const percent = planned ? Math.floor((100 * done) / planned) : 0;
   const shown = records.filter((r) => filters.size === 0
     || (filters.has("review") && r.needs_review)
     || (filters.has("missing") && fields.some(([id]) => !found(r, id)))
@@ -104,7 +117,10 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       {results.isPending && <p className="muted" role="status">Loading…</p>}
       {results.isSuccess && (
         <>
-          <h2 className="run-progress">{done} of {total} values <span className="mono">{percent}%</span></h2>
+          <h2 className="run-progress">
+            {fields.length ? <>{done} of {planned} values <span className="mono">{percent}%</span></>
+              : `${pending.length} ${pending.length === 1 ? "company" : "companies"} in progress`}
+          </h2>
           <ul className="run-fields">
             {fields.map(([id, name]) => (
               <li key={id}>{name} <span className="mono">{grid.perField.get(id)} of {records.length} companies</span></li>
@@ -137,9 +153,15 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                     })}
                   </tr>
                 ))}
+                {(filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.has(c.company_id)).map((c) => (
+                  <tr key={c.company_id} className="run-pending">
+                    <th scope="row">{c.name} <small className="muted">{stageText(c)}</small></th>
+                    {fields.map(([id]) => <td key={id} className="muted">…</td>)}
+                  </tr>
+                ))}
               </tbody>
             </table>
-            {records.length === 0 && <p className="scr-empty">No values yet.</p>}
+            {records.length === 0 && pending.length === 0 && <p className="scr-empty">No values yet.</p>}
           </div>
         </>
       )}

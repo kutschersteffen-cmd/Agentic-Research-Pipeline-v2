@@ -119,6 +119,21 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(document.querySelector("aside.wb-list")).toBeNull();
   });
 
+  it("a running run shows its companies and their stage before any value is stored", async () => {
+    const stage = (status: string, done = 0, total: number | null = null) => ({ status, done_fields: done, total_fields: total, started_at: null, ended_at: null, error: null });
+    const company = (id: string, name: string, read: string, find: string, extract: ReturnType<typeof stage>) => ({ company_id: id, name, percent: null,
+      stages: { read: stage(read), find: stage(find), extract, check: stage("not_reached"), combine: stage("not_reached") } });
+    stub([run("rA", { status: "running", completed_count: 0 })], {
+      "GET /api/extraction/runs/rA/results": { total: 0, results: [] },
+      "GET /api/runs/rA/progress": { companies: [company("c1", "Nucor Corp", "done", "done", stage("running", 3, 16)), company("c2", "RWE AG", "not_reached", "not_reached", stage("not_reached"))] },
+    });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("2 companies in progress")).toBeTruthy();
+    const rows = [...screen.getByRole("table").querySelectorAll("tbody tr")].map((tr) => tr.textContent);
+    expect(rows).toEqual(["Nucor Corp Extract · 3 of 16 fields", "RWE AG Queued"]);
+    expect(screen.queryByText("No values yet.")).toBeNull();
+  });
+
   it("the filter chips narrow the rows", async () => {
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);
