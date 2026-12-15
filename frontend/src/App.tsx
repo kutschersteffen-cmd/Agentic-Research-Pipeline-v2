@@ -17,6 +17,7 @@ import { dropRadar } from "./lib/useRadar";
 import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
+import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
@@ -43,7 +44,7 @@ import {
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
+import { PortfolioPage, PortfolioRiskMonitoringTool, Portfolios, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -80,6 +81,7 @@ const TABS = [
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Barriers" },
+  { id: "portfolios", label: "Portfolios" },
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
@@ -108,7 +110,7 @@ const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.filter((t) => ["monitoring", "holdings"].includes(t.id)).map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];
@@ -293,7 +295,9 @@ function App() {
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
       <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
-      {list && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list && (list.workspace
+        ? <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+        : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
@@ -340,6 +344,7 @@ function App() {
         {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
+        {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (

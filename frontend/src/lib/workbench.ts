@@ -20,7 +20,7 @@ export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "t
 const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 
 // First segments that belong to an area although the workspace screen lists (processes.ts) do not name them; keep this to what
-// workspaceOfRoute cannot say. `portfolio-monitoring` is where the Portfolios rail item lands until slice 4.
+// workspaceOfRoute cannot say. `portfolio-monitoring` still opens Holdings Intake and the alert rules, which Portfolios does not replace.
 const TAB_AREA: Record<string, AreaId> = {
   "portfolio-monitoring": "portfolios",
   argus: "argus", history: "argus", backgroundAgents: "argus",
@@ -36,8 +36,10 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** The list pane an area has in slice 1 (the workspaces): the workspace and the address of its own page. null: no list pane. */
-export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId } | null {
+/** The list pane an area has: the workspaces list their screens (`workspace`), Portfolios its saved groups (`workspace` null);
+ * `root` is the address of the area's own page. null: no list pane. */
+export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId | null } | null {
+  if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   const w = WORKSPACES.find((x) => x.id === area);
   return w ? { root: `#/${w.id}`, workspace: w.id } : null;
 }
