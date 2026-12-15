@@ -42,7 +42,7 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
       {pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
-          <table className="co-table">
+          <div className="co-scroll"><table className="co-table">
             <caption className="visually-hidden">{title(p)} indicators</caption>
             <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
             <tbody>
@@ -60,7 +60,7 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ))}
     </>
@@ -74,7 +74,7 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   if (!matrix.data || rows.length === 0) return <p className="muted">{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
-    <table className="co-table">
+    <div className="co-scroll"><table className="co-table">
       <caption className="visually-hidden">Sector barriers</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>
@@ -87,7 +87,7 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 

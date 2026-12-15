@@ -81,6 +81,7 @@
 .co-table tbody tr:hover { background: var(--arp-hover); }
 .co-table a { color: var(--arp-ink); text-decoration: none; }
 .co-table a:hover { text-decoration: underline; }
+.co-scroll { overflow-x: auto; }
 .co-table td.mono { white-space: nowrap; }
 .wb-page .co-table .link-button { padding: 0; color: inherit; text-align: left; font: inherit; }
 .wb-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 20px; border-bottom: 1px solid var(--arp-line); }
@@ -104,6 +105,7 @@
 .wb-page .page-body .data-table :is(th, td) { background: none; box-shadow: none; }
 .wb-page .page-body .banner-warning { border: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; color: var(--arp-ink); }
 .wb-page .page-body .link-button { color: inherit; text-align: left; }
+.wb-page .page-body .link-button:hover { text-decoration: underline; }
 @media (max-width: 560px) { .wb-page .page-body .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
 .wb-spark { display: block; color: var(--arp-run); }
 
