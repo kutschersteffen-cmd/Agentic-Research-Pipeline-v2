@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
 import { ElapsedLine } from "../components/ElapsedLine";
-import { StewardHead } from "../components/StewardHead";
 import { announce } from "../lib/announce";
+import { activatable } from "../lib/activatable";
+import { PanelShowContext, type PanelSelection } from "../lib/contextPanel";
 import { importingLine, importResultLine } from "../lib/progress";
 import { STATUS_BADGE } from "../lib/rfp";
 import { errorDetail } from "../lib/themeLayers";
@@ -13,16 +14,54 @@ const RUNNING = new Set(["detecting", "drafting"]);
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 
 interface Props {
+  /** The RFP in the address (`&project=7`); null opens the newest one. */
   projectId: number | null;
   onOpen: (id: number | null) => void;
+  /** Where the page puts its Answer and Library tabs. */
+  onSelection: (selection: PanelSelection | null) => void;
 }
 
-/** RFP answers: the answer library, incoming RFPs, and each RFP's questions to draft, review and export. */
-export function RfpAnswers({ projectId, onOpen }: Props) {
-  return projectId === null ? <Overview onOpen={onOpen} /> : <ProjectView id={projectId} />;
+/** RFP answers, a mode of Notes & reports (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
+ * question opens in the panel's `Answer` tab; the `Library` tab holds the RFPs, the answer library and the reference documents. */
+export function RfpAnswers({ projectId, onOpen, onSelection }: Props) {
+  const publish = onSelection;
+  const onOpenRef = useRef(onOpen);
+  onOpenRef.current = onOpen;
+  const open = useCallback((id: number | null) => onOpenRef.current(id), []);
+  const [projects, setProjects] = useState<RfpProjectSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0); // bumped when the library creates an RFP, so the list is read again
+  useEffect(() => {
+    if (projectId != null) return; // the list only picks the newest RFP when none is named
+    api.listRfpProjects().then(setProjects, (e: Error) => setError(e.message));
+  }, [version, projectId]);
+  const id = projectId ?? (projects && projects.length > 0 ? Math.max(...projects.map((p) => p.id)) : null);
+  const library = useMemo(() => <Library onOpen={open} onCreated={() => setVersion((v) => v + 1)} />, [open]);
+  const [answer, setAnswer] = useState<{ node: ReactNode; title: string } | null>(null); // the open question, from ProjectView
+  const selection = useMemo<PanelSelection>(
+    () => ({ title: answer?.title ?? "RFP answers", tabs: { ...(answer ? { answer: answer.node } : {}), library } }),
+    [answer, library],
+  );
+  useLayoutEffect(() => {
+    publish(selection);
+    return () => publish(null);
+  }, [publish, selection]);
+  const showPanel = useContext(PanelShowContext);
+
+  if (id === null) {
+    return (
+      <div className="rfp-page">
+        {error && <p className="error-text" role="alert">{error}</p>}
+        {projects !== null && <p className="muted">No RFPs yet. Upload one in the Library.</p>}
+        <div className="toolbar"><button type="button" className="secondary" onClick={() => showPanel("library")}>Library</button></div>
+      </div>
+    );
+  }
+  return <ProjectView key={id} id={id} onAnswer={setAnswer} onLibrary={() => showPanel("library")} />;
 }
 
-function Overview({ onOpen }: { onOpen: (id: number) => void }) {
+/** The Library tab: upload an RFP, the RFPs, the answer library and the reference documents. */
+function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreated: () => void }) {
   const me = useMe();
   const [projects, setProjects] = useState<RfpProjectSummary[] | null>(null);
   const [library, setLibrary] = useState<RfpLibraryEntry[] | null>(null);
@@ -54,7 +93,11 @@ function Overview({ onOpen }: { onOpen: (id: number) => void }) {
     ev.preventDefault();
     const form = new FormData(ev.currentTarget);
     const file = form.get("file") as File;
-    void act(async () => onOpen((await api.createRfpProject(file, String(form.get("investor")), String(form.get("due_date") ?? ""))).id));
+    void act(async () => {
+      const made = await api.createRfpProject(file, String(form.get("investor")), String(form.get("due_date") ?? ""));
+      onCreated();
+      onOpen(made.id);
+    });
   }
 
   function importFiles(ev: React.FormEvent<HTMLFormElement>) {
@@ -75,15 +118,11 @@ function Overview({ onOpen }: { onOpen: (id: number) => void }) {
 
   const approver = me?.role === "approver";
   return (
-    <div className="page scr-page scr-flat">
-      <StewardHead
-        title="RFP Answers"
-        lead="Upload an investor's RFP (Word or Excel). Its questions are drafted from the answer library first, then from the reference documents in priority order, each draft showing the sources it came from. A second person approves every answer; approved answers go back into the investor's own file and into the library."
-      />
+    <div className="rfp-library">
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      <section className="card">
-        <h2>RFPs</h2>
+      <section>
+        <h3>RFPs</h3>
         {me && rank[me.role] >= rank.analyst && (
           <form className="inline-fields" onSubmit={createProject}>
             <input id="rfp-file" name="file" type="file" accept=".docx,.xlsx" required aria-label="Investor's RFP file" />
@@ -99,7 +138,7 @@ function Overview({ onOpen }: { onOpen: (id: number) => void }) {
               {projects?.length === 0 && <tr><td colSpan={5} className="muted">No RFPs yet.</td></tr>}
               {projects?.map((p) => (
                 <tr key={p.id}>
-                  <td><a href={`#/rfp/${p.id}`}>{p.investor}</a></td>
+                  <td><a href={`#/agent?mode=rfp&project=${p.id}`}>{p.investor}</a></td>
                   <td>{p.filename}</td>
                   <td>{p.due_date ?? "—"}</td>
                   <td>{p.run_status}</td>
@@ -111,8 +150,9 @@ function Overview({ onOpen }: { onOpen: (id: number) => void }) {
         </div>
       </section>
 
-      <section className="card">
-        <h2>Answer library</h2>
+      <section>
+        <h3>Answer library</h3>
+        <p className="help-text">Past approved answers, searched first for every question.</p>
         {approver && (
           <form className="inline-fields" onSubmit={importFiles}>
             <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
@@ -203,8 +243,8 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
 
   const active = documents?.filter((d) => d.status === "active") ?? [];
   return (
-    <section className="card rfp-documents">
-      <h2 ref={heading} tabIndex={-1}>Reference documents</h2>
+    <section className="rfp-documents">
+      <h3 ref={heading} tabIndex={-1}>Reference documents</h3>
       <p className="help-text">
         Used only where the answer library does not answer a question, priority 1 first. PDF or Word, with a text layer.
       </p>
@@ -252,12 +292,14 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
   );
 }
 
-function ProjectView({ id }: { id: number }) {
+function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { node: ReactNode; title: string } | null) => void; onLibrary: () => void }) {
   const me = useMe();
+  const showPanel = useContext(PanelShowContext);
   const [project, setProject] = useState<RfpProject | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null); // the question open in the panel's Answer tab
 
   const running = project !== null && RUNNING.has(project.run_status);
   useEffect(() => {
@@ -275,7 +317,7 @@ function ProjectView({ id }: { id: number }) {
     return () => clearInterval(timer);
   }, [id, running]);
 
-  async function act(fn: () => Promise<RfpProject>) {
+  const act = useCallback(async (fn: () => Promise<RfpProject>) => {
     setError(null);
     actions.current += 1;
     try {
@@ -285,9 +327,18 @@ function ProjectView({ id }: { id: number }) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }
+  }, []);
 
-  if (!project) return <div className="page scr-page scr-flat">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>}</div>;
+  // The open question is the panel's Answer tab.
+  const open = project?.questions.find((q) => q.id === selected) ?? null;
+  const answerNode = useMemo(() => open && <QuestionCard key={open.id} q={open} projectId={id} act={act} />, [open, id, act]);
+  const location = open?.location;
+  useLayoutEffect(() => {
+    onAnswer(answerNode ? { node: answerNode, title: `Question ${location}` } : null);
+    return () => onAnswer(null);
+  }, [answerNode, location, onAnswer]);
+
+  if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>;
   const unapproved = project.question_count - project.approved_count;
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
   const download = () => {
@@ -296,10 +347,9 @@ function ProjectView({ id }: { id: number }) {
   };
 
   return (
-    <div className="page scr-page scr-flat">
-      <StewardHead title={project.investor} crumbs={[["RFP Answers", "#/rfp"], [project.investor]]} />
+    <div className="rfp-page">
       <p className="help-text">
-        {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} · {project.question_count} questions ·{" "}
+        <strong>{project.investor}</strong> · {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} · {project.question_count} questions ·{" "}
         {project.approved_count} approved · {project.not_located} not located · {project.run_status}
       </p>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -314,6 +364,7 @@ function ProjectView({ id }: { id: number }) {
         )}
         <button onClick={() => (unapproved > 0 ? setConfirmExport(true) : download())}>Download filled file</button>
         <a href={`#/agent/refine/rfp/${id}`} className="button-link secondary">Refine in Agent</a>
+        <button type="button" className="secondary" onClick={onLibrary}>Library</button>
       </div>
       {confirmExport && (
         <div className="card" role="alertdialog" aria-label="Unapproved questions">
@@ -327,10 +378,28 @@ function ProjectView({ id }: { id: number }) {
           </div>
         </div>
       )}
-      {shown.length === 0 && <p className="muted">{mine ? "No questions are assigned to you." : "No questions found yet."}</p>}
-      {shown.map((q) => (
-        <QuestionCard key={q.id} q={q} projectId={id} act={act} />
-      ))}
+      {shown.length === 0 ? (
+        <p className="muted">{mine ? "No questions are assigned to you." : "No questions found yet."}</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="data-table rfp-questions" aria-label="Questions">
+            <thead><tr><th>#</th><th>Question</th><th>Draft</th><th>Assigned to</th></tr></thead>
+            <tbody>
+              {shown.map((q) => (
+                <tr key={q.id} className="clickable-row" aria-current={selected === q.id ? "true" : undefined} {...activatable(() => { setSelected(q.id); showPanel("answer"); })}>
+                  <td className="mono">{q.location}</td>
+                  <td>{q.question}</td>
+                  <td>
+                    <span className={STATUS_BADGE[q.status] ?? "badge"}>{q.status}</span>
+                    {q.flags.map((f) => <span key={f} className="chip chip-warn">{f}</span>)}
+                  </td>
+                  <td>{q.assignee ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -351,9 +420,9 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
   const baseQuestion = q.sources.find((src) => src.entry_id === q.base_entry_id)?.entry_question;
 
   return (
-    <section className="card" aria-label={`Question ${q.location}`}>
+    <section className="rfp-question" aria-label={`Question ${q.location}`}>
       <p className="muted">{q.location} → answer at {q.answer_location}</p>
-      <h2>{q.question}</h2>
+      <h3>{q.question}</h3>
       <div className="chip-row">
         <span className={STATUS_BADGE[q.status] ?? "badge"}>{q.status}</span>
         {q.flags.map((f) => <span key={f} className="chip chip-warn">{f}</span>)}
@@ -419,20 +488,25 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
           <button className="secondary" onClick={() => void act(() => api.leaveRfpBlank(projectId, q.id))}>Leave blank</button>
         </div>
       )}
-      {canApprove && (
-        <div className="inline-fields">
-          {q.flags.map((f) => (
-            <label key={f}>
-              <input type="checkbox" checked={confirmed.includes(f)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, f] : confirmed.filter((x) => x !== f))} />
-              {f === "check figure" ? "Figures checked" : "Stale source checked"}
-            </label>
-          ))}
-          <button disabled={q.flags.some((f) => !confirmed.includes(f))} onClick={() => void act(() => api.approveRfp(projectId, q.id, confirmed))}>
-            Approve
-          </button>
-        </div>
-      )}
-      {ownEdit && <p className="help-text">A second person is needed: you edited this answer last, and another approver must approve it.</p>}
+      <div data-box="decision" className="rfp-decision">
+        <p className="decision-title">Approve as second person</p>
+        {q.status === "approved" && <p className="help-text">Approved: it is in the investor’s file and in the library.</p>}
+        {canApprove && (
+          <div className="inline-fields">
+            {q.flags.map((f) => (
+              <label key={f}>
+                <input type="checkbox" checked={confirmed.includes(f)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, f] : confirmed.filter((x) => x !== f))} />
+                {f === "check figure" ? "Figures checked" : "Stale source checked"}
+              </label>
+            ))}
+            <button disabled={q.flags.some((f) => !confirmed.includes(f))} onClick={() => void act(() => api.approveRfp(projectId, q.id, confirmed))}>
+              Approve
+            </button>
+          </div>
+        )}
+        {ownEdit && <p className="help-text">A second person is needed: you edited this answer last, and another approver must approve it.</p>}
+        {q.status !== "approved" && !canApprove && !ownEdit && <p className="help-text">A second person approves every answer.</p>}
+      </div>
     </section>
   );
 }

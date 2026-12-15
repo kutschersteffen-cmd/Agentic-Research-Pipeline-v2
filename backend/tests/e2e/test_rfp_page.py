@@ -96,7 +96,9 @@ def drafted(answer, kept_share, segments, status="drafted"):
 
 def open_card(page, body):
     page.route("**/api/rfp/projects/1", lambda route: route.fulfill(json=body))
-    page.goto(f"{URL}/#/rfp/1")
+    page.goto(f"{URL}/#/agent?mode=rfp&project=1")
+    # The question's card is the panel's Answer tab: a click on its row opens it.
+    page.get_by_role("row").filter(has_text="Please describe your firm.").click()
     card = page.get_by_role("region", name="Question RFP!A1")
     card.wait_for()
     return card
@@ -188,7 +190,8 @@ def documents_page(page, refuse_retire=False, posts=None):
 
     page.route("**/api/rfp/documents", listing)
     page.route("**/api/rfp/documents/4/retire", retire)
-    page.goto(f"{URL}/#/rfp")
+    page.goto(f"{URL}/#/agent?mode=rfp")
+    page.locator("main").get_by_role("button", name="Library").click()  # the documents are the panel's Library tab
     section = page.locator("section", has=page.get_by_role("heading", name="Reference documents"))
     section.get_by_role("cell", name="Stewardship Statement 2025").wait_for()
     return section
