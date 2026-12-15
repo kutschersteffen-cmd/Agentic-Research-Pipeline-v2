@@ -30,7 +30,7 @@ export function ActivityTable({ activities, descoped, selectedId, editingId, onS
   const stop = (act: () => void) => (e: { stopPropagation: () => void }) => { e.stopPropagation(); act(); };
   return (
     <>
-      <table className="wb-table" aria-label="Activities">
+      <table className="tl-table" aria-label="Activities">
         <thead><tr><th>Activity</th><th>Scope</th><th>In scope</th><th>Codes</th><th>Keywords</th><th>Source</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           {activities.map((a) => {

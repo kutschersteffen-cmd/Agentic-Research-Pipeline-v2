@@ -60,7 +60,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       <section aria-labelledby="tl-themes">
         <h2 id="tl-themes">Themes <span className="muted">{themes.length}</span></h2>
         {taxonomies.isError && <p className="error-text" role="alert">The themes could not be loaded: {errorDetail(taxonomies.error)}</p>}
-        <table className="wb-table" aria-label="Themes">
+        <table className="tl-table" aria-label="Themes">
           <thead><tr><th>Theme</th><th>Version</th><th>Status</th><th>Activities</th></tr></thead>
           <tbody>
             {themes.map((t) => (
@@ -79,7 +79,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       <section aria-labelledby="tl-candidates">
         <h2 id="tl-candidates">Candidates <span className="muted">{candidates.length}</span></h2>
         {radar.isError && <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>}
-        <table className="wb-table" aria-label="Candidates">
+        <table className="tl-table" aria-label="Candidates">
           <thead><tr><th>Candidate</th><th>Flag</th><th>Burst</th><th>Companies</th><th>Status</th></tr></thead>
           <tbody>
             {candidates.map((t) => (

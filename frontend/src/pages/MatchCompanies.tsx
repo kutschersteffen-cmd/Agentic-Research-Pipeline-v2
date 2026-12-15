@@ -115,7 +115,7 @@ export function MatchReview({ runId }: { runId: string }) {
     <div className="page scr-page tl-page">
       <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} workspace={["Theme Lab", "#/rdLab"]} />
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {errorDetail(results.error)}</p>}
-      <table className="wb-table" aria-label="Assessed companies">
+      <table className="tl-table" aria-label="Assessed companies">
         <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Confidence</th><th>Review</th></tr></thead>
         <tbody>
           {rows.map((m) => {
