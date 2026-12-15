@@ -148,6 +148,17 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(tab.textContent).toContain("Field id");
   });
 
+  it("the run page opens on the first cited value with its Value tab; a click moves it", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.textContent).toContain("Field id");
+    const first = screen.getAllByRole("button", { pressed: true });
+    expect(first.map((b) => b.getAttribute("aria-label"))).toEqual(["Company c1, Field f0"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Company c1, Field f1" })[0]);
+    await waitFor(() => expect(screen.getAllByRole("button", { pressed: true }).map((b) => b.getAttribute("aria-label"))).toEqual(["Company c1, Field f1"]));
+  });
+
   it("the Value tab lists every stored attribute and opens the cited document; a not-found value says no source is cited", async () => {
     const full = { ...field("f0", 5), raw_value_text: "5,0", unit: "EUR m", canonical_value: 5000000, canonical_unit: "EUR", period_start: "2025-01-01", period_end: "2025-12-31",
       basis: "group", qualifiers: ["restated"], conflicting_sources: true, grounded: false, value_state: "found", route: "review", review_reasons: ["verifier_disagrees"],

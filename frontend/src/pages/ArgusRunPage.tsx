@@ -6,6 +6,7 @@ import { FileLink } from "../components/FileLink";
 import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
@@ -66,7 +67,8 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: live ? POLL_MS : false });
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
-  const [picked, setPicked] = useState<{ company: string; field: string } | null>(null);
+  // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
+  const [picked, setPicked] = useState<{ company: string; field: string } | null | undefined>(undefined);
   const showPanel = useShowPanel();
   const queryClient = useQueryClient();
   const [stopping, setStopping] = useState(false);
@@ -120,8 +122,11 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     || (filters.has("running") && running.has(r.company_id)));
   const toggle = (f: Filter) => setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; });
 
-  const pickedRecord = picked ? records.find((r) => r.company_id === picked.company) : undefined;
-  const pickedField = pickedRecord && picked ? cell(pickedRecord, picked.field) : undefined;
+  const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f) => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
+  const at = picked ?? firstCited;
+  const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
+  const pickedField = pickedRecord && at ? cell(pickedRecord, at.field) : undefined;
+  useOpenPanel(!!pickedField, "value"); // below 1600 px too: the value and its document are what this page is for
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
     return {
@@ -169,7 +174,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                       return (
                         <td key={id}>
                           {f ? (
-                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
+                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
                               {hasValue(f) ? valueLabel(f) : "—"}
                             </button>
                           ) : "—"}
