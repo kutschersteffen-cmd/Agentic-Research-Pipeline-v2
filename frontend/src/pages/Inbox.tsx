@@ -164,6 +164,13 @@ export function Inbox({ search }: { search: string }) {
   const showPanel = useContext(PanelShowContext);
   const showRef = useRef(showPanel);
   showRef.current = showPanel;
+  // Once, when the first row is chosen for the person (not on a phone): the panel shows its details at once.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || phone || !chosen) return;
+    opened.current = true;
+    showRef.current();
+  }, [chosen, phone]);
   const pick = (key: string) => {
     setPicked(key);
     showRef.current();

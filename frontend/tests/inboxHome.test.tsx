@@ -138,11 +138,11 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     const show = vi.fn();
     render(<Harness onShow={show} />);
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
-    expect(show).not.toHaveBeenCalled(); // not on load
+    expect(show).toHaveBeenCalledTimes(1); // once on load, for the row chosen for the person
     fireEvent.click(bodyRows()[2]);
-    expect(show).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(document, { key: "k" });
     expect(show).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(document, { key: "k" });
+    expect(show).toHaveBeenCalledTimes(3);
   });
 
   it("filters by chip and Ratify is the decision of a rating (AC-15)", async () => {
