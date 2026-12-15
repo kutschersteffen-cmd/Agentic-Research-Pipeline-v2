@@ -8,19 +8,19 @@
 .inbox-chips button[aria-pressed="true"] { border-color: var(--arp-ink2); color: var(--arp-ink); }
 .inbox-chips span { margin-left: 4px; color: var(--arp-ink3); font-family: var(--font-mono); }
 
-.inbox-table, .wb-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 14px; }
-.inbox-table th, .wb-table th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }
-.inbox-table td, .wb-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: top; }
-.inbox-table tbody tr, .wb-table tbody tr[data-href] { cursor: pointer; }
-.inbox-table tbody tr:hover td, .wb-table tbody tr[data-href]:hover td { color: var(--arp-ink); }
-.inbox-table td:first-child, .wb-table td:first-child { padding-left: 10px; border-left: 2px solid transparent; }
-.inbox-table th:first-child, .wb-table th:first-child { padding-left: 12px; }
+.inbox-table, .home-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 14px; }
+.inbox-table th, .home-table th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }
+.inbox-table td, .home-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: top; }
+.inbox-table tbody tr, .home-table tbody tr[data-href] { cursor: pointer; }
+.inbox-table tbody tr:hover td, .home-table tbody tr[data-href]:hover td { color: var(--arp-ink); }
+.inbox-table td:first-child, .home-table td:first-child { padding-left: 10px; border-left: 2px solid transparent; }
+.inbox-table th:first-child, .home-table th:first-child { padding-left: 12px; }
 .inbox-table tr[aria-selected="true"] td { color: var(--arp-ink); }
 .inbox-table tr[aria-selected="true"] td:first-child { border-left-color: var(--arp-run); }
 /* A phone: the company and the reason of each row are in the panel or on its page, so the table drops those columns and fits. */
 @media (max-width: 759px) {
-  :is(.inbox-table, .wb-five) :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
-  .inbox-table th, .inbox-table td, .wb-table th, .wb-table td { padding-right: 8px; }
+  :is(.inbox-table, .home-five) :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
+  .inbox-table th, .inbox-table td, .home-table th, .home-table td { padding-right: 8px; }
 }
 .inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
 .inbox-pick { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
