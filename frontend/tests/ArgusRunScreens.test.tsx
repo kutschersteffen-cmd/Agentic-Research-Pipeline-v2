@@ -8,6 +8,7 @@ import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
 import { FlowStepList, flowSteps } from "../src/components/workbench/FlowStepList";
 import { listedRuns } from "../src/lib/runTrace";
+import { ListPane, RunningNow } from "../src/components/workbench/ListPane";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 
@@ -245,11 +246,12 @@ describe("Run History (AC-44)", () => {
 describe("the list panes (AC-39)", () => {
   it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
     stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
-    render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
+    render(<QueryClientProvider client={createQueryClient()}><ListPane workspace="argus" hash="#/argus/F1/1" onPick={() => {}}><FlowStepList hash="#/argus/F1/1" /></ListPane></QueryClientProvider>);
     const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
     expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
     expect(steps[0].getAttribute("aria-current")).toBe("step");
     await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
+    expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy(); // the screens stay reachable during a flow
   });
 
   it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
@@ -260,6 +262,26 @@ describe("the list panes (AC-39)", () => {
     expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
     expect(after[3].href).toBe("#/argus/run/rA");
     expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
+  });
+
+  it("the left pane shows the workspace's running runs on top, with a bar, or Running when nothing is counted yet", async () => {
+    stub([run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "pending", company_count: 0, completed_count: 0 })]);
+    mount(<ListPane workspace="argus" hash="#/argus" onPick={() => {}}><RunningNow workspace="argus" /></ListPane>);
+    const now = await screen.findByRole("list", { name: "Running now" });
+    const links = within(now).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus/run/rCC", "#/argus/run/rA"]);
+    expect(within(links[1]).getByRole("progressbar", { name: "33% done" })).toBeTruthy();
+    expect(links[1].textContent).toContain("33%");
+    expect(links[0].textContent).toContain("Running");
+    expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy();
+  });
+
+  it("the left pane shows nothing on top when the workspace runs nothing", async () => {
+    stub([run("rB")]);
+    mount(<ListPane workspace="argus" hash="#/argus" onPick={() => {}}><RunningNow workspace="argus" /></ListPane>);
+    await screen.findByRole("link", { name: "Run history" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("list", { name: "Running now" })).toBeNull();
   });
 
   it("listedRuns puts what is running first, then the newest", () => {

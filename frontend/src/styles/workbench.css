@@ -40,6 +40,15 @@
 .wb-list li a[aria-current="page"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
+.wb-list .wb-flow { margin: 0 0 12px; padding: 0 8px 12px; border-bottom: 1px solid var(--arp-line); }
+.wb-list .wb-running { margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--arp-line); }
+.wb-list .wb-running a { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; height: auto; padding: 6px 8px; }
+.wb-list .wb-running span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arp-ink); }
+.wb-list .wb-running small { color: var(--arp-ink3); font: 11px var(--font-mono); }
+.wb-list .wb-running progress { grid-column: 1; width: 100%; height: 3px; appearance: none; border: 0; background: var(--arp-line); accent-color: var(--arp-ink2); }
+.wb-list .wb-running progress::-webkit-progress-bar { background: var(--arp-line); }
+.wb-list .wb-running progress::-webkit-progress-value { background: var(--arp-ink2); }
+.wb-list .wb-running progress::-moz-progress-bar { background: var(--arp-ink2); }
 .wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
 .wb-list li.wb-row a { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-list li.wb-row > :not(a) { flex: none; font-size: 12px; }

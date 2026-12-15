@@ -17,7 +17,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
-import { ListPane } from "./components/workbench/ListPane";
+import { ListPane, RunningNow } from "./components/workbench/ListPane";
 import { FlowStepList } from "./components/workbench/FlowStepList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
@@ -287,8 +287,11 @@ function App() {
           ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {list?.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list?.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-      {list?.workspace && list.workspace !== "rdLab" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list?.workspace && list.workspace !== "rdLab" && (
+        <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)}>
+          {list.kind === "flow" ? <FlowStepList hash={`#${location.pathname}`} /> : <RunningNow workspace={list.workspace} />}
+        </ListPane>
+      )}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
