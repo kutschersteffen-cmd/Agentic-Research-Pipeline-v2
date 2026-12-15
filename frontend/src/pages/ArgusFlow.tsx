@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
+import { FlowProfile } from "../components/argus/FlowProfile";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
+import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
@@ -48,8 +51,8 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   );
 }
 
-/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile (schema, setup and calibration),
- * `check` (what will happen, and Start). It has no right panel. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
+/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile (schema, setup and calibration).
+ * On the Profile step "Review and start" opens the right panel with the whole profile and Start extraction. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
 export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; param: string | undefined; itemKey?: string; view?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -163,6 +166,16 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   };
   const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params?.schema_id === choiceId)) : null;
   const plan = flow ? runPlan(flow, schema, role === "approver", lastRun) : null;
+  const showProfile = useOpenPanel(false, "profile"); // opened by "Review and start", not with the page
+  const selection = useMemo<PanelSelection | null>(() => flow && plan && step === 3 ? {
+    title: "Profile",
+    detail: flow.flow_id,
+    tabs: {},
+    panes: [{ id: "profile", label: "Profile", content: <FlowProfile flow={flow} schema={schema} lines={plan.lines} ready={plan.ready} busy={busy} error={error} onStart={start} /> }],
+  // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  } : null, [flow, step, busy, error, schema, role, lastRun]);
+  useContextSelection(selection);
   if (missing)
     return (
       <div className="page">
@@ -183,9 +196,9 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 
   const files = continueFilesLabel(flow.files);
-  const moveTo = (to: number | "check", href: string) =>
+  const moveTo = (to: number, href: string) =>
     act(async () => {
-      const f = await api.patchArgusFlow(flow.flow_id, { step: to === "check" ? 3 : to });
+      const f = await api.patchArgusFlow(flow.flow_id, { step: to });
       window.location.hash = href;
       return f;
     });
@@ -196,12 +209,10 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
         {step === 1 && (
           <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
-        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
+        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={showProfile}>Review and start</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {step === "check" ? (
-        <FlowCheck flow={flow} plan={plan!} busy={busy} onStart={start} />
-      ) : step === 3 ? (
+      {step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} onReleased={setSchema} />
       ) : (
         <>
@@ -336,21 +347,4 @@ function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean
     "The run starts at once and opens its own page.",
   ];
   return { lines, ready: !!flow.schema_choice && companies.length > 0 && canStart(flow.repeat_rows, flow.repeat) };
-}
-
-/** The Check step: what the run takes, before it starts, and Start. Start waits for a chosen schema, which the backend asks for first. */
-function FlowCheck({ flow, plan, busy, onStart }: { flow: Flow; plan: { lines: string[]; ready: boolean }; busy: boolean; onStart: () => void }) {
-  return (
-    <section aria-label="Check" className="flow-check">
-      <h2>Check</h2>
-      <ul className="flow-summary">
-        {plan.lines.map((line) => <li key={line}>{line}</li>)}
-      </ul>
-      {!plan.ready && <p className="muted">Something is still missing: choose what to extract, and keep a document for at least one company.</p>}
-      <p className="row-actions">
-        <button type="button" disabled={busy || !flow.schema_choice} onClick={onStart}>Start</button>
-        <a href={flowHref(flow.flow_id, 3)}>Change the schema or settings</a>
-      </p>
-    </section>
-  );
 }

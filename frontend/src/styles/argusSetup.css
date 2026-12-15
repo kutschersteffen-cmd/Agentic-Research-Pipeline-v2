@@ -48,11 +48,12 @@
 .stp-bar .argus-add .help-text { color: var(--arp-ink3); font: 12px var(--font-mono); }
 .stp-bar .argus-add input[type="file"] { width: 100%; }
 .stp-bar .argus-one { grid-column: 1 / -1; }
-.stp-bar .argus-one fieldset { gap: 8px 12px; margin: 0; padding: 0; border: 0; }
+.stp-bar .argus-one fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); align-items: end; gap: 8px 12px; margin: 0; padding: 0; border: 0; }
+.stp-bar .argus-one legend { grid-column: 1 / -1; }
 .stp-bar .argus-one legend { padding: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
 .stp-bar .argus-one .field-label { margin: 0; }
 .stp-bar .argus-one input { width: 100%; min-width: 7rem; }
-.stp-bar .argus-one button { margin: 0; }
+.stp-bar .argus-one button { margin: 0; justify-self: start; }
 
 /* Documents: the strip of counts, the year and the bulk actions, then one line per company with its files as plain line items. */
 .stp-docs .argus-docs-main { display: grid; align-content: start; gap: 14px; padding: 0 var(--pad-x); }

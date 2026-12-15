@@ -140,7 +140,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               <button type="button" className="link-button" disabled={busy || !!running} onClick={() => find("filings_web")}>Find all in filings + websites</button>
             </span>
           )}
-          {missing.length > 0 && (
+          {flow.companies.length > 0 && (
             <label className="field-label">
               Type of uploaded files
               <select id="argus-upload-type" value={docType} onChange={(e) => setDocType(e.target.value)}>
@@ -170,27 +170,30 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                 <li key={c.company_id} className="docs-company">
                   <div className="docs-co-line">
                     <span className="docs-co">{c.name}</span>
-                    {none && (
-                      <span className="row-actions">
-                        <button type="button" className="link-button" disabled={busy || !!running} aria-label={`Find ${c.name} in filings`} onClick={() => find("filings", c.company_id)}>Find in filings</button>
-                        <button type="button" className="link-button" disabled={busy || !!running} aria-label={`Find ${c.name} in filings and websites`} onClick={() => find("filings_web", c.company_id)}>Filings + websites</button>
-                        <button type="button" className="link-button" disabled={busy} aria-label={`Upload file for ${c.name}`} onClick={() => document.getElementById(`argus-upload-${c.company_id}`)?.click()}>Upload file</button>
-                        <input
-                          id={`argus-upload-${c.company_id}`}
-                          className="visually-hidden"
-                          aria-label={c.name}
-                          tabIndex={-1}
-                          type="file"
-                          accept=".pdf,.html,.htm,.txt,.xlsx"
-                          disabled={busy}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = "";
-                            if (file) act(() => api.uploadFlowDocument(id, c.company_id, docType, file));
-                          }}
-                        />
-                      </span>
-                    )}
+                    <span className="row-actions">
+                      {none && (
+                        <>
+                          <button type="button" className="link-button" disabled={busy || !!running} aria-label={`Find ${c.name} in filings`} onClick={() => find("filings", c.company_id)}>Find in filings</button>
+                          <button type="button" className="link-button" disabled={busy || !!running} aria-label={`Find ${c.name} in filings and websites`} onClick={() => find("filings_web", c.company_id)}>Filings + websites</button>
+                        </>
+                      )}
+                      {/* a company that has a file keeps one quiet way to add another (a sustainability report next to the annual report) */}
+                      <button type="button" className="link-button" disabled={busy} aria-label={`${none ? "Upload file" : "Add another file"} for ${c.name}`} onClick={() => document.getElementById(`argus-upload-${c.company_id}`)?.click()}>{none ? "Upload file" : "Add another file"}</button>
+                      <input
+                        id={`argus-upload-${c.company_id}`}
+                        className="visually-hidden"
+                        aria-label={c.name}
+                        tabIndex={-1}
+                        type="file"
+                        accept=".pdf,.html,.htm,.txt,.xlsx"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) act(() => api.uploadFlowDocument(id, c.company_id, docType, file));
+                        }}
+                      />
+                    </span>
                   </div>
                   {mine.length > 0 ? <ul className="docs-files">{mine.map(fileLine)}</ul> : <p className="muted docs-none">No document yet.</p>}
                 </li>

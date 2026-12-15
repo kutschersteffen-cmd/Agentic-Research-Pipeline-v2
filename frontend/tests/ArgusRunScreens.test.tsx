@@ -171,11 +171,11 @@ describe("Run History (AC-44)", () => {
 });
 
 describe("the list panes (AC-39)", () => {
-  it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
+  it("FlowStepList: five steps, the first two linked once the flow exists", async () => {
     stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
     render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
     const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
-    expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
+    expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Runs", "Review", "Results"]);
     expect(steps[0].getAttribute("aria-current")).toBe("step");
     await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
   });
@@ -190,13 +190,13 @@ describe("the list panes (AC-39)", () => {
     expect(links[0].querySelector("ol.dot-stepper")).toBeTruthy();
   });
 
-  it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
+  it("flowSteps: two setup steps with links, then Runs, Review and Results once the flow has a run", () => {
     const before = flowSteps("F1", "3", null);
-    expect(before.map((s) => s.state)).toEqual(["done", "now", "wait", "wait", "wait", "wait"]);
-    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
-    const after = flowSteps("F1", "check", "rA");
-    expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
-    expect(after[3].href).toBe("#/argus/run/rA");
+    expect(before.map((s) => s.state)).toEqual(["done", "now", "wait", "wait", "wait"]);
+    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", undefined, undefined, undefined]);
+    const after = flowSteps("F1", "3", "rA");
+    expect(after.map((s) => s.state)).toEqual(["done", "now", "done", "done", "done"]);
+    expect(after[2].href).toBe("#/argus/run/rA");
     expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
   });
 

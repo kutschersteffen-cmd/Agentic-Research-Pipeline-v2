@@ -240,7 +240,7 @@ def test_company_and_document_upload_only_on_step_1(page):  # AC-66 (Argus pages
         page.goto(f"{URL}/#/{route}")
         page.locator("main#main h1").first.wait_for()
         page.wait_for_load_state("networkidle")
-        company_upload[route] = page.get_by_role("region", name="Add companies").count()
+        company_upload[route] = page.get_by_role("region", name="Select companies").count()
         file_inputs[route] = page.locator("main input[type=file]").count()
     assert [r for r, n in company_upload.items() if n] == [f"argus/{fid}/1"]
     assert [r for r, n in file_inputs.items() if n] == [f"argus/{fid}/1"]  # step 1 holds the company upload and the document uploads

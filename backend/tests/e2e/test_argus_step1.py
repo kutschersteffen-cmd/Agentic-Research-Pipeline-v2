@@ -52,7 +52,7 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
     # the flow's steps are a dot stepper in the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
     bar = page.locator("aside.wb-list ol.dot-stepper > li")
-    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]
+    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Runs", "Review", "Results"]
     assert bar.nth(0).get_attribute("aria-current") == "step"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0

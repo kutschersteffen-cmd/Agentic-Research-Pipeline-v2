@@ -25,13 +25,12 @@ export async function readEach<T>(ids: string[], read: (id: string) => Promise<T
 export const earlierFailedLine = (runId: string) => `Earlier results of ${runId} could not be loaded.`;
 
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
-export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
 
-/** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (the schema), then Check. */
-export type SetupStep = 1 | 3 | "check";
+/** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (schema, setup, and the start from the panel). */
+export type SetupStep = 1 | 3;
 
-/** Where a step's address stands in the three setup steps (the list pane's stepper): 0, 1 or 2. */
-export const flowStepOf = (param: string | undefined): number => (param === "3" ? 1 : param === "check" ? 2 : 0);
+/** Where a step's address stands in the two setup steps (the list pane's stepper): 0 or 1. */
+export const flowStepOf = (param: string | undefined): number => (param === "3" ? 1 : 0);
 
 /** The Review screen of a run, on one item when given. */
 export const reviewHref = (runId: string, item?: string) => `#/argus/review/${encodeURIComponent(runId)}${item ? `/${encodeURIComponent(item)}` : ""}`;
@@ -43,9 +42,9 @@ export function setupTarget(
   // The address alone, the old Settings and Documents steps (their content is in step 1 and the panel now) open step 1.
   if (param === undefined || param === "settings" || param === "2") return { to: flowHref(flow.flow_id, 1) };
   if (param === "1" || param === "3") return { step: Number(param) as SetupStep };
-  if (param === "check") return { step: "check" };
+  if (param === "check") return { to: flowHref(flow.flow_id, 3) }; // the retired Check step: its content is the Profile's panel
   const run = flow.run_id ? encodeURIComponent(flow.run_id) : null;
-  if (param === "4") return { to: run ? `#/argus/run/${run}` : checkHref(flow.flow_id) };
+  if (param === "4") return { to: run ? `#/argus/run/${run}` : flowHref(flow.flow_id, 3) };
   if (param === "5" || param === "review") return { to: flow.run_id ? reviewHref(flow.run_id, item) : flowHref(flow.flow_id, 3) };
   return { to: flowHref(flow.flow_id, (flow.step ?? 1) >= 3 ? 3 : 1) }; // a step that does not exist: the furthest one reached
 }

@@ -134,10 +134,11 @@ def test_step_3_states_time_and_cost_before_a_first_run(page):  # AC-56
                             "year": 2025, "source": "upload", "check": "ok", "passes": True, "state": "kept", "content_key": "k"}])
     page.route(re.compile(r".*/api/runs\?run_type=extraction$"), lambda r: r.fulfill(json={"runs": []}))
     page.goto(f"{URL}/#/argus/{fid}/3")
-    panel = page.locator("aside.ctx-panel")  # open with the page; the note is a line of the Setup tab's summary, above its Start button (spec research-workbench, slice 5)
+    page.get_by_role("button", name="Review and start").click()
+    panel = page.locator("aside.ctx-panel")  # the note is a line of the Profile panel's summary, above its Start button
     note = panel.get_by_text("No earlier run of this template yet, so time and cost are not known. Try it on 1 company first: the run shows both.")
     note.wait_for()
-    assert panel.get_by_role("button", name="Start", exact=True).count() == 1
+    assert panel.get_by_role("button", name="Start extraction", exact=True).count() == 1
 
 
 def field(name, value, state="found"):

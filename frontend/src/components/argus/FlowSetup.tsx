@@ -25,6 +25,7 @@ export function FlowSetup({ flow, busy, act }: {
   const [draft, setDraft] = useState<ArgusProfileSettings | null>(null);
   const nowKey = JSON.stringify(now);
   useEffect(() => setDraft(now), [nowKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = draft ?? now; // the first render, before the effect has copied it
   const save = (name: string, o: ArgusProfileOverrides) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, profile: name, overrides: o } }));
   const change = (patch: Partial<ArgusProfileSettings>) => {
     if (!picked) return;
@@ -35,7 +36,7 @@ export function FlowSetup({ flow, busy, act }: {
   return (
     <section className="flow-setup" aria-label="Setup and calibration">
       <h2>Setup and calibration</h2>
-      {!picked || !draft ? (
+      {!picked || !shown ? (
         <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings profile found."}</p>
       ) : (
         <div className="argus-settings-body">
@@ -61,9 +62,9 @@ export function FlowSetup({ flow, busy, act }: {
             <fieldset key={s.title} className="argus-profile-section">
               <legend>{s.title}</legend>
               <ArgusProfileFields
-                modes={modes} value={draft} base={picked.settings} keys={s.keys} prefix="flow" disabled={busy}
-                onChange={(patch, immediately) => (immediately ? change(patch) : setDraft({ ...draft, ...patch }))}
-                onCommit={() => change(draft)}
+                modes={modes} value={shown} base={picked.settings} keys={s.keys} prefix="flow" disabled={busy}
+                onChange={(patch, immediately) => (immediately ? change(patch) : setDraft({ ...shown, ...patch }))}
+                onCommit={() => change(shown)}
               />
             </fieldset>
           ))}

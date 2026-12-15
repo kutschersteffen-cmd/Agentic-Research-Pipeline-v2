@@ -37,7 +37,7 @@ export function CompanyPicker({
   const [one, setOne] = useState(EMPTY);
   const [saved, setSaved] = useState("");
   return (
-    <section className="card argus-add" aria-label="Add companies">
+    <div className="argus-add">
       <label className="field-label">
         Upload a list
         <input
@@ -74,6 +74,6 @@ export function CompanyPicker({
           <button type="submit" disabled={busy}>Add</button>
         </fieldset>
       </form>
-    </section>
+    </div>
   );
 }

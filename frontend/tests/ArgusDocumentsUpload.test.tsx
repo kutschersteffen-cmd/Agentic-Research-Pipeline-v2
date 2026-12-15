@@ -24,12 +24,13 @@ afterEach(() => {
 const lines = () => within(screen.getByRole("list", { name: "Documents by company" })).getAllByRole("listitem").filter((li) => li.className.includes("docs-company"));
 
 describe("Argus step 1 documents without a usable file", () => {
-  it("lists every company with its files, and offers actions only to a company without a usable one", () => {
+  it("lists every company with its files, and offers a search only to a company without a usable one", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
     render(<ArgusDocuments flow={flow} busy={false} act={() => {}} refresh={() => {}} />);
     const [alpha, beta, gamma] = lines();
     expect(alpha.textContent).toContain("alpha-2025.pdf");
-    expect(within(alpha).queryByRole("button", { name: /Upload file/ })).toBeNull();
+    expect(within(alpha).queryByRole("button", { name: /Find/ })).toBeNull(); // it has a usable file: no search, only a quiet way to add another
+    expect(within(alpha).getByRole("button", { name: "Add another file for Alpha AG" })).toBeTruthy();
     expect(beta.textContent).toContain("No document yet.");
     expect(within(beta).getByRole("button", { name: "Upload file for Beta plc" })).toBeTruthy();
     expect(within(beta).getByRole("button", { name: "Find Beta plc in filings" })).toBeTruthy();

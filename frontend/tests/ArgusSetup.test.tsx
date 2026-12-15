@@ -31,23 +31,25 @@ function stubProfileStep() {
   vi.spyOn(api, "listPresets").mockResolvedValue([]);
   vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
   vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
+  vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", name: "Capex", version: 1, release_flag: true, fields: [] } as never);
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("setupTarget", () => {
   const f = { flow_id: "F", run_id: "R" };
-  it("AC-55: no step, Settings and Documents go to step 1; steps 1, 3 and check show themselves", () => {
+  it("AC-55: no step, Settings and Documents go to step 1; steps 1 and 3 show themselves; the retired Check goes to the Profile", () => {
     expect(setupTarget(undefined, f)).toEqual({ to: "#/argus/F/1" });
     expect(setupTarget("settings", f)).toEqual({ to: "#/argus/F/1" });
     expect(setupTarget("2", f)).toEqual({ to: "#/argus/F/1" });
-    expect(["1", "3", "check"].map((p) => setupTarget(p, f))).toEqual([{ step: 1 }, { step: 3 }, { step: "check" }]);
+    expect(["1", "3"].map((p) => setupTarget(p, f))).toEqual([{ step: 1 }, { step: 3 }]);
+    expect(setupTarget("check", f)).toEqual({ to: "#/argus/F/3" });
   });
   it("AC-56 and AC-57: /4 goes to the run page, /5, /5/<item> and /review to Review; without a run back to Check", () => {
     expect(setupTarget("4", f)).toEqual({ to: "#/argus/run/R" });
     expect(setupTarget("5", f)).toEqual({ to: "#/argus/review/R" });
     expect(setupTarget("review", f)).toEqual({ to: "#/argus/review/R" });
     expect(setupTarget("5", f, "K")).toEqual({ to: "#/argus/review/R/K" });
-    expect(setupTarget("4", { flow_id: "F", run_id: null })).toEqual({ to: "#/argus/F/check" });
+    expect(setupTarget("4", { flow_id: "F", run_id: null })).toEqual({ to: "#/argus/F/3" });
     expect(setupTarget("zzz", { ...f, step: 2 })).toEqual({ to: "#/argus/F/1" });
     expect(setupTarget("7", { ...f, step: 5 })).toEqual({ to: "#/argus/F/3" });
   });
@@ -100,68 +102,88 @@ describe("New extraction setup", () => {
     expect(patch).toHaveBeenCalledWith("F", { settings: expect.objectContaining({ profile: "Standard", overrides: expect.objectContaining({ mode: "max", passages_per_field: 20 }) }) });
   });
 
-  it("the Profile step has no Ask ARP box and no panel Setup tab", async () => {
+  it("the Profile step has no Ask ARP box; the panel stays closed until Review and start", async () => {
     stubSettings();
     stubProfileStep();
-    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
-    mount("3");
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", name: "Capex", version: 1, release_flag: true, fields: [{ field_id: "f1", name: "Total capex", unit: "EUR m" }] } as never);
+    const show = vi.fn();
+    render(<PanelHost show={show}><ArgusFlow flowId="F" param="3" /></PanelHost>);
     await screen.findByRole("region", { name: "Setup and calibration" });
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
-    expect(screen.queryByRole("tabpanel", { name: "Setup" })).toBeNull();
+    expect(show).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Review and start" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Review and start" }));
+    expect(show).toHaveBeenCalledWith("profile");
+    const panel = await screen.findByRole("tabpanel", { name: "Profile" });
+    expect(await within(panel).findByText(/Capex v1 · released · 1 field/)).toBeTruthy();
+    expect(within(panel).getByText("Total capex")).toBeTruthy();
+    expect(within(panel).getByText("Settings preset").nextElementSibling?.textContent).toBe("Standard");
   });
 
-  it("AC-60: Start on the Check step posts one start and opens the run's page", async () => {
+  it("AC-60: Start extraction in the Profile panel posts one start and opens the run's page", async () => {
     stubSettings();
+    stubProfileStep();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
-    mount("check");
-    expect(screen.queryByRole("tabpanel", { name: "Setup" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    mount("3");
+    const panel = await screen.findByRole("tabpanel", { name: "Profile" });
+    fireEvent.click(await within(panel).findByRole("button", { name: "Start extraction" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/R9"));
   });
 
   it("Start still works when the run list holds records with the fewest fields", async () => {
     stubSettings();
+    stubProfileStep();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "rN", run_type: "extraction", status: "running" }] } as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "rN" }) as never);
-    mount("check");
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    mount("3");
+    const panel = await screen.findByRole("tabpanel", { name: "Profile" });
+    fireEvent.click(await within(panel).findByRole("button", { name: "Start extraction" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
   });
 
-  it("Start waits until the flow has a chosen schema, and says what is missing", async () => {
+  it("Start extraction waits until the flow has a chosen schema, and says what is missing", async () => {
     stubSettings();
+    stubProfileStep();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
-    mount("check");
-    const button = await screen.findByRole("button", { name: "Start" }) as HTMLButtonElement;
+    mount("3");
+    const panel = await screen.findByRole("tabpanel", { name: "Profile" });
+    const button = await within(panel).findByRole("button", { name: "Start extraction" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByText(/Something is still missing: choose what to extract/)).toBeTruthy();
+    expect(within(panel).getByText(/Something is still missing: choose what to extract/)).toBeTruthy();
     fireEvent.click(button);
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("the flow never opens the panel", async () => {
+  it("step 1 never opens the panel, and the retired Check address goes to the Profile", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const show = vi.fn();
     render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
     await screen.findByRole("region", { name: "Select companies" });
     expect(show).not.toHaveBeenCalled();
+    cleanup();
+    window.location.hash = "#/argus/F/check";
+    render(<PanelHost><ArgusFlow flowId="F" param="check" /></PanelHost>);
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/F/3"));
   });
 
   it("a failed start shows the error and allows another try", async () => {
     stubSettings();
+    stubProfileStep();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockRejectedValue(new Error("No model key"));
-    mount("check");
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-    expect((await screen.findAllByRole("alert")).map((a) => a.textContent).join(" ")).toContain("No model key");
-    await waitFor(() => expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    mount("3");
+    const panel = await screen.findByRole("tabpanel", { name: "Profile" });
+    fireEvent.click(await within(panel).findByRole("button", { name: "Start extraction" }));
+    await waitFor(() => expect(screen.getAllByRole("alert").map((a) => a.textContent).join(" ")).toContain("No model key"));
+    await waitFor(() => expect((within(panel).getByRole("button", { name: "Start extraction" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(within(panel).getByRole("button", { name: "Start extraction" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
   });
 
