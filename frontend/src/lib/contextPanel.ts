@@ -25,6 +25,8 @@ export type PanelSelection = {
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  /** What a tab is called when this selection is not a source, check or trace: a field's `source` tab reads `Field`. */
+  tabLabels?: Partial<Record<PanelTab, string>>;
   /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
    * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
   clearOnEscape?: () => void;

@@ -28,7 +28,7 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
       </header>
       <div className="ctx-tabs" role="tablist" aria-label="Panel">
         {tabs.map((t) => (
-          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{PANEL_TAB_LABEL[t]}</button>
+          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{selection?.tabLabels?.[t] ?? PANEL_TAB_LABEL[t]}</button>
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>

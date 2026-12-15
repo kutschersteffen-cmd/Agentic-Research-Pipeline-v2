@@ -64,7 +64,7 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
   const me = useMe();
   const canEdit = !!me && me.role !== "viewer";
   return (
-    <div className="page scr-page defs-page">
+    <div className="page scr-page scr-flat defs-page">
       <ScreenHead
         workspace={["Argus View", "#/argus"]}
         crumbs={[["Definitions"]]}
@@ -132,7 +132,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
           rows={rows} drafts={drafts.data?.drafts ?? []} selected={schemaId ?? null} draft={draftId}
           onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined}
         />
-        <div className="defs-pane card">
+        <div className="defs-pane">
           {(schemaId || draftId) && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
           {saveError && <p className="error-text" role="alert">{saveError}</p>}
           {draftId

@@ -4,6 +4,7 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { ProcessBar } from "./pages/ProcessHub";
+import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { singleFlight } from "./lib/argusFlow";
 import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processes";
@@ -321,7 +322,8 @@ function App() {
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusOverview />)}
-        {isWorkspace(active) && active !== "argus" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
+        {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
+        {isWorkspace(active) && active !== "argus" && active !== "transitionIntel" && active !== "dataHub" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

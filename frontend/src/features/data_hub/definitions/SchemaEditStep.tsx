@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { FileLink } from "../../../components/FileLink";
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
+import { useContextSelection } from "../../../lib/contextPanel";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { PreviewHitsButton } from "./PreviewHitsButton";
 import { fieldTags, schemaChanges, searchTerms, termKey } from "./schemaEdit";
@@ -33,6 +35,26 @@ function FieldSources({ field, sourceFile }: { field: FieldDefinition; sourceFil
       {sourceFile && <FileLink url={sourceFile.url} name={sourceFile.title} open>Open document</FileLink>}
     </section>
   );
+}
+
+/** The selected field in the context panel (spec research-workbench, slice 9): its instruction. The schema has no "where to look"
+ * or "search terms" of its own yet, so those two read "—". */
+function useFieldSelection(schema: DataPointSchema, field: FieldDefinition | undefined) {
+  const selection = useMemo(() => field && {
+    title: field.name,
+    detail: `${schema.name} · v${schema.version}`,
+    tabLabels: { source: "Field" },
+    tabs: {
+      source: (
+        <dl className="defs-panel-field">
+          <dt>Instruction</dt><dd>{field.extraction_instructions || "—"}</dd>
+          <dt>Where to look</dt><dd>—</dd>
+          <dt>Search terms</dt><dd>—</dd>
+        </dl>
+      ),
+    },
+  }, [schema.name, schema.version, field]);
+  useContextSelection(selection ?? null);
 }
 
 function FieldDetails({ field }: { field: FieldDefinition }) {
@@ -88,6 +110,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
 }) {
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
+  useFieldSelection(schema, field);
   return (
     <>
       <ul className="defs-fields" aria-label="Fields">
