@@ -65,7 +65,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { Company, CompanyLedger, DataLibrary, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
+import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -282,9 +282,11 @@ function App() {
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
       <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
-      {list && !list.workspace && (list.name
-        ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-        : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list && !list.workspace && (list.root === "#/companies"
+        ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+        : list.name
+          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {list?.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
       {list?.workspace && list.workspace !== "rdLab" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
       {list?.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
@@ -353,7 +355,7 @@ function App() {
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
-        {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
+        {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         {active === "whatif" && <WhatIf />}

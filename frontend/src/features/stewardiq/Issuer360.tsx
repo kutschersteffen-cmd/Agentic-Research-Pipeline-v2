@@ -1,4 +1,3 @@
-import "../../styles/issuer360.css";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";

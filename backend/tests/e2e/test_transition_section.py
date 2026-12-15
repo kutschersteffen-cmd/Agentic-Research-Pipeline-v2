@@ -305,11 +305,13 @@ def page():
 
 
 def open_company(page, ref, summary, facts, transition):
-    page.route(f"**/api/companies/{ref}", lambda r: r.fulfill(json=summary))
+    head = {"id": ref, "name": summary["name"], "ticker": None, "sector": None, "country": None, "parent": None, "latest_filing": None,
+            "identifiers": [], "revenue": None, "capex": None, "rnd": None, "capex_pct": None, "rnd_pct": None}
+    page.route(f"**/api/companies/{ref}/ledger*", lambda r: r.fulfill(json={"head": head, "tab": "profile", "content": None}))
     page.route(f"**/api/companies/{ref}/facts*", lambda r: r.fulfill(json=facts))
     page.route(f"**/api/companies/{ref}/transition", lambda r: r.fulfill(json=transition))
-    page.goto(f"{URL}/#/companies/{ref}/facts")  # the facts view; `#/companies/<ref>` is the Company Ledger since company-data-model slice 7
-    return page.get_by_role("region", name="Transition")
+    page.goto(f"{URL}/#/companies/{ref}/transition")  # the section sits under the indicators of the company page's Transition tab
+    return page.get_by_role("region", name="Plan alignment")
 
 
 def test_ac51_c_shows_the_capex_headline(page):
@@ -414,7 +416,7 @@ def marker_left(row):
 def shoot(page, section, variant):
     """The Delivery KPIs part, from its heading down to the Plan actions heading."""
     box = section.evaluate("""s => {
-        const [kpis, plan] = ["Delivery KPIs", "Plan actions"].map((t) => [...s.querySelectorAll("h3")].find((h) => h.textContent === t).getBoundingClientRect());
+        const [kpis, plan] = ["Delivery KPIs", "Plan actions"].map((t) => [...s.querySelectorAll("h4")].find((h) => h.textContent === t).getBoundingClientRect());
         const r = s.getBoundingClientRect();
         return {x: r.left, y: kpis.top + scrollY - 8, width: r.width, height: plan.bottom - kpis.top + 16};
     }""")
@@ -427,7 +429,7 @@ def test_ac187_ac200_ac201_ac203_k(page, k_transition):
     section = open_company(page, "K", company("K", "Fixture Cement SA", "2394"), [], k_transition)
     table = kpi_table(section)
     table.wait_for()
-    headings = [h.inner_text() for h in section.get_by_role("heading", level=3).all()]
+    headings = [h.inner_text() for h in section.get_by_role("heading", level=4).all()]
     assert headings[headings.index("Delivery KPIs") + 1] == "Plan actions"  # AC-187: directly before Plan actions
     assert [h.text_content() for h in table.get_by_role("columnheader").all()] == ["KPI", "Actual", "Year", "Range", "Action · barrier"]
     (row,) = table.get_by_role("row").all()[1:]
@@ -446,7 +448,9 @@ def test_ac188_k_fact_opens_its_page(page, k_transition):
     page.route(f"**/api/facts/{K_FACT}/trail", lambda r: r.fulfill(json=K_TRAIL))
     section = open_company(page, "K", company("K", "Fixture Cement SA", "2394"), [], k_transition)
     kpi_table(section).get_by_role("button", name="Alternative-fuel share of kiln heat: 14%").click()
-    page.get_by_role("dialog", name=f"{K_DOC} — p. 12").wait_for()
+    panel = page.get_by_role("complementary", name="Context")  # the page opens in the context panel's Source tab, at its page
+    panel.get_by_role("heading", name=K_DOC).wait_for()
+    panel.get_by_text("p. 12").first.wait_for()
 
 
 def test_ac189_ac202_x_not_disclosed(page):

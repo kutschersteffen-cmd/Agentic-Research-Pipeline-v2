@@ -66,6 +66,54 @@
 .wb-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-left: 8px; padding: 0 4px 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; color: var(--arp-ink2); font-size: 13px; }
 .wb-chip button { margin: 0; padding: 0 6px; border: 0; background: none; color: inherit; cursor: pointer; }
 
+/* Companies and the company page (slice 3): a head, plain lines and tables with horizontal hairlines only, tabs that are routes. */
+.wb-list-note { margin: 0 0 8px; padding: 0 8px; color: var(--arp-ink3); font-size: 13px; }
+.wb-list-sub { margin: 10px 0 2px; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
+.wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); cursor: pointer; }
+.wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
+.wb-list li a { gap: 6px; }
+.wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
+.wb-head h1 { margin: 0 12px 0 0; color: var(--arp-ink); font: 600 24px/1.2 var(--font-display); overflow-wrap: anywhere; }
+.wb-head-company { display: block; margin-bottom: 4px; }
+.wb-head-company p { margin: 4px 0 0; }
+.co-scope { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
+.co-scope label { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 14px; }
+.wb-head .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); cursor: pointer; }
+.app-main .wb-page input.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); }
+.co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
+.co-table th, .co-table td { padding: 8px 10px 8px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
+.co-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+.co-table tbody tr { cursor: pointer; }
+.co-table tbody tr:hover { background: var(--arp-hover); }
+.co-table a { color: var(--arp-ink); text-decoration: none; }
+.co-table a:hover { text-decoration: underline; }
+.co-scroll { overflow-x: auto; }
+.co-table td.mono { white-space: nowrap; }
+.wb-page .co-table .link-button { padding: 0; color: inherit; text-align: left; font: inherit; }
+.co-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 20px; border-bottom: 1px solid var(--arp-line); }
+.co-tabs a { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
+.co-tabs a[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
+.wb-section { margin: 0 0 28px; }
+.wb-section h2 { margin: 0 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
+.wb-section h3 { margin: 16px 0 6px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.wb-lines { margin: 0; padding: 0; list-style: none; }
+.wb-lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.wb-action { color: var(--arp-ink2); text-decoration: underline; cursor: pointer; }
+.wb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.scr-page .wb-chips button.wb-chip-button { height: 26px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: none; box-shadow: none; color: var(--arp-ink2); font-size: 13px; font-weight: 400; cursor: pointer; }
+.scr-page .wb-chips button.wb-chip-button[aria-pressed="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
+/* The Stewardship dossier on a workbench page: no frame, no banded header, an outlined action (decision 7). */
+.app-main .wb-page .i360-dossier .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app-main .wb-page .i360-dossier .data-table :is(th, td) { padding: 8px 10px 8px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--arp-line); }
+.app-main .wb-page .i360-actions button { background: none; border: 1px solid var(--arp-ghostEdge); color: var(--arp-ink); }
+/* The kept Plan alignment on the Transition tab: no frames, no tinted cells, no amber fill (amber is for decisions), plain sources (decision 7). */
+.wb-page .page-body .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.wb-page .page-body .data-table :is(th, td) { background: none; box-shadow: none; }
+.wb-page .page-body .banner-warning { border: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; color: var(--arp-ink); }
+.wb-page .page-body .link-button { color: inherit; text-align: left; }
+.wb-page .page-body .link-button:hover { text-decoration: underline; }
+@media (max-width: 560px) { .wb-page .page-body .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
+.wb-spark { display: block; color: var(--arp-run); }
 /* Notes & reports: the sections of a report (or the slides of a house deck) as lines, one button each; the plan of a running thread. */
 .slide-items { margin: 12px 0; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
 .slide-items li { border-bottom: 1px solid var(--arp-line); }

@@ -8,7 +8,10 @@ export const SmartSearch = lazy(() => import("../../pages/SmartSearch").then((x)
 export const Outputs = lazy(() => import("../../pages/Outputs").then((x) => ({ default: x.Outputs })));
 export const DataLibrary = lazy(() => import("../../pages/DataLibrary").then((x) => ({ default: x.DataLibrary })));
 export const Company = lazy(() => import("../../pages/Company").then((x) => ({ default: x.Company })));
-export const CompanyLedger = lazy(() => import("./companies/CompanyLedger").then((x) => ({ default: x.CompanyLedger })));
+export const CompaniesPage = lazy(() => import("./companies/CompaniesPage").then((x) => ({ default: x.CompaniesPage })));
+export const CompanyPage = lazy(() => import("./companies/CompanyPage").then((x) => ({ default: x.CompanyPage })));
+export { companyTabOf } from "./companies/companyTabs";
+export { CompaniesListPane } from "./companies/CompaniesListPane";
 export const Definitions = lazy(() => import("./definitions/Definitions").then((x) => ({ default: x.Definitions })));
 export { SchemaWorkbench } from "./definitions/SchemaWorkbench";
 export { FrameworkSchemaDraft } from "./definitions/FrameworkSchemaDraft";

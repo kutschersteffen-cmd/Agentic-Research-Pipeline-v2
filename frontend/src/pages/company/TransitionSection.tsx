@@ -167,12 +167,13 @@ function ConsistencyBox({ header, flags, onOpenFact }: { header: string; flags: 
 }
 
 /** The company's transition check against its sector benchmarks (spec section 6); each company figure opens its fact. */
-export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTransition | null; error: string; onOpenFact: OpenFact }) {
+export function TransitionSection({ data, error, onOpenFact, heading }: { data: CompanyTransition | null; error: string; onOpenFact: OpenFact; heading?: string }) {
   const c = data?.capex;
   const ry = c?.reporting_year;
+  const H = heading ? "h4" : "h3"; // embedded under an h3, the parts are h4
   return (
     <section className="page-body" aria-labelledby="transition-heading">
-      <h2 id="transition-heading">Transition</h2>
+      {heading ? <h3 id="transition-heading">{heading}</h3> : <h2 id="transition-heading">Transition</h2>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {!data && !error && <p className="muted" role="status">Loading…</p>}
       {data && !data.in_scope && <p>Not in scope: {data.reason}</p>}
@@ -281,7 +282,7 @@ export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTr
         <>
           {(data.delivery_kpis.length > 0 || data.delivery_kpis_note) && (
             <>
-              <h3>Delivery KPIs</h3>
+              <H>Delivery KPIs</H>
               {data.delivery_kpis_note && <p className="muted">{data.delivery_kpis_note}</p>}
               {data.delivery_kpis.length > 0 && (
                 <div className="table-wrap">
@@ -299,12 +300,12 @@ export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTr
             </>
           )}
 
-          <h3>Plan actions</h3>
+          <H>Plan actions</H>
           {data.actions.length === 0 && <p className="muted">No plan actions disclosed</p>}
           {data.actions.map((a) => <Action key={a.key} a={a} onOpenFact={onOpenFact} />)}
           {data.b02a && <p><strong>B02.a: {data.b02a.text}</strong></p>}
 
-          <h3>Targets</h3>
+          <H>Targets</H>
           {data.targets.length === 0 ? <p className="muted">No targets disclosed</p> : (
             <div className="table-wrap">
               <table className="data-table stack-on-phone">
@@ -332,7 +333,7 @@ export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTr
           {data.target_progress && <p><strong>{data.target_progress.text}</strong></p>}
           <p className="muted">ACT GE 1.4, GE pp.31–34</p>
 
-          <h3>Abatement coverage</h3>
+          <H>Abatement coverage</H>
           {data.coverage ? (
             <>
               <p><strong>{data.coverage.text ?? data.coverage.reason}</strong></p>
@@ -350,7 +351,7 @@ export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTr
           ) : <p className="muted">No abatement coverage</p>}
           <p className="muted">ACT Core B02.c, Core p.37</p>
 
-          <h3>Phase-out</h3>
+          <H>Phase-out</H>
           {data.phaseouts.length === 0 ? <p>No phase-out commitment disclosed</p> : (
             <>
               <div className="table-wrap">
@@ -381,7 +382,7 @@ export function TransitionSection({ data, error, onOpenFact }: { data: CompanyTr
           )}
           <p className="muted">ACT GE 9.2, GE pp.139–140; ACT Core D02.a, Core p.66</p>
 
-          <h3>Assumptions vs evidence</h3>
+          <H>Assumptions vs evidence</H>
           {data.assumptions.every((x) => x.comparisons.length === 0 && x.scenario.length === 0) ? (
             <p className="muted">No assumptions compared</p>
           ) : (

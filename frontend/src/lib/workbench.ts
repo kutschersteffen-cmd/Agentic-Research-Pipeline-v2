@@ -49,6 +49,7 @@ const ARGUS_FULL = new Set(["run", "runs", "inspector", "review"]);
 export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; name: string; kind: ListKind } | { root: string; workspace: null; name?: string } | null {
   if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
+  if (area === "companies") return { root: "#/companies", workspace: null };
   const w = WORKSPACES.find((x) => x.id === area);
   if (!w) return null;
   const root = `#/${w.id}`;

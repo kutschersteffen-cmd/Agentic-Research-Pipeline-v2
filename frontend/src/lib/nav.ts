@@ -59,6 +59,17 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
+ * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+function companiesMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, ref, tab, ...rest] = parts;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head !== "companies" || !ref || rest.length > 0) return null;
+  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
+  return tab === "facts" ? `#/companies/${ref}/data` : null;
+}
+
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
  * part of the Inspector. A run id after `#/argus/monitor/` or `#/history/` is kept, and so is what follows a walkthrough's run. */
 function argusMoved(path: string, query: string): string | null {
@@ -109,6 +120,8 @@ export function redirectHash(full: string): string | null {
   if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
   const argus = argusMoved(hash, query);
   if (argus) return argus;
+  const company = companiesMoved(hash, query);
+  if (company) return company;
   const themeLab = themeLabMoved(hash);
   if (themeLab) return themeLab;
   const portfolios = portfolioMonitoringMoved(hash);
