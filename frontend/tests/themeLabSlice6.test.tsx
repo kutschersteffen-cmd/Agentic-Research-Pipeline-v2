@@ -13,10 +13,10 @@ import { MatchReview, MatchRun } from "../src/pages/MatchCompanies";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import { ThemeNew } from "../src/pages/ThemeNew";
 import { ActivityTable } from "../src/components/ActivityTable";
+import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { PanelHost } from "./PanelHost";
 import type { CompanyMatch, RadarResponse, RadarTheme, Taxonomy } from "../src/types";
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const PERIODS = ["2026-W44", "2026-W45"];
 const radarTheme = (id: string, label: string, flag: RadarTheme["flag"], burst: number, over: Partial<RadarTheme> = {}): RadarTheme => ({
   radar_id: id, label, flag, burst, share: 0.1, baseline_share: 0.05, first_period: PERIODS[0], last_period: PERIODS[1], status: "none", candidate: null,
@@ -172,5 +172,105 @@ describe("the activity table (AC-51)", () => {
     render(<ActivityTable activities={[]} descoped={new Set()} selectedId={null} editingId={null} onSelect={vi.fn()} onEdit={vi.fn()} onDescope={vi.fn()} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
     expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ name: "New activity" })]);
+  });
+});
+
+describe("Theme Lab's list pane (AC-49)", () => {
+  const pane = (hash: string, search = "") => wrap(<ThemeLabList hash={hash} search={search} onPick={vi.fn()} />);
+  it("lists the themes and the candidates, and marks the selected one", async () => {
+    pane("#/rdLab", "?candidate=r2");
+    expect((await screen.findByRole("link", { name: "Fast one" })).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/rdLab?theme=t1");
+    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("aria-current")).toBeNull();
+  });
+  it("shows the steps of Describe, of a draft and of a match run instead of the lists", async () => {
+    const { unmount } = pane("#/rdLab/new");
+    expect(screen.queryByRole("heading", { name: "Themes" })).toBeNull();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(expect.arrayContaining(["Describe"]));
+    unmount();
+    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [tax("t1", "Alpha", 1, "draft")] } as never);
+    vi.spyOn(api, "getTaxonomySchema").mockRejectedValue(new Error("404"));
+    const draft = pane("#/taxonomy/theme/t1/ratify");
+    expect(await screen.findByText("Check and send")).toBeTruthy();
+    draft.unmount();
+    const run = pane("#/rdLab/match/rM/review");
+    expect(screen.getByRole("link", { name: "Funnel" }).getAttribute("href")).toBe("#/rdLab/match/rM");
+    expect(screen.getByRole("link", { name: "Setup" }).getAttribute("href")).toBe("#/rdLab/match");
+    run.unmount();
+    pane("#/rdLab/match");
+    expect(screen.queryByRole("link", { name: "Funnel" })).toBeNull();
+  });
+});
+
+describe("New theme, the other two starts (AC-53)", () => {
+  const withCandidate = () => {
+    radar = { ...RADAR, themes: [radarTheme("r9", "Offshore", "accelerating", 8, { status: "candidate", candidate: { run_id: "rr", theme_id: "tt" } as never })] };
+  };
+  it("promotes a candidate with a reason", async () => {
+    withCandidate();
+    const promote = vi.spyOn(api, "promoteEmergingThemeCandidate").mockResolvedValue({ promoted_to_taxonomy_id: "t7" } as never);
+    wrap(<ThemeNew />);
+    fireEvent.click(screen.getByRole("radio", { name: "Promote a candidate" }));
+    const select = await screen.findByLabelText("Candidate");
+    await waitFor(() => expect(within(select).getByRole("option", { name: "Offshore" })).toBeTruthy());
+    fireEvent.change(select, { target: { value: "rr/tt" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Clear burst" } });
+    fireEvent.click(screen.getByRole("button", { name: "Promote and draft" }));
+    await waitFor(() => expect(promote).toHaveBeenCalledWith("rr", "tt", "Clear burst", null));
+    await waitFor(() => expect(window.location.hash).toBe("#/taxonomy/theme/t7/activities"));
+  });
+  it("says so when a promoted candidate comes back without a draft", async () => {
+    withCandidate();
+    vi.spyOn(api, "promoteEmergingThemeCandidate").mockResolvedValue({} as never);
+    wrap(<ThemeNew />);
+    fireEvent.click(screen.getByRole("radio", { name: "Promote a candidate" }));
+    const select = await screen.findByLabelText("Candidate");
+    await waitFor(() => expect(within(select).getByRole("option", { name: "Offshore" })).toBeTruthy());
+    fireEvent.change(select, { target: { value: "rr/tt" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Why" } });
+    fireEvent.click(screen.getByRole("button", { name: "Promote and draft" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("no theme draft");
+  });
+  it("copies a theme under a new name", async () => {
+    const create = vi.spyOn(api, "createTaxonomy").mockResolvedValue({ taxonomy_id: "t8" } as never);
+    wrap(<ThemeNew />);
+    fireEvent.click(screen.getByRole("radio", { name: "Copy a theme" }));
+    const select = await screen.findByLabelText("Theme to copy");
+    await waitFor(() => expect(within(select).getAllByRole("option").length).toBeGreaterThan(1));
+    fireEvent.change(select, { target: { value: "t2" } });
+    expect((screen.getByLabelText("Theme name") as HTMLInputElement).value).toBe("Beta copy");
+    fireEvent.click(screen.getByRole("button", { name: "Draft theme" }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: "Beta copy", derivation_method: "manual", source_notes: "Copied from Beta v1." })));
+  });
+});
+
+describe("Match companies, a failed run", () => {
+  it("offers Resume and reads the run again", async () => {
+    const failed = { run_id: "rM", run_type: "theme", status: "failed", company_count: 20, completed_count: 5, created_at: "2026-12-01T00:00:00Z", params: {} };
+    const getRun = vi.spyOn(api, "getRun").mockResolvedValue(failed as never);
+    vi.spyOn(api, "getThemeResults").mockResolvedValue({ results: [] } as never);
+    vi.spyOn(api, "getThemeLayers").mockRejectedValue(new Error("404"));
+    vi.spyOn(api, "getThemeReviewQueue").mockRejectedValue(new Error("404"));
+    const resume = vi.spyOn(api, "resumeRun").mockResolvedValue({} as never);
+    wrap(<MatchRun runId="rM" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(resume).toHaveBeenCalledWith("rM"));
+    await waitFor(() => expect(getRun.mock.calls.length).toBeGreaterThan(1));
+  });
+});
+
+describe("the activity table, edit and delete", () => {
+  it("selects a row, edits and deletes it", () => {
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    const onChange = vi.fn();
+    const base = [{ activity_id: "a1", name: "Stacks", in_scope_description: "In", out_of_scope_description: "", seed_keywords: ["k"] }, { activity_id: "a2", name: "Cells", in_scope_description: "", out_of_scope_description: "", seed_keywords: [] }];
+    render(<ActivityTable activities={base as never} descoped={new Set()} selectedId="a1" editingId={null} onSelect={onSelect} onEdit={onEdit} onDescope={vi.fn()} onChange={onChange} />);
+    fireEvent.click(screen.getByText("Cells", { selector: "td, td *" }));
+    expect(onSelect).toHaveBeenCalledWith("a2");
+    fireEvent.click(screen.getAllByRole("button", { name: /Edit/ })[0]);
+    expect(onEdit).toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: /Delete/ })[0]);
+    expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ activity_id: "a2" })]);
   });
 });

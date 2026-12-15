@@ -143,4 +143,26 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     renderStepper("schema");
     expect(await screen.findByText("Schema: Not released")).toBeTruthy();
   });
+  it("slice 6: Describe shows the theme's own fields, and Material topics says none exist yet", async () => {
+    versions = [tax(1, "draft", { source_notes: "From the catalog.", derivation_method: "llm_draft" })];
+    const view = renderStepper("describe");
+    expect(await screen.findByText("From the catalog.")).toBeTruthy();
+    expect(screen.getByText("llm draft")).toBeTruthy();
+    view.unmount();
+    renderStepper("topics");
+    expect(await screen.findByText("No material topics defined yet.")).toBeTruthy();
+  });
+
+  it("slice 6: a row selects an activity and Descope marks it out of scope", async () => {
+    versions = [tax(1, "draft")];
+    graph = () => json(GRAPH);
+    renderStepper("activities");
+    const row = (await screen.findByText("Stack making", { selector: "td, td *" })).closest("tr")!;
+    fireEvent.click(row);
+    await waitFor(() => expect(row.getAttribute("data-selected")).toBe("true"));
+    fireEvent.click(within(row).getByRole("button", { name: /Descope/ }));
+    expect(await screen.findByText("Out of scope", { selector: "td *, td" })).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: /Restore/ }));
+    await waitFor(() => expect(within(row).queryByText("Out of scope")).toBeNull());
+  });
 });
