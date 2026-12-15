@@ -68,6 +68,15 @@ function themeLabMoved(hash: string): string | null {
   return run ? `#/rdLab/match/${run[1]}/review` : null;
 }
 
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+ * query on the old address has no other meaning. */
+function agentModeMoved(path: string): string | null {
+  const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);
+  if (!m) return null;
+  const [mode, key] = m[1] === "reporting" ? ["presentation", "id"] : ["rfp", "project"];
+  return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
+}
+
 // Spec research-workbench, slice 4: Portfolio analytics became the Portfolios pages. Holdings Intake and the alert rules have no page
 // there, so those two sub-paths stay where they are.
 const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring"]);
@@ -78,7 +87,7 @@ function portfolioMonitoringMoved(path: string): string | null {
 }
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it. */
+ * only the walkthrough keeps it, and the Agent's modes drop it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
@@ -90,6 +99,8 @@ export function redirectHash(full: string): string | null {
   if (portfolios) return portfolios;
   const review = reviewMoved(hash);
   if (review) return review;
+  const agentMode = agentModeMoved(hash);
+  if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

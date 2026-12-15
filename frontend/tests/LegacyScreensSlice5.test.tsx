@@ -1,10 +1,11 @@
-// Spec legacy-screens-linear, slice 5: the Agent's stage is the Trace tab of the context panel (AC-41, AC-42, AC-43, AC-44).
+// Spec legacy-screens-linear, slice 5: the Agent's stage is a tab of the context panel (AC-41, AC-42, AC-43, AC-44); research-workbench slice 8 names it Thread.
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { PanelHost } from "./PanelHost";
 import { Agent } from "../src/pages/Agent";
+import { SlotListPane } from "../src/components/workbench/ListSlot";
 import { PanelShowContext } from "../src/lib/contextPanel";
 import type { Selection } from "../src/lib/agent";
 
@@ -34,6 +35,7 @@ function Screen({ initial, show = () => undefined }: { initial: Selection; show?
   return (
     <PanelShowContext.Provider value={show}>
       <PanelHost>
+        <SlotListPane name="Notes & reports" onPick={() => undefined} />
         <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
       </PanelHost>
     </PanelShowContext.Provider>
@@ -56,11 +58,11 @@ afterEach(() => {
 });
 
 describe("Agent stage in the panel", () => {
-  it("publishes a plan's five views as the Trace tab, with the thread's title, and Stage opens the panel on it", async () => {
+  it("publishes a plan's five views as the Thread tab, with the thread's title, and Stage opens the panel on it", async () => {
     routeFetch(base);
     const show = vi.fn();
     const { container } = render(<Screen initial={{ kind: "plan", id: "p1" }} show={show} />);
-    const trace = await screen.findByRole("tabpanel", { name: "trace" });
+    const trace = await screen.findByRole("tabpanel", { name: "thread" });
     expect(within(trace).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Board", "Steps", "Diff", "Audit", "Mini-app"]);
     expect(within(trace).getByRole("tab", { name: "Board" }).getAttribute("aria-selected")).toBe("true");
     expect(container.querySelector("aside.agent-stage")).toBeNull();
@@ -68,15 +70,16 @@ describe("Agent stage in the panel", () => {
     fireEvent.click(within(trace).getByRole("tab", { name: "Steps" }));
     expect(within(trace).getByLabelText("Plan steps, read-only").textContent).toContain("b = y()");
     fireEvent.click(screen.getByRole("button", { name: "Stage" }));
-    expect(show).toHaveBeenCalledWith("trace");
+    expect(show).toHaveBeenCalledWith("thread");
   });
 
-  it("publishes nothing without a thread, and the Stage button is disabled", async () => {
+  it("publishes only a note without a thread, and the Stage button is disabled", async () => {
     routeFetch({ ...base, "/api/plans": [] });
     render(<Screen initial={null} />);
     await screen.findByRole("button", { name: "Stage" });
     expect((screen.getByRole("button", { name: "Stage" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("tabpanel", { name: "trace" })).toBeNull();
+    const thread = screen.getByRole("tabpanel", { name: "thread" });
+    expect(thread.textContent).toBe("The selected thread’s plan, board and audit trail show here.");
   });
 
   it("titles a refine thread's panel with the document once it has loaded", async () => {
@@ -85,11 +88,11 @@ describe("Agent stage in the panel", () => {
       "/api/reports/rpt_1/deck/html": "<html></html>",
     });
     const { container } = render(<Screen initial={{ kind: "refine", id: "deck/rpt_1" }} />);
-    await screen.findByRole("tabpanel", { name: "trace" });
+    await screen.findByRole("tabpanel", { name: "thread" });
     await waitFor(() => expect(container.querySelector(".ctx-head h2")?.textContent).toContain("Climate review"));
   });
 
-  it("Show as mini-app opens the panel on Trace with the Mini-app tab selected and focused, and the Threads drawer opens", async () => {
+  it("Show as mini-app opens the panel on Thread with the Mini-app tab selected and focused, and the list pane has the threads", async () => {
     let html: string | null = null;
     const exploration = () => ({
       id: "e1", question: "Which holdings lack a plan?", status: "done", label: "exploratory", accepted_at: null, accepted_by: null, code: "", result: [],
@@ -105,11 +108,10 @@ describe("Agent stage in the panel", () => {
     const show = vi.fn();
     render(<Screen initial={{ kind: "exploration", id: "e1" }} show={show} />);
     fireEvent.click(await screen.findByRole("button", { name: "Show as mini-app" }));
-    await waitFor(() => expect(show).toHaveBeenCalledWith("trace"));
+    await waitFor(() => expect(show).toHaveBeenCalledWith("thread"));
     const tab = await screen.findByRole("tab", { name: "Mini-app" });
     await waitFor(() => expect(document.activeElement).toBe(tab));
     expect(tab.getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Threads" }));
-    expect(document.querySelector("dialog.agent-drawer")).toBeTruthy();
+    expect(within(screen.getByRole("complementary", { name: "Notes & reports" })).getByRole("link", { name: "New thread" })).toBeTruthy();
   });
 });

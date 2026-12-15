@@ -2367,16 +2367,12 @@ a.vc-box:hover { border-color: var(--accent); }
 .passage-row .chip { background: none; } /* a hint, not a status: outline only */
 .plan-script { overflow-x: auto; max-width: 100%; }
 
-/* Agent screen (agent-panel-code-mode spec): threads | stream, the stage is the context panel's Trace tab; below 900px the threads column is a drawer. */
+/* Notes & reports, the Agent page (spec research-workbench, slice 8): the stream and its composer; the threads are the list pane, the stage is the context panel's Thread tab. */
 .page.agent-page { max-width: none; }
-.agent-drawer-buttons { display: flex; gap: var(--s-2); }
-.agent-threads-only { display: none; }
-/* The stream never drops below 360px: between 900px and 1100px the side columns give way first. */
-.agent-shell { display: grid; grid-template-columns: minmax(180px, 240px) minmax(360px, 1fr); gap: var(--s-4); align-items: start; }
-.agent-side { position: sticky; top: calc(var(--topbar-h) + var(--s-4)); max-height: calc(100vh - var(--topbar-h) - var(--s-8)); overflow-y: auto; }
+.agent-shell { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 /* Chat layout, on screens tall enough for it (a short one, such as a phone in landscape, keeps the page scroll): the
    app fills the viewport (dvh, so the composer stays above an on-screen keyboard) and the page never scrolls; the
-   threads column and the stream scroll on their own, and the composer stays at the bottom. */
+   stream scrolls on its own, and the composer stays at the bottom. */
 @media (min-height: 560px) {
   .app-shell:has(.agent-page) { height: 100vh; height: 100dvh; min-height: 0; }
   /* The top bar and workspace row keep their height; only the main area gives way to a long thread. */
@@ -2385,28 +2381,16 @@ a.vc-box:hover { border-color: var(--accent); }
   .page.agent-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; }
   .agent-page > .agent-head, .agent-page > .error-text { flex: none; }
   .agent-shell { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .agent-side { position: static; max-height: none; min-height: 0; overscroll-behavior: contain; }
   .agent-stream { min-height: 0; display: flex; flex-direction: column; }
   /* Only this part scrolls; the newest turn sits just above the composer. */
   .agent-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
-.agent-side h2 { font-size: var(--text-md); margin: 0; }
 .agent-side-head .sub-nav { margin-bottom: 0; }
 .agent-trace { padding: var(--s-3) var(--s-4); min-width: 0; } /* the stage in the context panel */
 /* The stage's five tabs stay on one line: tighter padding, and the bar scrolls sideways before it would wrap. */
 .agent-side-head .step-tabs { flex-wrap: nowrap; }
 .agent-side-head .step-tabs .nav-tab { padding-inline: var(--s-2); white-space: nowrap; }
-.agent-thread-list { list-style: none; padding: 0; margin: 0; }
-.agent-thread-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-0_5) var(--s-2); padding: var(--s-1_5) var(--s-2); border-radius: var(--r-md); }
-.agent-thread-list li.selected { background: var(--accent-tint); }
-.agent-thread-list .link-button { text-align: left; overflow-wrap: anywhere; color: var(--text); }
-.agent-thread-list li.selected .link-button { font-weight: 600; }
-.agent-side .agent-inbox-h, .agent-drawer .agent-inbox-h { margin: var(--s-4) 0 var(--s-2); }
-.agent-inbox { list-style: none; padding: 0; margin: 0; }
-.agent-inbox li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-0_5) var(--s-2); padding: var(--s-1_5) var(--s-2); }
-.agent-inbox a { overflow-wrap: anywhere; }
-.agent-inbox-foot { margin: var(--s-2) var(--s-2) 0; }
 .agent-stream { min-width: 0; }
 .agent-jump { position: relative; height: 0; }
 .agent-jump button { position: absolute; bottom: var(--s-2); left: 50%; transform: translateX(-50%); margin: 0; box-shadow: var(--shadow-md); background: var(--panel); }
@@ -2421,7 +2405,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .agent-calls { list-style: none; padding: 0; margin: 0; }
 .agent-call { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding: var(--s-2) var(--s-3); }
 .agent-failure { border-color: var(--low); }
-.agent-empty { margin: 0 0 var(--s-4); max-width: 62ch; }
 /* Example questions: quiet outlined rows, each one a click that fills the composer. */
 .agent-examples { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
 .agent-examples button { text-align: left; color: var(--text); font-size: var(--text-sm); }
@@ -2430,7 +2413,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .agent-composer textarea { width: 100%; box-sizing: border-box; resize: none; max-height: calc(8lh + 2 * var(--s-2) + 2px); overflow-y: auto; }
 .agent-composer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-2); }
 .agent-composer-foot .muted { margin: 0; }
-.agent-modes { display: flex; gap: var(--s-1); margin-bottom: var(--s-2); }
+.agent-modes { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-2); }
 .agent-modes button { margin: 0; }
 .agent-modes button[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); border-color: var(--accent); }
 /* Present threads (spec presentation-agent) */
@@ -2491,17 +2474,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .agent-audit-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-0_5) var(--s-2); margin: 0; font-size: var(--text-sm); }
 .agent-audit-fields dt { color: var(--muted); }
 .agent-audit-fields dd { margin: 0; overflow-wrap: anywhere; }
-/* Drawers are modal <dialog>s pinned to one edge; the dialog has no padding, so a click on it is a backdrop click. */
-dialog.agent-drawer { margin: 0; padding: 0; top: 0; bottom: 0; height: 100%; max-height: none; width: min(360px, calc(100vw - 48px)); max-width: none; border: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow-lg); }
-dialog.agent-drawer-left { left: 0; right: auto; }
-dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
-.agent-drawer-body { box-sizing: border-box; height: 100%; overflow-y: auto; padding: var(--s-4); }
-@media (max-width: 899.98px) {
-  .agent-threads-only { display: contents; }
-  .agent-shell { grid-template-columns: minmax(0, 1fr); }
-  .agent-side { display: none; }
-}
-
 /* Board tab (agent-board spec, slice 3): one column of blocks, then the field that asks the agent to draw. */
 .board { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .board-empty { margin: 0; }
@@ -3000,8 +2972,6 @@ dialog.agent-drawer::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .agent-badge { font-size: var(--text-sm); color: var(--mid); border: 1px dashed var(--mid); padding: 0 var(--s-1); }
 .agent-exploration-code summary { cursor: pointer; }
 
-.agent-refine-new { width: 100%; margin: 0 0 var(--s-2); }
-.agent-refine-new[aria-current="true"] { background: var(--accent-tint); border-color: var(--accent); color: var(--text); }
 .refine-picker h2, .refine-title { font-size: var(--text-lg); margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
 .refine-picker > p { max-width: 62ch; }
 .refine-picker-group h3 { font-size: var(--text-sm); margin: var(--s-4) 0 var(--s-2); color: var(--muted); }

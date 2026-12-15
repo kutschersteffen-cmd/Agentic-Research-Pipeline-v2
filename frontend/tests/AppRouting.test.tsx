@@ -68,6 +68,9 @@ beforeEach(() => {
       if (url.includes("/api/stewardship/drafts")) {
         return new Response(JSON.stringify({ drafts: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("/api/theme-graph")) {
+        return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }

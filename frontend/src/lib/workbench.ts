@@ -36,10 +36,11 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** The list pane an area has: the workspaces list their screens (`workspace`), Portfolios its saved groups (`workspace` null);
- * `root` is the address of the area's own page. null: no list pane. */
-export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId | null } | null {
+/** The list pane an area has: the workspaces list their screens (`workspace`); Notes & reports has a pane its page publishes, the
+ * `name` of its slot; Portfolios its saved groups (neither). `root` is the address of the area's own page. null: no list pane. */
+export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId | null; name?: string } | null {
+  if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   const w = WORKSPACES.find((x) => x.id === area);
-  return w ? { root: `#/${w.id}`, workspace: w.id } : null;
+  return w ? { root: `#/${w.id}`, workspace: w.id, name: w.name } : null;
 }

@@ -15,7 +15,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
-import { ctrlJTarget, rfpId, type Selection } from "./lib/agent";
+import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
@@ -23,6 +23,7 @@ import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
+import { SlotListPane } from "./components/workbench/ListSlot";
 import { useInboxRows } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
@@ -41,8 +42,6 @@ import {
   Issuer360,
   ProxyBeacon,
   WhatIf,
-  ReportBuilder,
-  RfpAnswers,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -95,10 +94,8 @@ const TABS = [
   { id: "agent", label: "Agent" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
-  { id: "reporting", label: "Presentations & Reports" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "drivers", label: "Drivers" },
-  { id: "rfp", label: "RFP Answers" },
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
@@ -133,22 +130,6 @@ function parsePath(pathname: string): { tab: TabId; params: string[] } {
   return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "home", params: [] };
 }
 
-/** `#/agent/<plan_id>` selects a plan, `#/agent/ask/<thread_id>` an ask thread, `#/agent/exploration/<id>` an
- * exploration, `#/agent/presentation/<report_id>` a Present thread, `#/agent/refine/<kind>/<doc_id>` a Refine thread and
- * `#/agent/refine` the Refine picker. */
-function agentSelection(params: string[]): Selection {
-  if (params[0] === "refine") return { kind: "refine", id: params[1] && params[2] ? `${params[1]}/${params[2]}` : "" };
-  if (params[0] === "ask" || params[0] === "exploration" || params[0] === "presentation") return params[1] ? { kind: params[0], id: params[1] } : null;
-  return params[0] ? { kind: "plan", id: params[0] } : null;
-}
-
-/** The address params of an Agent selection (the inverse of agentSelection). */
-function agentParams(s: NonNullable<Selection>): string[] {
-  if (s.kind === "plan") return [s.id];
-  if (s.kind === "refine") return s.id ? ["refine", s.id.slice(0, s.id.indexOf("/")), s.id.slice(s.id.indexOf("/") + 1)] : ["refine"];
-  return [s.kind, s.id];
-}
-
 function buildPath(tab: TabId, ...params: string[]) {
   return "/" + [tab, ...params].map(encodeURIComponent).join("/");
 }
@@ -168,11 +149,7 @@ function App() {
   // The pathname last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
   useLayoutEffect(() => {
-    const target = redirectHash(`#${location.pathname}${location.search}`);
-    if (target) {
-      routerNavigate(target.slice(1), { replace: true });
-      return;
-    }
+    if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
     if (location.pathname === shownPath.current) return;
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
@@ -183,6 +160,13 @@ function App() {
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
+  }, [location.pathname, location.search, routerNavigate]);
+
+  // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
+  // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
+  useEffect(() => {
+    const target = redirectHash(`#${location.pathname}${location.search}`);
+    if (target) routerNavigate(target.slice(1), { replace: true });
   }, [location.pathname, location.search, routerNavigate]);
 
   // An announcement belongs to the screen it was made on: another screen starts with an empty live region.
@@ -239,7 +223,7 @@ function App() {
   const list = listOf(areaOf(`#${location.pathname}`));
   const [picked, setPicked] = useState(false);
   useEffect(() => setPicked(false), [location.pathname]);
-  const showList = !!list && !picked && `#${location.pathname}` === list.root;
+  const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -305,6 +289,8 @@ function App() {
         ? <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />
         : list.workspace
           ? <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+          : list.name
+            ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {paletteOpen && (
         <CommandPalette
@@ -363,15 +349,13 @@ function App() {
         {active === "history" && <RunHistory onOpenReview={openReview} focusRunId={route.params[0] ?? null} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)}
+            onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} />}
-        {active === "reporting" && <ReportBuilder openId={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
-        {active === "rfp" && <RfpAnswers projectId={rfpId(route.params[0])} onOpen={(id) => (id === null ? navigate("rfp") : navigate("rfp", String(id)))} />}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (route.params[0] && route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyLedger companyRef={route.params[0]} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
