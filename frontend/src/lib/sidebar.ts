@@ -39,9 +39,9 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
 
-/** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). */
+/** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). The list pane's
+ * own title is the way back to the overview, so there is no self-named group (spec research-workbench, slice 9). */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
-  { title: "Design Studio", links: [["#/transitionIntel", "Overview"]] },
   { title: "Frameworks", links: [["#/transition/frameworks", "Frameworks"], ["#/transition/frameworks/new", "New framework"]] },
   { title: "Portfolio", links: [["#/portfolio-monitoring", "Portfolio analytics"]] },
   {
@@ -53,6 +53,12 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
     links: [["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
   },
   { title: "Rules and scoring", links: [["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
+];
+
+/** Data Hub has two groups: the data people read, and the reference data behind it (spec research-workbench, slice 9). */
+export const DATA_HUB_GROUPS: SidebarGroup[] = [
+  { title: "Data", links: [["#/library", "Data Library"], ["#/search", "Search"], ["#/smartSearch", "Smart Search"], ["#/outputs", "Outputs"]] },
+  { title: "Reference", links: [["#/securityMaster", "Security Master"], ["#/feeds", "Feeds"], ["#/issues", "Issues"]] },
 ];
 
 /** StewardIQ has fixed groups too (spec research-workbench, slice 7): Overview, then Engage, Vote · ProxyBeacon, Review and report. */
@@ -75,7 +81,7 @@ export function sidebarWorkspace(hash: string): Workspace {
 }
 
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
-  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : sidebarGroups(w);
+  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "monitor", "inspector", "review", "run-review", "ratings", "walkthrough"]);

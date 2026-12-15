@@ -64,9 +64,9 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
   const me = useMe();
   const canEdit = !!me && me.role !== "viewer";
   return (
-    <div className="page scr-page defs-page">
+    <div className="page scr-page scr-flat defs-page">
       <ScreenHead
-        workspace={["Argus View", "#/argus"]}
+        workspace={["Design Studio", "#/transitionIntel"]}
         crumbs={[["Definitions"]]}
         title="Definitions"
         lead="Create and verify extraction schemas for Argus View, Theme Lab and Design Studio."
@@ -140,7 +140,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
           rows={rows} drafts={drafts.data?.drafts ?? []} selected={schemaId ?? null} draft={draftId}
           onNew={canCreate && overview.isSuccess ? () => setCreating(true) : undefined}
         />
-        <div className="defs-pane card">
+        <div className="defs-pane">
           {(schemaId || draftId) && <a className="defs-back" href="#/definitions/extraction">All schemas</a>}
           {themeId && schemaId && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
           {saveError && <p className="error-text" role="alert">{saveError}</p>}

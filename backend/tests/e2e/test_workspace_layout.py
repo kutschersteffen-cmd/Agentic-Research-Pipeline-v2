@@ -25,7 +25,7 @@ WORD_LINES = """e => { const r = document.createRange(); const t = e.firstChild;
 def test_title_wraps_between_words(page, width):  # noqa: F811
     for ws in WORKSPACES:
         _open(page, f"/#/{ws}", width, 900)
-        h1 = page.locator(".wk-head h1")
+        h1 = page.locator("main#main h1")  # the head of a workspace page, or the title of Design Studio / Data Hub (research-workbench slice 9)
         split = [w for w, lines in h1.evaluate(WORD_LINES) if lines > 1]
         assert split == [], (ws, width, split)
 

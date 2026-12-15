@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { FileLink } from "../../../components/FileLink";
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
+import { useContextSelection, useShowPanel } from "../../../lib/contextPanel";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { PreviewHitsButton } from "./PreviewHitsButton";
 import { fieldTags, schemaChanges, searchTerms, termKey } from "./schemaEdit";
@@ -33,6 +35,28 @@ function FieldSources({ field, sourceFile }: { field: FieldDefinition; sourceFil
       {sourceFile && <FileLink url={sourceFile.url} name={sourceFile.title} open>Open document</FileLink>}
     </section>
   );
+}
+
+/** The selected field in the context panel (spec research-workbench, slice 9): its instruction. The schema has no "where to look"
+ * or "search terms" of its own yet, so those two read "—". */
+function useFieldSelection(schema: DataPointSchema, field: FieldDefinition | undefined) {
+  const selection = useMemo(() => field && {
+    title: field.name,
+    detail: `${schema.name} · v${schema.version}`,
+    tabs: {},
+    panes: [{
+      id: "field",
+      label: "Field",
+      content: (
+        <dl className="defs-panel-field">
+          <dt>Instruction</dt><dd>{field.extraction_instructions || "—"}</dd>
+          <dt>Where to look</dt><dd>—</dd>
+          <dt>Search terms</dt><dd>—</dd>
+        </dl>
+      ),
+    }],
+  }, [schema.name, schema.version, field]);
+  useContextSelection(selection ?? null);
 }
 
 function FieldDetails({ field }: { field: FieldDefinition }) {
@@ -88,12 +112,14 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
 }) {
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
+  useFieldSelection(schema, field);
+  const showField = useShowPanel(); // below 1600 px the panel is closed until a field is picked
   return (
     <>
       <ul className="defs-fields" aria-label="Fields">
         {fields.map((f) => (
           <li key={f.field_id}>
-            <button type="button" className="defs-field" aria-current={f === field} onClick={() => onField(f.field_id)}>
+            <button type="button" className="defs-field" aria-current={f === field} onClick={() => { onField(f.field_id); showField(); }}>
               <span>
                 {f.name}
                 {tags.get(f.field_id) && <span className={`defs-tag defs-tag-${tags.get(f.field_id)}`}>{tags.get(f.field_id)}</span>}

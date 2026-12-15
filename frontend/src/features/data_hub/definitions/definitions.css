@@ -118,3 +118,8 @@
 .defs-sources h4 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); }
 .defs-sources ul { margin: 0 0 6px; padding-left: 18px; }
 .defs-sources li { overflow-wrap: anywhere; }
+
+/* A field in the context panel's Field tab (spec research-workbench, slice 9). */
+.defs-panel-field { margin: 0; padding: 16px; }
+.defs-panel-field dt { color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.defs-panel-field dd { margin: 2px 0 16px; color: var(--arp-ink); font-size: 14px; line-height: 1.5; }

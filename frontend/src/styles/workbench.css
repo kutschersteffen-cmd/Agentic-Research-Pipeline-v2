@@ -76,6 +76,7 @@
   .app-shell-list .wb-back { display: inline-block; margin: 0 0 var(--s-3); color: var(--arp-ink2); }
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
+.wb-list h2 a { color: inherit; text-decoration: none; }
 
 /* Portfolios (spec research-workbench, slice 4): head, search, new-group zone, tables, tabs. No frames: hairlines only (decision 7).
    The tables are `pf-table`: `wb-table` is the sticky-header table of index.css. */
