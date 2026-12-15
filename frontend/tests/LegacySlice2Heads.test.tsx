@@ -63,28 +63,26 @@ describe("StewardWorkflow head", () => {
 describe("RFP detail head", () => {
   const project = { id: 1, investor: "Nordic Pension Fund", due_date: null, filename: "rfp_in.xlsx", run_status: "done", not_located: 0, question_count: 0, approved_count: 0, questions: [] };
 
-  it("has the investor as title, a breadcrumb to the list instead of a back link, and the file line under the head", async () => {
+  // research-workbench slice 8: the Agent page carries the head ("RFP answers"); the page opens with the file line.
+  it("has no head of its own and the file line first", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "t", name: "T", role: "approver" });
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project as never);
     const { container } = render(<RfpAnswers projectId={1} onOpen={() => undefined} />);
     expect(screen.getByText("Loading…")).toBeTruthy();
-    await screen.findByRole("heading", { level: 1, name: "Nordic Pension Fund" });
-    expect(crumbs()).toEqual(["StewardIQ", "RFP Answers", "Nordic Pension Fund"]);
-    expect(container.querySelector('nav a[href="#/rfp"]')?.textContent).toBe("RFP Answers");
-    expect(screen.queryByText(/All RFPs/)).toBeNull();
+    await waitFor(() => expect(container.querySelector("p.help-text")?.textContent).toContain("rfp_in.xlsx"));
+    expect(container.querySelector("p.help-text")?.textContent).toContain("Nordic Pension Fund");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(container.querySelector("p.scr-lead")).toBeNull();
-    expect(container.querySelector("p.help-text")?.textContent).toContain("rfp_in.xlsx");
   });
 });
 
 describe("Presentations & Reports head", () => {
-  it("starts with Home / Presentations & Reports and the lead", async () => {
+  // research-workbench slice 8: the Agent page carries the head ("Presentation builder", see ResearchWorkbenchSlice8.test.tsx).
+  it("has no head of its own, and lists the previous reports", async () => {
     vi.spyOn(api, "listReportTemplates").mockResolvedValue({ templates: [] } as never);
     vi.spyOn(api, "listReports").mockResolvedValue({ reports: [] } as never);
-    const { container } = render(<ReportBuilder />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Presentations & Reports");
-    expect(crumbs()).toEqual(["Home", "Presentations & Reports"]);
-    expect(container.querySelector("p.scr-lead")?.textContent).toMatch(/^Draft a report plan/);
+    render(<ReportBuilder />);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     await waitFor(() => expect(api.listReports).toHaveBeenCalled());
   });
 });

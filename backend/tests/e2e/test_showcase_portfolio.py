@@ -114,7 +114,8 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
 def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
-    page.goto(f"{URL}/#/rfp")
+    page.goto(f"{URL}/#/agent?mode=rfp")
+    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))
@@ -122,7 +123,7 @@ def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
     page.get_by_role("status").filter(has_text="Importing 1 file… 0:0").wait_for()
     page.get_by_text("Importing 1 file… 0:02 elapsed. This can take a few minutes; keep this page open.").wait_for()
     state["import"].fulfill(json={"imported": 4, "dropped": []})
-    result = page.locator("section.card [role=status]").filter(has_text="Imported 4 entries, dropped 0")
+    result = page.locator("aside.ctx-panel [role=status]").filter(has_text="Imported 4 entries, dropped 0")
     result.wait_for()
     assert page.get_by_text("Importing 1 file").count() == 0
     page.wait_for_timeout(3000)
@@ -188,7 +189,8 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
     """A live region re-reads its whole text on each change, so the ticking counter is hidden from screen readers."""
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
-    page.goto(f"{URL}/#/rfp")
+    page.goto(f"{URL}/#/agent?mode=rfp")
+    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))

@@ -50,13 +50,24 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+ * query on the old address has no other meaning. */
+function agentModeMoved(path: string): string | null {
+  const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);
+  if (!m) return null;
+  const [mode, key] = m[1] === "reporting" ? ["presentation", "id"] : ["rfp", "project"];
+  return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it. */
+ * only the walkthrough keeps it, and the Agent's modes drop it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
   if (walkthrough) return walkthrough;
+  const agentMode = agentModeMoved(hash);
+  if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

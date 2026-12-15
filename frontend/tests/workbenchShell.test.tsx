@@ -104,7 +104,7 @@ describe("the list pane (AC-3)", () => {
 });
 
 describe("the palette's list (AC-6, AC-7)", () => {
-  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], []);
+  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], [], new Set([1]));
   it("lists the four actions first, going where slice 1 leaves them", () => {
     expect(items.slice(0, 4)).toEqual([
       { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/taxonomy" },
@@ -126,6 +126,8 @@ describe("the palette's list (AC-6, AC-7)", () => {
     expect(href(later, "Define theme")).toEqual(["#/rdLab/new"]);
     expect(later.slice(0, 4).map((i) => i.href)).toEqual(["#/argus/new", "#/rdLab/new", "#/rdLab/match", "#/agent"]);
     expect(href(later, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
+    expect(href(later, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
+    expect(href(paletteItems([], []), "RFP Answers")).toEqual(["#/agent?mode=rfp"]); // slice 8 is on main
   });
 });
 

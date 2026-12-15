@@ -36,8 +36,10 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** The list pane an area has in slice 1 (the workspaces): the workspace and the address of its own page. null: no list pane. */
-export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId } | null {
+/** The list pane an area has: the workspace (null where the page publishes the pane's content) and the address of the area's own page.
+ * null: no list pane. */
+export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId | null; name: string } | null {
+  if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
   const w = WORKSPACES.find((x) => x.id === area);
-  return w ? { root: `#/${w.id}`, workspace: w.id } : null;
+  return w ? { root: `#/${w.id}`, workspace: w.id, name: w.name } : null;
 }

@@ -1,6 +1,6 @@
 import "./contextPanel.css";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, type ContextPanelState, type PanelTab } from "../lib/contextPanel";
+import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, PANEL_TAB_ORDER, type ContextPanelState, type PanelTab } from "../lib/contextPanel";
 import type { AskChatState } from "../lib/useAskChat";
 import { AskTab } from "./AskTab";
 
@@ -10,7 +10,7 @@ const STEP = 16; // px per arrow key on the grip
  * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
 export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
   const { selection } = panel;
-  const tabs: PanelTab[] = [...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
+  const tabs: PanelTab[] = [...PANEL_TAB_ORDER.filter((t) => selection?.tabs[t] != null), "ask"];
   const tab = panel.chosen && tabs.includes(panel.chosen) ? panel.chosen : tabs[0];
   return (
     <aside className="ctx-panel" aria-label="Context">

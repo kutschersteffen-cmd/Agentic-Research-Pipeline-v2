@@ -44,8 +44,9 @@ test("the StewardIQ sidebar has the final groups and no More (AC-101)", () => {
 });
 
 test("every StewardIQ screen names a TABS id, or a STAGE_TABS id under #/stewardship (AC-4)", () => {
-  for (const [href] of steward.screens) {
-    const [first, second] = href.slice(2).split("/");
+  for (const [screen] of steward.screens) {
+    const href = redirectHash(screen) ?? screen; // #/rfp is redirected into the Agent page (research-workbench slice 8)
+    const [first, second] = href.slice(2).split(/[/?]/);
     assert.ok(TAB_IDS.has(first), href);
     if (first === "stewardship") assert.ok(STAGE_IDS.has(second), href);
   }
