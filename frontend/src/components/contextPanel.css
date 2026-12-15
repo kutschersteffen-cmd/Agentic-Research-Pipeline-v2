@@ -51,3 +51,7 @@
 .source-panel-in-panel .source-text { max-height: 60vh; overflow: auto; }
 .source-panel-in-panel .source-panel-iframe { flex: 1 1 auto; min-height: 40vh; }
 .source-panel-close { display: block; align-self: flex-start; margin-top: 16px; }
+
+/* A named tab's content (spec research-workbench, decision 9). */
+.ctx-pane { box-sizing: border-box; display: grid; gap: 12px; padding: 16px; }
+.ctx-body .pb-source { padding: 16px; }

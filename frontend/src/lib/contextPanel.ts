@@ -25,6 +25,9 @@ export type PanelSelection = {
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  /** Tabs named for what the selection is (`Item`, `Position`, `Run` …; spec research-workbench, decision 9). They come before
+   * `Source`, `Checks` and `Trace`, and the first one is open when the person has chosen no tab. */
+  panes?: { id: string; label: string; content: ReactNode }[];
   /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
    * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
   clearOnEscape?: () => void;
@@ -70,9 +73,12 @@ export function useContextPanel() {
   const docked = useNarrow(DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
   const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
-  const [chosen, setChosen] = useState<PanelTab | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [selection, setSelection] = useState<PanelSelection | null>(null);
   const shown = docked ? prefs.open : overlay;
+  // A new selection with named tabs opens on its first one, whatever tab the last selection had open.
+  const paneKey = selection?.panes?.length ? selection.title : null;
+  useEffect(() => { if (paneKey !== null) setChosen(null); }, [paneKey]);
   const returnTo = useRef<HTMLElement | null>(null);
 
   const update = useCallback((next: Partial<Prefs>) => {

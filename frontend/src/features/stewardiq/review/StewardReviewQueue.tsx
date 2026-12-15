@@ -1,13 +1,14 @@
 import "../../../styles/reviewQueue.css";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
 import { WorkspaceDrawing } from "../../../components/WorkspaceDrawing";
+import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../proxybeacon/votes";
-import { VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
+import { KIND_LABELS, VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 
 const rowKey = (i: ReviewItem) => `${i.kind}:${i.ref}`;
 
@@ -36,6 +37,42 @@ export function StewardReviewQueue() {
   }
 
   const items = q.data?.items ?? [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const item = items.find((i) => rowKey(i) === picked) ?? null;
+  // Every detail and the decision are in the context panel's Item tab (spec research-workbench, slice 7).
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!item) return null;
+    const key = rowKey(item);
+    const note = needsLine(item, me);
+    const verbs = VERBS[item.kind].filter((v) => mayPress(item, v, me));
+    return {
+      title: item.title,
+      detail: kindLine(item),
+      panes: [{
+        id: "item",
+        label: "Item",
+        content: (
+          <>
+            <p className="muted">{stagedLine(item)}</p>
+            {item.kind === "outreach_draft" && <a className="button-link" href="#/stewardship/drafting">Open in Drafting</a>}
+            <div data-box="decision">
+              <div className="rq-actions">
+                {verbs.map((v, i) => (
+                  <button key={v} type="button" className={i === 0 ? undefined : "secondary"} disabled={busy !== null} onClick={() => void press(item, v)}>{v}</button>
+                ))}
+                {note && <span className="muted">{note}</span>}
+              </div>
+              {errors[key] && <p className="error-text" role="alert">{errors[key]}</p>}
+            </div>
+          </>
+        ),
+      }],
+      tabs: {},
+      clearOnEscape: () => setPicked(null),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `press` only reads the state listed here and stable setters
+  }, [item, me, busy, errors]);
+  useContextSelection(selection);
   return (
     <div className="page scr-page rq">
       <ScreenHead
@@ -54,30 +91,24 @@ export function StewardReviewQueue() {
           {items.length === 0 ? (
             <p className="muted">Nothing waits for a second person.</p>
           ) : (
-            <ul className="rq-list">
-              {items.map((item) => {
-                const key = rowKey(item);
-                const note = needsLine(item, me);
-                const verbs = VERBS[item.kind].filter((v) => mayPress(item, v, me));
-                return (
-                  <li key={key}>
-                    <div className="rq-text">
-                      <span className="rq-kind">{kindLine(item)}</span>
-                      <strong>{item.title}</strong>
-                      <span className="muted">{stagedLine(item)}</span>
-                      {errors[key] && <span className="error-text" role="alert">{errors[key]}</span>}
-                    </div>
-                    <div className="rq-actions">
-                      {verbs.map((v, i) => (
-                        <button key={v} type="button" className={i === 0 ? undefined : "secondary"} disabled={busy !== null} onClick={() => void press(item, v)}>{v}</button>
-                      ))}
-                      {item.kind === "outreach_draft" && <a className="button-link" href="#/stewardship/drafting">Open in Drafting</a>}
-                      {note && <span className="muted">{note}</span>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <table className="rq-table">
+              <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th><th>Needs</th></tr></thead>
+              <tbody>
+                {items.map((it) => {
+                  const key = rowKey(it);
+                  const note = needsLine(it, me);
+                  return (
+                    <tr key={key} data-row aria-selected={picked === key} onClick={() => setPicked(picked === key ? null : key)}>
+                      <td className="rq-kind">{it.category_label ?? KIND_LABELS[it.kind]}</td>
+                      <td><button type="button" className="rq-pick" aria-expanded={picked === key}>{it.title}</button></td>
+                      <td className="muted">{it.company ?? "–"}</td>
+                      <td className="muted">{stagedLine(it)}</td>
+                      <td className="muted">{note ?? "A decision from you"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
           <p className="rq-beacon">
             <a href="#/proxybeacon">{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in ProxyBeacon</a>

@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
+import { DotStepper } from "../../../components/workbench/DotStepper";
+import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
 import { engagementKeys } from "./api";
+import { STAGES } from "../../../lib/stewardCockpit";
 import { closedIssues, closedMonth, engageNext, issueLine, lastContact, nextMeeting, openIssues, recentCalls, type IssueRef } from "../../../lib/engagements";
 
 /** `#/engagements`: the open issues, the calls logged on them, who to engage next and the closed objectives. */
@@ -16,38 +19,60 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
   const closed = closedIssues(records);
   const calls = recentCalls(records);
   const sel = picked && open.find((r) => r.record.company_id === picked.companyId && r.issue.issue_id === picked.issueId);
+  // The open issue's stage, log and the actions on it are in the context panel's Engagement tab (spec research-workbench, slice 7).
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!sel) return null;
+    const at = STAGES.findIndex(([id]) => id === sel.issue.milestone_stage);
+    return {
+      title: `${sel.record.name}: ${sel.issue.theme}`,
+      detail: issueLine(sel.issue),
+      panes: [{
+        id: "engagement",
+        label: "Engagement",
+        content: (
+          <>
+            <DotStepper steps={STAGES.map(([, label], i) => ({ label, state: i < at ? "done" : i === at ? "now" : "wait" }))} />
+            <EngagementIssuePanel
+              key={sel.issue.issue_id}
+              record={sel.record}
+              issue={sel.issue}
+              onUpdated={(rec) => qc.setQueryData(engagementKeys.records, (old: EngagementRecord[] = []) => old.map((o) => (o.company_id === rec.company_id ? rec : o)))}
+              onClose={() => setPicked(null)}
+            />
+          </>
+        ),
+      }],
+      tabs: {},
+      clearOnEscape: () => setPicked(null),
+    };
+  }, [sel, qc]);
+  useContextSelection(selection);
 
   return (
     <>
       <section aria-labelledby="eng-open">
         <h2 id="eng-open">Open issues ({open.length})</h2>
         {open.length === 0 && <p className="muted">None yet.</p>}
-        <ul className="eng-rows">
-          {open.map((r) => {
-            const on = sel === r;
-            const contact = lastContact(r.issue);
-            return (
-              <li key={`${r.record.company_id}/${r.issue.issue_id}`}>
-                <button type="button" className="eng-issue" aria-expanded={on} onClick={() => setPicked(on ? null : { companyId: r.record.company_id, issueId: r.issue.issue_id })}>
-                  <span>
-                    <b>{r.record.name}: {r.issue.theme}</b>
-                    <span>{issueLine(r.issue)}</span>
-                    {contact && <span>{contact}</span>}
-                  </span>
-                  <span className={r.issue.status === "stalled" ? "eng-amber" : undefined}>{r.issue.status}</span>
-                </button>
-                {on && (
-                  <EngagementIssuePanel
-                    record={r.record}
-                    issue={r.issue}
-                    onUpdated={(rec) => qc.setQueryData(engagementKeys.records, (old: EngagementRecord[] = []) => old.map((o) => (o.company_id === rec.company_id ? rec : o)))}
-                    onClose={() => setPicked(null)}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {open.length > 0 && (
+          <table className="eng-table">
+            <thead><tr><th>Company</th><th>Theme</th><th>Stage</th><th>Last contact</th><th>Status</th></tr></thead>
+            <tbody>
+              {open.map((r) => {
+                const on = sel === r;
+                const contact = lastContact(r.issue);
+                return (
+                  <tr key={`${r.record.company_id}/${r.issue.issue_id}`} data-row aria-selected={on} onClick={() => setPicked(on ? null : { companyId: r.record.company_id, issueId: r.issue.issue_id })}>
+                    <td><button type="button" className="eng-issue" aria-expanded={on}>{r.record.name}</button></td>
+                    <td>{r.issue.theme.replace(/_/g, " ")}</td>
+                    <td className="muted">{issueLine(r.issue)}</td>
+                    <td className="muted">{contact ?? "–"}</td>
+                    <td className={r.issue.status === "stalled" ? "eng-amber" : undefined}>{r.issue.status}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section aria-labelledby="eng-calls">
