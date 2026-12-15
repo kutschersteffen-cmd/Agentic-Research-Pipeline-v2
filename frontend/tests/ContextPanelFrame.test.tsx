@@ -51,12 +51,12 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
   beforeEach(() => viewport(1700));
 
   it("is a column of the page, 440 px wide, open by default, with only the Ask tab and the page title", async () => {
-    mount();
+    mount("/stewardiq"); // Argus panels have no Ask tab until asked for (Steffen 2026-12-15)
     expect(panel()).toBeTruthy();
     expect(shell().classList.contains("app-shell-ctx")).toBe(true);
     expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("440px");
     expect(within(panel()!).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ask"]);
-    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
+    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("StewardIQ");
   });
 
   it("closes with Close panel, remembers it, and the rail's Panel button brings it back", async () => {
@@ -73,7 +73,7 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
   });
 
   it("keeps keyboard focus in reach: on the rail's Panel button after closing, and there after opening it again", async () => {
-    mount();
+    mount("/stewardiq");
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Panel" })));
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
