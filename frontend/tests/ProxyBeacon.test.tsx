@@ -12,6 +12,7 @@ import {
   type MeetingDetail, type MeetingItem, type Recommendation,
 } from "../src/features/stewardiq/proxybeacon/votes";
 import { VotesToDecide } from "../src/components/VotesToDecide";
+import { WithPanel } from "./panelHarness";
 
 const rec = (over: Partial<Recommendation> = {}): Recommendation => ({
   rec_id: "R1", item_id: "M1-1", meeting_id: "M1", policy_version: 1, item_kind: "director_election", director_name: "Anna Berg",
@@ -48,7 +49,7 @@ function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "vie
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp 2025 Proxy Statement", form: "DEF 14A", filed_at: null, source_url: null, text: "Intro. Test Corp board_independence_pct: 45. Outro." });
   const utils = render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[route]}><ProxyBeacon sub={sub} search={route.includes("?") ? route.slice(route.indexOf("?")) : ""} /></MemoryRouter>
+      <MemoryRouter initialEntries={[route]}><WithPanel><ProxyBeacon sub={sub} search={route.includes("?") ? route.slice(route.indexOf("?")) : ""} /></WithPanel></MemoryRouter>
     </QueryClientProvider>,
   );
   return utils;
@@ -109,9 +110,9 @@ describe("Ballots and grounding", () => {
     expect(screen.getByRole("link", { name: "Ballots and grounding" }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByText("14 May 2025 · 3 items")).toBeTruthy();
     expect(screen.getByText(/Needs you/).textContent).toContain("3");
-    expect(screen.getByText("Pick a fact in an item's trace to see the page it comes from.")).toBeTruthy();
     expect(await screen.findByText("Guidelines version 1")).toBeTruthy();
     fireEvent.click(screen.getByText("14 May 2025 · 3 items"));
+    expect(await screen.findByText("Pick a fact in an item's trace to see the page it comes from.")).toBeTruthy();
     const peers = (await screen.findByText("Test Corp against sector peers")).parentElement!;
     expect(within(peers).getByText("17th")).toBeTruthy();
     expect(screen.getByText(/Record date not set · cutoff not set/)).toBeTruthy();
@@ -246,7 +247,7 @@ describe("Ballots and grounding", () => {
     fireEvent.click(await screen.findByText("Elect Director Anna Berg"));
     fireEvent.click(screen.getByRole("button", { name: /^Against/ }));
     expect(screen.queryByText("Ratify KPMG LLP as Auditors")).toBeNull();
-    expect(screen.getByText("Elect Director Anna Berg")).toBeTruthy(); // the selected item stays
+    expect(screen.getAllByText("Elect Director Anna Berg").length).toBeGreaterThan(0); // the selected item stays (its row, and the panel's head)
   });
 });
 
