@@ -197,11 +197,6 @@
 /* The flow: the setup and calibration on the Profile step, and the Check step. */
 .flow-setup { display: grid; gap: 12px; margin: 0 0 24px; }
 .flow-setup h2 { margin: 0; font-size: 18px; }
-.flow-set-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; }
-.flow-set-group { display: grid; align-content: start; gap: 12px; min-width: 0; }
-.flow-setup h3 { margin: 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
-.flow-set-row select { width: 100%; }
 .flow-summary { margin: 0; padding-left: 18px; color: var(--arp-ink2); font-size: 13px; }
 .flow-check { display: grid; gap: 12px; max-width: 640px; }
 .argus-docs-head { margin: 32px 0 8px; font: 500 16px var(--font-display); }

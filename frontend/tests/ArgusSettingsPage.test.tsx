@@ -214,6 +214,8 @@ describe("The flow's setup and calibration: preset and rows", () => {
     flow_id: "f1", step: 3, companies: [], files: [], repeat: {}, repeat_rows: [], schema_choice: null,
     settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
+  // the rows are the settings page's own: a label holds its hint, so a row is found by the start of its label
+  const row = (label: string) => screen.getByLabelText(new RegExp(`^${label}`));
   function setup(f: ArgusFlow, profiles = PROFILES) {
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
     pipeline();
@@ -226,27 +228,29 @@ describe("The flow's setup and calibration: preset and rows", () => {
     setup(flow());
     const select = (await screen.findByLabelText("Settings preset")) as HTMLSelectElement;
     expect(select.value).toBe("Standard");
-    expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("12");
-    expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("normal");
+    expect((row("Evidence passages") as HTMLSelectElement).value).toBe("12");
+    expect((row("Quality") as HTMLSelectElement).value).toBe("normal");
   });
 
   it("changes the settings rows when another profile is chosen, and saves that choice on the flow (AC-66)", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ profile: "Quick" }));
     const act = setup(flow({ profile: "Quick" }));
     expect(((await screen.findByLabelText("Settings preset")) as HTMLSelectElement).value).toBe("Quick");
-    expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("3");
-    expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("cheap");
+    expect((row("Evidence passages") as HTMLSelectElement).value).toBe("3");
+    expect((row("Quality") as HTMLSelectElement).value).toBe("cheap");
     fireEvent.change(screen.getByLabelText("Settings preset"), { target: { value: "Thorough" } });
     expect(act).toHaveBeenCalledTimes(1);
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Thorough" }) });
   });
 
-  it("a change in a row is an override for this run only", async () => {
+  it("a change in a row is an override for this run only; the sections are the settings page's", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({ profile: "Quick" }));
     await screen.findByLabelText("Settings preset");
-    fireEvent.change(screen.getByLabelText("Passages per field"), { target: { value: "5" } });
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual(["THIS RUN", "READING", "FINDING AND EXTRACTING", "CHECKING", "LIMITS"]);
+    fireEvent.change(row("Evidence passages"), { target: { value: "5" } });
+    fireEvent.blur(row("Evidence passages")); // a typed number is saved when the field is left
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Quick", overrides: expect.objectContaining({ passages_per_field: 5, mode: null }) }) });
   });
@@ -257,7 +261,7 @@ describe("The flow's setup and calibration: preset and rows", () => {
     await screen.findByLabelText("Settings preset");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
-    fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "max" } });
+    fireEvent.change(row("Quality"), { target: { value: "max" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Standard", overrides: expect.objectContaining({ mode: "max", passages_per_field: 20, send_below_score: 0.8 }) }) });
   });
@@ -267,8 +271,8 @@ describe("The flow's setup and calibration: preset and rows", () => {
     const update = vi.spyOn(api, "updateArgusProfile");
     const act = setup(flow());
     await screen.findByLabelText("Settings preset");
-    for (const label of ["PDF reader", "Search", "Reranker", "Passages the reranker sees"]) expect(screen.getByLabelText(label)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("PDF reader"), { target: { value: "text" } });
+    for (const label of ["PDF reader", "Search", "Reranker", "Passages the reranker sees"]) expect(row(label)).toBeTruthy();
+    fireEvent.change(row("PDF reader"), { target: { value: "text" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ parser: "text" }) }) });
     expect(update).not.toHaveBeenCalled();
@@ -277,7 +281,7 @@ describe("The flow's setup and calibration: preset and rows", () => {
   it("offers App setting only for a key the profile leaves unset", async () => {
     setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
     await screen.findByLabelText("Settings preset");
-    expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
-    expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
+    expect([...(row("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
+    expect([...(row("Search") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
   });
 });

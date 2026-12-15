@@ -84,7 +84,7 @@ describe("New extraction setup", () => {
     expect(screen.getByRole("table", { name: "Companies" })).toBeTruthy();
   });
 
-  it("AC-59: Mode max under Setup and calibration on the Profile step is saved as settings.overrides.mode", async () => {
+  it("AC-59: Quality Max under Setup and calibration on the Profile step is saved as settings.overrides.mode", async () => {
     stubSettings();
     stubProfileStep();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
@@ -93,7 +93,7 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
     const setup = await screen.findByRole("region", { name: "Setup and calibration" });
     expect(within(setup).getByLabelText("Settings preset")).toBeTruthy();
-    const mode = (await within(setup).findByLabelText("Mode")) as HTMLSelectElement;
+    const mode = (await within(setup).findByLabelText(/^Quality/)) as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(mode, { target: { value: "max" } });
     await waitFor(() => expect(patch).toHaveBeenCalled());

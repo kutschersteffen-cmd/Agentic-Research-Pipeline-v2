@@ -14,7 +14,7 @@ const IDS: Record<Key, string> = {
 };
 
 /** The options of a select whose key may be left to the app's own setting (`null`). */
-export function ChoiceOptions({ list, appSetting }: { list: readonly (readonly [string, string])[]; appSetting: boolean }) {
+function ChoiceOptions({ list, appSetting }: { list: readonly (readonly [string, string])[]; appSetting: boolean }) {
   return <>{appSetting && <option value="">App setting</option>}{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 }
 
