@@ -76,3 +76,49 @@
   .app-shell-list .wb-back { display: inline-block; margin: 0 0 var(--s-3); color: var(--arp-ink2); }
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
+
+/* Portfolios (spec research-workbench, slice 4): head, search, new-group zone, tables, tabs. No frames: hairlines only (decision 7). */
+.wb-page .wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 var(--s-4); }
+.wb-page .wb-head h1 { margin: 0 12px 0 0; }
+.wb-seg { display: inline-flex; gap: 4px; }
+.wb-seg label { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 5px; color: var(--arp-ink2); cursor: pointer; }
+.wb-seg label.on { background: var(--arp-sel); color: var(--arp-ink); }
+.wb-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.wb-seg label:focus-within { outline: 2px solid var(--arp-run); outline-offset: 1px; }
+.wb-groupby { display: inline-flex; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 13px; }
+.wb-find { display: flex; gap: 8px; margin: 0 0 var(--s-3); }
+.wb-find input[type="search"] { flex: 1; min-width: 0; }
+.wb-pick { max-height: 240px; margin: 0 0 var(--s-3); padding: 0; overflow-y: auto; list-style: none; border-block: 1px solid var(--arp-line); }
+.wb-pick li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 4px; border-bottom: 1px solid var(--arp-line); cursor: grab; }
+.wb-newgroup { display: grid; gap: 8px; margin: 0 0 var(--s-4); padding: 10px 0; border-block: 1px dashed var(--arp-ghostEdge); }
+.wb-newgroup ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wb-newgroup li { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; font-size: 13px; }
+.wb-newgroup li button { margin: 0; padding: 0 6px; border: 0; background: none; color: inherit; cursor: pointer; }
+.wb-newgroup-save { display: flex; gap: 8px; }
+.wb-table th, .wb-table td { background: none; box-shadow: none; border-bottom: 1px solid var(--arp-line); }
+.wb-table tbody tr[draggable], .wb-table tbody tr:has(a) { cursor: pointer; }
+.wb-table tbody tr:hover td { background: none; color: var(--arp-ink); }
+.wb-table th.r, .wb-table td.r { text-align: right; }
+.wb-grouprow th { padding-top: 14px; color: var(--arp-ink2); font-weight: 500; text-align: left; }
+.wb-tabs { display: flex; gap: 20px; margin: var(--s-4) 0; border-bottom: 1px solid var(--arp-line); }
+.wb-tabs a { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
+.wb-tabs a[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
+.wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
+.wb-page .wb-head h1 { font: 600 28px/1.1 var(--font-mono); letter-spacing: -0.02em; text-wrap: nowrap; }
+.wb-page :is(button, input, select) { box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; font-size: 13px; line-height: 1; }
+.wb-page :is(button, .wb-seg label) { border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); cursor: pointer; }
+.wb-page button:hover:not(:disabled) { background: var(--arp-hover); }
+.wb-page button:disabled { color: var(--arp-ink3); cursor: not-allowed; }
+.wb-page .wb-seg label { border-color: transparent; color: var(--arp-ink2); }
+.wb-page .wb-seg label.on { border-color: var(--arp-ghostEdge); background: var(--arp-sel); color: var(--arp-ink); }
+.wb-page .wb-chip, .wb-page .wb-newgroup li { height: 26px; }
+.wb-page .wb-chip button, .wb-page .wb-newgroup li button { height: auto; padding: 0 6px; border: 0; }
+.wb-page .wb-groupby { white-space: nowrap; }
+.wb-page .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow-x: auto; }
+.wb-page .wb-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); letter-spacing: 0; text-transform: none; }
+.wb-page .wb-pick button { height: 26px; }
+@media (max-width: 759px) { .wb-page .wb-head h1 { font-size: 22px; } .wb-find input[type="search"] { min-width: 0; } }
+.wb-page button { white-space: nowrap; }
+.wb-seg { flex-wrap: wrap; }
+.wb-seg label { white-space: nowrap; }
+.wb-page .wb-table :is(th, td) { white-space: nowrap; }
