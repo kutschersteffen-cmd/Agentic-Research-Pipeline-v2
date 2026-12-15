@@ -55,3 +55,6 @@
 /* A named tab's content (spec research-workbench, decision 9). */
 .ctx-pane { box-sizing: border-box; display: grid; gap: 12px; padding: 16px; }
 .ctx-body .pb-source { padding: 16px; }
+
+/* The button in a table row's first cell: it opens the row in the panel, so the row can be reached from the keyboard. */
+table button.row-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }

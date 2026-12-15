@@ -1,10 +1,10 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, NUMERIC, withParameters } from "./guidelines";
 import { Mandates } from "./Mandates";
-import { errorDetail, voteKeys, votesApi, type Guidelines, type Position } from "./votes";
+import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
 
 /** `#/proxybeacon/policy`: the house voting guidelines as a table. A row opens its guideline, the live check and the versions in the panel's Position tab. */
 export function Policy({ meetingParam }: { meetingParam: string | null }) {
@@ -27,60 +27,24 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const position = draft?.positions.find((x) => x.issue_id === picked) ?? null;
   const base = p?.active.positions.find((b) => b.issue_id === picked);
   const previewData = preview.data;
-  const mayActivateFor = (createdBy: string) => me?.role === "approver" && me.user_id !== createdBy;
+  const mayActivateFor = useCallback((createdBy: string) => me?.role === "approver" && me.user_id !== createdBy, [me]);
+  const { mutate: activateVersion } = activate; // stable, unlike `activate`, so the panel selection below is not rebuilt every render
+  const onActivate = useCallback((version: number) => activateVersion(version), [activateVersion]);
+  const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
     if (!p) return null;
+    const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
+    const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
-      <>
-        {position && base && (
-          <section aria-label="Guideline">
-            <h3>{titles.get(position.issue_id)?.title ?? position.issue_id}</h3>
-            <PositionDetail position={position} base={base} canEdit={canWrite} onChange={(name, value) => setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }))} />
-          </section>
-        )}
-        {!position && <p className="muted">Pick a position to see its guideline.</p>}
-        <LiveCheck key={position?.issue_id ?? "none"} initial={position && NUMERIC.some(([id]) => id === position.issue_id) ? position.issue_id : null} />
-        <section aria-label="What changes">
-          <h3>What changes</h3>
-          {!previewData ? <p className="muted">Edit a position and choose Preview.</p> : previewData.changed.length === 0 ? <p>No recommendation changes.</p> : (
-            <ul className="pb-changes">
-              {previewData.changed.map((c) => <li key={c.item_id}>{c.company_name}, item {c.item_number}: {c.from} → {c.to}, {c.issue_ids.join(", ")}</li>)}
-            </ul>
-          )}
-          {previewData && <p className="muted">{previewData.unchanged} unchanged</p>}
-        </section>
-        <section aria-label="Versions">
-          <h3>Versions</h3>
-          <ul className="pb-versions">
-            {[...p.versions].reverse().map((v) => {
-              const isActive = v.version === p.active_version;
-              return (
-                <li key={v.version}>
-                  <span>Version {v.version} · {v.version === 0 ? "bundled draft" : `saved by ${v.created_by}`} · {isActive ? "active" : "not active"}</span>
-                  {!isActive && (
-                    <>
-                      <button type="button" className="secondary" disabled={!mayActivateFor(v.created_by) || activate.isPending} onClick={() => activate.mutate(v.version)}>Activate</button>
-                      {!mayActivateFor(v.created_by) && <span className="muted">Needs an approver other than {v.created_by}</span>}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {activateError && <p className="error-text" role="alert">{errorDetail(activateError)}</p>}
-        </section>
-      </>
+      <PolicyPane
+        policy={p} position={position} base={base ?? null} title={title} canEdit={canWrite} onChange={onChange} preview={previewData ?? null}
+        mayActivateFor={mayActivateFor} onActivate={onActivate} activating={activating} activateError={activateError}
+      />
     );
-    return {
-      title: position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines",
-      detail: position ? position.issue_id : `Version ${p.active_version}`,
-      panes: [{ id: "position", label: "Position", content }],
-      tabs: {},
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the mutations' state is read through their data and flags below
-  }, [p, position, base, titles, canWrite, previewData, activateError, activate.isPending, me]);
-  useContextSelection(selection);
+    return { title, detail: position ? position.issue_id : `Version ${p.active_version}`, panes: [{ id: "position", label: "Position", content }], tabs: {} };
+  }, [p, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
+  useOpenedSelection(selection);
   if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted">Loading the guidelines…</p>;
 
   const last = p.activations.at(-1);
@@ -122,6 +86,57 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
 }
 
 /** One position in the panel: action, target, rationale and, for people who may write, its parameters as a form. */
+type PolicyPaneProps = {
+  policy: PolicyState;
+  position: Position | null; base: Position | null; title: string; canEdit: boolean; onChange: (name: string, value: unknown) => void;
+  preview: Awaited<ReturnType<typeof votesApi.preview>> | null;
+  mayActivateFor: (createdBy: string) => boolean; onActivate: (version: number) => void; activating: boolean; activateError: unknown;
+};
+
+/** The panel's Position tab: the picked guideline, the live check, what a preview changes and the versions with Activate. */
+function PolicyPane({ policy, position, base, title, canEdit, onChange, preview, mayActivateFor, onActivate, activating, activateError }: PolicyPaneProps) {
+  return (
+    <>
+      {position && base ? (
+        <section aria-label="Guideline">
+          <h3>{title}</h3>
+          <PositionDetail position={position} base={base} canEdit={canEdit} onChange={onChange} />
+        </section>
+      ) : <p className="muted">Pick a position to see its guideline.</p>}
+      <LiveCheck key={position?.issue_id ?? "none"} initial={position && NUMERIC.some(([id]) => id === position.issue_id) ? position.issue_id : null} />
+      <section aria-label="What changes">
+        <h3>What changes</h3>
+        {!preview ? <p className="muted">Edit a position and choose Preview.</p> : preview.changed.length === 0 ? <p>No recommendation changes.</p> : (
+          <ul className="pb-changes">
+            {preview.changed.map((c) => <li key={c.item_id}>{c.company_name}, item {c.item_number}: {c.from} → {c.to}, {c.issue_ids.join(", ")}</li>)}
+          </ul>
+        )}
+        {preview && <p className="muted">{preview.unchanged} unchanged</p>}
+      </section>
+      <section aria-label="Versions">
+        <h3>Versions</h3>
+        <ul className="pb-versions">
+          {[...policy.versions].reverse().map((v) => {
+            const isActive = v.version === policy.active_version;
+            return (
+              <li key={v.version}>
+                <span>Version {v.version} · {v.version === 0 ? "bundled draft" : `saved by ${v.created_by}`} · {isActive ? "active" : "not active"}</span>
+                {!isActive && (
+                  <>
+                    <button type="button" className="secondary" disabled={!mayActivateFor(v.created_by) || activating} onClick={() => onActivate(v.version)}>Activate</button>
+                    {!mayActivateFor(v.created_by) && <span className="muted">Needs an approver other than {v.created_by}</span>}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {activateError != null && <p className="error-text" role="alert">{errorDetail(activateError)}</p>}
+      </section>
+    </>
+  );
+}
+
 function PositionDetail({ position, base, canEdit, onChange }: { position: Position; base: Position; canEdit: boolean; onChange: (name: string, value: unknown) => void }) {
   const params = Object.entries(position.parameters);
   return (

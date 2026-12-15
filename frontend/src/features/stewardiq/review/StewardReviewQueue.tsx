@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
 import { WorkspaceDrawing } from "../../../components/WorkspaceDrawing";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../proxybeacon/votes";
@@ -72,7 +72,7 @@ export function StewardReviewQueue() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `press` only reads the state listed here and stable setters
   }, [item, me, busy, errors]);
-  useContextSelection(selection);
+  useOpenedSelection(selection);
   return (
     <div className="page scr-page rq">
       <ScreenHead

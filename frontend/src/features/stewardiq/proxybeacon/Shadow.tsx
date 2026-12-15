@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { CLASSES, dateTimeText, errorDetail, openText, pct, saveText, voteKeys, votesApi, type CheckResult, type Disagreement } from "./votes";
 
@@ -33,7 +33,7 @@ export function Shadow({ meeting }: { meeting: string | null }) {
     } : { title: "Shadow and audit", panes: [{ id: "disagreement", label: "Disagreement", content: <><p className="muted">Pick a disagreement to see the comparison and decide its class.</p><AuditVerify /></> }], tabs: {} }),
     [chosen, picked, column],
   );
-  useContextSelection(selection);
+  useOpenedSelection(selection);
   return (
     <div className="pb-shadow">
       <Exports meeting={meeting} />

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
@@ -15,7 +15,7 @@ import { closedIssues, closedMonth, engageNext, issueLine, lastContact, nextMeet
 export function Objectives({ records }: { records: EngagementRecord[] }) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<{ companyId: string; issueId: string } | null>(null);
-  const open = openIssues(records);
+  const open = useMemo(() => openIssues(records), [records]); // stable: the panel selection below depends on it
   const closed = closedIssues(records);
   const calls = recentCalls(records);
   const sel = picked && open.find((r) => r.record.company_id === picked.companyId && r.issue.issue_id === picked.issueId);
@@ -46,7 +46,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
       clearOnEscape: () => setPicked(null),
     };
   }, [sel, qc]);
-  useContextSelection(selection);
+  useOpenedSelection(selection);
 
   return (
     <>

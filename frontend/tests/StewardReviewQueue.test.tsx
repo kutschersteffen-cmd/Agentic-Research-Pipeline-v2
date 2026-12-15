@@ -82,12 +82,12 @@ describe("Review Queue page", () => {
   it("shows Approve and Reject on an override and none of the four-eyes notes to a second approver", async () => {
     mount(as("approver2", "approver"));
     await screen.findByText("Awaiting review (5)");
-    const verbs = (title: string) => open(title).getAllByRole("button").map((b) => b.textContent).filter((t) => !/^Close|Resize/.test(t ?? ""));
-    expect(verbs("letter on climate")).toContain("Approve");
-    expect(verbs(OVERRIDE.title)).toEqual(expect.arrayContaining(["Approve", "Reject"]));
-    expect(verbs(VERSION.title)).toEqual(expect.arrayContaining(["Activate"]));
-    expect(verbs(EXCEPTION.title)).toEqual(expect.arrayContaining(["Adopt", "Decline"]));
-    expect(verbs(TRIAGE.title)).toEqual(expect.arrayContaining(["Ratify"]));
+    const verbs = (title: string) => open(title).queryAllByRole("button").map((b) => b.textContent);
+    expect(verbs("letter on climate")).toEqual(["Approve"]);
+    expect(verbs(OVERRIDE.title)).toEqual(["Approve", "Reject"]);
+    expect(verbs(VERSION.title)).toEqual(["Activate"]);
+    expect(verbs(EXCEPTION.title)).toEqual(["Adopt", "Decline"]);
+    expect(verbs(TRIAGE.title)).toEqual(["Ratify"]);
     expect(screen.queryByText(/Needs an approver other/)).toBeNull();
   });
 
@@ -100,7 +100,7 @@ describe("Review Queue page", () => {
     cleanup();
     mount(as("analyst1", "analyst"));
     await screen.findByText("Awaiting review (5)");
-    expect(open("letter on climate").queryAllByRole("button", { name: /^(Approve|Reject|Activate|Adopt|Decline|Ratify)$/ })).toHaveLength(0);
+    expect(open("letter on climate").queryAllByRole("button")).toHaveLength(0);
     expect(screen.getAllByText("Needs an approver other than analyst1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Needs an approver").length).toBeGreaterThan(0);
   });

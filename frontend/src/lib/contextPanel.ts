@@ -187,3 +187,21 @@ export function useShowSource() {
   latest.current = show;
   return useCallback(() => latest.current("source"), []);
 }
+
+/** A stable function that opens the panel on the tab it shows: call it when a row is picked, so a panel that is closed (below
+ * 1600 px it starts closed) shows the row's details. */
+export function useShowPanel() {
+  const show = useContext(PanelShowContext);
+  const latest = useRef(show);
+  latest.current = show;
+  return useCallback(() => latest.current(), []);
+}
+
+/** `useContextSelection` for a page whose picked row has named tabs: a new pick also opens the panel, which below 1600 px starts
+ * closed (spec research-workbench: every selection opens its details in the panel). */
+export function useOpenedSelection(selection: PanelSelection | null) {
+  useContextSelection(selection);
+  const show = useShowPanel();
+  const picked = selection?.panes?.length ? selection.title : null;
+  useEffect(() => { if (picked !== null) show(); }, [picked, show]);
+}

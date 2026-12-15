@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
 import { ItemDetail } from "./ItemDetail";
@@ -19,6 +19,8 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const [meetingId, setMeetingId] = useState<string | null>(meetingParam);
   const [itemId, setItemId] = useState<string | null>(null);
   const [factId, setFactId] = useState<string | null>(null);
+  const showSource = useShowSource();
+  const pickFact = useCallback((id: string | null) => { setFactId(id); if (id) showSource(); }, [showSource]);
 
   const splits = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.split(m.meeting_id), queryFn: () => votesApi.split(m.meeting_id) })) });
   const splitSet = new Set(splits.flatMap((q) => (q.data ? splitIds(q.data) : [])));
@@ -48,11 +50,11 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
     return {
       title: item ? `${meeting.company_name ?? meeting.meeting_id} · item ${item.item_number ?? ""}`.trim() : (meeting.company_name ?? meeting.meeting_id),
       detail: item?.description ?? undefined,
-      panes: item ? [{ id: "item", label: "Item", content: <ItemDetail item={item} meeting={meeting} me={me} frozen={frozen} pickedFact={factId} onPickFact={setFactId} /> }] : undefined,
+      panes: item ? [{ id: "item", label: "Item", content: <ItemDetail item={item} meeting={meeting} me={me} frozen={frozen} pickedFact={factId} onPickFact={pickFact} /> }] : undefined,
       tabs: { source: <SourceBody meeting={meeting} fact={item ? fact : null} /> },
     };
-  }, [meeting, item, me, frozen, factId, fact]);
-  useContextSelection(selection);
+  }, [meeting, item, me, frozen, factId, fact, pickFact]);
+  useOpenedSelection(selection);
 
   const pickMeeting = (id: string) => {
     setMeetingId(id);

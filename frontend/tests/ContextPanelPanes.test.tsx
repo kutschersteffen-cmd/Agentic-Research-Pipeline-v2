@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { ContextPanel } from "../src/components/ContextPanel";
-import { useContextPanel, type ContextPanelState, type PanelSelection } from "../src/lib/contextPanel";
+import { PanelSelectionContext, PanelShowContext, useContextPanel, useOpenedSelection, type ContextPanelState, type PanelSelection } from "../src/lib/contextPanel";
 
 vi.mock("../src/components/AskTab", () => ({ AskTab: () => <p>ask tab</p> }));
 
@@ -47,5 +47,26 @@ describe("the context panel's named tabs", () => {
     expect(result.current.chosen).toBe("source");
     act(() => result.current.setSelection(selection("Row 2")));
     expect(result.current.chosen).toBeNull();
+  });
+});
+
+describe("a pick with named tabs opens the panel", () => {
+  const Page = ({ s }: { s: PanelSelection | null }) => { useOpenedSelection(s); return null; };
+  const mount = (show: () => void, s: PanelSelection | null) =>
+    render(<PanelShowContext.Provider value={show}><PanelSelectionContext.Provider value={() => undefined}><Page s={s} /></PanelSelectionContext.Provider></PanelShowContext.Provider>);
+
+  it("calls show once per pick, not for a selection without named tabs", () => {
+    const show = vi.fn();
+    const { rerender } = mount(show, null);
+    expect(show).not.toHaveBeenCalled();
+    const page = (s: PanelSelection | null) => rerender(<PanelShowContext.Provider value={show}><PanelSelectionContext.Provider value={() => undefined}><Page s={s} /></PanelSelectionContext.Provider></PanelShowContext.Provider>);
+    page({ title: "Meeting", tabs: { source: <p>x</p> } });
+    expect(show).not.toHaveBeenCalled();
+    page(selection("Row 1"));
+    expect(show).toHaveBeenCalledTimes(1);
+    page({ ...selection("Row 1") }); // same pick, new object
+    expect(show).toHaveBeenCalledTimes(1);
+    page(selection("Row 2"));
+    expect(show).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
-import { useContextSelection, type PanelSelection } from "../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
@@ -286,7 +286,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh only reloads the list
     [draft, actor],
   );
-  useContextSelection(selection);
+  useOpenedSelection(selection);
   return (
     <>
       <ActorField />
@@ -313,7 +313,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
                 {[...drafts].reverse().map((d) => (
                   <tr key={d.draft_id} data-row aria-selected={picked === d.draft_id} onClick={() => setPicked(picked === d.draft_id ? null : d.draft_id)}>
                     <td>
-                      {d.company} · {words(d.theme)}
+                      <button type="button" className="row-pick" aria-expanded={picked === d.draft_id}>{d.company} · {words(d.theme)}</button>
                     </td>
                     <td>{d.type}</td>
                     <td>{words(d.interaction_type)}</td>

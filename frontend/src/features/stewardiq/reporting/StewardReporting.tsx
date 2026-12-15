@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
-import { useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { useOpenedSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
 
@@ -66,7 +66,7 @@ function LayerA({ role }: { role: string }) {
       clearOnEscape: () => setPickedLine(null),
     };
   }, [line]);
-  useContextSelection(selection);
+  useOpenedSelection(selection);
   return (
     <section aria-label="Layer A ledger">
       <div className="toolbar">
@@ -115,7 +115,7 @@ function LayerA({ role }: { role: string }) {
                 const row = r as Record<string, string | number | null>;
                 return (
                   <tr key={lineKey(row)} data-row aria-selected={pickedLine === lineKey(row)} onClick={() => setPickedLine(pickedLine === lineKey(row) ? null : lineKey(row))}>
-                    <td data-label="Issuer">{row.issuer_name}</td>
+                    <td data-label="Issuer"><button type="button" className="row-pick" aria-expanded={pickedLine === lineKey(row)}>{row.issuer_name}</button></td>
                     <td data-label="Objective">{row.objective_description ?? row.objective_id}</td>
                     <td data-label="Level">{row.reportable_influence_level ?? "withheld"}</td>
                     <td data-label="Category">{row.derived_voice_category}</td>
@@ -252,7 +252,7 @@ function LayerB() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ratifyRun only touches refs and stable setters
   }, [run, mayRatify, ratifyPending]);
-  useContextSelection(selection);
+  useOpenedSelection(selection);
 
   return (
     <section aria-label="Layer B narrative">
@@ -321,7 +321,7 @@ function LayerB() {
             <tbody>
               {runs.data.map((r) => (
                 <tr key={r.report_run_id} data-row aria-selected={pickedRun === r.report_run_id} onClick={() => setPickedRun(pickedRun === r.report_run_id ? null : r.report_run_id)}>
-                  <td data-label="Saved">{r.created_at?.slice(0, 16).replace("T", " ")}</td>
+                  <td data-label="Saved"><button type="button" className="row-pick" aria-expanded={pickedRun === r.report_run_id}>{r.created_at?.slice(0, 16).replace("T", " ")}</button></td>
                   <td data-label="Framework">{r.framework}</td>
                   <td data-label="Status">{r.status}</td>
                   <td data-label="Written by">{r.generated_by}</td>
