@@ -88,7 +88,7 @@ export function CompaniesPage() {
     <div className="page wb-page">
       <header className="wb-head">
         <h1>Companies</h1>
-        <fieldset className="wb-scope">
+        <fieldset className="co-scope">
           <legend className="visually-hidden">Scope</legend>
           {radios.map(([id, label]) => (
             <label key={id}>

@@ -77,7 +77,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
         { label: "Rating", value: top ? top.letter : "" },
       ]} />
-      <nav className="wb-tabs" role="tablist" aria-label="Company">
+      <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
         ))}
