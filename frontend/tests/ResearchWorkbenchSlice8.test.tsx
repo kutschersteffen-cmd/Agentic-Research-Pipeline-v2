@@ -98,6 +98,79 @@ describe("Presentation mode (AC-65)", () => {
   });
 });
 
+describe("editing a section from the panel's Slide tab", () => {
+  const section = (heading: string, extra = {}) => ({ heading, layout_hint: "standard", appendix: false, narrative: ["a", "b"], chart: null, table: null, speaker_notes: "", ...extra });
+  it("renames, re-lays out, moves and removes sections", async () => {
+    const sections = [section("Overview"), section("Emissions", { chart: { dataset_id: "d1", chart_type: "bar" } }), section("Targets", { table: { dataset_id: "d2" } })];
+    routeFetch({ ...base, "GET /api/reports/p1/plan": () => ({ title: "Q3", subtitle: "", sections }) });
+    render(<Screen search="?mode=presentation&id=p1" />);
+    const items = await screen.findByRole("list", { name: "Sections" });
+    fireEvent.click(within(items).getAllByRole("button")[1]);
+    const slide = await screen.findByRole("tabpanel", { name: "slide" });
+    expect(within(slide).getByText("Chart on dataset d1")).toBeTruthy();
+    fireEvent.change(within(slide).getByLabelText("Section 2 heading"), { target: { value: "Scope 1" } });
+    fireEvent.change(within(slide).getByLabelText("Section 2 chart type"), { target: { value: "line" } });
+    fireEvent.change(within(slide).getByLabelText("Section 2 layout"), { target: { value: "text_only" } });
+    fireEvent.change(within(slide).getByRole("textbox", { name: /Narrative/ }), { target: { value: "one\ntwo\nthree" } });
+    fireEvent.click(within(slide).getByRole("checkbox", { name: /Appendix/ }));
+    await waitFor(() => expect(within(items).getAllByRole("button")[1].textContent).toContain("Scope 1"));
+    fireEvent.click(within(slide).getByRole("button", { name: /down/ }));
+    await waitFor(() => expect(within(items).getAllByRole("button")[2].textContent).toContain("Scope 1"));
+    fireEvent.click(within(await screen.findByRole("tabpanel", { name: "slide" })).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(within(items).getAllByRole("listitem")).toHaveLength(2));
+  });
+});
+
+describe("editing a house-deck slide from the panel's Slide tab", () => {
+  it("edits the headline, moves and removes a slide", async () => {
+    const slide = (n: number) => ({ headline: `Headline ${n}`, subheading: "", purpose: `Purpose ${n}`, layout: "standard" });
+    routeFetch({
+      ...base,
+      "GET /api/reports/d1": () => ({ report_id: "d1", output_format: "house_deck", title: "Deck", status: "ready", created_at: "2026-12-15T00:00:00Z", template_id: null }),
+      "GET /api/reports/d1/storyline": () => ({ slides: [slide(1), slide(2), slide(3)], approved: false }),
+      "GET /api/reports/d1/findings": () => ({ findings: [] }),
+    });
+    render(<Screen search="?mode=presentation&id=d1" />);
+    const items = await screen.findByRole("list", { name: "Slides" });
+    fireEvent.click(within(items).getAllByRole("button")[1]);
+    const panel = await screen.findByRole("tabpanel", { name: "slide" });
+    fireEvent.change(within(panel).getByLabelText("Slide 2 headline"), { target: { value: "New headline" } });
+    fireEvent.change(within(panel).getByLabelText("Slide 2 purpose"), { target: { value: "New purpose" } });
+    await waitFor(() => expect(within(items).getAllByRole("button")[1].textContent).toContain("New headline"));
+    fireEvent.click(within(panel).getByRole("button", { name: /up/ }));
+    await waitFor(() => expect(within(items).getAllByRole("button")[0].textContent).toContain("New headline"));
+    fireEvent.click(within(await screen.findByRole("tabpanel", { name: "slide" })).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(within(items).getAllByRole("listitem")).toHaveLength(2));
+  });
+});
+
+describe("RFP answers: the open project", () => {
+  const q = (id: number, status: string, extra = {}) => ({ id, location: `Q${id}`, question: `Question ${id}?`, answer: `Answer ${id}`, answer_location: `B${id}`, status, flags: [], sources: [], segments: [], assignee: null, last_editor: null, base_entry_id: null, document_priority: null, kept_share: null, ...extra });
+  const project = { id: 1, investor: "Nordic Fund", due_date: "2027-01-31", filename: "rfp.xlsx", run_status: "done", not_located: 0, question_count: 2, approved_count: 0, questions: [q(1, "drafted"), q(2, "edited", { flags: ["check figure"] })] };
+
+  it("opens a question in the Answer tab, marks the row open, and sends the Library button to the Library tab", async () => {
+    routeFetch({ ...base, "GET /api/rfp/projects/1": () => project, "GET /api/me": () => ({ user_id: "u1", role: "approver", display_name: "Ada" }) });
+    render(<Screen search="?mode=rfp&project=1" />);
+    const table = await screen.findByRole("table", { name: "Questions" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    fireEvent.click(rows[1]);
+    const answer = await screen.findByRole("tabpanel", { name: "answer" });
+    expect(within(answer).getByText("Question 2?")).toBeTruthy();
+    expect(within(answer).getByText("Figures checked")).toBeTruthy();
+    expect(rows[1].getAttribute("aria-current")).toBe("true");
+    fireEvent.change(within(answer).getByRole("textbox", { name: "Answer" }), { target: { value: "Changed" } });
+    expect((within(answer).getByRole("button", { name: "Save answer" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("with no RFP open, the Library button shows the Library tab", async () => {
+    routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
+    render(<Screen search="?mode=rfp" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Library" }));
+    expect(await screen.findByRole("tabpanel", { name: "library" })).toBeTruthy();
+  });
+});
+
 describe("the builder pages sit outside the conversation", () => {
   it("renders the report builder and RFP answers as pages, the deck brief first, the by-hand steps folded", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
