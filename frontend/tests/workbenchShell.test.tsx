@@ -80,9 +80,9 @@ describe("areaOf", () => {
   });
 });
 
-describe("the rail's Portfolios link until slice 4 builds its page", () => {
-  it("lands #/portfolios on Portfolio analytics; #/inbox is a page of its own (slice 2)", () => {
-    expect([redirectHash("#/inbox"), redirectHash("#/portfolios"), redirectHash("#/portfolios/p1/holdings")]).toEqual([null, "#/portfolio-monitoring", "#/portfolio-monitoring"]);
+describe("the rail's links", () => {
+  it("#/inbox and #/portfolios are pages of their own (slices 2 and 4)", () => {
+    expect([redirectHash("#/inbox"), redirectHash("#/portfolios"), redirectHash("#/portfolios/p1/holdings")]).toEqual([null, null, null]);
   });
 });
 

@@ -21,7 +21,7 @@ export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "t
 const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 
 // First segments that belong to an area although the workspace screen lists (processes.ts) do not name them; keep this to what
-// workspaceOfRoute cannot say. `portfolio-monitoring` is where the Portfolios rail item lands until slice 4.
+// workspaceOfRoute cannot say. `portfolio-monitoring` still opens Holdings Intake and the alert rules, which Portfolios does not replace.
 const TAB_AREA: Record<string, AreaId> = {
   "portfolio-monitoring": "portfolios",
   argus: "argus", backgroundAgents: "argus",
@@ -37,15 +37,16 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
+/** What an area's list pane holds: the workspace's screens (or Portfolios' saved groups) as links, Argus View's runs, or the steps of an Argus flow. */
 export type ListKind = "links" | "runs" | "flow";
 
 // The Argus pages that stand alone: a run, the run history, the Inspector and Argus Review have no list pane.
 const ARGUS_FULL = new Set(["run", "runs", "inspector", "review"]);
 
-/** The list pane an area has at `hash` (`#/...`, no query): the workspace, the address of its own page and what the pane holds.
+/** The list pane an area has at `hash` (`#/...`, no query): the workspace (null for Portfolios), the address of its own page and what the pane holds.
  * null: no list pane. */
-export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; kind: ListKind } | null {
+export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; kind: ListKind } | { root: string; workspace: null } | null {
+  if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   const w = WORKSPACES.find((x) => x.id === area);
   if (!w) return null;
   const root = `#/${w.id}`;

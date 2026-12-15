@@ -3,8 +3,6 @@
 
 // Removed screens and the screen that now does their job.
 const RETIRED: [string, string][] = [
-  // The rail's Portfolios link, until slice 4 of spec research-workbench builds that page (it removes this line).
-  ["portfolios", "#/portfolio-monitoring"],
   ["dashboard", "#/home"],
   ["tape", "#/inbox"],
   // The old Extraction screens: the Argus flow does their job (#/argus/new opens step 1 of a new flow).
@@ -75,6 +73,15 @@ function argusMoved(path: string, query: string): string | null {
   return `#/argus/inspector/${rest.join("/")}${query}`;
 }
 
+// Spec research-workbench, slice 4: Portfolio analytics became the Portfolios pages. Holdings Intake and the alert rules have no page
+// there, so those two sub-paths stay where they are.
+const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring"]);
+
+function portfolioMonitoringMoved(path: string): string | null {
+  const [, root, sub] = path.split("/");
+  return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
  * only the walkthrough keeps it. */
 export function redirectHash(full: string): string | null {
@@ -84,6 +91,8 @@ export function redirectHash(full: string): string | null {
   if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
   const argus = argusMoved(hash, query);
   if (argus) return argus;
+  const portfolios = portfolioMonitoringMoved(hash);
+  if (portfolios) return portfolios;
   const review = reviewMoved(hash);
   if (review) return review;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
