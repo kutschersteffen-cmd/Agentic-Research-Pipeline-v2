@@ -43,6 +43,7 @@
 /* Dot stepper (decision 8): the hub marks, vertical in the list pane, in a row inline. */
 .dot-stepper { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .dot-stepper li { display: flex; align-items: center; gap: 10px; color: var(--arp-ink2); font-size: 14px; }
+.dot-stepper:not(.dot-stepper-row) li > :is(a, button) { flex: 1; text-align: left; } /* the whole row is the target, so a click on the row hits the link */
 .dot-stepper li[aria-current="step"] { color: var(--arp-ink); font-weight: 500; }
 .dot-stepper-row { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 

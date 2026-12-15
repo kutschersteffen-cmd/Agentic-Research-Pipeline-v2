@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
+import { PanelShowContext } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
@@ -14,6 +15,7 @@ const ALL = "All"; // the select reads "All" as its text and its value
 export function RunHistory({ search }: { search: string }) {
   const [filter, setFilter] = useState<string>(ALL);
   const { busyId, error: resumeError, summary, resumeAll } = useResume();
+  const showPanel = useContext(PanelShowContext); // a click on a row opens the panel that shows it
   const list = useQuery(runListQuery);
   const all = list.data;
   const runs = useMemo(() => (filter !== ALL ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
@@ -59,7 +61,7 @@ export function RunHistory({ search }: { search: string }) {
           </thead>
           <tbody>
             {runs.map((r) => (
-              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; })}>
+              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel("Run"); })}>
                 <td className="mono">{r.run_id}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
                 <td>

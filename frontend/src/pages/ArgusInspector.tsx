@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { DotStepper, type DotStep } from "../components/workbench/DotStepper";
-import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
 import { queryKeys } from "../lib/queryClient";
 import { GLYPH, STAGES, STAGE_LABEL, isActive } from "../lib/runTrace";
@@ -37,12 +37,13 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const every = live ? POLL_MS : false;
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: every });
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: every });
+  const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const names = new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
   const ordered = useMemo(
-    () => [...(calls.data ?? [])].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))
+    () => (calls.data ?? []) // the API lists them in call order
       .filter((c) => (!companyId || c.company_id === companyId) && (!fieldId || c.field_id === fieldId)),
     [calls.data, companyId, fieldId],
   );
@@ -51,7 +52,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const steps: DotStep[] = visible.map((c, i) => ({
     label: [STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id].filter(Boolean).join(" · "),
     state: at < 0 ? "done" : i < at ? "done" : i === at ? "now" : "wait",
-    onSelect: () => setPicked(c.call_id),
+    onSelect: () => { setPicked(c.call_id); showPanel("Step"); }, // the panel may be closed
   }));
 
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
