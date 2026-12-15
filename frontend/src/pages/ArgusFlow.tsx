@@ -70,7 +70,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
-  useOpenPanel(step !== null, "Setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
+  useOpenPanel(step !== null, "setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
   const sourceHash = param === "5" && view === "source" && !!itemKey;
   const showSource = sourceHash && !!flow?.run_id;
@@ -172,7 +172,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     title: "Setup",
     detail: flow.flow_id,
     tabs: {},
-    named: [{ label: "Setup", content: <FlowSetup flow={flow} busy={busy} ready={!!flow.schema_choice} act={act} summary={plan.lines} error={error} onStart={start} /> }],
+    panes: [{ id: "setup", label: "Setup", content: <FlowSetup flow={flow} busy={busy} ready={!!flow.schema_choice} act={act} summary={plan.lines} error={error} onStart={start} /> }],
   // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   } : null, [flow, busy, act, error, schema, role, lastRun]);
@@ -376,7 +376,7 @@ function FlowCheck({ plan }: { plan: { lines: string[]; ready: boolean } }) {
       </ul>
       {!plan.ready && <p className="muted">Something is still missing: choose what to extract, and keep a document for at least one company.</p>}
       <p>
-        <button type="button" className="secondary" onClick={() => show("Setup")}>Show the settings</button>
+        <button type="button" className="secondary" onClick={() => show("setup")}>Show the settings</button>
       </p>
     </section>
   );

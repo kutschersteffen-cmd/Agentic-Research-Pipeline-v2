@@ -1,5 +1,5 @@
 /** `href`: the step is a link (a flow's steps in the list pane); `onSelect`: it is a button (a run's model calls). */
-export type DotStep = { label: string; state: "done" | "now" | "wait"; href?: string; onSelect?: () => void };
+export type DotStep = { label: string; state: "done" | "now" | "wait" | "idle"; href?: string; onSelect?: () => void };
 
 /** Every step sequence and every progress display of the workbench (spec research-workbench, decision 8): the `hub-mark` squares,
  * vertical in the list pane, `horizontal` inline. The current step carries `aria-current="step"`. */

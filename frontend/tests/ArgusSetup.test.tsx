@@ -131,7 +131,7 @@ describe("New extraction setup", () => {
     const show = vi.fn();
     const { rerender } = render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
     await screen.findByRole("tabpanel", { name: "Setup" });
-    await waitFor(() => expect(show).toHaveBeenCalledWith("Setup"));
+    await waitFor(() => expect(show).toHaveBeenCalledWith("setup"));
     rerender(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
     expect(show).toHaveBeenCalledTimes(1);
   });

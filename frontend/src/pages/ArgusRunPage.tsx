@@ -85,7 +85,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     title: pickedField ? pickedField.field_name : runId,
     detail: pickedField ? pickedRecord?.name : "Model calls",
     tabs: source ? { source: <SourcePanel source={source} onClose={() => setPicked(null)} inPanel /> } : {},
-    named: [{ label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> }],
+    panes: [{ id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> }],
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [runId, live, pickedField, source, progress.data, fields]);
   useContextSelection(selection);

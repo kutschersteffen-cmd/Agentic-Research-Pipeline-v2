@@ -72,7 +72,7 @@ export function useRunSelection(run: RunManifest | null, full = false) {
     title: run.run_id,
     detail: `${runTypeLabel(run.run_type)} · ${run.status.replace(/_/g, " ")}`,
     tabs: ARGUS_RUN_TYPES.includes(run.run_type) ? { trace: <CallTrace key={run.run_id} runId={run.run_id} last={20} live={run.status === "running"} /> } : {},
-    named: [{ label: "Run", content: <RunTab key={run.run_id} run={run} full={full} skipped={skipped.has(run.run_id)} onSkip={() => setSkipped((s) => new Set(s).add(run.run_id))} /> }],
+    panes: [{ id: "run", label: "Run", content: <RunTab key={run.run_id} run={run} full={full} skipped={skipped.has(run.run_id)} onSkip={() => setSkipped((s) => new Set(s).add(run.run_id))} /> }],
   } : null, [run, full, skipped]);
   useContextSelection(selection);
 }

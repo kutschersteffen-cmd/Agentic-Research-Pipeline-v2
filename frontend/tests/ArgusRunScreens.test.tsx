@@ -91,7 +91,7 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     stub(runs);
     const show = vi.fn();
     const { rerender } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="" /></PanelHost></MemoryRouter></QueryClientProvider>);
-    await waitFor(() => expect(show).toHaveBeenCalledWith("Run"));
+    await waitFor(() => expect(show).toHaveBeenCalledWith("run"));
     rerender(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="?run=rB" /></PanelHost></MemoryRouter></QueryClientProvider>);
     expect(show).toHaveBeenCalledTimes(1);
   });
@@ -154,7 +154,7 @@ describe("Run History (AC-44)", () => {
     stub([run("rA")]);
     const show = vi.fn();
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><RunHistory search="?run=rA" /></PanelHost></MemoryRouter></QueryClientProvider>);
-    await waitFor(() => expect(show).toHaveBeenCalledWith("Run"));
+    await waitFor(() => expect(show).toHaveBeenCalledWith("run"));
   });
 
   it("lists every run, with the Run type select on All and the chosen run open in the panel", async () => {

@@ -182,7 +182,7 @@ describe("tabs from a page's selection", () => {
 
   it("shows a page's named tabs before the fixed ones and selects the first (research-workbench slice 5)", () => {
     viewport(1700);
-    render(<Harness selection={{ ...SELECTION, named: [{ label: "Run", content: <p>the run</p> }, { label: "Log", content: <p>the log</p> }] }} />);
+    render(<Harness selection={{ ...SELECTION, panes: [{ id: "run", label: "Run", content: <p>the run</p> }, { id: "log", label: "Log", content: <p>the log</p> }] }} />);
     expect(tabs()).toEqual(["Run", "Log", "Source", "Trace", "Ask"]);
     expect(screen.getByRole("tab", { name: "Run" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("the run")).toBeTruthy();

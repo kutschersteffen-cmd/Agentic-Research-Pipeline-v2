@@ -17,7 +17,7 @@ export function ArgusView({ search }: { search: string }) {
   const wanted = new URLSearchParams(search).get("run");
   const chosen = runs.find((r) => r.run_id === wanted) ?? runs[0] ?? null;
   useRunSelection(chosen);
-  const showPanel = useOpenPanel(!!chosen, "Run"); // below 1600 px the panel opens once with the page and on a click on a row
+  const showPanel = useOpenPanel(!!chosen, "run"); // below 1600 px the panel opens once with the page and on a click on a row
   return (
     <section className="scr">
       <ScreenHead screen="Argus View" crumbs="Runs">

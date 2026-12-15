@@ -55,14 +55,14 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const steps: DotStep[] = visible.map((c, i) => ({
     label: [STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id && (fieldNames.get(c.field_id) ?? c.field_id)].filter(Boolean).join(" · "),
     state: at < 0 ? "done" : i < at ? "done" : i === at ? "now" : "wait",
-    onSelect: () => { setPicked(c.call_id); showPanel("Step"); }, // the panel may be closed
+    onSelect: () => { setPicked(c.call_id); showPanel("step"); }, // the panel may be closed
   }));
 
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
     title: "Model call",
     detail: `${runId} · call ${picked}`,
     tabs: {},
-    named: [{ label: "Step", content: <StepDetail callId={picked} /> }],
+    panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
   }, [picked, runId]);
   useContextSelection(selection);
 

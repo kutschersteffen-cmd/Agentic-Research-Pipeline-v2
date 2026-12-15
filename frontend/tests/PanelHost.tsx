@@ -29,7 +29,7 @@ export function PanelHost({ children, about = () => undefined, show }: { childre
               {selection.actions}
               {selection.chart}
             </header>
-            {selection.named?.map((n) => <div key={n.label} className="ctx-body" role="tabpanel" aria-label={n.label}>{n.content}</div>)}
+            {selection.panes?.map((n) => <div key={n.id} className="ctx-body" role="tabpanel" aria-label={n.label}>{n.content}</div>)}
             {Object.entries(selection.tabs).map(([tab, content]) => <div key={tab} className="ctx-body" role="tabpanel" aria-label={tab}>{content}</div>)}
             {selection.ask}
           </aside>
