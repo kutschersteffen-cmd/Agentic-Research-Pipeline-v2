@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useContextSelection, useRowPick, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
 import { ItemDetail } from "./ItemDetail";
-import { SourceColumn } from "./SourceColumn";
+import { SourceBody } from "./SourceColumn";
 import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, splitIds, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
 /** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
@@ -18,6 +19,9 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const [meetingId, setMeetingId] = useState<string | null>(meetingParam);
   const [itemId, setItemId] = useState<string | null>(null);
   const [factId, setFactId] = useState<string | null>(null);
+  const showSource = useShowSource();
+  const pick = useRowPick();
+  const pickFact = useCallback((id: string | null) => { setFactId(id); if (id) showSource(); }, [showSource]);
 
   const splits = useQueries({ queries: rows.map((m) => ({ queryKey: voteKeys.split(m.meeting_id), queryFn: () => votesApi.split(m.meeting_id) })) });
   const splitSet = new Set(splits.flatMap((q) => (q.data ? splitIds(q.data) : [])));
@@ -40,6 +44,19 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const fact = meeting?.facts.find((f) => f.fact_id === factId) ?? null;
   const version = useQuery({ queryKey: voteKeys.version, queryFn: votesApi.guidelinesVersion });
 
+  // The item's detail and its source live in the context panel, not on the page (spec research-workbench, decisions 7 and 9).
+  const frozen = meeting?.frozen_at != null;
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!meeting) return null;
+    return {
+      title: item ? `${meeting.company_name ?? meeting.meeting_id} · item ${item.item_number ?? ""}`.trim() : (meeting.company_name ?? meeting.meeting_id),
+      detail: item?.description ?? undefined,
+      panes: item ? [{ id: "item", label: "Item", content: <ItemDetail item={item} meeting={meeting} me={me} frozen={frozen} pickedFact={factId} onPickFact={pickFact} /> }] : undefined,
+      tabs: { source: <SourceBody meeting={meeting} fact={item ? fact : null} /> },
+    };
+  }, [meeting, item, me, frozen, factId, fact, pickFact]);
+  useContextSelection(selection);
+
   const pickMeeting = (id: string) => {
     setMeetingId(id);
     setItemId(null);
@@ -48,7 +65,6 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
 
   return (
     <>
-      <p className="muted">Recommendations from the house voting guidelines. A person approves; nothing is sent.</p>
       <div className="pb-bar">
         <div className="sub-nav pb-itemtabs" role="group" aria-label="Items">
           {ITEM_TABS.map(([id, label]) => (
@@ -93,19 +109,17 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
               <h2>{meeting.company_name ?? meeting.meeting_id}{meeting.meeting_date ? ` · ${dateText(meeting.meeting_date)}` : ""}</h2>
               <MeetingBar meeting={meeting} canWrite={canWrite} />
               <Dates meeting={meeting} canWrite={canWrite} />
-              <div className="pb-rows">
-                {items.map((i) => (
-                  <div key={i.item_id} className="pb-entry">
-                    <ItemRow item={i} open={i.item_id === itemId} onPick={() => { setItemId(i.item_id === itemId ? null : i.item_id); setFactId(null); }} />
-                    {i.item_id === itemId && <ItemDetail item={i} meeting={meeting} me={me} frozen={meeting.frozen_at != null} pickedFact={factId} onPickFact={setFactId} />}
-                  </div>
-                ))}
-                {items.length === 0 && <p className="muted">No items in this tab.</p>}
-              </div>
+              {items.length === 0 ? <p className="muted">No items in this tab.</p> : (
+                <table className="pb-rows">
+                  <thead><tr><th>#</th><th>Item</th><th>Management</th><th>Recommendation</th></tr></thead>
+                  <tbody>
+                    {items.map((i) => <ItemRow key={i.item_id} item={i} open={i.item_id === itemId} onPick={() => pick(i.item_id === itemId, () => { setItemId(i.item_id); setFactId(null); }, () => { setItemId(null); setFactId(null); })} />)}
+                  </tbody>
+                </table>
+              )}
             </>
           )}
         </section>
-        <SourceColumn meeting={meeting} fact={item ? fact : null} />
       </div>
     </>
   );
@@ -116,21 +130,19 @@ function ItemRow({ item, open, onPick }: { item: MeetingItem; open: boolean; onP
   const dir = directionWord(r);
   const fired = r ? firedIds(r) : [];
   return (
-    <div data-row className={needsYou(item) ? "pb-row" : "pb-row pb-done"}>
-      <button type="button" className="pb-item" aria-expanded={open} onClick={onPick}>
-        <span className="pb-num">{item.item_number}</span>
-        <span className="pb-text">
-          {item.description}
-          {fired.length > 0 && <span className="pb-ids">{fired.join(" · ")}</span>}
-        </span>
-        <span className="muted">Mgmt {item.management_recommendation ?? "–"}</span>
-        <span className={dir.amber ? "pb-dir pb-amber" : "pb-dir"}>
-          <i className={dir.check ? "pb-dot pb-check" : dir.ring ? "pb-dot pb-ring" : r ? "pb-dot" : "pb-dot pb-none"} aria-hidden="true" />
-          {dir.word}
-          {r?.policy_version === 0 && <span className="muted"> Illustrative draft</span>}
-        </span>
-      </button>
-    </div>
+    <tr data-row className={needsYou(item) ? "pb-row" : "pb-row pb-done"} aria-selected={open} onClick={onPick}>
+      <td className="pb-num">{item.item_number}</td>
+      <td className="pb-text">
+        <button type="button" className="pb-item" aria-expanded={open}>{item.description}</button>
+        {fired.length > 0 && <span className="pb-ids">{fired.join(" · ")}</span>}
+      </td>
+      <td className="muted">Mgmt {item.management_recommendation ?? "–"}</td>
+      <td className={dir.amber ? "pb-dir pb-amber" : "pb-dir"}>
+        <i className={dir.check ? "pb-dot pb-check" : dir.ring ? "pb-dot pb-ring" : r ? "pb-dot" : "pb-dot pb-none"} aria-hidden="true" />
+        {dir.word}
+        {r?.policy_version === 0 && <span className="muted"> Illustrative draft</span>}
+      </td>
+    </tr>
   );
 }
 

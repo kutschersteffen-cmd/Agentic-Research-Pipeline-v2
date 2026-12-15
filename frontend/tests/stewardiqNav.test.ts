@@ -33,13 +33,14 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
   assert.deepEqual(steward.more, ["#/whatif", "#/stewardship/drafting", "#/stewardship/reporting", "#/rfp"]);
 });
 
-test("the StewardIQ sidebar has the final groups and no More (AC-101)", () => {
+// The list pane of the research workbench (spec research-workbench, slice 7) replaces the three groups of slice 8 of stewardiq-stewardos.
+test("the StewardIQ list pane has the workbench groups and no More (AC-59, AC-101)", () => {
   const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
   assert.deepEqual(groups, [
     ["StewardIQ", ["Overview"]],
-    ["Engage", ["Issuer 360", "Engagements", "Drafting"]],
-    ["Vote", ["ProxyBeacon", "What-If Simulator"]],
-    ["Review and report", ["Review Queue", "Reporting", "RFP Answers"]],
+    ["Engage", ["Issuer 360", "Engagements", "Universes", "Drafting"]],
+    ["Vote · ProxyBeacon", ["ProxyBeacon", "Policy", "SEC lab", "Shadow and audit", "What-If"]],
+    ["Review and report", ["Review Queue", "Reporting"]],
   ]);
 });
 

@@ -40,3 +40,13 @@
 
 .eng-universes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; }
 @media (min-width: 1200px) { .eng-universes { grid-template-columns: minmax(0, 1fr) 360px; } }
+
+/* Open issues are a table (spec research-workbench, slice 7): hairlines only; the selected row is bold with a mark on its left edge. */
+.eng-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.eng-table th { padding: 4px 8px; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
+.eng-table td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: anywhere; }
+.eng-table tr[data-row] { cursor: pointer; }
+.eng-table tr[aria-selected="true"] td { font-weight: 500; }
+.eng-table tr[aria-selected="true"] td:first-child { border-left: 2px solid var(--arp-run); }
+.eng-page .eng-table button.eng-issue { display: inline; width: auto; padding: 0; background: transparent; font: inherit; }
+.eng-page .eng-table button.eng-issue:hover:not(:disabled), .eng-page .eng-table button.eng-issue[aria-expanded="true"] { background: transparent; }

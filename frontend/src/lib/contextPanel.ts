@@ -25,6 +25,9 @@ export type PanelSelection = {
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  /** Tabs named for what the selection is (`Item`, `Position`, `Run` …; spec research-workbench, decision 9). They come before
+   * `Source`, `Checks` and `Trace`, and the first one is open when the person has chosen no tab. */
+  panes?: { id: string; label: string; content: ReactNode }[];
   /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
    * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
   clearOnEscape?: () => void;
@@ -70,9 +73,12 @@ export function useContextPanel() {
   const docked = useNarrow(DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
   const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
-  const [chosen, setChosen] = useState<PanelTab | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [selection, setSelection] = useState<PanelSelection | null>(null);
   const shown = docked ? prefs.open : overlay;
+  // A new selection with named tabs opens on its first one, whatever tab the last selection had open.
+  const paneKey = selection?.panes?.length ? selection.title : null;
+  useEffect(() => { if (paneKey !== null) setChosen(null); }, [paneKey]);
   const returnTo = useRef<HTMLElement | null>(null);
 
   const update = useCallback((next: Partial<Prefs>) => {
@@ -180,4 +186,24 @@ export function useShowSource() {
   const latest = useRef(show); // `show` changes whenever the panel opens or closes
   latest.current = show;
   return useCallback(() => latest.current("source"), []);
+}
+
+/** A stable function that opens the panel on the tab it shows: call it when a row is picked, so a panel that is closed (below
+ * 1600 px it starts closed) shows the row's details. */
+export function useShowPanel() {
+  const show = useContext(PanelShowContext);
+  const latest = useRef(show);
+  latest.current = show;
+  return useCallback(() => latest.current(), []);
+}
+
+/** A table row's click for a page whose picked row opens in the panel: the pick opens the panel (below 1600 px it starts closed),
+ * and a click on the picked row clears it, unless the panel is closed: then it opens again on that row. */
+export function useRowPick() {
+  const show = useShowPanel();
+  const shown = useContext(PanelShownContext);
+  return useCallback((on: boolean, select: () => void, clear: () => void) => {
+    if (on && shown) clear();
+    else { select(); show(); }
+  }, [shown, show]);
 }

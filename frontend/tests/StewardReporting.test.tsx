@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { WithPanel } from "./panelHarness";
 import { canRatify, e8Label } from "../src/features/stewardiq/reporting/reporting";
 import { setMe } from "../src/lib/auth";
 
@@ -52,9 +53,14 @@ function stub(role: string, runs: object[] = [], userId = "u1") {
 function mount() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <StewardReporting />
+      <WithPanel><StewardReporting /></WithPanel>
     </QueryClientProvider>,
   );
+}
+
+/** A saved run is decided in the panel: open the first one. */
+async function openFirstRun() {
+  fireEvent.click(await waitFor(() => { const r = document.querySelector("tr[data-row]"); if (!r) throw new Error("no row"); return r; }));
 }
 
 afterEach(() => {
@@ -134,6 +140,7 @@ describe("Layer B narrative", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    await openFirstRun();
     const ratify = await screen.findByRole("button", { name: "Ratify" });
     await waitFor(() => expect((ratify as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(ratify);
@@ -146,6 +153,7 @@ describe("Layer B narrative", () => {
     const calls = stub("approver", [{ ...RUN, status: "draft" }], "approver2");
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await waitFor(() => expect(ratify.disabled).toBe(false));
     await act(async () => {
@@ -169,6 +177,7 @@ describe("Layer B narrative", () => {
     });
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await waitFor(() => expect(ratify.disabled).toBe(false));
     fireEvent.click(ratify);
@@ -180,6 +189,7 @@ describe("Layer B narrative", () => {
     stub("approver", [{ ...RUN, status: "draft", generated_by: "approver1" }], "approver1");
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Layer B narrative" }));
+    await openFirstRun();
     const ratify = (await screen.findByRole("button", { name: "Ratify" })) as HTMLButtonElement;
     await new Promise((r) => setTimeout(r, 50));
     expect(ratify.disabled).toBe(true);
