@@ -9,7 +9,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = ["stewardiq", "transitionIntel", "rdLab", "dataHub"]
+WORKSPACES = ["transitionIntel", "rdLab", "dataHub"]  # StewardIQ opens on its cockpit (research-workbench slice 7)
 T = "2026-11-22T10:00:00Z"
 R1 = {"run_id": "r1", "run_type": "emerging_themes", "status": "running", "review_count": 0, "company_count": 480,
       "completed_count": 212, "failed_count": 0, "params": {}, "created_at": T, "updated_at": T}

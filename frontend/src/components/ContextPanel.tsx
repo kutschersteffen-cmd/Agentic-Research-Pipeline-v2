@@ -1,6 +1,6 @@
 import "./contextPanel.css";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, type ContextPanelState, type PanelTab } from "../lib/contextPanel";
+import { PANEL_MAX, PANEL_MIN, PANEL_TAB_LABEL, type ContextPanelState } from "../lib/contextPanel";
 import type { AskChatState } from "../lib/useAskChat";
 import { AskTab } from "./AskTab";
 
@@ -10,8 +10,14 @@ const STEP = 16; // px per arrow key on the grip
  * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
 export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
   const { selection } = panel;
-  const tabs: PanelTab[] = [...(["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null), "ask"];
-  const tab = panel.chosen && tabs.includes(panel.chosen) ? panel.chosen : tabs[0];
+  const fixed = (["source", "checks", "trace"] as const).filter((t) => selection?.tabs[t] != null);
+  const tabs: { id: string; label: string }[] = [
+    ...(selection?.panes ?? []).map((p) => ({ id: p.id, label: p.label })),
+    ...fixed.map((t) => ({ id: t, label: PANEL_TAB_LABEL[t] })),
+    { id: "ask", label: PANEL_TAB_LABEL.ask },
+  ];
+  const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0].id;
+  const pane = selection?.panes?.find((p) => p.id === tab);
   return (
     <aside className="ctx-panel" aria-label="Context">
       <Grip panel={panel} />
@@ -28,11 +34,11 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
       </header>
       <div className="ctx-tabs" role="tablist" aria-label="Panel">
         {tabs.map((t) => (
-          <button key={t} type="button" role="tab" id={`ctx-tab-${t}`} aria-controls="ctx-tabpanel" aria-selected={t === tab} onClick={() => panel.setTab(t)}>{selection?.tabLabels?.[t] ?? PANEL_TAB_LABEL[t]}</button>
+          <button key={t.id} type="button" role="tab" id={`ctx-tab-${t.id}`} aria-controls="ctx-tabpanel" aria-selected={t.id === tab} onClick={() => panel.setTab(t.id)}>{t.label}</button>
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : selection?.tabs[tab]}
+        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
       </div>
     </aside>
   );

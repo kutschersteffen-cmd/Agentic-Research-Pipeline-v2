@@ -4,6 +4,7 @@ export const queryKeys = {
   waiting: ["waiting"] as const,
   allRuns: ["runs", "all"] as const,
   reviewItems: ["review", "items"] as const,
+  ratings: ["ratings", "list"] as const,
   turnThreads: ["agent", "turn-threads"] as const,
   simulatedSchema: ["climate", "simulated-schema"] as const,
   runProgress: (runId: string) => ["run", runId, "progress"] as const,

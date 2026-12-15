@@ -13,17 +13,8 @@ def _box(loc):
     return loc.bounding_box()
 
 
-def _stub_pending_draft(pg):
-    """Give StewardIQ's Drafting step one pending draft so its Engage and draft process is open and waiting."""
-    pg.route(
-        "**/api/stewardship/drafts",
-        lambda route: route.fulfill(json={"drafts": [{"draft_id": "drf_e2e_wait", "status": "draft"}]}),
-    )
-
-
 def test_step_focus_visible(page):  # noqa: F811
-    _stub_pending_draft(page)
-    _open(page, "/#/stewardiq")
+    _open(page, "/#/dataHub")
     step = page.locator("a.wsp-step").first  # workspace page slice 4: a step card is a link
     step.focus()
     page.keyboard.press("Shift+Tab")
@@ -63,7 +54,7 @@ PURPOSE = ".wk-head-purpose"
 
 
 def test_ac30_drawing_left_of_title(page):  # noqa: F811
-    _open(page, "/#/stewardiq")
+    _open(page, "/#/dataHub")
     assert page.locator(".page svg.ws-drawing").count() == 1
     d, h1 = _box(page.locator(FIG)), _box(page.locator(TITLE))
     assert abs(d["width"] - 150) <= 1, d  # the head's drawing size
@@ -71,14 +62,8 @@ def test_ac30_drawing_left_of_title(page):  # noqa: F811
 
 
 def test_ac30b_drawing_shown_on_phone(page):  # noqa: F811
-    _open(page, "/#/stewardiq", 390, 844)
+    _open(page, "/#/dataHub", 390, 844)
     assert _style(page.locator(HEAD_DRAWING), "display") != "none"
-
-
-def test_ac31_wait_accent(page):  # noqa: F811
-    _stub_pending_draft(page)
-    _open(page, "/#/stewardiq")
-    assert page.locator(f"{HEAD_DRAWING} .ws-accent-wait").count() == 1
 
 
 def test_drawing_now_accent(page):  # noqa: F811
@@ -95,14 +80,14 @@ def _overlap(a, b):
 
 @pytest.mark.parametrize("width", [1100, 1280, 1440])
 def test_drawing_clears_intro(page, width):  # noqa: F811
-    _open(page, "/#/stewardiq", width, 900)
+    _open(page, "/#/dataHub", width, 900)
     d, intro = _box(page.locator(FIG)), _box(page.locator(PURPOSE))
     assert d["x"] + d["width"] <= intro["x"] + 0.5, (intro, d)
 
 
 @pytest.mark.parametrize("width", [900, 1024])
 def test_drawing_clears_head_tablet(page, width):  # noqa: F811
-    _open(page, "/#/stewardiq", width, 900)
+    _open(page, "/#/dataHub", width, 900)
     d = _box(page.locator(FIG))
     assert d and abs(d["width"] - 150) <= 1
     for sel in (TITLE, PURPOSE):

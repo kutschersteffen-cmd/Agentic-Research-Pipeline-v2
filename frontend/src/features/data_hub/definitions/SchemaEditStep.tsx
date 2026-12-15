@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { FileLink } from "../../../components/FileLink";
 import { SchemaFieldsEditor } from "../../../components/SchemaFieldsEditor";
-import { useContextSelection, useShowSource } from "../../../lib/contextPanel";
+import { useContextSelection, useShowPanel } from "../../../lib/contextPanel";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { PreviewHitsButton } from "./PreviewHitsButton";
 import { fieldTags, schemaChanges, searchTerms, termKey } from "./schemaEdit";
@@ -43,16 +43,18 @@ function useFieldSelection(schema: DataPointSchema, field: FieldDefinition | und
   const selection = useMemo(() => field && {
     title: field.name,
     detail: `${schema.name} · v${schema.version}`,
-    tabLabels: { source: "Field" },
-    tabs: {
-      source: (
+    tabs: {},
+    panes: [{
+      id: "field",
+      label: "Field",
+      content: (
         <dl className="defs-panel-field">
           <dt>Instruction</dt><dd>{field.extraction_instructions || "—"}</dd>
           <dt>Where to look</dt><dd>—</dd>
           <dt>Search terms</dt><dd>—</dd>
         </dl>
       ),
-    },
+    }],
   }, [schema.name, schema.version, field]);
   useContextSelection(selection ?? null);
 }
@@ -111,7 +113,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
   useFieldSelection(schema, field);
-  const showField = useShowSource(); // below 1600 px the panel is closed until a field is picked
+  const showField = useShowPanel(); // below 1600 px the panel is closed until a field is picked
   return (
     <>
       <ul className="defs-fields" aria-label="Fields">
