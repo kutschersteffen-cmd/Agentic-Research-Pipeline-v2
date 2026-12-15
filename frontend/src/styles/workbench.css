@@ -98,7 +98,7 @@
 /* The Stewardship dossier on a workbench page: no frame, no banded header, an outlined action (decision 7). */
 .app-main .wb-page .i360-dossier .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .app-main .wb-page .i360-dossier .data-table :is(th, td) { padding: 8px 10px 8px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--arp-line); }
-.app-main .wb-page .i360-actions button { background: none; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
+.app-main .wb-page .i360-actions button { background: none; border: 1px solid var(--arp-ghostEdge); color: var(--arp-ink); }
 .wb-spark { display: block; color: var(--arp-run); }
 
 /* A phone (759 px and less): the rail is a 56 px bar at the bottom, and the list pane is the page until a row is opened. */
