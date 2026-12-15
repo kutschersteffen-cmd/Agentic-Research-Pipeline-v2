@@ -100,6 +100,18 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/R9"));
   });
 
+  it("Start still works when the run list holds records with the fewest fields", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "rN", run_type: "extraction", status: "running" }] } as never);
+    const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "rN" }) as never);
+    mount("check");
+    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
+    fireEvent.click(await within(tab).findByRole("button", { name: "Start" }));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
+  });
+
   it("a failed start shows the error and allows another try", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);

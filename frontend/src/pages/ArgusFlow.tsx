@@ -164,7 +164,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
       }
     });
   };
-  const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params.schema_id === choiceId)) : null;
+  const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params?.schema_id === choiceId)) : null;
   const plan = flow ? runPlan(flow, schema, role === "approver", lastRun) : null;
   const selection = useMemo<PanelSelection | null>(() => flow && plan ? {
     title: "Setup",

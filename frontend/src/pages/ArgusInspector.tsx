@@ -42,7 +42,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const names = new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
   const ordered = useMemo(
-    () => [...(calls.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    () => [...(calls.data ?? [])].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))
       .filter((c) => (!companyId || c.company_id === companyId) && (!fieldId || c.field_id === fieldId)),
     [calls.data, companyId, fieldId],
   );
@@ -104,7 +104,7 @@ function StepDetail({ callId }: { callId: number }) {
   if (d.redacted) return <p className="muted ctx-empty">Hidden for your role</p>;
   return (
     <div className="step-detail">
-      <p className="mono">{d.model} · {d.seconds.toFixed(1)} s · {d.input_tokens} in · {d.output_tokens} out</p>
+      <p className="mono">{[d.model, d.seconds != null && `${d.seconds.toFixed(1)} s`, d.input_tokens != null && `${d.input_tokens} in`, d.output_tokens != null && `${d.output_tokens} out`].filter(Boolean).join(" · ")}</p>
       {d.system && <><h3>System</h3><pre>{d.system}</pre></>}
       <h3>Prompt</h3>
       <pre>{d.prompt}</pre>

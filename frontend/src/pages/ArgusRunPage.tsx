@@ -139,7 +139,7 @@ function RunLog({ runId, live, names }: { runId: string; live: boolean; names: M
   if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
   const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id ?? "", c.model].filter(Boolean).join(" · ");
   const needle = text.trim().toLowerCase();
-  const rows = [...calls.data].sort((a, b) => a.created_at.localeCompare(b.created_at)).filter((c) => !needle || line(c).toLowerCase().includes(needle));
+  const rows = [...calls.data].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "")).filter((c) => !needle || line(c).toLowerCase().includes(needle));
   return (
     <div className="run-log">
       <input type="search" aria-label="Filter calls" placeholder="Filter" value={text} onChange={(e) => setText(e.target.value)} />

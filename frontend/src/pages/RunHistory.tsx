@@ -8,18 +8,20 @@ import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
 
+const ALL = "All"; // the select reads "All" as its text and its value
+
 /** `#/argus/runs[?run=<id>]`: every run in one table, the chosen one with all its details in the panel's `Run` tab (spec research-workbench, slice 5). */
 export function RunHistory({ search }: { search: string }) {
-  const [filter, setFilter] = useState<string>("");
+  const [filter, setFilter] = useState<string>(ALL);
   const { busyId, error: resumeError, summary, resumeAll } = useResume();
   const list = useQuery(runListQuery);
   const all = list.data;
-  const runs = useMemo(() => (filter ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
+  const runs = useMemo(() => (filter !== ALL ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
   const wanted = new URLSearchParams(search).get("run");
   const chosen = runs.find((r) => r.run_id === wanted) ?? null;
   useRunSelection(chosen, true);
   const resumable = resumableFailedRuns(runs);
-  const totalCost = runs.reduce((sum, r) => sum + r.estimated_cost_usd, 0);
+  const totalCost = runs.reduce((sum, r) => sum + (r.estimated_cost_usd ?? 0), 0);
   const shownError = list.error ? `Runs could not be loaded: ${list.error.message}.` : resumeError?.message;
 
   return (
@@ -31,7 +33,7 @@ export function RunHistory({ search }: { search: string }) {
         <label className="field-label inline-label">
           Run type
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">All</option>
+            <option value={ALL}>All</option>
             {Object.entries(RUN_TYPE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
@@ -73,7 +75,7 @@ export function RunHistory({ search }: { search: string }) {
             ))}
           </tbody>
         </table>
-        {list.isSuccess && runs.length === 0 && <p className="scr-empty">No runs{filter ? " of this type" : ""} yet.</p>}
+        {list.isSuccess && runs.length === 0 && <p className="scr-empty">No runs{filter !== ALL ? " of this type" : ""} yet.</p>}
       </div>
     </section>
   );
