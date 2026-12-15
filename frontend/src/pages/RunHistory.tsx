@@ -61,7 +61,7 @@ export function RunHistory({ search }: { search: string }) {
                 <td className="mono">{r.run_id}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
                 <td>
-                  {r.status.replace(/_/g, " ")}
+                  <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
                   {r.params?.batch === true && " · batch"}
                   {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
                 </td>

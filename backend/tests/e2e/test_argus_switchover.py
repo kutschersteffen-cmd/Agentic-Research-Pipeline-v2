@@ -4,6 +4,7 @@ import os
 import re
 
 import pytest
+from playwright.sync_api import expect
 
 from arp.config import Settings
 
@@ -15,7 +16,7 @@ pytestmark = [
 ]
 
 STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a hand-over with companies opens step 1
-NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/settings$")  # a plain new extraction opens Settings (spec app-layout-linear, slice 5)
+NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are the panel's Setup tab (spec research-workbench, slice 5)
 
 
 @pytest.fixture
@@ -45,7 +46,7 @@ def _lands_on_a_new_flow(page, route: str) -> str:
     before = _flow_count(page)
     page.goto(f"{URL}/#/{route}")
     page.wait_for_url(NEW_FLOW)
-    page.get_by_role("navigation", name="Setup steps").wait_for()
+    page.locator("aside.wb-list ol.dot-stepper").wait_for()
     assert _flow_count(page) == before + 1, f"{route} must create exactly one flow"
     return NEW_FLOW.search(page.url).group(1)
 
@@ -54,7 +55,7 @@ def test_old_extraction_routes_land_on_the_argus_start_page(page):  # AC-62
     for route in ("extraction/companies/auto", "extraction"):
         page.goto(f"{URL}/#/{route}")
         page.wait_for_function("() => location.hash === '#/argus'")
-        page.get_by_role("link", name="New extraction run →").wait_for()
+        page.get_by_role("link", name="Start extraction").first.wait_for()
         assert page.evaluate("location.hash") == "#/argus"
     assert page.console_errors == []
 
@@ -77,7 +78,7 @@ def test_transition_plan_opens_a_new_flow_with_the_template_preselected(page):  
 
 def test_back_after_a_redirect_does_not_create_another_flow(page):
     page.goto(f"{URL}/#/argus")
-    page.get_by_role("link", name="New extraction run →").wait_for()
+    page.get_by_role("link", name="Start extraction").first.wait_for()
     _lands_on_a_new_flow(page, "identity")
     after = _flow_count(page)
     page.go_back()
@@ -112,7 +113,7 @@ def _theme_run() -> str:
 
 def _shows_handed_over(page, names):
     page.wait_for_url(STEP_1)
-    page.get_by_role("navigation", name="Setup steps").wait_for()
+    page.locator("aside.wb-list ol.dot-stepper").wait_for()
     for name in names:
         page.get_by_text(name).first.wait_for()
         assert page.get_by_text(name).count() >= 1
@@ -135,7 +136,7 @@ def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
     fid = STEP_1.search(page.url).group(1)
     rows = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["companies"]
     assert len(rows) >= 1  # the seeded demo holdings
-    page.get_by_role("navigation", name="Setup steps").wait_for()
+    page.locator("aside.wb-list ol.dot-stepper").wait_for()
     page.get_by_text(rows[0]["name"]).first.wait_for()
     assert page.get_by_text(rows[0]["name"]).count() >= 1
 
@@ -194,23 +195,24 @@ def old_runs():
 
 def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):  # AC-69
     for run_type, run_id, results, reviews in old_runs:
-        page.goto(f"{URL}/#/history/{run_id}")
+        page.goto(f"{URL}/#/argus/runs?run={run_id}")
         row = page.get_by_role("row").filter(has_text=run_id)
         row.wait_for()
         cells = row.inner_text()
         assert f"{results}/{results}" in cells, (run_type, cells)
         if reviews:
-            row.get_by_role("button", name="Review").click()
-            page.wait_for_function("() => [...document.querySelectorAll('option')].some(o => /^All runs \\(\\d+ items\\)$/.test(o.textContent))")
-            # the run's option shows (0) until its items have loaded (the status line used to load them before this page opened), so wait for the count
-            page.wait_for_function("([id, n]) => [...document.querySelectorAll('option')].some(o => o.textContent.includes(id) && o.textContent.endsWith(`(${n})`))", arg=[run_id, reviews])
-            option = page.locator("option").filter(has_text=run_id)
-            assert option.inner_text().endswith(f"({reviews})"), (run_type, option.inner_text())
+            if not page.locator("aside.ctx-panel").count():
+                page.get_by_role("button", name="Panel").click()  # the selected run's Run tab links to its review items
+            page.locator("aside.ctx-panel").get_by_role("link", name=re.compile(r"\d+ to review")).click()
+            page.wait_for_url(re.compile(re.escape(run_id)))
+            if run_type in ("extraction", "transition_plan"):  # Argus Review lists the run's items; the other types keep their own review page
+                expect(page.locator("p.rv-need")).to_have_text(f"{reviews} need you")
+                assert page.locator("main#main table tbody tr").count() == reviews, run_type
     assert page.console_errors == []
 
 
 ALL_SCREENS = [  # the sidebar and the All screens list (App.tsx TABS), minus the company page that needs a ref
-    "home", "stewardiq", "argus", "argus/walkthrough", "transitionIntel", "rdLab", "dataHub", "search", "securityMaster", "feeds",
+    "home", "stewardiq", "argus", "argus/inspector", "transitionIntel", "rdLab", "dataHub", "search", "securityMaster", "feeds",
     "issues", "smartSearch", "outputs", "theme", "taxonomy", "emergingThemes", "themes", "backgroundAgents", "transitionBarrier",
     "portfolio-monitoring", "review", "history", "plans", "stewardship", "engagement", "reporting",
     "valueChain", "rfp", "library",
@@ -225,17 +227,17 @@ def test_no_screen_shows_the_old_pipeline_diagrams(page):  # AC-66
         assert page.locator(".pipeline-rf, .stage-rf").count() == 0, screen
 
 
-def test_company_upload_only_on_step_1_and_document_upload_only_on_step_2(page):  # AC-66 (Argus pages, owner 2026-11-10)
+def test_company_and_document_upload_only_on_step_1(page):  # AC-66 (Argus pages, owner 2026-11-10; the documents moved into step 1 with spec research-workbench, slice 5)
     api = page.request
     fid = _ok(api.post(API + "/api/argus/flows"))["flow_id"]
     _ok(api.post(f"{API}/api/argus/flows/{fid}/companies", data={"company": {"name": "Upload Check Co"}}))
     _ok(api.patch(f"{API}/api/argus/flows/{fid}", data={"source": "upload", "step": 3}))
     company_upload, file_inputs = {}, {}
-    for route in (f"argus/{fid}/1", f"argus/{fid}/2", f"argus/{fid}/3", "argus", "argus/walkthrough", "review"):
+    for route in (f"argus/{fid}/1", f"argus/{fid}/3", "argus", "argus/inspector", "review"):
         page.goto(f"{URL}/#/{route}")
         page.locator("main#main h1").first.wait_for()
         page.wait_for_load_state("networkidle")
         company_upload[route] = page.get_by_role("region", name="Add companies").count()
         file_inputs[route] = page.locator("main input[type=file]").count()
     assert [r for r, n in company_upload.items() if n] == [f"argus/{fid}/1"]
-    assert [r for r, n in file_inputs.items() if n] == [f"argus/{fid}/1", f"argus/{fid}/2", "argus"]  # step 2's are document uploads; the Overview's Research Desk card has a drop zone (spec desk-uploads-ledger, slice 3)
+    assert [r for r, n in file_inputs.items() if n] == [f"argus/{fid}/1"]  # step 1 holds the company upload and the document uploads

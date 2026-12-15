@@ -69,7 +69,7 @@ FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex"
 
 
 def _rows(page, run_id=None):
-    return page.locator(".rv-row[role=button]", has_text=FIELD[run_id]) if run_id else page.locator(".rv-row[role=button]")
+    return page.locator("tr.rv-row", has_text=FIELD[run_id]) if run_id else page.locator("tr.rv-row")
 
 
 def test_one_table_lists_a_conflict_a_found_document_and_a_value(page, three_kinds):  # AC-53

@@ -64,7 +64,6 @@ def _open_step_3(page, tmp_path):
         options = page.locator("#argus-template option").filter(has_text=re.compile(name, re.I))
         page.wait_for_function("() => document.querySelectorAll('#argus-template option').length > 3")  # the template list loads after the headings
         assert options.count() >= 1  # AC-25
-    assert page.locator("details.argus-settings").get_attribute("open") is None
     saved = page.locator("#argus-saved-schema")
     saved.select_option(label=saved.locator("option").filter(has_text=SCHEMA).first.inner_text())
     table = page.get_by_role("table", name="Fields to extract")
@@ -72,7 +71,8 @@ def _open_step_3(page, tmp_path):
     headers = table.locator("thead th").all_inner_texts()
     assert [h.strip().lower() for h in headers] == ["field", "type", "unit", "what it means", "look in"]  # AC-26
     assert table.locator("tbody tr").count() == 4
-    start = page.get_by_role("button", name=f"Try {SCHEMA} on 1 company")  # AC-29
+    page.get_by_role("button", name="Panel").click()  # the panel is closed until opened
+    start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)  # AC-29: Start is in the panel's Setup tab (spec research-workbench, slice 5)
     start.wait_for()
     return fid, start
 
@@ -90,14 +90,14 @@ def test_step_3_starts_a_trial(page, tmp_path):
     fid, start = _open_step_3(page, tmp_path)
     start.click()
     # Starting scans earlier runs and launches the run, slower on a cold stack; an error the page shows fails fast.
-    page.wait_for_function("() => location.hash.startsWith('#/argus/monitor/') || document.querySelector('[role=alert]')", timeout=45_000)
+    page.wait_for_function("() => location.hash.startsWith('#/argus/run/') || document.querySelector('[role=alert]')", timeout=45_000)
     alert = page.locator("[role=alert]")
     assert not alert.count(), f"Start failed on the page: {alert.first.inner_text()}"
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
-    assert page.evaluate("location.hash") == f"#/argus/monitor/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # the Monitor follows the run
+    assert page.evaluate("location.hash") == f"#/argus/run/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # the run page follows the run
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["step"] in (4, 5)  # 5 once the one-company trial has finished
     assert page.console_errors == []
     run_id = _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
-    page.goto(f"{URL}/#/history/{run_id}")  # AC-70: a run started from step 3 is listed in Run History
+    page.goto(f"{URL}/#/argus/runs?run={run_id}")  # AC-70: a run started from step 3 is listed in Run History
     page.get_by_role("row").filter(has_text=run_id).wait_for()
     assert page.get_by_role("row").filter(has_text=run_id).count() == 1

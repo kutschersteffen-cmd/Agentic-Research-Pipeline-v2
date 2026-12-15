@@ -32,7 +32,7 @@ export function ArgusView({ search }: { search: string }) {
               <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; })}>
                 <td className="mono">{r.run_id}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
-                <td>{r.status.replace(/_/g, " ")}</td>
+                <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
                 <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
                 <td className="mono">{when(r.created_at)}</td>
                 <td>{ARGUS_RUN_TYPES.includes(r.run_type) && <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${r.run_id}`}>Open</a>}</td>

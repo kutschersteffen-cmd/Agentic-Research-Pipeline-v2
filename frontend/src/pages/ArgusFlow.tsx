@@ -4,7 +4,7 @@ import { CompanyFields, CompanyPicker, type OneCompany } from "../components/Com
 import { AskArpCard } from "../components/argus/AskArpCard";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FlowSetup } from "../components/argus/FlowSetup";
-import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -14,7 +14,7 @@ import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
-import type { ArgusFlow as Flow, DataPointSchema } from "../types";
+import type { ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -64,6 +64,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
   const [companiesTable, focusRow] = useRowFocus();
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
+  const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const starting = useRef(false); // one run per click, even before `busy` re-renders the button
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
@@ -90,6 +91,15 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const choice = flow?.schema_choice;
   const choiceId = choice?.schema_id ?? null;
   const choiceVersion = choice?.version ?? null;
+  useEffect(() => {
+    setPastRuns(null);
+    if (!choiceId) return;
+    let live = true;
+    api.listRuns("extraction").then((r) => live && setPastRuns((r as { runs: RunManifest[] }).runs), () => {});
+    return () => {
+      live = false;
+    };
+  }, [choiceId]);
   useEffect(() => {
     setSchema(null);
     if (!choiceId || !choiceVersion) return;
@@ -154,7 +164,8 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
       }
     });
   };
-  const plan = flow ? runPlan(flow, schema, role === "approver") : null;
+  const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params.schema_id === choiceId)) : null;
+  const plan = flow ? runPlan(flow, schema, role === "approver", lastRun) : null;
   const selection = useMemo<PanelSelection | null>(() => flow && plan ? {
     title: "Setup",
     detail: flow.flow_id,
@@ -162,7 +173,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
     named: [{ label: "Setup", content: <FlowSetup flow={flow} busy={busy} act={act} summary={plan.lines} error={error} onStart={start} /> }],
   // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  } : null, [flow, busy, act, error, schema, role]);
+  } : null, [flow, busy, act, error, schema, role, lastRun]);
   useContextSelection(selection);
 
   if (missing)
@@ -204,7 +215,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
       {step === "check" ? (
         <FlowCheck plan={plan!} />
       ) : step === 3 ? (
-        <ArgusSchema flow={flow} busy={busy} act={act} />
+        <ArgusSchema flow={flow} busy={busy} act={act} onReleased={setSchema} />
       ) : (
         <>
         <div className="stp">
@@ -334,7 +345,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
 }
 
 /** What starting the flow will do, in lines (the panel's "What will happen") and the one note a draft schema adds. */
-function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean) {
+function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean, lastRun: string | null) {
   const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
   const withFiles = new Set(kept.map((f) => f.company_id));
   const skipped = (id: string) => flow.repeat[id] === "skip" && flow.repeat_rows.some((r) => r.kind === "same" && r.company_id === id);
@@ -344,6 +355,7 @@ function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean
   const lines = [
     `${companies.length} ${companies.length === 1 ? "company" : "companies"} with ${kept.length} ${kept.length === 1 ? "document" : "documents"} are read.`,
     `Schema: ${schema ? `${schema.name}${flow.schema_choice?.version ? ` v${flow.schema_choice.version}` : ""}` : "not chosen yet"}.`,
+    ...(lastRun ? [lastRun] : []),
     `Settings: ${settings.profile ?? "Standard"}, mode ${settings.overrides?.mode ?? settings.mode}.`,
     ...(note ? [note] : []),
     "The run starts at once and opens its own page.",

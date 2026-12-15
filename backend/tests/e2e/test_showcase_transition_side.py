@@ -39,9 +39,11 @@ def open_failure(page, company_errors):
     page.route("**/api/runs/identity_failed1/failure", lambda r: r.fulfill(json={
         "run_id": "identity_failed1", "status": "partially_completed", "error": None, "traceback": None,
         "company_errors": company_errors}))
-    page.goto(f"{URL}/#/history")
-    page.get_by_role("button", name="Details for identity_failed1").click()
-    return page.locator(".failure-details")
+    page.goto(f"{URL}/#/argus/runs?run=identity_failed1")  # the failure details are in the selected run's panel (spec research-workbench, slice 5)
+    page.get_by_role("row").filter(has_text="identity_failed1").wait_for()
+    if not page.locator("aside.ctx-panel").count():
+        page.get_by_role("button", name="Panel").click()
+    return page.locator("aside.ctx-panel .failure-details")
 
 
 def test_company_traceback_is_shown(page):  # AC-19
@@ -132,9 +134,11 @@ def test_step_3_states_time_and_cost_before_a_first_run(page):  # AC-56
                             "year": 2025, "source": "upload", "check": "ok", "passes": True, "state": "kept", "content_key": "k"}])
     page.route(re.compile(r".*/api/runs\?run_type=extraction$"), lambda r: r.fulfill(json={"runs": []}))
     page.goto(f"{URL}/#/argus/{fid}/3")
-    note = page.get_by_text("No earlier run of this template yet, so time and cost are not known. Try it on 1 company first: the run shows both.")
+    page.get_by_role("button", name="Panel").click()  # the note is a line of the Setup tab's summary, above its Start button (spec research-workbench, slice 5)
+    panel = page.locator("aside.ctx-panel")
+    note = panel.get_by_text("No earlier run of this template yet, so time and cost are not known. Try it on 1 company first: the run shows both.")
     note.wait_for()
-    assert note.locator("xpath=..").get_by_role("button").count() >= 1  # in the row of the start button
+    assert panel.get_by_role("button", name="Start", exact=True).count() == 1
 
 
 def field(name, value, state="found"):

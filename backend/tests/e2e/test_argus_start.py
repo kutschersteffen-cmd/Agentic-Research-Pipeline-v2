@@ -1,4 +1,4 @@
-"""Argus Overview (#/argus) against the running app; the second test stubs the run list and review items."""
+"""Argus View (#/argus) against the running app; the second test stubs the run list."""
 
 import os
 
@@ -29,44 +29,37 @@ def page():
         browser.close()
 
 
-def test_argus_overview_shows_head_pills_and_chat(page):
+def test_argus_view_has_one_start_control_and_the_runs_table(page):  # spec research-workbench, slice 5 (AC-36)
     page.goto(URL + "/#/argus")
     page.get_by_role("heading", level=1, name="Argus View").wait_for()
-    assert page.get_by_role("link", name="New extraction run →").get_attribute("href") == "#/argus/new"
-    assert page.get_by_role("link", name="Open Research Desk").get_attribute("href") == "#/argus/desk"
-    pills = page.get_by_role("group", name="Show").get_by_role("button")
-    assert [p.inner_text().rsplit(None, 1)[0] for p in pills.all()] == ["All runs", "Running", "Needs you", "Drafts", "Planned", "Completed"]
-    assert pills.first.get_attribute("aria-pressed") == "true"
-    assert page.get_by_role("link", name="Profile: Standard").get_attribute("href") == "#/argus/settings"
-    assert page.locator("main .orb").count() == 1 and page.get_by_role("region", name="Research Desk").locator(".orb").count() == 1
-    assert page.locator("main").get_by_label("Ask about Argus").count() == 0  # asking lives in the context panel (spec context-panel), not in the page
-    assert [li.inner_text().split("\n")[0] for li in page.get_by_role("list", name="How Argus works").get_by_role("listitem").all()] == ["01 · Plan", "02 · Cite", "03 · Approve"]
+    start = page.locator("main#main").get_by_role("link", name="Start extraction")
+    assert start.count() == 1 and start.get_attribute("href") == "#/argus/new"
+    assert page.get_by_role("region", name="Runs").get_by_role("table").count() == 1
+    assert page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Research Desk").get_attribute("href") == "#/argus/desk"
+    assert page.locator("main .orb").count() == 0 and page.locator("main").get_by_label("Ask about Argus").count() == 0  # asking lives in the context panel
     assert page.console_errors == []
 
 
 def _row(run_id, status, review_count=0, done=0):
     return {"run_id": run_id, "batch_id": None, "batch_index": None, "status": status, "created_at": "2026-10-01T10:00:00Z",
-            "schema_name": "Green capex", "company_count": 4, "completed_count": done, "failed_count": 0, "review_count": review_count}
+            "schema_name": "Green capex", "company_count": 4, "completed_count": done, "failed_count": 0, "review_count": review_count,
+            "run_type": "extraction"}
 
 
-def test_runs_group_by_status_and_filter(page):
-    rows = [_row("r-run", "running", done=2), _row("r-rev", "review", review_count=3, done=4), _row("r-int", "interrupted", done=1), _row("r-done", "completed", done=4)]
-    page.route("**/api/argus/overview", lambda route: route.fulfill(json={"runs": rows, "flows": [], "recent_chats": [], "profile": {"name": "Standard"}}))
-    page.route("**/api/argus/schedules", lambda route: route.fulfill(json=[]))
+def test_runs_table_lists_the_running_run_first_and_shows_it_in_the_panel(page):
+    rows = [_row("r-done", "completed", done=4), _row("r-rev", "review", review_count=3, done=4), _row("r-run", "running", done=2)]
+    page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": rows}) if route.request.method == "GET" else route.continue_())
     page.goto(URL + "/#/argus")
     box = page.get_by_role("region", name="Runs")
     box.get_by_text("r-done").wait_for()
-
-    def titles(name):
-        return [li.locator(".ov-id").inner_text() for li in box.get_by_role("region", name=name).get_by_role("listitem").all()]
-
-    assert titles("Running") == ["r-run"] and titles("Needs you") == ["r-rev", "r-int"] and titles("Completed") == ["r-done"]
-    assert box.get_by_role("link", name="3 to review").get_attribute("href") == "#/argus/review/r-rev"
-    assert box.get_by_role("button", name="Resume").count() == 1
-    assert "50%" in box.get_by_text("r-run").locator("xpath=..").inner_text()
-    page.get_by_role("button", name="Completed").click()
-    assert titles("Completed") == ["r-done"] and box.get_by_role("region", name="Running").count() == 0
-    page.get_by_role("button", name="All runs").click()
-    page.get_by_label("Filter runs").fill("r-int")
-    assert box.locator(".ov-id").all_inner_texts() == ["r-int"]
-    assert page.console_errors == []
+    assert box.locator("tbody tr td:first-child").first.inner_text() == "r-run"  # running first
+    assert "50%" in box.locator("tr", has_text="r-run").inner_text()
+    assert box.get_by_role("link", name="Open run r-run").get_attribute("href") == "#/argus/run/r-run"
+    page.get_by_role("button", name="Panel").click()
+    panel = page.locator("aside.ctx-panel")
+    panel.get_by_role("tab", name="Run").wait_for()
+    assert panel.locator("ol.dot-stepper").count() == 1  # the first running run is the one shown
+    box.locator("tr", has_text="r-done").click()
+    page.wait_for_function("() => location.hash === '#/argus?run=r-done'")
+    assert box.locator("tr[aria-selected=true]").inner_text().startswith("r-done")
+    assert [e for e in page.console_errors if "Failed to load resource" not in e] == []  # the stubbed runs have no detail to fetch

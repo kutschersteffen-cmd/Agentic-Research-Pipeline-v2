@@ -6,6 +6,7 @@ from random import choices, randint
 from string import ascii_lowercase
 
 import pytest
+from playwright.sync_api import expect
 
 from arp.config import Settings
 from tests.e2e import PANEL_CLOSED
@@ -69,7 +70,7 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     for i in range(3):  # AC-56
         assert rows.nth(i).get_by_role("button", name="Edit").count() == 1 and rows.nth(i).get_by_role("button", name="Remove").count() == 1
     assert re.search(r"Central ID [0-9a-f]{8}-[0-9a-f]{4}-", rows.nth(0).inner_text())  # AC-60
-    assert page.locator(".argus-flow .table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth")  # Edit and Remove are in view
+    assert page.locator(".argus-flow .table-wrap").first.evaluate("el => el.scrollWidth <= el.clientWidth")  # Edit and Remove are in view (the first table; the documents table follows it)
 
     rows.nth(0).get_by_role("button", name="Edit").click()  # AC-57
     form = page.get_by_role("form", name=f"Edit {apple}")
@@ -91,7 +92,7 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     dialogs = []
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     rows.filter(has_text=cedar).get_by_role("button", name="Remove").click()  # AC-149
-    page.locator(".stp-rail-head .mono", has_text="2").wait_for()  # two companies left
+    expect(rows).to_have_count(2)  # two companies left
     assert dialogs == [] and table.get_by_text(cedar).count() == 0
 
     def started(route):  # AC-59: the flow as it reads once it has a run
@@ -167,9 +168,9 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
     fid = _flow(page.request, f"name\nAcme {TAG}\n", step=2)
     for bad in ("7", "2.5", "-1"):  # AC-104
         page.goto(f"{URL}/#/argus/{fid}/{bad}")
-        page.wait_for_function(f"() => location.hash === '#/argus/{fid}/2'")
+        page.wait_for_function(f"() => location.hash === '#/argus/{fid}/1'")  # the documents are part of step 1 now (spec research-workbench, slice 5)
         page.get_by_role("table", name="Files").wait_for()
-        assert page.get_by_role("navigation", name="Setup steps").get_by_role("link").nth(2).get_attribute("aria-current") == "step"
+        assert page.locator("aside.wb-list ol.dot-stepper > li").nth(0).get_attribute("aria-current") == "step"
     new = _flow(page.request)  # AC-105: a real step the flow has not reached still opens
     page.goto(f"{URL}/#/argus/{new}/3")
     page.get_by_role("region", name="What to extract").wait_for()
@@ -251,7 +252,7 @@ def test_phone_labels_stay_on_one_line(page):
 def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path):
     a, b = f"Applewood {TAG}", f"Birchwood {TAG}"
     fid = _flow(page.request, f"name\n{a}\n{b}\n", step=2, reporting_year=2025, source="upload")
-    page.goto(f"{URL}/#/argus/{fid}/2")
+    page.goto(f"{URL}/#/argus/{fid}/1")
     page.get_by_label(a, exact=True).wait_for()
     imp = page.get_by_label("From the import folder (not available yet)", exact=True)  # AC-86
     assert imp.is_disabled() and "Available once" not in page.locator(".argus-sources").inner_text()
@@ -264,7 +265,7 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
         page.get_by_label(name, exact=True).set_input_files(str(pdf))
         files.get_by_text(pdf.name).wait_for()
     page.get_by_text("Continue with 2 files for 2 companies").wait_for()  # AC-81: nothing else was clicked
-    go = page.get_by_role("button", name="Continue to schema")
+    go = page.get_by_role("button", name="Continue to profile")
     go.wait_for()
     assert go.is_enabled()
     assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report"  # AC-83
@@ -401,16 +402,20 @@ def test_release_asks_first(page, tmp_path):
     _schema(api, "rel", s, _fields("r", 2))
     page.goto(f"{URL}/#/argus/{fid}/3")
     _choose(page, s)
-    trial = page.get_by_role("button", name=f"Try {s} on 1 company")
+    page.get_by_role("button", name="Panel").click()  # the Setup tab's summary names what the Start will do (spec research-workbench, slice 5)
+    trial = page.locator("aside.ctx-panel .flow-summary li", has_text="A draft runs on one company only")
     trial.wait_for()
+    page.get_by_role("button", name="Close panel").click()  # the panel covers the right of the page, where Release is
     asked = []
     page.once("dialog", lambda d: (asked.append(d.message), d.dismiss()))
     page.get_by_role("button", name="Release", exact=True).click()
     assert asked == [f"Release {s} v1? A released version cannot be changed or withdrawn. It then extracts all 3 companies."]  # AC-95
-    assert trial.count() == 1 and page.get_by_role("button", name="Release", exact=True).count() == 1  # AC-96
+    assert page.get_by_role("button", name="Release", exact=True).count() == 1  # AC-96
     page.once("dialog", lambda d: d.accept())
     page.get_by_role("button", name="Release", exact=True).click()
-    page.get_by_role("button", name=f"Extract {s} v1 for 3 companies").wait_for()  # AC-97
+    page.get_by_role("button", name="Panel").click()
+    page.get_by_text(f"Schema: {s} v1.").wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
+    expect(trial).to_have_count(0)
 
 
 def test_an_unsaved_draft_survives_a_reload_and_stays_in_its_flow(page):
@@ -450,16 +455,16 @@ def test_an_unsaved_draft_survives_a_reload_and_stays_in_its_flow(page):
 def test_settings_are_disabled_while_a_save_is_in_flight(page):
     fid = _flow(page.request)
     page.goto(f"{URL}/#/argus/{fid}/3")
-    page.locator("details.argus-settings summary").click()
+    page.get_by_role("button", name="Panel").click()  # the settings are the panel's Setup tab
     held = []  # the save stays in flight until continued
     page.route(f"**/api/argus/flows/{fid}", lambda route: held.append(route) if route.request.method == "PATCH" else route.continue_())
-    batch = page.get_by_label(re.compile("Batch"))
-    batch.click()
-    page.wait_for_function("() => document.querySelector('#argus-evidence').disabled")  # AC-101
-    assert batch.is_disabled()
+    speed = page.locator("#fs-batch")
+    speed.select_option("batch")
+    page.wait_for_function("() => document.querySelector('#fs-mode').disabled")  # AC-101
+    assert speed.is_disabled()
     held[0].continue_()
-    page.wait_for_function("() => !document.querySelector('#argus-evidence').disabled")
-    assert not batch.is_disabled()
+    page.wait_for_function("() => !document.querySelector('#fs-mode').disabled")
+    assert not speed.is_disabled()
 
 
 def test_a_chosen_schema_that_no_longer_exists_is_cleared_with_a_message(page):
@@ -467,5 +472,5 @@ def test_a_chosen_schema_that_no_longer_exists_is_cleared_with_a_message(page):
     fid = _flow(api, schema_choice={"kind": "schema", "schema_id": f"sch_gone_{TAG}", "version": 1, "profile": None})
     page.goto(f"{URL}/#/argus/{fid}/3")
     page.get_by_text("The schema chosen earlier no longer exists. Choose another.").wait_for()  # AC-102
-    page.get_by_role("button", name="Choose what to extract").wait_for()
+    expect(page.get_by_role("button", name="Continue to check")).to_be_disabled()  # nothing is chosen, so the step cannot move on
     page.wait_for_function("async (u) => (await (await fetch(u)).json()).schema_choice === null", arg=f"{API}/api/argus/flows/{fid}")  # AC-103

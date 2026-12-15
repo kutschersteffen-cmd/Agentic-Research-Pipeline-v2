@@ -95,10 +95,11 @@ def test_ac8_badge_padding(page):
 
 def test_ac2_argus_head_has_no_duplicate_links(page):
     _open(page, "/#/argus")
-    head = page.locator(".wk-head")
+    head = page.locator("main#main header.scr-head").first  # the page's own head (spec research-workbench, slice 5: one Start extraction control)
+    head.wait_for()
     assert head.get_by_role("link", name="Walkthrough").count() == 0
     assert head.get_by_role("link", name="XBRL Facts").count() == 0
-    assert head.get_by_role("link", name="New extraction run →").count() == 1
+    assert head.get_by_role("link", name="Start extraction").count() == 1
     nav = page.get_by_role("navigation", name="Main")
     assert nav.get_by_role("link", name="XBRL Facts").count() == 0
     # The Walkthrough left the navigation (spec app-layout-linear), and the Overview has no "How it works" link.
@@ -115,11 +116,11 @@ def test_ac10_captions_and_passes_on(page):
 
 
 # legacy-screens-linear: no hub is left; the Runs screens have the shared head and no tab strip above it.
-@pytest.mark.parametrize("path,title", [("/#/history", "Run History")])
+@pytest.mark.parametrize("path,title", [("/#/argus/runs", "Argus View / Run history")])
 def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     _open(page, path)
     h1 = page.locator("main h1").first
-    assert h1.inner_text() == title
+    assert h1.inner_text().replace("\n", " ") == title
     box = h1.bounding_box()
     assert box and box["width"] > 1 and box["height"] > 1, "the page's h1 is visible"
     assert page.locator(".hub-nav").count() == 0, "legacy-screens-linear: the Runs tab strip is gone"

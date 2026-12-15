@@ -58,7 +58,7 @@ function Clamped({ text }: { text: string }) {
 }
 
 /** The Profile step of an Argus flow: what to extract, its fields and the repeat warning. The settings and the start are in the panel. */
-export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void; onReleased: (s: DataPointSchema) => void }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
@@ -375,7 +375,9 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                         <button type="button" className="secondary" disabled={busy} onClick={() => {
                           if (!window.confirm(releaseQuestion(schema.name, schema.version ?? 1, companies.length))) return;
                           act(async () => {
-                            setSchema(await api.releaseSchema(schema.schema_id, schema.version ?? 1));
+                            const released = await api.releaseSchema(schema.schema_id, schema.version ?? 1);
+                            setSchema(released);
+                            onReleased(released); // the panel's summary reads the schema too
                             setSaved(newestVersions(await api.listSchemas()));
                           });
                         }}>
