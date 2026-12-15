@@ -22,7 +22,7 @@ export interface ReviewRow {
 }
 
 /** The item's reason codes, from the payload the extraction wrote. */
-export const reasonCodes = (item: ReviewItem): string[] => {
+const reasonCodes = (item: ReviewItem): string[] => {
   const codes = item.payload.reason_codes;
   return Array.isArray(codes) ? codes.map(String) : [];
 };

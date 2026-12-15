@@ -222,11 +222,13 @@ test("matched and reading cells, and the Research Desk box line", () => {
   assert.equal(askFirstLine([{ company_id: "a" }, { company_id: "a" }, { company_id: "b", duplicate_of: "x" }]), "2 documents · 1 company");
 });
 
-test("setupTarget: no step goes to settings, the settings and steps 1 to 3 show themselves, a step that does not exist goes to the furthest reached", () => {
+test("setupTarget: no step, the settings and documents steps go to step 1, steps 1, 3 and check show themselves, a step that does not exist goes to the furthest reached", () => {
   const flow = { flow_id: "F", run_id: "R", step: 2 };
-  assert.deepEqual(setupTarget(undefined, flow), { to: "#/argus/F/settings" });
-  assert.deepEqual(setupTarget("settings", flow), { step: "settings" });
-  assert.deepEqual(setupTarget("2", flow), { step: 2 });
-  assert.deepEqual(setupTarget("zzz", flow), { to: "#/argus/F/2" });
+  assert.deepEqual(setupTarget(undefined, flow), { to: "#/argus/F/1" });
+  assert.deepEqual(setupTarget("settings", flow), { to: "#/argus/F/1" });
+  assert.deepEqual(setupTarget("2", flow), { to: "#/argus/F/1" });
+  assert.deepEqual(setupTarget("3", flow), { step: 3 });
+  assert.deepEqual(setupTarget("check", flow), { step: "check" });
+  assert.deepEqual(setupTarget("zzz", flow), { to: "#/argus/F/1" });
   assert.deepEqual(setupTarget("5", flow, "K"), { to: "#/argus/review/R/K" });
 });

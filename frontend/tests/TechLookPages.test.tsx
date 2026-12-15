@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const flow = (schema_choice: unknown) => ({
-  flow_id: "f1", step: 4, run_id: null, companies: [], rows: [], identity_run_id: null, identity: null, schema_choice,
+  flow_id: "f1", step: 4, run_id: null, companies: [], rows: [], files: [], identity_run_id: null, identity: null, schema_choice,
   settings: {}, repeat: {}, repeat_rows: [], source: "upload", reporting_year: 2025,
 });
 
@@ -33,13 +33,13 @@ describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
   it("names the flow whether or not a schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ kind: "schema", schema_id: "sch_capex", version: 1 }) as never);
     vi.spyOn(api, "getSchema").mockResolvedValue({ name: "Transition capex facts" } as never);
-    render(<ArgusFlow flowId="f1" param="settings" />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 
   it("keeps the same head while no schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
-    render(<ArgusFlow flowId="f1" param="settings" />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 });

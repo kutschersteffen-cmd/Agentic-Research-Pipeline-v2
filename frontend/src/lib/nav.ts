@@ -70,6 +70,20 @@ function companiesMoved(path: string, query: string): string | null {
   return tab === "facts" ? `#/companies/${ref}/data` : null;
 }
 
+/** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
+ * part of the Inspector. A run id after `#/argus/monitor/` or `#/history/` is kept, and so is what follows a walkthrough's run. */
+function argusMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, second, third] = parts;
+  if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
+  if (head !== "argus") return null;
+  if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
+  if (second !== "walkthrough") return null;
+  const rest = parts.slice(2);
+  if (rest.length === 0 || (rest.length === 1 && rest[0] === "run")) return "#/argus/inspector";
+  return `#/argus/inspector/${rest.join("/")}${query}`;
+}
+
 /** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
  * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
 function themeLabMoved(hash: string): string | null {
@@ -103,7 +117,9 @@ export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
-  if (walkthrough) return walkthrough;
+  if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
+  const argus = argusMoved(hash, query);
+  if (argus) return argus;
   const company = companiesMoved(hash, query);
   if (company) return company;
   const themeLab = themeLabMoved(hash);

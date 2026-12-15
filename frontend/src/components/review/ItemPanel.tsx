@@ -132,7 +132,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
 }) {
   const [note, setNote] = useState("");
   return (
-    <div className="rv-head-controls">
+    <div className="rv-head-controls" data-box="decision">
       <label className="rv-note">Note (optional)
         <textarea maxLength={1000} rows={2} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>

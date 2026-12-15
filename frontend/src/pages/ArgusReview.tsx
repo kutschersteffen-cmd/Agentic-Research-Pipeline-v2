@@ -7,6 +7,7 @@ import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } fro
 import { SignedInAs } from "../components/SignedInAs";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
 import { queryKeys } from "../lib/queryClient";
@@ -107,6 +108,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  const showPanel = useOpenPanel(!!chosen); // below 1600 px the decision box is in the panel: it opens with the first row and on every pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
@@ -124,6 +126,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     setPicked(next.key);
     setOverriding(false);
     setError(null);
+    showPanel();
   }
 
   /** The chosen item is decided: it leaves the table and the next row is chosen. */
@@ -253,25 +256,29 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
-            <div className="rv-row rv-row-head" aria-hidden="true">
-              <span>Company</span><span>Field</span><span>Period</span><span>Value</span><span>Conf</span><span>Verifier</span><span>Review reason</span>
-            </div>
-            <div className="rv-rows">
-              {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
-              {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
-              {rows.map((r, i) => (
-                <div key={r.key} className="rv-row" role="button" tabIndex={0} aria-current={i === at}
-                  onClick={() => choose(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                  <span>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</span>
-                  <span className="rv-dim">{r.field}</span>
-                  <span className="rv-dim">{r.period}</span>
-                  <span className="rv-num">{r.value}</span>
-                  <span className="rv-num rv-dim">{r.confidence}</span>
-                  <span className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</span>
-                  <span>{r.reason}</span>
-                </div>
-              ))}
-            </div>
+            <table className="plain-table rv-grid">
+              <thead>
+                <tr>
+                  <th scope="col">Company</th><th scope="col">Field</th><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Conf</th><th scope="col">Verifier</th><th scope="col">Review reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
+                    onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
+                    <td>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</td>
+                    <td className="rv-dim">{r.field}</td>
+                    <td className="rv-dim">{r.period}</td>
+                    <td className="rv-num">{r.value}</td>
+                    <td className="rv-num rv-dim">{r.confidence}</td>
+                    <td className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</td>
+                    <td>{r.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
+            {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
           </div>
         </div>
       </div>

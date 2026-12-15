@@ -34,7 +34,7 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
-    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/monitor", "Monitor"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
+    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
   },
   { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
@@ -84,13 +84,13 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
   w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "monitor", "inspector", "review", "run-review", "ratings", "walkthrough"]);
+export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
-  if (tab === "backgroundAgents" && hrefs.includes("#/history")) return "#/history"; // Background Agents is reached from Run History
+  if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents is reached from Run History
   if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

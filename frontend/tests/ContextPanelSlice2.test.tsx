@@ -43,7 +43,7 @@ function stub(contexts: Record<string, ItemContext> = {}, calls: unknown[] = [])
 }
 const mount = (runId: string | null = null) =>
   render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} needsYou={runId ? undefined : { pendingReview: null, waiting: null }} /></PanelHost></QueryClientProvider>);
-const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
+const rows = () => screen.getAllByRole("row").filter((b) => b.classList.contains("rv-row"));
 const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
 const head = () => document.querySelector<HTMLElement>(".ctx-head")!;
 
@@ -58,7 +58,7 @@ describe("Needs you is Review over every workspace", () => {
     mount();
     expect(await screen.findByRole("heading", { level: 1, name: "Needs you" })).toBeTruthy();
     await waitFor(() => expect(rows()).toHaveLength(3));
-    expect(rows().map((r) => r.querySelector("span")!.firstChild!.textContent)).toEqual(["Co b", "Co a", "Heat pumps"]);
+    expect(rows().map((r) => r.querySelector("td")!.firstChild!.textContent)).toEqual(["Co b", "Co a", "Heat pumps"]);
     expect(screen.getByRole("option", { name: "All runs (3 items)" })).toBeTruthy();
     expect(document.querySelector(".review-item")).toBeNull();
     expect(requests.filter((r) => r === "GET /api/review/items")).toHaveLength(1);
@@ -146,6 +146,8 @@ describe("The chosen item in the panel", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(within(head()).getByRole("heading", { level: 2 }).textContent).toBe("Co b · Field b");
     for (const name of ["Approve", "Override", "Reject"]) expect(within(head()).getByRole("button", { name })).toBeTruthy();
+    const box = head().querySelector<HTMLElement>('[data-box="decision"]'); // research-workbench AC-46: the decision is the one framed box
+    for (const name of ["Approve", "Override", "Reject"]) expect(within(box!).getByRole("button", { name })).toBeTruthy();
     const checks = await waitFor(() => { const t = screen.getByRole("tabpanel", { name: "checks" }); expect(t.textContent).toContain("Unit is not allowed"); return t; });
     for (const text of ["Scope 1 emissions in t CO2e", "0.50", "0.60", "0.40", "0.80", "approve · approver"]) expect(checks.textContent).toContain(text);
   });

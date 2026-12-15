@@ -1,4 +1,5 @@
 // Argus target state, slice 2 (spec argus-target-state): step 1 matched column and Ask ARP, step 2 reading column and boxes.
+// Since research-workbench slice 5 the documents sit under the companies on step 1; the fixtures' `step: 2` only says how far the flow got.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
@@ -10,7 +11,7 @@ const row = (id: string, name: string, problem: string | null) => ({ company_id:
 const file = (id: string, name: string, over: Record<string, unknown> = {}) => ({ key: `${id}:a`, company_id: id, company_name: name, doc_type: "10-K", filename: `${id}.pdf`, year: 2025,
   source: "upload", check: "✓ ok", passes: true, state: "kept", raw_url: "/raw", page_url: null, duplicate_of: null, pages: 120, scanned_pages: 34, ...over });
 const base = { flow_id: "f1", step: 1, created_at: "2026-11-30", updated_at: "2026-11-30", started_by: "u1", started_by_name: "A", identity_run_id: null, source: "filings",
-  companies: [company("eon", "E.ON SE"), company("nuc", "Nucor Corp")], rows: [row("eon", "E.ON SE", "Two issuers match"), row("nuc", "Nucor Corp", null)], files: [] };
+  companies: [company("eon", "E.ON SE"), company("nuc", "Nucor Corp")], rows: [row("eon", "E.ON SE", "Two issuers match"), row("nuc", "Nucor Corp", null)], files: [], repeat: {}, repeat_rows: [], schema_choice: null, settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: null } };
 
 const calls: { path: string; body: string | null }[] = [];
 function stub(flow: Record<string, unknown>, assist: Record<string, unknown> | ((step: number) => Record<string, unknown>)) {
@@ -33,7 +34,8 @@ afterEach(() => {
 
 describe("Argus step 1", () => {
   it("has a Matched column and an Ask ARP card whose buttons open the edit forms", async () => {
-    stub(base, { message: "Check E.ON.", template: "t", issues: 2, actions: [{ kind: "edit_company", label: "Edit E.ON SE", company_id: "eon" }] });
+    const assist = { message: "Check E.ON.", template: "t", issues: 2, actions: [{ kind: "edit_company", label: "Edit E.ON SE", company_id: "eon" }] };
+    stub(base, (step) => (step === 1 ? assist : { message: "", template: "", issues: 0, actions: [] })); // the documents below the table ask for step 2
     render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Companies" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Matched");
@@ -62,8 +64,9 @@ describe("Argus step 2", () => {
     files: [file("eon", "E.ON SE"), file("eon", "E.ON SE", { key: "eon:b", filename: "b.pdf", pages: 10, scanned_pages: 0 }), file("x", "X", { key: "x", filename: "x.xlsx", pages: null, scanned_pages: null })] };
 
   it("reads each file's pages, offers the Research Desk and finds documents for one company", async () => {
-    stub(two, { message: "Nucor Corp has no document yet.", template: "t", issues: 1, actions: [{ kind: "find_documents", label: "Find documents for Nucor Corp", company_id: "nuc" }] });
-    render(<ArgusFlow flowId="f1" param="2" />);
+    const assist = { message: "Nucor Corp has no document yet.", template: "t", issues: 1, actions: [{ kind: "find_documents", label: "Find documents for Nucor Corp", company_id: "nuc" }] };
+    stub(two, (step) => (step === 2 ? assist : { message: "", template: "", issues: 0, actions: [] }));
+    render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Files" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("How it will be read");
     expect(within(table).getByText("scanned, 34 pages need OCR")).toBeTruthy();
@@ -78,11 +81,11 @@ describe("Argus step 2", () => {
 
   it("says 1 page needs OCR for a single scanned page, and has no box without files", async () => {
     stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] }, { message: "", template: "", issues: 0, actions: [] });
-    const { unmount } = render(<ArgusFlow flowId="f1" param="2" />);
+    const { unmount } = render(<ArgusFlow flowId="f1" param="1" />);
     expect(await screen.findByText("scanned, 1 page needs OCR")).toBeTruthy();
     unmount();
     stub({ ...two, files: [] }, { message: "", template: "", issues: 0, actions: [] });
-    render(<ArgusFlow flowId="f1" param="2" />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     await screen.findByText(/No documents yet/);
     expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull();
   });

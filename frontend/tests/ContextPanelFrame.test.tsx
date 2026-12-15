@@ -21,7 +21,7 @@ function viewport(width: number) {
   const matches = (q: string) => (q === DOCKED ? width >= 1600 : q === WIDE ? width >= 1280 : q === "(min-width: 641px) and (max-width: 1279px)" ? width >= 641 && width < 1280 : false);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: matches(q), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
 }
-const mount = (path = "/history") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
+const mount = (path = "/argus/runs") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
 const panel = () => screen.queryByRole("complementary", { name: "Context" });
 const stored = () => JSON.parse(localStorage.getItem("arp.ctxPanel") ?? "null");
 const shell = () => document.querySelector("div.app-shell-linear")!;
@@ -56,7 +56,7 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(shell().classList.contains("app-shell-ctx")).toBe(true);
     expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("440px");
     expect(within(panel()!).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ask"]);
-    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Run History");
+    expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
   });
 
   it("closes with Close panel, remembers it, and the rail's Panel button brings it back", async () => {
@@ -178,6 +178,16 @@ describe("tabs from a page's selection", () => {
     expect(screen.getByText("the page")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Trace" }));
     expect(screen.getByText("the calls")).toBeTruthy();
+  });
+
+  it("shows a page's named tabs before the fixed ones and selects the first (research-workbench slice 5)", () => {
+    viewport(1700);
+    render(<Harness selection={{ ...SELECTION, panes: [{ id: "run", label: "Run", content: <p>the run</p> }, { id: "log", label: "Log", content: <p>the log</p> }] }} />);
+    expect(tabs()).toEqual(["Run", "Log", "Source", "Trace", "Ask"]);
+    expect(screen.getByRole("tab", { name: "Run" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("the run")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Log" }));
+    expect(screen.getByText("the log")).toBeTruthy();
   });
 
   it("keeps the chosen tab for a new selection that has it, else the first tab, and falls back to the page title and Ask alone", () => {

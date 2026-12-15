@@ -43,7 +43,7 @@ function stub(items: ReviewItem[] = ITEMS, contextOf: (i: ReviewItem) => unknown
   return decisions;
 }
 const mount = (runId: string | null = "R") => render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={runId} itemKey={null} /></PanelHost></QueryClientProvider>);
-const rows = () => screen.getAllByRole("button").filter((b) => b.classList.contains("rv-row"));
+const rows = () => screen.getAllByRole("row").filter((b) => b.classList.contains("rv-row"));
 const chosen = () => rows().find((r) => r.getAttribute("aria-current") === "true")!;
 // The panel follows the table by one effect: look the button up again on every try.
 const ready = async () => await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));

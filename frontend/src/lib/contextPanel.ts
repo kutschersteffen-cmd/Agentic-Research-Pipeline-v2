@@ -94,7 +94,7 @@ export function useContextPanel() {
   }, []);
   const setOpen = useCallback((open: boolean) => (docked ? update({ open }) : setOverlay(open)), [docked, update]);
 
-  const show = useCallback((tab?: PanelTab) => {
+  const show = useCallback((tab?: string) => {
     if (tab) setChosen(tab);
     if (shown) return;
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -163,7 +163,7 @@ export function useContextPanel() {
 export const PanelSelectionContext = createContext<(selection: PanelSelection | null) => void>(() => undefined);
 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
-export const PanelShowContext = createContext<(tab?: PanelTab) => void>(() => undefined);
+export const PanelShowContext = createContext<(tab?: string) => void>(() => undefined);
 
 /** Opens the panel once when the page opens, from 761 px up (a phone keeps the page and opens the panel on request): for a page whose
  * settings live in the panel, which would otherwise stay hidden below 1600 px. */

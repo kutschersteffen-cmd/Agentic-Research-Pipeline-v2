@@ -96,8 +96,12 @@ def test_ac5_heading_weights(page):
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
     # The context panel (spec context-panel) replaced the Argus Overview's chat card: its edge is the same Marine hairline.
-    page.keyboard.press("Control+Alt+b")
-    page.get_by_role("complementary", name="Context").wait_for()
+    panel = page.get_by_role("complementary", name="Context")
+    try:
+        panel.wait_for(timeout=3000)  # Argus View opens it with the page when a run is listed
+    except Exception:
+        page.keyboard.press("Control+Alt+b")
+        panel.wait_for()
     assert _style(page.locator(".ctx-panel"), "borderLeftColor") == "rgb(34, 42, 56)"  # Marine line #222A38 (--arp-line)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")

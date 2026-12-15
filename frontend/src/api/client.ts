@@ -1,7 +1,6 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
 import type { Attempt, CallDetail, CallSummary, ModelRole, RunProgress } from "../lib/runTrace";
-import type { OverviewData, Schedule } from "../lib/argusOverview";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
@@ -399,7 +398,6 @@ export const api = {
   stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
-  listArgusSchedules: () => request<Schedule[]>("/api/argus/schedules"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
@@ -701,7 +699,6 @@ export const api = {
   discardArgusFlow: async (flowId: string): Promise<void> => {
     await authFetch(`${API_BASE}/api/argus/flows/${encodeURIComponent(flowId)}/discard`, { method: "POST" }); // 204: no body to parse
   },
-  getArgusOverview: () => request<OverviewData>("/api/argus/overview"),
   listArgusFlows: () => request<{ flows: ArgusDraft[] }>("/api/argus/flows"),
   getArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`),
   /** A Research Desk answer handed to Argus: a flow at step 3 with the chat's companies and these fields as a released schema. */
