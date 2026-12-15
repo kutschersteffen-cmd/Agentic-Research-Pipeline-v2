@@ -79,20 +79,19 @@
 
 /* Portfolios (spec research-workbench, slice 4): head, search, new-group zone, tables, tabs. No frames: hairlines only (decision 7).
    The tables are `pf-table`: `wb-table` is the sticky-header table of index.css. */
-.wb-page .wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 var(--s-4); }
-.wb-page .wb-head h1 { margin: 0 12px 0 0; font: 600 28px/1.1 var(--font-mono); letter-spacing: -0.02em; text-wrap: nowrap; }
+.wb-page .wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 6px; margin: 0 0 var(--s-4); }
+.wb-page .wb-head h1 { margin: 0 18px 0 0; font: 600 28px/1.1 var(--font-mono); letter-spacing: -0.02em; text-wrap: nowrap; }
 .wb-page :is(button, input, select) { box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; font-size: 13px; line-height: 1; }
 .wb-page button { border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); white-space: nowrap; cursor: pointer; }
 .wb-page button:hover:not(:disabled) { background: var(--arp-hover); }
 .wb-page button:disabled { color: var(--arp-ink3); cursor: not-allowed; }
 .wb-page .wb-chip button, .wb-newgroup li button { height: auto; padding: 0 6px; border: 0; }
 
-.wb-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.wb-seg label { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 5px; color: var(--arp-ink2); white-space: nowrap; cursor: pointer; }
-.wb-seg label.on { border-color: var(--arp-ghostEdge); background: var(--arp-sel); color: var(--arp-ink); }
-.wb-seg label:focus-within { outline: 2px solid var(--arp-run); outline-offset: 1px; }
-.wb-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.wb-groupby { display: inline-flex; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 13px; white-space: nowrap; }
+.wb-scope { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 5px; color: var(--arp-ink2); white-space: nowrap; cursor: pointer; }
+.wb-scope.on { border-color: var(--arp-ghostEdge); background: var(--arp-sel); color: var(--arp-ink); }
+.wb-scope:focus-within { outline: 2px solid var(--arp-run); outline-offset: 1px; }
+.wb-scope input { position: absolute; opacity: 0; pointer-events: none; }
+.wb-groupby { display: inline-flex; margin-left: 14px; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 13px; white-space: nowrap; }
 .wb-page .wb-chip { height: 26px; }
 
 .wb-find { display: flex; gap: 8px; margin: 0 0 var(--s-3); }

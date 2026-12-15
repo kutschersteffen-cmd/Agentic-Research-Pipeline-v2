@@ -57,14 +57,13 @@ export function Portfolios({ group }: { group: string | null }) {
     <div className="page wb-page" data-testid="portfolios">
       <header className="wb-head">
         <h1>Portfolios</h1>
-        <div role="radiogroup" aria-label="Scope" className="wb-seg">
-          {(["mine", "team", "all"] as Scope[]).map((s) => (
-            <label key={s} className={!open && scope === s ? "on" : undefined}>
-              <input type="radio" name="scope" checked={!open && scope === s} onChange={() => { setScope(s); if (open) window.location.hash = "#/portfolios"; }} />
-              {SCOPE_LABEL[s]} · {count[s]}
-            </label>
-          ))}
-        </div>
+        {/* The three scope radios sit straight in the head; the shared name groups them. */}
+        {(["mine", "team", "all"] as Scope[]).map((s) => (
+          <label key={s} className={!open && scope === s ? "wb-scope on" : "wb-scope"}>
+            <input type="radio" name="scope" checked={!open && scope === s} onChange={() => { setScope(s); if (open) window.location.hash = "#/portfolios"; }} />
+            {SCOPE_LABEL[s]} · {count[s]}
+          </label>
+        ))}
         <FilterButton groups={[
           { name: "Strategy", options: distinct(all.map(strategyOf)).map((v) => ({ value: v, label: v })), value: filters.strategy, onChange: (strategy) => setFilters((f) => ({ ...f, strategy })) },
           { name: "Client", options: distinct(all.map(clientOf)).map((v) => ({ value: v, label: v })), value: filters.client, onChange: (client) => setFilters((f) => ({ ...f, client })) },
