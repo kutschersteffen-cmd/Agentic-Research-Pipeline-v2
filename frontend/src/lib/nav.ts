@@ -50,6 +50,17 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
+ * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+function companiesMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, ref, tab, ...rest] = parts;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head !== "companies" || !ref || rest.length > 0) return null;
+  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
+  return tab === "facts" ? `#/companies/${ref}/data` : null;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
  * only the walkthrough keeps it. */
 export function redirectHash(full: string): string | null {
@@ -57,6 +68,8 @@ export function redirectHash(full: string): string | null {
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
   if (walkthrough) return walkthrough;
+  const company = companiesMoved(hash, query);
+  if (company) return company;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

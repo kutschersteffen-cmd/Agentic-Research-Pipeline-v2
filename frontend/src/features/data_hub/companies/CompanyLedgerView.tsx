@@ -19,12 +19,13 @@ const LEDGER_STALE_MS = 60_000; // a ledger is point-in-time data: switching bac
 type Figure = "revenue" | "capex" | "rnd";
 const FIGURES: [Figure, string, "capex_pct" | "rnd_pct" | null][] = [["revenue", "Revenue", null], ["capex", "Capex", "capex_pct"], ["rnd", "R&D", "rnd_pct"]];
 
-/** One company's ledger: the head with its three figures, the ten tabs, and the fact trail of a clicked value. */
-export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
+/** One company's ledger: the head with its three figures, the ten tabs, and the fact trail of a clicked value. `bare` (the company
+ * page's Data tab, spec research-workbench slice 3): no head and no company name, the ten tabs as filter chips above the tab's body. */
+export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
   companyRef: string;
   tab: LedgerTab;
   onTab: (t: LedgerTab) => void;
-  embedded?: boolean;
+  bare?: boolean;
 }) {
   const qc = useQueryClient();
   const q = useQuery({
@@ -92,7 +93,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
     const missing = q.error.message.startsWith("404");
     return (
       <>
-        {!embedded && <PlainHead title={missing ? "Company not found" : "Company"} />}
+        {!bare && <PlainHead title={missing ? "Company not found" : "Company"} />}
         <p className="error-text" role="alert">{missing ? "Company not found." : q.error.message} <a href="#/companies">Back to the company list</a></p>
       </>
     );
@@ -100,24 +101,40 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
   if (!q.data) {
     return (
       <>
-        {!embedded && <PlainHead title="Company" />}
+        {!bare && <PlainHead title="Company" />}
         <p className="muted" role="status">Loading…</p>
       </>
     );
   }
   const { head } = q.data;
 
+  const body = (
+    <>
+      {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
+      <div role="tabpanel" className="ledger-panel" aria-busy={q.isPlaceholderData}>
+        <LedgerBody data={q.data} onFact={openFact} />
+      </div>
+      {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
+    </>
+  );
+  if (bare) {
+    return (
+      <div className="ledger">
+        <div className="wb-chips" role="group" aria-label="Ledger section">
+          {LEDGER_TABS.map((t) => (
+            <button key={t.id} type="button" className="wb-chip-button" aria-pressed={t.id === tab} onClick={() => onTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <>
-      {!embedded && <DataHubHead title={head.name} crumbs={[["Companies", "#/companies"], [head.name]]} aside={<HeadLinks head={head} />} />}
+      <DataHubHead title={head.name} crumbs={[["Companies", "#/companies"], [head.name]]} aside={<HeadLinks head={head} />} />
       <div className="ledger">
         <header className="ledger-head">
-          {embedded && (
-            <div className="ledger-head-top">
-              <h2>{head.name}</h2>
-              <HeadLinks head={head} />
-            </div>
-          )}
           <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
           {/* USER (the id from the user's own list) and UNIVERSE (a saved universe's internal ref) are left out, as in Argus step 1 */}
           {head.identifiers.some(shownId) && (
@@ -143,12 +160,8 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
             })}
           </dl>
         </header>
-        {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
         <StepTabs label="Company ledger sections" tabs={LEDGER_TABS} active={tab} onSelect={(id) => onTab(id as LedgerTab)} />
-        <div role="tabpanel" className="ledger-panel" aria-busy={q.isPlaceholderData}>
-          <LedgerBody data={q.data} onFact={openFact} />
-        </div>
-        {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
+        {body}
       </div>
     </>
   );

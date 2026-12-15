@@ -114,16 +114,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
-  it("the company routes: the list, one company's ledger, and the facts view of that company (company-data-model AC-106, AC-108)", async () => {
-    renderEntry(["/companies"]);
-    expect(await screen.findByRole("heading", { name: "Companies", level: 1 })).toBeTruthy();
-    cleanup();
-
-    renderEntry(["/companies/c-1/facts"]);
-    expect(await screen.findByRole("heading", { name: "Facts" })).toBeTruthy();
-    cleanup();
-
-    // The ledger page has the shared head (legacy-screens-linear AC-1, AC-52): breadcrumb in place of the "← All companies" back link.
+  it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
+    // Spec research-workbench slice 3: `#/companies/<ref>/facts` is the data tab, and `#/companies/<ref>` opens the overview.
     const fetchBefore = fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
@@ -131,11 +123,19 @@ describe("App routing with HashRouter / MemoryRouter", () => {
       const content = { risks: [], risk_count: 0, concentration: { top_segment: null } };
       return new Response(JSON.stringify({ head, tab: "profile", content }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
+    renderEntry(["/companies"]);
+    expect(await screen.findByRole("heading", { name: "Companies", level: 1 })).toBeTruthy();
+    cleanup();
+
+    renderEntry(["/companies/c-1/facts"]);
+    expect(await screen.findByRole("heading", { name: "Ledger", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Data and documents" }).getAttribute("aria-selected")).toBe("true");
+    cleanup();
+
     renderEntry(["/companies/c-1"]);
     expect(await screen.findByRole("heading", { name: "Acme Holdings", level: 1 })).toBeTruthy();
-    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(Array.from(crumbs.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["Data Hub", "Companies", "Acme Holdings"]);
-    expect(screen.queryByText("← All companies")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
   it("redirects retired routes and legacy aliases to their target screens", async () => {

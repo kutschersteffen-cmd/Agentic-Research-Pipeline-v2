@@ -32,6 +32,15 @@ test("redirectHash moves every #/argusWalkthrough address under #/argus/walkthro
   assert.equal(redirectHash("#/argusWalkthroughs"), null);
 });
 
+test("redirectHash sends the company addresses to the company page (research-workbench AC-25, AC-30)", () => {
+  assert.equal(redirectHash("#/companies/RWE"), "#/companies/RWE/overview");
+  assert.equal(redirectHash("#/companies/RWE?tab=trends"), "#/companies/RWE/data?tab=trends"); // an old ledger link keeps its tab
+  assert.equal(redirectHash("#/companies/RWE/facts"), "#/companies/RWE/data");
+  assert.equal(redirectHash("#/argus/ledger/RWE"), "#/companies/RWE/data");
+  assert.equal(redirectHash("#/argus/ledger"), "#/companies");
+  for (const stays of ["#/companies", "#/companies/RWE/overview", "#/companies/RWE/data", "#/companies/RWE/transition", "#/argus/ledgers", "#/argus/ledger/RWE/x"]) assert.equal(redirectHash(stays), null, stays);
+});
+
 test("redirectHash leaves every other hash alone", () => {
   assert.equal(redirectHash("#/review"), null);
   assert.equal(redirectHash("#/dashboardx"), null);

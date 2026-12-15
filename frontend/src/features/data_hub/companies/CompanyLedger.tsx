@@ -1,18 +1,16 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { CompanyLedgerView } from "./CompanyLedgerView";
-import { CompanyList } from "./CompanyList";
 import { ledgerTab, type LedgerTab } from "./ledgerFormat";
 
-/** `#/companies` is the list, `#/companies/<ref>?tab=<tab>` one company's ledger. */
-export function CompanyLedger({ companyRef }: { companyRef?: string }) {
+/** One company's ledger, its tab kept in `?tab=`: the company page's Data tab (`bare`, at `#/companies/<ref>/data`) or, whole, at `#/companies/<ref>`. */
+export function CompanyLedger({ companyRef, bare }: { companyRef: string; bare?: boolean }) {
   const { search } = useLocation();
   const navigate = useNavigate();
-  if (!companyRef) return <CompanyList />;
   const tab = ledgerTab(new URLSearchParams(search).get("tab"));
-  const go = (t: LedgerTab) => navigate(`/companies/${encodeURIComponent(companyRef)}?tab=${t}`);
+  const go = (t: LedgerTab) => navigate(`/companies/${encodeURIComponent(companyRef)}${bare ? "/data" : ""}?tab=${t}`);
   return (
     <div className="page scr-page scr-flat ledger-page">
-      <CompanyLedgerView key={companyRef} companyRef={companyRef} tab={tab} onTab={go} />
+      <CompanyLedgerView key={companyRef} companyRef={companyRef} tab={tab} onTab={go} bare={bare} />
     </div>
   );
 }
