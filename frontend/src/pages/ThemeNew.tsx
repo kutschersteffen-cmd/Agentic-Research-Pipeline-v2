@@ -34,7 +34,7 @@ export function ThemeNew() {
   const picked = open.find((t) => `${t.candidate!.run_id}/${t.candidate!.theme_id}` === candidateKey);
   const copied = themes.find((t) => t.taxonomy_id === copyId);
 
-  const panel = useMemo<PanelSelection>(() => ({ title: "New theme", detail: "Setup", tabs: {}, named: { Setup: <ThemeSetup values={setup.values} onChange={setup.change} /> } }), [setup.values, setup.change]);
+  const panel = useMemo<PanelSelection>(() => ({ title: "New theme", detail: "Setup", tabs: {}, panes: [{ id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }] }), [setup.values, setup.change]);
   useContextSelection(panel);
   useShowPanelOnMount();
 

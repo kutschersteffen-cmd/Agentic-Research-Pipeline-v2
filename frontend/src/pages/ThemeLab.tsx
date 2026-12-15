@@ -49,8 +49,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const candidate = selected?.kind === "candidate" ? radarThemes.find((t) => t.radar_id === selected.id) : undefined;
 
   const panel = useMemo<PanelSelection | null>(() => {
-    if (theme) return { title: theme.name, detail: `v${theme.version} · ${theme.status}`, tabs: {}, named: { Theme: <ThemeDetail theme={theme} signal={signalOf(theme.name, radarThemes)} /> } };
-    if (candidate) return { title: candidate.label, detail: flagLine(candidate), tabs: {}, named: { Theme: <CandidateDetail theme={candidate} /> } };
+    if (theme) return { title: theme.name, detail: `v${theme.version} · ${theme.status}`, tabs: {}, panes: [{ id: "theme", label: "Theme", content: <ThemeDetail theme={theme} signal={signalOf(theme.name, radarThemes)} /> }] };
+    if (candidate) return { title: candidate.label, detail: flagLine(candidate), tabs: {}, panes: [{ id: "theme", label: "Theme", content: <CandidateDetail theme={candidate} /> }] };
     return null;
   }, [theme, candidate, radarThemes]);
   useContextSelection(panel);

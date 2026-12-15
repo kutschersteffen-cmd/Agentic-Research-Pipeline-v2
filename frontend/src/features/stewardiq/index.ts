@@ -7,3 +7,4 @@ export const RfpAnswers = lazy(() => import("../../pages/RfpAnswers").then((x) =
 export const Issuer360 = lazy(() => import("./Issuer360").then((x) => ({ default: x.Issuer360 })));
 export const ProxyBeacon = lazy(() => import("./proxybeacon/ProxyBeacon").then((x) => ({ default: x.ProxyBeacon })));
 export const WhatIf = lazy(() => import("./proxybeacon/WhatIf").then((x) => ({ default: x.WhatIf })));
+export const StewardCockpit = lazy(() => import("./cockpit/StewardCockpit").then((x) => ({ default: x.StewardCockpit })));

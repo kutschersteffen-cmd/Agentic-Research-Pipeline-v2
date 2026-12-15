@@ -61,7 +61,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
     detail: flagLine(selected),
     tabs: {},
     clearOnEscape: () => setSelected(null),
-    named: { Theme: <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onDecided={() => void refetch()} onNavigate={onNavigate && ((t) => navigateRef.current?.(t))} /> },
+    panes: [{ id: "theme", label: "Theme", content: <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onDecided={() => void refetch()} onNavigate={onNavigate && ((t) => navigateRef.current?.(t))} /> }],
   }, [selected, universePath, refetch]);
   useContextSelection(panel);
 

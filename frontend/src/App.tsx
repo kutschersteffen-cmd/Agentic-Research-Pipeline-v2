@@ -41,6 +41,7 @@ import {
   WhatIf,
   ReportBuilder,
   RfpAnswers,
+  StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
 import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
@@ -332,7 +333,8 @@ function App() {
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "review" && <MatchReview key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
-        {isWorkspace(active) && active !== "argus" && active !== "rdLab" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
+        {active === "stewardiq" && <StewardCockpit />}
+        {isWorkspace(active) && active !== "argus" && active !== "stewardiq" && active !== "rdLab" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

@@ -62,7 +62,7 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
     title: selected?.name ?? latest.name,
     detail: selected ? "Activity" : `v${latest.version} · ${latest.status}`,
     tabs: {},
-    named: { ...(selected ? { Activity: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> } : {}), Setup: <ThemeSetup values={setup.values} onChange={setup.change} /> },
+    panes: [...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []), { id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }],
   }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change]);
   useContextSelection(panel);
   useShowPanelOnMount();

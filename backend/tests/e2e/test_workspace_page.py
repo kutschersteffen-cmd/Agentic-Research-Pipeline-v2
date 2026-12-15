@@ -9,7 +9,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"stewardiq": "StewardIQ", "transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
+WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
 FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review_count": 0, "company_count": 0,
           "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
 

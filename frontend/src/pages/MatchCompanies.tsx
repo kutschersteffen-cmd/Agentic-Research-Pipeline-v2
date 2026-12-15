@@ -41,7 +41,7 @@ export function MatchRun({ runId }: { runId: string }) {
     title: "Match companies",
     detail: runId,
     tabs: {},
-    named: { Setup: <section aria-label="Exposure"><h3>Exposure</h3><ThemeLayersTable runId={runId} results={results.data} /></section> },
+    panes: [{ id: "setup", label: "Setup", content: <section aria-label="Exposure"><h3>Exposure</h3><ThemeLayersTable runId={runId} results={results.data} /></section> }],
   }), [runId, results.data]);
   useContextSelection(panel);
   useShowPanelOnMount();
@@ -107,7 +107,7 @@ export function MatchReview({ runId }: { runId: string }) {
       source: source ? <SourcePanel inPanel source={source} onClose={() => setSource(null)} /> : (selected.citations ?? []).length > 0 ? <CitationList citations={selected.citations} onOpenSource={setSource} /> : <p className="muted">Nothing recorded for this company.</p>,
       checks: <Checks m={selected} />,
     },
-    named: { Result: <StageResult m={selected} /> },
+    panes: [{ id: "result", label: "Result", content: <StageResult m={selected} /> }],
     // eslint-disable-next-line react-hooks/exhaustive-deps
   } : null, [selected, source, decided, error]);
   useContextSelection(panel);

@@ -9,6 +9,7 @@ import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { WhatIf } from "../src/features/stewardiq/proxybeacon/WhatIf";
 import { withParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
 import { inTab, openText, pct, saveText, votesApi, type Guidelines, type MeetingItem } from "../src/features/stewardiq/proxybeacon/votes";
+import { WithPanel } from "./panelHarness";
 
 const GUIDELINES: Guidelines = {
   positions: [
@@ -41,7 +42,7 @@ function mount(ui: React.ReactElement, as = ME, checked: ReturnType<typeof check
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["board", "social"], issues: [
     { issue_id: "board.attendance", category: "board", title: "Attendance" }, { issue_id: "board.overboarding", category: "board", title: "Overboarding" },
     { issue_id: "social.shareholder_proposals", category: "social", title: "Social shareholder proposals" }] });
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel>{ui}</WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
@@ -98,6 +99,7 @@ describe("ProxyBeacon key figures and tabs", () => {
     expect(screen.getByText("Compared under guidelines version 0, an illustrative draft.")).toBeTruthy();
     expect(screen.getByText("N-PX rows 62,141 · accepted 59,580 · quarantined 2,561")).toBeTruthy();
     expect(screen.getByText("No provider file loaded.")).toBeTruthy();
+    await openDisagreement();
     expect(screen.getByRole("button", { name: "Propose class" })).toBeTruthy();
     expect(screen.getByText("abcd…6789")).toBeTruthy();
   });
@@ -190,9 +192,15 @@ describe("votes api and downloads", () => {
 
 /** The list row of one position, found by its id inside the guidelines (the live check's options carry the ids too). */
 async function positionRow(issueId: string): Promise<HTMLElement> {
-  const region = await screen.findByRole("region", { name: "House voting guidelines" });
-  return (await within(region).findByText(issueId)).closest("li") as HTMLElement;
+  const table = await screen.findByRole("table", { name: "House voting guidelines" });
+  return (await within(table).findByText(issueId)).closest("tr") as HTMLElement;
 }
+
+/** The panel (the harness's `aside`) of the position whose row was clicked. */
+const panelOf = () => screen.getByRole("complementary", { name: "Panel" });
+
+/** The first disagreement row of the Shadow page; a click opens it in the panel. */
+const openDisagreement = async () => { fireEvent.click(await waitFor(() => { const r = document.querySelector("tr[data-row]"); if (!r) throw new Error("no row"); return r; })); };
 
 describe("Policy and backtest actions", () => {
   const two = [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }];
@@ -202,12 +210,12 @@ describe("Policy and backtest actions", () => {
     const save = vi.spyOn(votesApi, "saveVersion").mockResolvedValue({ version: 1 });
     mount(<ProxyBeacon sub="policy" search="" />);
     const row = (await positionRow("board.attendance"));
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    fireEvent.change(within(row).getByLabelText("min_attendance_pct"), { target: { value: "65" } });
+    fireEvent.click(row);
+    fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "65" } });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByText("Test Corp, item 4: for → against, board.attendance")).toBeTruthy();
     expect(preview.mock.calls[0][0].positions[0].parameters).toEqual({ min_attendance_pct: 65 });
-    fireEvent.change(within(row).getByLabelText("min_attendance_pct"), { target: { value: "" } });
+    fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as version" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][0].positions[0].parameters).toEqual({ min_attendance_pct: null });
@@ -217,11 +225,12 @@ describe("Policy and backtest actions", () => {
     const g: Guidelines = { positions: [{ issue_id: "board.overboarding", action: "against", vote_target: "t", parameters: { flag: true, note: "x", list: [1] }, rationale: "r" }] };
     mount(<ProxyBeacon sub="policy" search="" />, ME, check(), policy({ active: g }));
     const row = await positionRow("board.overboarding");
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    expect((within(row).getByLabelText("flag") as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(within(row).getByLabelText("flag"));
-    expect((within(row).getByLabelText("note") as HTMLInputElement).readOnly).toBe(true);
-    expect((within(row).getByLabelText("list") as HTMLInputElement).value).toBe("[1]");
+    fireEvent.click(row);
+    const panel = panelOf();
+    expect((within(panel).getByLabelText("flag") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(panel).getByLabelText("flag"));
+    expect((within(panel).getByLabelText("note") as HTMLInputElement).readOnly).toBe(true);
+    expect((within(panel).getByLabelText("list") as HTMLInputElement).value).toBe("[1]");
     cleanup();
     mount(<ProxyBeacon sub="policy" search="" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
     await positionRow("board.overboarding").catch(() => null);
@@ -259,6 +268,7 @@ describe("Shadow and audit actions", () => {
     vi.spyOn(votesApi, "meeting").mockResolvedValue(detail as never);
     const propose = vi.spyOn(votesApi, "proposeClass").mockResolvedValue({} as never);
     mount(<ProxyBeacon sub="shadow" search="?meeting=M1" />);
+    await openDisagreement();
     fireEvent.click(await screen.findByRole("button", { name: "Propose class" }));
     const submit = screen.getByRole("button", { name: "Propose" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
@@ -275,6 +285,7 @@ describe("Shadow and audit actions", () => {
     const proposed = check({ disagreements: [disagreement({ class_status: "proposed", proposed_class: "policy_difference", proposed_by: "analyst1" })] });
     mount(<ProxyBeacon sub="shadow" search="?meeting=M1" />, { user_id: "approver2", name: "approver2", role: "approver" }, proposed);
     expect(await screen.findByText("Proposed: Policy difference by analyst1")).toBeTruthy();
+    await openDisagreement();
     fireEvent.click(screen.getByRole("button", { name: "Decide" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: long } });
     fireEvent.click(screen.getAllByRole("button", { name: "Decide" })[0]);

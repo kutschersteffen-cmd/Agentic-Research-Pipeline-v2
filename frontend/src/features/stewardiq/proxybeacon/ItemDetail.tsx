@@ -8,7 +8,7 @@ const DIRECTIONS = ["for", "against", "abstain", "withhold"];
 const MIN_REASON = 20;
 const OUTCOME_WORD: Record<string, string> = { fired: "Fired", passed: "Passed", missing: "Missing fact", skipped: "Skipped" };
 
-/** An item's detail under its row: the trace, the benchmarks of the facts it used, the audit line and the sign-off actions. */
+/** An item's detail, in the panel's Item tab: the trace, the benchmarks of the facts it used, the audit line and the sign-off actions. */
 export function ItemDetail({ item, meeting, me, frozen, pickedFact, onPickFact }: {
   item: MeetingItem;
   meeting: MeetingDetail;
@@ -18,7 +18,7 @@ export function ItemDetail({ item, meeting, me, frozen, pickedFact, onPickFact }
   onPickFact: (factId: string) => void;
 }) {
   const rec = item.recommendation;
-  if (!rec) return <div className="pb-detail"><p className="muted">Not evaluated yet. Evaluate the meeting to see the trace.</p></div>;
+  if (!rec) return <div className="pb-detail"><p className="muted">Not evaluated yet. Evaluate the meeting to see the trace.</p><div className="pb-actions" data-box="decision"><p className="muted">Nothing to decide until the meeting is evaluated.</p></div></div>;
   const facts = new Map(meeting.facts.map((f) => [f.fact_id, f]));
   const used = [...new Set(positions(rec).flatMap((t) => t.fact_ids))].map((id) => facts.get(id)).filter((f) => f !== undefined);
   const benchmarked = used.filter((f) => isCompanyNumber(f) && f.grounded);
@@ -80,9 +80,10 @@ function Actions({ rec, me }: { rec: Recommendation; me: Me | null }) {
   const override = useMutation({ mutationFn: () => votesApi.override(rec.rec_id, direction, reason.trim()), onSuccess: done });
   const failed = approve.error ?? reject.error ?? override.error;
   const busy = approve.isPending || reject.isPending || override.isPending;
-  if (!can.approve && !can.reject && !can.override && !can.note) return null;
+  const none = !can.approve && !can.reject && !can.override && !can.note;
   return (
-    <div className="pb-actions">
+    <div className="pb-actions" data-box="decision">
+      {none && <p className="muted">No decision is open on this item for you.</p>}
       <div className="pb-buttons">
         {can.approve && <button type="button" disabled={busy} onClick={() => approve.mutate()}>Approve</button>}
         {can.reject && <button type="button" className="secondary" disabled={busy} onClick={() => reject.mutate()}>Reject override</button>}

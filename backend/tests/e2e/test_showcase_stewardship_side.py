@@ -82,6 +82,7 @@ def test_outreach_draft_by_the_signed_in_author_says_a_second_person_is_needed(p
             "created_at": "2026-11-12T00:00:00+00:00", "history": [{"at": "2026-11-12T00:00:00+00:00", "by": "Ana", "action": "created"}]}
     page.route("**/api/stewardship/drafts", lambda r: r.fulfill(json={"drafts": [item]}))
     page.goto(f"{URL}/#/stewardship/drafting")
+    page.get_by_role("button", name="Acme · climate").click()  # the draft opens in the panel (research-workbench slice 7)
     button = page.get_by_role("button", name="Approve for sending")
     button.wait_for()
     assert button.is_disabled()
