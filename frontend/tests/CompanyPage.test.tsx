@@ -190,7 +190,7 @@ describe("Transition (AC-27, AC-28)", () => {
     fireEvent.click(within(tables[0]).getAllByRole("row")[1]);
     expect(show).toHaveBeenCalledWith("source");
     const panel = await screen.findByRole("complementary", { name: "Context" });
-    expect(within(panel).getByRole("heading", { name: "TARGET0" })).toBeTruthy();
+    expect(within(panel).getByRole("heading", { name: "Question 0.0" })).toBeTruthy();
     expect(nameCount()).toBe(1);
   });
 

@@ -107,7 +107,7 @@ export function CompaniesPage() {
       {error && <p className="error-text" role="alert">{error.message}</p>}
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
       {rows.length > 0 && (
-        <table className="wb-table">
+        <table className="co-table">
           <caption className="visually-hidden">Companies</caption>
           <thead>
             <tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Sector</th><th scope="col">Country</th><th scope="col">Revenue</th><th scope="col">Capex %</th><th scope="col">R&amp;D %</th></tr>

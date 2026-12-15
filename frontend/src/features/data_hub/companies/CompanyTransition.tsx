@@ -41,13 +41,13 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
       {pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
-          <table className="wb-table">
+          <table className="co-table">
             <caption className="visually-hidden">{title(p)} indicators</caption>
             <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
             <tbody>
               {rows.filter((r) => r.category === p).map((r) => {
                 const cited = evidence.get(r.id);
-                const open = () => openSource({ title: r.identifier ?? r.id, detail: r.question, node: (close) => <IndicatorSource evidence={cited} onClose={close} /> });
+                const open = () => openSource({ title: r.question || r.identifier || r.id, detail: r.identifier ?? undefined, node: (close) => <IndicatorSource evidence={cited} onClose={close} /> });
                 return (
                   <tr key={r.id} onClick={open}>
                     <td><button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); open(); }}>{r.question || r.identifier || r.id}</button></td>
@@ -73,7 +73,7 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   if (!matrix.data || rows.length === 0) return <p className="muted">{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
-    <table className="wb-table">
+    <table className="co-table">
       <caption className="visually-hidden">Sector barriers</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>

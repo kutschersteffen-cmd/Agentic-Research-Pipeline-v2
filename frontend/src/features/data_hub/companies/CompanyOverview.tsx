@@ -28,7 +28,7 @@ function Values({ company }: { company: string }) {
   if (trends.isError) return <p className="error-text" role="alert">{trends.error.message}</p>;
   if (rows.length === 0) return <p className="muted">{trends.isPending ? "Loading…" : "No values yet."}</p>;
   return (
-    <table className="wb-table">
+    <table className="co-table">
       <caption className="visually-hidden">Values</caption>
       <thead><tr><th scope="col">Value</th><th scope="col">Latest</th><th scope="col">Year</th><th scope="col">Trend</th></tr></thead>
       <tbody>

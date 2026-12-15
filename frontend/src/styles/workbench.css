@@ -73,14 +73,16 @@
 .wb-scope { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
 .wb-scope label { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 14px; }
 .wb-head .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); cursor: pointer; }
-.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); }
-.wb-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
-.wb-table th, .wb-table td { padding: 8px 10px 8px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
-.wb-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); }
-.wb-table tbody tr { cursor: pointer; }
-.wb-table tbody tr:hover { background: var(--arp-hover); }
-.wb-table a { color: var(--arp-ink); text-decoration: none; }
-.wb-table a:hover { text-decoration: underline; }
+.app-main .wb-page input.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: none; color: var(--arp-ink); }
+.co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
+.co-table th, .co-table td { padding: 8px 10px 8px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
+.co-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+.co-table tbody tr { cursor: pointer; }
+.co-table tbody tr:hover { background: var(--arp-hover); }
+.co-table a { color: var(--arp-ink); text-decoration: none; }
+.co-table a:hover { text-decoration: underline; }
+.co-table td.mono { white-space: nowrap; }
+.wb-page .co-table .link-button { padding: 0; color: inherit; text-align: left; font: inherit; }
 .wb-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 16px 0 20px; border-bottom: 1px solid var(--arp-line); }
 .wb-tabs a { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .wb-tabs a[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
@@ -93,6 +95,10 @@
 .wb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .scr-page .wb-chips button.wb-chip-button { height: 26px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: none; box-shadow: none; color: var(--arp-ink2); font-size: 13px; font-weight: 400; cursor: pointer; }
 .scr-page .wb-chips button.wb-chip-button[aria-pressed="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
+/* The Stewardship dossier on a workbench page: no frame, no banded header, an outlined action (decision 7). */
+.app-main .wb-page .i360-dossier .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app-main .wb-page .i360-dossier .data-table :is(th, td) { padding: 8px 10px 8px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--arp-line); }
+.app-main .wb-page .i360-actions button { background: none; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .wb-spark { display: block; color: var(--arp-run); }
 
 /* A phone (759 px and less): the rail is a 56 px bar at the bottom, and the list pane is the page until a row is opened. */
