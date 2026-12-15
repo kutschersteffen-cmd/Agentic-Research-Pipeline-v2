@@ -12,7 +12,8 @@ import { taxonomySchemaQuery } from "../lib/taxonomySchemaQuery";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
 import { taxonomySteps } from "../lib/taxonomySteps";
-import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
+import { SetupButton } from "../components/workbench/SetupButton";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { flowStepOf } from "../lib/themeFlow";
 import { useThemeSetup } from "../lib/themeSetup";
 import type { ActivityDefinition, Taxonomy } from "../types";
@@ -65,13 +66,13 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
     panes: [...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []), { id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }],
   }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change]);
   useContextSelection(panel);
-  useShowPanelOnMount();
 
   return (
     <div className="page scr-page ts-page tl-page">
       <ScreenHead
         workspace={["Theme Lab", "#/rdLab"]}
         crumbs={[["New theme", "#/rdLab/new"], [latest.name]]}
+        aside={<SetupButton />}
         title={latest.name}
         lead={<span className="ts-pills"><span className="chip">v{latest.version} · {latest.status}</span>{ratifiedPill && <span className="chip">{ratifiedPill}</span>}</span>}
       />

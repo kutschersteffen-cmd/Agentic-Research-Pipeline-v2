@@ -38,6 +38,14 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   },
 ];
 
+/** Theme Lab has one fixed list: its screens, never its themes (Steffen 2026-12-15: the themes are the Overview's table). */
+export const RD_LAB_GROUPS: SidebarGroup[] = [
+  {
+    title: "Theme Lab",
+    links: [["#/rdLab", "Overview"], ["#/emergingThemes", "Theme Radar"], ["#/rdLab/new", "New theme"], ["#/rdLab/match", "Match companies"], ["#/argus/desk", "Research Desk"], ["#/valueChain", "Value Chain Explorer"], ["#/drivers", "Drivers"]],
+  },
+];
+
 /** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). The list pane's
  * own title is the way back to the overview, so there is no self-named group (spec research-workbench, slice 9). */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
@@ -80,7 +88,7 @@ export function sidebarWorkspace(hash: string): Workspace {
 }
 
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
-  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : sidebarGroups(w);
+  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : w.id === "rdLab" ? RD_LAB_GROUPS : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
@@ -89,6 +97,7 @@ export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run"
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
+  if (tab === "taxonomy" && hrefs.includes("#/rdLab/new")) return "#/rdLab/new"; // a drafted theme's steps belong to New theme
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents is reached from Run History
   if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);

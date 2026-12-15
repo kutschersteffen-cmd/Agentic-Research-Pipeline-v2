@@ -1,0 +1,54 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { describeSteps, FLOW_STEPS, flowStepOf, themeFlowSteps, type FlowStep } from "../../lib/themeFlow";
+import { taxonomySchemaQuery } from "../../lib/taxonomySchemaQuery";
+import { useThemeGraph } from "../../lib/useThemeGraph";
+import type { Taxonomy } from "../../types";
+import { DotStepper } from "./DotStepper";
+
+const RUN_STEPS = ["Setup", "Funnel", "Review"] as const;
+
+/** The route's flow, if it is one: a drafted theme (`#/taxonomy/theme/<id>/<step>`), `#/rdLab/new` or a match run. */
+function flowOf(hash: string): { kind: "draft"; id: string; step: FlowStep } | { kind: "describe" } | { kind: "match"; run: string | null; review: boolean } | null {
+  const [, tab, a, b, c] = hash.split("/");
+  if (tab === "taxonomy" && a === "theme" && b) return { kind: "draft", id: decodeURIComponent(b), step: flowStepOf(c) };
+  if (tab === "rdLab" && a === "new") return { kind: "describe" };
+  if (tab === "rdLab" && a === "match") return { kind: "match", run: b ? decodeURIComponent(b) : null, review: c === "review" };
+  return null;
+}
+
+/** `#/rdLab/new`, a drafted theme or a match run: the flow's steps as a vertical dot stepper, on top of the Theme Lab list pane, so the screens
+ * stay one click away (Steffen 2026-12-15: the left panel holds the workspace's screens, never the themes; on top, the process the screen runs). */
+export function ThemeLabSteps({ hash }: { hash: string }) {
+  const flow = flowOf(hash);
+  if (!flow) return null;
+  return (
+    <section className="wb-flow" aria-label="Steps">
+      {flow.kind === "describe" && <DotStepper steps={describeSteps()} />}
+      {flow.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
+      {flow.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
+    </section>
+  );
+}
+
+function DraftSteps({ id, step }: { id: string; step: FlowStep }) {
+  const versions = useQuery({ queryKey: ["taxonomy-versions", id], queryFn: () => api.listTaxonomyVersions(id) });
+  const list = versions.data?.versions ?? [];
+  if (list.length === 0) return <DotStepper steps={FLOW_STEPS.map((s) => ({ label: s.label, state: s.id === step ? "now" : "wait" }))} />;
+  return <LoadedSteps id={id} step={step} versions={list} />;
+}
+
+function LoadedSteps({ id, step, versions }: { id: string; step: FlowStep; versions: Taxonomy[] }) {
+  const latest = versions.reduce((a, b) => (b.version > a.version ? b : a));
+  const ratified = versions.filter((v) => v.status === "ratified").reduce<Taxonomy | null>((a, b) => (!a || b.version > a.version ? b : a), null);
+  const graph = useThemeGraph(id, latest.version);
+  const schema = useQuery(taxonomySchemaQuery(ratified ?? latest));
+  return <DotStepper steps={themeFlowSteps(id, step, { versions, graph: graph.data ?? null, schema: !ratified ? undefined : schema.data && { release_flag: !!schema.data.release_flag } })} />;
+}
+
+function MatchSteps({ run, review }: { run: string | null; review: boolean }) {
+  const now = review ? "Review" : run ? "Funnel" : "Setup";
+  const at = RUN_STEPS.indexOf(now);
+  const href = (s: (typeof RUN_STEPS)[number]) => (s === "Setup" ? "#/rdLab/match" : run ? `#/rdLab/match/${encodeURIComponent(run)}${s === "Review" ? "/review" : ""}` : undefined);
+  return <DotStepper steps={RUN_STEPS.map((s, i) => ({ label: s, href: href(s), state: i === at ? "now" : i < at ? "done" : "wait" }))} />;
+}

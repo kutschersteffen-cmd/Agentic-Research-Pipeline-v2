@@ -19,7 +19,7 @@ import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane, RunningNow } from "./components/workbench/ListPane";
 import { FlowStepList } from "./components/workbench/FlowStepList";
-import { ThemeLabList } from "./components/workbench/ThemeLabList";
+import { ThemeLabSteps } from "./components/workbench/ThemeLabSteps";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
@@ -286,10 +286,9 @@ function App() {
         : list.name
           ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-      {list?.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list?.workspace && list.workspace !== "rdLab" && (
+      {list?.workspace && (
         <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)}>
-          {list.kind === "flow" ? <FlowStepList hash={`#${location.pathname}`} /> : <RunningNow workspace={list.workspace} />}
+          {list.workspace === "rdLab" ? <><RunningNow workspace="rdLab" /><ThemeLabSteps hash={`#${location.pathname}`} /></> : list.kind === "flow" ? <FlowStepList hash={`#${location.pathname}`} /> : <RunningNow workspace={list.workspace} />}
         </ListPane>
       )}
       {paletteOpen && (
