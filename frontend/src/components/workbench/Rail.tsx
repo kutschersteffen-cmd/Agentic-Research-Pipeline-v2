@@ -51,7 +51,7 @@ export function Rail({ hash, inbox, onSearch, panelShown, onPanel }: { hash: str
 
   const link = (id: string, name: string, href: string, icon: ReactNode, count?: number | null) => (
     <a key={id} href={href} aria-label={name} title={name} aria-current={area === id ? "page" : undefined}>
-      {icon}
+      {icon}<span className="rail-name">{name}</span>
       {count ? <span className="wb-count">{count}</span> : null}
     </a>
   );
@@ -71,7 +71,7 @@ export function Rail({ hash, inbox, onSearch, panelShown, onPanel }: { hash: str
         return link(id, w.name, `#/${id}`, <span className="wb-drawing"><WorkspaceDrawing id={id} accent={null} fit /></span>);
       })}
       <div className="wb-rail-end">
-        <button type="button" aria-label="Search" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}><LineIcon d={SEARCH} /></button>
+        <button type="button" aria-label="Search" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}><LineIcon d={SEARCH} /><span className="rail-name">Find tools</span></button>
         <button type="button" aria-label="Theme" title="Switch light and dark theme" onClick={toggleTheme}><LineIcon d={THEME} /></button>
         <div className="wb-account" ref={popover}>
           <button type="button" aria-label="Account" title="Account" aria-expanded={account} onClick={() => setAccount(!account)}><LineIcon d={ACCOUNT} /></button>

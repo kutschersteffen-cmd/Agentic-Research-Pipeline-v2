@@ -8,6 +8,18 @@
 .app-shell-list.app-shell-ctx { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr) var(--ctx-w); }
 .app-shell-linear .app-main { width: 100%; min-height: 100vh; max-width: none; margin: 0; padding: var(--pad-y) var(--pad-x) var(--pad-b); }
 
+.rail-name { display: none; }
+@media (min-width: 1280px) {
+  .app-shell-linear:not(.app-shell-ctx) { --nav-w: 174px; }
+  .app-shell-linear:not(.app-shell-ctx) .wb-rail :is(a,button):has(> .rail-name) {
+    display:flex; align-items:center; gap:9px; padding:0 10px; box-sizing:border-box; width:160px; font-size:13px;
+  }
+  .app-shell-linear:not(.app-shell-ctx) .rail-name { display:block; }
+}
+@media (max-width:759px) {
+  .app-shell-linear .wb-rail a:has(.rail-name) { width:auto; padding-inline:8px; }
+  .wb-rail a .rail-name { display:block; font-size:11px; white-space:nowrap; }
+}
 /* The rail: logo, research objects, a line, the workspaces; Search, Theme, Account and Panel at the foot. */
 .wb-rail { position: sticky; top: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; width: var(--nav-w); height: 100vh; height: 100dvh; padding: 10px 0; overflow: hidden auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); scrollbar-width: none; }
 .wb-rail a, .wb-rail button { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
@@ -250,3 +262,19 @@
 .wb-tabs a[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 759px) { .wb-page .wb-head h1 { font-size: 22px; } }
+
+/* Keep long provider labels and period data within the company pane. */
+.wb-section:has(> .co-table) { overflow-x:auto; }
+.wb-section .company-values td:last-child { min-width:140px; overflow-wrap:anywhere; }
+.wb-section .co-table td a { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:759px) {
+  .wb-section > .company-values { display:block; }
+  .wb-section > .company-values thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .wb-section > .company-values tbody { display:block; }
+  .wb-section > .company-values tbody tr {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px;
+    padding:12px 0; border-bottom:1px solid var(--arp-line);
+  }
+  .wb-section > .company-values tbody td { border:0; padding:0; white-space:normal; overflow-wrap:anywhere; }
+  .wb-section > .company-values tbody td:last-child { grid-column:1/-1; color:var(--arp-ink2); }
+}

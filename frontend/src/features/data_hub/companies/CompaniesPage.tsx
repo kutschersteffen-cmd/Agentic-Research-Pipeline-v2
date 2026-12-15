@@ -48,9 +48,18 @@ export function CompaniesPage() {
   const savedRows = useGroupRows(saved);
 
   const asked = params.get("scope");
-  const [typed, setTyped] = useState("");
-  const [nace, setNace] = useState<string | null>(null);
-  const [country, setCountry] = useState<string | null>(null);
+  const typed = params.get("q") ?? "";
+  const nace = params.get("sector");
+  const country = params.get("country");
+  const update = (key: string) => (value: string | null) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    return next;
+  }, { replace: true });
+  const setTyped = update("q");
+  const setCountry = update("country");
+  const setNace = update("sector");
   const q = useDebounced(typed.trim(), SEARCH_DELAY_MS);
 
   const coverageCount = groups.coverage?.members?.length ?? 0;
@@ -71,7 +80,10 @@ export function CompaniesPage() {
   const total = list.data?.pages[0]?.total;
   const onServer = shown === "all";
   const loadedRows = onServer ? (list.data?.pages ?? []).flatMap((p) => p.rows.map(fromList)) : null;
-  const pool: CompanyRow[] = saved ? savedRows : scope === "held" ? heldRows : coverageRows;
+  const group = saved ? savedRows : shown === "coverage" ? coverageRows : null;
+  const pool: CompanyRow[] = group?.rows ?? heldRows;
+  const pending = group?.pending || (shown === "held" && held.isPending) || (!!groupId && !groups.settled);
+  const incomplete = group?.failed || (shown === "held" && held.isError) || (groups.settled && !groups.loaded) || (!!groupId && groups.loaded && !saved);
   const rows = loadedRows ?? filterRows(pool, { q: typed, country, nace });
   const countries = onServer ? list.data?.pages[list.data.pages.length - 1]?.countries ?? [] : [...new Set(pool.flatMap((r) => (r.country ? [r.country] : [])))].sort();
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
@@ -88,6 +100,8 @@ export function CompaniesPage() {
     <div className="page wb-page">
       <header className="wb-head">
         <h1>Companies</h1>
+      {params.get("task") === "xbrl" &&
+        <p>For reported XBRL facts, select a company and open Facts and source history. The former XBRL run browser is unavailable.</p>}
         <fieldset className="co-scope">
           <legend className="visually-hidden">Scope</legend>
           {radios.map(([id, label]) => (
@@ -104,8 +118,11 @@ export function CompaniesPage() {
       </header>
       <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
       {saved && <p className="muted">{saved.name}</p>}
+      {pending && <p role="status">Loading company records…</p>}
+      {incomplete && !error && <p role="alert">Company scope incomplete. {groups.error?.message ?? held.error?.message ?? "Some records or the requested group are unavailable."}</p>}
+      {group?.truncated && <p role="status">Filters cover only the first 50 members. Use All companies to search outside this sample.</p>}
       {error && <p className="error-text" role="alert">{error.message}</p>}
-      {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
+      {!pending && !incomplete && !error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
       {rows.length > 0 && (
         <table className="co-table">
           <caption className="visually-hidden">Companies</caption>

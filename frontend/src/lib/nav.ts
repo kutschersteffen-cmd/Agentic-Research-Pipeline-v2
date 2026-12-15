@@ -45,7 +45,7 @@ function reviewMoved(path: string): string | null {
   const [type, run] = path.slice(OLD_REVIEW.length).split("/").filter(Boolean);
   if (!run) return "#/inbox";
   if (type === "extraction" || type === "transition_plan") return `#/argus/review/${run}`;
-  return type === "theme" ? `#/theme/${run}` : "#/inbox";
+  return type === "theme" ? `#/theme/${run}` : `#/inbox?run=${run}`;
 }
 
 const OLD_WALKTHROUGH = "#/argusWalkthrough";
@@ -64,10 +64,10 @@ function walkthroughMoved(path: string, query: string): string | null {
 function companiesMoved(path: string, query: string): string | null {
   const parts = path.replace(/^#\//, "").split("/");
   const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data${query}` : null;
   if (head !== "companies" || !ref || rest.length > 0) return null;
   if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/data` : null;
+  return tab === "facts" ? `#/companies/${ref}/data${query}` : null;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
@@ -103,19 +103,27 @@ function agentModeMoved(path: string): string | null {
 }
 
 // Spec research-workbench, slice 4: Portfolio analytics became the Portfolios pages. Holdings Intake and the alert rules have no page
-// there, so those two sub-paths stay where they are.
-const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring"]);
+// there. Keep all explicit analytics tasks addressable.
+const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring", "emissions", "analytics", "profiles", "ask"]);
 
 function portfolioMonitoringMoved(path: string): string | null {
   const [, root, sub] = path.split("/");
   return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
 }
 
-/** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it, and the Agent's modes drop it. */
+/** Resolve a legacy route and preserve supported selection parameters. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
+  const legacy = /^#\/(portfolioMonitor|selection|engagement)\/([^/]+)$/.exec(hash);
+  if (legacy) {
+    const [, tool, id] = legacy;
+    if (tool === "portfolioMonitor") return `#/issuer360/${id}`;
+    const encoded = encodeURIComponent(safeDecode(id));
+    return tool === "selection" ? `#/engagements/universes?programme=${encoded}` : `#/engagements?company=${encoded}`;
+  }
+  if (hash === "#/voting") return `#/proxybeacon${query}`;
+  if (hash === "#/xbrl") return "#/companies?task=xbrl";
   const walkthrough = walkthroughMoved(hash, query);
   if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
   const argus = argusMoved(hash, query);

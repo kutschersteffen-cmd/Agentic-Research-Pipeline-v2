@@ -60,6 +60,7 @@ export function CompanyData({ head, companyRef }: { head: S["LedgerHead"]; compa
     <>
       <section className="wb-section">
         <h2>Ledger</h2>
+        <a href={`#/companies/${encodeURIComponent(companyRef)}/history`}>Fact history, identifiers and review status</a>
         <CompanyLedger companyRef={companyRef} bare />
       </section>
       <section className="wb-section">

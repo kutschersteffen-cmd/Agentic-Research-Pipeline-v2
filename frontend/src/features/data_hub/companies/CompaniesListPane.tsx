@@ -18,6 +18,10 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
         <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}>All companies{count.data != null && <span className="wb-count-text"> {count.data}</span>}</a></li>
       </ul>
       <h3>My coverage</h3>
+      {groups.error && <p role="alert">{groups.error.message}</p>}
+      {coverage.pending && <p role="status">Loading coverage…</p>}
+      {coverage.failed && <p role="alert">Some company records are unavailable.</p>}
+      {coverage.truncated && <p className="wb-list-note">Showing the first 50 members.</p>}
       {groups.loaded && !groups.coverage && (
         <>
           <p className="wb-list-note">No coverage group yet.</p>
@@ -26,7 +30,7 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
         </>
       )}
       {groups.coverage && members === 0 && <p className="wb-list-note">No companies in your coverage yet.</p>}
-      {bySector(coverage).map(([sector, rows]) => (
+      {bySector(coverage.rows).map(([sector, rows]) => (
         <div key={sector}>
           <p className="wb-list-sub">{sector}</p>
           <ul>

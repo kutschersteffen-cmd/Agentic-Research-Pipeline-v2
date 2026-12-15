@@ -8,11 +8,11 @@ import { SourceBody } from "./SourceColumn";
 import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, splitIds, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
 /** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
-export function Ballots({ meetingParam }: { meetingParam: string | null }) {
+export function Ballots({ meetingParam, company }: { meetingParam: string | null; company?: string | null }) {
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   const list = useQuery({ queryKey: voteKeys.meetings, queryFn: votesApi.meetings });
-  const rows = list.data ?? [];
+  const rows = (list.data ?? []).filter(m => !company || m.company_uuid === company);
   const significantList = useQuery({ queryKey: voteKeys.significant, queryFn: votesApi.significant });
   const significant = new Set((significantList.data ?? []).map((e) => e.item_id));
   const [tab, setTab] = useState<ItemTab>("all");
@@ -80,6 +80,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
           <a href="#/proxybeacon/policy">Policy and backtest</a>
         </div>
       </div>
+      {company && <p>Open meetings for {company} · <a href="#/proxybeacon">All companies</a></p>}
       {list.isError && <p className="error-text" role="alert">The meetings could not be loaded: {errorDetail(list.error)}</p>}
       <div className="pb-cols">
         <section className="pb-col" aria-label="Meetings">

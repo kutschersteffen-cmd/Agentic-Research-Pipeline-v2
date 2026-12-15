@@ -23,11 +23,11 @@ function saveGroupsToStorage(groups: PortfolioGroup[]) {
   }
 }
 
-export function PortfolioPaneProvider({ children }: { children: ReactNode }) {
+export function PortfolioPaneProvider({ children, initialPortfolio }: { children: ReactNode; initialPortfolio?: string | null }) {
   const [portfolios, setPortfolios] = useState<PortfolioSummary[]>([]);
   const [portfoliosError, setPortfoliosError] = useState<string | null>(null);
   const [climateSchema, setClimateSchema] = useState<DataPointSchema | null>(null);
-  const [selectedPortfolioIds, setSelectedPortfolioIds] = useState<string[]>([]);
+  const [selectedPortfolioIds, setSelectedPortfolioIds] = useState<string[]>(initialPortfolio ? [initialPortfolio] : []);
   const [groups, setGroups] = useState<PortfolioGroup[]>(() => loadGroupsFromStorage());
   const [dateMode, setDateMode] = useState<DateMode>("latest");
   const [asOfDate, setAsOfDate] = useState("");

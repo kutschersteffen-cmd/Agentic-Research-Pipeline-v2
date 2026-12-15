@@ -75,8 +75,9 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         { label: "Capex", value: money(head.capex), onSource },
         { label: "Capex %", value: head.capex_pct != null ? pctText(head.capex_pct) : "", onSource },
         { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
-        { label: "Rating", value: top ? top.letter : "" },
+        { label: "Rating", value: ratings.isError ? "Unavailable" : top ? `${top.letter} · v${top.version}${top.provisional ? " · provisional" : ""}` : "" },
       ]} />
+      <p className="muted">Headline figures link to the latest filing for context. Verify individual figures in <a href={`#/companies/${encodeURIComponent(companyRef)}/history`}>Facts and source history</a>.</p>
       <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
@@ -87,7 +88,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && (
         <>
-          <p><a href="#/proxybeacon">Open in ProxyBeacon</a></p>
+          <p><a href={`#/proxybeacon?company=${encodeURIComponent(head.id)}`}>Open in ProxyBeacon</a></p>
           <Dossier cuuid={head.id} bare />
         </>
       )}

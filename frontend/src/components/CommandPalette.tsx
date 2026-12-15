@@ -16,9 +16,13 @@ export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: Pa
   // After Modal's showModal(), which would otherwise focus its Close button.
   useEffect(() => input.current?.focus(), []);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const seen = new Set<string>();
   const found = items.filter((it) => {
     const hay = ` ${it.label} ${it.hint ?? ""}`.toLowerCase().replace(/[^a-z0-9]+/g, " ");
-    return words.every((w) => hay.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`));
+    const key = JSON.stringify([it.href, it.label.toLowerCase()]);
+    if (seen.has(key) || !words.every((w) => hay.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`))) return false;
+    seen.add(key);
+    return true;
   });
   const typed = query.trim().toLowerCase();
   const matches = [...found.filter((it) => it.label.toLowerCase() === typed), ...found.filter((it) => it.label.toLowerCase() !== typed)];
@@ -67,6 +71,7 @@ export function CommandPalette({ items, onClose, onAsk, keys = [] }: { items: Pa
           e.preventDefault();
         }}
       />
+      <small>Tools and up to 50 recent runs · <a href="#/argus/runs" onClick={onClose}>Full run history</a></small>
       <ul className="palette-list" id="palette-list" role="listbox" aria-label="Screens">
         {matches.map((it, i) => (
           <li

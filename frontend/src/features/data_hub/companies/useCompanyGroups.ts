@@ -18,14 +18,15 @@ export function useCompanyGroups() {
     mutationFn: () => api.createPortfolioGroup({ name: GROUP_NAME, kind: "companies", members: [] }),
     onSuccess: () => qc.invalidateQueries({ queryKey: GROUPS_KEY }),
   });
-  return { loaded: groups.isSuccess, settled: groups.isSuccess || groups.isError, coverage, saved: mine.filter((g) => g !== coverage), all, create };
+  return { error: groups.error, loaded: groups.isSuccess, settled: groups.isSuccess || groups.isError, coverage, saved: mine.filter((g) => g !== coverage), all, create };
 }
 
 /** The rows of a group's members: one ledger head each (the same query as the company page's), at most 50. */
-export function useGroupRows(group: Pick<S["PortfolioGroup"], "members"> | null | undefined): CompanyRow[] {
+export function useGroupRows(group: Pick<S["PortfolioGroup"], "members"> | null | undefined) {
   const ids = (group?.members ?? []).slice(0, MAX_HEADS);
   const heads = useQueries({
     queries: ids.map((id) => ({ queryKey: ["ledger", id, "profile"], queryFn: () => companyLedger(id, "profile"), staleTime: 60_000 })),
   });
-  return heads.flatMap((h) => (h.data ? [fromHead(h.data.head)] : []));
+  const rows: CompanyRow[] = heads.flatMap((h) => (h.data ? [fromHead(h.data.head)] : []));
+  return { rows, pending: heads.some(h => h.isPending), failed: heads.some(h => h.isError), truncated: (group?.members?.length ?? 0) > ids.length };
 }

@@ -117,16 +117,18 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
 
 /** `#/inbox`: the classification, document and rating decisions that belong to no workspace page, one table, the chosen row in the panel. */
 export function Inbox({ search }: { search: string }) {
-  const { rows: all, loaded, failed } = useInboxRows();
+  const { rows: all, loaded, failed, retry, missing } = useInboxRows();
   const phone = useNarrow("(max-width: 759px)");
   const [chip, setChip] = useState<"All" | InboxKind>("All");
   const [picked, setPicked] = useState<string | null>(() => keyFromSearch(search));
   const [done, setDone] = useState<Set<string>>(new Set());
   const table = useRef<HTMLTableElement>(null);
-  const open = useMemo(() => all.filter((r) => !done.has(r.key)), [all, done]);
+  const run = new URLSearchParams(search).get("run");
+  const open = useMemo(() => all.filter((r) => !done.has(r.key) && (!run || r.review?.run_id === run)), [all, done, run]);
   const rows = useMemo(() => (chip === "All" ? open : open.filter((r) => r.kind === chip)), [open, chip]);
   // The first row is chosen on open from 760 px; a phone starts on the list.
-  const chosen = rows.find((r) => r.key === picked) ?? (phone ? null : rows[0] ?? null);
+  const targetMissing = !!picked && picked === keyFromSearch(search) && !rows.some(r => r.key === picked);
+  const chosen = rows.find((r) => r.key === picked) ?? (phone || targetMissing ? null : rows[0] ?? null);
   const at = chosen ? rows.indexOf(chosen) : -1;
   const now = new Date();
 
@@ -214,7 +216,9 @@ export function Inbox({ search }: { search: string }) {
           ))}
         </div>
       </header>
-      {failed && <p className="rv-error" role="alert">Some decisions could not be loaded.</p>}
+      {targetMissing && loaded && <p role="status">The requested decision is unavailable in this view. Select another item or <a href="#/inbox">clear filters</a>.</p>}
+      {run && <p>Run <code>{run}</code> · <a href="#/inbox">All decisions</a></p>}
+      {failed && <p className="rv-error" role="alert">Some decisions could not be loaded. {missing} unavailable. <button onClick={retry}>Retry</button></p>}
       <table ref={table} className="inbox-table">
         <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
         <tbody>
@@ -229,8 +233,8 @@ export function Inbox({ search }: { search: string }) {
           ))}
         </tbody>
       </table>
-      {loaded && rows.length === 0 && <p className="inbox-empty">Nothing needs you.</p>}
-      {!loaded && <p className="inbox-empty" role="status">Loading…</p>}
+      {loaded && rows.length === 0 && <p className="inbox-empty">{run || chip !== "All" ? "No decisions match this filter." : "Nothing needs you."}</p>}
+      {!loaded && !failed && <p className="inbox-empty" role="status">Loading…</p>}
     </section>
   );
 }

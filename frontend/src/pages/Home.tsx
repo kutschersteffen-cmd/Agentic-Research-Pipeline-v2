@@ -73,14 +73,25 @@ export function HomePage() {
     ];
   }, [inbox.rows, inbox.items, runs, queue.data]);
   const running = (runs ?? []).filter((r) => r.status === "running");
-  const known = inbox.loaded && runs !== null && !queue.isPending;
+  const incomplete = inbox.failed || queue.isError || !!error;
+  const known = inbox.loaded && runs !== null && !error && queue.isSuccess;
 
   return (
     <div className="home">
       <h1>{greeting(now)}</h1>
+      <nav className="home-counts" aria-label="Work queue totals">
+        <a href="#/inbox">Inbox decisions<strong>{inbox.loaded ? inbox.rows.length : "—"}</strong></a>
+        <a href="#/argus/review">Values to check<strong>{inbox.loaded ? openValues(inbox.items) : "—"}</strong></a>
+        <a href="#/stewardship/review">Second reviews<strong>{queue.isSuccess ? queue.data?.items?.length ?? "—" : "—"}</strong></a>
+        <a href="#/argus/runs">Running · all runs<strong>{runs && !error ? `${running.length} / ${runs.length}` : "—"}</strong></a>
+      </nav>
 
       <h2>Needs your decision {rows.length > 0 && <span>{rows.length}</span>}</h2>
-      {rows.length > 0 ? <DecisionTable rows={rows} now={now} /> : <p className="home-none">{known ? "Nothing needs you." : "Loading…"}</p>}
+      <p className="muted">Values and second reviews each occupy one row. Failed runs from the past seven days appear here too.</p>
+      {inbox.failed && <p role="alert">{inbox.missing} unavailable. <button onClick={inbox.retry}>Retry Inbox</button></p>}
+      {queue.isError && <p role="alert">StewardIQ queue unavailable. <button onClick={() => void queue.refetch()}>Retry queue</button></p>}
+      {incomplete && <p role="status">Decision counts are incomplete. Previously loaded rows may be stale.</p>}
+      {rows.length > 0 ? <DecisionTable rows={rows} now={now} /> : !incomplete && <p className="home-none">{known ? "Nothing needs you." : "Loading…"}</p>}
 
       <h2>Workspaces</h2>
       <div className="hubs">

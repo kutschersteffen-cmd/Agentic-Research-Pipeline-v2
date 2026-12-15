@@ -31,7 +31,7 @@ import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
-import { ARGUS_SCREENS } from "./lib/sidebar";
+import { ARGUS_SCREENS, sidebarGroupsFor } from "./lib/sidebar";
 import type { RunManifest, SchemaRef } from "./types";
 import { useRunBeat } from "./lib/runList";
 import { runListQuery } from "./lib/sharedQueries";
@@ -69,7 +69,7 @@ import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, co
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
-  { id: "home", label: "Start" },
+  { id: "home", label: "Home" },
   { id: "stewardiq", label: "StewardIQ" },
   { id: "argus", label: "Argus View" },
   { id: "transitionIntel", label: "Design Studio" },
@@ -92,14 +92,14 @@ const TABS = [
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
-  { id: "agent", label: "Agent" },
+  { id: "agent", label: "Notes & reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
   { id: "valueChain", label: "Value Chain Explorer" },
   { id: "drivers", label: "Drivers" },
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
-  { id: "companies", label: "Company" },
+  { id: "companies", label: "Companies" },
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "ProxyBeacon" },
@@ -111,10 +111,29 @@ type TabId = (typeof TABS)[number]["id"];
 const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
 
 // The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
+const LEGACY_TOOLS: Record<string, string> = {
+  index: "Portfolio Builder was retired in v2. Portfolios shows existing holdings and exposures.",
+  strategyReplication: "Strategy Replication was retired in v2. Its methodology remains in the project archive.",
+  decision: "Decision Studio is unavailable. Use Run history to inspect the original research.",
+  signals: "Signals workbench is unavailable. Theme Radar shows emerging themes.",
+  arcade: "Arcade is unavailable in this version.",
+  voting: "Legacy voting run IDs cannot be converted to meeting IDs. Choose a meeting in ProxyBeacon.",
+  xbrl: "The XBRL run browser is unavailable. Choose a company and open Facts and source history.",
+};
+const TOOL_GROUPS = WORKSPACES.map(w => ({
+  name: w.name,
+  links: sidebarGroupsFor(w).flatMap(g => g.links),
+}));
 const PALETTE_ITEMS: PaletteItem[] = [
+  ...TOOL_GROUPS.flatMap(g => g.links.map(([href, label]) => ({ href, label, hint: g.name }))),
+  { label: "Settings", hint: "Argus", href: "#/argus/settings" },
+  { label: "Proxy Voting", hint: "ProxyBeacon", href: "#/proxybeacon" },
+  { label: "Risk Monitoring", href: "#/portfolio-monitoring/monitoring" },
+  { label: "Transition Intel", href: "#/transitionIntel" },
+  { label: "R&D Lab", href: "#/rdLab" },
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.filter((t) => ["monitoring", "holdings"].includes(t.id)).map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];
@@ -205,7 +224,8 @@ function App() {
   const inboxCount = inbox.failed ? 0 : inbox.rows.length; // a count nobody received is unknown, never zero: the badge goes
   const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
-  const tabLabel = TABS.find((t) => t.id === active)!.label;
+  const missingRoute = active === "home" && !["/home", "/processes"].includes(location.pathname) && !location.pathname.startsWith("/processes/");
+  const tabLabel = missingRoute ? "Page unavailable" : TABS.find((t) => t.id === active)!.label;
   // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
   const [screenTitle, setScreenTitle] = useState<string | null>(null);
   const title = screenTitle ?? tabLabel;
@@ -304,8 +324,15 @@ function App() {
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-        {active === "home" && <HomePage />}
-        {active === "inbox" && <Inbox search={location.search} />}
+        {active === "home" && (!missingRoute ? <HomePage /> :
+          <section className="page wb-page">
+            <h1>Page unavailable</h1>
+            <p>The address <code>{location.pathname}</code> is no longer available. No record has been selected.</p>
+            <p>{Object.hasOwn(LEGACY_TOOLS, location.pathname.split("/")[1]) ? LEGACY_TOOLS[location.pathname.split("/")[1]] : "Choose a workspace below or use the tool search."}</p>
+            <a href="#/home">Home</a> · <a href="#/argus/runs">Run history</a> · <a href="#/companies">Company facts</a> · <a href="#/proxybeacon">Proxy voting</a>
+            {TOOL_GROUPS.map(g => <section key={g.name}><h2>{g.name}</h2><nav className="sub-nav">{g.links.map(([href,label]) => <a key={href+label} href={href}>{label}</a>)}</nav></section>)}
+          </section>)}
+        {active === "inbox" && <Inbox key={location.search} search={location.search} />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
@@ -344,18 +371,18 @@ function App() {
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
-        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
+        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]+location.search} initialPortfolio={new URLSearchParams(location.search).get("portfolio")} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
-        {active === "engagements" && <Engagements sub={route.params[0]} />}
+        {active === "engagements" && <Engagements key={location.search} search={location.search} sub={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
-        {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
+        {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "history" ? <Company key={location.pathname + location.search} companyRef={route.params[0]} search={location.search} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
         {active === "whatif" && <WhatIf />}

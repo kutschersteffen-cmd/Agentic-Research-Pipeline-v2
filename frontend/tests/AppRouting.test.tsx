@@ -107,14 +107,15 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(document.querySelector(".app-shell-start")).toBeNull();
   });
 
-  it("renders the app shell and Start page on /home and unknown routes", async () => {
+  it("distinguishes Home from an unavailable route", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     cleanup();
 
     renderEntry(["/does-not-exist"]);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    expect(await screen.findByRole("heading", { name: "Page unavailable" })).toBeTruthy();
+    await waitFor(() => expect(document.title).toContain("Page unavailable"));
   });
 
   it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
@@ -170,27 +171,27 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     const guard = vi.fn(() => false);
     setLeaveGuard(guard);
     renderEntry(["/home"], <NavButton to="/rdLab" label="Go RD" />);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.click(screen.getByText("Go RD"));
     await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
-    expect(document.title).toContain("Start");
+    expect(document.title).toContain("Home");
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toBe("Agent · ARP"));
+    await waitFor(() => expect(document.title).toBe("Notes & reports · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {
     window.location.hash = "#/home";
     render(<Root />);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
   });
 
   it("clears ErrorBoundary error when resetKey changes", () => {

@@ -57,6 +57,13 @@ export function Portfolios({ group }: { group: string | null }) {
     <div className="page wb-page" data-testid="portfolios">
       <header className="wb-head">
         <h1>Portfolios</h1>
+        <nav className="sub-nav" aria-label="Portfolio tools">
+          <a href="#/portfolio-monitoring/analytics">Analytics</a>
+          <a href="#/portfolio-monitoring/emissions">Financed emissions</a>
+          <a href="#/portfolio-monitoring/ask">Ask the Portfolio</a>
+          <a href="#/portfolio-monitoring/holdings">Load holdings</a>
+          <a href="#/portfolio-monitoring/monitoring">Alert rules</a>
+        </nav>
         {/* The three scope radios sit straight in the head; the shared name groups them. */}
         {(["mine", "team", "all"] as Scope[]).map((s) => (
           <label key={s} className={!open && scope === s ? "wb-scope on" : "wb-scope"}>
@@ -111,6 +118,7 @@ export function Portfolios({ group }: { group: string | null }) {
         {save.isError && <p className="error-text" role="alert">{(save.error as Error).message}</p>}
       </section>
 
+      {alerts.isError && <p role="alert">Alert counts unavailable. <button onClick={() => void alerts.refetch()}>Retry alerts</button></p>}
       {portfolios.isError && <p className="error-text" role="alert">{(portfolios.error as Error).message}</p>}
       {portfolios.isPending && <p className="muted" role="status">Loading…</p>}
       {portfolios.data && rows.length === 0 && <p className="muted" role="status">No portfolios match.</p>}
@@ -121,7 +129,7 @@ export function Portfolios({ group }: { group: string | null }) {
             <tbody>
               {sections(rows, by, groupList).flatMap((s) => [
                 ...(by === "none" ? [] : [<tr key={`g:${s.label}`} className="pf-grouprow"><th colSpan={4} scope="colgroup">{s.label} <span className="muted">· {s.rows.length}</span></th></tr>]),
-                ...s.rows.map((p) => <Row key={`${s.label}:${p.portfolio_id}`} p={p} alerts={live.get(p.portfolio_id) ?? 0} onDrag={drag(p.portfolio_id)} />),
+                ...s.rows.map((p) => <Row key={`${s.label}:${p.portfolio_id}`} p={p} alerts={alerts.isSuccess ? live.get(p.portfolio_id) ?? 0 : null} onDrag={drag(p.portfolio_id)} />),
               ])}
             </tbody>
           </table>
@@ -131,13 +139,13 @@ export function Portfolios({ group }: { group: string | null }) {
   );
 }
 
-function Row({ p, alerts, onDrag }: { p: PortfolioRef; alerts: number; onDrag: (e: DragEvent) => void }) {
+function Row({ p, alerts, onDrag }: { p: PortfolioRef; alerts: number | null; onDrag: (e: DragEvent) => void }) {
   return (
     <tr draggable onDragStart={onDrag} onClick={() => { window.location.hash = `#/portfolios/${encodeURIComponent(p.portfolio_id)}`; }}>
       <td><a href={`#/portfolios/${encodeURIComponent(p.portfolio_id)}`}>{p.name}</a></td>
       <td>{strategyOf(p) || "—"}</td>
       <td>{clientOf(p) || "—"}</td>
-      <td className="r">{alerts || "—"}</td>
+      <td className="r">{alerts ?? "Unknown"}</td>
     </tr>
   );
 }

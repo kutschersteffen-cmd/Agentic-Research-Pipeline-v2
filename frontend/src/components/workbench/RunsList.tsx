@@ -17,12 +17,19 @@ const MORE: [string, string][] = [["#/argus/desk", "Research Desk"], ["#/argus/r
 /** `#/argus`'s list pane (spec research-workbench, slice 5): the runs, each with its steps in a row, then the extractions still being set up.
  * A run opens in the panel beside the page (`?run=`). `onPick` runs when a link is followed (a phone then shows the page). */
 export function RunsList({ selected, onPick }: { selected: string | null; onPick: () => void }) {
-  const runs = useQuery(runListQuery).data ?? [];
-  const flows = useQuery({ queryKey: ["argus", "flows"], queryFn: () => api.listArgusFlows() }).data?.flows ?? [];
+  const history = useQuery(runListQuery);
+  const runs = history.data ?? [];
+  const setup = useQuery({ queryKey: ["argus", "flows"], queryFn: () => api.listArgusFlows() });
+  const flows = setup.data?.flows ?? [];
   const drafts = flows.filter((f) => !f.run_id);
   return (
     <aside className="wb-list" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Argus View</h2>
+      <h2><a href="#/argus">Argus View</a></h2>
+      <ul><li><a href="#/argus/new">Start extraction</a></li><li><a href="#/argus/runs">Run history</a></li><li><a href="#/argus/review">Review values</a></li></ul>
+      {history.isPending && <p role="status">Loading runs…</p>}
+      {setup.isPending && <p role="status">Loading drafts…</p>}
+      {history.isError && <p role="alert">Run list unavailable. <button onClick={() => void history.refetch()}>Retry runs</button></p>}
+      {setup.isError && <p role="alert">Draft list unavailable. <button onClick={() => void setup.refetch()}>Retry drafts</button></p>}
       <ul className="wb-runs">
         {listedRuns(runs).map((r) => (
           <li key={r.run_id}>
@@ -33,7 +40,7 @@ export function RunsList({ selected, onPick }: { selected: string | null; onPick
             </a>
           </li>
         ))}
-        {runs.length === 0 && <li className="muted">No runs yet.</li>}
+        {history.isSuccess && runs.length === 0 && <li className="muted">No runs yet.</li>}
       </ul>
       {drafts.length > 0 && (
         <>

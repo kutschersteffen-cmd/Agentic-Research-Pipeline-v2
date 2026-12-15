@@ -105,7 +105,7 @@ describe("the company page header (AC-25, AC-26)", () => {
     renderPage("overview");
     expect(await screen.findByRole("heading", { level: 1, name: "RWE AG" })).toBeTruthy();
     expect([...document.querySelectorAll(".key-figures dt")].map((d) => d.textContent)).toEqual(["Revenue", "Capex", "Capex %", "R&D %", "Rating"]);
-    await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB"));
+    await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB · v2"));
     expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28,000 USD m");
     expect(document.querySelectorAll(".key-figures dd")[3].textContent).toBe("—"); // no R&D: a dash, and no Source link
     const tabs = screen.getAllByRole("tab");
@@ -189,7 +189,7 @@ describe("the four tabs (AC-27)", () => {
     await screen.findByRole("heading", { level: 1 });
     await screen.findByRole("heading", { level: 2, name: "Identifiers" });
     expect(h2s()).toEqual(["Identifiers", "Programmes", "Meetings and recommendations", "Engagements", "Engagement objectives", "Commitments", "VOICE assessments", "Sector barriers", "Votes filed", "Timeline"]);
-    expect(screen.getByRole("link", { name: "Open in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
+    expect(screen.getByRole("link", { name: "Open in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon?company=c-rwe");
     expect(nameCount()).toBe(1);
   });
 });

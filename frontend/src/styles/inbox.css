@@ -17,10 +17,18 @@
 .inbox-table th:first-child, .home-table th:first-child { padding-left: 12px; }
 .inbox-table tr[aria-selected="true"] td { color: var(--arp-ink); }
 .inbox-table tr[aria-selected="true"] td:first-child { border-left-color: var(--arp-run); }
-/* A phone: the company and the reason of each row are in the panel or on its page, so the table drops those columns and fits. */
+/* Keep the issuer and the reason visible before a phone user opens a decision. */
 @media (max-width: 759px) {
-  :is(.inbox-table, .home-five) :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
-  .inbox-table th, .inbox-table td, .home-table th, .home-table td { padding-right: 8px; }
+  :is(.inbox-table, .home-five) thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  :is(.inbox-table, .home-five) tbody { display:block; }
+  :is(.inbox-table, .home-five) tbody tr {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px;
+    padding:12px 0; border-bottom:1px solid var(--arp-line);
+  }
+  :is(.inbox-table, .home-five) tbody td { border-bottom:0; padding:0 10px; overflow-wrap:anywhere; }
+  :is(.inbox-table, .home-five) td:nth-child(5) { grid-area:1/2; }
+  :is(.inbox-table, .home-five) td:nth-child(n+2):nth-child(-n+4) { grid-column:1/-1; }
+  :is(.inbox-table, .home-five) td:nth-child(3) { font-weight:600; }
 }
 .inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
 .inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { background: none; box-shadow: none; color: var(--arp-ink); }
@@ -46,3 +54,9 @@
 .hubs-fig .ws-drawing { width: 100%; height: 100%; }
 .hubs-name { color: var(--arp-ink); font: 500 17px/1.2 var(--font-display); }
 .hubs-purpose { color: var(--arp-ink2); font-size: 14px; line-height: 1.4; }
+
+.home-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.home-counts a { display:grid; align-content:space-between; gap:8px; padding:16px; border:1px solid var(--arp-line); border-radius:8px; text-decoration:none; color:var(--arp-ink2); }
+.home-counts a:hover { background:var(--arp-hover); }
+.home-counts strong { color:var(--arp-ink); font:500 22px/1.2 var(--font-mono); }
+@media (max-width:950px) { .home-counts { grid-template-columns:1fr 1fr; } }

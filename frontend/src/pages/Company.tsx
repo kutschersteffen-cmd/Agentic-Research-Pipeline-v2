@@ -14,15 +14,15 @@ import { TransitionSection } from "./company/TransitionSection";
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
 
-/** `#/companies/<ref>/facts`: one company's current (or as-of) facts and each fact's trail. The list and the ledger are `features/data_hub/companies`. */
-export function Company({ companyRef }: { companyRef: string }) {
-  return <CompanyView key={companyRef} companyRef={companyRef} />;
+/** `#/companies/<ref>/history`: one company's current (or as-of) facts and each fact's trail. The list and the ledger are `features/data_hub/companies`. */
+export function Company({ companyRef, search = "" }: { companyRef: string; search?: string }) {
+  return <CompanyView key={companyRef + search} companyRef={companyRef} params={new URLSearchParams(search)} />;
 }
 
-function CompanyView({ companyRef }: { companyRef: string }) {
+function CompanyView({ companyRef, params }: { companyRef: string; params: URLSearchParams }) {
   const [company, setCompany] = useState<CompanySummary | null>(null);
   const [error, setError] = useState("");
-  const [filters, setFilters] = useState<FactFilters>({});
+  const [filters, setFilters] = useState<FactFilters>({ fieldId: params.get("field") || undefined });
   const [rows, setRows] = useState<CompanyFactRow[] | null>(null);
   const [rowsError, setRowsError] = useState("");
   const [fieldIds, setFieldIds] = useState<string[]>([]);
@@ -101,6 +101,19 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   }
 
   const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+  // Only open a linked observation after confirming it belongs to this issuer.
+  const requested = Number(params.get("fact"));
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!requested || !rows || handled.current) return;
+    handled.current = true;
+    if (rows.some(row => row.fact_id === requested)) {
+      setSelected(requested);
+      showTrail();
+    } else {
+      setRowsError("The linked observation is not among the current facts. Check the reporting period and history.");
+    }
+  }, [requested, rows, showTrail]);
   const panelShown = useContext(PanelShownContext);
 
   /** A transition figure opens its fact's current primary citation; without one, the fact's trail. */

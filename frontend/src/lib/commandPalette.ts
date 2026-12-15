@@ -8,7 +8,7 @@ export const runItem = (r: RunManifest): PaletteItem => ({
   label: `${runTypeLabel(r.run_type)} ${r.run_id}`,
   hint: "Run",
   href: REVIEWABLE_RUN_TYPES.has(r.run_type)
-    ? `#/review/${r.run_type}/${r.run_id}`
+    ? `#/review/${r.run_type}/${encodeURIComponent(r.run_id)}`
     : `#/history/${encodeURIComponent(r.run_id)}`,
 });
 

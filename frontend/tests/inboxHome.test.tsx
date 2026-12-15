@@ -24,13 +24,14 @@ const ITEMS = [item(1), item(2), item(3, { kind: "value", payload: { name: "Co 3
 
 let posted: { url: string; body: Record<string, unknown> }[] = [];
 let ratified: string[] = [];
-function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunManifest[]; queue?: unknown[]; afterDecision?: ReviewItem[] } = {}) {
+function stub(o: { fail?: string; items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunManifest[]; queue?: unknown[]; afterDecision?: ReviewItem[] } = {}) {
   posted = [];
   ratified = [];
   let items = o.items ?? ITEMS;
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+    if (url.pathname === o.fail) return new Response("Unavailable", { status: 503 });
     if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
     if (url.pathname === "/api/runs") return json({ runs: o.runs ?? RUNS });
     if (url.pathname === "/api/review/items") return json({ items });
@@ -225,6 +226,20 @@ describe("the Inbox's rows and times", () => {
 describe("the review addresses (AC-19)", () => {
   it("sends #/review and its sub-paths to the Inbox or the run's review", () => {
     expect(["#/review", "#/review/extraction/r1", "#/review/identity/r2", "#/tape", "#/review/theme/r3", "#/review/transition_plan/r4"].map(redirectHash))
-      .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
+      .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox?run=r2", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
   });
+});
+
+it("does not claim a clean queue when the second review request fails", async () => {
+  stub({ items: [], runs: [], ratings: [], fail: "/api/stewardship/review-queue" });
+  home();
+  expect(await screen.findByText(/StewardIQ queue unavailable/)).toBeTruthy();
+  expect(screen.queryByText("Nothing needs you.")).toBeNull();
+});
+
+it("never substitutes a decision from another run", async () => {
+  stub();
+  render(<Harness search="?run=absent" />);
+  expect(await screen.findByText("No decisions match this filter.")).toBeTruthy();
+  expect(screen.queryByText("Co 1")).toBeNull();
 });

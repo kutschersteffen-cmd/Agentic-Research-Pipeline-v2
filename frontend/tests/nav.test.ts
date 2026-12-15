@@ -61,3 +61,21 @@ test("redirectHash moves the old Argus run screens to their new pages (research-
   assert.equal(redirectHash("#/argus/run/rA"), null);
   assert.equal(redirectHash("#/argus/runs?run=rA"), null);
 });
+
+test("analyst shortcuts retain the run, portfolio task or ledger filter", () => {
+  for (const kind of ["identity", "discovery", "transition_barrier_derivation"]) {
+    assert.equal(redirectHash(`#/review/${kind}/R%2F2`), "#/inbox?run=R%2F2");
+  }
+  for (const task of ["ask", "profiles", "analytics", "emissions", "holdings", "monitoring"]) {
+    assert.equal(redirectHash(`#/portfolio-monitoring/${task}?portfolio=p1`), null);
+  }
+  assert.equal(redirectHash("#/argus/ledger/C?tab=trends"), "#/companies/C/data?tab=trends");
+  assert.equal(redirectHash("#/voting?meeting=m1"), "#/proxybeacon?meeting=m1");
+  assert.equal(redirectHash("#/xbrl"), "#/companies?task=xbrl");
+});
+
+test("issuer and engagement bookmarks carry their original selection", () => {
+  assert.equal(redirectHash("#/portfolioMonitor/C1"), "#/issuer360/C1");
+  assert.equal(redirectHash("#/selection/U1"), "#/engagements/universes?programme=U1");
+  assert.equal(redirectHash("#/engagement/C1"), "#/engagements?company=C1");
+});

@@ -10,5 +10,7 @@ export function useInboxRows() {
   const ratings = useQuery(ratingListQuery);
   const { runs } = useRuns();
   const rows = useMemo(() => inboxRows(items.data ?? [], Array.isArray(ratings.data) ? ratings.data : [], runs ?? []), [items.data, ratings.data, runs]);
-  return { rows, items: items.data ?? [], loaded: !items.isPending && !ratings.isPending, failed: items.isError || ratings.isError };
+  return { rows, items: items.data ?? [], retry: () => { void items.refetch(); void ratings.refetch(); },
+    missing: [items.isError && "Review items", ratings.isError && "Ratings"].filter(Boolean).join(", "),
+    loaded: items.isSuccess && ratings.isSuccess, failed: items.isError || ratings.isError };
 }

@@ -203,11 +203,21 @@ describe("the page (AC-35)", () => {
 
 describe("the old addresses (AC-34)", () => {
   it("sends Portfolio analytics to #/portfolios, but leaves Holdings Intake and the alert rules where they are", () => {
-    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles"].map(redirectHash)).toEqual(Array(4).fill("#/portfolios"));
+    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles"].map(redirectHash)).toEqual(["#/portfolios", "#/portfolios", null, null]);
     expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring"].map(redirectHash)).toEqual([null, null]);
   });
   it("counts Portfolios as an area with a list pane, and the old tool stays in it", () => {
     expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/climate"), areaOf("#/portfolio-monitoring/holdings")]).toEqual(["portfolios", "portfolios", "portfolios"]);
     expect(listOf("portfolios")).toEqual({ root: "#/portfolios", workspace: null });
   });
+});
+
+it("keeps unavailable alerts distinct from zero alerts and supports retry", async () => {
+  stub();
+  client.listAlerts.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
+  wrap(<PortfolioPage portfolioId="p1" tab="engagement" />);
+  const retry = await screen.findByRole("button", { name: "Retry alerts" });
+  expect(screen.queryByText("No alerts for this portfolio.")).toBeNull();
+  fireEvent.click(retry);
+  expect(await screen.findByText("No alerts for this portfolio.")).toBeTruthy();
 });

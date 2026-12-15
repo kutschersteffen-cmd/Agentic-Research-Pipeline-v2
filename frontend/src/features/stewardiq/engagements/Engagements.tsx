@@ -11,7 +11,9 @@ import { Objectives } from "./Objectives";
 import { Universes } from "./Universes";
 
 /** `#/engagements` (objectives and dialogues) and `#/engagements/universes` (thematic universes) (spec stewardiq-stewardos, slice 7). */
-export function Engagements({ sub }: { sub: string | undefined }) {
+export function Engagements({ sub, search = "" }: { sub: string | undefined; search?: string }) {
+  const company = new URLSearchParams(search).get("company");
+  const issue = new URLSearchParams(search).get("issue");
   const tab = sub === "universes" ? "universes" : "objectives";
   const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
   const programmes = useQuery({ queryKey: engagementKeys.programmes, queryFn: async () => (await api.listProgrammes()).programmes });
@@ -36,8 +38,11 @@ export function Engagements({ sub }: { sub: string | undefined }) {
       </nav>
       {failed.isError && <p className="error-text" role="alert">{errorDetail(failed.error)}</p>}
       {failed.isPending && <p className="muted" role="status">Loading…</p>}
-      {tab === "objectives" && records.data && <Objectives records={records.data} />}
-      {tab === "universes" && programmes.data && <Universes programmes={programmes.data} />}
+      {tab === "objectives" && records.data && <>
+        {company && <p>Company {company} {issue && <>· Engagement {issue}</>} · <a href="#/engagements">Show all</a></p>}
+        <Objectives records={company ? records.data.filter(r => r.company_id === company) : records.data} />
+      </>}
+      {tab === "universes" && programmes.data && <Universes programmes={programmes.data} initial={new URLSearchParams(search).get("programme")} />}
     </div>
   );
 }

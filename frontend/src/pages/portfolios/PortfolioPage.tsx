@@ -44,6 +44,11 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
           { label: "Engaged exposure", value: formatPct(k.engaged_exposure_pct) },
         ]} />
       )}
+      <nav aria-label="Portfolio analysis" className="sub-nav">
+        <a href={`#/portfolio-monitoring/ask?portfolio=${encodeURIComponent(portfolioId)}`}>Ask about this portfolio</a>
+        <a href={`#/portfolio-monitoring/emissions?portfolio=${encodeURIComponent(portfolioId)}`}>Financed emissions analysis</a>
+        {k && <span>WACI coverage {k.waci_coverage_pct == null ? "unknown" : formatPct(k.waci_coverage_pct)}</span>}
+      </nav>
       <nav className="wb-tabs" role="tablist" aria-label="Portfolio">
         {TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === current} href={`#/portfolios/${encodeURIComponent(portfolioId)}/${id}`}>{label}</a>
@@ -73,7 +78,9 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
             </Table>
           )}
           <h2>Alerts</h2>
-          {own.length === 0 ? <p className="muted">No alerts for this portfolio.</p> : <AlertRows alerts={own} />}
+          {alerts.isError && <p role="alert">Alerts unavailable. Previously loaded alerts may be stale. <button onClick={() => void alerts.refetch()}>Retry alerts</button></p>}
+            {alerts.isPending && <p role="status">Loading alerts…</p>}
+            {alerts.isSuccess && own.length === 0 ? <p className="muted">No alerts for this portfolio.</p> : own.length > 0 && <AlertRows alerts={own} />}
         </>
       )}
     </div>

@@ -8,16 +8,17 @@ import { mergeUniverses, type MergeMode } from "../../../lib/engagements";
 import { engagementKeys, universesApi } from "./api";
 
 /** `#/engagements/universes`: the saved universes, the merged set of the ticked ones, and the form that defines one. */
-export function Universes({ programmes }: { programmes: ProgrammeList["programmes"] }) {
+export function Universes({ programmes, initial = null }: { initial?: string | null; programmes: ProgrammeList["programmes"] }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [mode, setMode] = useState<MergeMode>("union");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initial);
   const tick = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
 
   return (
     <div className="eng-universes">
       <div>
         <section aria-labelledby="eng-saved">
+          {selected && !programmes.some(p => p.programme_id === selected) && <p role="status">Saved universe {selected} was not found.</p>}
           <h2 id="eng-saved">Saved universes ({programmes.length})</h2>
           {programmes.length === 0 && <p className="muted">None yet.</p>}
           <ul className="eng-rows">
