@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { itemTabs } from "../components/review/ItemPanel";
@@ -6,7 +6,7 @@ import { ItemControls, ReviewItemFields, fromReviewItem } from "../components/Ru
 import { ReviewControls } from "../components/ReviewControls";
 import { announce } from "../lib/announce";
 import { age, type InboxKind, type InboxRow } from "../lib/inbox";
-import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { plainKey } from "../lib/keys";
 import { decisionChoices } from "../lib/reviewKeys";
 import { neighbour } from "../lib/rowFocus";
@@ -160,6 +160,14 @@ export function Inbox({ search }: { search: string }) {
     };
   }, [chosen, context.data, context.isError]);
   useContextSelection(selection);
+  // Below 1600 px the panel starts closed: choosing a row opens it, so its decision box and the A, O and R keys work.
+  const showPanel = useContext(PanelShowContext);
+  const showRef = useRef(showPanel);
+  showRef.current = showPanel;
+  const pick = (key: string) => {
+    setPicked(key);
+    showRef.current();
+  };
 
   // J K move the selection; A, O and R press the panel's Approve (or Ratify), Override and Reject when the row has them.
   useEffect(() => {
@@ -169,12 +177,18 @@ export function Inbox({ search }: { search: string }) {
       if (k === "j" || k === "k") {
         const next = rows[Math.min(Math.max(at + (k === "j" ? 1 : -1), 0), rows.length - 1)];
         if (next) {
-          setPicked(next.key);
+          pick(next.key);
           table.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(next.key)}"]`)?.scrollIntoView?.({ block: "nearest" });
         }
       } else if (k === "a" || k === "o" || k === "r") {
         const act = { a: "approve", o: "override", r: "reject" }[k];
-        document.querySelector<HTMLButtonElement>(`.ctx-panel [data-box="decision"] button[data-act="${act}"]:not(:disabled)`)?.click();
+        const press = () => document.querySelector<HTMLButtonElement>(`.ctx-panel [data-box="decision"] button[data-act="${act}"]:not(:disabled)`);
+        const button = press();
+        if (button) button.click();
+        else if (chosen) {
+          showRef.current(); // the panel is closed: open it, then press once the decision box is there
+          requestAnimationFrame(() => press()?.click());
+        }
       }
     };
     document.addEventListener("keydown", onKey);
@@ -198,9 +212,9 @@ export function Inbox({ search }: { search: string }) {
         <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} data-row={r.key} aria-selected={r.key === chosen?.key} onClick={() => setPicked(r.key)}>
+            <tr key={r.key} data-row={r.key} aria-selected={r.key === chosen?.key} onClick={() => pick(r.key)}>
               <td><span className="inbox-kind">{r.kind}</span></td>
-              <td><button type="button" className="inbox-pick" onClick={() => setPicked(r.key)}>{r.item}</button></td>
+              <td><button type="button" className="inbox-pick" onClick={() => pick(r.key)}>{r.item}</button></td>
               <td>{r.subject}</td>
               <td>{r.why}</td>
               <td>{age(r.since, now)}</td>

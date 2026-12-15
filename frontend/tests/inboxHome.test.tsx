@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
-import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
+import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
 import { age, greeting, inboxRows, openValues } from "../src/lib/inbox";
 import { redirectHash } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -48,13 +48,15 @@ function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunMa
 }
 
 const home = () => render(<QueryClientProvider client={createQueryClient()}><HomePage /></QueryClientProvider>);
-function Harness({ search = "" }: { search?: string }) {
+function Harness({ search = "", onShow }: { search?: string; onShow?: () => void }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
   return (
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
-        <Inbox search={search} />
+        <PanelShowContext.Provider value={() => onShow?.()}>
+          <Inbox search={search} />
+        </PanelShowContext.Provider>
         <aside className="ctx-panel">{sel?.actions}</aside>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
@@ -81,8 +83,8 @@ describe("Home (AC-10 to AC-13)", () => {
     const [decisions, running] = [...document.querySelectorAll("table")];
     const rows = within(decisions).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
     expect(rows.map((r) => r[0])).toEqual(["Classification", "Classification", "Rating", "Values", "Failed run"]);
-    expect(rows[3][1]).toBe("Argus Review: 1 extracted values");
-    expect([rows[4][1], ...rows[4].slice(2, 4)]).toEqual([expect.stringMatching(/^Argus View: /), "F1", "model down"]);
+    expect(rows[3][1]).toBe("Argus Review: 1 extracted value");
+    expect([rows[4][1], ...rows[4].slice(2, 4)]).toEqual([expect.stringMatching(/^Argus View: /), "—", "model down"]);
     expect(rows[4][4]).toBe("1 d");
     expect(within(running).getAllByRole("row")).toHaveLength(3);
   });
@@ -129,6 +131,18 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect(bodyRows().map((r) => r.children[0].textContent)).toEqual(["Classification", "Classification", "Rating"]);
     const box = document.querySelector('.ctx-panel [data-box="decision"]')!;
     expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Override", "Reject"]);
+  });
+
+  it("opens the panel when a row is chosen, so the decision keys work below 1600 px (AC-14)", async () => {
+    stub();
+    const show = vi.fn();
+    render(<Harness onShow={show} />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    expect(show).not.toHaveBeenCalled(); // not on load
+    fireEvent.click(bodyRows()[2]);
+    expect(show).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "k" });
+    expect(show).toHaveBeenCalledTimes(2);
   });
 
   it("filters by chip and Ratify is the decision of a rating (AC-15)", async () => {

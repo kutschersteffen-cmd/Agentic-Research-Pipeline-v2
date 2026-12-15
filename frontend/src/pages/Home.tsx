@@ -67,9 +67,9 @@ export function HomePage() {
     const failed = (runs ?? []).filter((r) => r.status === "failed" && Date.now() - new Date(r.created_at).getTime() <= WEEK_MS);
     return [
       ...inbox.rows.map((r) => ({ ...r, kind: r.kind as string })),
-      ...(waiting > 0 ? [{ key: "values", kind: "Values", item: `Argus Review: ${waiting} extracted values`, subject: "—", why: "Flagged for a decision", since, href: "#/argus/review" }] : []),
-      ...(second > 0 ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${second} items for a second person`, subject: "—", why: "Waiting for a second person", since: null, href: "#/stewardship/review" }] : []),
-      ...failed.map((r) => ({ key: `failed/${r.run_id}`, kind: "Failed run", item: runTitle(r).text, subject: r.run_id, why: r.error ?? "The run failed", since: r.created_at, href: runTitle(r).href })),
+      ...(waiting > 0 ? [{ key: "values", kind: "Values", item: `Argus Review: ${waiting} extracted ${waiting === 1 ? "value" : "values"}`, subject: "—", why: "Flagged for a decision", since, href: "#/argus/review" }] : []),
+      ...(second > 0 ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${second} ${second === 1 ? "item" : "items"} for a second person`, subject: "—", why: "Waiting for a second person", since: null, href: "#/stewardship/review" }] : []),
+      ...failed.map((r) => ({ key: `failed/${r.run_id}`, kind: "Failed run", item: runTitle(r).text, subject: "—", why: r.error ?? "The run failed", since: r.created_at, href: runTitle(r).href })),
     ];
   }, [inbox.rows, inbox.items, runs, queue.data]);
   const running = (runs ?? []).filter((r) => r.status === "running");
