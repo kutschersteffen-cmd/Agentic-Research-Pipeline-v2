@@ -269,16 +269,22 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
             </div>
           </section>
 
-          <section className="gb-flow" aria-label="Extraction flow chart">
+          <section className="gb-flow gb-canvas" aria-label="Extraction flow chart">
             <header className="gb-col-head">
               <h2>Extraction pipeline</h2>
-              <span className="mono muted">{running ? "Live" : activeRun?.status ?? ""}</span>
+              <div className="gb-legend mono">
+                <span className="gb-leg-item"><i className="gb-dot gb-dot-active" />Running</span>
+                <span className="gb-leg-item"><i className="gb-dot gb-dot-failed" />Failed</span>
+                <span className="gb-leg-item"><i className="gb-dot gb-dot-done" />Done</span>
+              </div>
             </header>
             <div className="gb-chain">
               {STAGES.map((stage, idx) => {
                 const st = stageNodeState(companies, stage);
                 const inStage = buckets.byStage[stage];
-                const nextActive = idx < STAGES.length - 1 && (st === "active" || st === "done" && stageNodeState(companies, STAGES[idx + 1]) === "active");
+                const nextState = idx < STAGES.length - 1 ? stageNodeState(companies, STAGES[idx + 1]) : "idle";
+                const edgeActive = idx < STAGES.length - 1 && (st === "active" || nextState === "active");
+                const edgeFailed = idx < STAGES.length - 1 && (st === "failed" || nextState === "failed");
                 const isSelected = selected?.kind === "stage" && selected.stage === stage;
                 return (
                   <div key={stage} className="gb-step-wrap">
@@ -287,21 +293,30 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                       data-stage={stage}
                       data-state={st}
                     >
+                      {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
                       <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>
+                        <span className={`gb-beacon gb-beacon-${st}`} aria-hidden="true" />
                         <span className="gb-node-step mono">0{idx + 1}</span>
                         <span className="gb-node-title">{STAGE_LABEL[stage]}</span>
-                        <span className="gb-node-count mono">{inStage.length > 0 ? `${inStage.length} active` : st === "done" ? "Done" : "Idle"}</span>
+                        <span className="gb-node-count mono">
+                          {inStage.length > 0 ? `${inStage.length} ${st === "failed" ? "failed" : "running"}` : st === "done" ? "Done" : "Idle"}
+                        </span>
                       </button>
                       {inStage.length > 0 && (
                         <div className="gb-node-cards">
                           {inStage.map((c) => renderCard(c, stage))}
                         </div>
                       )}
+                      {idx < STAGES.length - 1 && <span className={`gb-handle gb-handle-bottom gb-handle-${st}`} aria-hidden="true" />}
                     </div>
                     {idx < STAGES.length - 1 && (
-                      <div className={`gb-line${nextActive ? " gb-line-glow" : ""}`} aria-hidden="true">
-                        <span className="gb-line-bar" />
-                        <span className="gb-line-arrow" />
+                      <div className={`gb-edge${edgeActive ? " gb-edge-running" : ""}${edgeFailed ? " gb-edge-failed" : ""}`} aria-hidden="true">
+                        <svg width="40" height="36" viewBox="0 0 40 36" fill="none">
+                          <path className="gb-edge-track" d="M20 0 V30" />
+                          {edgeActive && <path className="gb-edge-flow" d="M20 0 V30" />}
+                          {edgeActive && <circle className="gb-edge-orb" cx="20" cy="4" r="3" />}
+                          <path className="gb-edge-arrow" d="M15 26 L20 33 L25 26" />
+                        </svg>
                       </div>
                     )}
                   </div>
