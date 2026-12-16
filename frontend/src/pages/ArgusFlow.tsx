@@ -7,6 +7,7 @@ import { FlowSetup } from "../components/argus/FlowSetup";
 import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { errorDetail } from "../lib/barrier";
+import { ArgusFlowSettings } from "./ArgusFlowSettings";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useMe } from "../lib/reviewer";
@@ -68,7 +69,8 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const starting = useRef(false); // one run per click, even before `busy` re-renders the button
   const role = useMe()?.role;
-  const target = flow ? setupTarget(param, flow, itemKey) : null;
+  const settingsPage = param === "settings";
+  const target = flow && !settingsPage ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
   useOpenPanel(step !== null, "setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
@@ -176,7 +178,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
   } : null, [flow, busy, act, error, schema, role, lastRun]);
-  useContextSelection(selection);
+  useContextSelection(settingsPage ? null : selection);
 
   if (missing)
     return (
@@ -194,6 +196,14 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
 
+  if (settingsPage) return <section className="scr">
+    <ScreenHead screen="New extraction" crumbs={flow.flow_id}>
+      <button disabled={busy} onClick={() => window.location.hash = flowHref(flow.flow_id, 1)}>Continue to companies</button>
+    </ScreenHead>
+    <p className="muted">Settings → Companies → Documents → Schema</p>
+    {error && <p role="alert">{error}</p>}
+    <ArgusFlowSettings flow={flow} busy={busy} act={act} />
+  </section>;
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} />;
   if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 

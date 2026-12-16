@@ -21,7 +21,7 @@ const OLD_NAMES: { name: string; to: string; until: string; slice: number | null
   { name: "Needs you", to: "#/inbox", until: "#/review", slice: 2 },
   { name: "Company ledger", to: "#/companies", until: "#/argus/ledger", slice: 3 },
   { name: "Portfolio analytics", to: "#/portfolios", until: "#/portfolio-monitoring", slice: 4 },
-  { name: "Monitor", to: "#/argus", until: "#/argus/monitor", slice: 5 },
+  { name: "Monitor", to: "#/argus/monitor", until: "#/argus/monitor", slice: 5 },
   { name: "Run History", to: "#/argus/runs", until: "#/history", slice: 5 },
   { name: "Inspector", to: "#/argus/inspector", until: "#/argus/inspector", slice: null },
   { name: "Walkthrough", to: "#/argus/inspector", until: "#/argus/walkthrough", slice: 5 },

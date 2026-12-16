@@ -1,0 +1,18 @@
+.app-shell-linear.argus-workspace { --list-w: 184px; --pad-x: 24px; --pad-y: 24px; }
+.argus-links { display:flex; flex-direction:column; padding:24px 10px; height:100dvh; position:sticky; top:0; overflow:auto; background:var(--arp-rail); border-right:1px solid var(--arp-line); }
+.argus-links strong { font:12px var(--font-mono); color:var(--arp-ink3); text-transform:uppercase; margin:18px 10px 8px; }
+.argus-links a { display:flex; justify-content:space-between; padding:8px 10px; color:var(--arp-ink2); border-radius:5px; text-decoration:none; font-size:14px; }
+.argus-links a[aria-current],.argus-links a:hover { background:var(--arp-sel); color:var(--arp-ink); }
+.argus-links small { color:var(--arp-amber); }
+.argus-workspace .mon-filters {display:flex;flex-wrap:wrap;gap:6px}
+.mon-filters button[aria-pressed=true] {border-bottom:2px solid var(--arp-teal)}
+@media(max-width:759px) {
+  .app-shell-linear.argus-workspace { --pad-x:14px; grid-template-columns:minmax(0,1fr); }
+  .argus-links { flex-direction:row; height:auto; position:static; white-space:nowrap; padding:6px; }
+  .argus-links strong {display:none}
+  .argus-links small {margin-left:6px}
+}
+.argus-stages > div {padding:16px;border-bottom:1px solid var(--arp-line)}
+.argus-stages p {color:var(--arp-teal);margin:5px 0}
+.argus-workspace .ov-line {cursor:pointer}
+.argus-workspace .mon-filters button {font-size:12px;padding:5px 8px}

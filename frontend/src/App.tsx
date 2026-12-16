@@ -2,6 +2,10 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
+import { ArgusNav } from "./pages/ArgusWorkspace";
+import { ArgusOverview } from "./pages/ArgusOverview";
+import { ArgusMonitor } from "./pages/ArgusMonitor";
+import { ArgusTrace } from "./pages/ArgusTrace";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
 import { ProcessBar } from "./pages/ProcessHub";
@@ -238,10 +242,13 @@ function App() {
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
-  const panel = useContextPanel();
+  const argusPage = active === "argus" && (!route.params[0] || ["new","monitor","inspector","review"].includes(route.params[0]) || route.params[1] === "settings");
+  const panel = useContextPanel(argusPage);
+  const ownDetail = argusPage && (route.params[0] === "inspector" || route.params[1] === "settings");
+  const showContext = panel.shown && !(ownDetail && panel.docked && !panel.selection);
   const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
-  const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
+  const list = argusPage ? null : listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
   useEffect(() => setPicked(false), [location.pathname]);
   const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
@@ -287,7 +294,7 @@ function App() {
     <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
-    <div className={`app-shell app-shell-linear${list ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
+    <div className={`app-shell app-shell-linear${argusPage ? " app-shell-list argus-workspace" : list ? " app-shell-list" : ""}${showContext && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -302,6 +309,7 @@ function App() {
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
       <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
+      {argusPage && <ArgusNav screen={route.params[1] === "settings" ? "new" : route.params[0] ?? ""} run={route.params[1] ?? new URLSearchParams(location.search).get("run") ?? undefined} />}
       {list && !list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
         : list.name
@@ -340,10 +348,12 @@ function App() {
         {active === "argus" && route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
         {active === "argus" && route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "runs" && <RunHistory search={location.search} />}
-        {active === "argus" && route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
+        {active === "argus" && route.params[0] === "monitor" && <ArgusMonitor key={route.params[1]} runId={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "inspector" && location.search === "?calls" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
+        {active === "argus" && route.params[0] === "inspector" && location.search !== "?calls" && <ArgusTrace key={route.params[1]} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusView search={location.search} />)}
+        {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : location.search === "?table" ? <ArgusView search={location.search} /> : <ArgusOverview />)}
         {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
@@ -389,7 +399,7 @@ function App() {
         </Suspense>
         </ErrorBoundary>
       </main>
-      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
+      {showContext && <ContextPanel panel={panel} chat={chat} title={title} />}
     </div>
     </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>

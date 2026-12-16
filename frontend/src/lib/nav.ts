@@ -74,10 +74,10 @@ function companiesMoved(path: string, query: string): string | null {
  * part of the Inspector. A run id after `#/argus/monitor/` or `#/history/` is kept, and so is what follows a walkthrough's run. */
 function argusMoved(path: string, query: string): string | null {
   const parts = path.replace(/^#\//, "").split("/");
-  const [head, second, third] = parts;
+  const [head, second] = parts;
   if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
   if (head !== "argus") return null;
-  if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
+
   if (second !== "walkthrough") return null;
   const rest = parts.slice(2);
   if (rest.length === 0 || (rest.length === 1 && rest[0] === "run")) return "#/argus/inspector";

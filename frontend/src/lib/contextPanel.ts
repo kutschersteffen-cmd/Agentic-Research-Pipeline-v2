@@ -73,8 +73,8 @@ function store(key: string, value: string | null) {
 export type ContextPanelState = ReturnType<typeof useContextPanel>;
 
 /** The panel's width, open state, tab and selection, kept in the app shell so they survive page changes. */
-export function useContextPanel() {
-  const docked = useNarrow(DOCKED);
+export function useContextPanel(argus = false) {
+  const docked = useNarrow(argus ? "(min-width: 1200px)" : DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
   const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
   const [chosen, setChosen] = useState<string | null>(null);

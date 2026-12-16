@@ -25,6 +25,7 @@ export async function readEach<T>(ids: string[], read: (id: string) => Promise<T
 export const earlierFailedLine = (runId: string) => `Earlier results of ${runId} could not be loaded.`;
 
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
+export const settingsHref = (id: string) => `#/argus/${encodeURIComponent(id)}/settings`;
 export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
 
 /** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (the schema), then Check. */
