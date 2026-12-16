@@ -16,13 +16,26 @@ import { useNarrow } from "../lib/useNarrow";
 import type { ItemContext, ItemDecisionBody } from "../types";
 import "../styles/inbox.css";
 
-const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating"];
+const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating", "Action"];
 
-/** The row `?item=<run>/<key>` or `?rating=<id>/<version>` names, as its key. */
+/** The row `?item=<run>/<key>`, `?rating=<id>/<version>` or `?action=<id>` names, as its key. */
 function keyFromSearch(search: string): string | null {
   const q = new URLSearchParams(search);
   const rating = q.get("rating");
-  return q.get("item") ?? (rating ? `rating/${rating}` : null);
+  const action = q.get("action");
+  return q.get("item") ?? (rating ? `rating/${rating}` : action ? `action/${action}` : null);
+}
+
+function ActionSource({ row }: { row: InboxRow }) {
+  const a = row.action!;
+  return (
+    <div className="inbox-results">
+      <p><b>Proposed by:</b> {a.proposed_by}{a.skill_id ? ` · Skill: ${a.skill_id}` : ""}</p>
+      <p><b>Target:</b> {a.target_entity_kind} <code>{a.target_entity_id}</code></p>
+      <p><b>Rationale:</b> {a.rationale}</p>
+      <pre className="mono">{JSON.stringify(a.payload, null, 2)}</pre>
+    </div>
+  );
 }
 
 function RatingSource({ id, version }: { id: string; version: number }) {
@@ -45,7 +58,7 @@ function RatingSource({ id, version }: { id: string; version: number }) {
   );
 }
 
-/** The decisions of one row in the panel: Approve, Override and Reject for a review item (the ones its kind allows), Ratify for a rating. */
+/** The decisions of one row in the panel: Approve, Override and Reject for a review item, Ratify for a rating, Approve/Reject for an ontology action. */
 function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   const queryClient = useQueryClient();
   const me = useMe();
@@ -78,6 +91,18 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
     return api.decideItem(runId, itemKey, body);
   }, decision === "approve" ? "Approved" : "Rejected");
 
+  if (row.action) {
+    const { action_id: actionId } = row.action;
+    return (
+      <div data-box="decision" className="inbox-decision">
+        <div className="rv-actions">
+          <button type="button" data-act="approve" disabled={busy} onClick={() => void run(() => api.approveOntologyAction(actionId), "Approved")}>Approve</button>
+          <button type="button" className="rv-ghost rv-reject" data-act="reject" disabled={busy} onClick={() => void run(() => api.rejectOntologyAction(actionId), "Rejected")}>Reject</button>
+        </div>
+        {error && <p className="rv-error" role="alert">{error}</p>}
+      </div>
+    );
+  }
   if (row.rating) {
     const { id, version } = row.rating;
     return (
@@ -115,7 +140,7 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   );
 }
 
-/** `#/inbox`: the classification, document and rating decisions that belong to no workspace page, one table, the chosen row in the panel. */
+/** `#/inbox`: the classification, document, rating and ontology action decisions that belong to no workspace page. */
 export function Inbox({ search }: { search: string }) {
   const { rows: all, loaded, failed } = useInboxRows();
   const phone = useNarrow("(max-width: 759px)");
@@ -149,9 +174,11 @@ export function Inbox({ search }: { search: string }) {
 
   const selection = useMemo<PanelSelection | null>(() => {
     if (!chosen) return null;
-    const tabs: PanelSelection["tabs"] = chosen.rating
-      ? { source: <RatingSource key={chosen.key} id={chosen.rating.id} version={chosen.rating.version} /> }
-      : itemTabs(chosen.review!, context.data, context.isError, false);
+    const tabs: PanelSelection["tabs"] = chosen.action
+      ? { source: <ActionSource key={chosen.key} row={chosen} /> }
+      : chosen.rating
+        ? { source: <RatingSource key={chosen.key} id={chosen.rating.id} version={chosen.rating.version} /> }
+        : itemTabs(chosen.review!, context.data, context.isError, false);
     return {
       title: chosen.item,
       detail: `${chosen.kind} · ${chosen.subject} · ${age(chosen.since, new Date())}`,
