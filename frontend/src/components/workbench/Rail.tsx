@@ -4,18 +4,36 @@ import { useMe, useReviewer } from "../../lib/reviewer";
 import { NOTES_GROUPS, PORTFOLIO_GROUPS, currentHref, sidebarGroupsFor, type SidebarGroup } from "../../lib/sidebar";
 import { useTheme } from "../../lib/theme";
 import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf, type AreaId } from "../../lib/workbench";
+import { WORKSPACE_ICONS } from "../../lib/workspaceIcons";
 import { ReviewerField } from "../ReviewerField";
 import { SignedInAs } from "../SignedInAs";
-import { WorkspaceDrawing } from "../WorkspaceDrawing";
 
 // The pixel "ARP" lockup, as the landing page draws it.
 const LOCKUP =
   "M14 2h10v10h-10zM38 2h10v10h-10zM2 14h10v10h-10zM50 14h10v10h-10zM2 26h10v10h-10zM14 26h10v10h-10zM26 26h10v10h-10zM38 26h10v10h-10zM50 26h10v10h-10zM2 38h10v10h-10zM50 38h10v10h-10zM2 50h10v10h-10zM50 50h10v10h-10zM74 2h10v10h-10zM86 2h10v10h-10zM98 2h10v10h-10zM110 2h10v10h-10zM74 14h10v10h-10zM122 14h10v10h-10zM74 26h10v10h-10zM86 26h10v10h-10zM98 26h10v10h-10zM110 26h10v10h-10zM74 38h10v10h-10zM110 38h10v10h-10zM74 50h10v10h-10zM122 50h10v10h-10zM146 2h10v10h-10zM158 2h10v10h-10zM170 2h10v10h-10zM182 2h10v10h-10zM146 14h10v10h-10zM194 14h10v10h-10zM146 26h10v10h-10zM158 26h10v10h-10zM170 26h10v10h-10zM182 26h10v10h-10zM146 38h10v10h-10zM146 50h10v10h-10z";
 
+const WS_ICON_KEY: Record<WorkspaceId, keyof typeof WORKSPACE_ICONS> = {
+  argus: "argus",
+  rdLab: "rdlab",
+  stewardiq: "stewardiq",
+  transitionIntel: "transition",
+  dataHub: "datahub",
+};
+
 function LineIcon({ d }: { d: string }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
+    </svg>
+  );
+}
+
+function WorkspaceIcon({ id }: { id: WorkspaceId }) {
+  const icon = WORKSPACE_ICONS[WS_ICON_KEY[id]];
+  return (
+    <svg className="wb-ws-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={icon.outline} />
+      <path className="wb-ws-hot" d={icon.hot} />
     </svg>
   );
 }
@@ -147,7 +165,7 @@ export function Rail({
         <hr />
         {RAIL_WORKSPACES.map((id) => {
           const w = WORKSPACES.find((x) => x.id === id)!;
-          return link(id, w.name, `#/${id}`, <span className="wb-drawing"><WorkspaceDrawing id={id} accent={null} fit /></span>);
+          return link(id, w.name, `#/${id}`, <WorkspaceIcon id={id} />);
         })}
       </div>
       <div className="wb-rail-end">

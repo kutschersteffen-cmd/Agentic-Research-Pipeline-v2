@@ -31,6 +31,7 @@
 .wb-rail .wb-drawing .ws-drawing path.ws-detail { stroke: var(--arp-ink3); }
 .wb-rail .wb-drawing .ws-drawing path.ws-extra { fill: none; stroke: var(--arp-amber); filter: none; }
 .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-face, .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-run) 30%, transparent); stroke: var(--arp-run); }
+.wb-rail a[aria-current="page"] .wb-ws-icon .wb-ws-hot { stroke: var(--arp-run); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
 .wb-subnav { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px 14px; padding-left: 10px; border-left: 1px solid var(--arp-line); }
 .wb-subnav-title { margin: 6px 0 2px; padding: 0 6px; color: var(--arp-ink3); font: 500 10px/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
