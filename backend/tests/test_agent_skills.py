@@ -36,14 +36,35 @@ def test_a_good_file_loads(tmp_path):
     (GOOD.replace("routes: read\n", ""), "missing field routes"),
     (GOOD.replace("description: d", "description: "), "missing field description"),
     (GOOD.replace("name: abc", "name: xyz"), "name xyz does not match folder abc"),  # AC-16
-    (GOOD.replace("routes: read", "routes: read, code"), "unknown route code"),  # AC-17
+    (GOOD.replace("routes: read", "routes: read, bogus"), "unknown route bogus"),  # AC-17
     (GOOD.replace("query_facts", "no_such_cap"), "unknown capability no_such_cap"),  # AC-15
     (GOOD.replace("Do it.\n", "  \n"), "body is empty"),
     (GOOD.replace("Do it.", "x" * 4001), "body is 4001 chars, max 4000"),  # AC-19
     (GOOD.replace("description: d", "description: " + "x" * 201), "description is 201 chars, max 200"),  # AC-19a
+    (GOOD.replace("capabilities: query_facts", "capabilities: query_facts\ntriggers: " + ", ".join(f"t{i}" for i in range(11))),
+     "triggers has 11 entries, max 10"),
 ])
 def test_each_problem_has_its_message(tmp_path, text, expected):
     assert problem(tmp_path, text) == expected
+
+
+def test_code_route_and_triggers_load(tmp_path):
+    text = GOOD.replace("routes: read", "routes: read, code").replace(
+        "capabilities: query_facts", "capabilities: query_facts\ntriggers: PCAF, financed emissions")
+    [skill] = load_skills(write(tmp_path, text))
+    assert skill.routes == ["read", "code"]
+    assert skill.triggers == ("PCAF", "financed emissions")
+
+
+def test_match_skill_prefers_more_hits_then_longer_trigger():
+    from arp.agent.skills import Skill, match_skill
+
+    a = Skill("a", "d", ["read", "code"], ["query_facts"], "i", ("emissions",))
+    b = Skill("b", "d", ["read", "code"], ["query_facts"], "i", ("financed emissions", "PCAF"))
+    assert match_skill("unrelated question", [a, b]) is None
+    assert match_skill("Show PCAF financed emissions", [a, b]) == b
+    assert match_skill("Show financed emissions", [a, b]) == b
+    assert match_skill("Show emissions only", [a, b]) == a
 
 
 def test_a_bad_folder_name_is_named(tmp_path):
@@ -67,5 +88,46 @@ def test_only_read_and_plan_steps_are_allowed(tmp_path, monkeypatch):  # AC-18
 
 def test_the_shipped_skills_load():  # AC-20
     shipped = skills()
-    assert [s.id for s in shipped] == ["disclosure-pipeline", "engagement-dossier", "theme-deep-dive"]
+    assert [s.id for s in shipped] == [
+        "disclosure-pipeline",
+        "engagement-dossier",
+        "ic-committee-pack-storyline",
+        "monthly-alert-triage",
+        "pcaf-climate-attribution",
+        "stewardship-case-study-draft",
+        "theme-deep-dive",
+        "transition-walk-vs-talk-audit",
+        "value-chain-shock-modeling",
+        "xbrl-extraction-reconciliation",
+    ]
     assert all(1 <= len(s.instructions) <= 4000 for s in shipped)
+
+
+@pytest.mark.asyncio
+async def test_sandbox_execute_intersects_allowed_capabilities(monkeypatch):
+    from arp.agent import sandbox
+    from arp.config import Settings
+    from arp.core.auth import Principal
+    from arp.platform.semantic import openapi_sdk
+
+    minted: list[list[str]] = []
+    monkeypatch.setattr(sandbox, "mint_token", lambda ids, *_a, **_kw: minted.append(ids) or "tok")
+    monkeypatch.setattr(sandbox, "release", lambda _tok: None)
+    monkeypatch.setattr(openapi_sdk, "artifacts", lambda: {"am_sdk": ""})
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self): return {"status": "done", "result": {"ok": 1}, "error": None}
+
+    class FakeClient:
+        def __init__(self, **_kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_a): pass
+        async def post(self, *_a, **_kw): return FakeResp()
+
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", FakeClient)
+    principal = Principal(user_id="u1", name="u1", role="analyst")
+    out = await sandbox.execute("RESULT = 1", principal, Settings(sandbox_url="http://sandbox.test"),
+                                allowed_capabilities=["query_facts", "universe_build", "not_a_cap"])
+    assert out["status"] == "done"
+    assert minted == [["query_facts"]]

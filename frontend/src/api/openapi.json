@@ -1076,6 +1076,19 @@
      "context": {
       "$ref": "#/components/schemas/TurnContext"
      },
+     "max_turns": {
+      "anyOf": [
+       {
+        "maximum": 5.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Turns"
+     },
      "question": {
       "maxLength": 1000,
       "minLength": 1,
@@ -4659,7 +4672,6 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
-        "format": "binary",
         "type": "string"
        },
        {
@@ -4742,7 +4754,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4763,7 +4774,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4811,7 +4821,6 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -4828,7 +4837,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4843,7 +4851,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4858,7 +4865,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4873,7 +4879,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4888,7 +4893,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4914,7 +4918,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4929,7 +4932,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4964,7 +4966,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5026,7 +5027,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5041,7 +5041,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5056,7 +5055,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5078,7 +5076,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5100,7 +5097,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5139,7 +5135,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5171,7 +5166,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5188,7 +5182,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5203,7 +5196,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5245,7 +5237,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5260,7 +5251,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5268,7 +5258,6 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5296,7 +5285,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -15565,6 +15553,17 @@
       "minLength": 1,
       "title": "Question",
       "type": "string"
+     },
+     "skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill"
      },
      "source_ask_id": {
       "anyOf": [
@@ -38817,6 +38816,14 @@
        "type": "string"
       },
       "title": "Routes",
+      "type": "array"
+     },
+     "triggers": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Triggers",
       "type": "array"
      }
     },

@@ -11359,6 +11359,8 @@ export interface components {
         /** AgentTurnRequest */
         AgentTurnRequest: {
             context: components["schemas"]["TurnContext"];
+            /** Max Turns */
+            max_turns?: number | null;
             /** Question */
             question: string;
             /** Skill */
@@ -12792,20 +12794,14 @@ export interface components {
         Body_create_project_api_rfp_projects_post: {
             /** Due Date */
             due_date?: string | null;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Investor */
             investor: string;
         };
         /** Body_draft_from_document_api_extraction_schemas_draft_from_document_post */
         Body_draft_from_document_api_extraction_schemas_draft_from_document_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Focus */
             focus?: string | null;
@@ -12829,60 +12825,39 @@ export interface components {
         };
         /** Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post */
         Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_post_upload_api_desk_chats__chat_id__uploads_post */
         Body_post_upload_api_desk_chats__chat_id__uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post */
         Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_raw_upload_api_universe_raw_upload_post */
         Body_raw_upload_api_universe_raw_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_research_upload_api_transition_projects__project_id__research_upload_post */
         Body_research_upload_api_transition_projects__project_id__research_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Session Id */
             session_id?: string | null;
         };
         /** Body_universe_from_holdings_api_universe_from_holdings_post */
         Body_universe_from_holdings_api_universe_from_holdings_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_api_authority_taxonomy_uploads_post */
         Body_upload_api_authority_taxonomy_uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_api_holdings_upload_post */
@@ -12894,10 +12869,7 @@ export interface components {
              * @description Overrides the provider mapping's decimal separator.
              */
             decimal?: ("." | ",") | null;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Holder Id */
             holder_id: string;
@@ -12921,26 +12893,17 @@ export interface components {
         };
         /** Body_upload_api_security_master_upload_post */
         Body_upload_api_security_master_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_companies_api_argus_flows__flow_id__companies_upload_post */
         Body_upload_companies_api_argus_flows__flow_id__companies_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_dataset_api_reports_datasets_upload_post */
         Body_upload_dataset_api_reports_datasets_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_document_api_documents_upload_post */
@@ -12948,10 +12911,7 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_document_api_rfp_documents_post */
@@ -12961,10 +12921,7 @@ export interface components {
              * Format: date
              */
             document_date: string;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Priority
@@ -12978,10 +12935,7 @@ export interface components {
         };
         /** Body_upload_esg_api_portfolio_esg_upload_post */
         Body_upload_esg_api_portfolio_esg_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Month */
             month: string;
@@ -12996,26 +12950,17 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_image_api_reports_images_post */
         Body_upload_image_api_reports_images_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_source_api_benchmarks__benchmark_id__source_post */
         Body_upload_source_api_benchmarks__benchmark_id__source_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Period End */
             period_end?: string | null;
@@ -13026,18 +12971,12 @@ export interface components {
         };
         /** Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post */
         Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_template_api_reports_templates_post */
         Body_upload_template_api_reports_templates_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Fonts
@@ -13049,10 +12988,7 @@ export interface components {
         };
         /** Body_upload_universe_api_universe_upload_post */
         Body_upload_universe_api_universe_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Bom */
@@ -16479,6 +16415,8 @@ export interface components {
             max_turns: number;
             /** Question */
             question: string;
+            /** Skill */
+            skill?: string | null;
             /** Source Ask Id */
             source_ask_id?: string | null;
             /**
@@ -24397,6 +24335,11 @@ export interface components {
             id: string;
             /** Routes */
             routes: string[];
+            /**
+             * Triggers
+             * @default []
+             */
+            triggers: string[];
         };
         /** SkippedUpload */
         SkippedUpload: {
