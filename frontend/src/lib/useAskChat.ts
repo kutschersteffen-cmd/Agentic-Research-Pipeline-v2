@@ -26,6 +26,8 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [turns, setTurns] = useState<AgentTurn[]>([]);
   const [threadId, setThreadId] = useState<string>();
   const [draft, setDraft] = useState("");
+  const [skillId, setSkillId] = useState<string | null>(null);
+  const [maxTurns, setMaxTurns] = useState<number>(1);
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,7 +59,13 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     setAsking(q);
     setError(null);
     try {
-      const turn = await api.postAgentTurn({ question: q, context: page.context, thread_id: threadId });
+      const turn = await api.postAgentTurn({
+        question: q,
+        context: page.context,
+        thread_id: threadId,
+        ...(skillId ? { skill: skillId } : {}),
+        ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
+      });
       if (mine !== chat.current) return false;
       setTurns((xs) => [...xs, turn]);
       setThreadId(turn.thread_id);
@@ -116,6 +124,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
 
   return {
     view, setView, page, turns, asking, error, loadError, canAsk, draft, setDraft, focusTick,
+    skillId, setSkillId, maxTurns, setMaxTurns,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
     ask: send,

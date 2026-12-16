@@ -5,13 +5,31 @@ import type { ReviewItem, ReviewItemKind } from "../types";
 
 // The Inbox (spec research-workbench, slice 2): the decisions that belong to no workspace page, one row each.
 
-export type InboxKind = "Classification" | "Document" | "Rating";
+export type InboxKind = "Classification" | "Document" | "Rating" | "Action";
+
+export type OntologyActionReceipt = {
+  action_id: string;
+  action_kind: string;
+  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
+  target_entity_kind: string;
+  target_entity_id: string;
+  company_id: string | null;
+  rationale: string;
+  payload: Record<string, unknown>;
+  evidence_ids?: string[];
+  skill_id?: string | null;
+  proposed_by: string;
+  proposed_at: string;
+  decided_by?: string | null;
+  decided_at?: string | null;
+  decision_note?: string | null;
+};
 
 const CLASSIFICATION: ReviewItemKind[] = ["sector_code", "identity", "security", "barrier_cell", "other"];
 const DOCUMENT: ReviewItemKind[] = ["quarantined_document", "discovered_document", "no_documents", "restatement_candidate"];
 
 export type InboxRow = {
-  /** Unique over both sources: `<run>/<item key>` or `rating/<id>/<version>`. */
+  /** Unique over all sources: `<run>/<item key>`, `rating/<id>/<version>`, or `action/<id>`. */
   key: string;
   kind: InboxKind;
   /** What it is, who or what it is about, and why it waits. */
@@ -22,6 +40,7 @@ export type InboxRow = {
   since: string | null;
   review?: ReviewItem;
   rating?: { id: string; version: number };
+  action?: OntologyActionReceipt;
   /** The address that opens this row on the Inbox. */
   href: string;
 };
@@ -49,13 +68,30 @@ const rowOfRating = (r: RatingSummary, version: number): InboxRow => ({
   why: "Draft version waits for ratification", since: null, href: `#/inbox?rating=${encodeURIComponent(`${r.id}/${version}`)}`,
 });
 
-/** The Inbox rows: the classification and document items of every run, then every draft rating version. Items of kind `value` and
- * `conflict` belong to Argus Review. An item that waits for a second reviewer is still listed (the backend refuses a double decision). */
-export function inboxRows(items: ReviewItem[], ratings: RatingSummary[], runs: { run_id: string; created_at: string }[]): InboxRow[] {
+const rowOfAction = (a: OntologyActionReceipt): InboxRow => ({
+  key: `action/${a.action_id}`,
+  kind: "Action",
+  action: a,
+  item: a.action_kind.replace(/^propose_/, "").replace(/_/g, " "),
+  subject: `${a.target_entity_kind} ${a.target_entity_id}`,
+  why: a.rationale,
+  since: a.proposed_at,
+  href: `#/inbox?action=${encodeURIComponent(a.action_id)}`,
+});
+
+/** The Inbox rows: the classification and document items of every run, every draft rating version, and any pending
+ * ontology action proposals. Items of kind `value` and `conflict` belong to Argus Review. */
+export function inboxRows(
+  items: ReviewItem[],
+  ratings: RatingSummary[],
+  runs: { run_id: string; created_at: string }[],
+  actions: OntologyActionReceipt[] = [],
+): InboxRow[] {
   const created = new Map(runs.map((r) => [r.run_id, r.created_at]));
   const fromItems = items.flatMap((i) => rowOfItem(i, created) ?? []);
   const fromRatings = ratings.flatMap((r) => r.versions.filter((v) => v.status === "draft").map((v) => rowOfRating(r, v.version)));
-  return [...fromItems, ...fromRatings];
+  const fromActions = actions.filter((a) => a.status === "PENDING_APPROVAL").map(rowOfAction);
+  return [...fromItems, ...fromRatings, ...fromActions];
 }
 
 /** The open values and conflicts: what Home's `Values` row counts. */

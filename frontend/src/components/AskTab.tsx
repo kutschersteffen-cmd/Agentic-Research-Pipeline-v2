@@ -33,7 +33,12 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 }
 
 function ThisChat({ chat }: { chat: AskChatState }) {
-  const { page, turns, asking, error, canAsk, draft, setDraft, focusTick } = chat;
+  const { page, turns, asking, error, canAsk, draft, setDraft, focusTick, skillId, setSkillId, maxTurns, setMaxTurns } = chat;
+  const skillsQuery = useQuery({
+    queryKey: ["agent", "skills"],
+    queryFn: () => api.listAgentSkills().catch(() => []),
+    staleTime: 60_000,
+  });
   const log = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   // `/`, an `Ask about …` button, "New chat" and choosing a chat end with the composer ready; a page load does not take the focus.
@@ -92,6 +97,21 @@ function ThisChat({ chat }: { chat: AskChatState }) {
           void send(draft);
         }}
       >
+        {canAsk && (
+          <div className="ask-controls">
+            <select aria-label="Skill" value={skillId ?? ""} onChange={(e) => setSkillId(e.target.value || null)}>
+              <option value="">Skill: Auto</option>
+              {(Array.isArray(skillsQuery.data) ? skillsQuery.data : []).map((s) => (
+                <option key={s.id} value={s.id}>{s.id}</option>
+              ))}
+            </select>
+            <select aria-label="Max turns" value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value))}>
+              <option value={1}>1 turn</option>
+              <option value={3}>3 turns</option>
+              <option value={5}>5 turns (deep)</option>
+            </select>
+          </div>
+        )}
         <textarea
           ref={composer}
           aria-label="Question"
