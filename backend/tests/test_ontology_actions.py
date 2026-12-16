@@ -1,4 +1,4 @@
-"""Tests for the Kinetic Layer: governed ActionProposal / ActionReceipt lifecycle, MNPI guardrails, and RBAC."""
+"""Tests for the Kinetic Layer: governed ActionProposal / ActionReceipt lifecycle, MNPI guardrails, RBAC, and executors."""
 from __future__ import annotations
 
 import uuid
@@ -33,7 +33,7 @@ class InMemoryActionStore:
             company_id=req.company_id,
             rationale=req.rationale,
             payload=dict(req.payload),
-            evidence_refs=list(req.evidence_refs),
+            evidence_ids=list(req.evidence_ids),
             skill_id=req.skill_id,
             exploration_id=req.exploration_id,
             proposed_by=proposed_by,
@@ -63,11 +63,21 @@ class InMemoryActionStore:
         self._rows[action_id] = updated
         return updated
 
+    def record_execution(self, action_id: str, status: act.ActionStatus, result, error) -> act.ActionReceipt:
+        existing = self._rows[action_id]
+        updated = existing.model_copy(update={
+            "status": status, "execution_result": result, "execution_error": error,
+        })
+        self._rows[action_id] = updated
+        return updated
+
 
 @pytest.fixture
-def action_client(monkeypatch):
+def action_client():
     store = InMemoryActionStore(restricted_companies={"restricted-co"})
-    orig = registry._adapters
+    orig_adapters = registry._adapters
+    orig_executors = dict(act.action_executors())
+    act.clear_action_executors()
     registry.register_semantic_adapters(ActionStore=store)
     app = FastAPI()
     app.include_router(semantic.router)
@@ -76,7 +86,10 @@ def action_client(monkeypatch):
     try:
         yield TestClient(app), state, store
     finally:
-        registry._adapters = orig
+        registry._adapters = orig_adapters
+        act.clear_action_executors()
+        for kind, fn in orig_executors.items():
+            act.register_action_executor(kind, fn)
 
 
 def _proposal(**overrides) -> dict:
@@ -87,7 +100,7 @@ def _proposal(**overrides) -> dict:
         "company_id": "co_1",
         "rationale": "Unit normalized from kt to tCO2e per 2025 sustainability report p.42.",
         "payload": {"corrected_value": 125000.0, "unit": "tCO2e"},
-        "evidence_refs": ["chk_doc1_10_20"],
+        "evidence_ids": ["chk_doc1_10_20"],
         "skill_id": "xbrl-extraction-reconciliation",
         **overrides,
     }
@@ -103,14 +116,13 @@ def test_propose_list_get_and_independent_approval_lifecycle(action_client):
     assert receipt["proposed_by"] == "analyst_1"
     aid = receipt["action_id"]
 
-    # List & get
     assert [r["action_id"] for r in client.get("/api/semantic/actions?status=PENDING_APPROVAL").json()] == [aid]
     assert client.get(f"/api/semantic/actions/{aid}").json()["action_id"] == aid
 
     # Analyst cannot approve
     assert client.post(f"/api/semantic/actions/{aid}/approve", json={"note": "lgtm"}).status_code == 403
 
-    # Independent approver approves
+    # Independent approver approves (without executor -> stays APPROVED)
     state["user"] = Principal(user_id="approver_1", name="Bob", role="approver")
     approved = client.post(f"/api/semantic/actions/{aid}/approve", json={"note": "verified"}).json()
     assert (approved["status"], approved["decided_by"], approved["decision_note"]) == ("APPROVED", "approver_1", "verified")
@@ -119,18 +131,46 @@ def test_propose_list_get_and_independent_approval_lifecycle(action_client):
     assert client.post(f"/api/semantic/actions/{aid}/reject", json={"note": "too late"}).status_code == 409
 
 
+def test_post_approval_executor_records_executed_and_failed(action_client):
+    client, state, _store = action_client
+
+    # Registered executor succeeds -> EXECUTED
+    act.register_action_executor(
+        act.ActionKind.PROPOSE_FACT_CORRECTION,
+        lambda receipt, approver: {"applied": True, "approved_by": approver.user_id, "target": receipt.target_entity_id},
+    )
+    aid = client.post("/api/semantic/actions/propose", json=_proposal()).json()["action_id"]
+    state["user"] = Principal(user_id="approver_1", name="Bob", role="approver")
+    executed = client.post(f"/api/semantic/actions/{aid}/approve", json={"note": "apply"}).json()
+    assert executed["status"] == "EXECUTED"
+    assert executed["execution_result"] == {"applied": True, "approved_by": "approver_1", "target": "fact_123"}
+    assert executed["execution_error"] is None
+
+    # Failing executor -> FAILED with audited execution_error
+    def _boom(_receipt, _approver):
+        raise RuntimeError("downstream store unavailable")
+
+    act.register_action_executor(act.ActionKind.PROPOSE_ALERT_ACKNOWLEDGEMENT, _boom)
+    state["user"] = Principal(user_id="analyst_1", name="Alice", role="analyst")
+    aid2 = client.post(
+        "/api/semantic/actions/propose",
+        json=_proposal(action_kind=act.ActionKind.PROPOSE_ALERT_ACKNOWLEDGEMENT.value),
+    ).json()["action_id"]
+    state["user"] = Principal(user_id="approver_1", name="Bob", role="approver")
+    failed = client.post(f"/api/semantic/actions/{aid2}/approve", json={}).json()
+    assert failed["status"] == "FAILED"
+    assert failed["execution_error"] == "downstream store unavailable"
+
+
 def test_mnpi_restricted_company_and_viewer_and_self_approval_blocked(action_client):
     client, state, _store = action_client
 
-    # Restricted MNPI company blocked (403)
     mnpi = client.post("/api/semantic/actions/propose", json=_proposal(company_id="restricted-co"))
     assert mnpi.status_code == 403 and "MNPI" in mnpi.json()["detail"]
 
-    # Viewer cannot propose (403)
     state["user"] = Principal(user_id="viewer_1", name="Vic", role="viewer")
     assert client.post("/api/semantic/actions/propose", json=_proposal()).status_code == 403
 
-    # Approver proposes, then attempts self-approval -> blocked (403), but can reject own proposal
     state["user"] = Principal(user_id="approver_1", name="Bob", role="approver")
     aid = client.post("/api/semantic/actions/propose", json=_proposal()).json()["action_id"]
     self_approve = client.post(f"/api/semantic/actions/{aid}/approve", json={})

@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0026_vote_override_direction"
+HEAD_REV = "0027_ontology_action_logs"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",

@@ -135,13 +135,13 @@ class OntologyActionLog(Base):
 
     action_id: Mapped[str] = mapped_column(Text, primary_key=True)
     action_kind: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(Text)  # PENDING_APPROVAL | APPROVED | REJECTED
+    status: Mapped[str] = mapped_column(Text)  # PENDING_APPROVAL | APPROVED | REJECTED | EXECUTED | FAILED
     target_entity_kind: Mapped[str] = mapped_column(Text)
     target_entity_id: Mapped[str] = mapped_column(Text)
     company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     rationale: Mapped[str] = mapped_column(Text)
     payload_json: Mapped[dict] = mapped_column(JSONB, default=dict)
-    evidence_refs: Mapped[list] = mapped_column(JSONB, default=list)
+    evidence_ids: Mapped[list] = mapped_column(JSONB, default=list)
     skill_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     exploration_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     proposed_by: Mapped[str] = mapped_column(Text)
@@ -149,3 +149,5 @@ class OntologyActionLog(Base):
     decided_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    execution_result_json: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    execution_error: Mapped[str | None] = mapped_column(Text, nullable=True)

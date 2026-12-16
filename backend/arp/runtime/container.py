@@ -82,6 +82,7 @@ def wire() -> None:
         ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
         ActionStore=data_hub.PostgresActionStore(),
     )
+    data_hub.register_default_action_executors()
     if not _capabilities_registered:
         _check_agent_capabilities()
         register_capabilities(*PLATFORM_CAPABILITIES)

@@ -269,12 +269,12 @@
       ],
       "title": "Company Id"
      },
-     "evidence_refs": {
+     "evidence_ids": {
       "items": {
        "type": "string"
       },
       "maxItems": 50,
-      "title": "Evidence Refs",
+      "title": "Evidence Ids",
       "type": "array"
      },
      "exploration_id": {
@@ -385,12 +385,35 @@
       ],
       "title": "Decision Note"
      },
-     "evidence_refs": {
+     "evidence_ids": {
       "items": {
        "type": "string"
       },
-      "title": "Evidence Refs",
+      "title": "Evidence Ids",
       "type": "array"
+     },
+     "execution_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Execution Error"
+     },
+     "execution_result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Execution Result"
      },
      "exploration_id": {
       "anyOf": [
@@ -460,7 +483,9 @@
     "enum": [
      "PENDING_APPROVAL",
      "APPROVED",
-     "REJECTED"
+     "REJECTED",
+     "EXECUTED",
+     "FAILED"
     ],
     "title": "ActionStatus",
     "type": "string"
@@ -4903,6 +4928,7 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
+        "format": "binary",
         "type": "string"
        },
        {
@@ -4985,6 +5011,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5005,6 +5032,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5052,6 +5080,7 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
+       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -5068,6 +5097,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5082,6 +5112,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5096,6 +5127,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5110,6 +5142,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5124,6 +5157,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5149,6 +5183,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5163,6 +5198,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5197,6 +5233,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5258,6 +5295,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5272,6 +5310,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5286,6 +5325,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5307,6 +5347,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5328,6 +5369,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5366,6 +5408,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5397,6 +5440,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5413,6 +5457,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5427,6 +5472,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5468,6 +5514,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5482,6 +5529,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5489,6 +5537,7 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
+       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5516,6 +5565,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }

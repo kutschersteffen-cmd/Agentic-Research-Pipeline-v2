@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 
@@ -30,7 +31,7 @@ def _to_receipt(row: OntologyActionLog) -> ActionReceipt:
         company_id=row.company_id,
         rationale=row.rationale,
         payload=dict(row.payload_json or {}),
-        evidence_refs=list(row.evidence_refs or []),
+        evidence_ids=list(row.evidence_ids or []),
         skill_id=row.skill_id,
         exploration_id=row.exploration_id,
         proposed_by=row.proposed_by,
@@ -38,6 +39,8 @@ def _to_receipt(row: OntologyActionLog) -> ActionReceipt:
         decided_by=row.decided_by,
         decided_at=row.decided_at,
         decision_note=row.decision_note,
+        execution_result=dict(row.execution_result_json) if row.execution_result_json is not None else None,
+        execution_error=row.execution_error,
     )
 
 
@@ -64,7 +67,7 @@ class PostgresActionStore:
             company_id=req.company_id,
             rationale=req.rationale,
             payload_json=dict(req.payload),
-            evidence_refs=list(req.evidence_refs),
+            evidence_ids=list(req.evidence_ids),
             skill_id=req.skill_id,
             exploration_id=req.exploration_id,
             proposed_by=proposed_by,
@@ -105,5 +108,18 @@ class PostgresActionStore:
             row.decided_by = decided_by
             row.decided_at = datetime.now(UTC)
             row.decision_note = note
+            session.flush()
+            return _to_receipt(row)
+
+    def record_execution(
+        self, action_id: str, status: ActionStatus, result: dict[str, Any] | None, error: str | None,
+    ) -> ActionReceipt:
+        with transaction() as session:
+            row = session.get(OntologyActionLog, action_id)
+            if row is None:
+                raise ActionNotFoundError(f"unknown action {action_id}")
+            row.status = status.value
+            row.execution_result_json = result
+            row.execution_error = error
             session.flush()
             return _to_receipt(row)

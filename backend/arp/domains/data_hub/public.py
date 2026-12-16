@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
+from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
 from arp.domains.data_hub.semantic.actions import PostgresActionStore
 from arp.domains.data_hub.semantic.facts import PostgresFactSource
 from arp.domains.data_hub.semantic.holdings import PortfolioHoldingsSource
@@ -40,6 +41,7 @@ __all__ = [
     "import_backbone",
     "legacy_keys",
     "lookup_backbone_code",
+    "register_default_action_executors",
     "security_master",
     "stw_company_uuid",
 ]

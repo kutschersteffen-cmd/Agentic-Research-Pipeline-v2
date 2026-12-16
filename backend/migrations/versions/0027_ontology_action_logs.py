@@ -31,14 +31,16 @@ def upgrade() -> None:
             company_id TEXT NULL,
             rationale TEXT NOT NULL,
             payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-            evidence_refs JSONB NOT NULL DEFAULT '[]'::jsonb,
+            evidence_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
             skill_id TEXT NULL,
             exploration_id TEXT NULL,
             proposed_by TEXT NOT NULL,
             proposed_at TIMESTAMPTZ NOT NULL,
             decided_by TEXT NULL,
             decided_at TIMESTAMPTZ NULL,
-            decision_note TEXT NULL
+            decision_note TEXT NULL,
+            execution_result_json JSONB NULL,
+            execution_error TEXT NULL
         )
         """
     )

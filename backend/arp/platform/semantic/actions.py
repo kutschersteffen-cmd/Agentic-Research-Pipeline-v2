@@ -1,14 +1,18 @@
-"""Kinetic Layer: governed, propose-only write-back actions and `ActionReceipt` (`docs/AGENTIC_ARCHITECTURE.md` §1, §2).
+"""Kinetic Layer: governed, propose-only write-back actions, `ActionReceipt` and post-approval executors
+(`docs/AGENTIC_ARCHITECTURE.md` §1, §2).
 
 Agents and analysts never mutate operational records directly: every state-changing intent is submitted as a typed
 `ActionProposal`, checked against role and MNPI (`companies.is_restricted`) guardrails, persisted in
 `ontology_action_logs` as `PENDING_APPROVAL`, and requires an independent `approver` to approve or reject.
+When approved and an executor is registered for `action_kind`, the executor runs and records `EXECUTED` or `FAILED`.
 Platform layer: imports only `arp.platform` and `arp.core`.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -29,6 +33,8 @@ class ActionStatus(StrEnum):
     PENDING_APPROVAL = "PENDING_APPROVAL"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+    EXECUTED = "EXECUTED"
+    FAILED = "FAILED"
 
 
 class ActionProposal(BaseModel):
@@ -40,7 +46,7 @@ class ActionProposal(BaseModel):
     company_id: str | None = Field(default=None, max_length=200)
     rationale: str = Field(min_length=1, max_length=2000)
     payload: dict[str, Any] = Field(default_factory=dict)
-    evidence_refs: list[str] = Field(default_factory=list, max_length=50)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=50)
     skill_id: str | None = Field(default=None, max_length=80)
     exploration_id: str | None = Field(default=None, max_length=80)
 
@@ -60,7 +66,7 @@ class ActionReceipt(BaseModel):
     company_id: str | None = None
     rationale: str
     payload: dict[str, Any] = Field(default_factory=dict)
-    evidence_refs: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
     skill_id: str | None = None
     exploration_id: str | None = None
     proposed_by: str
@@ -68,6 +74,8 @@ class ActionReceipt(BaseModel):
     decided_by: str | None = None
     decided_at: datetime | None = None
     decision_note: str | None = None
+    execution_result: dict[str, Any] | None = None
+    execution_error: str | None = None
 
 
 class ActionError(Exception):
@@ -103,6 +111,27 @@ class ActionStore(Protocol):
 
     def decide(self, action_id: str, status: ActionStatus, decided_by: str, note: str | None) -> ActionReceipt: ...
 
+    def record_execution(
+        self, action_id: str, status: ActionStatus, result: dict[str, Any] | None, error: str | None,
+    ) -> ActionReceipt: ...
+
+
+ActionExecutor = Callable[[ActionReceipt, Principal], dict[str, Any]]
+_executors: dict[ActionKind, ActionExecutor] = {}
+
+
+def register_action_executor(kind: ActionKind, executor: ActionExecutor) -> None:
+    """Register the post-approval domain executor for one `ActionKind` (called from `wire()`)."""
+    _executors[kind] = executor
+
+
+def action_executors() -> MappingProxyType[ActionKind, ActionExecutor]:
+    return MappingProxyType(_executors)
+
+
+def clear_action_executors() -> None:
+    _executors.clear()
+
 
 def propose_action(store: ActionStore, req: ActionProposal, principal: Principal) -> ActionReceipt:
     """Validate authority and MNPI restrictions, then record a `PENDING_APPROVAL` ActionReceipt."""
@@ -117,7 +146,8 @@ def decide_action(
     store: ActionStore, action_id: str, decision: Literal["approve", "reject"], principal: Principal,
     *, note: str | None = None,
 ) -> ActionReceipt:
-    """Approve or reject a pending ActionReceipt; enforces `approver` role and blocks self-approval."""
+    """Approve or reject a pending ActionReceipt; enforces `approver` role, blocks self-approval, and runs any
+    registered post-approval executor for `action_kind`."""
     if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["approver"]:
         raise ActionForbiddenError("approver role is required to decide an ontology action")
     existing = store.get(action_id)
@@ -128,4 +158,14 @@ def decide_action(
     if decision == "approve" and existing.proposed_by == principal.user_id:
         raise ActionForbiddenError("proposer cannot self-approve an ontology action")
     target_status = ActionStatus.APPROVED if decision == "approve" else ActionStatus.REJECTED
-    return store.decide(action_id, target_status, principal.user_id, note)
+    receipt = store.decide(action_id, target_status, principal.user_id, note)
+    if decision != "approve":
+        return receipt
+    executor = _executors.get(receipt.action_kind)
+    if executor is None:
+        return receipt
+    try:
+        outcome = executor(receipt, principal)
+    except Exception as exc:  # noqa: BLE001 - executor failure must be audited on the receipt
+        return store.record_execution(action_id, ActionStatus.FAILED, None, str(exc)[:1000])
+    return store.record_execution(action_id, ActionStatus.EXECUTED, dict(outcome or {}), None)
