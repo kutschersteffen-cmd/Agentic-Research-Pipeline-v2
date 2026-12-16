@@ -63,6 +63,8 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("shows inline sub-navigation for the active workspace on every sub-route, including Argus runs", () => {
     rail("#/argus/run/r1");
     const sub = screen.getByRole("group", { name: "Argus View screens" });
+    expect(within(sub).getByRole("link", { name: "Glasbox" })).toBeTruthy();
+    expect(within(sub).getByRole("link", { name: "Docs page" })).toBeTruthy();
     expect(within(sub).getByRole("link", { name: "Run history" })).toBeTruthy();
     expect(within(sub).getByRole("link", { name: "Background Agents" })).toBeTruthy();
   });
@@ -99,7 +101,7 @@ describe("the list pane (AC-3)", () => {
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
     expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Operations"]);
-    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
+    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["Extraction"]);
   });
 
   it("tells the shell when a link is followed", () => {

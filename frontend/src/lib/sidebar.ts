@@ -30,11 +30,20 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its core screens, plus Ratings, Settings and Background Agents (no cross-workspace redirects). */
+/** Argus has fixed groups: its eight core screens, plus Ratings, Settings and Background Agents under Operations. */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
-    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
+    links: [
+      ["#/argus", "Overview"],
+      ["#/argus/new", "Extraction"],
+      ["#/argus/glasbox", "Glasbox"],
+      ["#/argus/review", "Review"],
+      ["#/argus/docs", "Docs page"],
+      ["#/argus/runs", "Run history"],
+      ["#/argus/inspector", "Inspector"],
+      ["#/argus/desk", "Research Desk"],
+    ],
   },
   { title: "Operations", links: [["#/argus/ratings", "Ratings"], ["#/argus/settings", "Settings"], ["#/backgroundAgents", "Background Agents"]] },
 ];
@@ -134,7 +143,7 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
             : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
+export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {

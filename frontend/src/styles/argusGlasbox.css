@@ -1,0 +1,69 @@
+/* Argus Glasbox (#/argus/glasbox): 3-panel live extraction glassbox + Kanban board, Marine & Schneeweiß tokens only. */
+.gb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--arp-line); }
+.gb-run-pick { display: flex; align-items: center; gap: 8px; }
+.gb-run-pick select { height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-ground); color: var(--arp-ink); font: inherit; }
+.gb-mode { display: inline-flex; padding: 2px; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-band); }
+.gb-mode button { height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: none; color: var(--arp-ink2); font: 500 13px var(--font-display); cursor: pointer; }
+.gb-mode button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
+.gb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.gb-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* 3-Panel Flow Chart layout: Waiting stack | Top-down pipeline | Done stack */
+.gb-three { display: grid; grid-template-columns: minmax(200px, 240px) minmax(320px, 1fr) minmax(200px, 240px); gap: 20px; align-items: start; }
+.gb-col, .gb-flow { min-width: 0; padding: 14px; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); }
+.gb-col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--arp-line); }
+.gb-col-head h2 { margin: 0; color: var(--arp-ink); font: 600 14px/1.3 var(--font-display); }
+.gb-stack { display: flex; flex-direction: column; gap: 8px; }
+.gb-empty { margin: 4px 0; font-size: 13px; }
+
+/* Top-down flow chart nodes & glowing connectors */
+.gb-chain { display: flex; flex-direction: column; align-items: stretch; }
+.gb-step-wrap { display: flex; flex-direction: column; align-items: center; }
+.gb-node { width: 100%; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-ground); transition: border-color 180ms ease, box-shadow 180ms ease; }
+.gb-node-active { border-color: var(--arp-run); box-shadow: 0 0 0 1px var(--arp-run), 0 0 16px color-mix(in srgb, var(--arp-run) 32%, transparent); }
+.gb-node-failed { border-color: var(--arp-red); box-shadow: 0 0 0 1px var(--arp-red), 0 0 14px color-mix(in srgb, var(--arp-red) 28%, transparent); }
+.gb-node-done { border-color: color-mix(in srgb, var(--arp-green) 50%, var(--arp-line)); }
+.gb-node-selected { background: var(--arp-sel); }
+.gb-node-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+.gb-node-head:hover { background: var(--arp-hover); border-radius: 7px; }
+.gb-node-step { color: var(--arp-ink3); font-size: 11px; }
+.gb-node-title { font-weight: 600; font-size: 14px; }
+.gb-node-count { margin-left: auto; color: var(--arp-ink2); font-size: 12px; }
+.gb-node-active .gb-node-count { color: var(--arp-run); }
+.gb-node-failed .gb-node-count { color: var(--arp-red); }
+.gb-node-cards { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px; }
+
+.gb-line { display: flex; flex-direction: column; align-items: center; height: 26px; justify-content: center; }
+.gb-line-bar { width: 2px; height: 18px; background: var(--arp-line); transition: background 180ms ease, box-shadow 180ms ease; }
+.gb-line-arrow { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--arp-line); }
+.gb-line-glow .gb-line-bar { background: var(--arp-run); box-shadow: 0 0 10px var(--arp-run); }
+.gb-line-glow .gb-line-arrow { border-top-color: var(--arp-run); }
+
+/* Company cards */
+.gb-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-ground); color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+.gb-card:hover { background: var(--arp-hover); border-color: var(--arp-ghostEdge); }
+.gb-card-active { border-color: var(--arp-run); box-shadow: 0 0 10px color-mix(in srgb, var(--arp-run) 25%, transparent); }
+.gb-card-failed { border-color: var(--arp-red); }
+.gb-card-selected { background: var(--arp-sel); }
+.gb-card-name { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-card-meta { flex: none; color: var(--arp-ink3); font-size: 11px; }
+.gb-card-active .gb-card-meta { color: var(--arp-run); }
+.gb-card-failed .gb-card-meta { color: var(--arp-red); }
+
+/* Kanban mode */
+.gb-kanban { display: grid; grid-template-columns: repeat(7, minmax(170px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.gb-kb-col { min-width: 170px; padding: 12px; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); }
+.gb-kb-active { border-color: var(--arp-run); box-shadow: 0 0 12px color-mix(in srgb, var(--arp-run) 20%, transparent); }
+.gb-kb-failed { border-color: var(--arp-red); }
+
+.gb-st { font: 500 12px var(--font-mono); }
+.gb-st-running { color: var(--arp-run); }
+.gb-st-done { color: var(--arp-green); }
+.gb-st-failed { color: var(--arp-red); }
+
+@media (max-width: 1024px) {
+  .gb-three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-node, .gb-line-bar, .gb-card { transition: none; }
+}
