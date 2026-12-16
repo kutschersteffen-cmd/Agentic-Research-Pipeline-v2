@@ -91,7 +91,7 @@ describe("the list pane (AC-3)", () => {
     render(<ListPane workspace="argus" hash="#/argus/new" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
-    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Data"]);
+    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Operations"]);
     expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
   });
 

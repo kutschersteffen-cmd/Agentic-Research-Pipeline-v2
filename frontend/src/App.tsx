@@ -114,7 +114,7 @@ const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.filter((t) => ["monitoring", "holdings"].includes(t.id)).map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];

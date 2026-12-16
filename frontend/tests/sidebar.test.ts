@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { WORKSPACES, stepHref } from "../src/lib/processes.ts";
-import { ARGUS_GROUPS, DATA_HUB_GROUPS, SIDEBAR_ORDER, currentHref, sidebarGroups, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar.ts";
+import { ARGUS_GROUPS, DATA_HUB_GROUPS, NOTES_GROUPS, PORTFOLIO_GROUPS, RD_LAB_GROUPS, SIDEBAR_ORDER, currentHref, sidebarGroups, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar.ts";
 
 // app-layout-linear, slice 1: AC-11, AC-12, AC-13, AC-14 (the pure parts of the sidebar).
 const ws = (id: string) => WORKSPACES.find((w) => w.id === id)!;
@@ -40,11 +40,14 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Run history", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings", "Definitions"]);
-  assert.deepEqual(ARGUS_GROUPS[1].links, [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]]); // AC-57
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Run history", "Review", "Inspector", "Research Desk", "Ratings", "Settings", "Background Agents"]);
+  assert.deepEqual(ARGUS_GROUPS[1].links, [["#/argus/ratings", "Ratings"], ["#/argus/settings", "Settings"], ["#/backgroundAgents", "Background Agents"]]);
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS); // spec research-workbench slice 9
   assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data", ["Data Library", "Search", "Smart Search", "Outputs"]], ["Reference", ["Security Master", "Feeds", "Issues"]]]);
-  assert.deepEqual(sidebarGroupsFor(ws("rdLab")), sidebarGroups(ws("rdLab")));
+  assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
+  assert.ok(RD_LAB_GROUPS[1].links.some(([h]) => h === "#/taxonomy/catalog"));
+  assert.ok(PORTFOLIO_GROUPS[0].links.some(([h]) => h === "#/portfolio-monitoring/emissions"));
+  assert.ok(NOTES_GROUPS[0].links.some(([h]) => h === "#/agent?mode=rfp"));
 });
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
@@ -59,7 +62,7 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/new/transition_plan", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
-  assert.equal(currentHref("#/argus/ledger/RWE", ARGUS), "#/argus/ledger");
+  assert.equal(currentHref("#/argus/settings", ARGUS), "#/argus/settings");
   assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);

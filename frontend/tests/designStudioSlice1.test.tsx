@@ -17,12 +17,11 @@ afterEach(() => {
 });
 
 describe("Design Studio sidebar", () => {
-  it("shows the five groups in order (no self-named one), with the links of the slice 1 table (AC-1, AC-2)", () => {
+  it("shows the four groups in order (no self-named one or cross-workspace Portfolio redirect)", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
-    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]);
+    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Frameworks", "Schemas", "Plans and barriers", "Rules and scoring"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/frameworks → Frameworks", "#/transition/frameworks/new → New framework",
-      "#/portfolio-monitoring → Portfolio analytics",
       "#/definitions/extraction → Schema Workbench", "#/transition/schemas → Extraction Schemas", "#/transition/indicators → Plan Indicators",
       "#/transition/plans → Plan assessment", "#/transitionBarrier → Barriers", "#/transition/pathways → Policies & Pathways", "#/transition/evidence → Evidence & Action-Barriers",
       "#/transition/scorecard → Scoring", "#/transition/rules → Rules", "#/transition/assessments → Assessments & Rankings",
@@ -32,7 +31,7 @@ describe("Design Studio sidebar", () => {
   it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's groups (AC-3, AC-4)", () => {
     for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View", "Data"]);
+    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View", "Operations"]);
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {

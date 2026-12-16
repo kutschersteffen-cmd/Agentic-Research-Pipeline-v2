@@ -53,7 +53,7 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the list pane (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]],
+    ["/transitionIntel", "Design Studio", ["Frameworks", "Schemas", "Plans and barriers", "Rules and scoring"]],
     ["/dataHub", "Data Hub", ["Data", "Reference"]],
   ])("%s holds its groups as h3 titles and no link to itself", async (path, name, groups) => {
     mount(path);

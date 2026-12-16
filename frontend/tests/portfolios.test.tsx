@@ -202,9 +202,10 @@ describe("the page (AC-35)", () => {
 });
 
 describe("the old addresses (AC-34)", () => {
-  it("sends Portfolio analytics to #/portfolios, but leaves Holdings Intake and the alert rules where they are", () => {
-    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles"].map(redirectHash)).toEqual(Array(4).fill("#/portfolios"));
-    expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring"].map(redirectHash)).toEqual([null, null]);
+  it("sends bare Portfolio analytics and unknown sub-paths to #/portfolios, while keeping every named Portfolio Monitoring sub-tab routable", () => {
+    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure"].map(redirectHash)).toEqual(["#/portfolios", "#/portfolios"]);
+    expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring", "#/portfolio-monitoring/analytics", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles", "#/portfolio-monitoring/ask"].map(redirectHash))
+      .toEqual([null, null, null, null, null, null]);
   });
   it("counts Portfolios as an area with a list pane, and the old tool stays in it", () => {
     expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/climate"), areaOf("#/portfolio-monitoring/holdings")]).toEqual(["portfolios", "portfolios", "portfolios"]);

@@ -30,20 +30,65 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its six screens, then the company ledger, ratings and schema definitions under Data. */
+/** Argus has fixed groups: its core screens, plus Ratings, Settings and Background Agents (no cross-workspace redirects). */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
     links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
   },
-  { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
+  { title: "Operations", links: [["#/argus/ratings", "Ratings"], ["#/argus/settings", "Settings"], ["#/backgroundAgents", "Background Agents"]] },
 ];
 
-/** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). The list pane's
- * own title is the way back to the overview, so there is no self-named group (spec research-workbench, slice 9). */
+/** Theme Lab has fixed groups covering its core flows plus Taxonomy Library, Authority Taxonomy, Dossiers and Value Chain. */
+export const RD_LAB_GROUPS: SidebarGroup[] = [
+  {
+    title: "Theme Lab",
+    links: [["#/rdLab", "Overview"], ["#/emergingThemes", "Theme Radar"], ["#/rdLab/new", "New theme"], ["#/rdLab/match", "Match companies"]],
+  },
+  {
+    title: "Catalog & analysis",
+    links: [
+      ["#/taxonomy/catalog", "Taxonomy Library"],
+      ["#/taxonomy/authority", "Authority Taxonomy"],
+      ["#/themes", "Theme dossiers"],
+      ["#/designStrategy", "Thematic Universe"],
+      ["#/valueChain", "Value Chain Explorer"],
+      ["#/drivers", "Drivers"],
+    ],
+  },
+];
+
+/** Portfolios sub-navigation: the portfolio list plus every Portfolio Risk Monitoring screen. */
+export const PORTFOLIO_GROUPS: SidebarGroup[] = [
+  {
+    title: "Portfolios",
+    links: [
+      ["#/portfolios", "All portfolios"],
+      ["#/portfolio-monitoring/holdings", "Holdings Intake"],
+      ["#/portfolio-monitoring/monitoring", "Monitoring Alerts"],
+      ["#/portfolio-monitoring/analytics", "Portfolio Analytics"],
+      ["#/portfolio-monitoring/emissions", "Financed Emissions"],
+      ["#/portfolio-monitoring/profiles", "Company Profiles"],
+      ["#/portfolio-monitoring/ask", "Ask the Portfolio"],
+    ],
+  },
+];
+
+/** Notes & reports sub-navigation: Notes & Ask, Presentations & Reports, and RFP Answers. */
+export const NOTES_GROUPS: SidebarGroup[] = [
+  {
+    title: "Notes & reports",
+    links: [
+      ["#/agent", "Notes & Ask"],
+      ["#/agent?mode=presentation", "Presentations & Reports"],
+      ["#/agent?mode=rfp", "RFP Answers"],
+    ],
+  },
+];
+
+/** Design Studio has fixed groups too: its stages, with the frameworks on top (no cross-workspace Portfolio redirect). */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   { title: "Frameworks", links: [["#/transition/frameworks", "Frameworks"], ["#/transition/frameworks/new", "New framework"]] },
-  { title: "Portfolio", links: [["#/portfolio-monitoring", "Portfolio analytics"]] },
   {
     title: "Schemas",
     links: [["#/definitions/extraction", "Schema Workbench"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"]],
@@ -81,7 +126,12 @@ export function sidebarWorkspace(hash: string): Workspace {
 }
 
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
-  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : sidebarGroups(w);
+  w.id === "argus" ? ARGUS_GROUPS
+    : w.id === "rdLab" ? RD_LAB_GROUPS
+      : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS
+        : w.id === "stewardiq" ? STEWARDIQ_GROUPS
+          : w.id === "dataHub" ? DATA_HUB_GROUPS
+            : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);

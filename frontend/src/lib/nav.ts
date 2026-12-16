@@ -102,9 +102,8 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
-// Spec research-workbench, slice 4: Portfolio analytics became the Portfolios pages. Holdings Intake and the alert rules have no page
-// there, so those two sub-paths stay where they are.
-const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring"]);
+// Bare #/portfolio-monitoring redirects to #/portfolios, while every named Portfolio Risk Monitoring sub-tab stays reachable.
+const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring", "analytics", "emissions", "profiles", "ask"]);
 
 function portfolioMonitoringMoved(path: string): string | null {
   const [, root, sub] = path.split("/");
