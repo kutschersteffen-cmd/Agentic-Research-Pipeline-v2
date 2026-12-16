@@ -189,18 +189,21 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
     CapabilityRefused with the route's status and message when the primitive refuses the arguments."""
     from starlette.concurrency import run_in_threadpool
 
+    from arp.platform import telemetry
+
     handler = PRIMITIVES.get(capability_id)
     if handler is None:
         raise LookupError(capability_id)
-    try:
-        out = await run_in_threadpool(handler, args, principal)
-    except qe.SemanticAccessError as exc:
-        raise CapabilityRefused(403, str(exc)) from None
-    except qe.UnknownEntityError as exc:
-        raise CapabilityRefused(404, str(exc)) from None
-    except _UNPROCESSABLE as exc:
-        raise CapabilityRefused(422, str(exc)) from None
-    return out.model_dump(mode="json")
+    with telemetry.span("semantic.query", capability_id=capability_id, user_id=principal.user_id):
+        try:
+            out = await run_in_threadpool(handler, args, principal)
+        except qe.SemanticAccessError as exc:
+            raise CapabilityRefused(403, str(exc)) from None
+        except qe.UnknownEntityError as exc:
+            raise CapabilityRefused(404, str(exc)) from None
+        except _UNPROCESSABLE as exc:
+            raise CapabilityRefused(422, str(exc)) from None
+        return out.model_dump(mode="json")
 
 
 def _headers(settings: Settings) -> dict[str, str]:

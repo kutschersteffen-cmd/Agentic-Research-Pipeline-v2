@@ -75,9 +75,37 @@ def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
     return prompt if skill is None else prompt + skill.prompt_block()
 
 
-def user_prompt(question: str, context: dict, history: list[str]) -> str:
-    return (f"Question: {question}\nContext: {json.dumps(context)}\n"
-            f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
+def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None) -> str:
+    parts = [f"Question: {question}", f"Context: {json.dumps(context)}"]
+    if earlier_summary:
+        parts.append(f"Earlier thread summary:\n{earlier_summary}")
+    parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
+    return "\n".join(parts)
+
+
+def compact_earlier_turns(turns: list[dict]) -> str | None:
+    """Deterministically compact turns older than `HISTORY_TURNS` into a brief structured memory block (routes,
+    capabilities, referenced entities and produced exploration/plan ids) without replaying raw transcripts."""
+    if not turns:
+        return None
+    routes = sorted({t["route"] for t in turns if t.get("route")})
+    caps = sorted({t["capability"] for t in turns if t.get("capability")})
+    companies = sorted({t.get("context", {}).get("company_id") for t in turns if t.get("context", {}).get("company_id")})
+    taxonomies = sorted({t.get("context", {}).get("taxonomy_id") for t in turns if t.get("context", {}).get("taxonomy_id")})
+    artifacts = [
+        *(f"exploration:{t['exploration_id']}" for t in turns if t.get("exploration_id")),
+        *(f"plan:{t['plan_id']}" for t in turns if t.get("plan_id")),
+    ]
+    lines = [f"{len(turns)} earlier turns; routes={', '.join(routes) or 'none'}"]
+    if caps:
+        lines.append(f"capabilities={', '.join(caps)}")
+    if companies:
+        lines.append(f"companies={', '.join(companies)}")
+    if taxonomies:
+        lines.append(f"taxonomies={', '.join(taxonomies)}")
+    if artifacts:
+        lines.append(f"artifacts={', '.join(artifacts[-10:])}")
+    return "; ".join(lines)
 
 
 def _is_read(cap: Capability | None) -> bool:
@@ -142,6 +170,15 @@ class TurnStore:
             return None
         turns = [self._turns.get(i) for i in thread["turn_ids"][-HISTORY_TURNS:]]
         return [f"Q: {t['question']} -> {t['route']}: {t['standalone_question']}" for t in turns]
+
+    def earlier_summary(self, thread_id: str, user_id: str) -> str | None:
+        """Compacted summary of turns older than `HISTORY_TURNS`, or None when the thread has <= 5 turns."""
+        thread = self._threads.get(thread_id)
+        if thread is None or thread["asked_by"] != user_id or len(thread["turn_ids"]) <= HISTORY_TURNS:
+            return None
+        earlier_ids = thread["turn_ids"][:-HISTORY_TURNS]
+        turns = self._load(earlier_ids)
+        return compact_earlier_turns(turns)
 
     def add(self, turn: dict, user_id: str, context: dict) -> None:
         stored = {**turn, "asked_by": user_id, "context": context, "created_at": datetime.now(UTC).isoformat()}
