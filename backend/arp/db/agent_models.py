@@ -125,3 +125,27 @@ class SandboxExecutionCall(Base):
     args: Mapped[object | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     result_bytes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OntologyActionLog(Base):
+    """Governed ontology write-back proposal and human approval audit trail (`0027_ontology_action_logs`)."""
+
+    __tablename__ = "ontology_action_logs"
+    __table_args__ = (Index("ix_ontology_action_logs_status_proposed", "status", "proposed_at"),)
+
+    action_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    action_kind: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)  # PENDING_APPROVAL | APPROVED | REJECTED
+    target_entity_kind: Mapped[str] = mapped_column(Text)
+    target_entity_id: Mapped[str] = mapped_column(Text)
+    company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rationale: Mapped[str] = mapped_column(Text)
+    payload_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    evidence_refs: Mapped[list] = mapped_column(JSONB, default=list)
+    skill_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exploration_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    proposed_by: Mapped[str] = mapped_column(Text)
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)

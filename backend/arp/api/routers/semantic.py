@@ -9,6 +9,7 @@ from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
+from arp.platform.semantic import actions as act
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
@@ -38,6 +39,60 @@ def list_metrics(q: str | None = None, domain: str | None = None, include_retire
     source = registry.get("MetricSource")
     catalog = merge_catalog(source.list_metrics(include_retired=include_retired), source.overlays())
     return search_catalog(catalog, q=q, domain=domain, include_retired=include_retired)
+
+
+def _run_action(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except act.ActionForbiddenError as exc:
+        raise HTTPException(403, str(exc)) from None
+    except act.ActionNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except act.ActionConflictError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/actions/propose", response_model=act.ActionReceipt)
+def propose_ontology_action(req: act.ActionProposal, user: Principal = Depends(current_user)) -> act.ActionReceipt:
+    """Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers."""
+    return _run_action(act.propose_action, registry.get("ActionStore"), req, user)
+
+
+@router.get("/actions", response_model=list[act.ActionReceipt])
+def list_ontology_actions(
+    status: act.ActionStatus | None = None, company_id: str | None = None,
+    action_kind: act.ActionKind | None = None, limit: int = 50,
+) -> list[act.ActionReceipt]:
+    """List governed ontology action receipts, newest first."""
+    return registry.get("ActionStore").list_actions(
+        status=status, company_id=company_id, action_kind=action_kind, limit=limit)
+
+
+@router.get("/actions/{action_id}", response_model=act.ActionReceipt)
+def get_ontology_action(action_id: str) -> act.ActionReceipt:
+    """Fetch one governed ontology action receipt by id."""
+    found = registry.get("ActionStore").get(action_id)
+    if found is None:
+        raise HTTPException(404, f"unknown action {action_id}")
+    return found
+
+
+@router.post("/actions/{action_id}/approve", response_model=act.ActionReceipt)
+def approve_ontology_action(
+    action_id: str, body: act.ActionDecisionRequest | None = None, user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Approve a pending ontology action receipt (requires an independent `approver`)."""
+    return _run_action(act.decide_action, registry.get("ActionStore"), action_id, "approve", user,
+                       note=body.note if body else None)
+
+
+@router.post("/actions/{action_id}/reject", response_model=act.ActionReceipt)
+def reject_ontology_action(
+    action_id: str, body: act.ActionDecisionRequest | None = None, user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Reject a pending ontology action receipt (requires `approver`)."""
+    return _run_action(act.decide_action, registry.get("ActionStore"), action_id, "reject", user,
+                       note=body.note if body else None)
 
 
 # --- Slice 2: agent-callable query primitives (D14: tags=["agent-semantic"], explicit operation_id) -----------

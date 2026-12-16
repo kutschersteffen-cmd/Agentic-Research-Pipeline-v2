@@ -84,6 +84,36 @@
     "title": "Action",
     "type": "object"
    },
+   "ActionDecisionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "title": "ActionDecisionRequest",
+    "type": "object"
+   },
+   "ActionKind": {
+    "enum": [
+     "propose_fact_correction",
+     "propose_engagement_commitment",
+     "propose_taxonomy_edit",
+     "propose_review_resolution",
+     "propose_alert_acknowledgement"
+    ],
+    "title": "ActionKind",
+    "type": "string"
+   },
    "ActionOut": {
     "properties": {
      "act_lever": {
@@ -220,6 +250,220 @@
     ],
     "title": "ActionOut",
     "type": "object"
+   },
+   "ActionProposal": {
+    "additionalProperties": false,
+    "properties": {
+     "action_kind": {
+      "$ref": "#/components/schemas/ActionKind"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "evidence_refs": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Evidence Refs",
+      "type": "array"
+     },
+     "exploration_id": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exploration Id"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "rationale": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+     },
+     "skill_id": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Id"
+     },
+     "target_entity_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Target Entity Id",
+      "type": "string"
+     },
+     "target_entity_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     }
+    },
+    "required": [
+     "action_kind",
+     "target_entity_kind",
+     "target_entity_id",
+     "rationale"
+    ],
+    "title": "ActionProposal",
+    "type": "object"
+   },
+   "ActionReceipt": {
+    "properties": {
+     "action_id": {
+      "title": "Action Id",
+      "type": "string"
+     },
+     "action_kind": {
+      "$ref": "#/components/schemas/ActionKind"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "evidence_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+     },
+     "exploration_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exploration Id"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     },
+     "skill_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ActionStatus"
+     },
+     "target_entity_id": {
+      "title": "Target Entity Id",
+      "type": "string"
+     },
+     "target_entity_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     }
+    },
+    "required": [
+     "action_id",
+     "action_kind",
+     "status",
+     "target_entity_kind",
+     "target_entity_id",
+     "rationale",
+     "proposed_by",
+     "proposed_at"
+    ],
+    "title": "ActionReceipt",
+    "type": "object"
+   },
+   "ActionStatus": {
+    "enum": [
+     "PENDING_APPROVAL",
+     "APPROVED",
+     "REJECTED"
+    ],
+    "title": "ActionStatus",
+    "type": "string"
    },
    "ActionType": {
     "description": "Roadmap P3's action-evidence taxonomy: classifies whether a claim\ndescribes something a company actually *did* (talk vs. walk) rather\nthan just a topic it was mentioned in connection with. Rolled up into\na per-cluster action_score by synthesis.py::compute_action_score.",
@@ -4659,7 +4903,6 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
-        "format": "binary",
         "type": "string"
        },
        {
@@ -4742,7 +4985,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4763,7 +5005,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4811,7 +5052,6 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -4828,7 +5068,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4843,7 +5082,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4858,7 +5096,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4873,7 +5110,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4888,7 +5124,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -4914,7 +5149,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4929,7 +5163,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -4964,7 +5197,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5026,7 +5258,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5041,7 +5272,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5056,7 +5286,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5078,7 +5307,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5100,7 +5328,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5139,7 +5366,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5171,7 +5397,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5188,7 +5413,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5203,7 +5427,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5245,7 +5468,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5260,7 +5482,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5268,7 +5489,6 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5296,7 +5516,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -65812,6 +66031,307 @@
     "summary": "Upload",
     "tags": [
      "security-master"
+    ]
+   }
+  },
+  "/api/semantic/actions": {
+   "get": {
+    "description": "List governed ontology action receipts, newest first.",
+    "operationId": "list_ontology_actions_api_semantic_actions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ActionStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "action_kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ActionKind"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Action Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ActionReceipt"
+         },
+         "title": "Response List Ontology Actions Api Semantic Actions Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Ontology Actions",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/propose": {
+   "post": {
+    "description": "Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers.",
+    "operationId": "propose_ontology_action_api_semantic_actions_propose_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionProposal"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}": {
+   "get": {
+    "description": "Fetch one governed ontology action receipt by id.",
+    "operationId": "get_ontology_action_api_semantic_actions__action_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}/approve": {
+   "post": {
+    "description": "Approve a pending ontology action receipt (requires an independent `approver`).",
+    "operationId": "approve_ontology_action_api_semantic_actions__action_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ActionDecisionRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}/reject": {
+   "post": {
+    "description": "Reject a pending ontology action receipt (requires `approver`).",
+    "operationId": "reject_ontology_action_api_semantic_actions__action_id__reject_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ActionDecisionRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reject Ontology Action",
+    "tags": [
+     "semantic"
     ]
    }
   },
