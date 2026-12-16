@@ -207,8 +207,8 @@ describe("the old addresses (AC-34)", () => {
     expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring", "#/portfolio-monitoring/analytics", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles", "#/portfolio-monitoring/ask"].map(redirectHash))
       .toEqual([null, null, null, null, null, null]);
   });
-  it("counts Portfolios as an area with a list pane, and the old tool stays in it", () => {
+  it("counts Portfolios as an area in the unified sidebar, and the old tool stays in it", () => {
     expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/climate"), areaOf("#/portfolio-monitoring/holdings")]).toEqual(["portfolios", "portfolios", "portfolios"]);
-    expect(listOf("portfolios")).toEqual({ root: "#/portfolios", workspace: null });
+    expect(listOf("portfolios")).toBeNull();
   });
 });

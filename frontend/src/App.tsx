@@ -260,6 +260,15 @@ function App() {
     navigate("rdLab", "match");
   }
 
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem("arp.sidebarCompact") === "1"; } catch { return false; }
+  });
+  const toggleCompact = () => setCompact((c) => {
+    const next = !c;
+    try { localStorage.setItem("arp.sidebarCompact", next ? "1" : "0"); } catch { /* storage blocked */ }
+    return next;
+  });
+
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
@@ -267,7 +276,7 @@ function App() {
     <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
-    <div className={`app-shell app-shell-linear${list ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
+    <div className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${list ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -281,7 +290,16 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
+      <Rail
+        hash={`#${location.pathname}`}
+        search={location.search}
+        inbox={inboxCount || null}
+        onSearch={() => setPaletteOpen(true)}
+        panelShown={panel.shown}
+        onPanel={() => (panel.shown ? panel.hide() : panel.show())}
+        compact={compact}
+        onToggleCompact={toggleCompact}
+      />
       {list && !list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
         : list.name

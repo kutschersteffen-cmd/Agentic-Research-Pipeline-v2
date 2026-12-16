@@ -47,20 +47,19 @@ afterEach(() => {
 });
 
 const mount = (path: string) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
-const list = () => document.querySelector<HTMLElement>("aside.wb-list")!;
 const main = () => document.querySelector<HTMLElement>("main#main")!;
 const panel = () => screen.getByRole("complementary", { name: "Context" });
 
-describe("the list pane (AC-66)", () => {
+describe("the unified sidebar sub-navigation (AC-66)", () => {
   it.each([
     ["/transitionIntel", "Design Studio", ["Frameworks", "Schemas", "Plans and barriers", "Rules and scoring"]],
     ["/dataHub", "Data Hub", ["Data", "Reference"]],
-  ])("%s holds its groups as h3 titles and no link to itself", async (path, name, groups) => {
+  ])("%s holds its groups in the unified sidebar with no redundant Overview link", async (path, name, groups) => {
     mount(path);
     expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
-    expect(within(list()).getByRole("heading", { level: 2 }).textContent).toBe(name);
-    expect(within(list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(groups);
-    expect(within(list()).queryByRole("link", { name: "Overview" })).toBeNull();
+    const sub = screen.getByRole("group", { name: `${name} screens` });
+    expect([...sub.querySelectorAll(".wb-subnav-title")].map((h) => h.textContent)).toEqual(groups);
+    expect(within(sub).queryByRole("link", { name: "Overview" })).toBeNull();
   });
 });
 
@@ -103,10 +102,11 @@ describe("the overview", () => {
     expect(main().querySelector(".card, progress, .bar, [data-box], .wsp-step")).toBeNull();
   });
 
-  it("the list pane's title links to the overview, so a phone can reach it", async () => {
+  it("the unified sidebar links directly to the workspace overview", async () => {
     mount("/dataHub");
     await screen.findByRole("heading", { level: 1, name: "Data Hub" });
-    expect(within(list()).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
   });
 });
 

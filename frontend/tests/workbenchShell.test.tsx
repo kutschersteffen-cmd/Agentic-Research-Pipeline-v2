@@ -51,13 +51,20 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {
     const onPanel = vi.fn();
     rail("#/home", 4, onPanel);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("4");
+    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox4");
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(onPanel).toHaveBeenCalled();
     cleanup();
     rail("#/home", null);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("");
+    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox");
+  });
+
+  it("shows inline sub-navigation for the active workspace on every sub-route, including Argus runs", () => {
+    rail("#/argus/run/r1");
+    const sub = screen.getByRole("group", { name: "Argus View screens" });
+    expect(within(sub).getByRole("link", { name: "Run history" })).toBeTruthy();
+    expect(within(sub).getByRole("link", { name: "Background Agents" })).toBeTruthy();
   });
 
   it("opens the account popover with the signed-in line, and Escape closes it", () => {

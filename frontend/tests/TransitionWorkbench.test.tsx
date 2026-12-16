@@ -67,11 +67,11 @@ afterEach(() => {
 describe("Transition Intel workspace", () => {
   it("the sidebar lists the seven Design Studio screens without cross-workspace Portfolio redirect", async () => {
     renderAt("/transition/plans");
-    const nav = await screen.findByRole("complementary", { name: "Design Studio" });
+    const nav = await screen.findByRole("group", { name: "Design Studio screens" });
     const links = within(nav).getAllByRole("link").map((a) => a.textContent);
     for (const name of ["Plan assessment", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scoring", "Assessments & Rankings", "Extraction Schemas"]) expect(links).toContain(name);
     expect(links).not.toContain("Portfolio analytics");
-    expect(within(nav).getByRole("link", { name: "Plan assessment" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Plan assessment" }).getAttribute("aria-current")).toBe("location");
   });
 
   it("routes step 3 of Climate transition review to Plan Analysis (AC-66)", () => {
