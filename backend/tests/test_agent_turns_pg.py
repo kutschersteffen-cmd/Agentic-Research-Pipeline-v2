@@ -264,11 +264,22 @@ DISCOVERY = planned(universe(), step("d", "document_discovery", universe_run_id=
 
 def test_the_skills_endpoint_lists_them_sorted_for_any_role(client):  # AC-1..3
     body = client.get("/api/agent/skills").json()
-    assert [s["id"] for s in body] == ["disclosure-pipeline", "engagement-dossier", "theme-deep-dive"]
+    assert [s["id"] for s in body] == [
+        "disclosure-pipeline",
+        "engagement-dossier",
+        "ic-committee-pack-storyline",
+        "monthly-alert-triage",
+        "pcaf-climate-attribution",
+        "stewardship-case-study-draft",
+        "theme-deep-dive",
+        "transition-walk-vs-talk-audit",
+        "value-chain-shock-modeling",
+        "xbrl-extraction-reconciliation",
+    ]
     dossier = body[1]
     assert dossier["routes"] == ["read", "documents"]
     assert dossier["capabilities"] == ["query_stewardship", "query_facts", "query_transition_plan", "resolve_entities"]
-    assert set(dossier) == {"id", "description", "routes", "capabilities"}
+    assert set(dossier) == {"id", "description", "routes", "capabilities", "triggers"}
 
 
 def test_an_unknown_skill_is_404_before_any_routing(client, llm):  # AC-4
