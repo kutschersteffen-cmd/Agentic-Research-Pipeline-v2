@@ -1,0 +1,162 @@
+"""Tests for the zero-LLM DWS Stewardship Statement Q&A library builder and live external-safe StewardIQ RFP bridge."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from arp.platform.semantic import registry
+from arp.rfp.draft import DRAFTED, Cited, DraftOut, Entry, FactCheck, draft_answer
+from arp.rfp.stewardship_bridge import LIVE_STEWARDSHIP_DOC_ID, is_stewardship_question, live_stewardship_refdoc
+from arp.rfp.stewardship_library import (
+    DWS_SOURCE_FILE,
+    DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+    build_section_qa_pairs,
+    headline_to_question,
+)
+
+
+class _FakeStewardshipSource:
+    def __init__(self) -> None:
+        self.voice_audiences: list[str] = []
+
+    def engagements(
+        self, company_uuids, *, status, theme, include_commitments, include_votes,
+        date_from=None, date_to=None, include_activities=False, include_transitions=False,
+        voice_eligible_only=False, limit=200,
+    ):
+        assert voice_eligible_only is True
+        return [
+            {"engagement_id": "e1", "company_name": "Meta Platforms Inc.", "fir_theme": "Corporate Governance",
+             "status": "open", "milestone_stage": "M2"},
+        ], []
+
+    def votes(
+        self, company_uuids, *, date_from=None, date_to=None, category=None,
+        against_management_only=False, overrides_only=False, summary_only=False, limit=200,
+    ):
+        assert summary_only is True
+        return {
+            "summary": {
+                "total_items": 42, "meetings_count": 6, "for_count": 28, "against_count": 14, "abstain_count": 0,
+                "against_management_count": 11, "override_count": 2, "linked_to_engagement_count": 4,
+                "by_category": {"Governance": 20, "Compensation": 12},
+            },
+            "total_matching": 42, "truncated": False, "rows": [], "unmapped_keys": [],
+        }
+
+    def voice_ledger(
+        self, company_uuids, *, audience="external", theme=None, category=None,
+        min_level=None, include_assessments=True, limit=200,
+    ):
+        self.voice_audiences.append(audience)
+        return {
+            "audience": audience, "view": "v_voice_layer_a_external",
+            "total_matching": 1, "truncated": False, "masked_l3_count": 1, "excluded_dialogues_count": 3,
+            "rows": [{
+                "issuer_name": "Meta Platforms Inc.", "derived_voice_category": "Governance",
+                "reportable_influence_level": None, "reporting_gate_status": "HELD - PENDING VALIDATION",
+                "latest_assessment": {"verifiable_outcomes": "WITHHELD (pending independent VOICE validation)"},
+            }],
+        }
+
+    def policy(self, *args, **kwargs):
+        return {}
+
+    def open_counts(self, company_uuids, metric_id):
+        return {}
+
+
+class _StubLLM:
+    def __init__(self, out):
+        self.out = out
+        self.prompts: list[str] = []
+
+    async def complete_structured(self, *, system: str, prompt: str, output_model):
+        self.prompts.append(prompt)
+        return self.out, {}
+
+
+def test_headline_to_question_and_dws_stewardship_statement_qa_pairs():
+    assert headline_to_question("Our Stewardship Approach") == "What is our Stewardship Approach?"
+    assert headline_to_question("Exercising Voting Rights") == "What is our approach to exercising Voting Rights?"
+    assert headline_to_question("Corporate Governance: Executive Remuneration") == (
+        "What is our stance on Executive Remuneration (Corporate Governance)?"
+    )
+
+    pairs = build_section_qa_pairs(
+        DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+        approved_on=date(2026, 1, 15),
+        review_by=date(2027, 1, 15),
+    )
+    assert len(pairs) == 14
+    assert all(p["source_file"] == DWS_SOURCE_FILE for p in pairs)
+    assert all(p["status"] == "active" for p in pairs)
+    assert all(p["question"].endswith("?") for p in pairs)
+    joined = " ".join(p["answer"] for p in pairs)
+    assert "one share, one vote" in joined
+    assert "artificial intelligence" in joined
+    assert "ISS" in joined and "IVOX Glass Lewis" in joined
+
+
+def test_live_stewardship_refdoc_enforces_external_audience(monkeypatch):
+    fake = _FakeStewardshipSource()
+    existing = dict(registry._adapters or {})
+    existing["StewardshipSource"] = fake
+    monkeypatch.setattr(registry, "_adapters", existing)
+
+    assert is_stewardship_question("What is our stance on Big Tech governance and how have we voted?") is True
+    assert is_stewardship_question("What is your disaster recovery RTO for fund accounting?") is False
+    assert live_stewardship_refdoc("What is your disaster recovery RTO?", today=date(2026, 12, 17)) is None
+
+    doc = live_stewardship_refdoc(
+        "What is our stance on Big Tech governance and how have we voted historically?",
+        today=date(2026, 12, 17),
+    )
+    assert doc is not None
+    assert doc.id == LIVE_STEWARDSHIP_DOC_ID
+    assert fake.voice_audiences == ["external"]
+    assert "42 ballot items across 6 meetings" in doc.source.full_text
+    assert "WITHHELD (pending independent VOICE validation)" in doc.source.full_text
+
+
+@pytest.mark.asyncio
+async def test_draft_answer_combines_dws_library_and_live_stewardiq_evidence(monkeypatch):
+    fake = _FakeStewardshipSource()
+    existing = dict(registry._adapters or {})
+    existing["StewardshipSource"] = fake
+    monkeypatch.setattr(registry, "_adapters", existing)
+
+    pairs = build_section_qa_pairs(
+        DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+        approved_on=date(2026, 1, 15),
+        review_by=date(2027, 1, 15),
+    )
+    entries = [
+        Entry(id=i + 1, question=p["question"], answer=p["answer"], review_by=p["review_by"])
+        for i, p in enumerate(pairs)
+    ]
+    shareholder_entry = next(e for e in entries if "one share, one vote" in e.answer)
+
+    drafter = _StubLLM(DraftOut(
+        answer=(
+            "We strongly support the 'one share, one vote' principle and cast 42 ballot items across 6 meetings."
+        ),
+        base_entry_id=shareholder_entry.id,
+        citations=[
+            Cited(entry_id=shareholder_entry.id, quote="We strongly support the 'one share, one vote' principle"),
+            Cited(document_id=LIVE_STEWARDSHIP_DOC_ID, quote="42 ballot items across 6 meetings"),
+        ],
+    ))
+    verifier = _StubLLM(FactCheck(unsupported=[], unanswered=[]))
+
+    draft = await draft_answer(
+        "What is our stance on shareholder rights (one share, one vote) and how have we voted historically?",
+        entries, drafter, verifier, today=date(2026, 12, 17), include_live_stewardship=True,
+    )
+    assert draft.status == DRAFTED
+    assert "one share, one vote" in draft.answer
+    assert "42 ballot items across 6 meetings" in draft.answer
+    assert any(s.get("entry_id") == shareholder_entry.id for s in draft.sources)
+    assert any(s.get("document_id") == LIVE_STEWARDSHIP_DOC_ID for s in draft.sources)
+    assert fake.voice_audiences == ["external"]
