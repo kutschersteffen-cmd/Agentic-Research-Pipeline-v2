@@ -152,8 +152,33 @@ def aggregate_holdings(
 def query_stewardship(
     req: qe.QueryStewardshipRequest, user: Principal = Depends(current_user),
 ) -> qe.QueryStewardshipResponse:
-    """StewardIQ engagements with objectives, commitments and (optionally) vote meetings."""
+    """StewardIQ engagements with objectives, commitments, activities, transitions, vote meetings and portfolio coverage."""
     return _run(qe.query_stewardship, req, user)
+
+
+@query_router.post("/votes", operation_id="query_votes", response_model=qe.QueryVotesResponse)
+def query_votes(
+    req: qe.QueryVotesRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVotesResponse:
+    """Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals."""
+    return _run(qe.query_votes, req, user)
+
+
+@query_router.post("/voice-ledger", operation_id="query_voice_ledger", response_model=qe.QueryVoiceLedgerResponse)
+def query_voice_ledger(
+    req: qe.QueryVoiceLedgerRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVoiceLedgerResponse:
+    """FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments."""
+    return _run(qe.query_voice_ledger, req, user)
+
+
+@query_router.post("/stewardship-policy", operation_id="query_stewardship_policy",
+                   response_model=qe.QueryStewardshipPolicyResponse)
+def query_stewardship_policy(
+    req: qe.QueryStewardshipPolicyRequest, user: Principal = Depends(current_user),
+) -> qe.QueryStewardshipPolicyResponse:
+    """Hybrid house stewardship stance: structured programmes, expectations, sector risks and cited policy passages."""
+    return _run(qe.query_stewardship_policy, req, user)
 
 
 @query_router.post("/operations", operation_id="query_operations", response_model=qe.QueryOperationsResponse)
