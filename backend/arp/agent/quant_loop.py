@@ -87,7 +87,8 @@ def build_prompt(question: str, turns: list[dict], max_turns: int) -> str:
     return "\n\n".join(parts)
 
 
-async def next_action(settings: Settings, prompt: str, llm: LLMClient | None = None) -> tuple[QuantTurnAction, str, float]:
+async def next_action(settings: Settings, prompt: str, llm: LLMClient | None = None, *,
+                      skill: Any | None = None) -> tuple[QuantTurnAction, str, float]:
     """(action, model, cost) of one model call; with stand-ins, the next entry of model/QuantTurnAction.json."""
     if settings.standins_dir is not None:
         action, cost = standins.quant_turn_action(settings.standins_dir, prompt, QuantTurnAction)
@@ -96,7 +97,8 @@ async def next_action(settings: Settings, prompt: str, llm: LLMClient | None = N
     from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
-    out, usage = await llm.complete_structured(system=QUANT_SYSTEM, prompt=prompt, output_model=QuantTurnAction)
+    system = QUANT_SYSTEM if skill is None else QUANT_SYSTEM + skill.prompt_block()
+    out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=QuantTurnAction)
     model = usage.model or settings.llm_model
     return out, model, estimate_cost_usd(model, usage)
 
@@ -232,13 +234,14 @@ def _turn(index: int, code: str, status: str, cost: float, *, error: str | None 
 
 
 async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, index: int, code: str,
-                   cost: float, used: int) -> tuple[dict, dict | None, Any, tuple | None]:
+                   cost: float, used: int, *,
+                   allowed_capabilities: list[str] | None = None) -> tuple[dict, dict | None, Any, tuple | None]:
     """Runs one `run_code` turn: (turn, artifact or None, raw output, stop or None). `stop` is (status, error, breach)
     when the exploration ends here: an unlisted operation, or the exploration's 50th call refused."""
     limit = min(TURN_CALL_LIMIT, SESSION_CALL_LIMIT - used)
     with telemetry.span("quant_loop.turn", exploration_id=str(eid), turn_index=index, user_id=principal.user_id):
         run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
-                                    max_result_bytes=ARTIFACT_BYTES)
+                                    max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
     turn = _turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
     turn["warnings"] = list(run.get("warnings") or [])
     if run.get("breach"):
@@ -294,8 +297,9 @@ def _stopped(stop: tuple, turns: list[dict], artifacts: dict, outputs: dict) -> 
 
 
 async def run_loop(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
-                   llm: LLMClient | None = None) -> dict:
+                   llm: LLMClient | None = None, *, skill: Any | None = None) -> dict:
     """Runs up to `max_turns` turns and returns the exploration's end state with its turns, artifacts, model and cost."""
+    allowed = list(skill.capabilities) if skill is not None else None
     turns: list[dict] = []
     artifacts: dict[str, dict] = {}
     outputs: dict[str, Any] = {}
@@ -303,7 +307,7 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
     end = None
     for index in range(max_turns):
         try:
-            action, model, cost = await next_action(settings, build_prompt(question, turns, max_turns), llm)
+            action, model, cost = await next_action(settings, build_prompt(question, turns, max_turns), llm, skill=skill)
         except RuntimeError as exc:
             if not turns:
                 raise  # nothing ran yet: the route answers 502 as on the single-turn path
@@ -323,7 +327,8 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
         if stop:
             turns.append(_turn(index, code, "stopped", cost, error=stop[1]))
         else:
-            turn, artifact, output, stop = await run_turn(settings, principal, eid, index, code, cost, used)
+            turn, artifact, output, stop = await run_turn(
+                settings, principal, eid, index, code, cost, used, allowed_capabilities=allowed)
             turns.append(turn)
             if artifact:
                 artifacts[artifact["artifact_id"]], outputs[artifact["artifact_id"]] = artifact, output
@@ -356,8 +361,8 @@ def store(es: ExplorationStore, eid: uuid.UUID, question: str, out: dict, source
 
 
 async def explore(es: ExplorationStore, settings: Settings, question: str, principal: Principal, *, max_turns: int,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
+                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Any | None = None) -> dict:
     """A multi-turn exploration (`max_turns` 2..5), stored whatever its outcome."""
     eid = uuid.uuid4()
-    out = await run_loop(settings, question, principal, eid, max_turns, llm)
+    out = await run_loop(settings, question, principal, eid, max_turns, llm, skill=skill)
     return store(es, eid, question, out, source_ask_id)

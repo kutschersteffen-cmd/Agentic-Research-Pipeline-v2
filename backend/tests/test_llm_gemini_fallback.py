@@ -127,7 +127,7 @@ def test_ac5_api_returns_503(tmp_path, monkeypatch):
 
 async def test_ac21_verifier_on_gemini(tmp_path, fakes):
     _, usage = await call(build_verifier_llm_client(gemini_only(tmp_path)))
-    assert (usage.model, usage.fallback_from) == ("gemini-3.8-flash", "claude-opus-5-5")
+    assert (usage.model, usage.fallback_from) == ("gemini-3.8-pro", "claude-opus-5-5")
 
 
 async def test_ac22_distinct_verifier_model_no_independence_warning(tmp_path, fakes, caplog):
@@ -139,7 +139,7 @@ async def test_ac22_distinct_verifier_model_no_independence_warning(tmp_path, fa
 
 def test_ac23_equal_models_warn_about_independence(tmp_path, caplog):
     caplog.set_level(logging.DEBUG)
-    build_verifier_llm_client(gemini_only(tmp_path))
+    build_verifier_llm_client(gemini_only(tmp_path, gemini_fallback_verifier_model="gemini-3.8-flash"))
     [rec] = warnings(caplog)
     assert "verifier independence" in rec.getMessage()
 
@@ -262,7 +262,7 @@ async def test_ac18_19_20_other_errors_propagate(tmp_path, fakes, caplog, error)
 async def test_ac24_verifier_runtime_fallback_warns(tmp_path, fakes, caplog):
     caplog.set_level(logging.DEBUG)
     fakes.ant_error = credit_error()
-    _, usage = await call(build_verifier_llm_client(settings(tmp_path)))
+    _, usage = await call(build_verifier_llm_client(settings(tmp_path, gemini_fallback_verifier_model="gemini-3.8-flash")))
     assert (usage.model, usage.fallback_from) == ("gemini-3.8-flash", "claude-opus-5-5")
     [rec] = warnings(caplog)
     assert "verifier independence" in rec.getMessage()
@@ -328,7 +328,7 @@ async def test_ac33_standins_bypass_everything(tmp_path, fakes):
 
 def test_ac34_35_default_models():
     s = Settings()
-    assert (s.gemini_fallback_model, s.gemini_fallback_verifier_model) == ("gemini-3.8-flash", "gemini-3.8-flash")
+    assert (s.gemini_fallback_model, s.gemini_fallback_verifier_model) == ("gemini-3.8-flash", "gemini-3.8-pro")
 
 
 def test_ac36_37_usage_field():

@@ -197,7 +197,7 @@ def build_prompt(question: str, retry: tuple[str, str] | None = None, failed: tu
 
 async def write_code(settings: Settings, question: str, *, llm: LLMClient | None = None,
                      retry: tuple[str, str] | None = None, failed: tuple[str, str] | None = None,
-                     attempt: int = 1) -> tuple[str, str, float]:
+                     attempt: int = 1, skill: Any | None = None) -> tuple[str, str, float]:
     """(code, model, cost) for the question from one model call, the `attempt`-th for it; `retry` and `failed` are
     the (code, error) that did not parse or did not run. With stand-ins, entry `attempt` of explore.json answers."""
     if settings.standins_dir is not None:
@@ -206,7 +206,8 @@ async def write_code(settings: Settings, question: str, *, llm: LLMClient | None
     from arp.platform.cost_tracker import estimate_cost_usd
 
     llm = llm or build_llm_client(settings)
-    out, usage = await llm.complete_structured(system=PYTHON_SYSTEM, prompt=build_prompt(question, retry, failed),
+    system = PYTHON_SYSTEM if skill is None else PYTHON_SYSTEM + skill.prompt_block()
+    out, usage = await llm.complete_structured(system=system, prompt=build_prompt(question, retry, failed),
                                                output_model=PythonExplorationCode)
     model = usage.model or settings.llm_model
     return out.code, model, estimate_cost_usd(model, usage)
@@ -226,42 +227,43 @@ def _worth_a_rewrite(run: dict[str, Any]) -> bool:
 
 
 async def run_question(settings: Settings, question: str, principal: Principal, *,
-                       llm: LLMClient | None = None) -> tuple[str, str, float, dict[str, Any]]:
+                       llm: LLMClient | None = None, skill: Any | None = None) -> tuple[str, str, float, dict[str, Any]]:
     """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox; a run that
     failed gets the model's rewrite with its error, at most twice (spec code-mode-eval D5):
     (code, model, cost, run) of the last run, `run` as `sandbox.execute` returns it, cost of every model call."""
+    allowed = list(skill.capabilities) if skill is not None else None
     attempts = 1
-    code, model, cost = await write_code(settings, question, llm=llm)
+    code, model, cost = await write_code(settings, question, llm=llm, skill=skill)
     error = _parse_error(await sandbox.check(code, settings))
     if error:
         attempts = 2
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=attempts)
+        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=attempts, skill=skill)
         cost += retry_cost
         error = _parse_error(await sandbox.check(code, settings))
     if error:
         return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
-    run = await sandbox.execute(code, principal, settings)
+    run = await sandbox.execute(code, principal, settings, allowed_capabilities=allowed)
     for _ in range(MAX_RUN_RETRIES):
         if not _worth_a_rewrite(run):
             break
         try:
             new_code, new_model, new_cost = await write_code(settings, question, llm=llm, failed=(code, run["error"]),
-                                                             attempt=attempts + 1)
+                                                             attempt=attempts + 1, skill=skill)
         except Exception:  # noqa: BLE001 - a rewrite that cannot be had keeps the failed run
             break
         attempts, cost = attempts + 1, cost + new_cost
         if _parse_error(await sandbox.check(new_code, settings)):
             break
         code, model = new_code, new_model
-        run = await sandbox.execute(code, principal, settings)
+        run = await sandbox.execute(code, principal, settings, allowed_capabilities=allowed)
     return code, model, cost, run
 
 
 async def explore(store: ExplorationStore, settings: Settings, question: str, principal: Principal, *,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None) -> dict:
+                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Any | None = None) -> dict:
     """Answers the question in the sandbox and stores the outcome, whatever it is. The run's `warnings` come
     with the answer only; they are not stored."""
-    code, model, cost, run = await run_question(settings, question, principal, llm=llm)
+    code, model, cost, run = await run_question(settings, question, principal, llm=llm, skill=skill)
     stored = store.add(question=question, code=code, run=run, model=model, cost_usd=cost, source_ask_id=source_ask_id)
     return {**stored, "warnings": run.get("warnings", [])}
 
