@@ -5,7 +5,11 @@ import { listOf } from "../src/lib/workbench.ts";
 import { runSteps, stageSteps } from "../src/lib/runSteps.ts";
 
 test("listOf: workspaces open their dedicated Left Panel; Home and Inbox stay 2-pane", () => {
-  for (const h of ["#/argus", "#/argus/new", "#/argus/F1/3", "#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review", "#/argus/desk", "#/backgroundAgents"]) {
+  assert.deepEqual(listOf("argus", "#/argus"), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "runs" });
+  for (const h of ["#/argus/new", "#/argus/F1/3"]) {
+    assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "flow" }, h);
+  }
+  for (const h of ["#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review", "#/argus/desk", "#/argus/glasbox", "#/argus/docs", "#/backgroundAgents"]) {
     assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "links" }, h);
   }
   assert.deepEqual(listOf("rdLab", "#/rdLab"), { root: "#/rdLab", workspace: "rdLab", name: "Theme Lab", kind: "links" });
