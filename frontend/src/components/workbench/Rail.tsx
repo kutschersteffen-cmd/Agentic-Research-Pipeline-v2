@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { useMe, useReviewer } from "../../lib/reviewer";
-import { NOTES_GROUPS, PORTFOLIO_GROUPS, currentHref, sidebarGroupsFor, type SidebarGroup } from "../../lib/sidebar";
 import { useTheme } from "../../lib/theme";
 import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf, type AreaId } from "../../lib/workbench";
 import { WORKSPACE_ICONS } from "../../lib/workspaceIcons";
@@ -42,33 +41,19 @@ const SEARCH = "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.5 10.5 14 14";
 const THEME = "M8 2.5a5.5 5.5 0 1 0 0 11zM8 2.5v11";
 const ACCOUNT = "M8 2.5a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM2.5 13.5c.6-2.6 2.7-4 5.5-4s4.9 1.4 5.5 4";
 const PANEL = "M2.5 2.5h11v11h-11zM10 2.5v11";
+const LEFT_PANE = "M2.5 2.5h11v11h-11zM6 2.5v11";
 const COLLAPSE = "M2.5 2.5h11v11h-11zM6 2.5v11";
 
-function subGroupsFor(area: AreaId | null): { areaName: string; groups: SidebarGroup[] } | null {
-  if (!area) return null;
-  if (area === "portfolios") return { areaName: "Portfolios", groups: PORTFOLIO_GROUPS };
-  if (area === "agent") return { areaName: "Notes & reports", groups: NOTES_GROUPS };
-  const w = WORKSPACES.find((x) => x.id === (area as WorkspaceId));
-  if (!w) return null;
-  return { areaName: w.name, groups: sidebarGroupsFor(w) };
-}
-
-function activeSubHref(hash: string, search: string, hrefs: string[]): string | null {
-  const full = `${hash}${search}`;
-  const exact = hrefs.find((h) => h === full);
-  if (exact) return exact;
-  return currentHref(hash, hrefs.filter((h) => !h.includes("?")));
-}
-
-/** Unified collapsible 240 px labeled sidebar: ARP logo, research objects, workspaces with inline active-area sub-navigation,
- * and Search, Theme, Account, Panel controls at the foot. Collapses to a 56 px icon rail on demand. */
+/** Top-level navigation rail: ARP logo, research objects, and workspaces (labels always visible by default;
+ * workspace screens live in the dedicated Left Panel). Collapses to a 56 px icon rail on demand. */
 export function Rail({
   hash,
-  search = "",
   inbox,
   onSearch,
   panelShown,
   onPanel,
+  leftShown,
+  onToggleLeft,
   compact = false,
   onToggleCompact,
 }: {
@@ -78,6 +63,8 @@ export function Rail({
   onSearch: () => void;
   panelShown: boolean;
   onPanel: () => void;
+  leftShown?: boolean;
+  onToggleLeft?: () => void;
   compact?: boolean;
   onToggleCompact?: () => void;
 }) {
@@ -103,30 +90,6 @@ export function Rail({
     };
   }, [account]);
 
-  const sub = !compact ? subGroupsFor(area) : null;
-  const subHrefs = sub ? sub.groups.flatMap((g) => g.links.map(([h]) => h)) : [];
-  const here = sub ? activeSubHref(hash, search, subHrefs) : null;
-
-  const renderSubnav = (id: AreaId) => {
-    if (!sub || area !== id) return null;
-    return (
-      <div className="wb-subnav" role="group" aria-label={`${sub.areaName} screens`}>
-        {sub.groups.map((g) => (
-          <div key={g.title} className="wb-subnav-group">
-            {g.title !== sub.areaName && <div className="wb-subnav-title">{g.title}</div>}
-            <ul>
-              {g.links.map(([href, label]) => (
-                <li key={href}>
-                  <a href={href} aria-current={here === href ? "location" : undefined}>{label}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
   const link = (id: AreaId, name: string, href: string, icon: ReactNode, count?: number | null) => (
     <div key={id} className="wb-nav-item">
       <a href={href} aria-label={name} title={name} aria-current={area === id ? "page" : undefined}>
@@ -134,7 +97,6 @@ export function Rail({
         <span className="wb-label">{name}</span>
         {count ? <span className="wb-count">{count}</span> : null}
       </a>
-      {renderSubnav(id)}
     </div>
   );
 
@@ -189,6 +151,12 @@ export function Rail({
             </div>
           )}
         </div>
+        {onToggleLeft && (
+          <button type="button" className="wb-rail-left" aria-label="Left pane" title="Toggle workspace pane" aria-expanded={leftShown} onClick={onToggleLeft}>
+            <span className="wb-icon"><LineIcon d={LEFT_PANE} /></span>
+            <span className="wb-label">Workspace pane</span>
+          </button>
+        )}
         <button type="button" className="wb-rail-panel" aria-label="Panel" title="Context panel (Ctrl Alt B)" aria-expanded={panelShown} aria-keyshortcuts="Control+Alt+B" onClick={onPanel}>
           <span className="wb-icon"><LineIcon d={PANEL} /></span>
           <span className="wb-label">Panel</span>

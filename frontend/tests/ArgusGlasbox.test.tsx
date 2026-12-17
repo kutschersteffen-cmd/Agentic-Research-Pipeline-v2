@@ -38,7 +38,7 @@ describe("ArgusGlasbox", () => {
     expect(b.done.map((c) => c.company_id)).toEqual(["c-done"]);
   });
 
-  it("renders the 3-panel flow chart with glowing active stage, toggles to Kanban, and restarts failed runs", async () => {
+  it("renders Glasbox v2 flow DAG with active/failed stages, toggles to Matrix, shows Engine stream, and restarts failed runs", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({
       runs: [{ run_id: "run-1", run_type: "extraction", status: "running", label: "EU Utilities 2026", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }],
     } as never);
@@ -47,30 +47,27 @@ describe("ArgusGlasbox", () => {
 
     wrap(<ArgusGlasbox runId="run-1" />);
 
-    const waiting = await screen.findByRole("region", { name: "Waiting companies" });
-    expect(await within(waiting).findByText("Siemens Energy")).toBeTruthy();
-
-    const flow = screen.getByTestId("glasbox-flow");
+    const flow = await screen.findByTestId("glasbox-flow");
     const extractNode = flow.querySelector('[data-stage="extract"]')!;
-    expect(extractNode.getAttribute("data-state")).toBe("active");
+    await waitFor(() => expect(extractNode.getAttribute("data-state")).toBe("active"));
     expect(within(extractNode as HTMLElement).getByText("RWE AG")).toBeTruthy();
-    expect(within(extractNode as HTMLElement).getByText("6/16 fields")).toBeTruthy();
+    expect(within(extractNode as HTMLElement).getByText("6/16")).toBeTruthy();
 
     const findNode = flow.querySelector('[data-stage="find"]')!;
     expect(findNode.getAttribute("data-state")).toBe("failed");
 
-    const done = screen.getByRole("region", { name: "Completed companies" });
-    expect(within(done).getByText("Ørsted")).toBeTruthy();
+    // Engine stream is visible and collapsible
+    expect(screen.getByRole("region", { name: "Engine stream" })).toBeTruthy();
 
     // Restart button appears because a stage failed
     fireEvent.click(screen.getByRole("button", { name: "Restart run" }));
     await waitFor(() => expect(resumeSpy).toHaveBeenCalledWith("run-1"));
 
-    // Toggle to Kanban board
-    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
-    const kanban = screen.getByTestId("glasbox-kanban");
-    expect(within(kanban).getByText("Siemens Energy")).toBeTruthy();
-    expect(within(kanban).getByText("RWE AG")).toBeTruthy();
-    expect(within(kanban).getByText("Ørsted")).toBeTruthy();
+    // Toggle to Matrix table
+    fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+    const matrix = screen.getByTestId("glasbox-matrix");
+    expect(within(matrix).getByText("Siemens Energy")).toBeTruthy();
+    expect(within(matrix).getByText("RWE AG")).toBeTruthy();
+    expect(within(matrix).getByText("Ørsted")).toBeTruthy();
   });
 });

@@ -178,13 +178,13 @@ describe("rows and sectors", () => {
 });
 
 describe("on a phone (AC-5)", () => {
-  it("renders the Companies page directly in the unified sidebar shell without a separate list pane", async () => {
+  it("opens the dedicated Companies list pane on phone at /companies", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     void AppRoot;
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
     const shell = document.querySelector(".app-shell")!;
-    expect(shell.getAttribute("data-phone")).toBe("page");
+    expect(shell.getAttribute("data-phone")).toBe("list");
     expect(await screen.findByRole("heading", { level: 1, name: "Companies" })).toBeTruthy();
-    expect(screen.queryByRole("complementary", { name: "Companies" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Companies" })).toBeTruthy();
   });
 });

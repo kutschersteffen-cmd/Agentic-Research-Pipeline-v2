@@ -40,14 +40,13 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Extraction", "Glasbox", "Review", "Docs page", "Run history", "Inspector", "Research Desk", "Ratings", "Settings", "Background Agents"]);
-  assert.deepEqual(ARGUS_GROUPS[1].links, [["#/argus/ratings", "Ratings"], ["#/argus/settings", "Settings"], ["#/backgroundAgents", "Background Agents"]]);
-  assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS); // spec research-workbench slice 9
-  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data", ["Data Library", "Search", "Smart Search", "Outputs"]], ["Reference", ["Security Master", "Feeds", "Issues"]]]);
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page"]);
+  assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
+  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]]]);
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
-  assert.ok(RD_LAB_GROUPS[1].links.some(([h]) => h === "#/taxonomy/catalog"));
-  assert.ok(PORTFOLIO_GROUPS[0].links.some(([h]) => h === "#/portfolio-monitoring/emissions"));
-  assert.ok(NOTES_GROUPS[0].links.some(([h]) => h === "#/agent?mode=rfp"));
+  assert.deepEqual(RD_LAB_GROUPS[0].links.map(([, l]) => l), ["Themes & Radar", "Match & Universe", "Value Chain & Drivers"]);
+  assert.deepEqual(PORTFOLIO_GROUPS[0].links.map(([, l]) => l), ["All portfolios", "Alerts & Rules"]);
+  assert.deepEqual(NOTES_GROUPS[0].links.map(([, l]) => l), ["Notes & reports"]);
 });
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
@@ -61,8 +60,8 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/new", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/new/transition_plan", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
+  assert.equal(currentHref("#/argus/glasbox/r1", ARGUS), "#/argus/glasbox");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
-  assert.equal(currentHref("#/argus/settings", ARGUS), "#/argus/settings");
   assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);

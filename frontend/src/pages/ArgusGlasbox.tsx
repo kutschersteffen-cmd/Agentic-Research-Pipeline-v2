@@ -5,13 +5,13 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
-import { STAGE_LABEL, STAGES, isActive, pickRun, type CompanyProgress, type RunProgress, type Stage, type StageStatus } from "../lib/runTrace";
+import { GLYPH, STAGE_LABEL, STAGES, isActive, pickRun, type CompanyProgress, type RunProgress, type Stage, type StageStatus } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { useResume } from "../lib/useResume";
 import "../styles/argusGlasbox.css";
 
-export type GlasboxMode = "flow" | "kanban";
+export type GlasboxMode = "flow" | "matrix";
 
 export interface GlasboxBuckets {
   waiting: CompanyProgress[];
@@ -55,7 +55,7 @@ function fieldMeta(c: CompanyProgress, stage: Stage): string {
   const sp = c.stages[stage];
   if (!sp) return "";
   if (sp.status === "failed") return sp.error ? `Failed: ${sp.error}` : "Failed";
-  if (sp.total_fields != null && sp.total_fields > 0) return `${sp.done_fields}/${sp.total_fields} fields`;
+  if (sp.total_fields != null && sp.total_fields > 0) return `${sp.done_fields}/${sp.total_fields}`;
   if (c.percent != null) return `${Math.round(c.percent)}%`;
   return sp.status === "running" ? "Running" : "";
 }
@@ -68,11 +68,23 @@ function stageBadge(status: StageStatus): string {
   return "Waiting";
 }
 
-/** `#/argus/glasbox[/<runId>]`: 3-panel live extraction glassbox (Waiting stack -> top-down glowing flow chart -> Done panel)
- * with toggleable Kanban board mode, per-company/stage details in the Context Panel, and one-click run restart. */
+function durationSec(started: string | null | undefined, ended: string | null | undefined): number | null {
+  if (!started) return null;
+  const s = new Date(started).getTime();
+  const e = ended ? new Date(ended).getTime() : Date.now();
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return null;
+  return (e - s) / 1000;
+}
+
+/** `#/argus/glasbox[/<runId>]`: Glasbox v2 live extraction engine room.
+ * Switches between LangGraph-style top-down Flow DAG (with live telemetry & pulsing active node/edge)
+ * and a scalable GitHub Actions-style Matrix table (Company × 5 stages) with collapsible Engine Stream
+ * and Right Panel Waterfall + Done list. */
 export function ArgusGlasbox({ runId }: { runId: string | null }) {
   const [mode, setMode] = useState<GlasboxMode>("flow");
   const [pickedRunId, setPickedRunId] = useState<string | null>(runId);
+  const [statusFilter, setStatusFilter] = useState<"all" | "running" | "failed" | "done">("all");
+  const [streamOpen, setStreamOpen] = useState(true);
   const [selected, setSelected] = useState<{ kind: "company"; id: string } | { kind: "stage"; stage: Stage } | null>(null);
   const showPanel = useContext(PanelShowContext);
   const { busyId, error: resumeError, resume } = useResume();
@@ -97,7 +109,40 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   const companies = progressQuery.data?.companies ?? [];
   const buckets = useMemo(() => classifyCompanies(companies), [companies]);
-  const hasFailure = activeRun?.status === "failed" || companies.some((c) => STAGES.some((s) => c.stages[s]?.status === "failed"));
+  const failedCompanies = useMemo(
+    () => companies.filter((c) => STAGES.some((s) => c.stages[s]?.status === "failed")),
+    [companies],
+  );
+  const activeCompanies = useMemo(
+    () => companies.filter((c) => STAGES.some((s) => c.stages[s]?.status === "running")),
+    [companies],
+  );
+  const filteredCompanies = useMemo(() => {
+    if (statusFilter === "running") return activeCompanies;
+    if (statusFilter === "failed") return failedCompanies;
+    if (statusFilter === "done") return buckets.done;
+    return companies;
+  }, [companies, activeCompanies, failedCompanies, buckets.done, statusFilter]);
+
+  const hasFailure = activeRun?.status === "failed" || failedCompanies.length > 0;
+
+  const streamEntries = useMemo(() => {
+    const entries: { key: string; at: string; company: string; stage: Stage; status: StageStatus; detail: string }[] = [];
+    for (const c of companies) {
+      for (const s of STAGES) {
+        const sp = c.stages[s];
+        if (!sp || sp.status === "not_reached") continue;
+        const at = sp.ended_at ?? sp.started_at ?? "";
+        const detail = sp.error
+          ? sp.error
+          : sp.total_fields != null && sp.total_fields > 0
+            ? `${sp.done_fields}/${sp.total_fields} fields`
+            : stageBadge(sp.status);
+        entries.push({ key: `${c.company_id}/${s}`, at, company: c.name, stage: s, status: sp.status, detail });
+      }
+    }
+    return entries.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
+  }, [companies]);
 
   const onRestart = () => {
     if (!currentRunId) return;
@@ -116,12 +161,26 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     showPanel();
   };
 
+  const donePaneContent = buckets.done.length === 0 ? (
+    <p className="muted">Completed companies appear here.</p>
+  ) : (
+    <ul className="wb-lines">
+      {buckets.done.map((c) => (
+        <li key={c.company_id}>
+          <button type="button" className="link-button" onClick={() => setSelected({ kind: "company", id: c.company_id })}>{c.name}</button>
+          <span className="mono muted">{c.percent != null ? `${Math.round(c.percent)}%` : "100%"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
   const panelSelection = useMemo<PanelSelection | null>(() => {
-    if (!selected || !currentRunId) return null;
-    if (selected.kind === "company") {
+    if (!currentRunId) return null;
+    if (selected?.kind === "company") {
       const c = companies.find((x) => x.company_id === selected.id);
       if (!c) return null;
       const failedStage = STAGES.find((s) => c.stages[s]?.status === "failed");
+      const maxDur = Math.max(1, ...STAGES.map((s) => durationSec(c.stages[s]?.started_at, c.stages[s]?.ended_at) ?? 0));
       return {
         title: c.name,
         detail: `${c.company_id}${c.percent != null ? ` · ${Math.round(c.percent)}%` : ""}`,
@@ -137,77 +196,83 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </div>
         ),
         tabs: {},
-        panes: [{
-          id: "stages",
-          label: "Stages",
-          content: (
-            <ul className="wb-lines">
-              {STAGES.map((s) => {
-                const sp = c.stages[s];
-                return (
-                  <li key={s}>
-                    <strong>{STAGE_LABEL[s]}</strong>
-                    <span className={`gb-st gb-st-${sp?.status ?? "not_reached"}`}>{stageBadge(sp?.status ?? "not_reached")}</span>
-                    {sp?.total_fields != null && sp.total_fields > 0 && <span className="mono muted">{sp.done_fields}/{sp.total_fields} fields</span>}
-                    {sp?.error && <span className="error-text">{sp.error}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          ),
-        }],
+        panes: [
+          {
+            id: "waterfall",
+            label: "Waterfall",
+            content: (
+              <div className="gb-waterfall">
+                {STAGES.map((s) => {
+                  const sp = c.stages[s];
+                  const st = sp?.status ?? "not_reached";
+                  const dur = durationSec(sp?.started_at, sp?.ended_at);
+                  const pct = dur != null ? Math.min(100, Math.max(6, (dur / maxDur) * 100)) : st === "done" ? 100 : 0;
+                  return (
+                    <div key={s} className="gb-wf-row">
+                      <div className="gb-wf-head">
+                        <strong>{STAGE_LABEL[s]}</strong>
+                        <span className={`gb-st gb-st-${st}`}>{stageBadge(st)}</span>
+                        <span className="mono muted">
+                          {dur != null ? `${dur.toFixed(1)}s` : sp?.total_fields ? `${sp.done_fields}/${sp.total_fields}` : "—"}
+                        </span>
+                      </div>
+                      <div className="gb-wf-track">
+                        <div className={`gb-wf-bar gb-wf-${st}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      {sp?.error && <p className="error-text gb-wf-err">{sp.error}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            ),
+          },
+          { id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent },
+        ],
       };
     }
-    const stage = selected.stage;
-    const here = buckets.byStage[stage];
-    const st = stageNodeState(companies, stage);
+    if (selected?.kind === "stage") {
+      const stage = selected.stage;
+      const here = buckets.byStage[stage];
+      const st = stageNodeState(companies, stage);
+      return {
+        title: `Stage · ${STAGE_LABEL[stage]}`,
+        detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
+        clearOnEscape: () => setSelected(null),
+        actions: st === "failed" ? (
+          <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
+            {busyId === currentRunId ? "Restarting…" : "Restart run"}
+          </button>
+        ) : undefined,
+        tabs: {},
+        panes: [
+          {
+            id: "stage",
+            label: "Stage",
+            content: here.length === 0 ? <p className="muted">No companies currently in {STAGE_LABEL[stage]}.</p> : (
+              <ul className="wb-lines">
+                {here.map((c) => (
+                  <li key={c.company_id}>
+                    <button type="button" className="link-button" onClick={() => setSelected({ kind: "company", id: c.company_id })}>{c.name}</button>
+                    <span className="mono muted">{fieldMeta(c, stage)}</span>
+                  </li>
+                ))}
+              </ul>
+            ),
+          },
+          { id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent },
+        ],
+      };
+    }
     return {
-      title: `Stage · ${STAGE_LABEL[stage]}`,
-      detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
-      clearOnEscape: () => setSelected(null),
-      actions: st === "failed" ? (
-        <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-          {busyId === currentRunId ? "Restarting…" : "Restart run"}
-        </button>
-      ) : undefined,
+      title: "Glasbox",
+      detail: `${buckets.done.length} done · ${activeCompanies.length} running · ${failedCompanies.length} failed`,
       tabs: {},
-      panes: [{
-        id: "stage",
-        label: "Stage",
-        content: here.length === 0 ? <p className="muted">No companies currently in {STAGE_LABEL[stage]}.</p> : (
-          <ul className="wb-lines">
-            {here.map((c) => (
-              <li key={c.company_id}>
-                <button type="button" className="link-button" onClick={() => setSelected({ kind: "company", id: c.company_id })}>{c.name}</button>
-                <span className="mono muted">{fieldMeta(c, stage)}</span>
-              </li>
-            ))}
-          </ul>
-        ),
-      }],
+      panes: [{ id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent }],
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, currentRunId, companies, buckets, busyId]);
+  }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId]);
 
   useContextSelection(panelSelection);
-
-  const renderCard = (c: CompanyProgress, stage?: Stage) => {
-    const failed = stage ? c.stages[stage]?.status === "failed" : STAGES.some((s) => c.stages[s]?.status === "failed");
-    const isRunning = stage ? c.stages[stage]?.status === "running" : false;
-    const active = selected?.kind === "company" && selected.id === c.company_id;
-    return (
-      <button
-        key={c.company_id}
-        type="button"
-        className={`gb-card${isRunning ? " gb-card-active" : ""}${failed ? " gb-card-failed" : ""}${active ? " gb-card-selected" : ""}`}
-        aria-pressed={active}
-        onClick={() => openCompany(c)}
-      >
-        <span className="gb-card-name">{c.name}</span>
-        <span className="gb-card-meta mono">{stage ? fieldMeta(c, stage) : c.percent != null ? `${Math.round(c.percent)}%` : "Queued"}</span>
-      </button>
-    );
-  };
 
   return (
     <section className="scr gb-page" data-testid="argus-glasbox">
@@ -235,8 +300,15 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="gb-mode" role="group" aria-label="Glasbox view mode">
-          <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow chart</button>
-          <button type="button" aria-pressed={mode === "kanban"} onClick={() => setMode("kanban")}>Kanban</button>
+          <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
+          <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
+        </div>
+
+        <div className="gb-summary mono muted">
+          <span>{companies.length} companies</span>
+          <span>· {buckets.done.length} done</span>
+          {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
+          {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
         </div>
 
         <div className="gb-actions">
@@ -258,106 +330,149 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       )}
 
       {currentRunId && mode === "flow" && (
-        <div className="gb-three" data-testid="glasbox-flow">
-          <section className="gb-col gb-waiting" aria-label="Waiting companies">
-            <header className="gb-col-head">
-              <h2>Waiting</h2>
-              <span className="mono muted">{buckets.waiting.length}</span>
-            </header>
-            <div className="gb-stack">
-              {buckets.waiting.length === 0 ? <p className="muted gb-empty">No companies waiting.</p> : buckets.waiting.map((c) => renderCard(c))}
-            </div>
-          </section>
-
-          <section className="gb-flow gb-canvas" aria-label="Extraction flow chart">
-            <header className="gb-col-head">
-              <h2>Extraction pipeline</h2>
-              <div className="gb-legend mono">
-                <span className="gb-leg-item"><i className="gb-dot gb-dot-active" />Running</span>
-                <span className="gb-leg-item"><i className="gb-dot gb-dot-failed" />Failed</span>
-                <span className="gb-leg-item"><i className="gb-dot gb-dot-done" />Done</span>
-              </div>
-            </header>
-            <div className="gb-chain">
-              {STAGES.map((stage, idx) => {
-                const st = stageNodeState(companies, stage);
-                const inStage = buckets.byStage[stage];
-                const nextState = idx < STAGES.length - 1 ? stageNodeState(companies, STAGES[idx + 1]) : "idle";
-                const edgeActive = idx < STAGES.length - 1 && (st === "active" || nextState === "active");
-                const edgeFailed = idx < STAGES.length - 1 && (st === "failed" || nextState === "failed");
-                const isSelected = selected?.kind === "stage" && selected.stage === stage;
-                return (
-                  <div key={stage} className="gb-step-wrap">
-                    <div
-                      className={`gb-node gb-node-${st}${isSelected ? " gb-node-selected" : ""}`}
-                      data-stage={stage}
-                      data-state={st}
-                    >
-                      {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
-                      <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>
-                        <span className={`gb-beacon gb-beacon-${st}`} aria-hidden="true" />
-                        <span className="gb-node-step mono">0{idx + 1}</span>
-                        <span className="gb-node-title">{STAGE_LABEL[stage]}</span>
-                        <span className="gb-node-count mono">
-                          {inStage.length > 0 ? `${inStage.length} ${st === "failed" ? "failed" : "running"}` : st === "done" ? "Done" : "Idle"}
-                        </span>
-                      </button>
-                      {inStage.length > 0 && (
-                        <div className="gb-node-cards">
-                          {inStage.map((c) => renderCard(c, stage))}
-                        </div>
-                      )}
-                      {idx < STAGES.length - 1 && <span className={`gb-handle gb-handle-bottom gb-handle-${st}`} aria-hidden="true" />}
-                    </div>
-                    {idx < STAGES.length - 1 && (
-                      <div className={`gb-edge${edgeActive ? " gb-edge-running" : ""}${edgeFailed ? " gb-edge-failed" : ""}`} aria-hidden="true">
-                        <svg width="40" height="36" viewBox="0 0 40 36" fill="none">
-                          <path className="gb-edge-track" d="M20 0 V30" />
-                          {edgeActive && <path className="gb-edge-flow" d="M20 0 V30" />}
-                          {edgeActive && <circle className="gb-edge-orb" cx="20" cy="4" r="3" />}
-                          <path className="gb-edge-arrow" d="M15 26 L20 33 L25 26" />
-                        </svg>
-                      </div>
+        <div className="gb-flow-wrap" data-testid="glasbox-flow">
+          <div className="gb-chain">
+            {STAGES.map((stage, idx) => {
+              const st = stageNodeState(companies, stage);
+              const inStage = buckets.byStage[stage];
+              const doneHere = companies.filter((c) => c.stages[stage]?.status === "done").length;
+              const nextState = idx < STAGES.length - 1 ? stageNodeState(companies, STAGES[idx + 1]) : "idle";
+              const edgeActive = idx < STAGES.length - 1 && (st === "active" || nextState === "active");
+              const edgeFailed = idx < STAGES.length - 1 && (st === "failed" || nextState === "failed");
+              const isSelected = selected?.kind === "stage" && selected.stage === stage;
+              return (
+                <div key={stage} className="gb-step-wrap">
+                  <div
+                    className={`gb-node gb-node-${st}${isSelected ? " gb-node-selected" : ""}`}
+                    data-stage={stage}
+                    data-state={st}
+                  >
+                    {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
+                    <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>
+                      <span className={`gb-beacon gb-beacon-${st}`} aria-hidden="true" />
+                      <span className="gb-node-step mono">0{idx + 1}</span>
+                      <span className="gb-node-title">{STAGE_LABEL[stage]}</span>
+                      <span className="gb-node-count mono">
+                        {doneHere}/{companies.length} done{inStage.length > 0 ? ` · ${inStage.length} ${st === "failed" ? "failed" : "active"}` : ""}
+                      </span>
+                    </button>
+                    {inStage.length > 0 && (
+                      <ul className="gb-node-rows">
+                        {inStage.map((c) => {
+                          const cFailed = c.stages[stage]?.status === "failed";
+                          const active = selected?.kind === "company" && selected.id === c.company_id;
+                          return (
+                            <li key={c.company_id}>
+                              <button
+                                type="button"
+                                className={`gb-node-row${cFailed ? " gb-row-failed" : ""}${active ? " gb-row-selected" : ""}`}
+                                aria-pressed={active}
+                                onClick={() => openCompany(c)}
+                              >
+                                <span className="gb-row-name">{c.name}</span>
+                                <span className="gb-row-meta mono">{fieldMeta(c, stage)}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
+                    {idx < STAGES.length - 1 && <span className={`gb-handle gb-handle-bottom gb-handle-${st}`} aria-hidden="true" />}
                   </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="gb-col gb-done" aria-label="Completed companies">
-            <header className="gb-col-head">
-              <h2>Done</h2>
-              <span className="mono muted">{buckets.done.length}</span>
-            </header>
-            <div className="gb-stack">
-              {buckets.done.length === 0 ? <p className="muted gb-empty">Completed companies appear here.</p> : buckets.done.map((c) => renderCard(c))}
-            </div>
-          </section>
+                  {idx < STAGES.length - 1 && (
+                    <div className={`gb-edge${edgeActive ? " gb-edge-running" : ""}${edgeFailed ? " gb-edge-failed" : ""}`} aria-hidden="true">
+                      <svg width="40" height="32" viewBox="0 0 40 32" fill="none">
+                        <path className="gb-edge-track" d="M20 0 V26" />
+                        {edgeActive && <path className="gb-edge-flow" d="M20 0 V26" />}
+                        <path className="gb-edge-arrow" d="M15 22 L20 29 L25 22" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {currentRunId && mode === "kanban" && (
-        <div className="gb-kanban" data-testid="glasbox-kanban" role="region" aria-label="Extraction Kanban board">
-          <div className="gb-kb-col">
-            <header className="gb-col-head"><h2>Waiting</h2><span className="mono muted">{buckets.waiting.length}</span></header>
-            <div className="gb-stack">{buckets.waiting.map((c) => renderCard(c))}</div>
+      {currentRunId && mode === "matrix" && (
+        <div className="gb-matrix-wrap" data-testid="glasbox-matrix" role="region" aria-label="Extraction matrix">
+          <div className="wb-chips" role="group" aria-label="Filter companies">
+            {([
+              ["all", `All (${companies.length})`],
+              ["running", `Running (${activeCompanies.length})`],
+              ["failed", `Failed (${failedCompanies.length})`],
+              ["done", `Done (${buckets.done.length})`],
+            ] as const).map(([id, text]) => (
+              <button key={id} type="button" className="wb-chip-button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{text}</button>
+            ))}
           </div>
-          {STAGES.map((stage) => {
-            const st = stageNodeState(companies, stage);
-            const inStage = buckets.byStage[stage];
-            return (
-              <div key={stage} className={`gb-kb-col gb-kb-${st}`}>
-                <header className="gb-col-head"><h2>{STAGE_LABEL[stage]}</h2><span className="mono muted">{inStage.length}</span></header>
-                <div className="gb-stack">{inStage.map((c) => renderCard(c, stage))}</div>
-              </div>
-            );
-          })}
-          <div className="gb-kb-col">
-            <header className="gb-col-head"><h2>Done</h2><span className="mono muted">{buckets.done.length}</span></header>
-            <div className="gb-stack">{buckets.done.map((c) => renderCard(c))}</div>
+          <div className="wb-scroll">
+            <table className="plain-table gb-matrix-table">
+              <thead>
+                <tr>
+                  <th scope="col">Company</th>
+                  {STAGES.map((s) => <th key={s} scope="col">{STAGE_LABEL[s]}</th>)}
+                  <th scope="col">Progress</th>
+                  <th scope="col"><span className="visually-hidden">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCompanies.map((c) => {
+                  const cFailed = STAGES.some((s) => c.stages[s]?.status === "failed");
+                  const isSel = selected?.kind === "company" && selected.id === c.company_id;
+                  return (
+                    <tr key={c.company_id} aria-selected={isSel} tabIndex={0} onClick={() => openCompany(c)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openCompany(c))}>
+                      <td><strong>{c.name}</strong></td>
+                      {STAGES.map((s) => {
+                        const sp = c.stages[s];
+                        const st = sp?.status ?? "not_reached";
+                        return (
+                          <td key={s} className={`mono gb-st gb-st-${st}`}>
+                            <span aria-label={`${STAGE_LABEL[s]}: ${stageBadge(st)}`}>{GLYPH[st]}</span>
+                            {sp?.total_fields ? ` ${sp.done_fields}/${sp.total_fields}` : ""}
+                          </td>
+                        );
+                      })}
+                      <td className="mono">{c.percent != null ? `${Math.round(c.percent)}%` : "—"}</td>
+                      <td>
+                        {cFailed && (
+                          <button type="button" className="link-button" disabled={busyId === currentRunId} onClick={(e) => { e.stopPropagation(); onRestart(); }}>
+                            Retry
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
+      )}
+
+      {currentRunId && (
+        <section className="gb-stream" aria-label="Engine stream">
+          <button type="button" className="gb-stream-toggle" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
+            <span>Engine stream</span>
+            <span className="mono muted">{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
+          </button>
+          {streamOpen && (
+            <ul className="gb-stream-list mono">
+              {streamEntries.length === 0 ? (
+                <li className="muted">Waiting for pipeline events…</li>
+              ) : (
+                streamEntries.map((ev) => (
+                  <li key={ev.key} className={`gb-st-${ev.status}`}>
+                    <span className="gb-stream-stage">{STAGE_LABEL[ev.stage]}</span>
+                    <span className="gb-stream-co">{ev.company}</span>
+                    <span className="gb-stream-detail">{ev.detail}</span>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
+        </section>
       )}
     </section>
   );

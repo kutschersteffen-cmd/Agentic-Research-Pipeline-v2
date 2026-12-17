@@ -50,16 +50,16 @@ const mount = (path: string) => render(<QueryClientProvider client={createQueryC
 const main = () => document.querySelector<HTMLElement>("main#main")!;
 const panel = () => screen.getByRole("complementary", { name: "Context" });
 
-describe("the unified sidebar sub-navigation (AC-66)", () => {
+describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Frameworks", "Schemas", "Plans and barriers", "Rules and scoring"]],
-    ["/dataHub", "Data Hub", ["Data", "Reference"]],
-  ])("%s holds its groups in the unified sidebar with no redundant Overview link", async (path, name, groups) => {
+    ["/transitionIntel", "Design Studio", ["Frameworks", "Schemas & Indicators", "Plans & Barriers", "Rules & Scoring"]],
+    ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
+  ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
     mount(path);
     expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
-    const sub = screen.getByRole("group", { name: `${name} screens` });
-    expect([...sub.querySelectorAll(".wb-subnav-title")].map((h) => h.textContent)).toEqual(groups);
-    expect(within(sub).queryByRole("link", { name: "Overview" })).toBeNull();
+    const pane = screen.getByRole("complementary", { name });
+    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([name, ...links]);
+    expect(within(pane).queryByRole("link", { name: "Overview" })).toBeNull();
   });
 });
 

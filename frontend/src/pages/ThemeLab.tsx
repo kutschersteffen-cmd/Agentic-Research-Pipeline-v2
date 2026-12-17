@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
+import { KeyFigures } from "../components/workbench/KeyFigures";
 import { SignalChart } from "../components/workbench/SignalChart";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import { activatable } from "../lib/activatable";
@@ -21,6 +22,16 @@ import { useActivity, useHouseFlow } from "./ProcessHub";
 import type { RadarTheme, Taxonomy } from "../types";
 
 const NONE: RadarTheme[] = [];
+
+const THEME_LAB_TABS: [string, string][] = [
+  ["#/rdLab", "Themes & Radar"],
+  ["#/emergingThemes", "Radar scan"],
+  ["#/taxonomy/catalog", "Taxonomy Library"],
+  ["#/taxonomy/authority", "Authority Taxonomy"],
+  ["#/themes", "Theme dossiers"],
+  ["#/designStrategy", "Thematic Universe"],
+  ["#/drivers", "Drivers"],
+];
 
 /** `#/rdLab` (spec research-workbench, slice 6): one dense page of the themes and the candidates. A row opens its
  * details in the panel. The head's `New theme` is the one way to start a theme; promoting a candidate and copying a theme are
@@ -61,6 +72,19 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         <button type="button" className="wsp-btn" onClick={() => { window.location.hash = "#/rdLab/new"; }}>New theme</button>
         {canAsk && <button type="button" className="wsp-btn wsp-ghost" onClick={ask.show}>Ask about Theme Lab</button>}
       </WorkspaceHead>
+
+      <KeyFigures figures={[
+        { label: "Themes", value: String(themes.length) },
+        { label: "Ratified", value: String(themes.filter((t) => t.status === "ratified").length) },
+        { label: "Candidates", value: String(candidates.length) },
+        { label: "Flagged", value: String(candidates.filter((c) => Boolean(c.flag)).length) },
+      ]} />
+
+      <nav className="co-tabs" aria-label="Theme Lab views">
+        {THEME_LAB_TABS.map(([href, text]) => (
+          <a key={href} href={href} aria-selected={href === "#/rdLab" ? "true" : "false"}>{text}</a>
+        ))}
+      </nav>
 
       <section aria-labelledby="tl-themes">
         <h2 id="tl-themes">Themes <span className="muted">{themes.length}</span></h2>

@@ -60,13 +60,15 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox");
   });
 
-  it("shows inline sub-navigation for the active workspace on every sub-route, including Argus runs", () => {
+  it("keeps top-level workspaces in the rail while ListPane renders the active workspace screens", () => {
     rail("#/argus/run/r1");
-    const sub = screen.getByRole("group", { name: "Argus View screens" });
-    expect(within(sub).getByRole("link", { name: "Glasbox" })).toBeTruthy();
-    expect(within(sub).getByRole("link", { name: "Docs page" })).toBeTruthy();
-    expect(within(sub).getByRole("link", { name: "Run history" })).toBeTruthy();
-    expect(within(sub).getByRole("link", { name: "Background Agents" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Argus View screens" })).toBeNull();
+    cleanup();
+    render(<ListPane workspace="argus" hash="#/argus/run/r1" onPick={() => {}} />);
+    const pane = screen.getByRole("complementary", { name: "Argus View" });
+    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Argus View", "Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page",
+    ]);
   });
 
   it("opens the account popover with the signed-in line, and Escape closes it", () => {
@@ -100,7 +102,7 @@ describe("the list pane (AC-3)", () => {
     render(<ListPane workspace="argus" hash="#/argus/new" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
-    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Operations"]);
+    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([]);
     expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["Extraction"]);
   });
 

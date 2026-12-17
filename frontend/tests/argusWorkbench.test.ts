@@ -4,12 +4,14 @@ import test from "node:test";
 import { listOf } from "../src/lib/workbench.ts";
 import { runSteps, stageSteps } from "../src/lib/runSteps.ts";
 
-test("listOf: only Notes & reports uses a secondary slot pane; workspaces use the unified sidebar", () => {
+test("listOf: workspaces open their dedicated Left Panel; Home and Inbox stay 2-pane", () => {
   for (const h of ["#/argus", "#/argus/new", "#/argus/F1/3", "#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review", "#/argus/desk", "#/backgroundAgents"]) {
-    assert.equal(listOf("argus", h), null, h);
+    assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "links" }, h);
   }
-  assert.equal(listOf("rdLab", "#/rdLab"), null);
+  assert.deepEqual(listOf("rdLab", "#/rdLab"), { root: "#/rdLab", workspace: "rdLab", name: "Theme Lab", kind: "links" });
   assert.deepEqual(listOf("agent", "#/agent"), { root: "#/agent", workspace: null, name: "Notes & reports" });
+  assert.equal(listOf("home", "#/home"), null);
+  assert.equal(listOf("inbox", "#/inbox"), null);
   assert.equal(listOf(null, "#/whatif"), null);
 });
 

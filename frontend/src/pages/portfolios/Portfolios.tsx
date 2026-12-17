@@ -75,6 +75,15 @@ export function Portfolios({ group }: { group: string | null }) {
           </select>
         </label>
       </header>
+      <nav className="co-tabs" aria-label="Portfolio tools">
+        <a href="#/portfolios" aria-selected="true">All portfolios</a>
+        <a href="#/portfolio-monitoring/holdings" aria-selected="false">Holdings Intake</a>
+        <a href="#/portfolio-monitoring/analytics" aria-selected="false">Analytics</a>
+        <a href="#/portfolio-monitoring/emissions" aria-selected="false">Financed Emissions</a>
+        <a href="#/portfolio-monitoring/profiles" aria-selected="false">Company Profiles</a>
+        <a href="#/portfolio-monitoring/monitoring" aria-selected="false">Alerts &amp; Rules</a>
+        <a href="#/portfolio-monitoring/ask" aria-selected="false">Ask Portfolio</a>
+      </nav>
       {open && <p className="muted">Group {open.name}: {open.members?.length ?? 0} portfolios. <a href="#/portfolios">All portfolios</a></p>}
 
       <div className="wb-find">

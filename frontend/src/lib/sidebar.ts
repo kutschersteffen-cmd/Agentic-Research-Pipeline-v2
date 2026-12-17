@@ -30,7 +30,7 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its eight core screens, plus Ratings, Settings and Background Agents under Operations. */
+/** Argus View: the eight core screens in order (Settings & Background Agents are linked in-page; Ratings lives in Design Studio). */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
@@ -39,91 +39,81 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
       ["#/argus/new", "Extraction"],
       ["#/argus/glasbox", "Glasbox"],
       ["#/argus/review", "Review"],
-      ["#/argus/docs", "Docs page"],
       ["#/argus/runs", "Run history"],
       ["#/argus/inspector", "Inspector"],
       ["#/argus/desk", "Research Desk"],
+      ["#/argus/docs", "Docs page"],
     ],
   },
-  { title: "Operations", links: [["#/argus/ratings", "Ratings"], ["#/argus/settings", "Settings"], ["#/backgroundAgents", "Background Agents"]] },
 ];
 
-/** Theme Lab has fixed groups covering its core flows plus Taxonomy Library, Authority Taxonomy, Dossiers and Value Chain. */
+/** Theme Lab: three consolidated workbenches (Taxonomy Library, Authority, Dossiers, Universe & Drivers live as in-page tabs). */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
   {
     title: "Theme Lab",
-    links: [["#/rdLab", "Overview"], ["#/emergingThemes", "Theme Radar"], ["#/rdLab/new", "New theme"], ["#/rdLab/match", "Match companies"]],
-  },
-  {
-    title: "Catalog & analysis",
     links: [
-      ["#/taxonomy/catalog", "Taxonomy Library"],
-      ["#/taxonomy/authority", "Authority Taxonomy"],
-      ["#/themes", "Theme dossiers"],
-      ["#/designStrategy", "Thematic Universe"],
-      ["#/valueChain", "Value Chain Explorer"],
-      ["#/drivers", "Drivers"],
+      ["#/rdLab", "Themes & Radar"],
+      ["#/rdLab/match", "Match & Universe"],
+      ["#/valueChain", "Value Chain & Drivers"],
     ],
   },
 ];
 
-/** Portfolios sub-navigation: the portfolio list plus every Portfolio Risk Monitoring screen. */
+/** Portfolios: consolidated portfolio workbench + Alerts & Rules (Holdings Intake, Emissions, Profiles & Ask live as in-page tabs). */
 export const PORTFOLIO_GROUPS: SidebarGroup[] = [
   {
     title: "Portfolios",
     links: [
       ["#/portfolios", "All portfolios"],
-      ["#/portfolio-monitoring/holdings", "Holdings Intake"],
-      ["#/portfolio-monitoring/monitoring", "Monitoring Alerts"],
-      ["#/portfolio-monitoring/analytics", "Portfolio Analytics"],
-      ["#/portfolio-monitoring/emissions", "Financed Emissions"],
-      ["#/portfolio-monitoring/profiles", "Company Profiles"],
-      ["#/portfolio-monitoring/ask", "Ask the Portfolio"],
+      ["#/portfolio-monitoring/monitoring", "Alerts & Rules"],
     ],
   },
 ];
 
-/** Notes & reports sub-navigation: Notes & Ask, Presentations & Reports, and RFP Answers. */
+/** Notes & reports: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
 export const NOTES_GROUPS: SidebarGroup[] = [
   {
     title: "Notes & reports",
+    links: [["#/agent", "Notes & reports"]],
+  },
+];
+
+/** Design Studio: four consolidated methodology workbenches. */
+export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
+  {
+    title: "Design Studio",
     links: [
-      ["#/agent", "Notes & Ask"],
-      ["#/agent?mode=presentation", "Presentations & Reports"],
-      ["#/agent?mode=rfp", "RFP Answers"],
+      ["#/transition/frameworks", "Frameworks"],
+      ["#/definitions/extraction", "Schemas & Indicators"],
+      ["#/transition/plans", "Plans & Barriers"],
+      ["#/transition/scorecard", "Rules & Scoring"],
     ],
   },
 ];
 
-/** Design Studio has fixed groups too: its stages, with the frameworks on top (no cross-workspace Portfolio redirect). */
-export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
-  { title: "Frameworks", links: [["#/transition/frameworks", "Frameworks"], ["#/transition/frameworks/new", "New framework"]] },
-  {
-    title: "Schemas",
-    links: [["#/definitions/extraction", "Schema Workbench"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"]],
-  },
-  {
-    title: "Plans and barriers",
-    links: [["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
-  },
-  { title: "Rules and scoring", links: [["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
-];
-
-/** Data Hub has two groups: the data people read, and the reference data behind it (spec research-workbench, slice 9). */
+/** Data Hub: three consolidated data & reference workbenches. */
 export const DATA_HUB_GROUPS: SidebarGroup[] = [
-  { title: "Data", links: [["#/library", "Data Library"], ["#/search", "Search"], ["#/smartSearch", "Smart Search"], ["#/outputs", "Outputs"]] },
-  { title: "Reference", links: [["#/securityMaster", "Security Master"], ["#/feeds", "Feeds"], ["#/issues", "Issues"]] },
+  {
+    title: "Data Hub",
+    links: [
+      ["#/library", "Library & Search"],
+      ["#/securityMaster", "Security Master"],
+      ["#/feeds", "Feeds & Issues"],
+    ],
+  },
 ];
 
-/** StewardIQ has fixed groups too (spec research-workbench, slice 7): Overview, then Engage, Vote · ProxyBeacon, Review and report. */
+/** StewardIQ: four consolidated stewardship workbenches. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
-  { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
-  { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/engagements", "Engagements"], ["#/engagements/universes", "Universes"], ["#/stewardship/drafting", "Drafting"]] },
   {
-    title: "Vote · ProxyBeacon",
-    links: [["#/proxybeacon", "ProxyBeacon"], ["#/proxybeacon/policy", "Policy"], ["#/proxybeacon/lab", "SEC lab"], ["#/proxybeacon/shadow", "Shadow and audit"], ["#/whatif", "What-If"]],
+    title: "StewardIQ",
+    links: [
+      ["#/engagements", "Engagements"],
+      ["#/proxybeacon", "ProxyBeacon"],
+      ["#/stewardship/review", "Review Queue"],
+      ["#/stewardship/reporting", "Reporting"],
+    ],
   },
-  { title: "Review and report", links: [["#/stewardship/review", "Review Queue"], ["#/stewardship/reporting", "Reporting"]] },
 ];
 
 /** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),

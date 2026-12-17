@@ -39,9 +39,19 @@ export function areaOf(hash: string): AreaId | null {
 /** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
 export type ListKind = "links" | "runs" | "flow";
 
-/** The list pane an area has at `hash`: only Notes & reports keeps a secondary thread slot pane;
- * all workspaces, Portfolios and Companies navigate inside the unified 240 px sidebar. */
+/** The list pane an area has at `hash`: workspaces show their screen tree in the dedicated Left Panel;
+ * Home and Inbox have no left panel so triage and overview stay clean and focused. */
 export function listOf(area: AreaId | null, _hash = ""): { root: string; workspace: WorkspaceId; name: string; kind: ListKind } | { root: string; workspace: null; name?: string } | null {
+  if (!area || area === "home" || area === "inbox") return null;
   if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
-  return null;
+  if (area === "portfolios") return { root: "#/portfolios", workspace: null };
+  if (area === "companies") return { root: "#/companies", workspace: null };
+  const names: Record<WorkspaceId, string> = {
+    argus: "Argus View",
+    rdLab: "Theme Lab",
+    stewardiq: "StewardIQ",
+    transitionIntel: "Design Studio",
+    dataHub: "Data Hub",
+  };
+  return { root: `#/${area}`, workspace: area, name: names[area], kind: "links" };
 }
