@@ -64,10 +64,12 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
 export function TurnCard({ turn }: { turn: AgentTurn }) {
   return (
     <div className="ask-card">
+      {turn.skill && <p className="ask-skill-badge" data-skill={turn.skill}>{`Skill: ${turn.skill}`}</p>}
       <TurnBody turn={turn} />
       <details className="help-text">
         <summary>Why this answer</summary>
         <p>{`Route: ${turn.route}`}</p>
+        {turn.skill && <p>{`Skill: ${turn.skill}`}</p>}
         {turn.capability && <p>{`Capability: ${turn.capability}`}</p>}
         <p>{`Reason: ${turn.reason}`}</p>
         {turn.standalone_question !== turn.question && <p>{`Read as: ${turn.standalone_question}`}</p>}

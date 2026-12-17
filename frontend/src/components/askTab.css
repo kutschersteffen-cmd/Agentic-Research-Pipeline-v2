@@ -31,6 +31,9 @@
 .ask-empty button:hover { background: var(--arp-hover); }
 
 .ask-composer { display: grid; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--panel-border); }
+.ask-controls { display: flex; gap: 8px; }
+.ask-controls select { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--field-border); border-radius: 5px; background: var(--bg); color: var(--text); font-size: 12px; }
+.ask-skill-badge { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border: 1px solid var(--panel-border-strong); border-radius: 999px; color: var(--muted); font: 11px var(--font-mono); }
 .ask-composer textarea { width: 100%; min-height: 68px; box-sizing: border-box; margin: 0; padding: 12px; resize: none; border: 1px solid var(--field-border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; line-height: 22px; }
 .ask-composer textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .ask-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--arp-ink3); font-size: 12px; }

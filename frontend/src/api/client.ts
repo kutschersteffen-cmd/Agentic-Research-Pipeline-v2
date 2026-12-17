@@ -7,6 +7,7 @@ import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
+import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
@@ -271,13 +272,23 @@ export const api = {
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
-  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
+  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null }) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
     typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
+  listOntologyActions: (status?: string) =>
+    request<OntologyActionReceipt[]>(`/api/semantic/actions${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  approveOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/approve`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
+  rejectOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/reject`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
