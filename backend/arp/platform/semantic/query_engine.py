@@ -322,6 +322,7 @@ class QueryStewardshipPolicyResponse(BaseModel):
     expectations: list[dict[str, Any]] = []
     objective_library: list[dict[str, Any]] = []
     sector_material_risks: list[dict[str, Any]] = []
+    rfp_library_entries: list[dict[str, Any]] = []
     document_passages: list[dict[str, Any]] = []
     provenance: ProvenanceEnvelope
 
@@ -983,6 +984,7 @@ def query_stewardship_policy(
         programmes=data.get("programmes", []), expectations=data.get("expectations", []),
         objective_library=data.get("objective_library", []),
         sector_material_risks=data.get("sector_material_risks", []),
+        rfp_library_entries=data.get("rfp_library_entries", []),
         document_passages=data.get("document_passages", []), provenance=envelope,
     )
 

@@ -179,6 +179,10 @@ class _FakeStewardship:
                                    "default_expectation": "Eliminate unequal voting rights."}],
             "sector_material_risks": [{"sector_risk_id": "sr_1", "sector_code": "Technology", "risk_pillar": "G",
                                        "risk_title": "Dual-class share structures & AI governance", "materiality_level": "high"}],
+            "rfp_library_entries": [{"id": 101, "question": "What is our stance on shareholder rights?",
+                                     "answer": "We strongly support the one share, one vote principle.",
+                                     "source_file": "DWS Stewardship Statement", "source_location": "Shareholder Rights",
+                                     "approved_on": "2026-01-15", "review_by": "2027-01-15", "stale": False}],
             "document_passages": [{"source": "document_chunk", "doc_id": "policy_2026", "doc_type": "policy",
                                    "heading": "Section 4.2 Dual-Class Shares", "page": 14,
                                    "text": "We consistently vote against unequal voting structures at mega-cap tech issuers.",
@@ -272,6 +276,7 @@ def test_query_stewardship_policy_returns_hybrid_structured_and_document_passage
     assert res.programmes[0]["programme_id"] == "gov_tech"
     assert res.expectations[0]["title"] == "One Share One Vote"
     assert res.sector_material_risks[0]["sector_code"] == "Technology"
+    assert res.rfp_library_entries[0]["source_file"] == "DWS Stewardship Statement"
     assert res.document_passages[0]["doc_id"] == "policy_2026"
     assert res.document_passages[0]["page"] == 14
 

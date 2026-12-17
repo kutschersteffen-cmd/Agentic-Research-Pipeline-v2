@@ -12,6 +12,7 @@ from typing import Any, Literal
 from sqlalchemy import Numeric, cast, func, select, text
 from sqlalchemy.dialects.postgresql import REGCONFIG
 
+from arp.db.models import RfpLibraryEntry
 from arp.db.postgres_models import (
     DocumentChunkModel,
     DocumentSectionModel,
@@ -403,6 +404,7 @@ class PostgresStewardshipSource:
                 if _matches_query(query, r.sector_code, r.risk_title, r.rationale, r.risk_pillar)
             ]
 
+            rfp_rows = _load_rfp_library_entries(s, query, doc_limit)
             doc_hits = _search_policy_passages(s, query, doc_limit) if (include_documents and query) else []
             prog_rows = [
                 {
@@ -418,6 +420,7 @@ class PostgresStewardshipSource:
             "expectations": exps,
             "objective_library": library,
             "sector_material_risks": risks,
+            "rfp_library_entries": rfp_rows,
             "document_passages": doc_hits,
         }
 
@@ -507,6 +510,30 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "by_company": dict(by_company.most_common(25)),
         "by_category": dict(by_category.most_common(25)),
     }
+
+
+def _load_rfp_library_entries(s, query: str | None, limit: int) -> list[dict[str, Any]]:
+    """Compliance-approved RFP library Q&As (e.g. DWS Stewardship Statement) matching the policy query."""
+    today = datetime.now(UTC).date()
+    rows: list[dict[str, Any]] = []
+    stmt = (
+        select(RfpLibraryEntry)
+        .where(RfpLibraryEntry.status == "active")
+        .order_by(RfpLibraryEntry.approved_on.desc(), RfpLibraryEntry.id)
+    )
+    for entry in s.scalars(stmt):
+        tags_text = " ".join(str(t) for t in (entry.tags or []))
+        if not _matches_query(query, entry.question, entry.answer, entry.source_file, entry.source_location, tags_text):
+            continue
+        rows.append({
+            "id": entry.id, "question": entry.question, "answer": _clip(entry.answer, 900),
+            "tags": list(entry.tags or []), "source_file": entry.source_file,
+            "source_location": entry.source_location, "approved_on": _iso(entry.approved_on),
+            "review_by": _iso(entry.review_by), "stale": bool(entry.review_by and entry.review_by < today),
+        })
+        if len(rows) >= limit:
+            break
+    return rows
 
 
 def _search_policy_passages(s, query: str, limit: int) -> list[dict[str, Any]]:

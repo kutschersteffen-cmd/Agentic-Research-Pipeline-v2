@@ -21454,6 +21454,13 @@ export interface components {
             }[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /**
+             * Rfp Library Entries
+             * @default []
+             */
+            rfp_library_entries: {
+                [key: string]: unknown;
+            }[];
+            /**
              * Sector Material Risks
              * @default []
              */

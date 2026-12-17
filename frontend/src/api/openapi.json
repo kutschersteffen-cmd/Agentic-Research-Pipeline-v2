@@ -30333,6 +30333,15 @@
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
+     "rfp_library_entries": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rfp Library Entries",
+      "type": "array"
+     },
      "sector_material_risks": {
       "default": [],
       "items": {
