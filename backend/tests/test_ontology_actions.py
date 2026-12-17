@@ -178,3 +178,67 @@ def test_mnpi_restricted_company_and_viewer_and_self_approval_blocked(action_cli
 
     rejected = client.post(f"/api/semantic/actions/{aid}/reject", json={"note": "withdrawn"})
     assert rejected.status_code == 200 and rejected.json()["status"] == "REJECTED"
+
+
+def test_postgres_action_store_roundtrip_and_guards(monkeypatch):
+    import uuid
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from arp.domains.data_hub.semantic import actions as pg_actions
+
+    rows: dict[str, object] = {}
+    cid = uuid.uuid4()
+    companies = {cid: SimpleNamespace(is_restricted=True)}
+
+    class _FakeSession:
+        def get(self, model, key):
+            if model.__name__ == "Company":
+                return companies.get(key)
+            return rows.get(key)
+
+        def add(self, row):
+            rows[row.action_id] = row
+
+        def flush(self):
+            return None
+
+        def scalars(self, _stmt):
+            return list(rows.values())
+
+    @contextmanager
+    def _fake_tx():
+        yield _FakeSession()
+
+    monkeypatch.setattr(pg_actions, "transaction", _fake_tx)
+    store = pg_actions.PostgresActionStore()
+
+    assert store.is_company_restricted("not-a-uuid") is False
+    assert store.is_company_restricted(str(cid)) is True
+
+    req = act.ActionProposal(**_proposal(company_id=str(cid)))
+    created = store.create(req, proposed_by="alice")
+    assert created.status == act.ActionStatus.PENDING_APPROVAL
+    assert store.get(created.action_id) is not None
+    assert store.get("missing") is None
+
+    listed = store.list_actions(
+        status=act.ActionStatus.PENDING_APPROVAL,
+        company_id=str(cid),
+        action_kind=act.ActionKind.PROPOSE_FACT_CORRECTION,
+    )
+    assert len(listed) == 1
+
+    decided = store.decide(created.action_id, act.ActionStatus.APPROVED, "bob", "looks good")
+    assert decided.status == act.ActionStatus.APPROVED and decided.decided_by == "bob"
+
+    with pytest.raises(act.ActionNotFoundError):
+        store.decide("missing", act.ActionStatus.APPROVED, "bob", None)
+    with pytest.raises(act.ActionConflictError):
+        store.decide(created.action_id, act.ActionStatus.REJECTED, "bob", None)
+
+    executed = store.record_execution(created.action_id, act.ActionStatus.EXECUTED, {"ok": True}, None)
+    assert executed.status == act.ActionStatus.EXECUTED and executed.execution_result == {"ok": True}
+    with pytest.raises(act.ActionNotFoundError):
+        store.record_execution("missing", act.ActionStatus.FAILED, None, "err")
+
