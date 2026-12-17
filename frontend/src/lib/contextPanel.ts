@@ -38,7 +38,7 @@ export type PanelSelection = {
 };
 
 type Prefs = { width: number; open: boolean };
-const DEFAULT: Prefs = { width: 440, open: true };
+const DEFAULT: Prefs = { width: 440, open: false };
 
 /** The button that opened the panel is gone once it shows, and the panel's own buttons are gone once it closes: keyboard focus would
  * fall to the top of the page. When it did, put it on `selector` after the next render. */
@@ -55,7 +55,7 @@ const clampWidth = (px: number) => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.
 function readPrefs(): Prefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "null");
-    return { width: clampWidth(typeof raw?.width === "number" ? raw.width : DEFAULT.width), open: raw?.open !== false };
+    return { width: clampWidth(typeof raw?.width === "number" ? raw.width : DEFAULT.width), open: raw?.open === true };
   } catch {
     return DEFAULT;
   }
@@ -165,15 +165,9 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: string) => void>(() => undefined);
 
-/** Opens the panel once when the page opens, from 761 px up (a phone keeps the page and opens the panel on request): for a page whose
- * settings live in the panel, which would otherwise stay hidden below 1600 px. */
+/** Retained for callers; the context panel now stays closed on mount until a user picks an item or opens it explicitly. */
 export function useShowPanelOnMount() {
-  const show = useContext(PanelShowContext);
-  const latest = useRef(show);
-  latest.current = show;
-  useEffect(() => {
-    if (window.matchMedia?.("(min-width: 761px)").matches) latest.current();
-  }, []);
+  // Intentionally no-op: avoids obscuring main content with a 440 px panel on page load.
 }
 
 /** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */

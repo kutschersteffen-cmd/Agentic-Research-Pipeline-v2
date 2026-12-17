@@ -4,14 +4,21 @@ import test from "node:test";
 import { listOf } from "../src/lib/workbench.ts";
 import { runSteps, stageSteps } from "../src/lib/runSteps.ts";
 
-test("listOf: Argus View lists runs, a flow its steps, the full pages have no list pane", () => {
-  assert.equal(listOf("argus", "#/argus")?.kind, "runs");
-  assert.equal(listOf("argus", "#/argus/new")?.kind, "flow");
-  assert.equal(listOf("argus", "#/argus/F1/3")?.kind, "flow");
-  for (const h of ["#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review"]) assert.equal(listOf("argus", h), null, h);
-  assert.equal(listOf("argus", "#/argus/desk")?.kind, "links");
-  assert.equal(listOf("argus", "#/backgroundAgents")?.kind, "links");
-  assert.equal(listOf("rdLab", "#/rdLab")?.kind, "links");
+test("listOf: workspaces open their dedicated Left Panel; Home and Inbox stay 2-pane", () => {
+  assert.deepEqual(listOf("argus", "#/argus"), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "runs" });
+  for (const h of ["#/argus/new", "#/argus/F1/3"]) {
+    assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "flow" }, h);
+  }
+  for (const h of ["#/argus/run/rA", "#/argus/runs", "#/argus/inspector/rA", "#/argus/review", "#/argus/desk", "#/argus/glasbox", "#/argus/docs", "#/backgroundAgents"]) {
+    assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "links" }, h);
+  }
+  assert.deepEqual(listOf("rdLab", "#/rdLab"), { root: "#/rdLab", workspace: "rdLab", name: "Theme Lab", kind: "links" });
+  assert.deepEqual(listOf("stewardiq", "#/stewardiq"), { root: "#/stewardiq", workspace: "stewardiq", name: "StewardIQ", kind: "links" });
+  assert.deepEqual(listOf("portfolios", "#/portfolios"), { root: "#/portfolios", workspace: null });
+  assert.deepEqual(listOf("companies", "#/companies"), { root: "#/companies", workspace: null });
+  assert.deepEqual(listOf("agent", "#/agent"), { root: "#/agent", workspace: null, name: "Notes & reports" });
+  assert.equal(listOf("home", "#/home"), null);
+  assert.equal(listOf("inbox", "#/inbox"), null);
   assert.equal(listOf(null, "#/whatif"), null);
 });
 

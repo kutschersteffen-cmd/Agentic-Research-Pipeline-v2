@@ -5,8 +5,8 @@ import { reasonSentence } from "./routeReasons";
 /** Kinds that need more than approve or reject: they are decided in Needs you, so a panel only links there. */
 export const OPEN_ONLY: ReviewItemKind[] = ["conflict", "identity", "security", "barrier_cell", "no_documents", "quarantined_document"];
 
-/** The three filters over a run's open items. */
-export type ReviewPill = "needs" | "disagrees" | "failed";
+/** The filters over a run's items. */
+export type ReviewPill = "all" | "needs" | "disagrees" | "failed";
 
 export interface ReviewRow {
   /** `<run id>/<item key>`: unique across runs. */
@@ -28,7 +28,7 @@ const reasonCodes = (item: ReviewItem): string[] => {
 };
 
 export function itemsFor(items: ReviewItem[], pill: ReviewPill): ReviewItem[] {
-  if (pill === "needs") return items;
+  if (pill === "all" || pill === "needs") return items;
   const code = pill === "disagrees" ? "verifier_disagrees" : "extraction_failed";
   return items.filter((i) => reasonCodes(i).includes(code));
 }

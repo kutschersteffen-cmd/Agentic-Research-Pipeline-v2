@@ -30,46 +30,90 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus has fixed groups: its six screens, then the company ledger, ratings and schema definitions under Data. */
+/** Argus View: the eight core screens in order (Settings & Background Agents are linked in-page; Ratings lives in Design Studio). */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
-    links: [["#/argus", "Overview"], ["#/argus/new", "New extraction"], ["#/argus/runs", "Run history"], ["#/argus/review", "Review"], ["#/argus/inspector", "Inspector"], ["#/argus/desk", "Research Desk"]],
+    links: [
+      ["#/argus", "Overview"],
+      ["#/argus/new", "Extraction"],
+      ["#/argus/glasbox", "Glasbox"],
+      ["#/argus/review", "Review"],
+      ["#/argus/runs", "Run history"],
+      ["#/argus/inspector", "Inspector"],
+      ["#/argus/desk", "Research Desk"],
+      ["#/argus/docs", "Docs page"],
+    ],
   },
-  { title: "Data", links: [["#/argus/ledger", "Company ledger"], ["#/argus/ratings", "Ratings"], ["#/definitions/extraction", "Definitions"]] },
 ];
 
-/** Design Studio has fixed groups too: its stages, with the frameworks on top (spec design-studio-redesign slice 1). The list pane's
- * own title is the way back to the overview, so there is no self-named group (spec research-workbench, slice 9). */
+/** Theme Lab: three consolidated workbenches (Taxonomy Library, Authority, Dossiers, Universe & Drivers live as in-page tabs). */
+export const RD_LAB_GROUPS: SidebarGroup[] = [
+  {
+    title: "Theme Lab",
+    links: [
+      ["#/rdLab", "Themes & Radar"],
+      ["#/rdLab/match", "Match & Universe"],
+      ["#/valueChain", "Value Chain & Drivers"],
+    ],
+  },
+];
+
+/** Portfolios: consolidated portfolio workbench + Alerts & Rules (Holdings Intake, Emissions, Profiles & Ask live as in-page tabs). */
+export const PORTFOLIO_GROUPS: SidebarGroup[] = [
+  {
+    title: "Portfolios",
+    links: [
+      ["#/portfolios", "All portfolios"],
+      ["#/portfolio-monitoring/monitoring", "Alerts & Rules"],
+    ],
+  },
+];
+
+/** Notes & reports: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
+export const NOTES_GROUPS: SidebarGroup[] = [
+  {
+    title: "Notes & reports",
+    links: [["#/agent", "Notes & reports"]],
+  },
+];
+
+/** Design Studio: four consolidated methodology workbenches. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
-  { title: "Frameworks", links: [["#/transition/frameworks", "Frameworks"], ["#/transition/frameworks/new", "New framework"]] },
-  { title: "Portfolio", links: [["#/portfolio-monitoring", "Portfolio analytics"]] },
   {
-    title: "Schemas",
-    links: [["#/definitions/extraction", "Schema Workbench"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"]],
+    title: "Design Studio",
+    links: [
+      ["#/transition/frameworks", "Frameworks"],
+      ["#/definitions/extraction", "Schemas & Indicators"],
+      ["#/transition/plans", "Plans & Barriers"],
+      ["#/transition/scorecard", "Rules & Scoring"],
+    ],
   },
-  {
-    title: "Plans and barriers",
-    links: [["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"]],
-  },
-  { title: "Rules and scoring", links: [["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"]] },
 ];
 
-/** Data Hub has two groups: the data people read, and the reference data behind it (spec research-workbench, slice 9). */
+/** Data Hub: three consolidated data & reference workbenches. */
 export const DATA_HUB_GROUPS: SidebarGroup[] = [
-  { title: "Data", links: [["#/library", "Data Library"], ["#/search", "Search"], ["#/smartSearch", "Smart Search"], ["#/outputs", "Outputs"]] },
-  { title: "Reference", links: [["#/securityMaster", "Security Master"], ["#/feeds", "Feeds"], ["#/issues", "Issues"]] },
+  {
+    title: "Data Hub",
+    links: [
+      ["#/library", "Library & Search"],
+      ["#/securityMaster", "Security Master"],
+      ["#/feeds", "Feeds & Issues"],
+    ],
+  },
 ];
 
-/** StewardIQ has fixed groups too (spec research-workbench, slice 7): Overview, then Engage, Vote · ProxyBeacon, Review and report. */
+/** StewardIQ: four consolidated stewardship workbenches. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
-  { title: "StewardIQ", links: [["#/stewardiq", "Overview"]] },
-  { title: "Engage", links: [["#/issuer360", "Issuer 360"], ["#/engagements", "Engagements"], ["#/engagements/universes", "Universes"], ["#/stewardship/drafting", "Drafting"]] },
   {
-    title: "Vote · ProxyBeacon",
-    links: [["#/proxybeacon", "ProxyBeacon"], ["#/proxybeacon/policy", "Policy"], ["#/proxybeacon/lab", "SEC lab"], ["#/proxybeacon/shadow", "Shadow and audit"], ["#/whatif", "What-If"]],
+    title: "StewardIQ",
+    links: [
+      ["#/engagements", "Engagements"],
+      ["#/proxybeacon", "ProxyBeacon"],
+      ["#/stewardship/review", "Review Queue"],
+      ["#/stewardship/reporting", "Reporting"],
+    ],
   },
-  { title: "Review and report", links: [["#/stewardship/review", "Review Queue"], ["#/stewardship/reporting", "Reporting"]] },
 ];
 
 /** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),
@@ -81,10 +125,15 @@ export function sidebarWorkspace(hash: string): Workspace {
 }
 
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
-  w.id === "argus" ? ARGUS_GROUPS : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS : w.id === "stewardiq" ? STEWARDIQ_GROUPS : w.id === "dataHub" ? DATA_HUB_GROUPS : sidebarGroups(w);
+  w.id === "argus" ? ARGUS_GROUPS
+    : w.id === "rdLab" ? RD_LAB_GROUPS
+      : w.id === "transitionIntel" ? DESIGN_STUDIO_GROUPS
+        : w.id === "stewardiq" ? STEWARDIQ_GROUPS
+          : w.id === "dataHub" ? DATA_HUB_GROUPS
+            : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
+export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
