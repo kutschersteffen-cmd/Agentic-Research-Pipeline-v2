@@ -13,7 +13,7 @@ from arp.platform.semantic.ontology import RelationKind
 
 PORT_NAMES: tuple[str, ...] = (
     "MetricSource", "EntityResolver", "FactSource", "HoldingsSource", "TransitionSource",
-    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource",
+    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource", "ActionStore",
 )
 
 
