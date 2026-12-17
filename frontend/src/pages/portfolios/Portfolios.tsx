@@ -1,7 +1,8 @@
-import { useState, type DragEvent } from "react";
+import { useContext, useMemo, useState, type DragEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { FilterButton } from "../../components/workbench/FilterButton";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { alertsQuery, groupsQuery, portfoliosQuery } from "./portfolioQueries";
 import {
   SCOPE_LABEL, applyFilters, clientOf, distinct, liveAlertCounts, matchName, scopeMembers, sections, strategyOf,
@@ -14,6 +15,7 @@ const GROUP_BY: [GroupBy, string][] = [["none", "None"], ["strategy", "Strategy"
  * drop zone that turns picked portfolios into a saved group, and one table of portfolios. `group` is a saved group's id: only its members show. */
 export function Portfolios({ group }: { group: string | null }) {
   const queryClient = useQueryClient();
+  const showPanel = useContext(PanelShowContext);
   const portfolios = useQuery(portfoliosQuery);
   const groups = useQuery(groupsQuery);
   const alerts = useQuery(alertsQuery);
@@ -24,6 +26,7 @@ export function Portfolios({ group }: { group: string | null }) {
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [name, setName] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const all = portfolios.data ?? [];
   const groupList = groups.data ?? [];
@@ -36,6 +39,40 @@ export function Portfolios({ group }: { group: string | null }) {
   const matches = matchName(all, search);
   const live = liveAlertCounts(alerts.data ?? []);
   const byId = new Map(all.map((p) => [p.portfolio_id, p]));
+  const selected = selectedId ? byId.get(selectedId) ?? null : null;
+
+  const panelSelection = useMemo<PanelSelection | null>(() => {
+    if (!selected) return null;
+    const pid = encodeURIComponent(selected.portfolio_id);
+    const alertCount = live.get(selected.portfolio_id) ?? 0;
+    return {
+      title: selected.name,
+      detail: [strategyOf(selected), clientOf(selected)].filter(Boolean).join(" · ") || selected.portfolio_id,
+      clearOnEscape: () => setSelectedId(null),
+      actions: <a className="btn-primary" href={`#/portfolios/${pid}`}>Open portfolio</a>,
+      tabs: {},
+      panes: [{
+        id: "overview",
+        label: "Summary",
+        content: (
+          <div className="run-tab">
+            <dl className="run-facts">
+              <dt>Strategy</dt><dd>{strategyOf(selected) || "—"}</dd>
+              <dt>Client</dt><dd>{clientOf(selected) || "—"}</dd>
+              <dt>Live alerts</dt><dd className="mono">{alertCount}</dd>
+            </dl>
+            <div className="run-links">
+              <a href={`#/portfolios/${pid}/holdings`}>Holdings</a>
+              <a href={`#/portfolios/${pid}/climate`}>Climate &amp; PCAF</a>
+              <a href="#/portfolio-monitoring/monitoring">Alerts &amp; Rules</a>
+              <a href="#/portfolio-monitoring/ask">Ask Portfolio</a>
+            </div>
+          </div>
+        ),
+      }],
+    };
+  }, [selected, live]);
+  useContextSelection(panelSelection);
 
   const add = (id: string) => setPicked((cur) => (cur.includes(id) ? cur : [...cur, id]));
   const save = useMutation({
@@ -75,6 +112,15 @@ export function Portfolios({ group }: { group: string | null }) {
           </select>
         </label>
       </header>
+      <nav className="co-tabs" aria-label="Portfolio tools">
+        <a href="#/portfolios" aria-selected="true">All portfolios</a>
+        <a href="#/portfolio-monitoring/holdings" aria-selected="false">Holdings Intake</a>
+        <a href="#/portfolio-monitoring/analytics" aria-selected="false">Analytics</a>
+        <a href="#/portfolio-monitoring/emissions" aria-selected="false">Financed Emissions</a>
+        <a href="#/portfolio-monitoring/profiles" aria-selected="false">Company Profiles</a>
+        <a href="#/portfolio-monitoring/monitoring" aria-selected="false">Alerts &amp; Rules</a>
+        <a href="#/portfolio-monitoring/ask" aria-selected="false">Ask Portfolio</a>
+      </nav>
       {open && <p className="muted">Group {open.name}: {open.members?.length ?? 0} portfolios. <a href="#/portfolios">All portfolios</a></p>}
 
       <div className="wb-find">
@@ -121,7 +167,16 @@ export function Portfolios({ group }: { group: string | null }) {
             <tbody>
               {sections(rows, by, groupList).flatMap((s) => [
                 ...(by === "none" ? [] : [<tr key={`g:${s.label}`} className="pf-grouprow"><th colSpan={4} scope="colgroup">{s.label} <span className="muted">· {s.rows.length}</span></th></tr>]),
-                ...s.rows.map((p) => <Row key={`${s.label}:${p.portfolio_id}`} p={p} alerts={live.get(p.portfolio_id) ?? 0} onDrag={drag(p.portfolio_id)} />),
+                ...s.rows.map((p) => (
+                  <Row
+                    key={`${s.label}:${p.portfolio_id}`}
+                    p={p}
+                    alerts={live.get(p.portfolio_id) ?? 0}
+                    selected={selectedId === p.portfolio_id}
+                    onDrag={drag(p.portfolio_id)}
+                    onSelect={() => { setSelectedId(p.portfolio_id); showPanel(); }}
+                  />
+                )),
               ])}
             </tbody>
           </table>
@@ -131,10 +186,10 @@ export function Portfolios({ group }: { group: string | null }) {
   );
 }
 
-function Row({ p, alerts, onDrag }: { p: PortfolioRef; alerts: number; onDrag: (e: DragEvent) => void }) {
+function Row({ p, alerts, selected, onDrag, onSelect }: { p: PortfolioRef; alerts: number; selected: boolean; onDrag: (e: DragEvent) => void; onSelect: () => void }) {
   return (
-    <tr draggable onDragStart={onDrag} onClick={() => { window.location.hash = `#/portfolios/${encodeURIComponent(p.portfolio_id)}`; }}>
-      <td><a href={`#/portfolios/${encodeURIComponent(p.portfolio_id)}`}>{p.name}</a></td>
+    <tr draggable aria-selected={selected} onDragStart={onDrag} onClick={onSelect}>
+      <td><a href={`#/portfolios/${encodeURIComponent(p.portfolio_id)}`} onClick={(e) => e.stopPropagation()}>{p.name}</a></td>
       <td>{strategyOf(p) || "—"}</td>
       <td>{clientOf(p) || "—"}</td>
       <td className="r">{alerts || "—"}</td>

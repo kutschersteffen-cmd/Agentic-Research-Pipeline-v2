@@ -21,20 +21,22 @@ const go = (href: string) => () => { window.location.hash = href.slice(1); };
 /** One table of rows that open somewhere: a click on the row follows the link in its Item cell. */
 function DecisionTable({ rows, now }: { rows: Row[]; now: Date }) {
   return (
-    <table className="home-table home-five">
-      <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.key} data-href={r.href} onClick={go(r.href)}>
-            <td>{r.kind}</td>
-            <td><a href={r.href}>{r.item}</a></td>
-            <td>{r.subject}</td>
-            <td>{r.why}</td>
-            <td>{age(r.since, now)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="home-scroll">
+      <table className="home-table home-five">
+        <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} data-href={r.href} onClick={go(r.href)}>
+              <td>{r.kind}</td>
+              <td><a href={r.href}>{r.item}</a></td>
+              <td>{r.subject}</td>
+              <td>{r.why}</td>
+              <td>{age(r.since, now)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -104,10 +106,12 @@ export function HomePage() {
         </p>
       )}
       {running.length > 0 ? (
-        <table className="home-table">
-          <thead><tr><th>Run</th><th>Progress</th><th>Now</th></tr></thead>
-          <tbody>{running.map((r) => <RunningRow key={r.run_id} run={r} />)}</tbody>
-        </table>
+        <div className="home-scroll">
+          <table className="home-table">
+            <thead><tr><th>Run</th><th>Progress</th><th>Now</th></tr></thead>
+            <tbody>{running.map((r) => <RunningRow key={r.run_id} run={r} />)}</tbody>
+          </table>
+        </div>
       ) : (
         !error && <p className="home-none">{runs === null ? "Loading…" : "Nothing running."}</p>
       )}

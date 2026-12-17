@@ -2,7 +2,6 @@ import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { DotStepper, type DotStep } from "../components/workbench/DotStepper";
 import { allResults } from "./argusResultsData";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
@@ -13,9 +12,10 @@ import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 
 const SHOWN = 300;
+type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
 
-/** `#/argus/inspector[/<run>[/<company>[/<field>]]]`: the stages each company went through, and the run's model calls in order (spec
- * research-workbench, slice 5). A call opens its prompt and answer in the panel's `Step` tab. Without a run it lists the runs. */
+/** `#/argus/inspector[/<run>[/<company>[/<field>]]]`: the stages each company went through, and the run's model calls
+ * with role filters, token/cost telemetry, retries/fallbacks, and prompt/answer/chunks inspection in the right panel. */
 export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | null; companyId: string | null; fieldId: string | null }) {
   const runs = useQuery(runListQuery);
   if (!runId) {
@@ -38,32 +38,34 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const every = live ? POLL_MS : false;
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: every });
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: every });
-  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: every }); // the field names (shared with the run page)
+  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: every });
   const fieldNames = new Map((results.data ?? []).flatMap((r) => (Array.isArray(r.fields) ? r.fields : []).map((f) => [f.field_id, f.field_name] as const)));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [all, setAll] = useState(false);
   const names = new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
-  const ordered = useMemo(
-    () => (calls.data ?? []) // the API lists them in call order
+  const scoped = useMemo(
+    () => (calls.data ?? [])
       .filter((c) => (!companyId || c.company_id === companyId) && (!fieldId || c.field_id === fieldId)),
     [calls.data, companyId, fieldId],
   );
+  const ordered = useMemo(() => {
+    if (roleFilter === "all") return scoped;
+    if (roleFilter === "errors") return scoped.filter((c) => Boolean(c.error) || (c.retry_no ?? 0) > 0 || Boolean(c.fallback_from));
+    return scoped.filter((c) => (c.role ?? "").toLowerCase().includes(roleFilter));
+  }, [scoped, roleFilter]);
+
   const visible = all ? ordered : ordered.slice(0, SHOWN);
-  const at = visible.findIndex((c) => c.call_id === picked);
-  const steps: DotStep[] = visible.map((c, i) => ({
-    label: [STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, c.field_id && (fieldNames.get(c.field_id) ?? c.field_id)].filter(Boolean).join(" · "),
-    state: at < 0 ? "done" : i < at ? "done" : i === at ? "now" : "wait",
-    onSelect: () => { setPicked(c.call_id); showPanel("step"); }, // the panel may be closed
-  }));
+  const pickedCall = ordered.find((c) => c.call_id === picked) ?? null;
 
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
-    title: "Model call",
-    detail: `${runId} · call ${picked}`,
+    title: pickedCall ? `${STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage}${pickedCall.role ? ` · ${pickedCall.role}` : ""}` : "Model call",
+    detail: `${runId} · call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
-  }, [picked, runId]);
+  }, [picked, pickedCall, runId]);
   useContextSelection(selection);
 
   return (
@@ -89,31 +91,140 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
           </tbody>
         </table>
       </div>
+
       <h2>Walkthrough</h2>
       {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
+      {scoped.some((c) => c.role || c.error) && (
+        <div className="wb-chips" role="group" aria-label="Filter model calls by role">
+          {([
+            ["all", `All (${scoped.length})`],
+            ["extractor", "Extractor"],
+            ["verifier", "Verifier"],
+            ["adjudicator", "Adjudicator"],
+            ["errors", "Errors / Retries"],
+          ] as [RoleFilter, string][]).map(([id, text]) => (
+            <button key={id} type="button" className="wb-chip-button" aria-pressed={roleFilter === id} onClick={() => setRoleFilter(id)}>{text}</button>
+          ))}
+        </div>
+      )}
       {calls.isError && <p className="error-text" role="alert">The model calls could not be loaded.</p>}
       {calls.isSuccess && ordered.length === 0 && <p className="scr-empty">No model calls for this run yet.</p>}
-      <DotStepper steps={steps} />
+      {visible.length > 0 && (
+        <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>
+          <table className="plain-table">
+            <thead>
+              <tr>
+                <th scope="col">Call</th>
+                <th scope="col">Role</th>
+                <th scope="col">Model</th>
+                <th scope="col">Tokens</th>
+                <th scope="col">Cost</th>
+                <th scope="col">Time</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((c) => {
+                const isSel = c.call_id === picked;
+                const openCall = () => { setPicked(c.call_id); showPanel("step"); };
+                const callLabel = [
+                  STAGE_LABEL[c.stage] ?? c.stage,
+                  names.get(c.company_id) ?? c.company_id,
+                  c.field_id && (fieldNames.get(c.field_id) ?? c.field_id),
+                ].filter(Boolean).join(" · ");
+                return (
+                  <tr
+                    key={c.call_id}
+                    aria-selected={isSel}
+                    tabIndex={0}
+                    onClick={openCall}
+                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openCall())}
+                  >
+                    <td>
+                      <button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); openCall(); }}>{callLabel}</button>
+                    </td>
+                    <td className="mono">{c.role ?? "—"}</td>
+                    <td className="mono">{c.model ?? "—"}</td>
+                    <td className="mono">
+                      {c.input_tokens != null || c.output_tokens != null
+                        ? `${c.input_tokens ?? 0}/${c.output_tokens ?? 0}${(c.cache_read_tokens ?? 0) > 0 ? ` (${c.cache_read_tokens} cache)` : ""}`
+                        : "—"}
+                    </td>
+                    <td className="mono">{c.cost_usd != null ? `$${c.cost_usd.toFixed(4)}` : "—"}</td>
+                    <td className="mono">{c.seconds != null ? `${c.seconds.toFixed(1)}s` : "—"}</td>
+                    <td className="mono">
+                      {c.error ? <span className="error-text">Failed</span>
+                        : c.fallback_from ? `Fallback (${c.fallback_from})`
+                          : (c.retry_no ?? 0) > 0 ? `Retry #${c.retry_no}`
+                            : "OK"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
       {!all && ordered.length > SHOWN && <p><button type="button" className="secondary" onClick={() => setAll(true)}>Show all {ordered.length} calls</button></p>}
     </section>
   );
 }
 
-/** The panel's `Step` tab: the call's system text, prompt and answer exactly as the run recorded them. */
+/** The panel's Step tab: full run_trace telemetry, prompt/answer view, and retrieval chunks (sent vs dropped). */
 function StepDetail({ callId }: { callId: number }) {
+  const [view, setView] = useState<"full" | "chunks">("full");
   const detail = useQuery({ queryKey: ["model-call", callId], queryFn: () => api.getModelCall(callId), staleTime: Infinity });
   if (detail.isError) return <p className="error-text ctx-empty" role="alert">Could not load this call.</p>;
   const d = detail.data;
   if (!d) return <p className="muted ctx-empty" role="status">Loading…</p>;
   if (d.redacted) return <p className="muted ctx-empty">Hidden for your role</p>;
+
+  const chunks = d.chunks ?? [];
+  const sent = chunks.filter((c) => c.sent);
+  const dropped = chunks.filter((c) => !c.sent);
+  const meta = [
+    d.model,
+    d.seconds != null && `${d.seconds.toFixed(1)} s`,
+    d.input_tokens != null && `${d.input_tokens} in`,
+    d.output_tokens != null && `${d.output_tokens} out`,
+    (d.cache_read_tokens ?? 0) > 0 && `${d.cache_read_tokens} cache`,
+    d.cost_usd != null && `$${d.cost_usd.toFixed(4)}`,
+    (d.retry_no ?? 0) > 0 && `retry #${d.retry_no}`,
+    d.fallback_from && `fallback from ${d.fallback_from}`,
+  ].filter(Boolean).join(" · ");
+
   return (
     <div className="step-detail">
-      <p className="mono">{[d.model, d.seconds != null && `${d.seconds.toFixed(1)} s`, d.input_tokens != null && `${d.input_tokens} in`, d.output_tokens != null && `${d.output_tokens} out`].filter(Boolean).join(" · ")}</p>
-      {d.system && <><h3>System</h3><pre>{d.system}</pre></>}
-      <h3>Prompt</h3>
-      <pre>{d.prompt}</pre>
-      <h3>Answer</h3>
-      <pre>{typeof d.answer === "string" ? d.answer : JSON.stringify(d.answer, null, 2)}</pre>
+      {meta && <p className="mono">{meta}</p>}
+      {chunks.length > 0 && (
+        <div className="wb-chips" role="group" aria-label="Call detail view">
+          <button type="button" className="wb-chip-button" aria-pressed={view === "full"} onClick={() => setView("full")}>Prompt & Answer</button>
+          <button type="button" className="wb-chip-button" aria-pressed={view === "chunks"} onClick={() => setView("chunks")}>Chunks ({sent.length}/{chunks.length})</button>
+        </div>
+      )}
+      {d.error && <p className="error-text" role="alert">{d.error}</p>}
+      {view === "chunks" ? (
+        <>
+          <p className="mono muted">{sent.length} sent · {dropped.length} dropped by retrieval gate</p>
+          <ul className="wb-lines mono">
+            {chunks.map((c) => (
+              <li key={`${c.rank}-${c.chunk_id}`}>
+                <span>#{c.rank}</span>
+                <span>{c.chunk_id}</span>
+                <span className={c.sent ? "gb-st-done" : "muted"}>{c.sent ? "Sent" : "Dropped"}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          {d.system && <><h3>System</h3><pre>{d.system}</pre></>}
+          <h3>Prompt</h3>
+          <pre>{d.prompt}</pre>
+          <h3>Answer</h3>
+          <pre>{typeof d.answer === "string" ? d.answer : JSON.stringify(d.answer, null, 2)}</pre>
+        </>
+      )}
     </div>
   );
 }

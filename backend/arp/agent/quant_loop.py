@@ -21,11 +21,13 @@ from arp.agent.narrative_check import unverified_numbers
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.agent_models import AgentArtifact, AgentExploration
+from arp.platform import telemetry
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic import openapi_sdk
 from arp.platform.semantic.ontology import compact_skeleton
 
 MAX_TURNS = 5
+RECENT_FULL_TURNS = 2
 TURN_CALL_LIMIT = 25
 SESSION_CALL_LIMIT = 50
 ARTIFACT_BYTES = 2 * 1024 * 1024
@@ -62,15 +64,26 @@ ARP's ontology:
 """ + compact_skeleton()
 
 
+def _cleared_summary(summary: dict) -> dict:
+    """Tool-result clearing for older turns: drop bulky sample rows/columns/preview while keeping artifact_id,
+    row_count, provenance and any error so the model still knows what was computed and can finish on it."""
+    keep = ("artifact_id", "status", "kind", "row_count", "provenance", "error")
+    cleared = {k: summary[k] for k in keep if k in summary}
+    cleared["cleared"] = True
+    return cleared
+
+
 def build_prompt(question: str, turns: list[dict], max_turns: int) -> str:
     """The prompt of the next turn: the `am_sdk` module, the question and each earlier turn's code and summary,
-    the summary as `json.dumps(summary_json, sort_keys=True)`."""
+    with tool-result clearing applied to turns older than the most recent `RECENT_FULL_TURNS`."""
     am_sdk = openapi_sdk.artifacts().get("am_sdk")
     parts = [f"The `am_sdk` module:\n```python\n{am_sdk}\n```"] if am_sdk else []
     parts.append(f"Question: {question}\nTurns left, this one included: {max_turns - len(turns)}.")
-    for t in turns:
+    cutoff = max(0, len(turns) - RECENT_FULL_TURNS)
+    for pos, t in enumerate(turns):
+        summary = t["summary"] if pos >= cutoff else _cleared_summary(t["summary"])
         parts.append(f"Turn {t['turn_index'] + 1}, status {t['status']}:\n```\n{t['code']}\n```\n"
-                     f"Summary: {json.dumps(t['summary'], sort_keys=True)}")
+                     f"Summary: {json.dumps(summary, sort_keys=True)}")
     return "\n\n".join(parts)
 
 
@@ -226,8 +239,9 @@ async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, ind
     """Runs one `run_code` turn: (turn, artifact or None, raw output, stop or None). `stop` is (status, error, breach)
     when the exploration ends here: an unlisted operation, or the exploration's 50th call refused."""
     limit = min(TURN_CALL_LIMIT, SESSION_CALL_LIMIT - used)
-    run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
-                                max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
+    with telemetry.span("quant_loop.turn", exploration_id=str(eid), turn_index=index, user_id=principal.user_id):
+        run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
+                                    max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
     turn = _turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
     turn["warnings"] = list(run.get("warnings") or [])
     if run.get("breach"):

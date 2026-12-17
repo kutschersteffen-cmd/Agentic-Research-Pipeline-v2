@@ -446,19 +446,25 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
                           run_store: RunStore = Depends(get_run_store)) -> dict:
     """Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
+    from arp.platform import telemetry
+
     skill = _skill_or_404(req.skill) if req.skill is not None else match_skill(req.question)
-    history = []
+    history: list[str] = []
+    earlier: str | None = None
     if req.thread_id is not None:
         history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
         if history is None:
             raise HTTPException(404, "thread not found")
+        earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
     context = req.context.model_dump(exclude_none=True)
-    try:
-        routing, _usage = await llm.complete_structured(
-            system=system_prompt(req.context.document is not None, skill), prompt=user_prompt(req.question, context, history),
-            output_model=TurnRouting)
-    except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-        raise HTTPException(502, "router model failed") from exc
+    with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
+        try:
+            routing, _usage = await llm.complete_structured(
+                system=system_prompt(req.context.document is not None, skill),
+                prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                output_model=TurnRouting)
+        except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
+            raise HTTPException(502, "router model failed") from exc
     question = routing.standalone_question
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
