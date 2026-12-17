@@ -306,3 +306,165 @@ def test_stewardship_semantic_pure_helpers():
     assert _matches_query("dual class", "Dual-class share structure") is True
     assert _matches_query("dual climate", "Dual-class share structure") is False
     assert "dual-class" in _snippet("Intro text. Our policy opposes dual-class voting shares at tech firms.", "dual-class")
+
+
+class _FakeExecResult:
+    def __init__(self, cols, data):
+        self._cols, self._data = cols, data
+
+    def keys(self):
+        return self._cols
+
+    def fetchall(self):
+        return self._data
+
+    def all(self):
+        return self._data
+
+    def scalar(self):
+        return self._data
+
+    def __iter__(self):
+        return iter(self._data)
+
+
+def _make_fake_stewardship_session():
+    from datetime import UTC, date, datetime
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    now = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
+    table_map = {
+        "stw_engagements": [SimpleNamespace(
+            engagement_id="e1", company_id="stw_meta", theme="Governance", fir_theme="Corporate Governance",
+            rationale="Dual-class oversight", status="open", severity="high", interaction_class="Engagement",
+            voice_eligible=True, collaboration_mode="Individual", coalition_role=None,
+            milestone_stage="M2", escalation_stage="E1", started_at=now,
+        )],
+        "stw_objectives": [SimpleNamespace(
+            objective_id="o1", engagement_id="e1", description="AI risk committee", status="open",
+            target_date="2026-12-31", esg_theme="Governance", current_milestone="M2",
+            milestone_progress_pct=Decimal("50.00"), outcome=None,
+        )],
+        "stw_commitments": [SimpleNamespace(
+            commitment_id="c1", engagement_id="e1", text="Publish charter", status="open",
+            target_date="2026-09-30", evidence="Proxy p.18",
+        )],
+        "stw_activities": [SimpleNamespace(
+            activity_id="a1", engagement_id="e1", objective_id="o1", occurred_at=now, activity_date=date(2026, 4, 20),
+            type="meeting", channel="1-on-1 Meeting", company_counterparty_level="Lead Independent Director",
+            company_receptiveness="High - Constructive", e6_interaction_type="informational", summary="Constructive call",
+        )],
+        "stw_transitions": [SimpleNamespace(
+            transition_id="t1", engagement_id="e1", kind="milestone", stage="M2",
+            changed_at=now, decided_by="alice", reason="Charter draft",
+        )],
+        "vote_meetings": [SimpleNamespace(
+            meeting_id="m1", company_id="stw_meta", company_uuid=META_UUID,
+            issuer_name="Meta Platforms", meeting_date=now, meeting_type="AGM",
+        )],
+        "vote_items": [SimpleNamespace(
+            item_id="i1", meeting_id="m1", item_number="4", description="One Share One Vote",
+            categories=["Governance"], proponent="Shareholder", management_recommendation="AGAINST",
+        )],
+        "vote_decisions": [SimpleNamespace(
+            item_id="i1", vote="FOR", against_management=True, rationale="Equal voting rights",
+        )],
+        "vote_recommendations": [SimpleNamespace(
+            item_id="i1", policy_direction="FOR", final_direction="AGAINST", override_reason="Override",
+        )],
+        "stw_objective_vote_links": [SimpleNamespace(
+            objective_id="o1", vote_item_id="i1", link_type="conditional_warning", link_note="Linked",
+        )],
+        "stw_evidence_assessments": [SimpleNamespace(
+            assessment_id="asm1", objective_id="o1", assessment_date=date(2026, 6, 1), influence_level=3,
+            validation_status="Pending Review", validator_name=None,
+            verifiable_outcomes="Draft charter", influence_rationale="Aligned",
+        )],
+        "stw_programmes": [SimpleNamespace(
+            programme_id="p1", label="Big Tech Gov", description="Governance", fir_theme="Governance",
+        )],
+        "stw_programme_expectations": [SimpleNamespace(
+            expectation_id="exp1", programme_id="p1", library_code="L1", title="One Share One Vote",
+            expectation_rule="Support equal voting rights", ambition_level="Strategic", linked_field_id=None,
+        )],
+        "stw_objective_library": [SimpleNamespace(
+            library_code="L1", esg_pillar="Governance", esg_theme="Rights",
+            default_ambition="Strategic", default_expectation="Equal voting",
+        )],
+        "stw_sector_material_risks": [SimpleNamespace(
+            sector_risk_id="sr1", sector_code="Technology", risk_pillar="Governance",
+            risk_title="Dual-class shares", materiality_level="High", rationale="Control", policy_version="2026",
+        )],
+        "rfp_library_entries": [SimpleNamespace(
+            id=1, question="Stance on dual-class?", answer="One share one vote.", tags=["governance"],
+            source_file="DWS Stewardship Statement", source_location="S4",
+            approved_on=date(2026, 1, 1), review_by=date(2027, 1, 1),
+        )],
+        "vote_documents": [SimpleNamespace(
+            document_id="vd1", title="Proxy Policy", form="POLICY", text="Policy opposes dual-class shares.",
+        )],
+    }
+    chunk = SimpleNamespace(chunk_id="ch1", doc_id="d1", doc_type="policy", page=4, text="Dual-class policy text")
+
+    class _FakeSession:
+        def execute(self, stmt):
+            sql = str(stmt)
+            if "stw_companies" in sql:
+                return _FakeExecResult(["company_id", "name", "company_uuid"], [("stw_meta", "Meta Platforms", META_UUID)])
+            if "v_voice_layer_a_" in sql:
+                return _FakeExecResult(
+                    ["case_id", "company_id", "objective_id", "esg_theme", "derived_voice_category",
+                     "reportable_influence_level", "reporting_gate_status"],
+                    [("e1", META_UUID, "o1", "Governance", "Governance", None, "HELD - PENDING VALIDATION")],
+                )
+            if "NOT voice_eligible" in sql:
+                return _FakeExecResult(["count"], 2)
+            if "document_chunks" in sql:
+                return _FakeExecResult(["chunk", "heading", "rank"], [(chunk, "Dual-Class", 0.9)])
+            return _FakeExecResult([], [])
+
+        def scalars(self, stmt):
+            sql = str(stmt)
+            for tbl, val in table_map.items():
+                if f"FROM {tbl}" in sql:
+                    return _FakeExecResult([], val)
+            return _FakeExecResult([], [])
+
+    return _FakeSession()
+
+
+def test_postgres_stewardship_source_coverage(monkeypatch):
+    from contextlib import contextmanager
+
+    from arp.domains.stewardiq import semantic as stw_sem
+
+    session = _make_fake_stewardship_session()
+
+    @contextmanager
+    def _fake_tx(_dsn=None):
+        yield session
+
+    monkeypatch.setattr(stw_sem, "transaction", _fake_tx)
+    src = stw_sem.PostgresStewardshipSource("postgresql://fake")
+
+    rows, unmapped = src.engagements(
+        [META_UUID], status="open", theme="Governance", include_commitments=True, include_votes=True,
+        date_from="2026-01-01", date_to="2026-12-31", include_activities=True, include_transitions=True,
+        voice_eligible_only=True, limit=50,
+    )
+    assert len(rows) == 1 and not unmapped and rows[0]["activities"][0]["activity_id"] == "a1"
+
+    votes_res = src.votes(
+        [META_UUID], date_from="2026-01-01", date_to="2026-12-31", category="Governance",
+        against_management_only=True, overrides_only=True, summary_only=False, limit=10,
+    )
+    assert votes_res["summary"]["override_count"] == 1 and votes_res["rows"][0]["linked_objectives"][0]["objective_id"] == "o1"
+    assert src.votes(["99999999-9999-9999-9999-999999999999"])["total_matching"] == 0
+
+    vl = src.voice_ledger([META_UUID], audience="external", theme="Governance", category="Governance")
+    assert vl["masked_l3_count"] == 1 and "WITHHELD" in vl["rows"][0]["latest_assessment"]["verifiable_outcomes"]
+
+    pol = src.policy("dual-class", programme_id="p1", sector_code="Technology", pillar="Governance", include_documents=True)
+    assert len(pol["rfp_library_entries"]) == 1 and len(pol["document_passages"]) == 2
+
