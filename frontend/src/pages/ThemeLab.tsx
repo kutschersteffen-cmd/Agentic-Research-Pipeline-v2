@@ -1,10 +1,9 @@
 import "../styles/workspacePage.css";
 import "../styles/themeLab.css";
-import { useContext, useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
-import { KeyFigures } from "../components/workbench/KeyFigures";
 import { SignalChart } from "../components/workbench/SignalChart";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import { activatable } from "../lib/activatable";
@@ -39,6 +38,7 @@ const THEME_LAB_TABS: [string, string][] = [
 export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
   const showPanel = useContext(PanelShowContext);
+  const [query, setQuery] = useState("");
   // The head's drawing lights up as before: a run going or a decision waiting in Theme Lab.
   const { runs } = useRuns();
   const { flow } = useHouseFlow();
@@ -53,10 +53,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   showRef.current = showPanel;
   const selectedKey = selected ? `${selected.kind}:${selected.id}` : null;
   useEffect(() => { if (selectedKey) showRef.current(); }, [selectedKey]);
-  const themes = latestThemes(taxonomies.data ?? []);
+  const allThemes = latestThemes(taxonomies.data ?? []);
   const radarThemes = radar.data?.themes ?? NONE;
-  const candidates = flaggedFirst(radarThemes);
-  const theme = selected?.kind === "theme" ? themes.find((t) => t.taxonomy_id === selected.id) : undefined;
+  const allCandidates = flaggedFirst(radarThemes);
+  const q = query.trim().toLowerCase();
+  const themes = q ? allThemes.filter((t) => t.name.toLowerCase().includes(q) || t.status.toLowerCase().includes(q)) : allThemes;
+  const candidates = q ? allCandidates.filter((c) => c.label.toLowerCase().includes(q) || (c.flag ?? "").toLowerCase().includes(q)) : allCandidates;
+  const theme = selected?.kind === "theme" ? allThemes.find((t) => t.taxonomy_id === selected.id) : undefined;
   const candidate = selected?.kind === "candidate" ? radarThemes.find((t) => t.radar_id === selected.id) : undefined;
 
   const panel = useMemo<PanelSelection | null>(() => {
@@ -66,6 +69,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   }, [theme, candidate, radarThemes]);
   useContextSelection(panel);
 
+  const ratifiedCount = allThemes.filter((t) => t.status === "ratified").length;
+  const flaggedCount = allCandidates.filter((c) => Boolean(c.flag)).length;
+
   return (
     <div className="page wb-page tl-page">
       <WorkspaceHead id="rdLab" accent={tone === "wait" || tone === "now" ? tone : null}>
@@ -73,18 +79,24 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         {canAsk && <button type="button" className="wsp-btn wsp-ghost" onClick={ask.show}>Ask about Theme Lab</button>}
       </WorkspaceHead>
 
-      <KeyFigures figures={[
-        { label: "Themes", value: String(themes.length) },
-        { label: "Ratified", value: String(themes.filter((t) => t.status === "ratified").length) },
-        { label: "Candidates", value: String(candidates.length) },
-        { label: "Flagged", value: String(candidates.filter((c) => Boolean(c.flag)).length) },
-      ]} />
+      <p className="mono muted">
+        {allThemes.length} themes · {ratifiedCount} ratified · {allCandidates.length} candidates · {flaggedCount} flagged
+      </p>
 
       <nav className="co-tabs" aria-label="Theme Lab views">
         {THEME_LAB_TABS.map(([href, text]) => (
           <a key={href} href={href} aria-selected={href === "#/rdLab" ? "true" : "false"}>{text}</a>
         ))}
       </nav>
+
+      <input
+        type="search"
+        className="wb-search"
+        aria-label="Filter themes and candidates"
+        placeholder="Filter themes or radar candidates…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
 
       <section aria-labelledby="tl-themes">
         <h2 id="tl-themes">Themes <span className="muted">{themes.length}</span></h2>
@@ -100,7 +112,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <td className="mono">{t.theme.activities.length}</td>
               </tr>
             ))}
-            {themes.length === 0 && <tr><td colSpan={4} className="muted">{taxonomies.isPending ? "Loading the themes…" : "No themes yet. Start one with New theme."}</td></tr>}
+            {themes.length === 0 && <tr><td colSpan={4} className="muted">{taxonomies.isPending ? "Loading the themes…" : q ? "No themes match." : "No themes yet. Start one with New theme."}</td></tr>}
           </tbody>
         </table>
       </section>
@@ -120,7 +132,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <td className="muted">{statusLabel(t.status)}</td>
               </tr>
             ))}
-            {candidates.length === 0 && <tr><td colSpan={5} className="muted">{radar.isPending ? "Loading the radar…" : "No candidates yet. Run a scan on Theme Radar."}</td></tr>}
+            {candidates.length === 0 && <tr><td colSpan={5} className="muted">{radar.isPending ? "Loading the radar…" : q ? "No candidates match." : "No candidates yet. Run a scan on Theme Radar."}</td></tr>}
           </tbody>
         </table>
       </section>

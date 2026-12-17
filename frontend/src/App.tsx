@@ -367,7 +367,7 @@ function App() {
         {active === "inbox" && <Inbox search={location.search} />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
-        {active === "argus" && route.params[0] === "docs" && <DataLibrary />}
+        {active === "argus" && route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}

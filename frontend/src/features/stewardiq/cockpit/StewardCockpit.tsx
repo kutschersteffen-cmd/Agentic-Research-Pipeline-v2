@@ -1,11 +1,12 @@
 import "../../../styles/stewardCockpit.css";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { DotStepper } from "../../../components/workbench/DotStepper";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { ScreenHead } from "../../../components/ScreenHead";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { engagementKeys } from "../engagements/api";
 import { dateText, errorDetail, voteKeys, votesApi } from "../proxybeacon/votes";
 
@@ -16,9 +17,12 @@ import { openIssues } from "../../../lib/engagements";
 import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, votingThisYear, windowOf, type Segment } from "../../../lib/stewardCockpit";
 import type { EngagementRecord } from "../../../types";
 
-/** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline. */
+/** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline.
+ * Clicking a vote or engagement row opens its live governance summary in the Right Panel without leaving the page. */
 export function StewardCockpit() {
   const [segment, setSegment] = useState<Segment>("Region");
+  const [picked, setPicked] = useState<{ kind: "vote"; id: string } | { kind: "eng"; key: string } | null>(null);
+  const showPanel = useContext(PanelShowContext);
   const now = new Date();
   const win = windowOf(now);
   const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings"], queryFn: allMeetings });
@@ -46,6 +50,54 @@ export function StewardCockpit() {
   const steps = pipeline(openIssues(recs).map((r) => r.issue));
   const failed = meetings.error ?? records.error;
 
+  const panelSelection = useMemo<PanelSelection | null>(() => {
+    if (!picked) return null;
+    if (picked.kind === "vote") {
+      const m = votes.find((v) => v.meeting_id === picked.id);
+      if (!m) return null;
+      return {
+        title: m.company_name ?? m.meeting_id,
+        detail: `AGM · ${m.meeting_date ? dateText(m.meeting_date) : "Date TBD"}`,
+        clearOnEscape: () => setPicked(null),
+        actions: <a className="btn-primary" href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>,
+        tabs: {},
+        panes: [{
+          id: "meeting",
+          label: "Ballot",
+          content: (
+            <dl className="run-facts">
+              <dt>Agenda items</dt><dd className="mono">{m.items}</dd>
+              <dt>Open items</dt><dd className="mono">{m.open_items}</dd>
+              <dt>Against items</dt><dd className="mono">{m.against_items}</dd>
+              <dt>Meeting ID</dt><dd className="mono">{m.meeting_id}</dd>
+            </dl>
+          ),
+        }],
+      };
+    }
+    const a = actions.find((x) => x.key === picked.key);
+    if (!a) return null;
+    return {
+      title: a.company,
+      detail: `${a.theme.replace(/_/g, " ")} · Due ${dateText(a.due)}`,
+      clearOnEscape: () => setPicked(null),
+      actions: <a className="btn-primary" href="#/engagements">Open in Engagements</a>,
+      tabs: {},
+      panes: [{
+        id: "engagement",
+        label: "Action",
+        content: (
+          <dl className="run-facts">
+            <dt>Theme</dt><dd>{a.theme.replace(/_/g, " ")}</dd>
+            <dt>Next action</dt><dd>{a.action}</dd>
+            <dt>Due</dt><dd className="mono">{dateText(a.due)}</dd>
+          </dl>
+        ),
+      }],
+    };
+  }, [picked, votes, actions]);
+  useContextSelection(panelSelection);
+
   return (
     <div className="page scr-page sc-page">
       <ScreenHead workspace={["StewardIQ", "#/stewardiq"]} crumbs={[["Overview"]]} title="StewardIQ" lead="Votes and engagements coming up, and where the pipeline stands." />
@@ -63,8 +115,8 @@ export function StewardCockpit() {
             <thead><tr><th>Company</th><th>Meeting</th><th>Items</th><th>Open</th><th>Against</th></tr></thead>
             <tbody>
               {votes.map((m) => (
-                <tr key={m.meeting_id}>
-                  <td><a href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>{m.company_name ?? m.meeting_id}</a></td>
+                <tr key={m.meeting_id} aria-selected={picked?.kind === "vote" && picked.id === m.meeting_id} onClick={() => { setPicked({ kind: "vote", id: m.meeting_id }); showPanel(); }}>
+                  <td><a href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`} onClick={(e) => e.stopPropagation()}>{m.company_name ?? m.meeting_id}</a></td>
                   <td>{m.meeting_date ? dateText(m.meeting_date) : "–"}</td><td>{m.items}</td><td>{m.open_items}</td><td>{m.against_items}</td>
                 </tr>
               ))}
@@ -80,7 +132,9 @@ export function StewardCockpit() {
             <thead><tr><th>Company</th><th>Theme</th><th>Next action</th><th>Due</th></tr></thead>
             <tbody>
               {actions.map((a) => (
-                <tr key={a.key}><td><a href="#/engagements">{a.company}</a></td><td>{a.theme.replace(/_/g, " ")}</td><td>{a.action}</td><td>{dateText(a.due)}</td></tr>
+                <tr key={a.key} aria-selected={picked?.kind === "eng" && picked.key === a.key} onClick={() => { setPicked({ kind: "eng", key: a.key }); showPanel(); }}>
+                  <td><a href="#/engagements" onClick={(e) => e.stopPropagation()}>{a.company}</a></td><td>{a.theme.replace(/_/g, " ")}</td><td>{a.action}</td><td>{dateText(a.due)}</td>
+                </tr>
               ))}
             </tbody>
           </table>

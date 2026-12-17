@@ -14,6 +14,7 @@ export function PortfolioListPane({ hash, search, onPick }: { hash: string; sear
       <h2>Portfolios</h2>
       <ul>
         <li><a href="#/portfolios" aria-current={!open ? (root ? "page" : "true") : undefined}>All portfolios{total === undefined ? "" : ` · ${total}`}</a></li>
+        <li><a href="#/portfolio-monitoring/monitoring" aria-current={hash.startsWith("#/portfolio-monitoring") ? "page" : undefined}>Alerts &amp; Rules</a></li>
       </ul>
       {groups.length > 0 && (
         <>

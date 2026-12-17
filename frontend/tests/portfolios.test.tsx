@@ -144,7 +144,11 @@ describe("the list pane", () => {
     const pane = await screen.findByRole("complementary", { name: "Portfolios" });
     await within(pane).findByRole("link", { name: "All portfolios · 3" });
     const links = within(pane).getAllByRole("link");
-    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([["All portfolios · 3", "#/portfolios", null], ["Pilot", "#/portfolios?group=g2", "page"]]);
+    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([
+      ["All portfolios · 3", "#/portfolios", null],
+      ["Alerts & Rules", "#/portfolio-monitoring/monitoring", null],
+      ["Pilot", "#/portfolios?group=g2", "page"],
+    ]);
     expect(within(pane).getByRole("heading", { name: "Saved groups" })).toBeTruthy();
   });
 
