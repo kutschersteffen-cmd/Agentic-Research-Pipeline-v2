@@ -9,6 +9,9 @@ test("listOf: workspaces open their dedicated Left Panel; Home and Inbox stay 2-
     assert.deepEqual(listOf("argus", h), { root: "#/argus", workspace: "argus", name: "Argus View", kind: "links" }, h);
   }
   assert.deepEqual(listOf("rdLab", "#/rdLab"), { root: "#/rdLab", workspace: "rdLab", name: "Theme Lab", kind: "links" });
+  assert.deepEqual(listOf("stewardiq", "#/stewardiq"), { root: "#/stewardiq", workspace: "stewardiq", name: "StewardIQ", kind: "links" });
+  assert.deepEqual(listOf("portfolios", "#/portfolios"), { root: "#/portfolios", workspace: null });
+  assert.deepEqual(listOf("companies", "#/companies"), { root: "#/companies", workspace: null });
   assert.deepEqual(listOf("agent", "#/agent"), { root: "#/agent", workspace: null, name: "Notes & reports" });
   assert.equal(listOf("home", "#/home"), null);
   assert.equal(listOf("inbox", "#/inbox"), null);

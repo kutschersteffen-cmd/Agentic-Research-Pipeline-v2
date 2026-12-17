@@ -91,7 +91,9 @@ describe("the list (AC-31..33)", () => {
     stub();
     wrap(<Portfolios group={null} />);
     await screen.findByText("Alpha Equity");
-    expect(within(screen.getByText("Alpha Equity").closest("tr")!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Alpha Equity", "equity", "institutional", "1"]);
+    const alphaRow = screen.getByText("Alpha Equity").closest("tr")!;
+    expect(within(alphaRow).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Alpha Equity", "equity", "institutional", "1"]);
+    fireEvent.click(alphaRow);
     fireEvent.click(screen.getByRole("radio", { name: /My portfolios/ }));
     await waitFor(() => expect(screen.queryByText("Beta Bonds")).toBeNull());
     expect(screen.getByText("Alpha Equity")).toBeTruthy();

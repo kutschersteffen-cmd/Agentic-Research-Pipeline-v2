@@ -70,6 +70,7 @@ describe("Transition Intel workspace", () => {
     const pane = await screen.findByRole("complementary", { name: "Design Studio" });
     const links = within(pane).getAllByRole("link").map((a) => a.textContent);
     expect(links).toEqual(["Design Studio", "Frameworks", "Schemas & Indicators", "Plans & Barriers", "Rules & Scoring"]);
+    expect(within(pane).getByRole("link", { name: "Design Studio" }).getAttribute("href")).toBe("#/transitionIntel");
     expect(within(pane).getByRole("link", { name: "Plans & Barriers" }).getAttribute("aria-current")).toBe("page");
   });
 

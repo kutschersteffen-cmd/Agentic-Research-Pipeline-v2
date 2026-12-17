@@ -79,6 +79,33 @@ describe("Inspector page (research-workbench AC-45)", () => {
     await screen.findByText("No model calls for this run yet.");
     expect(document.querySelectorAll("ol.dot-stepper > li")).toHaveLength(0);
   });
+
+  it("filters calls by role/errors and toggles Prompt & Answer vs Chunks in StepDetail", async () => {
+    const withChunks = [
+      call(1, "read", { role: "extractor", chunks: [{ chunk_id: "ch1", rank: 1, sent: true }, { chunk_id: "ch2", rank: 2, sent: false }] }),
+      call(2, "extract", { role: "verifier", error: "timed out", retry_no: 1, fallback_from: "gemini-3.8-flash" }),
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+      if (url.pathname === "/api/runs") return json({ runs: [run] });
+      if (url.pathname === "/api/runs/R/calls") return json(withChunks);
+      if (url.pathname === "/api/runs/R/progress") return json({ companies: [{ company_id: "C", name: "Acme", percent: 100, stages: {} }] });
+      if (url.pathname === "/api/model-calls/1") return json({ ...withChunks[0], system: "SYS", prompt: "P1", answer: { ok: true }, redacted: false });
+      return json({});
+    }));
+    mount(["R", null, null]);
+    const callsRegion = await screen.findByRole("region", { name: "Model calls" });
+    expect(within(callsRegion).getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Errors / Retries" }));
+    expect(within(callsRegion).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Extractor" }));
+    expect(within(callsRegion).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(within(callsRegion).getByRole("button", { name: "Read · Acme · F" }));
+    const chunksBtn = await screen.findByRole("button", { name: "Chunks (1/2)" });
+    fireEvent.click(chunksBtn);
+    expect(await screen.findByText(/1 sent · 1 dropped/)).toBeTruthy();
+    expect(screen.getByText("ch1")).toBeTruthy();
+  });
 });
 
 describe("inspector helpers", () => {

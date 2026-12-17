@@ -26,8 +26,10 @@ const SAMPLE_COMPANIES: CompanyProgress[] = [
   company("c-done", "Ørsted", { read: mkStage("done"), find: mkStage("done"), extract: mkStage("done", 16, 16), check: mkStage("done"), combine: mkStage("done") }, 100),
 ];
 
+import { PanelHost } from "./PanelHost";
+
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PanelHost>{ui}</PanelHost></QueryClientProvider>);
 
 describe("ArgusGlasbox", () => {
   it("classifies companies into Waiting, active/failed pipeline stages, and Done", () => {
@@ -38,7 +40,7 @@ describe("ArgusGlasbox", () => {
     expect(b.done.map((c) => c.company_id)).toEqual(["c-done"]);
   });
 
-  it("renders Glasbox v2 flow DAG with active/failed stages, toggles to Matrix, shows Engine stream, and restarts failed runs", async () => {
+  it("renders Glasbox v2 flow DAG with active/failed stages, Right Panel Waterfall/Stage/Done, Matrix filters, and restarts failed runs", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({
       runs: [{ run_id: "run-1", run_type: "extraction", status: "running", label: "EU Utilities 2026", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }],
     } as never);
@@ -56,18 +58,41 @@ describe("ArgusGlasbox", () => {
     const findNode = flow.querySelector('[data-stage="find"]')!;
     expect(findNode.getAttribute("data-state")).toBe("failed");
 
+    // Click company row -> opens Waterfall in Right Panel
+    fireEvent.click(within(extractNode as HTMLElement).getByRole("button", { name: /RWE AG/ }));
+    expect(await screen.findByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
+
+    // Click stage header -> opens Stage details in Right Panel
+    fireEvent.click(within(findNode as HTMLElement).getByRole("button", { name: /Find/ }));
+    expect(await screen.findByRole("tabpanel", { name: "Stage" })).toBeTruthy();
+
     // Engine stream is visible and collapsible
-    expect(screen.getByRole("region", { name: "Engine stream" })).toBeTruthy();
+    const stream = screen.getByRole("region", { name: "Engine stream" });
+    const streamBtn = within(stream).getByRole("button", { name: /Engine stream/ });
+    expect(streamBtn.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(streamBtn);
+    expect(streamBtn.getAttribute("aria-expanded")).toBe("false");
 
     // Restart button appears because a stage failed
-    fireEvent.click(screen.getByRole("button", { name: "Restart run" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Restart run" })[0]);
     await waitFor(() => expect(resumeSpy).toHaveBeenCalledWith("run-1"));
 
-    // Toggle to Matrix table
+    // Toggle to Matrix table and exercise status filters + inline Retry
     fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
     const matrix = screen.getByTestId("glasbox-matrix");
     expect(within(matrix).getByText("Siemens Energy")).toBeTruthy();
     expect(within(matrix).getByText("RWE AG")).toBeTruthy();
     expect(within(matrix).getByText("Ørsted")).toBeTruthy();
+
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Failed/ }));
+    expect(within(matrix).getByText("E.ON SE")).toBeTruthy();
+    expect(within(matrix).queryByText("Ørsted")).toBeNull();
+    fireEvent.click(within(matrix).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(resumeSpy).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Done/ }));
+    expect(within(matrix).getByText("Ørsted")).toBeTruthy();
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Running/ }));
+    expect(within(matrix).getByText("RWE AG")).toBeTruthy();
   });
 });

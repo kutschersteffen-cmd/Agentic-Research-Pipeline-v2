@@ -60,6 +60,21 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
     const pane = screen.getByRole("complementary", { name });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([name, ...links]);
     expect(within(pane).queryByRole("link", { name: "Overview" })).toBeNull();
+    // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
+    const leftToggle = screen.getByRole("button", { name: "Left pane" });
+    fireEvent.click(leftToggle);
+    expect(screen.queryByRole("complementary", { name })).toBeNull();
+    fireEvent.click(leftToggle);
+    expect(screen.getByRole("complementary", { name })).toBeTruthy();
+    const navGrip = screen.getByRole("separator", { name: "Resize navigation rail" });
+    fireEvent.keyDown(navGrip, { key: "ArrowRight" });
+    fireEvent.keyDown(navGrip, { key: "ArrowLeft" });
+    const listGrip = screen.getByRole("separator", { name: "Resize workspace pane" });
+    fireEvent.keyDown(listGrip, { key: "ArrowRight" });
+    const collapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
   });
 });
 
@@ -72,6 +87,12 @@ describe("the overview", () => {
     expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Schemas", "Frameworks", "Rules", "Rating models", "Taxonomies"]);
     await waitFor(() => expect(cell("Name")).toEqual(["Alpha"]));
     expect([cell("Scope"), cell("Status")]).toEqual([["1 field"], ["v1 · draft"]]);
+    fireEvent.click(screen.getByText("1 field").closest("tr")!);
+    expect(await within(panel()).findByRole("link", { name: "Open in editor" })).toBeTruthy();
+    const search = screen.getByRole("searchbox", { name: "Filter Design Studio items" });
+    fireEvent.change(search, { target: { value: "zzz-none" } });
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/definitions/extraction/sch_a");
     fireEvent.click(screen.getByRole("button", { name: "Frameworks" }));
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Climate transition"], ["Utilities, Steel"], ["v2 · Live"]]));
