@@ -98,6 +98,7 @@ def test_the_shipped_skills_load():  # AC-20
         "theme-deep-dive",
         "transition-walk-vs-talk-audit",
         "value-chain-shock-modeling",
+        "voice-portfolio-stewardship",
         "xbrl-extraction-reconciliation",
     ]
     assert all(1 <= len(s.instructions) <= 4000 for s in shipped)

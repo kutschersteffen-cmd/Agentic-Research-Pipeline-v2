@@ -84,6 +84,36 @@
     "title": "Action",
     "type": "object"
    },
+   "ActionDecisionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "title": "ActionDecisionRequest",
+    "type": "object"
+   },
+   "ActionKind": {
+    "enum": [
+     "propose_fact_correction",
+     "propose_engagement_commitment",
+     "propose_taxonomy_edit",
+     "propose_review_resolution",
+     "propose_alert_acknowledgement"
+    ],
+    "title": "ActionKind",
+    "type": "string"
+   },
    "ActionOut": {
     "properties": {
      "act_lever": {
@@ -220,6 +250,245 @@
     ],
     "title": "ActionOut",
     "type": "object"
+   },
+   "ActionProposal": {
+    "additionalProperties": false,
+    "properties": {
+     "action_kind": {
+      "$ref": "#/components/schemas/ActionKind"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Evidence Ids",
+      "type": "array"
+     },
+     "exploration_id": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exploration Id"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "rationale": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+     },
+     "skill_id": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Id"
+     },
+     "target_entity_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Target Entity Id",
+      "type": "string"
+     },
+     "target_entity_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     }
+    },
+    "required": [
+     "action_kind",
+     "target_entity_kind",
+     "target_entity_id",
+     "rationale"
+    ],
+    "title": "ActionProposal",
+    "type": "object"
+   },
+   "ActionReceipt": {
+    "properties": {
+     "action_id": {
+      "title": "Action Id",
+      "type": "string"
+     },
+     "action_kind": {
+      "$ref": "#/components/schemas/ActionKind"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+     },
+     "execution_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Execution Error"
+     },
+     "execution_result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Execution Result"
+     },
+     "exploration_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exploration Id"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "proposed_at": {
+      "format": "date-time",
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     },
+     "skill_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ActionStatus"
+     },
+     "target_entity_id": {
+      "title": "Target Entity Id",
+      "type": "string"
+     },
+     "target_entity_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     }
+    },
+    "required": [
+     "action_id",
+     "action_kind",
+     "status",
+     "target_entity_kind",
+     "target_entity_id",
+     "rationale",
+     "proposed_by",
+     "proposed_at"
+    ],
+    "title": "ActionReceipt",
+    "type": "object"
+   },
+   "ActionStatus": {
+    "enum": [
+     "PENDING_APPROVAL",
+     "APPROVED",
+     "REJECTED",
+     "EXECUTED",
+     "FAILED"
+    ],
+    "title": "ActionStatus",
+    "type": "string"
    },
    "ActionType": {
     "description": "Roadmap P3's action-evidence taxonomy: classifies whether a claim\ndescribes something a company actually *did* (talk vs. walk) rather\nthan just a topic it was mentioned in connection with. Rolled up into\na per-cluster action_score by synthesis.py::compute_action_score.",
@@ -14807,6 +15076,37 @@
    },
    "EngagementRow": {
     "properties": {
+     "activities": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "coalition_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coalition Role"
+     },
+     "collaboration_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collaboration Mode"
+     },
      "commitments": {
       "default": [],
       "items": {
@@ -14853,6 +15153,28 @@
       ],
       "title": "Escalation Stage"
      },
+     "fir_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fir Theme"
+     },
+     "interaction_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interaction Class"
+     },
      "milestone_stage": {
       "anyOf": [
        {
@@ -14872,6 +15194,17 @@
       },
       "title": "Objectives",
       "type": "array"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
      },
      "severity": {
       "anyOf": [
@@ -14920,6 +15253,20 @@
        }
       ],
       "title": "Theme"
+     },
+     "transitions": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Transitions",
+      "type": "array"
+     },
+     "voice_eligible": {
+      "default": false,
+      "title": "Voice Eligible",
+      "type": "boolean"
      },
      "vote_meetings": {
       "default": [],
@@ -27746,6 +28093,43 @@
     "title": "PortfolioRef",
     "type": "object"
    },
+   "PortfolioStewardshipCoverage": {
+    "properties": {
+     "engaged_company_count": {
+      "title": "Engaged Company Count",
+      "type": "integer"
+     },
+     "engaged_weight_pct": {
+      "title": "Engaged Weight Pct",
+      "type": "number"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "total_company_count": {
+      "title": "Total Company Count",
+      "type": "integer"
+     },
+     "unengaged_top_companies": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Unengaged Top Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "total_company_count",
+     "engaged_company_count",
+     "engaged_weight_pct"
+    ],
+    "title": "PortfolioStewardshipCoverage",
+    "type": "object"
+   },
    "PresentationIn": {
     "properties": {
      "datasets": {
@@ -30138,8 +30522,148 @@
     "title": "QueryOperationsResponse",
     "type": "object"
    },
+   "QueryStewardshipPolicyRequest": {
+    "properties": {
+     "doc_limit": {
+      "default": 10,
+      "maximum": 30.0,
+      "minimum": 1.0,
+      "title": "Doc Limit",
+      "type": "integer"
+     },
+     "include_documents": {
+      "default": true,
+      "title": "Include Documents",
+      "type": "boolean"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "sector_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector Code"
+     }
+    },
+    "title": "QueryStewardshipPolicyRequest",
+    "type": "object"
+   },
+   "QueryStewardshipPolicyResponse": {
+    "properties": {
+     "document_passages": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Document Passages",
+      "type": "array"
+     },
+     "expectations": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Expectations",
+      "type": "array"
+     },
+     "objective_library": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Objective Library",
+      "type": "array"
+     },
+     "programmes": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Programmes",
+      "type": "array"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rfp_library_entries": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rfp Library Entries",
+      "type": "array"
+     },
+     "sector_material_risks": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Sector Material Risks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "provenance"
+    ],
+    "title": "QueryStewardshipPolicyResponse",
+    "type": "object"
+   },
    "QueryStewardshipRequest": {
     "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
      "company_ids": {
       "anyOf": [
        {
@@ -30154,15 +30678,65 @@
       ],
       "title": "Company Ids"
      },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "include_activities": {
+      "default": false,
+      "title": "Include Activities",
+      "type": "boolean"
+     },
      "include_commitments": {
       "default": true,
       "title": "Include Commitments",
+      "type": "boolean"
+     },
+     "include_transitions": {
+      "default": false,
+      "title": "Include Transitions",
       "type": "boolean"
      },
      "include_votes": {
       "default": false,
       "title": "Include Votes",
       "type": "boolean"
+     },
+     "limit": {
+      "default": 200,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
      },
      "status": {
       "anyOf": [
@@ -30185,6 +30759,11 @@
        }
       ],
       "title": "Theme"
+     },
+     "voice_eligible_only": {
+      "default": false,
+      "title": "Voice Eligible Only",
+      "type": "boolean"
      }
     },
     "title": "QueryStewardshipRequest",
@@ -30192,6 +30771,16 @@
    },
    "QueryStewardshipResponse": {
     "properties": {
+     "portfolio_coverage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PortfolioStewardshipCoverage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
@@ -30451,6 +31040,290 @@
      "provenance"
     ],
     "title": "QueryThemesResponse",
+    "type": "object"
+   },
+   "QueryVoiceLedgerRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "audience": {
+      "default": "external",
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "include_assessments": {
+      "default": true,
+      "title": "Include Assessments",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 200,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "min_level": {
+      "anyOf": [
+       {
+        "maximum": 4.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Level"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "title": "QueryVoiceLedgerRequest",
+    "type": "object"
+   },
+   "QueryVoiceLedgerResponse": {
+    "properties": {
+     "audience": {
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "excluded_dialogues_count": {
+      "title": "Excluded Dialogues Count",
+      "type": "integer"
+     },
+     "masked_l3_count": {
+      "title": "Masked L3 Count",
+      "type": "integer"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total_matching": {
+      "title": "Total Matching",
+      "type": "integer"
+     },
+     "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+     },
+     "view": {
+      "title": "View",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audience",
+     "view",
+     "total_matching",
+     "masked_l3_count",
+     "excluded_dialogues_count",
+     "provenance"
+    ],
+    "title": "QueryVoiceLedgerResponse",
+    "type": "object"
+   },
+   "QueryVotesRequest": {
+    "properties": {
+     "against_management_only": {
+      "default": false,
+      "title": "Against Management Only",
+      "type": "boolean"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "limit": {
+      "default": 200,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "overrides_only": {
+      "default": false,
+      "title": "Overrides Only",
+      "type": "boolean"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "summary_only": {
+      "default": false,
+      "title": "Summary Only",
+      "type": "boolean"
+     }
+    },
+    "title": "QueryVotesRequest",
+    "type": "object"
+   },
+   "QueryVotesResponse": {
+    "properties": {
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/VoteSummary"
+     },
+     "total_matching": {
+      "title": "Total Matching",
+      "type": "integer"
+     },
+     "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "summary",
+     "total_matching",
+     "provenance"
+    ],
+    "title": "QueryVotesResponse",
     "type": "object"
    },
    "QueueItem": {
@@ -45108,6 +45981,262 @@
      "items"
     ],
     "title": "VoteMeetingLine",
+    "type": "object"
+   },
+   "VoteRow": {
+    "properties": {
+     "against_management": {
+      "default": false,
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "categories": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "final_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Direction"
+     },
+     "issuer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Name"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "linked_objectives": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Linked Objectives",
+      "type": "array"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "policy_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Policy Direction"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "stw_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stw Company Id"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "item_id"
+    ],
+    "title": "VoteRow",
+    "type": "object"
+   },
+   "VoteSummary": {
+    "properties": {
+     "abstain_count": {
+      "default": 0,
+      "title": "Abstain Count",
+      "type": "integer"
+     },
+     "against_count": {
+      "default": 0,
+      "title": "Against Count",
+      "type": "integer"
+     },
+     "against_management_count": {
+      "default": 0,
+      "title": "Against Management Count",
+      "type": "integer"
+     },
+     "by_category": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "By Category",
+      "type": "object"
+     },
+     "by_company": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "By Company",
+      "type": "object"
+     },
+     "for_count": {
+      "default": 0,
+      "title": "For Count",
+      "type": "integer"
+     },
+     "linked_to_engagement_count": {
+      "default": 0,
+      "title": "Linked To Engagement Count",
+      "type": "integer"
+     },
+     "meetings_count": {
+      "default": 0,
+      "title": "Meetings Count",
+      "type": "integer"
+     },
+     "override_count": {
+      "default": 0,
+      "title": "Override Count",
+      "type": "integer"
+     },
+     "total_items": {
+      "default": 0,
+      "title": "Total Items",
+      "type": "integer"
+     }
+    },
+    "title": "VoteSummary",
     "type": "object"
    },
    "VotesBody": {
@@ -65847,6 +66976,307 @@
     ]
    }
   },
+  "/api/semantic/actions": {
+   "get": {
+    "description": "List governed ontology action receipts, newest first.",
+    "operationId": "list_ontology_actions_api_semantic_actions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ActionStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "action_kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ActionKind"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Action Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ActionReceipt"
+         },
+         "title": "Response List Ontology Actions Api Semantic Actions Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Ontology Actions",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/propose": {
+   "post": {
+    "description": "Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers.",
+    "operationId": "propose_ontology_action_api_semantic_actions_propose_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionProposal"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}": {
+   "get": {
+    "description": "Fetch one governed ontology action receipt by id.",
+    "operationId": "get_ontology_action_api_semantic_actions__action_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}/approve": {
+   "post": {
+    "description": "Approve a pending ontology action receipt (requires an independent `approver`).",
+    "operationId": "approve_ontology_action_api_semantic_actions__action_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ActionDecisionRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/{action_id}/reject": {
+   "post": {
+    "description": "Reject a pending ontology action receipt (requires `approver`).",
+    "operationId": "reject_ontology_action_api_semantic_actions__action_id__reject_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action_id",
+      "required": true,
+      "schema": {
+       "title": "Action Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ActionDecisionRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reject Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
   "/api/semantic/metrics": {
    "get": {
     "description": "Built-in, live and preset metrics with overlays applied, filtered by keyword, domain and retirement.",
@@ -66329,7 +67759,7 @@
   },
   "/api/semantic/query/stewardship": {
    "post": {
-    "description": "StewardIQ engagements with objectives, commitments and (optionally) vote meetings.",
+    "description": "StewardIQ engagements with objectives, commitments, activities, transitions, vote meetings and portfolio coverage.",
     "operationId": "query_stewardship",
     "requestBody": {
      "content": {
@@ -66364,6 +67794,48 @@
      }
     },
     "summary": "Query Stewardship",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/stewardship-policy": {
+   "post": {
+    "description": "Hybrid house stewardship stance: structured programmes, expectations, sector risks and cited policy passages.",
+    "operationId": "query_stewardship_policy",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipPolicyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipPolicyResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Stewardship Policy",
     "tags": [
      "agent-semantic"
     ]
@@ -66490,6 +67962,90 @@
      }
     },
     "summary": "Traverse Relations",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/voice-ledger": {
+   "post": {
+    "description": "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
+    "operationId": "query_voice_ledger",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVoiceLedgerRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVoiceLedgerResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Voice Ledger",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/votes": {
+   "post": {
+    "description": "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals.",
+    "operationId": "query_votes",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVotesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVotesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Votes",
     "tags": [
      "agent-semantic"
     ]

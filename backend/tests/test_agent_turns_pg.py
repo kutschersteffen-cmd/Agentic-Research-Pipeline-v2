@@ -274,6 +274,7 @@ def test_the_skills_endpoint_lists_them_sorted_for_any_role(client):  # AC-1..3
         "theme-deep-dive",
         "transition-walk-vs-talk-audit",
         "value-chain-shock-modeling",
+        "voice-portfolio-stewardship",
         "xbrl-extraction-reconciliation",
     ]
     dossier = body[1]
