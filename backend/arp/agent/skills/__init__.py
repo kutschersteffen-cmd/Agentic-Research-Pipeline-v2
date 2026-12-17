@@ -6,17 +6,15 @@ instructions. `wire()` loads them once; a bad file stops the app from starting.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from arp.platform.agent.catalog import catalog
 
 SKILLS_DIR = Path(__file__).parent
-ROUTE_ORDER = ("read", "code", "documents", "plan")  # the routes a skill may list, in the order the prompt shows them
+ROUTE_ORDER = ("read", "documents", "plan")  # the routes a skill may list, in the order the prompt shows them
 ID = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
 MAX_DESCRIPTION, MAX_BODY = 200, 4000
-MAX_TRIGGERS, MAX_TRIGGER_CHARS = 10, 80
 FIELDS = ("name", "description", "routes", "capabilities")
 
 
@@ -27,7 +25,6 @@ class Skill:
     routes: list[str]
     capabilities: list[str]
     instructions: str
-    triggers: tuple[str, ...] = ()
 
     def prompt_block(self) -> str:
         return f"\n\nSkill {self.id}:\n{self.instructions}"
@@ -57,19 +54,7 @@ def _split(text: str) -> tuple[dict[str, str], str]:
 
 
 def _csv(value: str) -> list[str]:
-    return [item.strip() for item in value.split(",") if item.strip()]
-
-
-def _parse_triggers(raw: str | None) -> tuple[str, ...]:
-    if not raw:
-        return ()
-    items = _csv(raw)
-    if len(items) > MAX_TRIGGERS:
-        raise ValueError(f"triggers has {len(items)} entries, max {MAX_TRIGGERS}")
-    for item in items:
-        if len(item) > MAX_TRIGGER_CHARS:
-            raise ValueError(f"trigger {item!r} is {len(item)} chars, max {MAX_TRIGGER_CHARS}")
-    return tuple(items)
+    return [item.strip() for item in value.split(",")]
 
 
 def _is_read_or_plan_step(cap) -> bool:
@@ -102,12 +87,11 @@ def _load(path: Path) -> Skill:
         if route not in ROUTE_ORDER:
             raise ValueError(f"unknown route {route}")
     _check_capabilities(capabilities)
-    triggers = _parse_triggers(fields.get("triggers"))
     if not body:
         raise ValueError("body is empty")
     if len(body) > MAX_BODY:
         raise ValueError(f"body is {len(body)} chars, max {MAX_BODY}")
-    return Skill(folder, fields["description"], routes, capabilities, body, triggers)
+    return Skill(folder, fields["description"], routes, capabilities, body)
 
 
 def load_skills(folder: Path = SKILLS_DIR) -> list[Skill]:
@@ -132,19 +116,3 @@ def set_skills(skills: list[Skill]) -> None:
 def skills() -> list[Skill]:
     """The loaded skills; empty until `wire()` has run."""
     return list(_SKILLS)
-
-
-def match_skill(question: str, available: Sequence[Skill] | None = None) -> Skill | None:
-    """Deterministic progressive-disclosure matcher: returns at most one skill whose trigger phrases appear in
-    `question` (case-insensitive). Most matched triggers win, then longest matched phrase, then skill id."""
-    text = question.casefold()
-    pool = skills() if available is None else available
-    best: tuple[tuple[int, int, str], Skill] | None = None
-    for skill in pool:
-        hits = [t for t in skill.triggers if t.casefold() in text]
-        if not hits:
-            continue
-        score = (len(hits), max(len(h) for h in hits), skill.id)
-        if best is None or (score[:2] > best[0][:2]) or (score[:2] == best[0][:2] and score[2] < best[0][2]):
-            best = (score, skill)
-    return best[1] if best is not None else None

@@ -11598,8 +11598,6 @@ export interface components {
         /** AgentTurnRequest */
         AgentTurnRequest: {
             context: components["schemas"]["TurnContext"];
-            /** Max Turns */
-            max_turns?: number | null;
             /** Question */
             question: string;
             /** Skill */
@@ -16749,8 +16747,6 @@ export interface components {
             max_turns: number;
             /** Question */
             question: string;
-            /** Skill */
-            skill?: string | null;
             /** Source Ask Id */
             source_ask_id?: string | null;
             /**
@@ -24895,11 +24891,6 @@ export interface components {
             id: string;
             /** Routes */
             routes: string[];
-            /**
-             * Triggers
-             * @default []
-             */
-            triggers: string[];
         };
         /** SkippedUpload */
         SkippedUpload: {

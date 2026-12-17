@@ -1345,19 +1345,6 @@
      "context": {
       "$ref": "#/components/schemas/TurnContext"
      },
-     "max_turns": {
-      "anyOf": [
-       {
-        "maximum": 5.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Turns"
-     },
      "question": {
       "maxLength": 1000,
       "minLength": 1,
@@ -15925,17 +15912,6 @@
       "minLength": 1,
       "title": "Question",
       "type": "string"
-     },
-     "skill": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Skill"
      },
      "source_ask_id": {
       "anyOf": [
@@ -39714,14 +39690,6 @@
        "type": "string"
       },
       "title": "Routes",
-      "type": "array"
-     },
-     "triggers": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Triggers",
       "type": "array"
      }
     },

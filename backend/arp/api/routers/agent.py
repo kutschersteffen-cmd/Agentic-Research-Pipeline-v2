@@ -14,7 +14,7 @@ from arp import ask
 from arp.agent import quant_loop
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
 from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, user_prompt
-from arp.agent.skills import Skill, match_skill, skills
+from arp.agent.skills import Skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, settings_dep
 from arp.api.routers import desk, plans, refine
@@ -162,7 +162,6 @@ class ExplorationRequest(BaseModel):
     tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
     max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
-    skill: str | None = None  # optional skill id from `GET /api/agent/skills` (must allow the `code` route)
 
 
 class SourceAsk(BaseModel):
@@ -222,16 +221,13 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     A `source_ask_id` that names no ask answers 404 and runs nothing."""
     if not 1 <= req.max_turns <= quant_loop.MAX_TURNS:
         raise HTTPException(422, f"max_turns must be between 1 and {quant_loop.MAX_TURNS}")
-    skill = _skill_or_404(req.skill)
-    if skill is not None and "code" not in skill.routes:
-        raise HTTPException(422, f"route code is not allowed by skill {skill.id}")
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
         if req.max_turns > 1:
             return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            source_ask_id=req.source_ask_id, skill=skill)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, skill=skill)
+                                            source_ask_id=req.source_ask_id)
+        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id)
     except NotConfigured:
         raise
     except RuntimeError as exc:
@@ -339,7 +335,6 @@ class AgentTurnRequest(BaseModel):
     thread_id: str | None = None
     trust_floor: TrustFloor = "accepted"
     skill: str | None = None  # a skill id from `GET /api/agent/skills` (spec agent-skills)
-    max_turns: int | None = Field(default=None, ge=1, le=quant_loop.MAX_TURNS)
 
 
 class AgentTurn(BaseModel):
@@ -365,13 +360,9 @@ def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
     return TurnStore(require_dsn(settings))
 
 
-async def _code(question: str, store: ExplorationStore, settings: Settings, principal: Principal, *,
-                max_turns: int = 1, skill: Skill | None = None) -> dict:
+async def _code(question: str, store: ExplorationStore, settings: Settings, principal: Principal) -> dict:
     try:
-        if max_turns > 1:
-            found = await quant_loop.explore(store, settings, question, principal, max_turns=max_turns, skill=skill)
-        else:
-            found = await explore(store, settings, question, principal, skill=skill)
+        found = await explore(store, settings, question, principal)
     except NotConfigured:
         raise
     except RuntimeError as exc:
@@ -448,7 +439,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
     from arp.platform import telemetry
 
-    skill = _skill_or_404(req.skill) if req.skill is not None else match_skill(req.question)
+    skill = _skill_or_404(req.skill)
     history: list[str] = []
     earlier: str | None = None
     if req.thread_id is not None:
@@ -472,7 +463,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     elif routing.route == "read":
         outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
     elif routing.route == "code":
-        outcome = await _code(question, explorations, settings, principal, max_turns=req.max_turns or 1, skill=skill)
+        outcome = await _code(question, explorations, settings, principal)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     elif routing.route == "plan":
@@ -483,7 +474,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     turn = AgentTurn(
         turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
         capability=routing.capability if routing.route == "read" else None, question=req.question,
-        standalone_question=question, reason=routing.reason, skill=skill.id if skill else None, **outcome).model_dump(mode="json")
+        standalone_question=question, reason=routing.reason, skill=req.skill, **outcome).model_dump(mode="json")
     await run_in_threadpool(turns.add, turn, principal.user_id, context)
     return turn
 
@@ -493,7 +484,6 @@ class SkillOut(BaseModel):
     description: str
     routes: list[str]
     capabilities: list[str]
-    triggers: list[str] = []
 
 
 @router.get("/skills", response_model=list[SkillOut])

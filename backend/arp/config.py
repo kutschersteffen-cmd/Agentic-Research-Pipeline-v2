@@ -91,9 +91,9 @@ class Settings(BaseSettings):
         "or Anthropic rejects a call for credit or auth. Needs ARP_GEMINI_API_KEY.",
     )
     gemini_fallback_verifier_model: str = Field(
-        default="gemini-3.8-pro",
-        description="Gemini model that replaces llm_verifier_model in the same cases. Kept distinct from "
-        "gemini_fallback_model by default so the verifier remains independent of the extractor.",
+        default="gemini-3.8-flash",
+        description="Gemini model that replaces llm_verifier_model in the same cases. Equal to gemini_fallback_model "
+        "means the verifier is not independent of the extractor; that is logged.",
     )
     llm_cache_enabled: bool = Field(default=True)
     # The optional steps before extraction (arp/extraction/pre_steps.py),

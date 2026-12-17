@@ -230,19 +230,16 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
 
 async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
                   exploration_id: uuid.UUID | None = None, call_limit: int | None = None,
-                  max_result_bytes: int | None = None, allowed_capabilities: list[str] | None = None) -> dict[str, Any]:
+                  max_result_bytes: int | None = None) -> dict[str, Any]:
     """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
     there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
-    replaces the sandbox's 256 KB result cap. When `allowed_capabilities` is given (e.g. from a Skill), the minted
-    token is narrowed to the intersection with `sandbox_capabilities()` (strict non-escalation)."""
+    replaces the sandbox's 256 KB result cap."""
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
     ids = sorted(sandbox_capabilities())
-    if allowed_capabilities is not None:
-        ids = sorted(set(ids) & set(allowed_capabilities))
     token = await run_in_threadpool(lambda: mint_token(ids, principal, settings,
                                                        exploration_id=exploration_id, call_limit=call_limit))
     body = {"code": code, "tier": "python", "token": token, "capabilities": ids,
