@@ -373,7 +373,7 @@
   },
   "GET /api/semantic/actions": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 1
   },
   "GET /api/semantic/metrics": {
     "flat": true,
