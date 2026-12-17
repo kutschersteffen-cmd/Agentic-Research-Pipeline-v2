@@ -177,10 +177,26 @@ class AggregateHoldingsResponse(BaseModel):
 
 class QueryStewardshipRequest(BaseModel):
     company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
     status: str | None = None
     theme: str | None = None
+    date_from: str | None = None
+    date_to: str | None = None
     include_commitments: bool = True
     include_votes: bool = False
+    include_activities: bool = False
+    include_transitions: bool = False
+    voice_eligible_only: bool = False
+    limit: int = Field(200, ge=1, le=500)
+
+
+class PortfolioStewardshipCoverage(BaseModel):
+    portfolio_id: str
+    total_company_count: int
+    engaged_company_count: int
+    engaged_weight_pct: float
+    unengaged_top_companies: list[dict[str, Any]] = []
 
 
 class EngagementRow(BaseModel):
@@ -189,18 +205,124 @@ class EngagementRow(BaseModel):
     stw_company_id: str
     company_name: str | None = None
     theme: str | None = None
+    fir_theme: str | None = None
+    rationale: str | None = None
     status: str | None = None
     severity: str | None = None
+    interaction_class: str | None = None
+    voice_eligible: bool = False
+    collaboration_mode: str | None = None
+    coalition_role: str | None = None
     milestone_stage: str | None = None
     escalation_stage: str | None = None
     started_at: str | None = None
     objectives: list[dict[str, Any]] = []
     commitments: list[dict[str, Any]] = []
     vote_meetings: list[dict[str, Any]] = []
+    activities: list[dict[str, Any]] = []
+    transitions: list[dict[str, Any]] = []
 
 
 class QueryStewardshipResponse(BaseModel):
     rows: list[EngagementRow]
+    portfolio_coverage: PortfolioStewardshipCoverage | None = None
+    provenance: ProvenanceEnvelope
+
+
+class QueryVotesRequest(BaseModel):
+    company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
+    date_from: str | None = None
+    date_to: str | None = None
+    category: str | None = None
+    against_management_only: bool = False
+    overrides_only: bool = False
+    summary_only: bool = False
+    limit: int = Field(200, ge=1, le=500)
+
+
+class VoteSummary(BaseModel):
+    total_items: int = 0
+    meetings_count: int = 0
+    for_count: int = 0
+    against_count: int = 0
+    abstain_count: int = 0
+    against_management_count: int = 0
+    override_count: int = 0
+    linked_to_engagement_count: int = 0
+    by_company: dict[str, int] = {}
+    by_category: dict[str, int] = {}
+
+
+class VoteRow(BaseModel):
+    meeting_id: str
+    meeting_date: str | None = None
+    meeting_type: str | None = None
+    company_id: str | None = None
+    stw_company_id: str | None = None
+    issuer_name: str | None = None
+    item_id: str
+    item_number: str | None = None
+    description: str | None = None
+    categories: list[str] = []
+    proponent: str | None = None
+    management_recommendation: str | None = None
+    vote: str | None = None
+    against_management: bool = False
+    rationale: str | None = None
+    policy_direction: str | None = None
+    final_direction: str | None = None
+    override_reason: str | None = None
+    linked_objectives: list[dict[str, Any]] = []
+
+
+class QueryVotesResponse(BaseModel):
+    summary: VoteSummary
+    total_matching: int
+    truncated: bool = False
+    rows: list[VoteRow] = []
+    provenance: ProvenanceEnvelope
+
+
+class QueryVoiceLedgerRequest(BaseModel):
+    company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
+    audience: Literal["external", "internal_audit"] = "external"
+    theme: str | None = None
+    category: str | None = None
+    min_level: int | None = Field(None, ge=1, le=4)
+    include_assessments: bool = True
+    limit: int = Field(200, ge=1, le=500)
+
+
+class QueryVoiceLedgerResponse(BaseModel):
+    audience: Literal["external", "internal_audit"]
+    view: str
+    total_matching: int
+    truncated: bool = False
+    masked_l3_count: int
+    excluded_dialogues_count: int
+    rows: list[dict[str, Any]] = []
+    provenance: ProvenanceEnvelope
+
+
+class QueryStewardshipPolicyRequest(BaseModel):
+    query: str | None = Field(None, max_length=200)
+    programme_id: str | None = None
+    sector_code: str | None = None
+    pillar: str | None = None
+    include_documents: bool = True
+    doc_limit: int = Field(10, ge=1, le=30)
+
+
+class QueryStewardshipPolicyResponse(BaseModel):
+    programmes: list[dict[str, Any]] = []
+    expectations: list[dict[str, Any]] = []
+    objective_library: list[dict[str, Any]] = []
+    sector_material_risks: list[dict[str, Any]] = []
+    document_passages: list[dict[str, Any]] = []
     provenance: ProvenanceEnvelope
 
 
@@ -738,19 +860,131 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
 # --- query_stewardship, query_operations -----------------------------------------------------------------------
 
 
+def _portfolio_company_scope(
+    portfolio_id: str | None, as_of: str | None, company_ids: list[str] | None, principal: Principal,
+) -> tuple[list[str] | None, list[str], dict[str, float]]:
+    """Resolve optional `portfolio_id` (checking HOLDINGS_GRANT) + optional `company_ids` into company UUIDs and weights."""
+    uuids, unmapped_refs = _company_refs(company_ids)
+    if not portfolio_id:
+        return uuids, unmapped_refs, {}
+    if HOLDINGS_GRANT not in principal.roles:
+        raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
+    holdings = registry.get("HoldingsSource").holdings([portfolio_id], as_of)
+    mv_by_uuid: dict[str, float] = {}
+    for h in holdings:
+        if h.company_uuid:
+            mv_by_uuid[h.company_uuid] = mv_by_uuid.get(h.company_uuid, 0.0) + max(0.0, float(h.market_value_eur))
+    total_mv = sum(mv_by_uuid.values())
+    weights = {cid: (mv / total_mv * 100.0 if total_mv > 0 else 0.0) for cid, mv in mv_by_uuid.items()}
+    port_uuids = sorted(weights)
+    if uuids is not None:
+        scoped = [c for c in uuids if c in weights]
+        return scoped, unmapped_refs, weights
+    return port_uuids, unmapped_refs, weights
+
+
+def _build_portfolio_coverage(
+    portfolio_id: str, weights: dict[str, float], rows: list[EngagementRow],
+) -> PortfolioStewardshipCoverage:
+    engaged = {r.company_id for r in rows if r.company_id and r.company_id in weights}
+    engaged_weight = round(sum(weights[c] for c in engaged), 2)
+    unengaged_ids = sorted((c for c in weights if c not in engaged), key=lambda c: weights[c], reverse=True)[:10]
+    info = registry.get("EntityResolver").describe(unengaged_ids) if unengaged_ids else {}
+    top_unengaged = [
+        {"company_id": c, "company_name": info[c].name if c in info else None, "weight_pct": round(weights[c], 2)}
+        for c in unengaged_ids
+    ]
+    return PortfolioStewardshipCoverage(
+        portfolio_id=portfolio_id,
+        total_company_count=len(weights),
+        engaged_company_count=len(engaged),
+        engaged_weight_pct=engaged_weight,
+        unengaged_top_companies=top_unengaged,
+    )
+
+
 def query_stewardship(req: QueryStewardshipRequest, principal: Principal) -> QueryStewardshipResponse:
-    uuids, unmapped_refs = _company_refs(req.company_ids)
+    uuids, unmapped_refs, weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    extra: dict[str, Any] = {}
+    if req.date_from is not None:
+        extra["date_from"] = req.date_from
+    if req.date_to is not None:
+        extra["date_to"] = req.date_to
+    if req.include_activities:
+        extra["include_activities"] = True
+    if req.include_transitions:
+        extra["include_transitions"] = True
+    if req.voice_eligible_only:
+        extra["voice_eligible_only"] = True
+    if req.limit != 200:
+        extra["limit"] = req.limit
     rows, unmapped_keys = registry.get("StewardshipSource").engagements(
         uuids, status=req.status, theme=req.theme, include_commitments=req.include_commitments,
-        include_votes=req.include_votes,
+        include_votes=req.include_votes, **extra,
     )
     out = [EngagementRow(**r) for r in rows]
+    coverage = _build_portfolio_coverage(req.portfolio_id, weights, out) if req.portfolio_id else None
     envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
         unmapped_keys=sorted(set(unmapped_keys) | set(unmapped_refs)),
         restricted_issuers=_restricted(r.company_id for r in out if r.company_id),
     )
-    return QueryStewardshipResponse(rows=out, provenance=envelope)
+    return QueryStewardshipResponse(rows=out, portfolio_coverage=coverage, provenance=envelope)
+
+
+def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesResponse:
+    uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    data = registry.get("StewardshipSource").votes(
+        uuids, date_from=req.date_from, date_to=req.date_to, category=req.category,
+        against_management_only=req.against_management_only, overrides_only=req.overrides_only,
+        summary_only=req.summary_only, limit=req.limit,
+    )
+    rows = [VoteRow(**r) for r in data.get("rows", [])]
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        unmapped_keys=sorted(set(data.get("unmapped_keys", [])) | set(unmapped_refs)),
+        restricted_issuers=_restricted(r.company_id for r in rows if r.company_id),
+    )
+    return QueryVotesResponse(
+        summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
+        truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
+    )
+
+
+def query_voice_ledger(req: QueryVoiceLedgerRequest, principal: Principal) -> QueryVoiceLedgerResponse:
+    uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    data = registry.get("StewardshipSource").voice_ledger(
+        uuids, audience=req.audience, theme=req.theme, category=req.category,
+        min_level=req.min_level, include_assessments=req.include_assessments, limit=req.limit,
+    )
+    rows = data.get("rows", [])
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        unmapped_keys=sorted(set(unmapped_refs)),
+        restricted_issuers=_restricted(str(r["company_id_canonical"]) for r in rows if r.get("company_id_canonical")),
+    )
+    return QueryVoiceLedgerResponse(
+        audience=data["audience"], view=data["view"], total_matching=int(data["total_matching"]),
+        truncated=bool(data.get("truncated", False)), masked_l3_count=int(data["masked_l3_count"]),
+        excluded_dialogues_count=int(data["excluded_dialogues_count"]), rows=rows, provenance=envelope,
+    )
+
+
+def query_stewardship_policy(
+    req: QueryStewardshipPolicyRequest, principal: Principal,
+) -> QueryStewardshipPolicyResponse:
+    _ = principal
+    data = registry.get("StewardshipSource").policy(
+        req.query, programme_id=req.programme_id, sector_code=req.sector_code, pillar=req.pillar,
+        include_documents=req.include_documents, doc_limit=req.doc_limit,
+    )
+    envelope = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0)
+    return QueryStewardshipPolicyResponse(
+        programmes=data.get("programmes", []), expectations=data.get("expectations", []),
+        objective_library=data.get("objective_library", []),
+        sector_material_risks=data.get("sector_material_risks", []),
+        document_passages=data.get("document_passages", []), provenance=envelope,
+    )
 
 
 def _matches(row: dict, filters: dict, contains: str | None) -> bool:

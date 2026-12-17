@@ -1,29 +1,89 @@
-"""`StewardshipSource`: StewardIQ engagements, objectives, commitments and vote meetings, each keyed back to the
-registry company through the stewardship key rules; keys that do not bridge are reported, never dropped
-(spec agent-semantic-layer-ontology, Phase 2.1)."""
+"""`StewardshipSource`: StewardIQ engagements, FIR VOICE ledger, historical proxy votes, and house policy/expectations,
+each keyed back to the registry company through the stewardship key rules; keys that do not bridge are reported,
+never dropped (spec agent-semantic-layer-ontology, Phase 2.1 + StewardIQ semantic extension)."""
 
 from __future__ import annotations
 
-from collections import defaultdict
-from datetime import datetime
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any, Literal
 
-from sqlalchemy import select, text
+from sqlalchemy import Numeric, cast, func, select, text
+from sqlalchemy.dialects.postgresql import REGCONFIG
 
 from arp.db.postgres_models import (
+    DocumentChunkModel,
+    DocumentSectionModel,
+    StwActivityModel,
     StwCommitmentModel,
     StwEngagementModel,
+    StwEvidenceAssessmentModel,
+    StwObjectiveLibraryModel,
     StwObjectiveModel,
+    StwObjectiveVoteLinkModel,
+    StwProgrammeExpectationModel,
+    StwProgrammeModel,
+    StwSectorMaterialRiskModel,
+    StwTransitionModel,
+    VoteDecisionModel,
+    VoteDocumentModel,
+    VoteItemModel,
     VoteMeetingModel,
+    VoteRecommendationModel,
 )
 from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
+from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, is_held
 
 OPEN_ENGAGEMENT = ("open", "stalled")
 OPEN_COMMITMENT = ("open",)
+_MAX_SUMMARY_CHARS = 500
+_MAX_SNIPPET_CHARS = 600
+_CHAT_ONLY_PREFIX = "chat:"
 
 
-def _iso(v: datetime | None) -> str | None:
+def _iso(v: datetime | date | None) -> str | None:
     return v.isoformat() if v is not None else None
+
+
+def _num(v: Decimal | float | int | None) -> float | None:
+    return float(v) if v is not None else None
+
+
+def _clip(text_val: str | None, limit: int = _MAX_SUMMARY_CHARS) -> str | None:
+    if text_val is None or len(text_val) <= limit:
+        return text_val
+    return text_val[: limit - 1].rstrip() + "…"
+
+
+def _parse_date_bound(raw: str | None, *, end_of_day: bool = False) -> datetime | None:
+    if not raw:
+        return None
+    d = date.fromisoformat(raw[:10])
+    if end_of_day:
+        return datetime(d.year, d.month, d.day, 23, 59, 59, 999999, tzinfo=UTC)
+    return datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=UTC)
+
+
+def _snippet(body: str, needle: str, limit: int = _MAX_SNIPPET_CHARS) -> str:
+    low = body.casefold()
+    pos = low.find(needle.casefold()) if needle else -1
+    if pos < 0:
+        return _clip(body, limit) or ""
+    start = max(0, pos - 160)
+    end = min(len(body), start + limit)
+    prefix = "…" if start > 0 else ""
+    suffix = "…" if end < len(body) else ""
+    return f"{prefix}{body[start:end].strip()}{suffix}"
+
+
+def _matches_query(needle: str | None, *fields: str | None) -> bool:
+    if not needle:
+        return True
+    tokens = [t for t in needle.casefold().split() if t]
+    hay = " ".join(f or "" for f in fields).casefold()
+    return all(t in hay for t in tokens)
 
 
 class PostgresStewardshipSource:
@@ -42,10 +102,74 @@ class PostgresStewardshipSource:
             keys[key], names[key] = (str(cid) if cid else None), name
         return keys, names
 
+    def _load_engagement_children(
+        self, s, ids: list[str], company_keys: set[str], *,
+        include_commitments: bool, include_votes: bool,
+        include_activities: bool, include_transitions: bool,
+        dt_from: datetime | None, dt_to: datetime | None,
+    ) -> dict[str, defaultdict[str, list[dict[str, Any]]]]:
+        out: dict[str, defaultdict[str, list[dict[str, Any]]]] = {
+            "objectives": defaultdict(list), "commitments": defaultdict(list),
+            "meetings": defaultdict(list), "activities": defaultdict(list), "transitions": defaultdict(list),
+        }
+        if not ids:
+            return out
+        for o in s.scalars(select(StwObjectiveModel).where(StwObjectiveModel.engagement_id.in_(ids))
+                           .order_by(StwObjectiveModel.objective_id)):
+            out["objectives"][o.engagement_id].append({
+                "objective_id": o.objective_id, "description": o.description, "status": o.status,
+                "target_date": o.target_date, "esg_theme": o.esg_theme, "current_milestone": o.current_milestone,
+                "milestone_progress_pct": _num(o.milestone_progress_pct), "outcome": o.outcome,
+            })
+        if include_commitments:
+            for c in s.scalars(select(StwCommitmentModel).where(StwCommitmentModel.engagement_id.in_(ids))
+                               .order_by(StwCommitmentModel.commitment_id)):
+                out["commitments"][c.engagement_id].append({
+                    "commitment_id": c.commitment_id, "text": c.text, "status": c.status,
+                    "target_date": c.target_date, "evidence": _clip(c.evidence, 300),
+                })
+        if include_votes and company_keys:
+            for v in s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_id.in_(company_keys))
+                               .order_by(VoteMeetingModel.meeting_date, VoteMeetingModel.meeting_id)):
+                out["meetings"][v.company_id].append({
+                    "meeting_id": v.meeting_id, "meeting_date": _iso(v.meeting_date), "meeting_type": v.meeting_type,
+                })
+        if include_activities:
+            aq = select(StwActivityModel).where(StwActivityModel.engagement_id.in_(ids))
+            if dt_from is not None:
+                aq = aq.where(StwActivityModel.occurred_at >= dt_from)
+            if dt_to is not None:
+                aq = aq.where(StwActivityModel.occurred_at <= dt_to)
+            for a in s.scalars(aq.order_by(StwActivityModel.occurred_at.desc(), StwActivityModel.activity_id)):
+                out["activities"][a.engagement_id].append({
+                    "activity_id": a.activity_id, "objective_id": a.objective_id,
+                    "activity_date": _iso(a.activity_date) or _iso(a.occurred_at),
+                    "type": a.type, "channel": a.channel,
+                    "company_counterparty_level": a.company_counterparty_level,
+                    "company_receptiveness": a.company_receptiveness,
+                    "e6_interaction_type": a.e6_interaction_type, "summary": _clip(a.summary),
+                })
+        if include_transitions:
+            tq = select(StwTransitionModel).where(StwTransitionModel.engagement_id.in_(ids))
+            if dt_from is not None:
+                tq = tq.where(StwTransitionModel.changed_at >= dt_from)
+            if dt_to is not None:
+                tq = tq.where(StwTransitionModel.changed_at <= dt_to)
+            for t in s.scalars(tq.order_by(StwTransitionModel.changed_at.desc(), StwTransitionModel.transition_id)):
+                out["transitions"][t.engagement_id].append({
+                    "transition_id": t.transition_id, "kind": t.kind, "stage": t.stage,
+                    "changed_at": _iso(t.changed_at), "decided_by": t.decided_by, "reason": _clip(t.reason, 300),
+                })
+        return out
+
     def engagements(
         self, company_uuids: list[str] | None, *, status: str | None, theme: str | None,
         include_commitments: bool, include_votes: bool,
+        date_from: str | None = None, date_to: str | None = None,
+        include_activities: bool = False, include_transitions: bool = False,
+        voice_eligible_only: bool = False, limit: int = 200,
     ) -> tuple[list[dict], list[str]]:
+        dt_from, dt_to = _parse_date_bound(date_from), _parse_date_bound(date_to, end_of_day=True)
         with transaction(self.dsn) as s:
             keys, names = self._bridge(s)
             wanted = list(keys) if company_uuids is None else [k for k, v in keys.items() if v in set(company_uuids)]
@@ -53,38 +177,249 @@ class PostgresStewardshipSource:
             if status is not None:
                 q = q.where(StwEngagementModel.status == status)
             if theme is not None:
-                q = q.where(StwEngagementModel.theme == theme)
-            engagements = s.scalars(q.order_by(StwEngagementModel.company_id, StwEngagementModel.engagement_id)).all()
+                q = q.where((StwEngagementModel.theme == theme) | (StwEngagementModel.fir_theme == theme))
+            if voice_eligible_only:
+                q = q.where(StwEngagementModel.voice_eligible.is_(True))
+            if dt_from is not None:
+                q = q.where(StwEngagementModel.started_at >= dt_from)
+            if dt_to is not None:
+                q = q.where(StwEngagementModel.started_at <= dt_to)
+            engagements = s.scalars(
+                q.order_by(StwEngagementModel.company_id, StwEngagementModel.engagement_id).limit(limit)
+            ).all()
             ids = [e.engagement_id for e in engagements]
-            objectives, commitments, meetings = defaultdict(list), defaultdict(list), defaultdict(list)
-            for o in s.scalars(select(StwObjectiveModel).where(StwObjectiveModel.engagement_id.in_(ids))
-                               .order_by(StwObjectiveModel.objective_id)):
-                objectives[o.engagement_id].append({"objective_id": o.objective_id, "description": o.description,
-                                                    "status": o.status, "target_date": o.target_date})
-            if include_commitments:
-                for c in s.scalars(select(StwCommitmentModel).where(StwCommitmentModel.engagement_id.in_(ids))
-                                   .order_by(StwCommitmentModel.commitment_id)):
-                    commitments[c.engagement_id].append({"commitment_id": c.commitment_id, "text": c.text,
-                                                         "status": c.status, "target_date": c.target_date})
-            if include_votes:
-                for v in s.scalars(select(VoteMeetingModel).where(
-                        VoteMeetingModel.company_id.in_({e.company_id for e in engagements}))
-                        .order_by(VoteMeetingModel.meeting_date, VoteMeetingModel.meeting_id)):
-                    meetings[v.company_id].append({"meeting_id": v.meeting_id, "meeting_date": _iso(v.meeting_date),
-                                                   "meeting_type": v.meeting_type})
+            children = self._load_engagement_children(
+                s, ids, {e.company_id for e in engagements},
+                include_commitments=include_commitments, include_votes=include_votes,
+                include_activities=include_activities, include_transitions=include_transitions,
+                dt_from=dt_from, dt_to=dt_to,
+            )
             rows = [
                 {
                     "engagement_id": e.engagement_id, "company_id": keys.get(e.company_id),
-                    "stw_company_id": e.company_id, "company_name": names.get(e.company_id), "theme": e.theme,
-                    "status": e.status, "severity": e.severity, "milestone_stage": e.milestone_stage,
-                    "escalation_stage": e.escalation_stage, "started_at": _iso(e.started_at),
-                    "objectives": objectives[e.engagement_id], "commitments": commitments[e.engagement_id],
-                    "vote_meetings": meetings[e.company_id],
+                    "stw_company_id": e.company_id, "company_name": names.get(e.company_id),
+                    "theme": e.theme, "fir_theme": e.fir_theme, "rationale": _clip(e.rationale),
+                    "status": e.status, "severity": e.severity,
+                    "interaction_class": e.interaction_class, "voice_eligible": bool(e.voice_eligible),
+                    "collaboration_mode": e.collaboration_mode, "coalition_role": e.coalition_role,
+                    "milestone_stage": e.milestone_stage, "escalation_stage": e.escalation_stage,
+                    "started_at": _iso(e.started_at),
+                    "objectives": children["objectives"][e.engagement_id],
+                    "commitments": children["commitments"][e.engagement_id],
+                    "vote_meetings": children["meetings"][e.company_id],
+                    "activities": children["activities"][e.engagement_id],
+                    "transitions": children["transitions"][e.engagement_id],
                 }
                 for e in engagements
             ]
         unmapped = sorted({r["stw_company_id"] for r in rows if r["company_id"] is None})
         return rows, unmapped
+
+    def votes(
+        self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
+        category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
+        summary_only: bool = False, limit: int = 200,
+    ) -> dict[str, Any]:
+        """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats."""
+        dt_from, dt_to = _parse_date_bound(date_from), _parse_date_bound(date_to, end_of_day=True)
+        with transaction(self.dsn) as s:
+            keys, names = self._bridge(s)
+            wanted_uuids = set(company_uuids) if company_uuids is not None else None
+            wanted_keys = {k for k, v in keys.items() if wanted_uuids is not None and v in wanted_uuids}
+
+            mq = select(VoteMeetingModel)
+            if dt_from is not None:
+                mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
+            if dt_to is not None:
+                mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
+            meetings = {
+                m.meeting_id: m for m in s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc()))
+                if wanted_uuids is None
+                or (m.company_uuid is not None and str(m.company_uuid) in wanted_uuids)
+                or (m.company_id is not None and m.company_id in wanted_keys)
+            }
+            if not meetings:
+                return _empty_votes_result()
+
+            items = s.scalars(
+                select(VoteItemModel).where(VoteItemModel.meeting_id.in_(meetings))
+                .order_by(VoteItemModel.meeting_id, VoteItemModel.item_number, VoteItemModel.item_id)
+            ).all()
+            item_ids = [i.item_id for i in items]
+            decisions = {
+                d.item_id: d for d in s.scalars(select(VoteDecisionModel).where(VoteDecisionModel.item_id.in_(item_ids)))
+            } if item_ids else {}
+            recs = {
+                r.item_id: r for r in s.scalars(
+                    select(VoteRecommendationModel).where(VoteRecommendationModel.item_id.in_(item_ids))
+                )
+            } if item_ids else {}
+            links: defaultdict[str, list[dict[str, Any]]] = defaultdict(list)
+            if item_ids:
+                for lk in s.scalars(select(StwObjectiveVoteLinkModel).where(
+                    StwObjectiveVoteLinkModel.vote_item_id.in_(item_ids)
+                )):
+                    links[lk.vote_item_id].append({
+                        "objective_id": lk.objective_id, "link_type": lk.link_type,
+                        "link_note": _clip(lk.link_note, 250),
+                    })
+
+            matched = _assemble_vote_rows(
+                items, meetings, decisions, recs, links, keys, names,
+                category=category, against_management_only=against_management_only, overrides_only=overrides_only,
+            )
+        summary = _summarize_votes(matched)
+        return {
+            "summary": summary,
+            "total_matching": len(matched),
+            "truncated": (not summary_only) and len(matched) > limit,
+            "rows": [] if summary_only else matched[:limit],
+            "unmapped_keys": sorted({r["stw_company_id"] for r in matched if r["company_id"] is None and r["stw_company_id"]}),
+        }
+
+    def voice_ledger(
+        self, company_uuids: list[str] | None, *, audience: Literal["external", "internal_audit"] = "external",
+        theme: str | None = None, category: str | None = None, min_level: int | None = None,
+        include_assessments: bool = True, limit: int = 200,
+    ) -> dict[str, Any]:
+        """FIR VOICE Layer A ledger straight from SQL reporting views, strictly enforcing external masking."""
+        view = VIEWS[audience]
+        wanted_uuids = set(company_uuids) if company_uuids is not None else None
+        with transaction(self.dsn) as s:
+            keys, _names = self._bridge(s)
+            result = s.execute(text(f"SELECT * FROM {view} ORDER BY case_id, objective_id"))  # view from VIEWS allowlist
+            cols = list(result.keys())
+            raw_rows = [{c: _cell(v) for c, v in zip(cols, r, strict=True)} for r in result.fetchall()]
+            dialogues = int(s.execute(text("SELECT count(*) FROM stw_engagements WHERE NOT voice_eligible")).scalar() or 0)
+
+            filtered = []
+            for r in raw_rows:
+                raw_cid = r.get("company_uuid") or r.get("company_id")
+                cid = keys.get(str(raw_cid), str(raw_cid) if raw_cid is not None else None)
+                r["company_id_canonical"] = cid
+                if wanted_uuids is not None and cid not in wanted_uuids:
+                    continue
+                if theme and theme.casefold() not in str(
+                    r.get("esg_theme") or r.get("fir_theme") or r.get("theme") or ""
+                ).casefold():
+                    continue
+                if category and str(r.get("derived_voice_category") or "").casefold() != category.casefold():
+                    continue
+                level = r.get("reportable_influence_level")
+                if min_level is not None and (level is None or int(level) < min_level):
+                    continue
+                filtered.append(r)
+
+            assessments_by_obj: dict[str, dict[str, Any]] = {}
+            if include_assessments and filtered:
+                obj_ids = [str(r["objective_id"]) for r in filtered if r.get("objective_id")]
+                if obj_ids:
+                    for a in s.scalars(
+                        select(StwEvidenceAssessmentModel)
+                        .where(StwEvidenceAssessmentModel.objective_id.in_(obj_ids))
+                        .order_by(StwEvidenceAssessmentModel.assessment_date.desc(), StwEvidenceAssessmentModel.created_at.desc())
+                    ):
+                        assessments_by_obj.setdefault(a.objective_id, {
+                            "assessment_id": a.assessment_id, "assessment_date": _iso(a.assessment_date),
+                            "influence_level": a.influence_level, "validation_status": a.validation_status,
+                            "validator_name": a.validator_name,
+                            "verifiable_outcomes": _clip(a.verifiable_outcomes, 400),
+                            "influence_rationale": _clip(a.influence_rationale, 400),
+                        })
+
+        out_rows = []
+        for r in filtered[:limit]:
+            held = is_held(r)
+            asm = assessments_by_obj.get(str(r.get("objective_id")))
+            if asm and audience == "external" and held:
+                asm = {
+                    "assessment_id": asm["assessment_id"], "assessment_date": asm["assessment_date"],
+                    "influence_level": None, "validation_status": asm["validation_status"],
+                    "validator_name": None, "verifiable_outcomes": "WITHHELD (pending independent VOICE validation)",
+                    "influence_rationale": "WITHHELD (external audience gate)",
+                }
+            out_rows.append({**r, "latest_assessment": asm})
+
+        return {
+            "audience": audience,
+            "view": view,
+            "total_matching": len(filtered),
+            "truncated": len(filtered) > limit,
+            "masked_l3_count": sum(1 for r in filtered if is_held(r)),
+            "excluded_dialogues_count": dialogues,
+            "rows": out_rows,
+        }
+
+    def policy(
+        self, query: str | None = None, *, programme_id: str | None = None, sector_code: str | None = None,
+        pillar: str | None = None, include_documents: bool = True, doc_limit: int = 10,
+    ) -> dict[str, Any]:
+        """Hybrid house governance stance: structured programmes/expectations/sector risks + policy/proxy passages."""
+        with transaction(self.dsn) as s:
+            progs = s.scalars(select(StwProgrammeModel).where(StwProgrammeModel.active.is_(True))
+                              .order_by(StwProgrammeModel.programme_id)).all()
+            if programme_id:
+                progs = [p for p in progs if p.programme_id == programme_id]
+
+            exp_q = select(StwProgrammeExpectationModel).where(StwProgrammeExpectationModel.active.is_(True))
+            if programme_id:
+                exp_q = exp_q.where(StwProgrammeExpectationModel.programme_id == programme_id)
+            exps = [
+                {
+                    "expectation_id": e.expectation_id, "programme_id": e.programme_id,
+                    "library_code": e.library_code, "title": e.title,
+                    "expectation_rule": e.expectation_rule, "ambition_level": e.ambition_level,
+                    "linked_field_id": e.linked_field_id,
+                }
+                for e in s.scalars(exp_q.order_by(StwProgrammeExpectationModel.programme_id, StwProgrammeExpectationModel.display_order))
+                if _matches_query(query, e.title, e.expectation_rule, e.programme_id, e.library_code)
+            ]
+
+            lib_q = select(StwObjectiveLibraryModel).where(StwObjectiveLibraryModel.active.is_(True))
+            if pillar:
+                lib_q = lib_q.where(StwObjectiveLibraryModel.esg_pillar == pillar)
+            library = [
+                {
+                    "library_code": o.library_code, "esg_pillar": o.esg_pillar, "esg_theme": o.esg_theme,
+                    "default_ambition": o.default_ambition, "default_expectation": o.default_expectation,
+                }
+                for o in s.scalars(lib_q.order_by(StwObjectiveLibraryModel.library_code))
+                if _matches_query(query, o.esg_theme, o.esg_pillar, o.default_expectation, o.library_code)
+            ]
+
+            risk_q = select(StwSectorMaterialRiskModel)
+            if sector_code:
+                risk_q = risk_q.where(StwSectorMaterialRiskModel.sector_code == sector_code)
+            if pillar:
+                risk_q = risk_q.where(StwSectorMaterialRiskModel.risk_pillar == pillar)
+            risks = [
+                {
+                    "sector_risk_id": r.sector_risk_id, "sector_code": r.sector_code,
+                    "risk_pillar": r.risk_pillar, "risk_title": r.risk_title,
+                    "materiality_level": r.materiality_level, "rationale": r.rationale,
+                    "policy_version": r.policy_version,
+                }
+                for r in s.scalars(risk_q.order_by(StwSectorMaterialRiskModel.sector_code, StwSectorMaterialRiskModel.sector_risk_id))
+                if _matches_query(query, r.sector_code, r.risk_title, r.rationale, r.risk_pillar)
+            ]
+
+            doc_hits = _search_policy_passages(s, query, doc_limit) if (include_documents and query) else []
+            prog_rows = [
+                {
+                    "programme_id": p.programme_id, "label": p.label,
+                    "description": p.description, "fir_theme": p.fir_theme,
+                }
+                for p in progs
+                if _matches_query(query, p.label, p.description, p.fir_theme, p.programme_id) or not query
+            ]
+
+        return {
+            "programmes": prog_rows,
+            "expectations": exps,
+            "objective_library": library,
+            "sector_material_risks": risks,
+            "document_passages": doc_hits,
+        }
 
     def open_counts(self, company_uuids: list[str], metric_id: str) -> dict[str, int]:
         """Open engagements (`open`, `stalled`) or open commitments per registry company."""
@@ -102,3 +437,107 @@ class PostgresStewardshipSource:
             for key in s.scalars(q):
                 counts[by_key[key]] += 1
         return dict(counts)
+
+
+def _empty_votes_result() -> dict[str, Any]:
+    return {
+        "summary": {
+            "total_items": 0, "meetings_count": 0, "for_count": 0, "against_count": 0,
+            "abstain_count": 0, "against_management_count": 0, "override_count": 0,
+            "linked_to_engagement_count": 0, "by_company": {}, "by_category": {},
+        },
+        "total_matching": 0, "truncated": False, "rows": [], "unmapped_keys": [],
+    }
+
+
+def _assemble_vote_rows(
+    items: list[VoteItemModel], meetings: dict[str, VoteMeetingModel],
+    decisions: dict[str, VoteDecisionModel], recs: dict[str, VoteRecommendationModel],
+    links: dict[str, list[dict[str, Any]]], keys: dict[str, str | None], names: dict[str, str | None],
+    *, category: str | None, against_management_only: bool, overrides_only: bool,
+) -> list[dict[str, Any]]:
+    matched: list[dict[str, Any]] = []
+    cat_low = category.casefold() if category else None
+    for item in items:
+        if cat_low and not any(cat_low in c.casefold() for c in (item.categories or [])):
+            continue
+        dec = decisions.get(item.item_id)
+        rec = recs.get(item.item_id)
+        against_mgmt = bool(dec.against_management) if dec and dec.against_management is not None else False
+        is_override = bool(rec and (rec.override_reason or rec.policy_direction != rec.final_direction))
+        if against_management_only and not against_mgmt:
+            continue
+        if overrides_only and not is_override:
+            continue
+        m = meetings[item.meeting_id]
+        cid = str(m.company_uuid) if m.company_uuid else (keys.get(m.company_id) if m.company_id else None)
+        matched.append({
+            "meeting_id": m.meeting_id, "meeting_date": _iso(m.meeting_date), "meeting_type": m.meeting_type,
+            "company_id": cid, "stw_company_id": m.company_id,
+            "issuer_name": m.issuer_name or (names.get(m.company_id) if m.company_id else None),
+            "item_id": item.item_id, "item_number": item.item_number,
+            "description": _clip(item.description, 300), "categories": list(item.categories or []),
+            "proponent": item.proponent, "management_recommendation": item.management_recommendation,
+            "vote": dec.vote if dec else (rec.final_direction if rec else None),
+            "against_management": against_mgmt,
+            "rationale": _clip(dec.rationale if dec else None, 400),
+            "policy_direction": rec.policy_direction if rec else None,
+            "final_direction": rec.final_direction if rec else None,
+            "override_reason": _clip(rec.override_reason if rec else None, 300),
+            "linked_objectives": links.get(item.item_id, []),
+        })
+    return matched
+
+
+def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    vote_counts = Counter((r.get("vote") or "").upper() for r in rows)
+    by_company = Counter(r.get("issuer_name") or r.get("company_id") or "unknown" for r in rows)
+    by_category = Counter(cat for r in rows for cat in (r.get("categories") or []))
+    return {
+        "total_items": len(rows),
+        "meetings_count": len({r["meeting_id"] for r in rows}),
+        "for_count": vote_counts.get("FOR", 0),
+        "against_count": vote_counts.get("AGAINST", 0),
+        "abstain_count": vote_counts.get("ABSTAIN", 0),
+        "against_management_count": sum(1 for r in rows if r.get("against_management")),
+        "override_count": sum(1 for r in rows if r.get("override_reason") or (
+            r.get("policy_direction") and r.get("final_direction") and r["policy_direction"] != r["final_direction"]
+        )),
+        "linked_to_engagement_count": sum(1 for r in rows if r.get("linked_objectives")),
+        "by_company": dict(by_company.most_common(25)),
+        "by_category": dict(by_category.most_common(25)),
+    }
+
+
+def _search_policy_passages(s, query: str, limit: int) -> list[dict[str, Any]]:
+    """Hybrid unstructured policy/proxy grounding across indexed document chunks and vote_documents."""
+    hits: list[dict[str, Any]] = []
+    tsq = func.websearch_to_tsquery(cast("simple", REGCONFIG), query)
+    rank = func.round(cast(func.ts_rank_cd(DocumentChunkModel.tsv, tsq), Numeric), 6)
+    stmt = (
+        select(DocumentChunkModel, DocumentSectionModel.heading, rank.label("rank"))
+        .join(DocumentSectionModel, DocumentSectionModel.section_id == DocumentChunkModel.section_id)
+        .where(
+            DocumentChunkModel.tsv.op("@@")(tsq),
+            ~DocumentChunkModel.company_id.startswith(_CHAT_ONLY_PREFIX, autoescape=True),
+        )
+        .order_by(rank.desc(), DocumentChunkModel.chunk_id)
+        .limit(limit)
+    )
+    for chunk, heading, score in s.execute(stmt).all():
+        hits.append({
+            "source": "document_chunk", "doc_id": chunk.doc_id, "doc_type": chunk.doc_type,
+            "heading": heading, "page": chunk.page, "text": _clip(chunk.text, _MAX_SNIPPET_CHARS),
+            "rank": float(score),
+        })
+    remaining = max(0, limit - len(hits))
+    if remaining:
+        for doc in s.scalars(select(VoteDocumentModel).order_by(VoteDocumentModel.filed_at.desc()).limit(50)):
+            if _matches_query(query, doc.title, doc.text):
+                hits.append({
+                    "source": "vote_document", "doc_id": doc.document_id, "doc_type": doc.form or "proxy",
+                    "heading": doc.title, "page": None, "text": _snippet(doc.text, query), "rank": 1.0,
+                })
+                if len(hits) >= limit:
+                    break
+    return hits
