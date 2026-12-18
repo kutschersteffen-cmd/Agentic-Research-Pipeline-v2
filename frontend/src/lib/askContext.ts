@@ -13,7 +13,7 @@ const HOME_LABEL = "Everything you can see";
 export const turnWorkspaceName = (workspace: string): string =>
   workspace === "home" ? "Home" : WORKSPACES.find((w) => TURN_WORKSPACE[w.id] === workspace)?.name ?? workspace;
 
-export type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
+type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
 /** What the Ask tab asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
 export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 
@@ -67,7 +67,7 @@ export function askContext(hash: string, title: string): AskPage {
 }
 
 /** Two questions to start with, by what the Ask tab asks about. */
-export const SUGGESTIONS: Record<AskKind, string[]> = {
+const SUGGESTIONS: Record<AskKind, string[]> = {
   Home: ["Which runs failed?", "Which items wait longest?"],
   Workspace: ["Which runs failed?", "Which issues are open?"],
   Run: ["Which values in this run need review?", "Which values were flagged and why?"],
@@ -76,7 +76,7 @@ export const SUGGESTIONS: Record<AskKind, string[]> = {
 };
 
 /** Workspace-tailored starter prompts for the Ask drawer. */
-export const WORKSPACE_SUGGESTIONS: Record<TurnContext["workspace"], string[]> = {
+const WORKSPACE_SUGGESTIONS: Record<TurnContext["workspace"], string[]> = {
   home: SUGGESTIONS.Home,
   stewardiq: [
     "What is our stance on Big Tech governance, how have we voted historically, and have we engaged?",
