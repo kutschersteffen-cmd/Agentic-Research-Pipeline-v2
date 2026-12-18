@@ -23,6 +23,7 @@ pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below
 def _settings(tmp_path) -> Settings:
     return Settings(
         anthropic_api_key="unused",
+        gemini_api_key="unused",
         runs_dir=tmp_path / "runs",
         identifier_map_path=tmp_path / "idmap.jsonl",
         documents_dir=tmp_path / "docs",

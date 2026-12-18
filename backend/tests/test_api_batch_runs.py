@@ -50,7 +50,6 @@ ROUTES = {
 def start(tmp_path, monkeypatch, pg):
     settings = Settings(
         anthropic_api_key="unused",
-        gemini_api_key="unused",
         llm_model="claude-sonnet-5-5",
         llm_verifier_model="claude-opus-5-5",
         runs_dir=tmp_path / "runs",
@@ -59,7 +58,6 @@ def start(tmp_path, monkeypatch, pg):
     store = RunStore(pg, settings.runs_dir)
     seen: dict = {}
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # a job builds its clients from the worker's own key
-    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     monkeypatch.setenv("ARP_LLM_MODEL", "claude-sonnet-5-5")
     monkeypatch.setenv("ARP_LLM_VERIFIER_MODEL", "claude-opus-5-5")
     get_settings.cache_clear()

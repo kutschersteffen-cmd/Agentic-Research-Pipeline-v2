@@ -24,7 +24,6 @@ def _cli_run(tmp_path, monkeypatch, *flags, xbrl_facts_enabled: bool = False, cr
     """`arp extract run` with the extraction itself stubbed: the CLI queues a `run` job and runs it in this process."""
     settings = Settings(
         anthropic_api_key="unused",
-        gemini_api_key="unused",
         llm_model="claude-sonnet-5-5",
         llm_verifier_model="claude-opus-5-5",
         runs_dir=tmp_path / "runs",
@@ -42,7 +41,6 @@ def _cli_run(tmp_path, monkeypatch, *flags, xbrl_facts_enabled: bool = False, cr
         return run_id
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
-    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     monkeypatch.setenv("ARP_LLM_MODEL", "claude-sonnet-5-5")
     monkeypatch.setenv("ARP_LLM_VERIFIER_MODEL", "claude-opus-5-5")
     monkeypatch.setattr(cli, "get_settings", lambda: settings)
