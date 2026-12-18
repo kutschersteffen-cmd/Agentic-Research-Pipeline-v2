@@ -18,6 +18,7 @@ from arp import standins
 from arp.agent import sandbox
 from arp.agent.explorations import SDK_RULES, ExplorationStore
 from arp.agent.narrative_check import unverified_numbers
+from arp.compliance.disclosure_guard import PROMPT_GUARD_RULES, scan_disclosure_text
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.agent_models import AgentArtifact, AgentExploration
@@ -47,6 +48,21 @@ class QuantTurnAction(BaseModel):
     narrative: str | None = Field(default=None, description="finish: a short answer; every number from the artifact.")
 
 
+class NarrativeRewrite(BaseModel):
+    narrative: str = Field(
+        description="Rewritten narrative with all prohibited public-disclosure phrases fixed while keeping every number and fact intact.",
+    )
+
+
+_DISCLOSURE_REWRITE_SYSTEM = (
+    "You are a compliance editor for institutional asset-management research and stewardship briefs. "
+    "Rewrite ONLY the flagged phrases in the draft narrative using the suggested safe rewrites. "
+    "Preserve EVERY number, percentage, date, company name, and factual finding verbatim — do not invent, "
+    "round, or drop any number. Keep the exact same language (English or German) and Markdown structure.\n\n"
+    + PROMPT_GUARD_RULES
+)
+
+
 QUANT_SYSTEM = """You answer a question over ARP's data in turns. Each turn you either run code (`run_code`) or end
 (`finish`). After each run you see a compact summary of its output (columns, row count, the first rows), never the
 full output; the output is stored as an artifact under the `artifact_id` in that summary.
@@ -58,7 +74,7 @@ full output; the output is stored as an artifact under the `artifact_id` in that
 - If a run failed, read its error and fix the code. When an artifact answers the question, `finish` with its
   `final_artifact_id` and a short `narrative`; every number in the narrative must appear in that artifact.
 
-""" + SDK_RULES + """
+""" + PROMPT_GUARD_RULES + "\n\n" + SDK_RULES + """
 
 ARP's ontology:
 """ + compact_skeleton()
@@ -296,6 +312,61 @@ def _stopped(stop: tuple, turns: list[dict], artifacts: dict, outputs: dict) -> 
             "result": result, "narrative": None, "narrative_unverified": []}
 
 
+async def _maybe_rewrite_disclosure(
+    settings: Settings,
+    end: dict,
+    artifacts: dict[str, dict],
+    spent_usd: float,
+    cap_usd: float,
+    llm: LLMClient | None = None,
+) -> tuple[dict, float]:
+    """Run one targeted LLM self-correction pass when a finished narrative triggers a BLOCK disclosure finding."""
+    narrative = end.get("narrative")
+    if end.get("status") != "done" or not narrative or settings.standins_dir is not None or spent_usd >= cap_usd:
+        return end, 0.0
+    scan = scan_disclosure_text(narrative)
+    if not scan.has_block:
+        return end, 0.0
+
+    from arp.llm.factory import build_llm_client
+    from arp.platform.cost_tracker import estimate_cost_usd
+
+    client = llm or build_llm_client(settings)
+    issues = "\n".join(
+        f"- [{f.severity}] '{f.matched_text}' ({f.category}): {f.reason} Suggested rewrite: {f.suggestion}"
+        for f in scan.findings
+    )
+    prompt = f"Draft narrative:\n{narrative}\n\nFlagged disclosure phrases:\n{issues}"
+    try:
+        with telemetry.span("agent.disclosure_rewrite", block_count=len(scan.blocked)):
+            out, usage = await client.complete_structured(
+                system=_DISCLOSURE_REWRITE_SYSTEM,
+                prompt=prompt,
+                output_model=NarrativeRewrite,
+            )
+    except Exception:  # noqa: BLE001 -- preserve original narrative; downstream export guard still enforces BLOCK
+        return end, 0.0
+
+    model = usage.model or settings.llm_model
+    cost = estimate_cost_usd(model, usage)
+    candidate = (out.narrative or "").strip()
+    if not candidate:
+        return end, cost
+    new_scan = scan_disclosure_text(candidate)
+    if len(new_scan.blocked) >= len(scan.blocked):
+        return end, cost
+
+    final_id = end.get("final_artifact_id")
+    unverified = unverified_numbers(candidate, artifacts[final_id]["payload_json"]) if final_id in artifacts else []
+    updated = {
+        **end,
+        "narrative": candidate,
+        "narrative_unverified": unverified,
+        "disclosure_rewritten": True,
+    }
+    return updated, cost
+
+
 async def run_loop(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
                    llm: LLMClient | None = None, *, skill: Any | None = None) -> dict:
     """Runs up to `max_turns` turns and returns the exploration's end state with its turns, artifacts, model and cost."""
@@ -317,6 +388,8 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
         total += cost
         if action.action == "finish":
             end = _finish(action, turns, artifacts, outputs)
+            end, rewrite_cost = await _maybe_rewrite_disclosure(settings, end, artifacts, total, cap, llm)
+            total += rewrite_cost
             break
         code = action.code or ""
         stop = None
