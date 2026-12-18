@@ -37,7 +37,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 
 function ThisChat({ chat }: { chat: AskChatState }) {
   const {
-    page, turns, asking, error, canAsk, draft, setDraft, focusTick,
+    page, turns, asking, streamStatus, streamText, error, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
   } = chat;
   const skillsQuery = useQuery({
@@ -54,7 +54,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, asking, error]);
+  }, [turns, asking, streamStatus, streamText, error]);
 
   async function send(question: string) {
     if (await chat.ask(question)) setDraft("");
@@ -92,7 +92,14 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         {(asking !== null || error) && (
           <div className="ask-turn">
             <p className="ask-question">{asking ?? error!.question}</p>
-            {asking !== null ? <p className="ask-working" role="status">Working…</p> : <p className="error-text" role="alert">{error!.text}</p>}
+            {asking !== null ? (
+              <>
+                <p className="ask-working" role="status">{streamStatus || "Working…"}</p>
+                {streamText && <div className="ask-stream-preview">{streamText}</div>}
+              </>
+            ) : (
+              <p className="error-text" role="alert">{error!.text}</p>
+            )}
           </div>
         )}
       </div>
