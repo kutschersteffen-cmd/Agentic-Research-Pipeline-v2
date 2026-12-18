@@ -53,15 +53,16 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   });
 
   async function send(question: string): Promise<boolean> {
-    const q = formatQuestion(question, outputFormat);
+    const q = question.trim();
     if (!q || asking !== null || !canAsk) return false;
+    const formatted = formatQuestion(q, outputFormat);
     const mine = chat.current;
     setPinned(page);
-    setAsking(q);
+    setAsking(formatted);
     setError(null);
     try {
       const turn = await api.postAgentTurn({
-        question: q,
+        question: formatted,
         context: page.context,
         thread_id: threadId,
         ...(skillId ? { skill: skillId } : {}),
@@ -73,7 +74,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       void queryClient.invalidateQueries({ queryKey: queryKeys.turnThreads });
       return true;
     } catch (e) {
-      if (mine === chat.current) setError({ question: q, text: askErrorText(e) });
+      if (mine === chat.current) setError({ question: formatted, text: askErrorText(e) });
       return false;
     } finally {
       if (mine === chat.current) setAsking(null);
