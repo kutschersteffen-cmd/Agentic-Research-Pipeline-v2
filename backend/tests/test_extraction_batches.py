@@ -62,8 +62,9 @@ class Env:
 
 @pytest.fixture
 def env(pg, tmp_path, monkeypatch):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # a job builds its clients from the worker's own key
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     get_settings.cache_clear()
     e = Env(RunStore(pg, settings.runs_dir), settings)
 

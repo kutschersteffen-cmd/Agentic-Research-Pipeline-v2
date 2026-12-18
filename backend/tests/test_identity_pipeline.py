@@ -364,6 +364,7 @@ def test_the_cli_hands_its_previous_run_to_the_job_that_reuses_it(tmp_path, fake
                           search_client=_NullSearch(), previous_run_id=previous_run_id)
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     monkeypatch.setattr(cli, "get_settings", lambda: settings)
     monkeypatch.setattr(cli, "_run_store", lambda: run_store)
     monkeypatch.setattr(pipeline, "execute_identity_run", execute)
