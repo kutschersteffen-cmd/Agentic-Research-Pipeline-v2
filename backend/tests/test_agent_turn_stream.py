@@ -97,7 +97,10 @@ async def test_stream_agent_turn_emits_status_delta_and_done(monkeypatch) -> Non
 @pytest.mark.asyncio
 async def test_stream_agent_turn_emits_error_on_router_failure() -> None:
     store = _FakeTurnStore()
-    req = agent_router.AgentTurnRequest(question="What is our stance?", context={"workspace": "stewardiq"})
+    req = agent_router.AgentTurnRequest(
+        question="Compare carbon intensity across our holdings and explain the multi-year trend",
+        context={"workspace": "stewardiq"},
+    )
     resp = await agent_router.stream_agent_turn(
         req,
         turns=store,

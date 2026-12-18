@@ -584,15 +584,18 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
 
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Routing question…"})
-        try:
-            routing, _usage = await llm.complete_structured(
-                system=system_prompt(req.context.document is not None, skill),
-                prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
-                output_model=TurnRouting,
-            )
-        except Exception as exc:  # noqa: BLE001
-            yield _sse("error", {"detail": f"router model failed: {exc}"})
-            return
+        routing = try_fast_route(req.question, context, skill, history)
+        if routing is None:
+            try:
+                router_client = _router_llm(llm, settings)
+                routing, _usage = await router_client.complete_structured(
+                    system=system_prompt(req.context.document is not None, skill),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    output_model=TurnRouting,
+                )
+            except Exception as exc:  # noqa: BLE001
+                yield _sse("error", {"detail": f"router model failed: {exc}"})
+                return
 
         yield _sse("status", {
             "stage": "executing",
