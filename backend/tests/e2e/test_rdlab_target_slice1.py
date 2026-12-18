@@ -10,10 +10,11 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
+RD_LAB_SUGGESTIONS = ["Which companies have the highest theme exposure?", "Which emerging themes have new evidence?"]
 PANEL_PAGES = [  # the Ask tab asks about the workspace on these pages (spec context-panel: the per-page Ask ARP panels are gone)
-    ("/#/taxonomy/library", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
-    ("/#/valueChain", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
-    ("/#/designStrategy", "Ask about Theme Lab", ["Which runs failed?", "Which issues are open?"]),
+    ("/#/taxonomy/library", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/valueChain", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/designStrategy", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
 ]
 HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy/library", "/#/designStrategy", "/#/valueChain"]
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
@@ -83,7 +84,7 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     assert page.get_by_label("Question").bounding_box()["y"] + 38 <= 900
     _open(page, "/#/argus")
     expect(panel.get_by_label("Question")).to_have_attribute("placeholder", "Ask about Argus View")  # an empty chat follows the page
-    expect(panel.locator("li button")).to_have_text(["Which runs failed?", "Which issues are open?"])  # once /api/me has answered
+    expect(panel.locator("li button")).to_have_text(["Which extraction runs failed or need review?", "Which flagged values lack source citations?"])  # once /api/me has answered
 
 
 @pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy/library", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])

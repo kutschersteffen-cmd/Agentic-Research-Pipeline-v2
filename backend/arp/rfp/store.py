@@ -80,7 +80,8 @@ def set_run_status(project_id: int, run_status: str, **values) -> None:
         s.execute(update(m.RfpProject).where(m.RfpProject.id == project_id).values(run_status=run_status, **values))
 
 
-async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, settings=None) -> None:
+async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, settings=None, *,
+                   include_live_stewardship: bool = False) -> None:
     """Drafts every `no source` question again from the active library and reference documents; never touches edited,
     approved, left blank."""
     with transaction() as s:
@@ -95,7 +96,10 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
 
     async def one(question: str) -> Draft:
         async with limit:
-            return await draft_answer(question, entries, llm, verifier, today=day, settings=settings, documents=docs)
+            return await draft_answer(
+                question, entries, llm, verifier, today=day, settings=settings, documents=docs,
+                include_live_stewardship=include_live_stewardship,
+            )
 
     drafts: list[Draft] = await asyncio.gather(*(one(question) for _, question in todo))
     with transaction() as s:
@@ -109,7 +113,7 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
 
 
 async def detect_and_fill(project_id: int, data: bytes, suffix: str, llm: LLMClient, verifier: LLMClient,
-                          settings=None) -> None:
+                          settings=None, *, include_live_stewardship: bool = False) -> None:
     try:
         found, not_located = await detect_questions(Layout(data, suffix), llm)
         with transaction() as s:
@@ -119,7 +123,7 @@ async def detect_and_fill(project_id: int, data: bytes, suffix: str, llm: LLMCli
                 for i, d in enumerate(found)
             )
         set_run_status(project_id, "drafting", not_located=not_located)
-        await autofill(project_id, llm, verifier, settings)
+        await autofill(project_id, llm, verifier, settings, include_live_stewardship=include_live_stewardship)
         set_run_status(project_id, "done")
     except Exception:
         set_run_status(project_id, "failed")

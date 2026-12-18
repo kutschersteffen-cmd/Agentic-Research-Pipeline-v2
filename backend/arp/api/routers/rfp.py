@@ -23,11 +23,13 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
+from arp.rfp.stewardship_library import seed_dws_stewardship_library
 from arp.rfp.text import has_figures, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
     RfpApproveIn,
     RfpAssigneeIn,
+    RfpAutofillIn,
     RfpDocumentEdit,
     RfpDocumentOut,
     RfpLibraryEntryEdit,
@@ -35,6 +37,7 @@ from arp.schemas.rfp import (
     RfpLibraryImportOut,
     RfpProjectOut,
     RfpProjectSummary,
+    RfpStewardshipSyncOut,
 )
 
 router = APIRouter(prefix="/api/rfp", tags=["rfp"])
@@ -95,6 +98,13 @@ async def import_library(files: list[UploadFile] = File(...), llm=Depends(get_ll
         loaded.append((PurePath(f.filename).name, data))
     imported, dropped = await store.import_library(loaded, llm)
     return RfpLibraryImportOut(imported=imported, dropped=dropped)
+
+
+@router.post("/library/sync-stewardship", response_model=RfpStewardshipSyncOut, dependencies=[Depends(_approver)])
+def sync_stewardship_library() -> RfpStewardshipSyncOut:
+    """Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls)."""
+    counts = seed_dws_stewardship_library()
+    return RfpStewardshipSyncOut(**counts)
 
 
 @router.put("/library/{entry_id}", response_model=RfpLibraryEntryOut, dependencies=[Depends(_approver)])
@@ -201,6 +211,7 @@ async def create_project(
     file: UploadFile = File(...),
     investor: str = Form(..., min_length=1),
     due_date: date | None = Form(None),
+    include_live_stewardship: bool = Form(False),
     user: Principal = Depends(current_user),
     blobs=Depends(blob_store_dep),
     settings=Depends(settings_dep),
@@ -227,7 +238,7 @@ async def create_project(
         return run_id
 
     schedule_job("rfp_detect", create_fn=create, settings=settings, run_store=run_store,
-                 params=lambda _run_id: {"project_id": created["id"]})
+                 params=lambda _run_id: {"project_id": created["id"], "include_live_stewardship": include_live_stewardship})
     return get_project(created["id"])
 
 
@@ -239,10 +250,14 @@ def get_project(project_id: int) -> RfpProjectOut:
 
 @router.post("/projects/{project_id}/autofill", response_model=RfpProjectOut)
 async def autofill_project(
-    project_id: int, settings=Depends(settings_dep), run_store=Depends(get_run_store)
+    project_id: int,
+    body: RfpAutofillIn | None = None,
+    settings=Depends(settings_dep),
+    run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
     (its detection failed) finds them first."""
+    live = bool(body.include_live_stewardship) if body is not None else False
     # One transaction with the project row locked from the check to the new run_id, so two quick clicks start one run.
     with transaction() as s:
         p = s.get(m.RfpProject, project_id, with_for_update=True)
@@ -258,7 +273,7 @@ async def autofill_project(
             return run_id
 
         schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
-                     params={"project_id": project_id, "redetect": redetect})
+                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live})
     return get_project(project_id)
 
 

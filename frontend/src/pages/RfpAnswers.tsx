@@ -70,6 +70,7 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
   /** The number of files of a running library import; its result line stays until the next import starts. */
   const [importing, setImporting] = useState<number | null>(null);
   const [importResult, setImportResult] = useState<string | null>(null);
+  const [syncResult, setSyncResult] = useState<string | null>(null);
   const load = () => {
     api.listRfpProjects().then(setProjects, (e: Error) => setError(e.message));
     api.listRfpLibrary().then(setLibrary, (e: Error) => setError(e.message));
@@ -116,6 +117,16 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
     });
   }
 
+  function syncDwsLibrary() {
+    setSyncResult(null);
+    void act(async () => {
+      const res = await api.syncDwsStewardshipLibrary();
+      const line = `DWS Stewardship Statement synced: ${res.inserted} added, ${res.skipped} already present (${res.total} total).`;
+      setSyncResult(line);
+      announce(line);
+    });
+  }
+
   const approver = me?.role === "approver";
   return (
     <div className="rfp-library">
@@ -154,13 +165,19 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
         <h3>Answer library</h3>
         <p className="help-text">Past approved answers, searched first for every question.</p>
         {approver && (
-          <form className="inline-fields" onSubmit={importFiles}>
-            <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
-            <button disabled={busy}>Import past responses</button>
-          </form>
+          <div className="inline-fields">
+            <form className="inline-fields" onSubmit={importFiles}>
+              <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
+              <button disabled={busy}>Import past responses</button>
+            </form>
+            <button type="button" className="secondary" disabled={busy} onClick={syncDwsLibrary}>
+              Sync DWS Stewardship Statement
+            </button>
+          </div>
         )}
         {importing !== null && <ElapsedLine text={(seconds) => importingLine(importing, seconds)} />}
         {importResult && <p className="muted" role="status">{importResult}</p>}
+        {syncResult && <p className="muted" role="status">{syncResult}</p>}
         <div className="table-wrap">
           <table className="data-table">
             <thead><tr><th>Question</th><th>Answer</th><th>Source</th><th>Review by</th><th>Status</th><th /></tr></thead>
@@ -298,6 +315,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   const [project, setProject] = useState<RfpProject | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
+  const [liveStewardship, setLiveStewardship] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
   const [selected, setSelected] = useState<number | null>(null); // the question open in the panel's Answer tab
 
@@ -358,9 +376,20 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
           <input id="rfp-mine" type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Assigned to me
         </label>
         {me && rank[me.role] >= rank.analyst && (
-          <button className="secondary" onClick={() => void act(() => api.autofillRfp(id))}>
-            Auto-fill again
-          </button>
+          <>
+            <label className="field-label checkbox-label">
+              <input
+                id="rfp-live-stewardship"
+                type="checkbox"
+                checked={liveStewardship}
+                onChange={(e) => setLiveStewardship(e.target.checked)}
+              />{" "}
+              Live StewardIQ evidence (external-safe)
+            </label>
+            <button className="secondary" onClick={() => void act(() => api.autofillRfp(id, liveStewardship))}>
+              Auto-fill again
+            </button>
+          </>
         )}
         <button onClick={() => (unapproved > 0 ? setConfirmExport(true) : download())}>Download filled file</button>
         <a href={`#/agent/refine/rfp/${id}`} className="button-link secondary">Refine in Agent</a>

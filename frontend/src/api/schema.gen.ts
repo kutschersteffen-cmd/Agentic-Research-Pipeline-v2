@@ -6086,6 +6086,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/library/sync-stewardship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Stewardship Library
+         * @description Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).
+         */
+        post: operations["sync_stewardship_library_api_rfp_library_sync_stewardship_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/library/{entry_id}": {
         parameters: {
             query?: never;
@@ -13038,6 +13058,11 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /**
+             * Include Live Stewardship
+             * @default false
+             */
+            include_live_stewardship: boolean;
             /** Investor */
             investor: string;
         };
@@ -23008,6 +23033,14 @@ export interface components {
             /** User Id */
             user_id: string | null;
         };
+        /** RfpAutofillIn */
+        RfpAutofillIn: {
+            /**
+             * Include Live Stewardship
+             * @default false
+             */
+            include_live_stewardship: boolean;
+        };
         /** RfpDocumentEdit */
         RfpDocumentEdit: {
             /** Priority */
@@ -23209,6 +23242,15 @@ export interface components {
             title?: string | null;
             /** Written By */
             written_by?: string | null;
+        };
+        /** RfpStewardshipSyncOut */
+        RfpStewardshipSyncOut: {
+            /** Inserted */
+            inserted: number;
+            /** Skipped */
+            skipped: number;
+            /** Total */
+            total: number;
         };
         /** RiskAssessment */
         RiskAssessment: {
@@ -39522,6 +39564,26 @@ export interface operations {
             };
         };
     };
+    sync_stewardship_library_api_rfp_library_sync_stewardship_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpStewardshipSyncOut"];
+                };
+            };
+        };
+    };
     edit_library_entry_api_rfp_library__entry_id__put: {
         parameters: {
             query?: never;
@@ -39681,7 +39743,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RfpAutofillIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
