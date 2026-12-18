@@ -132,3 +132,34 @@ async def test_sandbox_execute_intersects_allowed_capabilities(monkeypatch):
                                 allowed_capabilities=["query_facts", "universe_build", "not_a_cap"])
     assert out["status"] == "done"
     assert minted == [["query_facts"]]
+
+
+@pytest.mark.asyncio
+async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches_big_tech(monkeypatch):
+    from arp.agent.skills import match_skill
+    from arp.api.routers import agent as agent_router
+    from arp.config import Settings
+    from arp.core.auth import Principal
+
+    matched = match_skill("What is our stance on Big Tech governance and proxy voting?")
+    assert matched is not None and matched.id == "voice-portfolio-stewardship"
+    assert "code" in matched.routes
+
+    async def fake_quant_explore(*_a, **_kw):
+        return {
+            "id": "exp-1",
+            "status": "done",
+            "result": [{"issuer": "Alphabet", "vote": "FOR"}],
+            "narrative": "## Bottom Line\nDWS cast 18 AGAINST votes.",
+            "narrative_unverified": [],
+        }
+
+    monkeypatch.setattr(agent_router.quant_loop, "explore", fake_quant_explore)
+    out = await agent_router._code(
+        "Big Tech governance", store=object(), settings=Settings(), principal=Principal(user_id="u1", name="u1", role="analyst"),
+        max_turns=3, skill=matched,
+    )
+    assert out["status"] == "done"
+    assert out["narrative"] == "## Bottom Line\nDWS cast 18 AGAINST votes."
+    assert out["narrative_unverified"] == []
+

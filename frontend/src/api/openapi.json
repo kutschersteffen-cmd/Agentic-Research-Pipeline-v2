@@ -1248,6 +1248,25 @@
       ],
       "title": "Exploration Id"
      },
+     "narrative": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narrative"
+     },
+     "narrative_unverified": {
+      "default": [],
+      "items": {
+       "type": "number"
+      },
+      "title": "Narrative Unverified",
+      "type": "array"
+     },
      "plan_id": {
       "anyOf": [
        {
