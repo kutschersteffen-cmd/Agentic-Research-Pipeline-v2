@@ -219,7 +219,7 @@ function App() {
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel();
-  const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
+  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
@@ -327,6 +327,8 @@ function App() {
           search={location.search}
           inbox={inboxCount || null}
           onSearch={() => setPaletteOpen(true)}
+          onAsk={chat.show}
+          askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
           leftShown={listShown}

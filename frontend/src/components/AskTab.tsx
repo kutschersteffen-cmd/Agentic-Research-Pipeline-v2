@@ -20,12 +20,15 @@ export function AskTab({ chat }: { chat: AskChatState }) {
   const threads = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads() });
   return (
     <div className="ask-tab">
-      <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
-      <div className="ask-tabs">
-        <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
-        <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
-          Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
-        </button>
+      <div className="ask-bar">
+        <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
+        <div className="ask-tabs">
+          <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
+          <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
+            Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
+          </button>
+          <a className="ask-full" href="#/agent" title="Open full-screen Agent workspace">Full</a>
+        </div>
       </div>
       {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
     </div>

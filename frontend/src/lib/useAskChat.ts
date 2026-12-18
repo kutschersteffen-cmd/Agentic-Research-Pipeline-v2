@@ -10,9 +10,15 @@ import { queryKeys } from "./queryClient";
 
 export type AskChatState = ReturnType<typeof useAskChat>;
 
+type AskAboutOptions = { skill?: string; format?: OutputFormatId; maxTurns?: number };
+
 /** What a page needs to ask: open the panel on `Ask`, or start a chat with a given context and the composer prefilled.
  * Pages rendered without the app shell get no-ops. */
-export const AskPanelContext = createContext<{ show: () => void; about: (context: TurnContext, text: string) => void; asking: boolean }>({ show: () => undefined, about: () => undefined, asking: false });
+export const AskPanelContext = createContext<{
+  show: () => void;
+  about: (context: TurnContext, text: string, opts?: AskAboutOptions) => void;
+  asking: boolean;
+}>({ show: () => undefined, about: () => undefined, asking: false });
 
 /** The Ask chat of the context panel (spec app-a1b-layout, slice 2; spec context-panel), kept in the app shell so it survives
  * page changes and the panel closing: its context, thread, answers and draft. `hash` is the page open (`#/<route>`) and
@@ -111,10 +117,13 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   }
 
   /** A page's `Ask about …` button: a new chat (the old one stays under Chats) with this context and the composer prefilled. */
-  function about(context: TurnContext, text: string) {
+  function about(context: TurnContext, text: string, opts?: AskAboutOptions) {
     if (turns.length > 0 || asking !== null) newChat();
     setPinned({ ...here, context });
     setDraft(text);
+    if (opts?.skill !== undefined) setSkillId(opts.skill);
+    if (opts?.format !== undefined) setOutputFormat(opts.format);
+    if (opts?.maxTurns !== undefined) setMaxTurns(opts.maxTurns);
     show();
   }
 

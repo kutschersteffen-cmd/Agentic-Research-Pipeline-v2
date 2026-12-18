@@ -38,6 +38,7 @@ function WorkspaceIcon({ id }: { id: WorkspaceId }) {
 }
 
 const SEARCH = "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.5 10.5 14 14";
+const ASK_ICON = "M8 2.5a5.5 5.5 0 0 0-4.7 8.4L2.5 13.5l2.7-.8A5.5 5.5 0 1 0 8 2.5z";
 const THEME = "M8 2.5a5.5 5.5 0 1 0 0 11zM8 2.5v11";
 const ACCOUNT = "M8 2.5a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM2.5 13.5c.6-2.6 2.7-4 5.5-4s4.9 1.4 5.5 4";
 const PANEL = "M2.5 2.5h11v11h-11zM10 2.5v11";
@@ -50,6 +51,8 @@ export function Rail({
   hash,
   inbox,
   onSearch,
+  onAsk,
+  askShown = false,
   panelShown,
   onPanel,
   leftShown,
@@ -61,6 +64,8 @@ export function Rail({
   search?: string;
   inbox: number | null;
   onSearch: () => void;
+  onAsk?: () => void;
+  askShown?: boolean;
   panelShown: boolean;
   onPanel: () => void;
   leftShown?: boolean;
@@ -155,6 +160,12 @@ export function Rail({
           <button type="button" className="wb-rail-left" aria-label="Left pane" title="Toggle workspace pane" aria-expanded={leftShown} onClick={onToggleLeft}>
             <span className="wb-icon"><LineIcon d={LEFT_PANE} /></span>
             <span className="wb-label">Workspace pane</span>
+          </button>
+        )}
+        {onAsk && (
+          <button type="button" className="wb-rail-ask" aria-label="Ask ARP" title="Ask ARP (/)" aria-pressed={askShown} aria-keyshortcuts="/" onClick={onAsk}>
+            <span className="wb-icon"><LineIcon d={ASK_ICON} /></span>
+            <span className="wb-label">Ask ARP</span>
           </button>
         )}
         <button type="button" className="wb-rail-panel" aria-label="Panel" title="Context panel (Ctrl Alt B)" aria-expanded={panelShown} aria-keyshortcuts="Control+Alt+B" onClick={onPanel}>

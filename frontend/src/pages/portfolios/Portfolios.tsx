@@ -1,8 +1,9 @@
-import { useContext, useMemo, useState, type DragEvent } from "react";
+import { useContext, useMemo, useRef, useState, type DragEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { FilterButton } from "../../components/workbench/FilterButton";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
+import { AskPanelContext } from "../../lib/useAskChat";
 import { alertsQuery, groupsQuery, portfoliosQuery } from "./portfolioQueries";
 import {
   SCOPE_LABEL, applyFilters, clientOf, distinct, liveAlertCounts, matchName, scopeMembers, sections, strategyOf,
@@ -16,6 +17,9 @@ const GROUP_BY: [GroupBy, string][] = [["none", "None"], ["strategy", "Strategy"
 export function Portfolios({ group }: { group: string | null }) {
   const queryClient = useQueryClient();
   const showPanel = useContext(PanelShowContext);
+  const ask = useContext(AskPanelContext);
+  const askRef = useRef(ask);
+  askRef.current = ask;
   const portfolios = useQuery(portfoliosQuery);
   const groups = useQuery(groupsQuery);
   const alerts = useQuery(alertsQuery);
@@ -49,7 +53,33 @@ export function Portfolios({ group }: { group: string | null }) {
       title: selected.name,
       detail: [strategyOf(selected), clientOf(selected)].filter(Boolean).join(" · ") || selected.portfolio_id,
       clearOnEscape: () => setSelectedId(null),
-      actions: <a className="btn-primary" href={`#/portfolios/${pid}`}>Open portfolio</a>,
+      actions: (
+        <>
+          <a className="btn-primary" href={`#/portfolios/${pid}`}>Open portfolio</a>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => askRef.current.about(
+              { workspace: "stewardiq" },
+              `Which companies in portfolio "${selected.name}" (${selected.portfolio_id}) have we engaged, on what themes, and what VOICE progress did they make?`,
+              { skill: "voice-portfolio-stewardship", format: "portfolio_table" },
+            )}
+          >
+            Ask Stewardship
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => askRef.current.about(
+              { workspace: "data_hub" },
+              `Run PCAF financed emissions and climate attribution for portfolio "${selected.name}" (${selected.portfolio_id}).`,
+              { skill: "pcaf-climate-attribution", format: "portfolio_table", maxTurns: 3 },
+            )}
+          >
+            Ask PCAF Climate
+          </button>
+        </>
+      ),
       tabs: {},
       panes: [{
         id: "overview",
