@@ -17,11 +17,48 @@ export type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
 /** What the Ask tab asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
 export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 
+export type OutputFormatId =
+  | "auto"
+  | "executive_brief"
+  | "portfolio_table"
+  | "issuer_dossier"
+  | "vote_rationale"
+  | "rfp_answer"
+  | "data_extract";
+
+export const OUTPUT_FORMATS: readonly { id: OutputFormatId; label: string }[] = [
+  { id: "auto", label: "Format: Auto" },
+  { id: "executive_brief", label: "Executive Brief" },
+  { id: "portfolio_table", label: "Portfolio Table" },
+  { id: "issuer_dossier", label: "Issuer Dossier" },
+  { id: "vote_rationale", label: "Vote Rationale" },
+  { id: "rfp_answer", label: "RFP / Client Answer" },
+  { id: "data_extract", label: "Data Extract" },
+] as const;
+
+/** Attach an explicit output format directive when the user selects one of the 6 canonical formats. */
+export function formatQuestion(question: string, format: OutputFormatId): string {
+  const trimmed = question.trim();
+  if (!trimmed || format === "auto") return trimmed;
+  const label = OUTPUT_FORMATS.find((f) => f.id === format)?.label;
+  return label ? `${trimmed}\n[Output format: ${label}]` : trimmed;
+}
+
 /** The page open at `hash` (`#/argus/run/R1`) as an Ask target. `title` is the page's title, as the tab shows it without ` · ARP`. */
 export function askContext(hash: string, title: string): AskPage {
-  const [tab, a, b] = hash.replace(/^#\/?/, "").split("?")[0].split("/").map(safeDecode);
+  const [rawPath, rawQuery = ""] = hash.replace(/^#\/?/, "").split("?");
+  const [tab, a, b] = rawPath.split("/").map(safeDecode);
+  const params = new URLSearchParams(rawQuery);
+  if ((tab === "rfp" || (tab === "agent" && params.get("mode") === "rfp")) && params.get("project")) {
+    return {
+      label: title || "RFP Answers",
+      kind: "Workspace",
+      context: { workspace: "stewardiq", document: { kind: "rfp", id: params.get("project")! } },
+    };
+  }
   if (tab === "argus" && b && ["monitor", "run", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
   if (tab === "argus" && a === "ledger" && b) return { label: title, kind: "Company", context: { workspace: "argus", company_id: b } };
+  if (tab === "issuer360" && a) return { label: title, kind: "Company", context: { workspace: "stewardiq", company_id: a } };
   if (tab === "companies" && a) return { label: title, kind: "Company", context: { workspace: "data_hub", company_id: a } };
   if (tab === "taxonomy" && b && (a === "theme" || a === "graph")) return { label: title, kind: "Theme", context: { workspace: "rd_lab", taxonomy_id: b } };
   const id = workspaceOfRoute(hash) ?? (tab === "argus" ? "argus" : null);
@@ -37,3 +74,36 @@ export const SUGGESTIONS: Record<AskKind, string[]> = {
   Company: ["Which documents back this company's latest values?", "What changed since the last report?"],
   Theme: ["Which companies are exposed to this theme?", "Which sources back this theme?"],
 };
+
+/** Workspace-tailored starter prompts for the Ask drawer. */
+export const WORKSPACE_SUGGESTIONS: Record<TurnContext["workspace"], string[]> = {
+  home: SUGGESTIONS.Home,
+  stewardiq: [
+    "What is our stance on Big Tech governance, how have we voted historically, and have we engaged?",
+    "Which portfolio companies have VOICE-eligible engagements and what progress did they make?",
+  ],
+  argus: ["Which extraction runs failed or need review?", "Which flagged values lack source citations?"],
+  transition: ["Which companies show walk-vs-talk gaps on transition targets?", "Which CapEx alignment claims lack evidence?"],
+  rd_lab: ["Which companies have the highest theme exposure?", "Which emerging themes have new evidence?"],
+  data_hub: ["Which issuers are missing latest XBRL filings?", "Which datasets have open reconciliation flags?"],
+};
+
+/** Context-aware starter suggestions for the Ask drawer based on page kind, workspace, and open document. */
+export function suggestionsFor(page: AskPage): string[] {
+  if (page.context.document?.kind === "rfp") {
+    return [
+      "Summarize our DWS Stewardship Policy stance and verified external voting counts for this RFP",
+      "Which VOICE-eligible engagements are approved for external client reporting?",
+    ];
+  }
+  if (page.kind === "Workspace") {
+    return WORKSPACE_SUGGESTIONS[page.context.workspace] ?? SUGGESTIONS.Workspace;
+  }
+  if (page.kind === "Company" && page.context.workspace === "stewardiq") {
+    return [
+      "Summarize this issuer's proxy voting history, overrides, and engagement milestones",
+      "What are the open stewardship objectives and VOICE level for this company?",
+    ];
+  }
+  return SUGGESTIONS[page.kind];
+}

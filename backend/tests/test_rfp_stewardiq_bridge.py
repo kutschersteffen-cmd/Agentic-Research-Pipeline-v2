@@ -160,3 +160,35 @@ async def test_draft_answer_combines_dws_library_and_live_stewardiq_evidence(mon
     assert any(s.get("entry_id") == shareholder_entry.id for s in draft.sources)
     assert any(s.get("document_id") == LIVE_STEWARDSHIP_DOC_ID for s in draft.sources)
     assert fake.voice_audiences == ["external"]
+
+
+def test_sync_stewardship_library_route_returns_counts(monkeypatch):
+    from arp.api.routers import rfp as rfp_router
+
+    monkeypatch.setattr(rfp_router, "seed_dws_stewardship_library", lambda: {"inserted": 14, "skipped": 0, "total": 14})
+    out = rfp_router.sync_stewardship_library()
+    assert out.model_dump() == {"inserted": 14, "skipped": 0, "total": 14}
+
+
+@pytest.mark.asyncio
+async def test_rfp_job_handler_forwards_include_live_stewardship(monkeypatch):
+    from arp.runtime import job_handlers
+
+    calls: list[tuple[str, bool]] = []
+
+    async def fake_autofill(_pid, _llm, _ver, _settings=None, *, include_live_stewardship=False):
+        calls.append(("autofill", include_live_stewardship))
+
+    monkeypatch.setattr(job_handlers, "build_llm_client", lambda _s: object())
+    monkeypatch.setattr(job_handlers, "build_verifier_llm_client", lambda _s: object())
+    monkeypatch.setattr(job_handlers.rfp_store, "autofill", fake_autofill)
+    monkeypatch.setattr(job_handlers.rfp_store, "set_run_status", lambda *_a, **_kw: None)
+    monkeypatch.setattr(job_handlers, "JobManager", lambda _rs: type("JM", (), {"finish_run": lambda *_: None})())
+
+    await job_handlers._rfp(
+        {"_run_id": "r1", "project_id": 7, "redetect": False, "include_live_stewardship": True},
+        settings=object(),
+        run_store=object(),
+    )
+    assert calls == [("autofill", True)]
+

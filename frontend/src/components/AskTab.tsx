@@ -2,7 +2,7 @@ import "./askTab.css";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { SUGGESTIONS, turnWorkspaceName } from "../lib/askContext";
+import { OUTPUT_FORMATS, suggestionsFor, turnWorkspaceName, type OutputFormatId } from "../lib/askContext";
 import { sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
@@ -33,7 +33,10 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 }
 
 function ThisChat({ chat }: { chat: AskChatState }) {
-  const { page, turns, asking, error, canAsk, draft, setDraft, focusTick, skillId, setSkillId, maxTurns, setMaxTurns } = chat;
+  const {
+    page, turns, asking, error, canAsk, draft, setDraft, focusTick,
+    skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
+  } = chat;
   const skillsQuery = useQuery({
     queryKey: ["agent", "skills"],
     queryFn: () => api.listAgentSkills().catch(() => []),
@@ -69,7 +72,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <p>Asks about {page.label}. Answers cite their source; nothing changes without your approval.</p>
             {canAsk && (
               <ul>
-                {SUGGESTIONS[page.kind].map((s) => (
+                {suggestionsFor(page).map((s) => (
                   <li key={s}><button type="button" onClick={() => void send(s)}>{s}</button></li>
                 ))}
               </ul>
@@ -103,6 +106,11 @@ function ThisChat({ chat }: { chat: AskChatState }) {
               <option value="">Skill: Auto</option>
               {(Array.isArray(skillsQuery.data) ? skillsQuery.data : []).map((s) => (
                 <option key={s.id} value={s.id}>{s.id}</option>
+              ))}
+            </select>
+            <select aria-label="Output format" value={outputFormat} onChange={(e) => setOutputFormat(e.target.value as OutputFormatId)}>
+              {OUTPUT_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>{f.label}</option>
               ))}
             </select>
             <select aria-label="Max turns" value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value))}>

@@ -2,7 +2,7 @@ import { createContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { AgentTurn, TurnContext } from "../types";
-import { askContext, type AskPage } from "./askContext";
+import { askContext, formatQuestion, type AskPage, type OutputFormatId } from "./askContext";
 import { askErrorText } from "./askError";
 import type { PanelTab } from "./contextPanel";
 import { plainKey } from "./keys";
@@ -28,6 +28,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [draft, setDraft] = useState("");
   const [skillId, setSkillId] = useState<string | null>(null);
   const [maxTurns, setMaxTurns] = useState<number>(1);
+  const [outputFormat, setOutputFormat] = useState<OutputFormatId>("auto");
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   });
 
   async function send(question: string): Promise<boolean> {
-    const q = question.trim();
+    const q = formatQuestion(question, outputFormat);
     if (!q || asking !== null || !canAsk) return false;
     const mine = chat.current;
     setPinned(page);
@@ -124,7 +125,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
 
   return {
     view, setView, page, turns, asking, error, loadError, canAsk, draft, setDraft, focusTick,
-    skillId, setSkillId, maxTurns, setMaxTurns,
+    skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
     ask: send,

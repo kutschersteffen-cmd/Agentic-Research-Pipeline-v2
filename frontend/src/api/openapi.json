@@ -5028,6 +5028,11 @@
       "title": "File",
       "type": "string"
      },
+     "include_live_stewardship": {
+      "default": false,
+      "title": "Include Live Stewardship",
+      "type": "boolean"
+     },
      "investor": {
       "minLength": 1,
       "title": "Investor",
@@ -34195,6 +34200,17 @@
     "title": "RfpAssigneeIn",
     "type": "object"
    },
+   "RfpAutofillIn": {
+    "properties": {
+     "include_live_stewardship": {
+      "default": false,
+      "title": "Include Live Stewardship",
+      "type": "boolean"
+     }
+    },
+    "title": "RfpAutofillIn",
+    "type": "object"
+   },
    "RfpDocumentEdit": {
     "properties": {
      "priority": {
@@ -34889,6 +34905,29 @@
      "file"
     ],
     "title": "RfpSourceOut",
+    "type": "object"
+   },
+   "RfpStewardshipSyncOut": {
+    "properties": {
+     "inserted": {
+      "title": "Inserted",
+      "type": "integer"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "inserted",
+     "skipped",
+     "total"
+    ],
+    "title": "RfpStewardshipSyncOut",
     "type": "object"
    },
    "RiskAssessment": {
@@ -65399,6 +65438,28 @@
     ]
    }
   },
+  "/api/rfp/library/sync-stewardship": {
+   "post": {
+    "description": "Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
+    "operationId": "sync_stewardship_library_api_rfp_library_sync_stewardship_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpStewardshipSyncOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sync Stewardship Library",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
   "/api/rfp/library/{entry_id}": {
    "put": {
     "operationId": "edit_library_entry_api_rfp_library__entry_id__put",
@@ -65615,6 +65676,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RfpAutofillIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {
