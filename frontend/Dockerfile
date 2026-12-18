@@ -33,7 +33,7 @@ ENV VITE_API_BASE=${VITE_API_BASE}
 RUN npm run build
 
 # 1.30 is nginx's current stable line (Alpine 3.24). Pinned by digest; Dependabot proposes bumps.
-FROM nginx:1.30-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS runtime
+FROM nginx:1.30-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS runtime
 
 RUN apk upgrade --no-cache
 

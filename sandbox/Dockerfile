@@ -4,7 +4,7 @@
 # The sandbox proxy (sandbox/server.mjs) with its Deno + Pyodide workers as its own container;
 # docker-compose.yml builds it as `sandbox`.
 FROM denoland/deno:bin-2.5.6@sha256:2f5f9d651af33c337767c423a340f76df35e35ff8ff4734210237b9c6fed94c7 AS deno
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 # Deno at the version sandbox/py/versions.json pins (the proxy exits on a mismatch).
 COPY --from=deno /deno /usr/local/bin/deno
 # The slim image leaves out the system CA certificates the Pyodide download needs; bzip2 unpacks Pyodide.
