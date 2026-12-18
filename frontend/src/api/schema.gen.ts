@@ -26540,6 +26540,11 @@ export interface components {
         };
         /** TurnExportRequest */
         TurnExportRequest: {
+            /**
+             * Allow Blocked
+             * @default false
+             */
+            allow_blocked: boolean;
             /** Capability */
             capability?: string | null;
             /** Narrative */

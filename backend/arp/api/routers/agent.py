@@ -551,14 +551,24 @@ class TurnExportRequest(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     result: Any = None
+    allow_blocked: bool = False
 
 
 @router.post("/turns/export-docx")
 def export_turn_docx(req: TurnExportRequest, _principal: Principal = Depends(current_user)) -> Response:
     """Export an AgentTurn as a cleanly formatted executive Word (.docx) brief."""
-    from arp.agent.export_docx import render_turn_docx
+    from arp.agent.export_docx import DisclosureBlockedError, render_turn_docx
 
-    data = render_turn_docx(req.model_dump())
+    try:
+        data = render_turn_docx(req.model_dump(), allow_blocked=req.allow_blocked)
+    except DisclosureBlockedError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": str(exc),
+                "scan": exc.scan.to_dict(),
+            },
+        ) from exc
     return Response(
         data,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from arp.compliance.disclosure_guard import PROMPT_GUARD_RULES, DisclosureScanResult, scan_texts
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.engagement import (
     EngagementIssue,
@@ -9,7 +10,7 @@ from arp.schemas.engagement import (
     ResearchDossier,
 )
 
-_LETTER_SYSTEM = """\
+_LETTER_SYSTEM = f"""\
 You are drafting an investor stewardship outreach letter on behalf of a \
 portfolio manager, in the fund's house style. Be specific and evidence- \
 based, referencing the dossier's findings rather than generic ESG \
@@ -18,26 +19,42 @@ respond to. Keep the tone professional and constructive, not adversarial \
 -- this is an opening engagement letter, not an escalation. \
 Every factual claim about the company must reuse a citation already \
 present in the dossier (matching doc_id and an exact quote); do not \
-introduce new unsourced claims."""
+introduce new unsourced claims. {PROMPT_GUARD_RULES}"""
 
-_TALKING_POINTS_SYSTEM = """\
+_TALKING_POINTS_SYSTEM = f"""\
 You are preparing talking points for a portfolio manager ahead of an \
 engagement meeting with company management. List concrete objectives for \
 the meeting and the specific points to raise, grounded in the dossier. \
 Prioritize the issue actually at hand; don't pad with generic ESG \
-boilerplate."""
+boilerplate. {PROMPT_GUARD_RULES}"""
 
-_SUMMARY_SYSTEM = """\
+_SUMMARY_SYSTEM = f"""\
 You are drafting a post-meeting summary from notes or a transcript of an \
 investor engagement meeting. Extract: a factual summary of what was \
 discussed, any commitments the company's representatives explicitly made \
 (only ones actually stated -- do not infer commitments that weren't \
 stated), and concrete follow-up actions for the fund. This summary will \
 be reviewed by a human before any commitment is logged as real, so err on \
-the side of precision over inference."""
+the side of precision over inference. {PROMPT_GUARD_RULES}"""
 
 
 _KIND = {"objective": "Objective", "commitment": "Commitment", "topic": "Watch topic"}
+
+
+def check_draft_disclosure(
+    draft: OutreachLetterDraft | MeetingTalkingPoints | MeetingSummaryDraft,
+) -> DisclosureScanResult:
+    """Scan a generated stewardship outreach letter, talking points, or meeting summary for disclosure risks."""
+    texts: list[str] = []
+    if isinstance(draft, OutreachLetterDraft):
+        texts.extend([draft.subject, draft.body])
+    elif isinstance(draft, MeetingTalkingPoints):
+        texts.extend([*draft.objectives, *draft.points])
+    elif isinstance(draft, MeetingSummaryDraft):
+        texts.append(draft.summary)
+        texts.extend(draft.commitments_identified)
+        texts.extend(draft.follow_up_actions)
+    return scan_texts(texts)
 
 
 def _dossier_context(dossier: ResearchDossier) -> str:
