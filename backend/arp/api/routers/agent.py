@@ -359,6 +359,8 @@ class AgentTurn(BaseModel):
     plan_id: str | None = None
     refine_turn_id: int | None = None
     skill: str | None = None
+    narrative: str | None = None
+    narrative_unverified: list[float] = []
 
 
 def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
@@ -378,7 +380,13 @@ async def _code(question: str, store: ExplorationStore, settings: Settings, prin
         return failed(f"no code was written for this question: {exc}")
     if found["status"] != "done":
         return {**failed(found["error"]), "exploration_id": found["id"]}
-    return {"status": "done", "result": found["result"], "exploration_id": found["id"]}
+    return {
+        "status": "done",
+        "result": found["result"],
+        "exploration_id": found["id"],
+        "narrative": found.get("narrative"),
+        "narrative_unverified": list(found.get("narrative_unverified") or []),
+    }
 
 
 async def _documents(question: str, company_id: str | None, user: Principal) -> dict:

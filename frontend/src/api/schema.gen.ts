@@ -11586,6 +11586,13 @@ export interface components {
             error?: string | null;
             /** Exploration Id */
             exploration_id?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /**
+             * Narrative Unverified
+             * @default []
+             */
+            narrative_unverified: number[];
             /** Plan Id */
             plan_id?: string | null;
             /** Question */
