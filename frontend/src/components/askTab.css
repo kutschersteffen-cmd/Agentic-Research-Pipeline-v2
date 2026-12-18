@@ -67,7 +67,11 @@
 .ask-csv-btn { height: 24px; padding: 0 8px; border: 1px solid var(--panel-border-strong) !important; border-radius: 5px; color: var(--muted); font-size: 11px; }
 .ask-csv-btn:hover { background: var(--arp-hover); color: var(--text); }
 .ask-footnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--panel-border); color: var(--muted); font-size: 11px; }
-.ask-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.ask-share-wrap { margin-top: 8px; }
+.ask-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.ask-disclosure-banner { font-size: 11px; line-height: 1.45; padding: 6px 8px; border-radius: 6px; border: 1px solid; }
+.ask-disclosure-block { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.ask-disclosure-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .ask-share-link { display: inline-flex; align-items: center; text-decoration: none; }
 
 @media (max-width: 640px) { .ask-composer textarea { font-size: 16px; } }

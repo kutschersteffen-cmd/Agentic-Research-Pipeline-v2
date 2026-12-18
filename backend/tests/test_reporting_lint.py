@@ -36,6 +36,7 @@ def test_every_rule_is_registered():
     assert set(RULES) == {
         "over_word_limit", "stock_ai_word", "not_x_but_y", "triad_repeat", "dash_overuse",
         "bold_label", "exclamation", "repeated_opener", "number_not_in_source", "chart_picture",
+        "disclosure_wording",
     }
 
 

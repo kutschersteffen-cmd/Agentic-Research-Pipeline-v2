@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
@@ -256,21 +257,40 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     }
   }
 
+  const scan = scanTurnDisclosure(turn);
+  const blocked = scan.hasBlock;
+
   return (
-    <div className="ask-share-bar" role="group" aria-label="Share or export answer">
-      <button type="button" className="ask-csv-btn" onClick={() => void onCopy()}>
-        {copied ? "Copied!" : "Copy brief"}
-      </button>
-      <button type="button" className="ask-csv-btn" disabled={exporting} onClick={() => void onDocx()}>
-        {exporting ? "Exporting…" : "Word (.docx)"}
-      </button>
-      <button type="button" className="ask-csv-btn" onClick={() => printTurnBrief(turn)}>
-        Print / PDF
-      </button>
-      <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
-        Deck ↗
-      </a>
-      {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
+    <div className="ask-share-wrap">
+      {scan.findings.length > 0 && (
+        <div
+          className={blocked ? "ask-disclosure-banner ask-disclosure-block" : "ask-disclosure-banner ask-disclosure-warn"}
+          role={blocked ? "alert" : "status"}
+        >
+          <strong>{blocked ? "Export blocked — prohibited disclosure wording:" : "Disclosure wording review:"}</strong>{" "}
+          {scan.findings.map((f, i) => (
+            <span key={`${f.ruleId}-${i}`}>
+              {i > 0 ? " · " : ""}
+              <code>{f.matchedText}</code> ({f.category}) — {f.suggestion}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="ask-share-bar" role="group" aria-label="Share or export answer">
+        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
+          {copied ? "Copied!" : "Copy brief"}
+        </button>
+        <button type="button" className="ask-csv-btn" disabled={exporting || blocked} onClick={() => void onDocx()} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
+          {exporting ? "Exporting…" : "Word (.docx)"}
+        </button>
+        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => printTurnBrief(turn)} title={blocked ? "Rewrite blocked disclosure wording before printing" : undefined}>
+          Print / PDF
+        </button>
+        <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
+          Deck ↗
+        </a>
+        {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
+      </div>
     </div>
   );
 }

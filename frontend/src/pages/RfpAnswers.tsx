@@ -4,6 +4,7 @@ import { ElapsedLine } from "../components/ElapsedLine";
 import { announce } from "../lib/announce";
 import { activatable } from "../lib/activatable";
 import { PanelShowContext, type PanelSelection } from "../lib/contextPanel";
+import { scanDisclosureText } from "../lib/disclosureGuard";
 import { importingLine, importResultLine } from "../lib/progress";
 import { STATUS_BADGE } from "../lib/rfp";
 import { errorDetail } from "../lib/themeLayers";
@@ -489,6 +490,16 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
         Answer
         <textarea id={`rfp-answer-${q.id}`} rows={3} value={answer} readOnly={!canEdit} onChange={(e) => setAnswer(e.target.value)} />
       </label>
+      {(() => {
+        const scan = scanDisclosureText(answer);
+        if (scan.findings.length === 0) return null;
+        return (
+          <p className={scan.hasBlock ? "error-text" : "help-text"} role={scan.hasBlock ? "alert" : "status"}>
+            <strong>{scan.hasBlock ? "Prohibited disclosure wording:" : "Disclosure wording review:"}</strong>{" "}
+            {scan.findings.map((f) => `[${f.severity}] '${f.matchedText}' (${f.category}) — ${f.suggestion}`).join(" · ")}
+          </p>
+        );
+      })()}
       {q.sources.length > 0 && (
         <ul>
           {q.sources.map((s, i) => (
@@ -525,7 +536,7 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
             {q.flags.map((f) => (
               <label key={f}>
                 <input type="checkbox" checked={confirmed.includes(f)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, f] : confirmed.filter((x) => x !== f))} />
-                {f === "check figure" ? "Figures checked" : "Stale source checked"}
+                {f === "check figure" ? "Figures checked" : f === "disclosure wording" ? "Disclosure wording checked" : "Stale source checked"}
               </label>
             ))}
             <button disabled={q.flags.some((f) => !confirmed.includes(f))} onClick={() => void act(() => api.approveRfp(projectId, q.id, confirmed))}>

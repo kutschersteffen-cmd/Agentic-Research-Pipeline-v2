@@ -15,6 +15,8 @@ from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Inches, Pt, RGBColor
 
+from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
+
 _FORMAT_RE = re.compile(r"\s*\[Output format:\s*([^\]]+)\]\s*$")
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
 _NAVY = RGBColor(0x0F, 0x2B, 0x46)
@@ -182,7 +184,21 @@ def _add_divider(doc: Document) -> None:
     p_pr.append(p_bdr)
 
 
-def _add_footer(doc: Document, payload: dict[str, Any], result: Any) -> None:
+class DisclosureBlockedError(ValueError):
+    """Raised when an AgentTurn export contains BLOCK-level public-disclosure wording."""
+
+    def __init__(self, scan: DisclosureScanResult) -> None:
+        self.scan = scan
+        phrases = ", ".join(f"'{f.matched_text}' ({f.category})" for f in scan.blocked)
+        super().__init__(f"Public disclosure language guard blocked export: {phrases}")
+
+
+def _add_footer(
+    doc: Document,
+    payload: dict[str, Any],
+    result: Any,
+    scan: DisclosureScanResult | None = None,
+) -> None:
     _add_divider(doc)
     meta = [f"Route: {payload.get('route') or 'read'}"]
     if payload.get("capability"):
@@ -198,6 +214,9 @@ def _add_footer(doc: Document, payload: dict[str, Any], result: Any) -> None:
             notes.append(f"{result['masked_l3_count']} unvalidated L3+ claims withheld")
         if notes:
             foot_lines.append("VOICE Compliance Footnote: " + "; ".join(notes) + ".")
+    if scan and scan.findings:
+        flagged = "; ".join(f"[{f.severity}] '{f.matched_text}'" for f in scan.findings)
+        foot_lines.append(f"Disclosure Language Review Notice: {flagged}.")
     for line in foot_lines:
         fp = doc.add_paragraph()
         fp.paragraph_format.space_after = Pt(2)
@@ -206,8 +225,12 @@ def _add_footer(doc: Document, payload: dict[str, Any], result: Any) -> None:
         rf.font.color.rgb = _SLATE
 
 
-def render_turn_docx(payload: dict[str, Any]) -> bytes:
+def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) -> bytes:
     """Build a cleanly formatted executive Word (.docx) document from an AgentTurn payload."""
+    scan = scan_texts(extract_turn_texts(payload))
+    if scan.has_block and not allow_blocked:
+        raise DisclosureBlockedError(scan)
+
     doc = Document()
     for sec in doc.sections:
         sec.top_margin = Inches(0.75)
@@ -262,7 +285,7 @@ def render_turn_docx(payload: dict[str, Any]) -> bytes:
     elif isinstance(result, dict) and isinstance(result.get("answer_text"), str) and result["answer_text"].strip():
         _add_markdown_body(doc, result["answer_text"])
     _add_data_table(doc, _extract_rows(result))
-    _add_footer(doc, payload, result)
+    _add_footer(doc, payload, result, scan)
 
     buf = io.BytesIO()
     doc.save(buf)

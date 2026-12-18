@@ -44179,6 +44179,11 @@
    },
    "TurnExportRequest": {
     "properties": {
+     "allow_blocked": {
+      "default": false,
+      "title": "Allow Blocked",
+      "type": "boolean"
+     },
      "capability": {
       "anyOf": [
        {

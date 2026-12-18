@@ -5,6 +5,7 @@
  * - CSV export for tabular results */
 import { downloadFile } from "../api/client";
 import type { AgentTurn } from "../types";
+import { scanTurnDisclosure } from "./disclosureGuard";
 
 type Row = Record<string, unknown>;
 const FORMAT_RE = /\s*\[Output format:\s*([^\]]+)\]\s*$/;
@@ -144,6 +145,10 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
   }
   if (isRow(turn.result) && typeof turn.result.masked_l3_count === "number") {
     notes.push(`${turn.result.masked_l3_count} unvalidated L3+ claims withheld`);
+  }
+  const scan = scanTurnDisclosure(turn);
+  if (scan.findings.length > 0) {
+    notes.push(`Disclosure Review: ${scan.findings.map((f) => `[${f.severity}] '${f.matchedText}'`).join("; ")}`);
   }
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(text)}</title>`
