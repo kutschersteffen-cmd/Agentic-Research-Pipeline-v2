@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
@@ -539,3 +540,27 @@ def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), princip
     if found is None:
         raise HTTPException(404, "turn not found")
     return found
+
+
+class TurnExportRequest(BaseModel):
+    question: str = Field(min_length=1)
+    route: str = "read"
+    skill: str | None = None
+    capability: str | None = None
+    reason: str | None = None
+    narrative: str | None = None
+    narrative_unverified: list[float] = []
+    result: Any = None
+
+
+@router.post("/turns/export-docx")
+def export_turn_docx(req: TurnExportRequest, _principal: Principal = Depends(current_user)) -> Response:
+    """Export an AgentTurn as a cleanly formatted executive Word (.docx) brief."""
+    from arp.agent.export_docx import render_turn_docx
+
+    data = render_turn_docx(req.model_dump())
+    return Response(
+        data,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": 'attachment; filename="arp-executive-brief.docx"'},
+    )

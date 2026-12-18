@@ -44177,6 +44177,80 @@
     "title": "TurnDocument",
     "type": "object"
    },
+   "TurnExportRequest": {
+    "properties": {
+     "capability": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capability"
+     },
+     "narrative": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Narrative"
+     },
+     "narrative_unverified": {
+      "default": [],
+      "items": {
+       "type": "number"
+      },
+      "title": "Narrative Unverified",
+      "type": "array"
+     },
+     "question": {
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "result": {
+      "title": "Result"
+     },
+     "route": {
+      "default": "read",
+      "title": "Route",
+      "type": "string"
+     },
+     "skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "TurnExportRequest",
+    "type": "object"
+   },
    "TurnThread": {
     "properties": {
      "thread_id": {
@@ -49152,6 +49226,46 @@
      }
     },
     "summary": "Post Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/export-docx": {
+   "post": {
+    "description": "Export an AgentTurn as a cleanly formatted executive Word (.docx) brief.",
+    "operationId": "export_turn_docx_api_agent_turns_export_docx_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TurnExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Turn Docx",
     "tags": [
      "agent"
     ]

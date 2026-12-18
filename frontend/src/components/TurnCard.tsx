@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
 type Row = Record<string, unknown>;
@@ -226,12 +227,61 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   return null;
 }
 
+function ShareBar({ turn }: { turn: AgentTurn }) {
+  const [copied, setCopied] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportErr, setExportErr] = useState<string | null>(null);
+
+  const hasContent = (typeof turn.narrative === "string" && turn.narrative.trim().length > 0)
+    || (isRow(turn.result) && Object.keys(turn.result).length > 0)
+    || (isRowList(turn.result) && turn.result.length > 0);
+  if (turn.status !== "done" || (turn.route !== "read" && turn.route !== "code") || !hasContent) return null;
+
+  async function onCopy() {
+    setExportErr(null);
+    await copyTurnToClipboard(turn);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function onDocx() {
+    setExportErr(null);
+    setExporting(true);
+    try {
+      await downloadTurnDocx(turn);
+    } catch (e) {
+      setExportErr((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div className="ask-share-bar" role="group" aria-label="Share or export answer">
+      <button type="button" className="ask-csv-btn" onClick={() => void onCopy()}>
+        {copied ? "Copied!" : "Copy brief"}
+      </button>
+      <button type="button" className="ask-csv-btn" disabled={exporting} onClick={() => void onDocx()}>
+        {exporting ? "Exporting…" : "Word (.docx)"}
+      </button>
+      <button type="button" className="ask-csv-btn" onClick={() => printTurnBrief(turn)}>
+        Print / PDF
+      </button>
+      <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
+        Deck ↗
+      </a>
+      {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
+    </div>
+  );
+}
+
 /** One answered turn of the pinned Ask ARP panel: what came back by route, and which route the router took and why. */
 export function TurnCard({ turn }: { turn: AgentTurn }) {
   return (
     <div className="ask-card">
       {turn.skill && <p className="ask-skill-badge" data-skill={turn.skill}>{`Skill: ${turn.skill}`}</p>}
       <TurnBody turn={turn} />
+      <ShareBar turn={turn} />
       <details className="help-text">
         <summary>Why this answer</summary>
         <p>{`Route: ${turn.route}`}</p>

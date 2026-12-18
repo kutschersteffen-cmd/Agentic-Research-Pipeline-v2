@@ -380,6 +380,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/export-docx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Turn Docx
+         * @description Export an AgentTurn as a cleanly formatted executive Word (.docx) brief.
+         */
+        post: operations["export_turn_docx_api_agent_turns_export_docx_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/{turn_id}": {
         parameters: {
             query?: never;
@@ -26518,6 +26538,31 @@ export interface components {
              */
             kind: "deck" | "rfp" | "storyline";
         };
+        /** TurnExportRequest */
+        TurnExportRequest: {
+            /** Capability */
+            capability?: string | null;
+            /** Narrative */
+            narrative?: string | null;
+            /**
+             * Narrative Unverified
+             * @default []
+             */
+            narrative_unverified: number[];
+            /** Question */
+            question: string;
+            /** Reason */
+            reason?: string | null;
+            /** Result */
+            result?: unknown;
+            /**
+             * Route
+             * @default read
+             */
+            route: string;
+            /** Skill */
+            skill?: string | null;
+        };
         /** TurnThread */
         TurnThread: {
             /** Thread Id */
@@ -28518,6 +28563,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_turn_docx_api_agent_turns_export_docx_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
