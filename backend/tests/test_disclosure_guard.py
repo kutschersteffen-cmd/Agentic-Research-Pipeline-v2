@@ -234,3 +234,114 @@ class TestPresentationAndDraftingSurfaces:
             follow_up_actions=["Review public filing"],
         )
         assert check_draft_disclosure(summary).has_block is True
+
+
+class _FakeRewriteLLM:
+    def __init__(self, response_text: str | Exception) -> None:
+        self.response_text = response_text
+        self.calls: list[dict] = []
+
+    async def complete_structured(self, *, system: str, prompt: str, output_model):
+        from arp.platform.llm.base import LLMUsage
+
+        self.calls.append({"system": system, "prompt": prompt, "output_model": output_model})
+        if isinstance(self.response_text, Exception):
+            raise self.response_text
+        return output_model(narrative=self.response_text), LLMUsage(
+            input_tokens=120, output_tokens=60, model="claude-sonnet-4-5"
+        )
+
+
+class TestQuantLoopDisclosureAutoRewrite:
+    def test_quant_system_embeds_disclosure_rules(self) -> None:
+        from arp.agent.quant_loop import QUANT_SYSTEM
+
+        assert PROMPT_GUARD_RULES in QUANT_SYSTEM
+
+    @pytest.mark.asyncio
+    async def test_clean_narrative_skips_llm(self) -> None:
+        from arp.agent.quant_loop import _maybe_rewrite_disclosure
+        from arp.config import Settings
+
+        settings = Settings()
+        llm = _FakeRewriteLLM("unused")
+        end = {
+            "status": "done",
+            "final_artifact_id": "a1",
+            "narrative": "We raised board independence in Q1 2026. Separately, the company appointed a lead director.",
+            "narrative_unverified": [],
+        }
+        out, cost = await _maybe_rewrite_disclosure(settings, end, {"a1": {"payload_json": []}}, 0.01, 1.0, llm)
+        assert out == end
+        assert cost == 0.0
+        assert llm.calls == []
+
+    @pytest.mark.asyncio
+    async def test_blocked_narrative_is_rewritten_and_numbers_reverified(self) -> None:
+        from arp.agent.quant_loop import NarrativeRewrite, _maybe_rewrite_disclosure
+        from arp.config import Settings
+
+        settings = Settings()
+        safe = (
+            "We raised dual-class voting during our 2026 meeting and cast 18 against votes. "
+            "Separately, in 2026 the company announced a governance review."
+        )
+        llm = _FakeRewriteLLM(safe)
+        end = {
+            "status": "done",
+            "final_artifact_id": "a1",
+            "narrative": "Following our engagement, the company announced a governance review after 18 against votes.",
+            "narrative_unverified": [],
+        }
+        artifacts = {"a1": {"payload_json": {"against_votes": 18}}}
+        out, cost = await _maybe_rewrite_disclosure(settings, end, artifacts, 0.01, 1.0, llm)
+
+        assert len(llm.calls) == 1
+        assert llm.calls[0]["output_model"] is NarrativeRewrite
+        assert "Following our engagement" in llm.calls[0]["prompt"]
+        assert out["narrative"] == safe
+        assert out["narrative_unverified"] == []
+        assert out["disclosure_rewritten"] is True
+        assert cost > 0.0
+
+    @pytest.mark.asyncio
+    async def test_rewrite_rejects_still_blocked_output_and_handles_errors(self) -> None:
+        from arp.agent.quant_loop import _maybe_rewrite_disclosure
+        from arp.config import Settings
+
+        settings = Settings()
+        orig = {
+            "status": "done",
+            "final_artifact_id": "a1",
+            "narrative": "Following our engagement, the board acted.",
+            "narrative_unverified": [],
+        }
+        still_bad = _FakeRewriteLLM("After we engaged with the board, the board acted.")
+        out, cost = await _maybe_rewrite_disclosure(settings, orig, {"a1": {"payload_json": {}}}, 0.01, 1.0, still_bad)
+        assert out["narrative"] == orig["narrative"]
+        assert "disclosure_rewritten" not in out
+        assert cost > 0.0
+
+        failing = _FakeRewriteLLM(RuntimeError("upstream timeout"))
+        out2, cost2 = await _maybe_rewrite_disclosure(settings, orig, {"a1": {"payload_json": {}}}, 0.01, 1.0, failing)
+        assert out2 == orig
+        assert cost2 == 0.0
+
+    @pytest.mark.asyncio
+    async def test_rewrite_respects_budget_cap_and_standins(self, tmp_path) -> None:
+        from arp.agent.quant_loop import _maybe_rewrite_disclosure
+        from arp.config import Settings
+
+        orig = {
+            "status": "done",
+            "final_artifact_id": "a1",
+            "narrative": "Following our engagement, the board acted.",
+            "narrative_unverified": [],
+        }
+        llm = _FakeRewriteLLM("Safe rewrite.")
+        # Cost cap already reached
+        out, cost = await _maybe_rewrite_disclosure(Settings(), orig, {}, 1.0, 1.0, llm)
+        assert out == orig and cost == 0.0 and llm.calls == []
+        # Stand-ins mode active
+        out2, cost2 = await _maybe_rewrite_disclosure(Settings(standins_dir=tmp_path), orig, {}, 0.0, 1.0, llm)
+        assert out2 == orig and cost2 == 0.0 and llm.calls == []
