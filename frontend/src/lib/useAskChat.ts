@@ -36,8 +36,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [maxTurns, setMaxTurns] = useState<number>(1);
   const [outputFormat, setOutputFormat] = useState<OutputFormatId>("auto");
   const [asking, setAsking] = useState<string | null>(null);
-  const [streamStatus, setStreamStatus] = useState<string | null>(null);
-  const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0); // bumped to put the cursor in the composer
@@ -67,28 +65,15 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     const mine = chat.current;
     setPinned(page);
     setAsking(formatted);
-    setStreamStatus(null);
-    setStreamText("");
     setError(null);
-    const reqBody = {
-      question: formatted,
-      context: page.context,
-      thread_id: threadId,
-      ...(skillId ? { skill: skillId } : {}),
-      ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
-    };
     try {
-      const postIsMocked = "mock" in api.postAgentTurn;
-      const turn = !postIsMocked && typeof api.streamAgentTurn === "function"
-        ? await api.streamAgentTurn(reqBody, {
-            onStatus: (ev) => {
-              if (mine === chat.current && ev.label) setStreamStatus(ev.label);
-            },
-            onDelta: (chunk) => {
-              if (mine === chat.current) setStreamText((prev) => prev + chunk);
-            },
-          })
-        : await api.postAgentTurn(reqBody);
+      const turn = await api.postAgentTurn({
+        question: formatted,
+        context: page.context,
+        thread_id: threadId,
+        ...(skillId ? { skill: skillId } : {}),
+        ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
+      });
       if (mine !== chat.current) return false;
       setTurns((xs) => [...xs, turn]);
       setThreadId(turn.thread_id);
@@ -98,11 +83,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       if (mine === chat.current) setError({ question: formatted, text: askErrorText(e) });
       return false;
     } finally {
-      if (mine === chat.current) {
-        setAsking(null);
-        setStreamStatus(null);
-        setStreamText("");
-      }
+      if (mine === chat.current) setAsking(null);
     }
   }
 
@@ -112,8 +93,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     setThreadId(undefined);
     setError(null);
     setAsking(null);
-    setStreamStatus(null);
-    setStreamText("");
     setPinned(null);
     setView("chat");
     setFocusTick((n) => n + 1);
@@ -130,8 +109,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       setPinned(page);
       setError(null);
       setAsking(null);
-      setStreamStatus(null);
-      setStreamText("");
       setView("chat");
       setFocusTick((n) => n + 1);
     } catch (e) {
@@ -157,7 +134,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   }
 
   return {
-    view, setView, page, turns, asking, streamStatus, streamText, error, loadError, canAsk, draft, setDraft, focusTick,
+    view, setView, page, turns, asking, error, loadError, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),

@@ -73,6 +73,5 @@
 .ask-disclosure-block { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 .ask-disclosure-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .ask-share-link { display: inline-flex; align-items: center; text-decoration: none; }
-.ask-stream-preview { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--panel-border-strong); border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: var(--text); background: var(--surface-subtle, #f8fafc); }
 
 @media (max-width: 640px) { .ask-composer textarea { font-size: 16px; } }
