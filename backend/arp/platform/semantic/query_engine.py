@@ -327,6 +327,25 @@ class QueryStewardshipPolicyResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+class QueryStewardshipBriefRequest(BaseModel):
+    query: str | None = Field(None, max_length=200)
+    portfolio_id: str | None = None
+    company_ids: list[str] | None = None
+    date_from: str | None = None
+    date_to: str | None = None
+    as_of: str | None = None
+    audience: Literal["external", "internal_audit"] = "external"
+    limit: int = Field(20, ge=1, le=100)
+
+
+class QueryStewardshipBriefResponse(BaseModel):
+    audience: str = "external"
+    summary: dict[str, Any] = {}
+    answer_text: str
+    rows: list[dict[str, Any]] = []
+    provenance: ProvenanceEnvelope
+
+
 class QueryOperationsRequest(BaseModel):
     target: Literal["issues", "outputs", "feeds"]
     filters: dict[str, str | int | float | bool | None] = {}
@@ -971,21 +990,132 @@ def query_voice_ledger(req: QueryVoiceLedgerRequest, principal: Principal) -> Qu
     )
 
 
+_POLICY_CACHE_TTL_S = 60.0
+_POLICY_CACHE: dict[tuple[Any, ...], tuple[float, QueryStewardshipPolicyResponse]] = {}
+
+
+def clear_policy_cache() -> None:
+    """Clear the short-TTL stewardship policy cache (used by tests and policy refreshes)."""
+    _POLICY_CACHE.clear()
+
+
 def query_stewardship_policy(
     req: QueryStewardshipPolicyRequest, principal: Principal,
 ) -> QueryStewardshipPolicyResponse:
+    import time
+
     _ = principal
+    key = (req.query, req.programme_id, req.sector_code, req.pillar, req.include_documents, req.doc_limit)
+    now = time.monotonic()
+    cached = _POLICY_CACHE.get(key)
+    if cached is not None and (now - cached[0]) < _POLICY_CACHE_TTL_S:
+        return cached[1]
     data = registry.get("StewardshipSource").policy(
         req.query, programme_id=req.programme_id, sector_code=req.sector_code, pillar=req.pillar,
         include_documents=req.include_documents, doc_limit=req.doc_limit,
     )
     envelope = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0)
-    return QueryStewardshipPolicyResponse(
+    resp = QueryStewardshipPolicyResponse(
         programmes=data.get("programmes", []), expectations=data.get("expectations", []),
         objective_library=data.get("objective_library", []),
         sector_material_risks=data.get("sector_material_risks", []),
         rfp_library_entries=data.get("rfp_library_entries", []),
         document_passages=data.get("document_passages", []), provenance=envelope,
+    )
+    _POLICY_CACHE[key] = (now, resp)
+    return resp
+
+
+def _format_stewardship_brief(
+    req: QueryStewardshipBriefRequest,
+    policy: QueryStewardshipPolicyResponse,
+    votes: QueryVotesResponse,
+    eng: QueryStewardshipResponse,
+) -> tuple[dict[str, Any], str, list[dict[str, Any]]]:
+    summary = {
+        "policy_expectations": len(policy.expectations),
+        "approved_qa_entries": len(policy.rfp_library_entries),
+        "votes_total": votes.summary.total_items,
+        "against_management": votes.summary.against_management_count,
+        "vote_overrides": votes.summary.override_count,
+        "active_engagements": len(eng.rows),
+    }
+    lines = [
+        "## Bottom Line",
+        (
+            f"House stewardship data covers **{summary['policy_expectations']}** policy expectations, "
+            f"**{summary['approved_qa_entries']}** approved library Q&As, **{summary['votes_total']}** proxy votes "
+            f"(**{summary['against_management']}** against management; **{summary['vote_overrides']}** overrides), "
+            f"and **{summary['active_engagements']}** stewardship engagements."
+        ),
+    ]
+    if policy.rfp_library_entries:
+        lines.append("\n## House Stance (Approved Library & Policy)")
+        for entry in policy.rfp_library_entries[:3]:
+            q = entry.get("question") or entry.get("title") or "Approved Stance"
+            a = str(entry.get("answer") or "")[:240].strip()
+            lines.append(f"- **{q}**: {a}")
+    elif policy.expectations:
+        lines.append("\n## House Stance (Programme Expectations)")
+        for exp in policy.expectations[:3]:
+            title = exp.get("title") or exp.get("name") or exp.get("expectation_id") or "Expectation"
+            desc = str(exp.get("description") or exp.get("summary") or "")[:220].strip()
+            lines.append(f"- **{title}**: {desc}")
+    lines.append("\n## Voting & Engagement Snapshot")
+    lines.append(
+        f"- **Proxy Voting**: {votes.summary.total_items} items recorded "
+        f"({votes.summary.against_management_count} against management, {votes.summary.override_count} policy overrides)."
+    )
+    lines.append(
+        f"- **Engagements**: {len(eng.rows)} engagements in scope"
+        + (f" (audience={req.audience})." if req.audience else ".")
+    )
+    rows: list[dict[str, Any]] = [
+        {
+            "issuer": r.issuer_name or r.company_id or "—",
+            "date": r.meeting_date or "—",
+            "proposal": r.description or (", ".join(r.categories) if r.categories else "—"),
+            "vote": r.vote or r.final_direction or "—",
+            "vs_management": "Against" if r.against_management else "With",
+            "override": "Yes" if r.override_reason else "No",
+        }
+        for r in votes.rows[: req.limit]
+    ]
+    return summary, "\n".join(lines), rows
+
+
+def query_stewardship_brief(
+    req: QueryStewardshipBriefRequest, principal: Principal,
+) -> QueryStewardshipBriefResponse:
+    """Parallel composite stewardship read (<1s): fetches policy, votes, and engagements concurrently."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    policy_req = QueryStewardshipPolicyRequest(query=req.query, include_documents=True, doc_limit=5)
+    votes_req = QueryVotesRequest(
+        portfolio_id=req.portfolio_id, company_ids=req.company_ids, date_from=req.date_from,
+        date_to=req.date_to, as_of=req.as_of, summary_only=False, limit=req.limit,
+    )
+    eng_req = QueryStewardshipRequest(
+        portfolio_id=req.portfolio_id, company_ids=req.company_ids, date_from=req.date_from,
+        date_to=req.date_to, as_of=req.as_of, include_activities=False, limit=req.limit,
+    )
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_policy = pool.submit(query_stewardship_policy, policy_req, principal)
+        f_votes = pool.submit(query_votes, votes_req, principal)
+        f_eng = pool.submit(query_stewardship, eng_req, principal)
+        policy, votes, eng = f_policy.result(), f_votes.result(), f_eng.result()
+
+    summary, answer_text, rows = _format_stewardship_brief(req, policy, votes, eng)
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR,
+        as_of=req.as_of,
+        coverage_by_tier={},
+        missing_count=votes.provenance.missing_count + eng.provenance.missing_count,
+        unmapped_keys=sorted(set(votes.provenance.unmapped_keys) | set(eng.provenance.unmapped_keys)),
+        restricted_issuers=sorted(set(votes.provenance.restricted_issuers) | set(eng.provenance.restricted_issuers)),
+    )
+    return QueryStewardshipBriefResponse(
+        audience=req.audience, summary=summary, answer_text=answer_text, rows=rows, provenance=envelope,
     )
 
 

@@ -175,6 +175,7 @@ PRIMITIVES = {
     "query_votes": qe.query_votes,
     "query_voice_ledger": qe.query_voice_ledger,
     "query_stewardship_policy": qe.query_stewardship_policy,
+    "query_stewardship_brief": qe.query_stewardship_brief,
     "query_operations": lambda args, _p: qe.query_operations(args),
     "traverse_relations": lambda args, _p: qe.traverse_relations(args, registry.get("RelationSource")),
     "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),

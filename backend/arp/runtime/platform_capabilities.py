@@ -93,6 +93,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),
     _read("query_stewardship_policy", "Hybrid house stewardship stance: structured programmes, expectations, sector risks and policy passages.",
           qe.QueryStewardshipPolicyRequest, "QueryStewardshipPolicyResponse", qe.query_stewardship_policy),
+    _read("query_stewardship_brief", "Parallel composite stewardship executive brief combining house stance, proxy votes and engagements in one fast read.",
+          qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
     _run("universe_build", "Build a theme universe from a saved company universe.", UniverseBuild),
