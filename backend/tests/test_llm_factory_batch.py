@@ -8,7 +8,13 @@ from tests.postgres_helpers import pg_dsn
 
 
 def _settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    return Settings(
+        anthropic_api_key="unused",
+        llm_model="claude-sonnet-5-5",
+        llm_verifier_model="claude-opus-5-5",
+        runs_dir=tmp_path / "runs",
+        cache_dir=tmp_path / "cache",
+    )
 
 
 def test_batch_settings_off_is_identity(tmp_path):

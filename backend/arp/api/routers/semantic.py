@@ -181,6 +181,15 @@ def query_stewardship_policy(
     return _run(qe.query_stewardship_policy, req, user)
 
 
+@query_router.post("/stewardship-brief", operation_id="query_stewardship_brief",
+                   response_model=qe.QueryStewardshipBriefResponse)
+def query_stewardship_brief(
+    req: qe.QueryStewardshipBriefRequest, user: Principal = Depends(current_user),
+) -> qe.QueryStewardshipBriefResponse:
+    """Parallel composite stewardship executive brief combining house stance, proxy votes and engagements."""
+    return _run(qe.query_stewardship_brief, req, user)
+
+
 @query_router.post("/operations", operation_id="query_operations", response_model=qe.QueryOperationsResponse)
 def query_operations(req: qe.QueryOperationsRequest) -> qe.QueryOperationsResponse:
     """Data Hub open issues, output catalog or feed freshness, filtered without any model call."""

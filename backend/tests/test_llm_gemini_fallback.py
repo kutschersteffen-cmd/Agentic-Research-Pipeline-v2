@@ -49,6 +49,8 @@ def credit_error():
 
 def settings(tmp_path, anthropic_key=ANT, gemini_key=GEM, **kw):
     kw.setdefault("llm_cache_enabled", False)
+    kw.setdefault("llm_model", "claude-sonnet-5-5")
+    kw.setdefault("llm_verifier_model", "claude-opus-5-5")
     return Settings(anthropic_api_key=anthropic_key, gemini_api_key=gemini_key, cache_dir=tmp_path, **kw)
 
 
@@ -127,7 +129,7 @@ def test_ac5_api_returns_503(tmp_path, monkeypatch):
 
 async def test_ac21_verifier_on_gemini(tmp_path, fakes):
     _, usage = await call(build_verifier_llm_client(gemini_only(tmp_path)))
-    assert (usage.model, usage.fallback_from) == ("gemini-3.8-pro", "claude-opus-5-5")
+    assert (usage.model, usage.fallback_from) == ("gemini-4-neon", "claude-opus-5-5")
 
 
 async def test_ac22_distinct_verifier_model_no_independence_warning(tmp_path, fakes, caplog):
@@ -328,7 +330,7 @@ async def test_ac33_standins_bypass_everything(tmp_path, fakes):
 
 def test_ac34_35_default_models():
     s = Settings()
-    assert (s.gemini_fallback_model, s.gemini_fallback_verifier_model) == ("gemini-3.8-flash", "gemini-3.8-pro")
+    assert (s.gemini_fallback_model, s.gemini_fallback_verifier_model) == ("gemini-3.8-flash", "gemini-4-neon")
 
 
 def test_ac36_37_usage_field():

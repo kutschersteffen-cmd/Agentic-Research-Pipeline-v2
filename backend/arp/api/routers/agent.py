@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from arp import ask
 from arp.agent import quant_loop
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
-from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, user_prompt
+from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, settings_dep
@@ -446,6 +446,16 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
+def _router_llm(llm: LLMClient, settings: Settings) -> LLMClient:
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`) in production; keep injected fakes in tests."""
+    from arp.llm.factory import build_router_llm_client
+    from arp.llm.gemini_client import GeminiClient
+
+    if isinstance(llm, GeminiClient) and llm.model != settings.agent_router_model and settings.gemini_available:
+        return build_router_llm_client(settings)
+    return llm
+
+
 @router.post("/turns", response_model=AgentTurn)
 async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
                           llm: LLMClient = Depends(get_llm_client), settings: Settings = Depends(settings_dep),
@@ -467,13 +477,16 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
     context = req.context.model_dump(exclude_none=True)
     with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
-        try:
-            routing, _usage = await llm.complete_structured(
-                system=system_prompt(req.context.document is not None, skill),
-                prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
-                output_model=TurnRouting)
-        except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-            raise HTTPException(502, "router model failed") from exc
+        routing = try_fast_route(req.question, context, skill, history)
+        if routing is None:
+            try:
+                router_client = _router_llm(llm, settings)
+                routing, _usage = await router_client.complete_structured(
+                    system=system_prompt(req.context.document is not None, skill),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    output_model=TurnRouting)
+            except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
+                raise HTTPException(502, "router model failed") from exc
     question = routing.standalone_question
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:

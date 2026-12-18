@@ -7076,6 +7076,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/stewardship-brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Stewardship Brief
+         * @description Parallel composite stewardship executive brief combining house stance, proxy votes and engagements.
+         */
+        post: operations["query_stewardship_brief"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/stewardship-policy": {
         parameters: {
             query?: never;
@@ -21635,6 +21655,57 @@ export interface components {
             target: string;
             /** Total */
             total: number;
+        };
+        /** QueryStewardshipBriefRequest */
+        QueryStewardshipBriefRequest: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Audience
+             * @default external
+             * @enum {string}
+             */
+            audience: "external" | "internal_audit";
+            /** Company Ids */
+            company_ids?: string[] | null;
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /**
+             * Limit
+             * @default 20
+             */
+            limit: number;
+            /** Portfolio Id */
+            portfolio_id?: string | null;
+            /** Query */
+            query?: string | null;
+        };
+        /** QueryStewardshipBriefResponse */
+        QueryStewardshipBriefResponse: {
+            /** Answer Text */
+            answer_text: string;
+            /**
+             * Audience
+             * @default external
+             */
+            audience: string;
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /**
+             * Rows
+             * @default []
+             */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Summary
+             * @default {}
+             */
+            summary: {
+                [key: string]: unknown;
+            };
         };
         /** QueryStewardshipPolicyRequest */
         QueryStewardshipPolicyRequest: {
@@ -41283,6 +41354,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryStewardshipResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_stewardship_brief: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryStewardshipBriefRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryStewardshipBriefResponse"];
                 };
             };
             /** @description Validation Error */

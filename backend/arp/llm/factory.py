@@ -118,3 +118,8 @@ def build_verifier_llm_client(settings: Settings) -> LLMClient:
         settings, model=settings.llm_verifier_model, verifier=True,
         cache_refresh=settings.llm_cache_refresh or settings.llm_verifier_cache_refresh,
     )
+
+
+def build_router_llm_client(settings: Settings) -> LLMClient:
+    """Fast low-latency Gemini client (default `gemini-4-hydrogen`, thinking_level='low') for agent turn routing."""
+    return build_llm_client(settings, model=settings.agent_router_model, verifier=False)

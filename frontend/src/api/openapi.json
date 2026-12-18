@@ -30546,6 +30546,135 @@
     "title": "QueryOperationsResponse",
     "type": "object"
    },
+   "QueryStewardshipBriefRequest": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "audience": {
+      "default": "external",
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "limit": {
+      "default": 20,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     }
+    },
+    "title": "QueryStewardshipBriefRequest",
+    "type": "object"
+   },
+   "QueryStewardshipBriefResponse": {
+    "properties": {
+     "answer_text": {
+      "title": "Answer Text",
+      "type": "string"
+     },
+     "audience": {
+      "default": "external",
+      "title": "Audience",
+      "type": "string"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "summary": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Summary",
+      "type": "object"
+     }
+    },
+    "required": [
+     "answer_text",
+     "provenance"
+    ],
+    "title": "QueryStewardshipBriefResponse",
+    "type": "object"
+   },
    "QueryStewardshipPolicyRequest": {
     "properties": {
      "doc_limit": {
@@ -68010,6 +68139,48 @@
      }
     },
     "summary": "Query Stewardship",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/stewardship-brief": {
+   "post": {
+    "description": "Parallel composite stewardship executive brief combining house stance, proxy votes and engagements.",
+    "operationId": "query_stewardship_brief",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipBriefRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipBriefResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Stewardship Brief",
     "tags": [
      "agent-semantic"
     ]

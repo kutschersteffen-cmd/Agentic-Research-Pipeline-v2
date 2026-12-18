@@ -24,7 +24,7 @@ PLATFORM_AGENTS: tuple[AgentSpec, ...] = (
     _agent("present", "Present", "Gathers facts and drafts a storyline for a deck.", ("POST /api/agent/presentations",),
            ("GatherPlan", "Storyline"),
            ("aggregate_holdings", "query_facts", "query_operations", "query_stewardship",
-            "query_votes", "query_voice_ledger", "query_stewardship_policy"), "storyline_review"),
+            "query_votes", "query_voice_ledger", "query_stewardship_policy", "query_stewardship_brief"), "storyline_review"),
     _agent("quant_loop", "Quant Loop", "Runs several rounds of analysis code, each choosing the next action.",
            ("POST /api/agent/explorations",), ("QuantTurnAction",), ("lane:sandbox",), "accept"),
     _agent("research_desk", "Research Desk", "Splits a question, looks it up in the documents and answers with sources.",

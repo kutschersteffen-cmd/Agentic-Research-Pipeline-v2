@@ -22,7 +22,7 @@ def test_set_started_by_writes_params(pg, tmp_path):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch, pg):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
     monkeypatch.setattr(extraction, "create_extraction_run", lambda *_a, **_k: JobManager(store).create_run("extraction", {}, 1).run_id)
     app = FastAPI()
