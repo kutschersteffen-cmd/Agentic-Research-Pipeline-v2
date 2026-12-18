@@ -114,3 +114,66 @@ async def test_stream_agent_turn_emits_error_on_router_failure() -> None:
     assert events[-1][0] == "error"
     assert "router model failed" in events[-1][1]["detail"]
     assert store.added == []
+
+
+def test_stream_helpers_cover_all_routes_and_text_extraction() -> None:
+    assert agent_router._stage_label("read", "query_votes") == "Reading query votes…"
+    assert agent_router._stage_label("code", None) == "Running analysis…"
+    assert agent_router._stage_label("documents", None) == "Searching documents…"
+    assert agent_router._stage_label("plan", None) == "Drafting plan…"
+    assert agent_router._stage_label("edit", None) == "Applying edit…"
+
+    assert agent_router._extract_stream_text({"narrative": "Exec summary"}) == "Exec summary"
+    assert agent_router._extract_stream_text({"result": {"answer_text": "Answer"}}) == "Answer"
+    assert agent_router._extract_stream_text({"result": []}) == ""
+
+
+@pytest.mark.asyncio
+async def test_dispatch_route_and_thread_history_branches(monkeypatch) -> None:
+    from fastapi import HTTPException
+
+    async def _fake_code(*_a, **_kw):
+        return {"status": "done", "narrative": "Code narrative"}
+
+    async def _fake_docs(*_a, **_kw):
+        return {"status": "running", "desk_chat_id": "d1"}
+
+    async def _fake_plan(*_a, **_kw):
+        return {"status": "draft", "plan_id": "p1"}
+
+    async def _fake_edit(*_a, **_kw):
+        return {"status": "running", "refine_turn_id": "r1"}
+
+    monkeypatch.setattr(agent_router, "_code", _fake_code)
+    monkeypatch.setattr(agent_router, "_documents", _fake_docs)
+    monkeypatch.setattr(agent_router, "_plan", _fake_plan)
+    monkeypatch.setattr(agent_router, "_edit", _fake_edit)
+
+    req = agent_router.AgentTurnRequest(question="Q", context={"workspace": "stewardiq"})
+    principal = Principal(user_id="u1", name="Analyst", role="analyst")
+    llm = _FakeRouterLLM(RuntimeError("unused"))
+    s = Settings()
+    ns = SimpleNamespace()
+
+    for route, key in [("code", "narrative"), ("documents", "desk_chat_id"), ("plan", "plan_id"), ("edit", "refine_turn_id")]:
+        routing = TurnRouting(route=route, standalone_question="Q", reason="test")
+        out = await agent_router._dispatch_route(routing, req, {}, None, llm, s, principal, ns, ns, ns, ns)
+        assert key in out
+
+    # Skill refusal path
+    refusal_skill = SimpleNamespace(refusal=lambda _r, _c: "blocked by skill")
+    out_refused = await agent_router._dispatch_route(
+        TurnRouting(route="code", standalone_question="Q", reason="test"),
+        req, {}, refusal_skill, llm, s, principal, ns, ns, ns, ns,
+    )
+    assert out_refused["status"] == "failed" and out_refused["error"] == "blocked by skill"
+
+    # Thread lookup 404 path
+    class _MissingThreadStore(_FakeTurnStore):
+        def history(self, thread_id: str, user_id: str):
+            return None
+
+    req_thread = agent_router.AgentTurnRequest(question="Q", thread_id="missing", context={"workspace": "stewardiq"})
+    with pytest.raises(HTTPException) as exc_info:
+        await agent_router.stream_agent_turn(req_thread, turns=_MissingThreadStore(), llm=llm, settings=s, principal=principal, explorations=ns, plan_store_=ns, reports=ns, run_store=ns)
+    assert exc_info.value.status_code == 404
