@@ -2,12 +2,13 @@
 Phase 3), explorations and the plans drafted from them (Phases 4 and 6), and ask threads (Phase 7)."""
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
@@ -508,6 +509,122 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         standalone_question=question, reason=routing.reason, skill=skill.id if skill else None, **outcome).model_dump(mode="json")
     await run_in_threadpool(turns.add, turn, principal.user_id, context)
     return turn
+
+
+def _sse(event: str, payload: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
+
+
+def _stage_label(route: str, capability: str | None) -> str:
+    if route == "read" and capability:
+        return f"Reading {capability.replace('_', ' ')}…"
+    if route == "code":
+        return "Running analysis…"
+    if route == "documents":
+        return "Searching documents…"
+    if route == "plan":
+        return "Drafting plan…"
+    return "Applying edit…"
+
+
+def _extract_stream_text(outcome: dict[str, Any]) -> str:
+    narrative = outcome.get("narrative")
+    if isinstance(narrative, str) and narrative.strip():
+        return narrative
+    res = outcome.get("result")
+    if isinstance(res, dict) and isinstance(res.get("answer_text"), str):
+        return res["answer_text"]
+    return ""
+
+
+async def _dispatch_route(
+    routing: TurnRouting,
+    req: AgentTurnRequest,
+    context: dict[str, Any],
+    skill: Skill | None,
+    llm: LLMClient,
+    settings: Settings,
+    principal: Principal,
+    explorations: ExplorationStore,
+    plan_store_: PlanStore,
+    reports: ReportingStore,
+    run_store: RunStore,
+) -> dict[str, Any]:
+    refusal = skill.refusal(routing.route, routing.capability) if skill else None
+    if refusal:
+        return failed(refusal)
+    if routing.route == "read":
+        return await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
+    if routing.route == "code":
+        return await _code(routing.standalone_question, explorations, settings, principal, max_turns=req.max_turns or 1, skill=skill)
+    if routing.route == "documents":
+        return await _documents(routing.standalone_question, req.context.company_id, principal)
+    if routing.route == "plan":
+        return await _plan(routing.standalone_question, llm, plan_store_, skill)
+    return await _edit(req.question, req.context.document, principal, reports, run_store)
+
+
+@router.post("/turns/stream")
+async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
+                            llm: LLMClient = Depends(get_llm_client), settings: Settings = Depends(settings_dep),
+                            principal: Principal = Depends(current_user),
+                            explorations: ExplorationStore = Depends(exploration_store),
+                            plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),
+                            run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
+    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events."""
+    skill = _skill_or_404(req.skill) if req.skill is not None else match_skill(req.question)
+    history: list[str] = []
+    earlier: str | None = None
+    if req.thread_id is not None:
+        history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
+        if history is None:
+            raise HTTPException(404, "thread not found")
+        earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
+    context = req.context.model_dump(exclude_none=True)
+
+    async def events():
+        yield _sse("status", {"stage": "routing", "label": "Routing question…"})
+        routing = try_fast_route(req.question, context, skill, history)
+        if routing is None:
+            try:
+                router_client = _router_llm(llm, settings)
+                routing, _usage = await router_client.complete_structured(
+                    system=system_prompt(req.context.document is not None, skill),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    output_model=TurnRouting,
+                )
+            except Exception as exc:  # noqa: BLE001
+                yield _sse("error", {"detail": f"router model failed: {exc}"})
+                return
+
+        yield _sse("status", {
+            "stage": "executing",
+            "route": routing.route,
+            "capability": routing.capability,
+            "label": _stage_label(routing.route, routing.capability),
+        })
+        outcome = await _dispatch_route(
+            routing, req, context, skill, llm, settings, principal, explorations, plan_store_, reports, run_store,
+        )
+        text = _extract_stream_text(outcome)
+        for i in range(0, len(text), 120):
+            yield _sse("delta", {"text": text[i : i + 120]})
+
+        turn_id = str(uuid.uuid4())
+        turn = AgentTurn(
+            turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
+            capability=routing.capability if routing.route == "read" else None, question=req.question,
+            standalone_question=routing.standalone_question, reason=routing.reason,
+            skill=skill.id if skill else None, **outcome,
+        ).model_dump(mode="json")
+        await run_in_threadpool(turns.add, turn, principal.user_id, context)
+        yield _sse("done", turn)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 class SkillOut(BaseModel):

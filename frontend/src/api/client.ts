@@ -274,6 +274,52 @@ export const api = {
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
   postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null }) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  streamAgentTurn: async (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null },
+    handlers?: {
+      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
+      onDelta?: (text: string) => void;
+    },
+  ): Promise<AgentTurn> => {
+    const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify(body),
+    });
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("Streaming response body unavailable");
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let doneTurn: AgentTurn | null = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        let evName = "message";
+        const dataLines: string[] = [];
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("event:")) evName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (!dataLines.length) continue;
+        const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        if (evName === "status") {
+          handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+        } else if (evName === "delta" && typeof payload.text === "string") {
+          handlers?.onDelta?.(payload.text);
+        } else if (evName === "error") {
+          throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
+        } else if (evName === "done") {
+          doneTurn = payload as unknown as AgentTurn;
+        }
+      }
+    }
+    if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
+    return doneTurn;
+  },
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>

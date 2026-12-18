@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "../src/api/client";
+import { AskTab } from "../src/components/AskTab";
+import type { AskChatState } from "../src/lib/useAskChat";
+import type { AgentTurn } from "../src/types";
+
+function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
+  return {
+    view: "chat",
+    setView: vi.fn(),
+    page: { label: "StewardIQ", kind: "stewardship", context: { workspace: "stewardiq" } },
+    turns: [],
+    asking: null,
+    streamStatus: null,
+    streamText: "",
+    error: null,
+    loadError: null,
+    canAsk: true,
+    draft: "",
+    setDraft: vi.fn(),
+    focusTick: 0,
+    skillId: null,
+    setSkillId: vi.fn(),
+    maxTurns: 1,
+    setMaxTurns: vi.fn(),
+    outputFormat: "auto",
+    setOutputFormat: vi.fn(),
+    show: vi.fn(),
+    newChat: vi.fn(),
+    openThread: vi.fn(),
+    about: vi.fn(),
+    askNow: vi.fn(),
+    adoptPage: vi.fn(),
+    ask: vi.fn(async () => true),
+    ...overrides,
+  };
+}
+
+describe("Agent SSE Streaming (frontend)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("parses status, delta, and done SSE frames in api.streamAgentTurn", async () => {
+    const encoder = new TextEncoder();
+    const doneTurn: AgentTurn = {
+      turn_id: "t-stream-1",
+      question: "Show voting summary",
+      standalone_question: "Show voting summary",
+      route: "read",
+      capability: "query_votes",
+      skill: "voice-portfolio-stewardship",
+      reason: "Fast-path",
+      status: "done",
+      result: { answer_text: "42 votes recorded." },
+      narrative: null,
+      narrative_unverified: [],
+      error: null,
+      plan_id: null,
+      desk_chat_id: null,
+      exploration_id: null,
+    };
+    const sse = [
+      `event: status\ndata: ${JSON.stringify({ stage: "routing", label: "Routing question…" })}\n\n`,
+      `event: status\ndata: ${JSON.stringify({ stage: "executing", label: "Reading query votes…" })}\n\n`,
+      `event: delta\ndata: ${JSON.stringify({ text: "42 votes " })}\n\n`,
+      `event: delta\ndata: ${JSON.stringify({ text: "recorded." })}\n\n`,
+      `event: done\ndata: ${JSON.stringify(doneTurn)}\n\n`,
+    ];
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of sse) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    );
+
+    const statuses: string[] = [];
+    let text = "";
+    const result = await api.streamAgentTurn(
+      { question: "Show voting summary", context: { workspace: "stewardiq" } },
+      {
+        onStatus: (ev) => statuses.push(ev.label),
+        onDelta: (chunk) => { text += chunk; },
+      },
+    );
+    expect(statuses).toEqual(["Routing question…", "Reading query votes…"]);
+    expect(text).toBe("42 votes recorded.");
+    expect(result.turn_id).toBe("t-stream-1");
+  });
+
+  it("renders live streamStatus and streamText preview in AskTab while working", () => {
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AskTab
+          chat={makeChat({
+            asking: "What is our stance on Big Tech?",
+            streamStatus: "Reading query stewardship brief…",
+            streamText: "## Bottom Line\nDWS cast 18 against votes.",
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
+    expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
+  });
+});
