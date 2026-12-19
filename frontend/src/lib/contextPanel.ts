@@ -165,11 +165,6 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: string) => void>(() => undefined);
 
-/** Retained for callers; the context panel now stays closed on mount until a user picks an item or opens it explicitly. */
-export function useShowPanelOnMount() {
-  // Intentionally no-op: avoids obscuring main content with a 440 px panel on page load.
-}
-
 /** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
 export const PanelHideContext = createContext<() => void>(() => undefined);
 
