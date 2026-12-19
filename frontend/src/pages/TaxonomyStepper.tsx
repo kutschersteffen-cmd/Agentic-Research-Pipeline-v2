@@ -6,7 +6,6 @@ import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
 import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
-import { DownstreamHandoffPanel } from "../components/DownstreamHandoffPanel";
 import { GovernanceControls } from "../components/GovernanceControls";
 import { PreFilterCascadePanel } from "../components/PreFilterCascadePanel";
 import { PreFlightCheck } from "../components/PreFlightCheck";
@@ -182,10 +181,6 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
                 updated_at: null,
               }}
             />
-          </details>
-          <details>
-            <summary>Downstream handoffs & StewardIQ</summary>
-            <DownstreamHandoffPanel taxonomyId={taxonomyId} taxonomyVersion={latest.version} />
           </details>
         </>
       )}

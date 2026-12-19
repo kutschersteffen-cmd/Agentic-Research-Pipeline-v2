@@ -14,8 +14,6 @@ from arp.domains.rd_lab.public import (
     ForkDraftRequest,
     GovernanceError,
     OverrideRequest,
-    PortfolioConcentrationRequest,
-    PortfolioConcentrationResult,
     PreFilterCascadeRequest,
     PreFilterCascadeResult,
     PreFlightRequest,
@@ -23,8 +21,6 @@ from arp.domains.rd_lab.public import (
     RatifyWorkspaceRequest,
     RedactedExportRequest,
     RedactedExportResult,
-    StewardshipCohortRequest,
-    StewardshipCohortResult,
     SubmitReviewRequest,
     ThemeWorkspace,
     ThemeWorkspaceStore,
@@ -32,9 +28,7 @@ from arp.domains.rd_lab.public import (
     UniverseSourcesResponse,
     WorkspaceConflictError,
     build_redacted_export,
-    build_stewardship_cohort,
     collect_universe_sources,
-    compute_portfolio_concentration,
     evaluate_prefilter_cascade,
     evaluate_preflight,
     fork_draft,
@@ -191,22 +185,6 @@ def export_workspace_endpoint(
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> RedactedExportResult:
     return build_redacted_export(store.get(taxonomy_id), body)
-
-
-@router.post("/workspaces/{taxonomy_id}/stewardship-cohort", response_model=StewardshipCohortResult)
-def stewardship_cohort_endpoint(
-    taxonomy_id: str,
-    body: StewardshipCohortRequest,
-    store: ThemeWorkspaceStore = Depends(get_workspace_store),
-) -> StewardshipCohortResult:
-    return build_stewardship_cohort(store.get(taxonomy_id), body)
-
-
-@router.post("/portfolio-concentration", response_model=PortfolioConcentrationResult)
-def portfolio_concentration_endpoint(
-    body: PortfolioConcentrationRequest,
-) -> PortfolioConcentrationResult:
-    return compute_portfolio_concentration(body)
 
 
 @router.post("/authority-sources/discover", response_model=AuthorityDiscoverResponse)

@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { SignalChart } from "../components/workbench/SignalChart";
-import { ThemeConcentrationPanel } from "../components/ThemeConcentrationPanel";
 import { WorkspaceHead } from "../components/WorkspaceHead";
 import { activatable } from "../lib/activatable";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -137,11 +136,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           </tbody>
         </table>
       </section>
-
-      <details>
-        <summary>Portfolio concentration (deduplicated)</summary>
-        <ThemeConcentrationPanel />
-      </details>
     </div>
   );
 }
