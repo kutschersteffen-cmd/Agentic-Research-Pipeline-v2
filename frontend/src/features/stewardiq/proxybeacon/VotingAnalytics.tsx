@@ -1417,6 +1417,7 @@ export function VotingAnalytics() {
                     forceTable={timelineTable !== null ? timelineTable : viewMode === "table"}
                     selectedMeetingId={selectedMeeting?.meeting_id ?? null}
                     onSelectEvent={(ev) => {
+                      setSelectedSplit(null);
                       setSelectedGuideline(null);
                       setSelectedProposal(null);
                       setSelectedPeer(null);
@@ -1424,6 +1425,7 @@ export function VotingAnalytics() {
                       showPanel();
                     }}
                     onSelectGuideline={(gl) => {
+                      setSelectedSplit(null);
                       setSelectedProposal(null);
                       setSelectedPeer(null);
                       setSelectedMeeting(null);
@@ -1460,6 +1462,8 @@ export function VotingAnalytics() {
                 forceTable={viewMode === "table"}
                 onSelectCompany={(row) => {
                   setPeerCompany(row.company_name);
+                  setSelectedSplit(null);
+                  setSelectedGuideline(null);
                   setSelectedMeeting(null);
                   setSelectedProposal(null);
                   setSelectedPeer(row);
