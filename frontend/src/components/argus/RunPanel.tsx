@@ -53,7 +53,7 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
         </div>
       )}
       <p className="run-links">
-        {ARGUS_RUN_TYPES.includes(run.run_type) && <a href={`#/argus/run/${encodeURIComponent(run.run_id)}`}>Open run results</a>}
+        {ARGUS_RUN_TYPES.includes(run.run_type) && <a href={`#/argus/run/${encodeURIComponent(run.run_id)}`}>Open the run</a>}
         {waitingCount(run) > 0 && (
           <a href={ARGUS_RUN_TYPES.includes(run.run_type) ? reviewHref(run.run_id) : `#/review/${run.run_type}/${encodeURIComponent(run.run_id)}`}>{run.review_count} to review</a>
         )}

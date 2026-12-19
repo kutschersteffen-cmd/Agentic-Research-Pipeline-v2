@@ -144,7 +144,7 @@ def test_cli_classify_sectors_rejects(tmp_path):  # AC-16
 
 
 def test_resume_rejects(tmp_path, pg, monkeypatch):  # AC-62
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
     activity = ActivityDefinition(name="EV", in_scope_description="EVs.", out_of_scope_description="ICE.")
     run_id = create_theme_run(
@@ -155,6 +155,7 @@ def test_resume_rejects(tmp_path, pg, monkeypatch):  # AC-62
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     res = CliRunner().invoke(cli_theme.theme_app, ["resume", run_id])
     assert res.exit_code == 1
     assert M8 in res.stderr

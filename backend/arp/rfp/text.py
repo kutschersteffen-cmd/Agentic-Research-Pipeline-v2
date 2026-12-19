@@ -9,7 +9,7 @@ _PLACEHOLDER = re.compile(r"^\[[^\[\]]*\]$")
 _NUMBER = re.compile(r"\d+(?:[.,'’]\d+)*")
 
 NO_SOURCE, DRAFTED, EDITED, APPROVED, LEFT_BLANK = "no source", "drafted", "edited", "approved", "left blank"
-CHECK_FIGURE, STALE_SOURCE = "check figure", "stale source"
+CHECK_FIGURE, STALE_SOURCE, DISCLOSURE_WORDING = "check figure", "stale source", "disclosure wording"
 
 
 def normalise(text: str) -> str:

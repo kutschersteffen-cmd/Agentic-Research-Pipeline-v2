@@ -17,28 +17,27 @@ afterEach(() => {
 });
 
 describe("Design Studio sidebar", () => {
-  it("shows the five groups in order (no self-named one), with the links of the slice 1 table (AC-1, AC-2)", () => {
+  it("shows the four consolidated Design Studio workbench links", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
-    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]);
+    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
-      "#/transition/frameworks → Frameworks", "#/transition/frameworks/new → New framework",
-      "#/portfolio-monitoring → Portfolio analytics",
-      "#/definitions/extraction → Schema Workbench", "#/transition/schemas → Extraction Schemas", "#/transition/indicators → Plan Indicators",
-      "#/transition/plans → Plan assessment", "#/transitionBarrier → Barriers", "#/transition/pathways → Policies & Pathways", "#/transition/evidence → Evidence & Action-Barriers",
-      "#/transition/scorecard → Scoring", "#/transition/rules → Rules", "#/transition/assessments → Assessments & Rankings",
+      "#/transition/frameworks → Frameworks",
+      "#/definitions/extraction → Schemas & Indicators",
+      "#/transition/plans → Plans & Barriers",
+      "#/transition/scorecard → Rules & Scoring",
     ]);
   });
 
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's groups (AC-3, AC-4)", () => {
+  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
     for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]); // one Argus list since 2026-12-15
+    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {
     render(<ListPane workspace="transitionIntel" hash="#/transition/plans" onPick={() => {}} />);
     const current = within(screen.getByRole("complementary", { name: "Design Studio" })).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
-    expect(current.map((a) => a.textContent)).toEqual(["Plan assessment"]);
+    expect(current.map((a) => a.textContent)).toEqual(["Plans & Barriers"]);
   });
 });
 

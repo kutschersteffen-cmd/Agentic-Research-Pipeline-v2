@@ -34,19 +34,6 @@ describe("the context panel's named tabs", () => {
     expect(screen.getByText("source content")).toBeTruthy();
   });
 
-  it("without Ask (Argus) it shows only the selection's tabs until Ask is asked for, and with nothing picked says what to do", () => {
-    const { rerender } = render(<ContextPanel panel={panelState({})} chat={{} as never} title="Page" ask={false} />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Item", "Position", "Source"]);
-    rerender(<ContextPanel panel={panelState({ chosen: "ask" })} chat={{} as never} title="Page" ask={false} />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Item", "Position", "Source", "Ask"]);
-    expect(screen.getByText("ask tab")).toBeTruthy();
-    rerender(<ContextPanel panel={panelState({ chosen: "item" })} chat={{} as never} title="Page" ask={false} />);
-    expect(screen.getByText("item content")).toBeTruthy();
-    rerender(<ContextPanel panel={panelState({ selection: null })} chat={{} as never} title="Page" ask={false} />);
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
-    expect(screen.getByText("Pick something on the page to see its details here.")).toBeTruthy();
-  });
-
   it("falls back to the first tab when the chosen one is not on the selection", () => {
     render(<ContextPanel panel={panelState({ chosen: "nothing" })} chat={{} as never} title="Page" />);
     expect(screen.getByRole("tab", { name: "Item" }).getAttribute("aria-selected")).toBe("true");

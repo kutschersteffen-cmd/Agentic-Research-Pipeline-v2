@@ -1,4 +1,4 @@
-import { WORKSPACES, workspaceOfRoute, type WorkspaceId } from "./processes.ts";
+import { workspaceOfRoute, type WorkspaceId } from "./processes.ts";
 import { ARGUS_SCREENS } from "./sidebar.ts";
 
 // The workbench's rail and list pane (spec research-workbench, slice 1): which area an address belongs to.
@@ -27,8 +27,7 @@ const TAB_AREA: Record<string, AreaId> = {
   argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
-  transitionIntel: "transitionIntel", transition: "transitionIntel",
-  definitions: "argus", // Schema Workbench sits in the Argus list (Steffen 2026-12-15)
+  transitionIntel: "transitionIntel", definitions: "transitionIntel", transition: "transitionIntel",
 };
 
 /** The area a route (`#/...`, no query) belongs to: the rail item that is current and the list pane that shows. null: none. */
@@ -38,21 +37,30 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** What an area's list pane holds: the workspace's screens as links, or the steps of an Argus flow. */
-export type ListKind = "links" | "flow";
+/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
+export type ListKind = "links" | "runs" | "flow";
 
-/** The list pane an area has at `hash` (`#/...`, no query): the workspaces list their screens (`workspace`) and, in Argus, what the pane holds (`kind`);
- * Notes & reports has a pane its page publishes, the `name` of its slot; Portfolios its saved groups (neither). `root` is the address of the area's own
- * page. null: no list pane. */
+/** The list pane an area has at `hash`: workspaces show their screen tree in the dedicated Left Panel;
+ * Argus shows RunsList on `#/argus`, FlowStepList on `#/argus/new` and `#/argus/<flowId>`, and screen links elsewhere;
+ * Home and Inbox have no left panel so triage and overview stay clean and focused. */
 export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; name: string; kind: ListKind } | { root: string; workspace: null; name?: string } | null {
+  if (!area || area === "home" || area === "inbox") return null;
   if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   if (area === "companies") return { root: "#/companies", workspace: null };
-  const w = WORKSPACES.find((x) => x.id === area);
-  if (!w) return null;
-  const root = `#/${w.id}`;
-  if (w.id !== "argus" || hash.replace(/^#\/?/, "").split("/")[0] !== "argus") return { root, workspace: w.id, name: w.name, kind: "links" };
-  const second = hash.replace(/^#\/?/, "").split("/")[1];
-  // Every Argus page lists the same screens (Steffen 2026-12-15); only a flow being set up shows its steps.
-  return { root, workspace: w.id, name: w.name, kind: !second || (ARGUS_SCREENS.has(second) && second !== "new") ? "links" : "flow" };
+  if (area === "argus") {
+    const [tab, second] = hash.replace(/^#\/?/, "").split("/");
+    const kind: ListKind = tab === "argus" && !second ? "runs"
+      : tab === "argus" && (second === "new" || !ARGUS_SCREENS.has(second)) ? "flow"
+        : "links";
+    return { root: "#/argus", workspace: "argus", name: "Argus View", kind };
+  }
+  const names: Record<WorkspaceId, string> = {
+    argus: "Argus View",
+    rdLab: "Theme Lab",
+    stewardiq: "StewardIQ",
+    transitionIntel: "Design Studio",
+    dataHub: "Data Hub",
+  };
+  return { root: `#/${area}`, workspace: area, name: names[area], kind: "links" };
 }

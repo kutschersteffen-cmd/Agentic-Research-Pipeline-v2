@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { WORKSPACES, stepHref } from "../src/lib/processes.ts";
-import { ARGUS_GROUPS, DATA_HUB_GROUPS, RD_LAB_GROUPS, SIDEBAR_ORDER, currentHref, sidebarGroups, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar.ts";
+import { ARGUS_GROUPS, DATA_HUB_GROUPS, NOTES_GROUPS, PORTFOLIO_GROUPS, RD_LAB_GROUPS, SIDEBAR_ORDER, currentHref, sidebarGroups, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar.ts";
 
 // app-layout-linear, slice 1: AC-11, AC-12, AC-13, AC-14 (the pure parts of the sidebar).
 const ws = (id: string) => WORKSPACES.find((w) => w.id === id)!;
@@ -40,12 +40,13 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Review", "Inspector", "Run history", "Research Desk", "Schema Workbench"]);
-  assert.equal(ARGUS_GROUPS.length, 1); // Steffen 2026-12-15: one Argus list, no Data group (supersedes AC-57)
-  assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS); // spec research-workbench slice 9
-  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data", ["Data Library", "Search", "Smart Search", "Outputs"]], ["Reference", ["Security Master", "Feeds", "Issues"]]]);
-  assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS); // Steffen 2026-12-15: Theme Lab lists its screens only, never its themes
-  assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Theme Radar", "New theme", "Match companies", "Research Desk", "Value Chain Explorer", "Drivers"]);
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page"]);
+  assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
+  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]]]);
+  assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
+  assert.deepEqual(RD_LAB_GROUPS[0].links.map(([, l]) => l), ["Themes & Radar", "Match & Universe", "Value Chain & Drivers"]);
+  assert.deepEqual(PORTFOLIO_GROUPS[0].links.map(([, l]) => l), ["All portfolios", "Alerts & Rules"]);
+  assert.deepEqual(NOTES_GROUPS[0].links.map(([, l]) => l), ["Notes & reports"]);
 });
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 
@@ -59,8 +60,8 @@ test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/new", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/new/transition_plan", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/desk/7", ARGUS), "#/argus/desk");
+  assert.equal(currentHref("#/argus/glasbox/r1", ARGUS), "#/argus/glasbox");
   assert.equal(currentHref("#/argus", ARGUS), "#/argus");
-  assert.equal(currentHref("#/definitions/extraction/sch_a", ARGUS), "#/definitions/extraction"); // ledger left the Argus list (Steffen 2026-12-15)
   assert.equal(currentHref("#/argus/run-review/R", ARGUS), "#/argus"); // run-review-agent AC-46d
   assert.equal(currentHref("#/theme", ["#/rdLab", "#/theme", "#/themes"]), "#/theme");
   assert.equal(currentHref("#/history", ARGUS), null);

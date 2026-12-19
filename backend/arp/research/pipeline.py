@@ -19,7 +19,7 @@ from arp.job_runtime.step_tally import tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.field_budget import request_budgeted_fields
-from arp.research.funnel import funnel_query
+from arp.research.funnel import FunnelQuery, funnel_query
 from arp.research.funnel_thresholds import thresholds_for
 from arp.research.indirect_exposure.company_mapper import company_nace_sectors, resolve_company_sector
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
@@ -144,6 +144,7 @@ async def _match_company(
     revenue_resolver: RevenueResolverContext | None = None,
     rd_resolver: RDResolverContext | None = None,
     schema: DataPointSchema | None = None,
+    search_plans: dict[str, FunnelQuery] | None = None,
     screen: Screening | None = None,
     deep: set[tuple[str, str]] | None = None,
     budget: int | None = None,
@@ -181,6 +182,18 @@ async def _match_company(
         if screen is not None and (kept := _kept_by_screen(screen.matches[i], deep, budget)):
             matches.append(kept)
             continue
+        plan = (
+            search_plans[activity.activity_id]
+            if search_plans is not None
+            else (funnel_query(theme, activity, schema) if funnel_thresholds is not None or schema else None)
+        )
+        # Released field searches / added keywords apply even without optional model scoring;
+        # a default schema with no additions keeps funnel_query=None when funnel is disabled.
+        effective_query = (
+            plan
+            if funnel_thresholds is not None or (plan is not None and (plan.search_queries or plan.extra_keywords))
+            else None
+        )
         match, activity_usages = await match_company_activity(
             company,
             activity,
@@ -194,8 +207,7 @@ async def _match_company(
             rd_resolver=rd_resolver,
             company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
-            # funnel off: no query, so the evidence search keeps the activity's seed keywords
-            funnel_query=funnel_query(theme, activity, schema) if funnel_thresholds is not None else None,
+            funnel_query=effective_query,
             phrase_hits=theme.kind == "risk",
             screen_only=screening,
             screened=screen.matches[i] if screen else None,
@@ -429,14 +441,17 @@ async def execute_theme_run(
     """
     manifest = run_store.load_manifest(run_id)
     params = manifest.params if manifest else {}
-    schema = None  # the run's schema version: with the funnel on, its fields give the search terms
+    schema = None  # Both matching phases use the version pinned in the manifest.
     if params.get("extraction_schema_id") and params.get("extraction_schema_version"):
         schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
+
+    # Build once per activity, not once per issuer and screening phase.
+    search_plans = {a.activity_id: funnel_query(theme, a, schema) for a in theme.activities} if schema else None
 
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(
             company, theme, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, indirect_model=indirect_model,
-            revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, **phase)
+            revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans, **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0

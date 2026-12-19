@@ -38,7 +38,7 @@ THEME = ThemeDefinition(name="T", description="")
 
 
 def _settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    return Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
 
 
 def _theme_run(companies, settings, store) -> str:
@@ -221,7 +221,8 @@ async def test_a_running_job_holds_the_run(tmp_path, fake, pg, monkeypatch):
     """A run executed by its job (CLI, scheduler, plan step, API) refuses a second job or a resume while it runs."""
     from arp.job_runtime.jobs import run_now
 
-    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
     settings = _settings(tmp_path)
     store = RunStore(pg, settings.runs_dir)
     run_id = _theme_run(COMPANIES, settings, store)
@@ -298,7 +299,8 @@ def test_cli_extract_run_resumes(tmp_path, fake, monkeypatch, pg):
 
 
 def test_resume_endpoint_queues_a_job_that_finishes_the_run(tmp_path, fake, api, pg, monkeypatch):
-    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # the job builds its clients from the worker's own key
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")  # the job builds its clients from the worker's own key
     settings, store = api
     run_id = _theme_run(COMPANIES[:2], settings, store)
     with TestClient(app) as client:
@@ -315,7 +317,13 @@ def test_resume_endpoint_queues_a_job_that_finishes_the_run(tmp_path, fake, api,
 async def test_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
     from arp.llm.batching_client import BatchingLLMClient
 
-    settings = _settings(tmp_path)
+    settings = Settings(
+        anthropic_api_key="unused",
+        llm_model="claude-sonnet-5-5",
+        llm_verifier_model="claude-opus-5-5",
+        runs_dir=tmp_path / "runs",
+        cache_dir=tmp_path / "cache",
+    )
     store = RunStore(pg, settings.runs_dir)
     run_id = _theme_run(COMPANIES[:1], settings, store)
     JobManager(store)._update(run_id, lambda m: m.params.__setitem__("batch", True))
@@ -336,7 +344,13 @@ def test_cli_theme_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
     import arp.cli.theme as cli_theme
     from arp.llm.batching_client import BatchingLLMClient
 
-    settings = _settings(tmp_path)
+    settings = Settings(
+        anthropic_api_key="unused",
+        llm_model="claude-sonnet-5-5",
+        llm_verifier_model="claude-opus-5-5",
+        runs_dir=tmp_path / "runs",
+        cache_dir=tmp_path / "cache",
+    )
     store = RunStore(pg, settings.runs_dir)
     activity = ActivityDefinition(name="EV", in_scope_description="EVs.", out_of_scope_description="ICE.")
     run_id = create_theme_run(
@@ -354,6 +368,8 @@ def test_cli_theme_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
+    monkeypatch.setenv("ARP_LLM_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("ARP_LLM_VERIFIER_MODEL", "claude-opus-5-5")
     res = CliRunner().invoke(cli_theme.theme_app, ["resume", run_id])
     assert res.exit_code == 0, res.output
     assert isinstance(seen["llm"], BatchingLLMClient) and isinstance(seen["verifier_llm"], BatchingLLMClient)
@@ -372,7 +388,13 @@ def _theme_cli(tmp_path, monkeypatch, *extras):
     saved = registry.save(build_taxonomy_schema(taxonomies.get(tax.taxonomy_id)))
     registry.release(saved.schema_id, saved.version, released_by="own")
     monkeypatch.setattr(cli_theme, "_taxonomy_store", lambda: taxonomies)
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(
+        anthropic_api_key="unused",
+        llm_model="claude-sonnet-5-5",
+        llm_verifier_model="claude-opus-5-5",
+        runs_dir=tmp_path / "runs",
+        cache_dir=tmp_path / "cache",
+    )
     store = RunStore(pg_dsn(), settings.runs_dir)
     seen = []
 
@@ -382,6 +404,8 @@ def _theme_cli(tmp_path, monkeypatch, *extras):
         return run_id
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
+    monkeypatch.setenv("ARP_LLM_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("ARP_LLM_VERIFIER_MODEL", "claude-opus-5-5")
     monkeypatch.setattr(research_pipeline, "execute_theme_run", _capture)
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
@@ -489,6 +513,7 @@ def test_resume_job_crash_marks_theme_run_failed(tmp_path, monkeypatch, api, pg)
     from arp.runtime import job_kinds
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     settings, store = api
     activity = ActivityDefinition(name="EV", in_scope_description="EVs.", out_of_scope_description="ICE.")
     run_id = create_theme_run(
@@ -604,6 +629,7 @@ async def test_a_plan_step_waits_for_a_crashed_workers_job_to_be_requeued_and_ru
     from arp.job_runtime.jobs import run_as_job
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     settings = _settings(tmp_path)
     store = RunStore(pg, settings.runs_dir)
     run_id = _theme_run(COMPANIES[:2], settings, store)
@@ -622,6 +648,7 @@ async def test_a_running_plan_step_blocks_a_resume_and_keeps_its_attempt(tmp_pat
     from arp.worker.trace_attempts import interrupt_dead_attempts
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     settings, store = api
     run_id = _theme_run(COMPANIES[:2], settings, store)
     trace_store.PostgresTraceRecorder().start_attempt(run_id)
@@ -645,6 +672,7 @@ async def test_a_scheduled_discovery_run_holds_the_run_against_a_resume(tmp_path
     from tests.schedule_store import FakeScheduleStore
 
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     settings, store = api
     release, started = asyncio.Event(), asyncio.Event()
 

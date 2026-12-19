@@ -172,6 +172,10 @@ PRIMITIVES = {
     "query_facts": qe.query_facts,
     "aggregate_holdings": qe.aggregate_holdings,
     "query_stewardship": qe.query_stewardship,
+    "query_votes": qe.query_votes,
+    "query_voice_ledger": qe.query_voice_ledger,
+    "query_stewardship_policy": qe.query_stewardship_policy,
+    "query_stewardship_brief": qe.query_stewardship_brief,
     "query_operations": lambda args, _p: qe.query_operations(args),
     "traverse_relations": lambda args, _p: qe.traverse_relations(args, registry.get("RelationSource")),
     "query_themes": lambda args, _p: qe.query_themes(args, registry.get("ThemeSource")),
@@ -189,18 +193,21 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
     CapabilityRefused with the route's status and message when the primitive refuses the arguments."""
     from starlette.concurrency import run_in_threadpool
 
+    from arp.platform import telemetry
+
     handler = PRIMITIVES.get(capability_id)
     if handler is None:
         raise LookupError(capability_id)
-    try:
-        out = await run_in_threadpool(handler, args, principal)
-    except qe.SemanticAccessError as exc:
-        raise CapabilityRefused(403, str(exc)) from None
-    except qe.UnknownEntityError as exc:
-        raise CapabilityRefused(404, str(exc)) from None
-    except _UNPROCESSABLE as exc:
-        raise CapabilityRefused(422, str(exc)) from None
-    return out.model_dump(mode="json")
+    with telemetry.span("semantic.query", capability_id=capability_id, user_id=principal.user_id):
+        try:
+            out = await run_in_threadpool(handler, args, principal)
+        except qe.SemanticAccessError as exc:
+            raise CapabilityRefused(403, str(exc)) from None
+        except qe.UnknownEntityError as exc:
+            raise CapabilityRefused(404, str(exc)) from None
+        except _UNPROCESSABLE as exc:
+            raise CapabilityRefused(422, str(exc)) from None
+        return out.model_dump(mode="json")
 
 
 def _headers(settings: Settings) -> dict[str, str]:
@@ -224,16 +231,19 @@ async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
 
 async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
                   exploration_id: uuid.UUID | None = None, call_limit: int | None = None,
-                  max_result_bytes: int | None = None) -> dict[str, Any]:
+                  max_result_bytes: int | None = None, allowed_capabilities: list[str] | None = None) -> dict[str, Any]:
     """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
     there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
-    replaces the sandbox's 256 KB result cap."""
+    replaces the sandbox's 256 KB result cap. When `allowed_capabilities` is given (e.g. from a Skill), the minted
+    token is narrowed to the intersection with `sandbox_capabilities()` (strict non-escalation)."""
     settings = settings or get_settings()
     from starlette.concurrency import run_in_threadpool
 
     ids = sorted(sandbox_capabilities())
+    if allowed_capabilities is not None:
+        ids = sorted(set(ids) & set(allowed_capabilities))
     token = await run_in_threadpool(lambda: mint_token(ids, principal, settings,
                                                        exploration_id=exploration_id, call_limit=call_limit))
     body = {"code": code, "tier": "python", "token": token, "capabilities": ids,

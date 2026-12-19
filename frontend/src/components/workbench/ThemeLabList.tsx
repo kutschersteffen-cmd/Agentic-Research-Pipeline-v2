@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { WORKSPACES } from "../../lib/processes";
+import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { describeSteps, FLOW_STEPS, flowStepOf, themeFlowSteps, type FlowStep } from "../../lib/themeFlow";
 import { taxonomySchemaQuery } from "../../lib/taxonomySchemaQuery";
 import { useThemeGraph } from "../../lib/useThemeGraph";
@@ -17,17 +19,18 @@ function flowOf(hash: string): { kind: "draft"; id: string; step: FlowStep } | {
   return null;
 }
 
-/** `#/rdLab/new`, a drafted theme or a match run: the flow's steps as a vertical dot stepper, on top of the Theme Lab list pane, so the screens
- * stay one click away (Steffen 2026-12-15: the left panel holds the workspace's screens, never the themes; on top, the process the screen runs). */
-export function ThemeLabSteps({ hash }: { hash: string }) {
+/** Theme Lab's list pane (spec research-workbench, slice 6): its screens, never its themes (Steffen 2026-12-15: the Overview's tables list them), or, inside New theme or Match companies, the
+ * steps of that flow as a vertical dot stepper. */
+export function ThemeLabList({ hash, onPick }: { hash: string; onPick: () => void }) {
   const flow = flowOf(hash);
-  if (!flow) return null;
   return (
-    <section className="wb-flow" aria-label="Steps">
-      {flow.kind === "describe" && <DotStepper steps={describeSteps()} />}
-      {flow.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
-      {flow.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
-    </section>
+    <aside className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <h2>Theme Lab</h2>
+      {flow?.kind === "describe" && <DotStepper steps={describeSteps()} />}
+      {flow?.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
+      {flow?.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
+      {!flow && <Lists hash={hash} />}
+    </aside>
   );
 }
 
@@ -51,4 +54,24 @@ function MatchSteps({ run, review }: { run: string | null; review: boolean }) {
   const at = RUN_STEPS.indexOf(now);
   const href = (s: (typeof RUN_STEPS)[number]) => (s === "Setup" ? "#/rdLab/match" : run ? `#/rdLab/match/${encodeURIComponent(run)}${s === "Review" ? "/review" : ""}` : undefined);
   return <DotStepper steps={RUN_STEPS.map((s, i) => ({ label: s, href: href(s), state: i === at ? "now" : i < at ? "done" : "wait" }))} />;
+}
+
+function Lists({ hash }: { hash: string }) {
+  const w = WORKSPACES.find((x) => x.id === "rdLab")!;
+  const groups = sidebarGroupsFor(w);
+  const here = currentHref(hash, groups.flatMap((g) => g.links.map(([href]) => href)));
+  return (
+    <>
+      {groups.map((g) => (
+        <div key={g.title}>
+          {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
+          <ul>
+            {g.links.map(([href, label]) => (
+              <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
 }

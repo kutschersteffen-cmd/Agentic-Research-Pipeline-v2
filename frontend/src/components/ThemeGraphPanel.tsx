@@ -1,8 +1,18 @@
 import { useState } from "react";
+import type { components } from "../api/schema.gen";
 import { ReviewBox, type Decision } from "./ThemeGraphReview";
 import { KIND_LABEL, codeLines, type GraphEdge, type GraphNode, type NodeCode } from "../lib/themeGraphView";
 
 const STATUS_LABEL = { approved: "Approved", proposed: "Proposed", rejected: "Rejected" } as const;
+
+export type BomRecord = components["schemas"]["Bom"];
+export type BomLineRecord = components["schemas"]["BomLine"];
+
+export function formatBomRange(line: BomLineRecord): string {
+  const parts = [line.low, line.central, line.high].filter((v): v is number => v !== null && v !== undefined);
+  const nums = parts.length === 1 ? `${parts[0]}` : parts.length > 1 ? parts.join("–") : "—";
+  return `${nums} ${line.unit} (${line.year})`;
+}
 
 interface Props {
   node: GraphNode;
@@ -11,12 +21,14 @@ interface Props {
   names: Map<string, string>;
   /** The code links of this node, any status. */
   codes?: NodeCode[];
+  /** Cited Bills of Materials linked to this node (read-only inspector, AC-33). */
+  boms?: BomRecord[];
   /** Given to approvers only: approve or reject a proposed node or link by its id. */
   onReview?: (itemId: string, decision: Decision, reason: string) => Promise<unknown>;
 }
 
 /** What is known about the focus node, with every link that touches it (structure and negative links included). */
-export function ThemeGraphPanel({ node, distance, edges, names, codes = [], onReview }: Props) {
+export function ThemeGraphPanel({ node, distance, edges, names, codes = [], boms = [], onReview }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const quote = node.sources[0]?.quote;
   const codeRows = codeLines(codes, node.industry_codes);
@@ -59,6 +71,30 @@ export function ThemeGraphPanel({ node, distance, edges, names, codes = [], onRe
         })}
         {edges.length === 0 && <li className="muted">No links yet.</li>}
       </ul>
+      {boms.length > 0 && (
+        <section aria-label="Bill of materials">
+          <h3>Bill of materials</h3>
+          {boms.map((bom) => (
+            <div key={bom.bom_id} className="tg-bom">
+              <p className="tg-panel-kind">{bom.label}</p>
+              <ul className="tg-links" aria-label={`BoM lines for ${bom.label}`}>
+                {bom.lines.map((line) => (
+                  <li key={line.line_id}>
+                    <div>
+                      <strong>{line.component ?? line.kind}</strong> · <span className="mono">{formatBomRange(line)}</span>{" "}
+                      <span className="tg-link-status" data-status={line.status}>{STATUS_LABEL[line.status]}</span>
+                    </div>
+                    <p className="muted">
+                      {line.source.title}
+                      {line.source.page != null ? ` · p. ${line.source.page}` : ""} — “{line.source.quote}”
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
     </aside>
   );
 }

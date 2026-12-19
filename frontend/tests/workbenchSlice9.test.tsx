@@ -47,20 +47,34 @@ afterEach(() => {
 });
 
 const mount = (path: string) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
-const list = () => document.querySelector<HTMLElement>("aside.wb-list")!;
 const main = () => document.querySelector<HTMLElement>("main#main")!;
 const panel = () => screen.getByRole("complementary", { name: "Context" });
 
-describe("the list pane (AC-66)", () => {
+describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]],
-    ["/dataHub", "Data Hub", ["Data", "Reference"]],
-  ])("%s holds its groups as h3 titles and no link to itself", async (path, name, groups) => {
+    ["/transitionIntel", "Design Studio", ["Frameworks", "Schemas & Indicators", "Plans & Barriers", "Rules & Scoring"]],
+    ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
+  ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
     mount(path);
     expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
-    expect(within(list()).getByRole("heading", { level: 2 }).textContent).toBe(name);
-    expect(within(list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(groups);
-    expect(within(list()).queryByRole("link", { name: "Overview" })).toBeNull();
+    const pane = screen.getByRole("complementary", { name });
+    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([name, ...links]);
+    expect(within(pane).queryByRole("link", { name: "Overview" })).toBeNull();
+    // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
+    const leftToggle = screen.getByRole("button", { name: "Left pane" });
+    fireEvent.click(leftToggle);
+    expect(screen.queryByRole("complementary", { name })).toBeNull();
+    fireEvent.click(leftToggle);
+    expect(screen.getByRole("complementary", { name })).toBeTruthy();
+    const navGrip = screen.getByRole("separator", { name: "Resize navigation rail" });
+    fireEvent.keyDown(navGrip, { key: "ArrowRight" });
+    fireEvent.keyDown(navGrip, { key: "ArrowLeft" });
+    const listGrip = screen.getByRole("separator", { name: "Resize workspace pane" });
+    fireEvent.keyDown(listGrip, { key: "ArrowRight" });
+    const collapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
   });
 });
 
@@ -73,6 +87,12 @@ describe("the overview", () => {
     expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Schemas", "Frameworks", "Rules", "Rating models", "Taxonomies"]);
     await waitFor(() => expect(cell("Name")).toEqual(["Alpha"]));
     expect([cell("Scope"), cell("Status")]).toEqual([["1 field"], ["v1 · draft"]]);
+    fireEvent.click(screen.getByText("1 field").closest("tr")!);
+    expect(await within(panel()).findByRole("link", { name: "Open in editor" })).toBeTruthy();
+    const search = screen.getByRole("searchbox", { name: "Filter Design Studio items" });
+    fireEvent.change(search, { target: { value: "zzz-none" } });
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/definitions/extraction/sch_a");
     fireEvent.click(screen.getByRole("button", { name: "Frameworks" }));
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Climate transition"], ["Utilities, Steel"], ["v2 · Live"]]));
@@ -103,10 +123,11 @@ describe("the overview", () => {
     expect(main().querySelector(".card, progress, .bar, [data-box], .wsp-step")).toBeNull();
   });
 
-  it("the list pane's title links to the overview, so a phone can reach it", async () => {
+  it("the unified sidebar links directly to the workspace overview", async () => {
     mount("/dataHub");
     await screen.findByRole("heading", { level: 1, name: "Data Hub" });
-    expect(within(list()).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
   });
 });
 

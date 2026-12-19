@@ -201,10 +201,14 @@ async def _gather_evidence(state: MatchState) -> dict:
 def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     activity = state["activity"]
     # With the funnel on, its wider keyword list (schema fields, stage words) chooses the evidence (spec amendment B).
-    keywords = state["funnel_query"].keywords if state["funnel_query"] else activity.seed_keywords
+    plan = state["funnel_query"]
+    keywords = list(activity.seed_keywords)
+    if plan:
+        keywords = plan.keywords if state["funnel_thresholds"] is not None else [*keywords, *plan.extra_keywords]
     explain: dict = {}
     chunks = document_evidence(
-        state["documents"], f"{activity.name} {activity.in_scope_description}", keywords, state["settings"], explain)
+        state["documents"], f"{activity.name} {activity.in_scope_description}", keywords, state["settings"], explain,
+        queries=plan.search_queries if plan else ())
     if state["phrase_hits"]:  # risk themes: a passage counts only with a whole seed keyword, not one of its words
         phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in activity.seed_keywords]
         chunks = [c for c in chunks if any(p.search(c.text) for p in phrases)]

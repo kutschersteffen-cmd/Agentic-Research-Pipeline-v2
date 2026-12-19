@@ -91,7 +91,9 @@ describe("the list (AC-31..33)", () => {
     stub();
     wrap(<Portfolios group={null} />);
     await screen.findByText("Alpha Equity");
-    expect(within(screen.getByText("Alpha Equity").closest("tr")!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Alpha Equity", "equity", "institutional", "1"]);
+    const alphaRow = screen.getByText("Alpha Equity").closest("tr")!;
+    expect(within(alphaRow).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Alpha Equity", "equity", "institutional", "1"]);
+    fireEvent.click(alphaRow);
     fireEvent.click(screen.getByRole("radio", { name: /My portfolios/ }));
     await waitFor(() => expect(screen.queryByText("Beta Bonds")).toBeNull());
     expect(screen.getByText("Alpha Equity")).toBeTruthy();
@@ -144,7 +146,11 @@ describe("the list pane", () => {
     const pane = await screen.findByRole("complementary", { name: "Portfolios" });
     await within(pane).findByRole("link", { name: "All portfolios · 3" });
     const links = within(pane).getAllByRole("link");
-    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([["All portfolios · 3", "#/portfolios", null], ["Pilot", "#/portfolios?group=g2", "page"]]);
+    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([
+      ["All portfolios · 3", "#/portfolios", null],
+      ["Alerts & Rules", "#/portfolio-monitoring/monitoring", null],
+      ["Pilot", "#/portfolios?group=g2", "page"],
+    ]);
     expect(within(pane).getByRole("heading", { name: "Saved groups" })).toBeTruthy();
   });
 
@@ -202,11 +208,12 @@ describe("the page (AC-35)", () => {
 });
 
 describe("the old addresses (AC-34)", () => {
-  it("sends Portfolio analytics to #/portfolios, but leaves Holdings Intake and the alert rules where they are", () => {
-    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles"].map(redirectHash)).toEqual(Array(4).fill("#/portfolios"));
-    expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring"].map(redirectHash)).toEqual([null, null]);
+  it("sends bare Portfolio analytics and unknown sub-paths to #/portfolios, while keeping every named Portfolio Monitoring sub-tab routable", () => {
+    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure"].map(redirectHash)).toEqual(["#/portfolios", "#/portfolios"]);
+    expect(["#/portfolio-monitoring/holdings", "#/portfolio-monitoring/monitoring", "#/portfolio-monitoring/analytics", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles", "#/portfolio-monitoring/ask"].map(redirectHash))
+      .toEqual([null, null, null, null, null, null]);
   });
-  it("counts Portfolios as an area with a list pane, and the old tool stays in it", () => {
+  it("counts Portfolios as an area with its own Left Panel, and the old tool stays in it", () => {
     expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/climate"), areaOf("#/portfolio-monitoring/holdings")]).toEqual(["portfolios", "portfolios", "portfolios"]);
     expect(listOf("portfolios")).toEqual({ root: "#/portfolios", workspace: null });
   });

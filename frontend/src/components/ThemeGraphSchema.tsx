@@ -1,16 +1,27 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { errorDetail } from "../lib/themeLayers";
+import { ThemeSchemaProposal } from "./ThemeSchemaProposal";
 
 interface Props {
   taxonomyId: string;
   version: number;
 }
 
-/** What the approved graph would give an extraction schema (spec theme-graph-view, slice 2). It only reads. */
+/** What the approved graph would give an extraction schema (spec theme-graph-view, slice 2; AC-8). It only reads. */
 export function ThemeGraphSchema({ taxonomyId, version }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
+  const schema = useQuery({
+    queryKey: ["taxonomy-schema", taxonomyId, version],
+    queryFn: () =>
+      api.getTaxonomySchema(taxonomyId, version).catch((err: Error) => {
+        if (err.message.startsWith("404") || err.message.startsWith("409")) return null;
+        throw err;
+      }),
+    retry: false,
+  });
   const preview = useQuery({
     queryKey: ["theme-graph", taxonomyId, version, "schema-preview"],
     queryFn: async () =>
@@ -53,13 +64,25 @@ export function ThemeGraphSchema({ taxonomyId, version }: Props) {
           </table>
         )}
         <p className="tg-workbench">
-          <button type="button" disabled aria-describedby="tg-workbench-note">Create in Schema Workbench</button>
-          <span id="tg-workbench-note">Available when the Schema Workbench is released</span>
+          {schema.data ? (
+            <a href={`#/definitions/extraction/${encodeURIComponent(schema.data.schema_id)}`}>Open in Schema Workbench</a>
+          ) : (
+            <>
+              <button type="button" disabled aria-describedby="tg-workbench-note">Create in Schema Workbench</button>
+              <span id="tg-workbench-note">Available when the Schema Workbench is released</span>
+            </>
+          )}
         </p>
       </section>
       {current && (
         <aside className="tg-panel" aria-label="Activity fields">
           <h2>{current.name}</h2>
+          <ThemeSchemaProposal
+            key={current.node_id}
+            activity={current.name}
+            words={current.words}
+            origin={`${taxonomyId} v${version} · ${current.node_id}`}
+          />
           <p className="tg-panel-kind">{current.field_count} fields · {current.words.length} words from the graph</p>
           <ul className="tg-fields" aria-label="Fields">
             {current.fields.map((f) => <li key={f.field_id}><span>{f.name.replace(`${current.name}: `, "")}</span><span>{f.data_type}</span></li>)}

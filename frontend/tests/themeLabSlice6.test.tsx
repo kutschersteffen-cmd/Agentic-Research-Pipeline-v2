@@ -13,10 +13,7 @@ import { MatchReview, MatchRun } from "../src/pages/MatchCompanies";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import { ThemeNew } from "../src/pages/ThemeNew";
 import { ActivityTable } from "../src/components/ActivityTable";
-import { PanelShowContext } from "../src/lib/contextPanel";
-import { SetupButton } from "../src/components/workbench/SetupButton";
-import { ListPane } from "../src/components/workbench/ListPane";
-import { ThemeLabSteps } from "../src/components/workbench/ThemeLabSteps";
+import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { PanelHost } from "./PanelHost";
 import type { CompanyMatch, RadarResponse, RadarTheme, Taxonomy } from "../src/types";
 
@@ -178,31 +175,18 @@ describe("the activity table (AC-51)", () => {
   });
 });
 
-describe("Setup button", () => {
-  it("opens the panel on its Setup tab; no page opens the panel by itself", () => {
-    const show = vi.fn();
-    render(<PanelShowContext.Provider value={show}><SetupButton /></PanelShowContext.Provider>);
-    expect(show).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Setup" }));
-    expect(show).toHaveBeenCalledWith("setup");
-  });
-});
-
 describe("Theme Lab's list pane (AC-49)", () => {
-  const pane = (hash: string) => wrap(<ThemeLabSteps hash={hash} />);
-  it("lists Theme Lab's screens, with New theme once, and no theme or candidate", async () => {
-    wrap(<ListPane workspace="rdLab" hash="#/taxonomy/theme/t1/ratify" onPick={vi.fn()} />);
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Theme Lab", "Overview", "Theme Radar", "New theme", "Match companies", "Research Desk", "Value Chain Explorer", "Drivers"]);
-    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("aria-current")).toBe("page");
+  const pane = (hash: string) => wrap(<ThemeLabList hash={hash} onPick={vi.fn()} />);
+  it("lists the screens only: no theme and no candidate (Steffen 2026-12-15)", async () => {
+    pane("#/rdLab");
+    expect(await screen.findByRole("link", { name: "Themes & Radar" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Alpha" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Fast one" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Candidates" })).toBeNull();
   });
-  it("draws no steps on the overview: the themes live in the page, not in the list pane (Steffen 2026-12-15)", () => {
-    const { container } = pane("#/rdLab");
-    expect(container.textContent).toBe("");
-  });
-  it("shows the steps of Describe, of a draft and of a match run", async () => {
+  it("shows the steps of Describe, of a draft and of a match run instead of the screens", async () => {
     const { unmount } = pane("#/rdLab/new");
+    expect(screen.queryByRole("heading", { name: "Themes" })).toBeNull();
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(expect.arrayContaining(["Describe"]));
     unmount();
     vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [tax("t1", "Alpha", 1, "draft")] } as never);

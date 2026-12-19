@@ -87,19 +87,19 @@ SETTING_INFO: dict[str, dict] = {
 }
 
 # Run modes: one choice that fills the step settings above. Every mode keeps the safety rules (grounding,
-# blind verification of high-risk fields, review routing); the extractor and verifier are always different
-# models, and Cheap and Max pair a Claude with a Gemini model so the two don't share blind spots.
+# blind verification of high-risk fields, review routing); the extractor and verifier are always distinct
+# Gemini models via google-genai so they do not share identical weights.
 MODES: dict[str, StepSettings] = {
     "cheap": StepSettings(
-        llm_model="gemini-3.8-flash", llm_verifier_model="claude-sonnet-5-5", extraction_group_size=5,
+        llm_model="gemini-4-hydrogen", llm_verifier_model="gemini-3.8-flash", extraction_group_size=5,
         evidence_max_chunks=8, rerank_enabled=False, vision_fallback_enabled=False, confidence_review_threshold=0.5,
     ),
     "normal": StepSettings(
-        llm_model="claude-sonnet-5-5", llm_verifier_model="claude-opus-5-5", extraction_group_size=0,
+        llm_model="gemini-3.8-flash", llm_verifier_model="gemini-4-argon", extraction_group_size=0,
         evidence_max_chunks=12, vision_fallback_enabled=False, confidence_review_threshold=0.6,
     ),
     "max": StepSettings(
-        llm_model="claude-opus-5-5", llm_verifier_model="gemini-4-argon", extraction_group_size=0,
+        llm_model="gemini-4-argon", llm_verifier_model="gemini-4-neon", extraction_group_size=0,
         evidence_max_chunks=20, rerank_enabled=True, vision_fallback_enabled=True, confidence_review_threshold=0.8,
     ),
 }

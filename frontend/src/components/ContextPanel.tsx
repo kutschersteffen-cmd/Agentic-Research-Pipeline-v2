@@ -7,18 +7,18 @@ import { AskTab } from "./AskTab";
 const STEP = 16; // px per arrow key on the grip
 
 /** The context panel on the right of every app page (spec context-panel): a head for the page's selection (or the page title),
- * one tab per thing the selection has, and the Ask tab. With `ask` false (Argus: the panel holds only what belongs to the screen,
- * Steffen 2026-12-15) Ask shows only once asked for (`/`, the palette). `title` is the page's title. */
-export function ContextPanel({ panel, chat, title, ask = true }: { panel: ContextPanelState; chat: AskChatState; title: string; ask?: boolean }) {
+ * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
+export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
   const { selection } = panel;
   const fixed = PANEL_TAB_ORDER.filter((t) => selection?.tabs[t] != null);
   const tabs: { id: string; label: string }[] = [
     ...(selection?.panes ?? []).map((p) => ({ id: p.id, label: p.label })),
     ...fixed.map((t) => ({ id: t, label: PANEL_TAB_LABEL[t] })),
-    ...(ask || panel.chosen === "ask" ? [{ id: "ask", label: PANEL_TAB_LABEL.ask }] : []),
+    { id: "ask", label: PANEL_TAB_LABEL.ask },
   ];
-  const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0]?.id;
+  const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0].id;
   const pane = selection?.panes?.find((p) => p.id === tab);
+  const wide = panel.width >= PANEL_MAX - 24;
   return (
     <aside className="ctx-panel" aria-label="Context">
       <Grip panel={panel} />
@@ -27,6 +27,18 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
           <h2>{selection?.title ?? title}</h2>
           {selection?.detail && <p>{selection.detail}</p>}
         </div>
+        <button
+          type="button"
+          className="ctx-close"
+          aria-label={wide ? "Compact panel" : "Expand panel"}
+          title={wide ? "Compact panel (440 px)" : "Expand panel for tables and briefs (720 px)"}
+          aria-pressed={wide}
+          onClick={() => panel.setWidth(wide ? 440 : PANEL_MAX)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {wide ? <path d="M6 4l4 4-4 4M11 4v8" /> : <path d="M10 4L6 8l4 4M5 4v8" />}
+          </svg>
+        </button>
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
@@ -39,8 +51,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {!tab ? <p className="muted ctx-empty">Pick something on the page to see its details here.</p>
-          : tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
+        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
       </div>
     </aside>
   );

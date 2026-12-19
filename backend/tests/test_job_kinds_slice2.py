@@ -39,7 +39,7 @@ def _expire(dsn: str, job_id: int, attempts: int) -> None:
 
 
 def _settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs")  # the job then writes where the test reads
+    return Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs")  # the job then writes where the test reads
 
 
 def _run(pg, tmp_path, run_type, params=None, **kwargs):
@@ -52,6 +52,7 @@ def test_a_lost_theme_run_job_is_retried_as_a_resume(pg, tmp_path, monkeypatch):
                          companies=[CompanyRef(company_id="c1", name="A"), CompanyRef(company_id="c2", name="B")])
     called = []
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
 
     async def fake_theme(run_id, _manifest, companies, **_kwargs):
         called.append([c.company_id for c in companies])

@@ -84,7 +84,7 @@ export interface CallDetail extends CallSummary {
 export const GLYPH: Record<StageStatus, string> = { done: "✓", running: "●", failed: "✕", skipped: "–", not_reached: "□" };
 
 const isArgus = (r: RunManifest) => r.run_type === "extraction";
-const newestFirst = (a: RunManifest, b: RunManifest) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
+export const newestFirst = (a: RunManifest, b: RunManifest) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
 
 /** The run Monitor and Inspector open without an id: the newest extraction run that is running or pending, else the newest one. */
 export function pickRun(runs: RunManifest[]): RunManifest | null {
@@ -139,7 +139,3 @@ export function inspectorEvents(calls: CallSummary[], attempts: Attempt[]): Insp
 
 /** The first stage tab (Read to Combine) that has a call, else Read. */
 export const firstStageWithCalls = (counts: Record<Stage, number>): Stage => STAGES.find((s) => counts[s] > 0) ?? "read";
-
-/** Running first, then newest first. */
-export const listedRuns = (runs: RunManifest[]): RunManifest[] =>
-  [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b));

@@ -32,7 +32,7 @@ async def test_fake_client_passes_contract(fake_llm):
 
 
 def test_factory_builds_anthropic(tmp_path):
-    client = build_llm_client(Settings(anthropic_api_key="dummy", cache_dir=tmp_path))
+    client = build_llm_client(Settings(anthropic_api_key="dummy", llm_model="claude-sonnet-5-5", cache_dir=tmp_path))
     assert isinstance(client, LangChainAnthropicClient)
 
 

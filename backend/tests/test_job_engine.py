@@ -363,8 +363,9 @@ def _app(settings, store):
 def test_a_run_started_through_the_api_completes_in_the_process(pg, tmp_path, monkeypatch):  # AC-25
     monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
     get_settings.cache_clear()
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", jobs_in_process=True)
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", jobs_in_process=True)
     store = RunStore(pg, settings.runs_dir)
 
     async def execute(run_id, *_a, **_k):

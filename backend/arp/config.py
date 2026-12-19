@@ -70,14 +70,26 @@ class Settings(BaseSettings):
         description="Test stand-ins: web search, source fetches and model calls answered from fixture files in this "
         "folder (arp/standins.py). For tests only; refused together with a model API key.",
     )
-    llm_model: str = Field(default="claude-sonnet-5-5")
+    llm_model: str = Field(default="gemini-3.8-flash")
     llm_verifier_model: str = Field(
-        default="claude-opus-5-5",
+        default="gemini-4-argon",
         description="Model used for every independent Verifier/Kritiker call (extraction, financials), "
         "deliberately different from llm_model. An extractor and a verifier that run on the same model can "
         "repeat the same failure mode instead of catching it -- correlated errors the Advocate/Opposing/"
         "Adjudicator debate's differing prompts don't fix, because the underlying weights are identical. "
         "Set equal to llm_model to opt back into the old single-model behavior.",
+    )
+    agent_router_model: str = Field(
+        default="gemini-4-hydrogen",
+        description="Ultra-fast Gemini model (google-genai) used for low-latency (<3s) agent turn routing.",
+    )
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
+        default="low",
+        description="Default Gemini thinking level for non-verifier calls (minimal, low, medium, high).",
+    )
+    gemini_router_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
+        default="minimal",
+        description="Gemini thinking level for the fast agent turn router (minimal gives lowest latency).",
     )
     adjudicator_model: str | None = Field(
         default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
@@ -87,13 +99,12 @@ class Settings(BaseSettings):
     )
     gemini_fallback_model: str = Field(
         default="gemini-3.8-flash",
-        description="Gemini model that replaces a Claude model built by build_llm_client when there is no Anthropic key "
-        "or Anthropic rejects a call for credit or auth. Needs ARP_GEMINI_API_KEY.",
+        description="Gemini model that replaces a non-Gemini model built by build_llm_client when no legacy key is set.",
     )
     gemini_fallback_verifier_model: str = Field(
-        default="gemini-3.8-flash",
-        description="Gemini model that replaces llm_verifier_model in the same cases. Equal to gemini_fallback_model "
-        "means the verifier is not independent of the extractor; that is logged.",
+        default="gemini-4-neon",
+        description="Gemini model that replaces llm_verifier_model in fallback mode. Kept distinct from "
+        "gemini_fallback_model by default so the verifier remains independent of the extractor.",
     )
     llm_cache_enabled: bool = Field(default=True)
     # The optional steps before extraction (arp/extraction/pre_steps.py),
@@ -278,7 +289,7 @@ class Settings(BaseSettings):
         "node's summary and key terms, read from the stored tree (never built at retrieval). Evidence, grounding and "
         "citations still use the chunk text (arp/retrieval/index_text.py).",
     )
-    tree_summary_model: str = Field(default="claude-haiku-5-5", description="Model for the document tree's summaries (the Haiku model priced in arp/orchestration/cost_tracker.py).")
+    tree_summary_model: str = Field(default="gemini-4-hydrogen", description="Fast Gemini model for the document tree's summaries.")
     tree_leaf_chars: int = Field(default=6000, description="Characters of a leaf's text sent for its summary.")
     rerank_enabled: bool = Field(
         default=False,
@@ -374,7 +385,7 @@ class Settings(BaseSettings):
         description="Evidence gate (arp/extraction/evidence_gate.py): a cheap model drops retrieved passages that cannot "
         "help answer a field before extraction. Turn on only after `arp golden-set run --gate on` passes.",
     )
-    evidence_gate_model: str = Field(default="claude-haiku-5-5", description="Model the evidence gate asks.")
+    evidence_gate_model: str = Field(default="gemini-4-hydrogen", description="Fast Gemini model the evidence gate asks.")
     evidence_gate_min_keep: int = Field(default=3, ge=0, description="Top-ranked passages the gate always keeps.")
     evidence_gate_breaker: int = Field(default=3, ge=1, description="Gate failures in a row that switch it off for the run.")
     evidence_gate_timeout_s: float = Field(default=20.0, gt=0, description="Seconds before a gate call counts as failed.")

@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "../src/api/client";
+import { AskTab } from "../src/components/AskTab";
+import { askContext } from "../src/lib/askContext";
+import { useAskChat, type AskChatState } from "../src/lib/useAskChat";
+import type { AgentTurn } from "../src/types";
+
+function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
+  return {
+    view: "chat",
+    setView: vi.fn(),
+    page: askContext("#/stewardiq", "StewardIQ"),
+    turns: [],
+    asking: null,
+    streamStatus: null,
+    streamText: "",
+    error: null,
+    loadError: null,
+    canAsk: true,
+    draft: "",
+    setDraft: vi.fn(),
+    focusTick: 0,
+    skillId: null,
+    setSkillId: vi.fn(),
+    maxTurns: 1,
+    setMaxTurns: vi.fn(),
+    thinkingLevel: null,
+    setThinkingLevel: vi.fn(),
+    outputFormat: "auto",
+    setOutputFormat: vi.fn(),
+    show: vi.fn(),
+    newChat: vi.fn(),
+    openThread: vi.fn(),
+    about: vi.fn(),
+    askNow: vi.fn(),
+    adoptPage: vi.fn(),
+    ask: vi.fn(async () => true),
+    ...overrides,
+  };
+}
+
+describe("Agent SSE Streaming (frontend)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("parses status, delta, and done SSE frames in api.streamAgentTurn", async () => {
+    const encoder = new TextEncoder();
+    const doneTurn: AgentTurn = {
+      turn_id: "t-stream-1",
+      question: "Show voting summary",
+      standalone_question: "Show voting summary",
+      route: "read",
+      capability: "query_votes",
+      skill: "voice-portfolio-stewardship",
+      reason: "Fast-path",
+      status: "done",
+      result: { answer_text: "42 votes recorded." },
+      narrative: null,
+      narrative_unverified: [],
+      error: null,
+      plan_id: null,
+      desk_chat_id: null,
+      exploration_id: null,
+    };
+    const sse = [
+      `event: status\ndata: ${JSON.stringify({ stage: "routing", label: "Routing question…" })}\n\n`,
+      `event: status\ndata: ${JSON.stringify({ stage: "executing", label: "Reading query votes…" })}\n\n`,
+      `event: delta\ndata: ${JSON.stringify({ text: "42 votes " })}\n\n`,
+      `event: delta\ndata: ${JSON.stringify({ text: "recorded." })}\n\n`,
+      `event: done\ndata: ${JSON.stringify(doneTurn)}\n\n`,
+    ];
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of sse) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    );
+
+    const statuses: string[] = [];
+    let text = "";
+    const result = await api.streamAgentTurn(
+      { question: "Show voting summary", context: { workspace: "stewardiq" } },
+      {
+        onStatus: (ev) => statuses.push(ev.label),
+        onDelta: (chunk) => { text += chunk; },
+      },
+    );
+    expect(statuses).toEqual(["Routing question…", "Reading query votes…"]);
+    expect(text).toBe("42 votes recorded.");
+    expect(result.turn_id).toBe("t-stream-1");
+  });
+
+  it("renders live streamStatus and streamText preview in AskTab while working", () => {
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AskTab
+          chat={makeChat({
+            asking: "What is our stance on Big Tech?",
+            streamStatus: "Reading query stewardship brief…",
+            streamText: "## Bottom Line\nDWS cast 18 against votes.",
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
+    expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
+  });
+
+  it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    const setThinkingLevel = vi.fn();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AskTab chat={makeChat({ setThinkingLevel })} />
+      </QueryClientProvider>,
+    );
+    const select = screen.getByLabelText("Thinking") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    fireEvent.change(select, { target: { value: "minimal" } });
+    expect(setThinkingLevel).toHaveBeenCalledWith("minimal");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(setThinkingLevel).toHaveBeenCalledWith(null);
+  });
+
+  it("forwards thinking_level from useAskChat.about and send to the API", async () => {
+    const postSpy = vi.spyOn(api, "postAgentTurn").mockResolvedValue({
+      turn_id: "t-think-1",
+      thread_id: "th-think-1",
+      route: "read",
+      capability: "query_stewardship_policy",
+      question: "What is our stance?",
+      standalone_question: "What is our stance?",
+      reason: "fast",
+      status: "done",
+      result: { answer: "Done." },
+      error: null,
+      exploration_id: null,
+      desk_chat_id: null,
+      desk_turn_id: null,
+      plan_id: null,
+      refine_turn_id: null,
+      skill: null,
+      narrative: "Done.",
+      narrative_unverified: [],
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let captured: AskChatState | null = null;
+    function Harness() {
+      const chat = useAskChat(true, "#/stewardiq", "StewardIQ", vi.fn());
+      captured = chat;
+      return <button type="button" onClick={() => void chat.ask("What is our stance?")}>Send</button>;
+    }
+    render(
+      <QueryClientProvider client={qc}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      captured!.about({ workspace: "stewardiq" }, "What is our stance?", { thinkingLevel: "minimal" });
+    });
+    await act(async () => {
+      await captured!.ask("What is our stance?");
+    });
+    expect(postSpy).toHaveBeenCalledWith(expect.objectContaining({ thinking_level: "minimal" }));
+  });
+});
