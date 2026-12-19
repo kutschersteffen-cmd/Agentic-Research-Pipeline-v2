@@ -5,6 +5,8 @@ import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { runListQuery } from "../../lib/sharedQueries";
 import { runTitle } from "../../lib/runningNow";
 import { percentDone, workspaceActivity } from "../../lib/workspacePage";
+import { api } from "../../api/client";
+import { companiesSummary } from "../../lib/argusStart";
 
 /** The list pane of an area (spec research-workbench, slice 1): the area's name, then its screens in groups. The area's name is the way to its overview page (on a phone the list is the page until a link is followed). A group named like
  * the area has no title of its own. `onPick` runs when a link is followed (a phone then shows the page, not the list).
@@ -34,11 +36,14 @@ export function ListPane({ workspace, hash, onPick, children }: { workspace: Wor
 }
 
 /** On top of the list pane, what the workspace runs now: each run with a progress bar, or "Running" while it has nothing to count
- * (Steffen 2026-12-15: the left panel holds the workspace's screens, and on top what is running). */
+ * (Steffen 2026-12-15: the left panel holds the workspace's screens, and on top what is running). In Argus, extractions still being set up
+ * follow, once they name a company (spec showcase-argus-fixes, decided item 7). */
 export function RunningNow({ workspace }: { workspace: WorkspaceId }) {
   const w = WORKSPACES.find((x) => x.id === workspace)!;
   const running = workspaceActivity(w, useQuery(runListQuery).data ?? []).running;
-  if (!running.length) return null;
+  const flows = useQuery({ queryKey: ["argus", "flows"], queryFn: () => api.listArgusFlows(), enabled: workspace === "argus" }).data?.flows ?? [];
+  const drafts = flows.filter((f) => !f.run_id && f.companies.length > 0);
+  if (!running.length && !drafts.length) return null;
   return (
     <ul className="wb-running" aria-label="Running now">
       {running.map((r) => {
@@ -53,6 +58,11 @@ export function RunningNow({ workspace }: { workspace: WorkspaceId }) {
           </li>
         );
       })}
+      {drafts.map((f) => (
+        <li key={f.flow_id}>
+          <a href={`#/argus/${encodeURIComponent(f.flow_id)}/1`}><span>{companiesSummary(f.companies.map((c) => c.name))}</span><small>In setup</small></a>
+        </li>
+      ))}
     </ul>
   );
 }

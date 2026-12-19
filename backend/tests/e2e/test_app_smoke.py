@@ -112,7 +112,7 @@ def test_every_route_has_one_navigation(page, width, height):
 
 def test_list_pane_on_argus(page):
     # AC-3: the Argus screens are links of the list pane; the old workspace row and the sidebar are gone.
-    # (#/argus itself lists the runs; the links show on the screens that keep the pane, e.g. Research Desk.)
+    # Every Argus page lists the same seven screens (Steffen 2026-12-15); ledger and ratings left the list.
     _open(page, "/#/argus/desk")
     assert page.locator(".ws-row").count() == 0
     pane = page.get_by_role("complementary", name="Argus View")
@@ -120,8 +120,9 @@ def test_list_pane_on_argus(page):
     assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "New extraction", "Run history", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings")] == [
-        "#/argus", "#/argus/new", "#/argus/runs", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings"]
+    assert [got[k] for k in ("Overview", "New extraction", "Review", "Inspector", "Run history", "Research Desk", "Schema Workbench")] == [
+        "#/argus", "#/argus/new", "#/argus/review", "#/argus/inspector", "#/argus/runs", "#/argus/desk", "#/definitions/extraction"]
+    assert "Company ledger" not in got and "Ratings" not in got
     assert "Walkthrough" not in got
     assert pane.get_by_role("link", name="Research Desk", exact=True).get_attribute("aria-current") == "page"
     assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"

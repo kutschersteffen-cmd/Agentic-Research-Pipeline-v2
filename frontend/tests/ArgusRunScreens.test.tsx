@@ -275,12 +275,15 @@ describe("the list panes (AC-39)", () => {
     expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
   });
 
-  it("the left pane shows the workspace's running runs on top, with a bar, or Running when nothing is counted yet", async () => {
-    stub([run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "pending", company_count: 0, completed_count: 0 })]);
+  it("the left pane shows the workspace's running runs on top, with a bar, or Running when nothing is counted yet, then drafts in setup", async () => {
+    stub([run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "pending", company_count: 0, completed_count: 0 })],
+      { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [{ name: "Acme" }] }, { flow_id: "F8", run_id: null, step: 1, companies: [] }, { flow_id: "F7", run_id: "rB", step: 5, companies: [{ name: "B" }] }] } });
     mount(<ListPane workspace="argus" hash="#/argus" onPick={() => {}}><RunningNow workspace="argus" /></ListPane>);
     const now = await screen.findByRole("list", { name: "Running now" });
+    await waitFor(() => expect(within(now).getAllByRole("link")).toHaveLength(3));
     const links = within(now).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus/run/rCC", "#/argus/run/rA"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus/run/rCC", "#/argus/run/rA", "#/argus/F9/1"]); // a draft without a company is not listed
+    expect(links[2].textContent).toBe("AcmeIn setup");
     expect(within(links[1]).getByRole("progressbar", { name: "33% done" })).toBeTruthy();
     expect(links[1].textContent).toContain("33%");
     expect(links[0].textContent).toContain("Running");
