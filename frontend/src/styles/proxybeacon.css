@@ -245,3 +245,31 @@
 .vs-studio ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Fixed-height Scope Bar: zero vertical shift across All Entities / Legal Entities / Funds / Fund Group / Company */
+.vs-scope-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 82px;
+  min-height: 82px;
+  max-height: 82px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--arp-line);
+  overflow: hidden;
+}
+.vs-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.vs-scope-detail {
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding-top: 6px;
+  border-top: 1px solid var(--arp-line);
+}

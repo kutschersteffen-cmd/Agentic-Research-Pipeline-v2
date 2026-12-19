@@ -715,141 +715,151 @@ export function VotingAnalytics() {
             </div>
           </div>
 
-          {/* Scope Bar: Legal Entity (1+) / Funds (1+) / Saved Fund Group / Company */}
-          <div className="vs-filters">
-        <div className="vs-year-pills" role="group" aria-label="Scope level">
-          {(
-            [
-              ["all", "All Entities"],
-              ["entity", "Legal Entities (1+)"],
-              ["fund", "Funds (1+)"],
-              ["group", "Saved Fund Group"],
-              ["company", "Company (Issuer)"],
-            ] as [ScopeMode, string][]
-          ).map(([m, lbl]) => (
-            <button
-              key={m}
-              type="button"
-              className={scopeMode === m ? "vs-pill active" : "vs-pill"}
-              onClick={() => switchScopeMode(m)}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-
-        {scopeMode === "entity" && (
-          <div className="vs-year-pills" role="group" aria-label="Select one or more legal entities">
-            {(filtersQ.data?.fund_families ?? []).map((fam) => {
-              const cur = filters.fund_families ?? [];
-              const on = cur.includes(fam);
-              return (
-                <button
-                  key={fam}
-                  type="button"
-                  className={on ? "vs-pill active" : "vs-pill"}
-                  onClick={() =>
-                    setFilters({
-                      ...filters,
-                      fund_families: on ? cur.filter((x) => x !== fam) : [...cur, fam],
-                    })
-                  }
-                >
-                  {fam}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {scopeMode === "fund" && (
-          <div className="vs-toolbar-group">
-            <input
-              type="search"
-              placeholder="Search funds to add…"
-              value={fundSearch}
-              onChange={(e) => setFundSearch(e.target.value)}
-            />
-            <select
-              aria-label="Add a fund to selection"
-              value=""
-              onChange={(e) => {
-                if (!e.target.value) return;
-                const id = Number(e.target.value);
-                const cur = filters.fund_ids ?? [];
-                if (!cur.includes(id)) setFilters({ ...filters, fund_ids: [...cur, id] });
-              }}
-            >
-              <option value="">+ Add Fund ({(filters.fund_ids ?? []).length} selected)…</option>
-              {(filtersQ.data?.funds ?? [])
-                .filter((f) => !fundSearch.trim() || f.fund_name.toLowerCase().includes(fundSearch.trim().toLowerCase()))
-                .slice(0, 120)
-                .map((f) => (
-                  <option key={f.fund_id} value={f.fund_id}>{f.fund_name} ({f.fund_family_name})</option>
+          {/* Scope Bar: Legal Entity (1+) / Funds (1+) / Saved Fund Group / Company (fixed height across all modes) */}
+          <div className="vs-scope-bar">
+            <div className="vs-scope-row">
+              <div className="vs-year-pills" role="group" aria-label="Scope level" style={{ flexWrap: "nowrap" }}>
+                {(
+                  [
+                    ["all", "All Entities"],
+                    ["entity", "Legal Entities (1+)"],
+                    ["fund", "Funds (1+)"],
+                    ["group", "Saved Fund Group"],
+                    ["company", "Company (Issuer)"],
+                  ] as [ScopeMode, string][]
+                ).map(([m, lbl]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={scopeMode === m ? "vs-pill active" : "vs-pill"}
+                    onClick={() => switchScopeMode(m)}
+                  >
+                    {lbl}
+                  </button>
                 ))}
-            </select>
-            {(filters.fund_ids ?? []).map((fid) => {
-              const found = (filtersQ.data?.funds ?? []).find((x) => x.fund_id === fid);
-              return (
-                <button
-                  key={fid}
-                  type="button"
-                  className="vs-pill active"
-                  onClick={() => setFilters({ ...filters, fund_ids: (filters.fund_ids ?? []).filter((x) => x !== fid) })}
-                  title="Remove fund"
-                >
-                  {found?.fund_name ?? `Fund #${fid}`} ×
-                </button>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            </div>
 
-        {scopeMode === "group" && (
-          <>
-            <select
-              aria-label="Select fund group"
-              value={filters.fund_group_id ?? ""}
-              onChange={(e) => setFilters({ ...filters, fund_group_id: e.target.value || null })}
-            >
-              <option value="">Choose Fund Group…</option>
-              {(groupsQ.data ?? []).map((g) => (
-                <option key={g.group_id} value={g.group_id}>{g.name} ({g.fund_ids?.length ?? 0} funds)</option>
-              ))}
-            </select>
-            <button type="button" className="secondary vs-sm" onClick={() => setGroupModalOpen(true)}>
-              + New Fund Group
-            </button>
-          </>
-        )}
+            <div className="vs-scope-row vs-scope-detail">
+              {scopeMode === "all" && (
+                <span className="vs-muted" style={{ fontSize: 12 }}>
+                  All DWS legal entities and funds included. Select a scope above to narrow.
+                </span>
+              )}
 
-        {scopeMode === "company" && (
-          <div className="vs-toolbar-group">
-            <input
-              type="search"
-              placeholder="Search company / issuer…"
-              value={companySearch}
-              onChange={(e) => setCompanySearch(e.target.value)}
-            />
-            <select
-              aria-label="Select company"
-              value={(filters.companies ?? [])[0] ?? ""}
-              onChange={(e) => {
-                setSelectedMeeting(null);
-                setFilters({ ...filters, companies: e.target.value ? [e.target.value] : [] });
-              }}
-            >
-              <option value="">Choose Company (Multi-Year Timeline)…</option>
-              {(filtersQ.data?.companies ?? [])
-                .filter((c) => !companySearch.trim() || c.toLowerCase().includes(companySearch.trim().toLowerCase()))
-                .slice(0, 150)
-                .map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-            </select>
+              {scopeMode === "entity" && (
+                <div className="vs-year-pills" role="group" aria-label="Select one or more legal entities" style={{ flexWrap: "nowrap" }}>
+                  {(filtersQ.data?.fund_families ?? []).map((fam) => {
+                    const cur = filters.fund_families ?? [];
+                    const on = cur.includes(fam);
+                    return (
+                      <button
+                        key={fam}
+                        type="button"
+                        className={on ? "vs-pill active" : "vs-pill"}
+                        onClick={() =>
+                          setFilters({
+                            ...filters,
+                            fund_families: on ? cur.filter((x) => x !== fam) : [...cur, fam],
+                          })
+                        }
+                      >
+                        {fam}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {scopeMode === "fund" && (
+                <div className="vs-toolbar-group" style={{ flexWrap: "nowrap" }}>
+                  <input
+                    type="search"
+                    placeholder="Search funds to add…"
+                    value={fundSearch}
+                    onChange={(e) => setFundSearch(e.target.value)}
+                  />
+                  <select
+                    aria-label="Add a fund to selection"
+                    value=""
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      const id = Number(e.target.value);
+                      const cur = filters.fund_ids ?? [];
+                      if (!cur.includes(id)) setFilters({ ...filters, fund_ids: [...cur, id] });
+                    }}
+                  >
+                    <option value="">+ Add Fund ({(filters.fund_ids ?? []).length} selected)…</option>
+                    {(filtersQ.data?.funds ?? [])
+                      .filter((f) => !fundSearch.trim() || f.fund_name.toLowerCase().includes(fundSearch.trim().toLowerCase()))
+                      .slice(0, 120)
+                      .map((f) => (
+                        <option key={f.fund_id} value={f.fund_id}>{f.fund_name} ({f.fund_family_name})</option>
+                      ))}
+                  </select>
+                  {(filters.fund_ids ?? []).map((fid) => {
+                    const found = (filtersQ.data?.funds ?? []).find((x) => x.fund_id === fid);
+                    return (
+                      <button
+                        key={fid}
+                        type="button"
+                        className="vs-pill active"
+                        onClick={() => setFilters({ ...filters, fund_ids: (filters.fund_ids ?? []).filter((x) => x !== fid) })}
+                        title="Remove fund"
+                      >
+                        {found?.fund_name ?? `Fund #${fid}`} ×
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {scopeMode === "group" && (
+                <>
+                  <select
+                    aria-label="Select fund group"
+                    value={filters.fund_group_id ?? ""}
+                    onChange={(e) => setFilters({ ...filters, fund_group_id: e.target.value || null })}
+                  >
+                    <option value="">Choose Fund Group…</option>
+                    {(groupsQ.data ?? []).map((g) => (
+                      <option key={g.group_id} value={g.group_id}>{g.name} ({g.fund_ids?.length ?? 0} funds)</option>
+                    ))}
+                  </select>
+                  <button type="button" className="secondary vs-sm" onClick={() => setGroupModalOpen(true)}>
+                    + New Fund Group
+                  </button>
+                </>
+              )}
+
+              {scopeMode === "company" && (
+                <div className="vs-toolbar-group" style={{ flexWrap: "nowrap" }}>
+                  <input
+                    type="search"
+                    placeholder="Search company / issuer…"
+                    value={companySearch}
+                    onChange={(e) => setCompanySearch(e.target.value)}
+                  />
+                  <select
+                    aria-label="Select company"
+                    value={(filters.companies ?? [])[0] ?? ""}
+                    onChange={(e) => {
+                      setSelectedMeeting(null);
+                      setFilters({ ...filters, companies: e.target.value ? [e.target.value] : [] });
+                    }}
+                  >
+                    <option value="">Choose Company (Multi-Year Timeline)…</option>
+                    {(filtersQ.data?.companies ?? [])
+                      .filter((c) => !companySearch.trim() || c.toLowerCase().includes(companySearch.trim().toLowerCase()))
+                      .slice(0, 150)
+                      .map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                  </select>
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
 
       {/* Editable Dashboard Title when in custom mode */}
       {editable && activeDash && (
