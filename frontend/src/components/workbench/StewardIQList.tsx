@@ -13,11 +13,10 @@ const PROXYBEACON_SUBS = [
 ] as const;
 
 /** StewardIQ's left navigation panel (matching ThemeLabList & Argus ListPane):
- * workspace screens with a collapsible ProxyBeacon sub-tree, plus collapsible Dashboards and Fund Groups lists. */
+ * workspace screens with a collapsible ProxyBeacon sub-tree, plus collapsible Dashboards list. */
 export function StewardIQList({ hash, search, onPick }: { hash: string; search: string; onPick: () => void }) {
   const [pbOpen, setPbOpen] = useState(true);
   const [dashOpen, setDashOpen] = useState(true);
-  const [groupsOpen, setGroupsOpen] = useState(true);
 
   const w = WORKSPACES.find((x) => x.id === "stewardiq")!;
   const groups = sidebarGroupsFor(w);
@@ -26,21 +25,14 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search: 
 
   const params = new URLSearchParams(search);
   const activeDashId = params.get("dashboard");
-  const activeGroupId = params.get("group");
 
   const dashboardsQ = useQuery({
     queryKey: analyticsKeys.dashboards,
     queryFn: analyticsApi.dashboards,
     retry: false,
   });
-  const fundGroupsQ = useQuery({
-    queryKey: analyticsKeys.fundGroups,
-    queryFn: analyticsApi.fundGroups,
-    retry: false,
-  });
 
   const dashboards = dashboardsQ.data ?? [];
-  const fundGroups = fundGroupsQ.data ?? [];
 
   return (
     <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
@@ -116,37 +108,6 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search: 
           ))}
           {dashboards.length === 0 && (
             <li className="wb-list-empty">{dashboardsQ.isPending ? "Loading…" : "No dashboards yet"}</li>
-          )}
-        </ul>
-      )}
-
-      <div className="wb-list-row">
-        <h3>Fund Groups</h3>
-        <button
-          type="button"
-          className="wb-tree-toggle"
-          aria-label={groupsOpen ? "Collapse fund groups" : "Expand fund groups"}
-          aria-expanded={groupsOpen}
-          onClick={() => setGroupsOpen((v) => !v)}
-        >
-          {groupsOpen ? "▾" : "▸"}
-        </button>
-      </div>
-      {groupsOpen && (
-        <ul>
-          {fundGroups.map((g) => (
-            <li key={g.group_id} className="wb-row">
-              <a
-                href={`#/proxybeacon/analytics?group=${encodeURIComponent(g.group_id)}`}
-                aria-current={activeGroupId === g.group_id ? "true" : undefined}
-              >
-                {g.name}
-              </a>
-              <span className="wb-count-text">{g.fund_ids?.length ?? 0}</span>
-            </li>
-          ))}
-          {fundGroups.length === 0 && (
-            <li className="wb-list-empty">{fundGroupsQ.isPending ? "Loading…" : "No saved fund groups"}</li>
           )}
         </ul>
       )}
