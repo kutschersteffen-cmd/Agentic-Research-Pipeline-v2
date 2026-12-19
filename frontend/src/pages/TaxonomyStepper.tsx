@@ -6,7 +6,6 @@ import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
 import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
-import { GovernanceControls } from "../components/GovernanceControls";
 import { PreFilterCascadePanel } from "../components/PreFilterCascadePanel";
 import { PreFlightCheck } from "../components/PreFlightCheck";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
@@ -148,39 +147,6 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
           <details>
             <summary>Pre-flight batch check</summary>
             <PreFlightCheck taxonomyId={taxonomyId} activityCount={activities.length} companies={[]} />
-          </details>
-          <details>
-            <summary>Governance & MNPI controls</summary>
-            <GovernanceControls
-              taxonomyId={taxonomyId}
-              companyCount={activities.length}
-              initialWorkspace={{
-                taxonomy_id: taxonomyId,
-                version: setup.version,
-                sources: setup.values.sources,
-                graph_enabled: setup.values.graph,
-                roles: setup.values.roles,
-                depth: setup.values.depth,
-                descoped_activity_ids: setup.values.descoped_activity_ids,
-                regions_excluded: setup.values.regions_excluded,
-                sectors_excluded: setup.values.sectors_excluded,
-                market_cap_min_usd_m: setup.values.market_cap_min_usd_m,
-                market_cap_max_usd_m: setup.values.market_cap_max_usd_m,
-                inclusion_rules: [],
-                exclusion_rules: [],
-                universe_source_id: setup.values.universe_source_id,
-                data_rules: setup.values.data_rules,
-                lifecycle_state: latest.status === "ratified" ? "ratified" : "draft",
-                taxonomy_version: latest.version,
-                submitted_by: null,
-                ratified_by: latest.ratified_by ?? null,
-                ratified_at: null,
-                override_log: [],
-                mnpi_doc_ids: [],
-                updated_by: null,
-                updated_at: null,
-              }}
-            />
           </details>
         </>
       )}

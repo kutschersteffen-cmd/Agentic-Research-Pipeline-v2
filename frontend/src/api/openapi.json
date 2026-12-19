@@ -16284,69 +16284,6 @@
     "title": "ExplorationRequest",
     "type": "object"
    },
-   "ExportRow": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "exposure": {
-      "default": "",
-      "title": "Exposure",
-      "type": "string"
-     },
-     "filing_url": {
-      "default": "",
-      "title": "Filing Url",
-      "type": "string"
-     },
-     "isin": {
-      "default": "",
-      "title": "Isin",
-      "type": "string"
-     },
-     "lei": {
-      "default": "",
-      "title": "Lei",
-      "type": "string"
-     },
-     "mnpi": {
-      "default": false,
-      "title": "Mnpi",
-      "type": "boolean"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "provenance": {
-      "default": "",
-      "title": "Provenance",
-      "type": "string"
-     },
-     "quote": {
-      "default": "",
-      "title": "Quote",
-      "type": "string"
-     },
-     "role": {
-      "default": "",
-      "title": "Role",
-      "type": "string"
-     },
-     "stale": {
-      "default": false,
-      "title": "Stale",
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "company_id",
-     "name"
-    ],
-    "title": "ExportRow",
-    "type": "object"
-   },
    "Exposure": {
     "properties": {
      "basis": {
@@ -18548,20 +18485,6 @@
      }
     },
     "title": "FlowSettings",
-    "type": "object"
-   },
-   "ForkDraftRequest": {
-    "properties": {
-     "expected_version": {
-      "minimum": 0.0,
-      "title": "Expected Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "expected_version"
-    ],
-    "title": "ForkDraftRequest",
     "type": "object"
    },
    "FrameworkActionPillar": {
@@ -27661,54 +27584,6 @@
     "title": "OverrideIn",
     "type": "object"
    },
-   "OverrideRequest": {
-    "properties": {
-     "activity_id": {
-      "minLength": 1,
-      "title": "Activity Id",
-      "type": "string"
-     },
-     "company_id": {
-      "minLength": 1,
-      "title": "Company Id",
-      "type": "string"
-     },
-     "expected_version": {
-      "minimum": 0.0,
-      "title": "Expected Version",
-      "type": "integer"
-     },
-     "mnpi": {
-      "default": false,
-      "title": "Mnpi",
-      "type": "boolean"
-     },
-     "new_tier": {
-      "minLength": 1,
-      "title": "New Tier",
-      "type": "string"
-     },
-     "old_tier": {
-      "minLength": 1,
-      "title": "Old Tier",
-      "type": "string"
-     },
-     "rationale": {
-      "title": "Rationale",
-      "type": "string"
-     }
-    },
-    "required": [
-     "expected_version",
-     "company_id",
-     "activity_id",
-     "old_tier",
-     "new_tier",
-     "rationale"
-    ],
-    "title": "OverrideRequest",
-    "type": "object"
-   },
    "OverviewChat": {
     "properties": {
      "chat_id": {
@@ -32615,26 +32490,6 @@
     "title": "RatifyRequest",
     "type": "object"
    },
-   "RatifyWorkspaceRequest": {
-    "properties": {
-     "company_count": {
-      "minimum": 0.0,
-      "title": "Company Count",
-      "type": "integer"
-     },
-     "expected_version": {
-      "minimum": 0.0,
-      "title": "Expected Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "expected_version",
-     "company_count"
-    ],
-    "title": "RatifyWorkspaceRequest",
-    "type": "object"
-   },
    "Rating": {
     "description": "Feasibility rating. HIGH means transition is *more* feasible -- fewer\nbarriers -- not that the barrier is high.",
     "enum": [
@@ -33134,85 +32989,6 @@
      "updated_at"
     ],
     "title": "Recommendation",
-    "type": "object"
-   },
-   "RedactedExportRequest": {
-    "properties": {
-     "audience": {
-      "default": "public",
-      "enum": [
-       "public",
-       "internal"
-      ],
-      "title": "Audience",
-      "type": "string"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/ExportRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     }
-    },
-    "title": "RedactedExportRequest",
-    "type": "object"
-   },
-   "RedactedExportResult": {
-    "properties": {
-     "audience": {
-      "enum": [
-       "public",
-       "internal"
-      ],
-      "title": "Audience",
-      "type": "string"
-     },
-     "csv": {
-      "title": "Csv",
-      "type": "string"
-     },
-     "ratified_at": {
-      "anyOf": [
-       {
-        "format": "date-time",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ratified At"
-     },
-     "redacted_count": {
-      "title": "Redacted Count",
-      "type": "integer"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/ExportRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     },
-     "taxonomy_id": {
-      "title": "Taxonomy Id",
-      "type": "string"
-     },
-     "taxonomy_version": {
-      "title": "Taxonomy Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "taxonomy_id",
-     "taxonomy_version",
-     "audience",
-     "redacted_count",
-     "rows",
-     "csv"
-    ],
-    "title": "RedactedExportResult",
     "type": "object"
    },
    "RedlineDef": {
@@ -42042,26 +41818,6 @@
     "title": "StyleCheckRequest",
     "type": "object"
    },
-   "SubmitReviewRequest": {
-    "properties": {
-     "company_count": {
-      "minimum": 0.0,
-      "title": "Company Count",
-      "type": "integer"
-     },
-     "expected_version": {
-      "minimum": 0.0,
-      "title": "Expected Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "expected_version",
-     "company_count"
-    ],
-    "title": "SubmitReviewRequest",
-    "type": "object"
-   },
    "SuggestMappingRequest": {
     "properties": {
      "catalogue_path": {
@@ -43792,11 +43548,6 @@
       "title": "Inclusion Rules",
       "type": "array"
      },
-     "lifecycle_state": {
-      "default": "draft",
-      "title": "Lifecycle State",
-      "type": "string"
-     },
      "market_cap_max_usd_m": {
       "anyOf": [
        {
@@ -43820,44 +43571,6 @@
        }
       ],
       "title": "Market Cap Min Usd M"
-     },
-     "mnpi_doc_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Mnpi Doc Ids",
-      "type": "array"
-     },
-     "override_log": {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "title": "Override Log",
-      "type": "array"
-     },
-     "ratified_at": {
-      "anyOf": [
-       {
-        "format": "date-time",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ratified At"
-     },
-     "ratified_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ratified By"
      },
      "regions_excluded": {
       "items": {
@@ -43887,26 +43600,9 @@
       "title": "Sources",
       "type": "array"
      },
-     "submitted_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Submitted By"
-     },
      "taxonomy_id": {
       "title": "Taxonomy Id",
       "type": "string"
-     },
-     "taxonomy_version": {
-      "default": 1,
-      "minimum": 1.0,
-      "title": "Taxonomy Version",
-      "type": "integer"
      },
      "universe_source_id": {
       "anyOf": [
@@ -44004,11 +43700,6 @@
       "title": "Inclusion Rules",
       "type": "array"
      },
-     "lifecycle_state": {
-      "default": "draft",
-      "title": "Lifecycle State",
-      "type": "string"
-     },
      "market_cap_max_usd_m": {
       "anyOf": [
        {
@@ -44032,44 +43723,6 @@
        }
       ],
       "title": "Market Cap Min Usd M"
-     },
-     "mnpi_doc_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Mnpi Doc Ids",
-      "type": "array"
-     },
-     "override_log": {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "title": "Override Log",
-      "type": "array"
-     },
-     "ratified_at": {
-      "anyOf": [
-       {
-        "format": "date-time",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ratified At"
-     },
-     "ratified_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ratified By"
      },
      "regions_excluded": {
       "items": {
@@ -44098,23 +43751,6 @@
       },
       "title": "Sources",
       "type": "array"
-     },
-     "submitted_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Submitted By"
-     },
-     "taxonomy_version": {
-      "default": 1,
-      "minimum": 1.0,
-      "title": "Taxonomy Version",
-      "type": "integer"
      },
      "universe_source_id": {
       "anyOf": [
@@ -65390,162 +65026,6 @@
     ]
    }
   },
-  "/api/rd-lab/workspaces/{taxonomy_id}/export": {
-   "post": {
-    "operationId": "export_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__export_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "taxonomy_id",
-      "required": true,
-      "schema": {
-       "title": "Taxonomy Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/RedactedExportRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RedactedExportResult"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Export Workspace Endpoint",
-    "tags": [
-     "rd-lab"
-    ]
-   }
-  },
-  "/api/rd-lab/workspaces/{taxonomy_id}/fork": {
-   "post": {
-    "operationId": "fork_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__fork_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "taxonomy_id",
-      "required": true,
-      "schema": {
-       "title": "Taxonomy Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ForkDraftRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ThemeWorkspace"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Fork Workspace Endpoint",
-    "tags": [
-     "rd-lab"
-    ]
-   }
-  },
-  "/api/rd-lab/workspaces/{taxonomy_id}/override": {
-   "post": {
-    "operationId": "override_workspace_api_rd_lab_workspaces__taxonomy_id__override_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "taxonomy_id",
-      "required": true,
-      "schema": {
-       "title": "Taxonomy Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/OverrideRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ThemeWorkspace"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Override Workspace",
-    "tags": [
-     "rd-lab"
-    ]
-   }
-  },
   "/api/rd-lab/workspaces/{taxonomy_id}/prefilter-cascade": {
    "post": {
     "operationId": "prefilter_cascade_workspace_api_rd_lab_workspaces__taxonomy_id__prefilter_cascade_post",
@@ -65645,110 +65125,6 @@
      }
     },
     "summary": "Preflight Workspace",
-    "tags": [
-     "rd-lab"
-    ]
-   }
-  },
-  "/api/rd-lab/workspaces/{taxonomy_id}/ratify": {
-   "post": {
-    "operationId": "ratify_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__ratify_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "taxonomy_id",
-      "required": true,
-      "schema": {
-       "title": "Taxonomy Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/RatifyWorkspaceRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ThemeWorkspace"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Ratify Workspace Endpoint",
-    "tags": [
-     "rd-lab"
-    ]
-   }
-  },
-  "/api/rd-lab/workspaces/{taxonomy_id}/submit": {
-   "post": {
-    "operationId": "submit_workspace_api_rd_lab_workspaces__taxonomy_id__submit_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "taxonomy_id",
-      "required": true,
-      "schema": {
-       "title": "Taxonomy Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SubmitReviewRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ThemeWorkspace"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Submit Workspace",
     "tags": [
      "rd-lab"
     ]
