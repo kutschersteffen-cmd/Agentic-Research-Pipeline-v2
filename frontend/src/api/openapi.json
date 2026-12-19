@@ -7018,6 +7018,158 @@
     "title": "CapexOut",
     "type": "object"
    },
+   "CascadeCompany": {
+    "properties": {
+     "activity_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Activity Codes",
+      "type": "array"
+     },
+     "capex_activity_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Capex Activity Codes",
+      "type": "array"
+     },
+     "capex_coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Coverage Pct"
+     },
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fields": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Fields",
+      "type": "object"
+     },
+     "market_cap_usd_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Usd M"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "rev_coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rev Coverage Pct"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "CascadeCompany",
+    "type": "object"
+   },
+   "CascadeStep": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "universe",
+       "metadata",
+       "data_rule"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "remaining_count": {
+      "title": "Remaining Count",
+      "type": "integer"
+     },
+     "removed_count": {
+      "title": "Removed Count",
+      "type": "integer"
+     },
+     "status": {
+      "default": "applied",
+      "enum": [
+       "applied",
+       "pending_step_2"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step_id",
+     "label",
+     "kind",
+     "removed_count",
+     "remaining_count"
+    ],
+    "title": "CascadeStep",
+    "type": "object"
+   },
    "CatalogCandidate": {
     "properties": {
      "candidate_id": {
@@ -11164,6 +11316,88 @@
      "name"
     ],
     "title": "DataPointSchema",
+    "type": "object"
+   },
+   "DataRule": {
+    "properties": {
+     "coverage_mode": {
+      "default": "rev_capex_100",
+      "enum": [
+       "rev_capex_100",
+       "rev_100",
+       "rev_capex_95"
+      ],
+      "title": "Coverage Mode",
+      "type": "string"
+     },
+     "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "field": {
+      "minLength": 1,
+      "title": "Field",
+      "type": "string"
+     },
+     "keep_missing": {
+      "default": true,
+      "title": "Keep Missing",
+      "type": "boolean"
+     },
+     "label": {
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+     },
+     "operator": {
+      "enum": [
+       "gte",
+       "lte",
+       "gt",
+       "lt",
+       "eq",
+       "neq",
+       "in",
+       "not_in",
+       "granular_graph_screen"
+      ],
+      "title": "Operator",
+      "type": "string"
+     },
+     "rule_id": {
+      "minLength": 1,
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "rule_id",
+     "label",
+     "field",
+     "operator"
+    ],
+    "title": "DataRule",
     "type": "object"
    },
    "DatasetColumn": {
@@ -28219,6 +28453,141 @@
     "title": "PortfolioStewardshipCoverage",
     "type": "object"
    },
+   "PreFilterCascadeRequest": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CascadeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "data_rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DataRule"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Rules"
+     },
+     "graph_dirty": {
+      "default": false,
+      "title": "Graph Dirty",
+      "type": "boolean"
+     },
+     "has_graph": {
+      "default": false,
+      "title": "Has Graph",
+      "type": "boolean"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "regions_excluded": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Regions Excluded"
+     },
+     "sectors_excluded": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors Excluded"
+     },
+     "theme_graph_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Theme Graph Codes",
+      "type": "array"
+     }
+    },
+    "title": "PreFilterCascadeRequest",
+    "type": "object"
+   },
+   "PreFilterCascadeResult": {
+    "properties": {
+     "final_remaining_count": {
+      "title": "Final Remaining Count",
+      "type": "integer"
+     },
+     "remaining_company_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Remaining Company Ids",
+      "type": "array"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/CascadeStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "total_companies": {
+      "title": "Total Companies",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "total_companies",
+     "final_remaining_count",
+     "remaining_company_ids",
+     "steps"
+    ],
+    "title": "PreFilterCascadeResult",
+    "type": "object"
+   },
    "PreFlightCompany": {
     "properties": {
      "company_id": {
@@ -43138,6 +43507,14 @@
    "ThemeWorkspace": {
     "description": "Persisted workspace state for one taxonomy.",
     "properties": {
+     "data_rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Data Rules",
+      "type": "array"
+     },
      "depth": {
       "default": 2,
       "maximum": 3.0,
@@ -43227,6 +43604,17 @@
       "title": "Taxonomy Id",
       "type": "string"
      },
+     "universe_source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe Source Id"
+     },
      "updated_at": {
       "anyOf": [
        {
@@ -43266,6 +43654,14 @@
    "ThemeWorkspaceUpdate": {
     "description": "Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.",
     "properties": {
+     "data_rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Data Rules",
+      "type": "array"
+     },
      "depth": {
       "default": 2,
       "maximum": 3.0,
@@ -43355,6 +43751,17 @@
       },
       "title": "Sources",
       "type": "array"
+     },
+     "universe_source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe Source Id"
      }
     },
     "required": [
@@ -45057,6 +45464,73 @@
      "skipped"
     ],
     "title": "UniverseResponse",
+    "type": "object"
+   },
+   "UniverseSourceEntry": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "company_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Count"
+     },
+     "kind": {
+      "enum": [
+       "index",
+       "portfolio",
+       "portfolio_union",
+       "saved_universe"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_id",
+     "kind",
+     "name"
+    ],
+    "title": "UniverseSourceEntry",
+    "type": "object"
+   },
+   "UniverseSourcesResponse": {
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/UniverseSourceEntry"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sources"
+    ],
+    "title": "UniverseSourcesResponse",
     "type": "object"
    },
    "UnmatchedIssuer": {
@@ -64439,6 +64913,27 @@
     ]
    }
   },
+  "/api/rd-lab/universe-sources": {
+   "get": {
+    "operationId": "list_universe_sources_api_rd_lab_universe_sources_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UniverseSourcesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Universe Sources",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/rd-lab/workspaces/{taxonomy_id}": {
    "get": {
     "operationId": "get_workspace_api_rd_lab_workspaces__taxonomy_id__get",
@@ -64526,6 +65021,58 @@
      }
     },
     "summary": "Put Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/prefilter-cascade": {
+   "post": {
+    "operationId": "prefilter_cascade_workspace_api_rd_lab_workspaces__taxonomy_id__prefilter_cascade_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreFilterCascadeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreFilterCascadeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prefilter Cascade Workspace",
     "tags": [
      "rd-lab"
     ]

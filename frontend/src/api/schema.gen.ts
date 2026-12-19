@@ -5435,6 +5435,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rd-lab/universe-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Universe Sources */
+        get: operations["list_universe_sources_api_rd_lab_universe_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rd-lab/workspaces/{taxonomy_id}": {
         parameters: {
             query?: never;
@@ -5447,6 +5464,23 @@ export interface paths {
         /** Put Workspace */
         put: operations["put_workspace_api_rd_lab_workspaces__taxonomy_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rd-lab/workspaces/{taxonomy_id}/prefilter-cascade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prefilter Cascade Workspace */
+        post: operations["prefilter_cascade_workspace_api_rd_lab_workspaces__taxonomy_id__prefilter_cascade_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13919,6 +13953,56 @@ export interface components {
             /** Share Used Shown */
             share_used_shown: string | null;
         };
+        /** CascadeCompany */
+        CascadeCompany: {
+            /** Activity Codes */
+            activity_codes?: string[];
+            /** Capex Activity Codes */
+            capex_activity_codes?: string[];
+            /** Capex Coverage Pct */
+            capex_coverage_pct?: number | null;
+            /** Company Id */
+            company_id: string;
+            /** Fields */
+            fields?: {
+                [key: string]: number | string | null;
+            };
+            /** Market Cap Usd M */
+            market_cap_usd_m?: number | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Region */
+            region?: string | null;
+            /** Rev Coverage Pct */
+            rev_coverage_pct?: number | null;
+            /** Sector */
+            sector?: string | null;
+        };
+        /** CascadeStep */
+        CascadeStep: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "universe" | "metadata" | "data_rule";
+            /** Label */
+            label: string;
+            /** Remaining Count */
+            remaining_count: number;
+            /** Removed Count */
+            removed_count: number;
+            /**
+             * Status
+             * @default applied
+             * @enum {string}
+             */
+            status: "applied" | "pending_step_2";
+            /** Step Id */
+            step_id: string;
+        };
         /** CatalogCandidate */
         CatalogCandidate: {
             /** Candidate Id */
@@ -15311,6 +15395,38 @@ export interface components {
              * @default 1
              */
             version: number;
+        };
+        /** DataRule */
+        DataRule: {
+            /**
+             * Coverage Mode
+             * @default rev_capex_100
+             * @enum {string}
+             */
+            coverage_mode: "rev_capex_100" | "rev_100" | "rev_capex_95";
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Field */
+            field: string;
+            /**
+             * Keep Missing
+             * @default true
+             */
+            keep_missing: boolean;
+            /** Label */
+            label: string;
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "gte" | "lte" | "gt" | "lt" | "eq" | "neq" | "in" | "not_in" | "granular_graph_screen";
+            /** Rule Id */
+            rule_id: string;
+            /** Value */
+            value?: number | string | string[] | null;
         };
         /** DatasetColumn */
         DatasetColumn: {
@@ -20995,6 +21111,46 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** PreFilterCascadeRequest */
+        PreFilterCascadeRequest: {
+            /** Companies */
+            companies?: components["schemas"]["CascadeCompany"][];
+            /** Data Rules */
+            data_rules?: components["schemas"]["DataRule"][] | null;
+            /**
+             * Graph Dirty
+             * @default false
+             */
+            graph_dirty: boolean;
+            /**
+             * Has Graph
+             * @default false
+             */
+            has_graph: boolean;
+            /** Market Cap Max Usd M */
+            market_cap_max_usd_m?: number | null;
+            /** Market Cap Min Usd M */
+            market_cap_min_usd_m?: number | null;
+            /** Regions Excluded */
+            regions_excluded?: string[] | null;
+            /** Sectors Excluded */
+            sectors_excluded?: string[] | null;
+            /** Theme Graph Codes */
+            theme_graph_codes?: string[];
+        };
+        /** PreFilterCascadeResult */
+        PreFilterCascadeResult: {
+            /** Final Remaining Count */
+            final_remaining_count: number;
+            /** Remaining Company Ids */
+            remaining_company_ids: string[];
+            /** Steps */
+            steps: components["schemas"]["CascadeStep"][];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Total Companies */
+            total_companies: number;
+        };
         /** PreFlightCompany */
         PreFlightCompany: {
             /** Company Id */
@@ -26304,6 +26460,10 @@ export interface components {
          * @description Persisted workspace state for one taxonomy.
          */
         ThemeWorkspace: {
+            /** Data Rules */
+            data_rules?: {
+                [key: string]: unknown;
+            }[];
             /**
              * Depth
              * @default 2
@@ -26334,6 +26494,8 @@ export interface components {
             sources?: string[];
             /** Taxonomy Id */
             taxonomy_id: string;
+            /** Universe Source Id */
+            universe_source_id?: string | null;
             /** Updated At */
             updated_at?: string | null;
             /** Updated By */
@@ -26349,6 +26511,10 @@ export interface components {
          * @description Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.
          */
         ThemeWorkspaceUpdate: {
+            /** Data Rules */
+            data_rules?: {
+                [key: string]: unknown;
+            }[];
             /**
              * Depth
              * @default 2
@@ -26379,6 +26545,8 @@ export interface components {
             sectors_excluded?: string[];
             /** Sources */
             sources?: string[];
+            /** Universe Source Id */
+            universe_source_id?: string | null;
         };
         /** Threshold */
         Threshold: {
@@ -26980,6 +27148,27 @@ export interface components {
             path: string;
             /** Skipped */
             skipped: string[];
+        };
+        /** UniverseSourceEntry */
+        UniverseSourceEntry: {
+            /** As Of */
+            as_of?: string | null;
+            /** Company Count */
+            company_count?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "index" | "portfolio" | "portfolio_union" | "saved_universe";
+            /** Name */
+            name: string;
+            /** Source Id */
+            source_id: string;
+        };
+        /** UniverseSourcesResponse */
+        UniverseSourcesResponse: {
+            /** Sources */
+            sources: components["schemas"]["UniverseSourceEntry"][];
         };
         /** UnmatchedIssuer */
         UnmatchedIssuer: {
@@ -38729,6 +38918,26 @@ export interface operations {
             };
         };
     };
+    list_universe_sources_api_rd_lab_universe_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseSourcesResponse"];
+                };
+            };
+        };
+    };
     get_workspace_api_rd_lab_workspaces__taxonomy_id__get: {
         parameters: {
             query?: never;
@@ -38782,6 +38991,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeWorkspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prefilter_cascade_workspace_api_rd_lab_workspaces__taxonomy_id__prefilter_cascade_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreFilterCascadeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreFilterCascadeResult"];
                 };
             };
             /** @description Validation Error */

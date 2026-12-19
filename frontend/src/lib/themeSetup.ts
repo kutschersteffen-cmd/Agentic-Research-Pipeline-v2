@@ -15,6 +15,12 @@ export type SetupValues = {
   roles: string[];
   depth: number;
   descoped_activity_ids: string[];
+  universe_source_id: string | null;
+  regions_excluded: string[];
+  sectors_excluded: string[];
+  market_cap_min_usd_m: number | null;
+  market_cap_max_usd_m: number | null;
+  data_rules: Record<string, unknown>[];
 };
 
 const DEFAULT_SETUP: SetupValues = {
@@ -23,6 +29,12 @@ const DEFAULT_SETUP: SetupValues = {
   roles: ["Core", "Upstream", "Downstream"],
   depth: 2,
   descoped_activity_ids: [],
+  universe_source_id: null,
+  regions_excluded: [],
+  sectors_excluded: [],
+  market_cap_min_usd_m: null,
+  market_cap_max_usd_m: null,
+  data_rules: [],
 };
 
 type WorkspaceDto = components["schemas"]["ThemeWorkspace"];
@@ -52,6 +64,12 @@ function fromWorkspace(ws: WorkspaceDto): SetupValues {
     roles: ws.roles ?? [...DEFAULT_SETUP.roles],
     depth: ws.depth ?? 2,
     descoped_activity_ids: ws.descoped_activity_ids ?? [],
+    universe_source_id: ws.universe_source_id ?? null,
+    regions_excluded: ws.regions_excluded ?? [],
+    sectors_excluded: ws.sectors_excluded ?? [],
+    market_cap_min_usd_m: ws.market_cap_min_usd_m ?? null,
+    market_cap_max_usd_m: ws.market_cap_max_usd_m ?? null,
+    data_rules: (ws.data_rules as Record<string, unknown>[] | undefined) ?? [],
   };
 }
 
@@ -127,6 +145,12 @@ export function useThemeSetup(id: string | null) {
                   roles: next.roles,
                   depth: next.depth,
                   descoped_activity_ids: next.descoped_activity_ids,
+                  universe_source_id: next.universe_source_id,
+                  regions_excluded: next.regions_excluded,
+                  sectors_excluded: next.sectors_excluded,
+                  market_cap_min_usd_m: next.market_cap_min_usd_m,
+                  market_cap_max_usd_m: next.market_cap_max_usd_m,
+                  data_rules: next.data_rules,
                 },
               });
               if (res.data) {
