@@ -272,10 +272,12 @@ export const api = {
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
-  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null }) =>
+  postAgentTurn: (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
+  ) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
   streamAgentTurn: async (
-    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null },
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
     handlers?: {
       onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
       onDelta?: (text: string) => void;

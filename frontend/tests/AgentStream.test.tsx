@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { AskTab } from "../src/components/AskTab";
+import { askContext } from "../src/lib/askContext";
 import type { AskChatState } from "../src/lib/useAskChat";
 import type { AgentTurn } from "../src/types";
 
@@ -11,7 +12,7 @@ function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
   return {
     view: "chat",
     setView: vi.fn(),
-    page: { label: "StewardIQ", kind: "stewardship", context: { workspace: "stewardiq" } },
+    page: askContext("#/stewardiq", "StewardIQ"),
     turns: [],
     asking: null,
     streamStatus: null,
@@ -26,6 +27,8 @@ function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
     setSkillId: vi.fn(),
     maxTurns: 1,
     setMaxTurns: vi.fn(),
+    thinkingLevel: null,
+    setThinkingLevel: vi.fn(),
     outputFormat: "auto",
     setOutputFormat: vi.fn(),
     show: vi.fn(),
@@ -112,5 +115,23 @@ describe("Agent SSE Streaming (frontend)", () => {
     );
     expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
     expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
+  });
+
+  it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    const setThinkingLevel = vi.fn();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AskTab chat={makeChat({ setThinkingLevel })} />
+      </QueryClientProvider>,
+    );
+    const select = screen.getByLabelText("Thinking") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    fireEvent.change(select, { target: { value: "minimal" } });
+    expect(setThinkingLevel).toHaveBeenCalledWith("minimal");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(setThinkingLevel).toHaveBeenCalledWith(null);
   });
 });

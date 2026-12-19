@@ -134,3 +134,55 @@ def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
     assert "Dual-class voting" in brief.answer_text
     assert brief.rows[0]["issuer"] == "Alphabet Inc."
     qe.clear_policy_cache()
+
+
+def test_user_thinking_level_settings_and_router_override() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from arp.api.routers import agent as agent_router
+    from arp.llm.factory import build_llm_client, build_router_llm_client
+    from arp.llm.gemini_client import GeminiClient
+
+    settings = Settings(gemini_api_key="test-key")
+    assert settings.gemini_thinking_level == "low"
+    assert settings.gemini_router_thinking_level == "minimal"
+
+    # Default router uses minimal thinking; default extractor uses low; verifier stays None (full default)
+    router_client = build_router_llm_client(settings)
+    assert isinstance(router_client, GeminiClient)
+    assert router_client.model == "gemini-4-hydrogen"
+    assert router_client.thinking_level == "minimal"
+
+    extractor_client = build_llm_client(settings)
+    assert isinstance(extractor_client, GeminiClient)
+    assert extractor_client.thinking_level == "low"
+
+    verifier_client = build_llm_client(settings, model=settings.llm_verifier_model, verifier=True)
+    assert isinstance(verifier_client, GeminiClient)
+    assert verifier_client.thinking_level is None
+
+    # Per-turn user override flows into both _turn_settings and _router_llm
+    eff = agent_router._turn_settings(settings, "high")
+    assert eff.gemini_thinking_level == "high"
+    assert agent_router._turn_settings(settings, None) is settings
+
+    overridden_router = agent_router._router_llm(extractor_client, eff, "high")
+    assert isinstance(overridden_router, GeminiClient)
+    assert overridden_router.model == "gemini-4-hydrogen"
+    assert overridden_router.thinking_level == "high"
+
+    # AgentTurnRequest accepts valid levels and rejects invalid ones
+    req = agent_router.AgentTurnRequest(
+        question="Summarize engagements",
+        context={"workspace": "stewardiq"},
+        thinking_level="minimal",
+    )
+    assert req.thinking_level == "minimal"
+    with pytest.raises(ValidationError):
+        agent_router.AgentTurnRequest(
+            question="Summarize engagements",
+            context={"workspace": "stewardiq"},
+            thinking_level="ultra",  # type: ignore[arg-type]
+        )
+

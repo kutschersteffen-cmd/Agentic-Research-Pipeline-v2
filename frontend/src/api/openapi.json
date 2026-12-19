@@ -1394,6 +1394,23 @@
       ],
       "title": "Skill"
      },
+     "thinking_level": {
+      "anyOf": [
+       {
+        "enum": [
+         "minimal",
+         "low",
+         "medium",
+         "high"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thinking Level"
+     },
      "thread_id": {
       "anyOf": [
        {

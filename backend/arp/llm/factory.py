@@ -22,6 +22,7 @@ def batch_settings(settings: Settings, batch: bool) -> Settings:
 
 def build_llm_client(
     settings: Settings, *, model: str | None = None, cache_refresh: bool | None = None, verifier: bool = False,
+    thinking_level: str | None = None,
 ) -> LLMClient:
     if settings.standins_dir is not None:
         from arp.standins import StandInLLMClient
@@ -29,6 +30,7 @@ def build_llm_client(
         return StandInLLMClient(settings.standins_dir)
     model = model or settings.llm_model
     refresh = settings.llm_cache_refresh if cache_refresh is None else cache_refresh
+    effective_thinking = thinking_level if thinking_level is not None else (None if verifier else settings.gemini_thinking_level)
     vertex = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}
     if settings.gemini_base_url or settings.gemini_token_provider:
         vertex["base_url"] = settings.gemini_base_url
@@ -46,7 +48,7 @@ def build_llm_client(
         return GeminiClient(
             api_key=settings.gemini_api_key, model=model, cache_dir=settings.cache_dir,
             cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, **vertex, **provider(),
-            thinking_level=None if verifier else "low",
+            thinking_level=effective_thinking,
         )
     gemini_model = settings.gemini_fallback_verifier_model if verifier else settings.gemini_fallback_model
     independence = ""
@@ -58,7 +60,7 @@ def build_llm_client(
         return GeminiClient(
             api_key=settings.gemini_api_key, model=gemini_model, cache_dir=settings.cache_dir,
             cache_enabled=settings.llm_cache_enabled, cache_refresh=refresh, fallback_from=model, **vertex, **provider(),
-            thinking_level=None if verifier else "low",
+            thinking_level=effective_thinking,
         )
 
     if not settings.anthropic_api_key and settings.gemini_available:
@@ -120,6 +122,11 @@ def build_verifier_llm_client(settings: Settings) -> LLMClient:
     )
 
 
-def build_router_llm_client(settings: Settings) -> LLMClient:
-    """Fast low-latency Gemini client (default `gemini-4-hydrogen`, thinking_level='low') for agent turn routing."""
-    return build_llm_client(settings, model=settings.agent_router_model, verifier=False)
+def build_router_llm_client(settings: Settings, *, thinking_level: str | None = None) -> LLMClient:
+    """Fast low-latency Gemini client (default `gemini-4-hydrogen`, thinking_level='minimal') for agent turn routing."""
+    return build_llm_client(
+        settings,
+        model=settings.agent_router_model,
+        verifier=False,
+        thinking_level=thinking_level or settings.gemini_router_thinking_level,
+    )
