@@ -116,6 +116,30 @@ async def test_match_company_funnel_off_keeps_seed_keywords_even_with_a_schema(t
     assert seen == [None]
 
 
+async def test_match_company_funnel_off_applies_schema_search_queries(tmp_path, monkeypatch, fake_llm):  # theme-lab AC-7
+    from arp.research import pipeline
+    from arp.research.taxonomy_schema import activity_fields
+
+    theme, activity = _theme()
+    seen = []
+
+    async def match(*_args, funnel_query, **_kwargs):
+        seen.append(funnel_query)
+        return None, []
+
+    monkeypatch.setattr(pipeline, "match_company_activity", match)
+    registry = DocumentSourceRegistry([_FixedDocSource([])])
+    fields = activity_fields(activity, theme.theme_id, 1)
+    fields[0] = fields[0].model_copy(update={"search_queries": ["battery electric vehicle production capacity"]})
+    schema = DataPointSchema(schema_id=f"sch_{theme.theme_id}_v1", name="s", description="", fields=fields)
+    settings = _settings(tmp_path).model_copy(update={"models_universe_funnel_enabled": False})
+    company = CompanyRef(company_id="c1", name="Acme Motors", ticker="ACME")
+    await _match_company(company, theme, registry=registry, llm=fake_llm({}), settings=settings, schema=schema)
+    assert len(seen) == 1
+    assert seen[0] is not None
+    assert seen[0].search_queries == ("battery electric vehicle production capacity",)
+
+
 async def test_match_company_hallucinated_citation_flags_for_review(tmp_path, fake_llm):
     doc = SourceDocument(
         company_id="c1",
