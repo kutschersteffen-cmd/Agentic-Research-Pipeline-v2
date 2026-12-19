@@ -151,6 +151,8 @@ export function useThemeSetup(id: string | null) {
                   market_cap_min_usd_m: next.market_cap_min_usd_m,
                   market_cap_max_usd_m: next.market_cap_max_usd_m,
                   data_rules: next.data_rules,
+                  lifecycle_state: "draft",
+                  taxonomy_version: 1,
                 },
               });
               if (res.data) {
