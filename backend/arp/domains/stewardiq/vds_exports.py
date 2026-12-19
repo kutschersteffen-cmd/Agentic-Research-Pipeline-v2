@@ -78,6 +78,8 @@ def _safe_sheet_name(title: str, used: set[str]) -> str:
 
 
 def _fmt_metric_value(val: Any, key: str) -> str:
+    if isinstance(val, str):
+        return val
     if key in ("dissent_rate", "share_pct", "for_rate"):
         return f"{float(val):.1f}%"
     if isinstance(val, int):

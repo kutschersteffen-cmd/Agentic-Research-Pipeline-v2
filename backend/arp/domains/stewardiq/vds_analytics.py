@@ -760,14 +760,14 @@ def _query_company_equity_holdings(
         select(
             VdsFundModel.fund_id,
             VdsFundModel.fund_name,
-            VdsFundModel.fund_family,
+            VdsFundModel.fund_family_name,
             func.count(func.distinct(VdsMeetingFundModel.meeting_id)),
             func.max(VdsMeetingModel.meeting_date),
         )
         .join(VdsMeetingFundModel, VdsMeetingFundModel.fund_id == VdsFundModel.fund_id)
         .join(VdsMeetingModel, VdsMeetingModel.meeting_id == VdsMeetingFundModel.meeting_id)
         .where(VdsMeetingFundModel.meeting_id.in_(mids))
-        .group_by(VdsFundModel.fund_id, VdsFundModel.fund_name, VdsFundModel.fund_family)
+        .group_by(VdsFundModel.fund_id, VdsFundModel.fund_name, VdsFundModel.fund_family_name)
         .order_by(func.count(func.distinct(VdsMeetingFundModel.meeting_id)).desc(), VdsFundModel.fund_name.asc())
     ).all()
 

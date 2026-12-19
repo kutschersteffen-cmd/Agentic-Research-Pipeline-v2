@@ -462,9 +462,9 @@ class PostgresStewardshipSource:
             if view == "widget":
                 res = va.query_widget(
                     s,
-                    dimension,  # type: ignore[arg-type]
-                    metric,  # type: ignore[arg-type]
                     flt,
+                    dimension=dimension,  # type: ignore[arg-type]
+                    metric=metric,  # type: ignore[arg-type]
                     limit=limit,
                     sort_dir=sort_dir,
                     metrics=metrics or [metric],  # type: ignore[arg-type]
