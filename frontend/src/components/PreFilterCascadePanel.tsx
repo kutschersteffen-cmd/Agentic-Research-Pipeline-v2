@@ -186,14 +186,15 @@ export function PreFilterCascadePanel({
       </label>
 
       <div role="group" aria-label="Regions">
-        <p className="tg-panel-kind">Regions (click to exclude)</p>
-        <div className="toolbar">
+        <p className="tl-field-head">Regions (click to exclude)</p>
+        <div className="tl-excl-grid">
           {REGIONS.map((region) => {
             const excluded = regionsExcluded.includes(region);
             return (
               <button
                 key={region}
                 type="button"
+                className="tl-excl-btn"
                 aria-pressed={excluded}
                 onClick={() => onChange({ regions_excluded: toggledList(regionsExcluded, region) })}
               >
@@ -205,14 +206,15 @@ export function PreFilterCascadePanel({
       </div>
 
       <div role="group" aria-label="GICS sectors">
-        <p className="tg-panel-kind">GICS sectors (click to exclude)</p>
-        <div className="toolbar">
+        <p className="tl-field-head">GICS sectors (click to exclude)</p>
+        <div className="tl-excl-grid">
           {SECTORS.map((sector) => {
             const excluded = sectorsExcluded.includes(sector);
             return (
               <button
                 key={sector}
                 type="button"
+                className="tl-excl-btn"
                 aria-pressed={excluded}
                 onClick={() => onChange({ sectors_excluded: toggledList(sectorsExcluded, sector) })}
               >
@@ -223,7 +225,7 @@ export function PreFilterCascadePanel({
         </div>
       </div>
 
-      <div className="toolbar">
+      <div className="tl-mcap-row">
         <label className="field-label">
           Min market cap ($M)
           <input
@@ -250,7 +252,7 @@ export function PreFilterCascadePanel({
 
       <div>
         <h4>Standardized company data rules ($0)</h4>
-        <ul className="tg-links" aria-label="Active data rules">
+        <ul className="tl-rules-list" aria-label="Active data rules">
           {rules.map((rule) => (
             <li key={rule.rule_id}>
               <span>{rule.label}</span>

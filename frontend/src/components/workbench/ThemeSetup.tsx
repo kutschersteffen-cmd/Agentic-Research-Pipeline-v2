@@ -8,11 +8,30 @@ interface Props {
   synced?: boolean;
   conflict?: string | null;
   onReload?: () => void;
+  hasGraph?: boolean;
 }
 
-/** The panel's Setup tab of New theme (spec research-workbench, slice 6; unified Slice 2): authoritative sources,
- * theme graph toggle, value-chain roles/depth, and workspace optimistic-lock sync status. */
-export function ThemeSetup({ values, onChange, version = 0, synced = false, conflict = null, onReload }: Props) {
+/** The panel's Setup tab of New theme (spec research-workbench, slice 6; unified Proposal D): Live Theme Summary,
+ * authoritative sources, theme graph toggle, value-chain roles/depth, and workspace optimistic-lock sync status. */
+export function ThemeSetup({
+  values,
+  onChange,
+  version = 0,
+  synced = false,
+  conflict = null,
+  onReload,
+  hasGraph = false,
+}: Props) {
+  const mcapText =
+    values.market_cap_min_usd_m != null || values.market_cap_max_usd_m != null
+      ? `${values.market_cap_min_usd_m ?? 0} – ${values.market_cap_max_usd_m ?? "∞"} $M`
+      : "No limit";
+  const hasGraphRule = values.data_rules.some((r) => r.operator === "granular_graph_screen" && r.enabled !== false);
+  const rulesSummary =
+    values.data_rules.length > 0
+      ? `${values.data_rules.length} active${hasGraphRule && !hasGraph ? " · Pending Step 2" : ""}`
+      : "Default graph screen";
+
   return (
     <div className="tl-setup">
       {conflict && (
@@ -25,6 +44,46 @@ export function ThemeSetup({ values, onChange, version = 0, synced = false, conf
           )}
         </div>
       )}
+      <section className="tl-live-summary" aria-label="Live theme summary">
+        <p className="tl-live-summary-title">Live theme summary</p>
+        <ul className="tl-summary-list">
+          <li>
+            <span>
+              <i className="tl-summary-dot" data-state={values.universe_source_id ? "active" : "idle"} aria-hidden="true" />
+              Universe
+            </span>
+            <span className="mono">{values.universe_source_id ?? "Unselected"}</span>
+          </li>
+          <li>
+            <span>
+              <i className="tl-summary-dot" data-state={values.regions_excluded.length ? "active" : "idle"} aria-hidden="true" />
+              Regions excluded
+            </span>
+            <span className="mono">{values.regions_excluded.length}</span>
+          </li>
+          <li>
+            <span>
+              <i className="tl-summary-dot" data-state={values.sectors_excluded.length ? "active" : "idle"} aria-hidden="true" />
+              Sectors excluded
+            </span>
+            <span className="mono">{values.sectors_excluded.length}</span>
+          </li>
+          <li>
+            <span>
+              <i className="tl-summary-dot" data-state={mcapText !== "No limit" ? "active" : "idle"} aria-hidden="true" />
+              Market cap
+            </span>
+            <span className="mono">{mcapText}</span>
+          </li>
+          <li>
+            <span>
+              <i className="tl-summary-dot" data-state={hasGraphRule && !hasGraph ? "pending" : "active"} aria-hidden="true" />
+              Data rules ($0)
+            </span>
+            <span className="mono">{rulesSummary}</span>
+          </li>
+        </ul>
+      </section>
       <fieldset>
         <legend>Authoritative sources</legend>
         {SOURCES.map((s) => (

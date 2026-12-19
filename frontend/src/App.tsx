@@ -64,6 +64,7 @@ import {
   MatchRun,
   ThemeLab,
   ThemeNew,
+  ThemeLabResearch,
 } from "./features/rd_lab";
 import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
@@ -294,7 +295,8 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
-  const listShown = !!list && !leftHidden;
+  const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
+  const listShown = !!list && !leftHidden && !autoHideLeft;
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
@@ -380,8 +382,9 @@ function App() {
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusView search={location.search} />)}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research" && <ThemeLab canAsk={canAsk} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
+        {active === "rdLab" && route.params[0] === "research" && <ThemeLabResearch />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "review" && <MatchReview key={route.params[1]} runId={route.params[1]} />}

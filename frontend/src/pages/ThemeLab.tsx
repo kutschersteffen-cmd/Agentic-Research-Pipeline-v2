@@ -25,6 +25,7 @@ const NONE: RadarTheme[] = [];
 
 const THEME_LAB_TABS: [string, string][] = [
   ["#/rdLab", "Themes & Radar"],
+  ["#/rdLab/research", "Research"],
   ["#/emergingThemes", "Radar scan"],
   ["#/taxonomy/catalog", "Taxonomy Library"],
   ["#/taxonomy/authority", "Authority Taxonomy"],
@@ -138,7 +139,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         </table>
       </section>
 
-      <details>
+      <details className="tl-disclosure">
         <summary>Portfolio concentration (deduplicated)</summary>
         <ThemeConcentrationPanel />
       </details>
