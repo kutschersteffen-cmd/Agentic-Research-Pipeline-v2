@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { checkHref, flowHref, flowStepOf, reviewHref } from "../../lib/argusFlow";
+import { WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
 import { DotStepper, type DotStep } from "./DotStepper";
 
 const SETUP = ["Companies and documents", "Profile", "Check"] as const;
@@ -25,8 +26,14 @@ export function FlowStepList({ hash, onPick }: { hash: string; onPick: () => voi
   const flow = useQuery({ queryKey: ["argus", "flow", flowId], queryFn: () => api.getArgusFlow(flowId!), enabled: !!flowId, staleTime: 0 });
   return (
     <aside className="wb-list" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Argus View</h2>
-      <DotStepper steps={flowSteps(flowId, third, flow.data?.run_id ?? null)} />
+      <div className="wb-list-body">
+        <h2>Argus View</h2>
+        <DotStepper steps={flowSteps(flowId, third, flow.data?.run_id ?? null)} />
+      </div>
+      <div className="wb-done-when">
+        <strong>Done when</strong>
+        {WORKSPACE_DONE_WHEN.argus}
+      </div>
     </aside>
   );
 }
