@@ -51,13 +51,24 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {
     const onPanel = vi.fn();
     rail("#/home", 4, onPanel);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("4");
+    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox4");
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(onPanel).toHaveBeenCalled();
     cleanup();
     rail("#/home", null);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("");
+    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox");
+  });
+
+  it("keeps top-level workspaces in the rail while ListPane renders the active workspace screens", () => {
+    rail("#/argus/run/r1");
+    expect(screen.queryByRole("group", { name: "Argus View screens" })).toBeNull();
+    cleanup();
+    render(<ListPane workspace="argus" hash="#/argus/run/r1" onPick={() => {}} />);
+    const pane = screen.getByRole("complementary", { name: "Argus View" });
+    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Argus View", "Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page",
+    ]);
   });
 
   it("opens the account popover with the signed-in line, and Escape closes it", () => {
@@ -91,8 +102,8 @@ describe("the list pane (AC-3)", () => {
     render(<ListPane workspace="argus" hash="#/argus/new" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
-    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Data"]);
-    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
+    expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([]);
+    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["Extraction"]);
   });
 
   it("tells the shell when a link is followed", () => {

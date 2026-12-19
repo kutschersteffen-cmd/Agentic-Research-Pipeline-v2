@@ -115,3 +115,13 @@ class RfpAssigneeIn(BaseModel):
 
 class RfpApproveIn(BaseModel):
     confirmed_flags: list[str] = Field(default_factory=list)
+
+
+class RfpAutofillIn(BaseModel):
+    include_live_stewardship: bool = False
+
+
+class RfpStewardshipSyncOut(BaseModel):
+    inserted: int
+    skipped: int
+    total: int

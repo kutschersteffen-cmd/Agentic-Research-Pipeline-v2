@@ -325,6 +325,7 @@ export interface FieldDefinition {
   seed_keywords: string[];
   /** The seed keywords that came from the theme graph (each is also in `seed_keywords`). */
   graph_keywords?: string[];
+  search_queries?: string[];
   status?: "draft" | "released" | "retired";
   version?: number;
   effective_from?: string | null;

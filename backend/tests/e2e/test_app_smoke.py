@@ -104,7 +104,7 @@ def test_every_route_has_one_navigation(page, width, height):
         assert page.locator(".app-topbar, .start-topbar, .app-sidebar, .app-phonebar").count() == 0, path
         box = page.locator("nav.wb-rail").bounding_box()
         if width > 760:
-            assert abs(box["width"] - 56) <= 1 and box["x"] == 0, path
+            assert abs(box["width"] - 196) <= 1 and box["x"] == 0, path
         else:
             assert box["y"] >= height - 57 and abs(box["height"] - 56) <= 1, path
             assert page.evaluate("() => document.documentElement.scrollWidth") == width, path
@@ -116,12 +116,12 @@ def test_list_pane_on_argus(page):
     _open(page, "/#/argus/desk")
     assert page.locator(".ws-row").count() == 0
     pane = page.get_by_role("complementary", name="Argus View")
-    assert abs(pane.bounding_box()["width"] - 300) <= 1
+    assert abs(pane.bounding_box()["width"] - 228) <= 1
     assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "New extraction", "Run history", "Review", "Inspector", "Research Desk", "Company ledger", "Ratings")] == [
-        "#/argus", "#/argus/new", "#/argus/runs", "#/argus/review", "#/argus/inspector", "#/argus/desk", "#/argus/ledger", "#/argus/ratings"]
+    assert [got[k] for k in ("Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page")] == [
+        "#/argus", "#/argus/new", "#/argus/glasbox", "#/argus/review", "#/argus/runs", "#/argus/inspector", "#/argus/desk", "#/argus/docs"]
     assert "Walkthrough" not in got
     assert pane.get_by_role("link", name="Research Desk", exact=True).get_attribute("aria-current") == "page"
     assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"
@@ -167,9 +167,9 @@ def _long_badge(route):  # 100 Inbox rows: sector-code items of one run
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
-    # Review fix of the top bar, now for the 56 px rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
+    # Review fix of the top bar, now for the 196 px labeled rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
     page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
-    assert rail["width"] == 56 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
+    assert rail["width"] == 196 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1
     assert page.evaluate("() => document.documentElement.scrollWidth") <= width

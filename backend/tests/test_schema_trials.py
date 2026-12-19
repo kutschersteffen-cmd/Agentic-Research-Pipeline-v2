@@ -53,7 +53,7 @@ def _seed(dsn: str, name: str, sector: str | None, *doc_types: str) -> str:
 
 @pytest.fixture
 def api(pg, tmp_path, monkeypatch):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", documents_dir=tmp_path / "documents")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", documents_dir=tmp_path / "documents")
     store = RunStore(pg, settings.runs_dir)
 
     app = FastAPI()

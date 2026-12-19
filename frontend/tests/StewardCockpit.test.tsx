@@ -12,6 +12,8 @@ const ISSUE = { issue_id: "i1", theme: "board_governance", status: "open", opene
   escalation_history: [], correspondence: [], tags: [], objectives: [], commitments: [{ commitment_id: "c1", text: "Publish a target", made_at: "2026-11-01", target_date: "2026-12-20", status: "open" }] };
 const meeting = (id: string, name: string, date: string, against: number) => ({ meeting_id: id, company_uuid: `u-${id}`, company_name: name, meeting_date: date, items: 4, open_items: 2, open_recommendations: 1, against_items: against, frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null });
 
+import { PanelHost } from "./PanelHost";
+
 function mount() {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   vi.spyOn(votesApi, "meeting").mockResolvedValue({ meeting_id: "M1", meeting_date: "2026-12-20T00:00:00Z", items: [{ recommendation: { final_direction: "for" } }, { recommendation: { final_direction: "against" } }] } as never);
@@ -21,7 +23,7 @@ function mount() {
     data: path.endsWith("/voting/meetings") ? meetings : { issuers: [{ company_uuid: "u-M1", name: "Test Corp", sector: "Utilities", country: "DE", engagement_count: 1 }] },
     response: new Response(),
   })) as never);
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StewardCockpit /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PanelHost><StewardCockpit /></PanelHost></QueryClientProvider>);
   return get;
 }
 afterEach(() => {
@@ -43,6 +45,21 @@ describe("StewardIQ cockpit", () => {
     expect(await screen.findByText("Publish a target")).toBeTruthy();
     expect(screen.getAllByRole("group", { name: "Group by" }).length).toBe(1);
     expect(screen.getAllByRole("button", { name: /^(Region|Sector|Topic)$/ }).map((b) => b.textContent)).toEqual(["Region", "Sector", "Topic"]);
+  });
+
+  it("opens Right Panel Ballot and Action summaries when clicking vote or engagement rows", async () => {
+    mount();
+    const votesSec = (await screen.findByRole("heading", { name: "Upcoming votes" })).closest("section")!;
+    const voteLink = await within(votesSec).findByRole("link", { name: "Test Corp" });
+    fireEvent.click(voteLink.closest("tr")!);
+    expect(await screen.findByRole("tabpanel", { name: "Ballot" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open ballot in ProxyBeacon" })).toBeTruthy();
+
+    const engSec = screen.getByRole("heading", { name: "Upcoming engagements" }).closest("section")!;
+    const engCell = await within(engSec).findByText("Publish a target");
+    fireEvent.click(engCell.closest("tr")!);
+    expect(await screen.findByRole("tabpanel", { name: "Action" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Engagements" })).toBeTruthy();
   });
 
   it("groups the statistics by region, sector or topic", async () => {

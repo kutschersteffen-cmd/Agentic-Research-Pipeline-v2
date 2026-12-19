@@ -1,11 +1,13 @@
 import "../../../styles/stewardCockpit.css";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { DotStepper } from "../../../components/workbench/DotStepper";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { ScreenHead } from "../../../components/ScreenHead";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
+import { AskPanelContext } from "../../../lib/useAskChat";
 import { engagementKeys } from "../engagements/api";
 import { dateText, errorDetail, voteKeys, votesApi } from "../proxybeacon/votes";
 
@@ -16,11 +18,17 @@ import { openIssues } from "../../../lib/engagements";
 import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, votingThisYear, windowOf, type Segment } from "../../../lib/stewardCockpit";
 import type { EngagementRecord } from "../../../types";
 
-/** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline. */
+/** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline.
+ * Clicking a vote or engagement row opens its live governance summary in the Right Panel without leaving the page. */
 export function StewardCockpit() {
   const [segment, setSegment] = useState<Segment>("Region");
-  const now = new Date();
-  const win = windowOf(now);
+  const [picked, setPicked] = useState<{ kind: "vote"; id: string } | { kind: "eng"; key: string } | null>(null);
+  const showPanel = useContext(PanelShowContext);
+  const ask = useContext(AskPanelContext);
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  const now = useMemo(() => new Date(), []);
+  const win = useMemo(() => windowOf(now), [now]);
   const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings"], queryFn: allMeetings });
   const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
   const issuers = useQuery({ queryKey: ["stewardiq", "issuers"], queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers")).issuers });
@@ -29,9 +37,12 @@ export function StewardCockpit() {
   const latest = [...thisYear].sort((a, b) => (b.meeting_date ?? "").localeCompare(a.meeting_date ?? "")).slice(0, DETAIL_CAP);
   const details = useQueries({ queries: latest.map((m) => ({ queryKey: voteKeys.meeting(m.meeting_id), queryFn: () => votesApi.meeting(m.meeting_id) })) });
 
-  const recs = records.data ?? [];
-  const votes = (meetings.data ?? []).filter((m) => inWindow(m.meeting_date, win)).sort((a, b) => (a.meeting_date ?? "").localeCompare(b.meeting_date ?? ""));
-  const actions = upcomingEngagements(recs, win);
+  const recs = useMemo(() => records.data ?? [], [records.data]);
+  const votes = useMemo(
+    () => (meetings.data ?? []).filter((m) => inWindow(m.meeting_date, win)).sort((a, b) => (a.meeting_date ?? "").localeCompare(b.meeting_date ?? "")),
+    [meetings.data, win],
+  );
+  const actions = useMemo(() => upcomingEngagements(recs, win), [recs, win]);
   const where = useMemo(() => {
     const list = issuers.data ?? [];
     return (id: string | null | undefined, name: string | null | undefined) => {
@@ -45,6 +56,85 @@ export function StewardCockpit() {
   const figures = keyFigures(recs, thisYear);
   const steps = pipeline(openIssues(recs).map((r) => r.issue));
   const failed = meetings.error ?? records.error;
+
+  const panelSelection = useMemo<PanelSelection | null>(() => {
+    if (!picked) return null;
+    if (picked.kind === "vote") {
+      const m = votes.find((v) => v.meeting_id === picked.id);
+      if (!m) return null;
+      const issuer = m.company_name ?? m.meeting_id;
+      return {
+        title: issuer,
+        detail: `AGM · ${m.meeting_date ? dateText(m.meeting_date) : "Date TBD"}`,
+        clearOnEscape: () => setPicked(null),
+        actions: (
+          <>
+            <a className="btn-primary" href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => askRef.current.about(
+                { workspace: "stewardiq" },
+                `Explain our proxy voting stance, historical votes, and rationale for ${issuer} (meeting ${m.meeting_id}).`,
+                { skill: "voice-portfolio-stewardship", format: "vote_rationale" },
+              )}
+            >
+              Ask Vote Rationale
+            </button>
+          </>
+        ),
+        tabs: {},
+        panes: [{
+          id: "meeting",
+          label: "Ballot",
+          content: (
+            <dl className="run-facts">
+              <dt>Agenda items</dt><dd className="mono">{m.items}</dd>
+              <dt>Open items</dt><dd className="mono">{m.open_items}</dd>
+              <dt>Against items</dt><dd className="mono">{m.against_items}</dd>
+              <dt>Meeting ID</dt><dd className="mono">{m.meeting_id}</dd>
+            </dl>
+          ),
+        }],
+      };
+    }
+    const a = actions.find((x) => x.key === picked.key);
+    if (!a) return null;
+    return {
+      title: a.company,
+      detail: `${a.theme.replace(/_/g, " ")} · Due ${dateText(a.due)}`,
+      clearOnEscape: () => setPicked(null),
+      actions: (
+        <>
+          <a className="btn-primary" href="#/engagements">Open in Engagements</a>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => askRef.current.about(
+              { workspace: "stewardiq" },
+              `Summarize engagement history, VOICE classification, and milestone progress for ${a.company} on ${a.theme.replace(/_/g, " ")}.`,
+              { skill: "voice-portfolio-stewardship", format: "issuer_dossier" },
+            )}
+          >
+            Ask Engagement Dossier
+          </button>
+        </>
+      ),
+      tabs: {},
+      panes: [{
+        id: "engagement",
+        label: "Action",
+        content: (
+          <dl className="run-facts">
+            <dt>Theme</dt><dd>{a.theme.replace(/_/g, " ")}</dd>
+            <dt>Next action</dt><dd>{a.action}</dd>
+            <dt>Due</dt><dd className="mono">{dateText(a.due)}</dd>
+          </dl>
+        ),
+      }],
+    };
+  }, [picked, votes, actions]);
+  useContextSelection(panelSelection);
 
   return (
     <div className="page scr-page sc-page">
@@ -63,8 +153,8 @@ export function StewardCockpit() {
             <thead><tr><th>Company</th><th>Meeting</th><th>Items</th><th>Open</th><th>Against</th></tr></thead>
             <tbody>
               {votes.map((m) => (
-                <tr key={m.meeting_id}>
-                  <td><a href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>{m.company_name ?? m.meeting_id}</a></td>
+                <tr key={m.meeting_id} aria-selected={picked?.kind === "vote" && picked.id === m.meeting_id} onClick={() => { setPicked({ kind: "vote", id: m.meeting_id }); showPanel(); }}>
+                  <td><a href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`} onClick={(e) => e.stopPropagation()}>{m.company_name ?? m.meeting_id}</a></td>
                   <td>{m.meeting_date ? dateText(m.meeting_date) : "–"}</td><td>{m.items}</td><td>{m.open_items}</td><td>{m.against_items}</td>
                 </tr>
               ))}
@@ -80,7 +170,9 @@ export function StewardCockpit() {
             <thead><tr><th>Company</th><th>Theme</th><th>Next action</th><th>Due</th></tr></thead>
             <tbody>
               {actions.map((a) => (
-                <tr key={a.key}><td><a href="#/engagements">{a.company}</a></td><td>{a.theme.replace(/_/g, " ")}</td><td>{a.action}</td><td>{dateText(a.due)}</td></tr>
+                <tr key={a.key} aria-selected={picked?.kind === "eng" && picked.key === a.key} onClick={() => { setPicked({ kind: "eng", key: a.key }); showPanel(); }}>
+                  <td><a href="#/engagements" onClick={(e) => e.stopPropagation()}>{a.company}</a></td><td>{a.theme.replace(/_/g, " ")}</td><td>{a.action}</td><td>{dateText(a.due)}</td>
+                </tr>
               ))}
             </tbody>
           </table>

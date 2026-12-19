@@ -15,15 +15,16 @@ export type FunnelInput = {
   pending: number | null;
 };
 
-/** The count of each stage, `null` ("—") where no endpoint gives one. Kept is the number of results; Auto-accepted those no person has to look at. */
+/** The count of each stage, `null` ("—") where no endpoint gives one. Kept counts strictly `verdict === "include"` results (AC-9); Auto-accepted those included results that need no review. */
 export function funnelCounts({ manifest, results, layers, pending }: FunnelInput): Record<FunnelStage, number | null> {
+  const included = results ? results.filter((r) => r.verdict === "include") : null;
   return {
     Universe: manifest?.company_count ?? null,
     "Pre-screen": null,
     Read: manifest?.completed_count ?? null,
     Exposure: layers,
-    Kept: results?.length ?? null,
-    "Auto-accepted": results ? results.filter((r) => !r.flagged_for_review).length : null,
+    Kept: included?.length ?? null,
+    "Auto-accepted": included ? included.filter((r) => !r.flagged_for_review).length : null,
     Review: pending,
   };
 }

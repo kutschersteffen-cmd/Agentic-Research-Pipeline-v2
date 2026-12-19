@@ -13,7 +13,7 @@ from arp.platform.semantic.ontology import RelationKind
 
 PORT_NAMES: tuple[str, ...] = (
     "MetricSource", "EntityResolver", "FactSource", "HoldingsSource", "TransitionSource",
-    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource",
+    "ThemeSource", "RelationSource", "StewardshipSource", "OperationsSource", "ActionStore",
 )
 
 
@@ -139,12 +139,32 @@ class TransitionSource(Protocol):
 
 @runtime_checkable
 class StewardshipSource(Protocol):
-    """StewardIQ engagements, objectives, commitments and vote meetings, keyed back to `companies.id`."""
+    """StewardIQ engagements, VOICE ledger, historical proxy votes, and house policy/expectations."""
 
     def engagements(
         self, company_uuids: list[str] | None, *, status: str | None, theme: str | None,
         include_commitments: bool, include_votes: bool,
+        date_from: str | None = None, date_to: str | None = None,
+        include_activities: bool = False, include_transitions: bool = False,
+        voice_eligible_only: bool = False, limit: int = 200,
     ) -> tuple[list[dict], list[str]]: ...
+
+    def votes(
+        self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
+        category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
+        summary_only: bool = False, limit: int = 200,
+    ) -> dict[str, Any]: ...
+
+    def voice_ledger(
+        self, company_uuids: list[str] | None, *, audience: Literal["external", "internal_audit"] = "external",
+        theme: str | None = None, category: str | None = None, min_level: int | None = None,
+        include_assessments: bool = True, limit: int = 200,
+    ) -> dict[str, Any]: ...
+
+    def policy(
+        self, query: str | None = None, *, programme_id: str | None = None, sector_code: str | None = None,
+        pillar: str | None = None, include_documents: bool = True, doc_limit: int = 10,
+    ) -> dict[str, Any]: ...
 
     def open_counts(self, company_uuids: list[str], metric_id: str) -> dict[str, int]: ...
 

@@ -216,6 +216,25 @@ def chart_picture(deck: Deck, request: ReportRequest) -> list[Finding]:
     return out
 
 
+def disclosure_wording(deck: Deck, request: ReportRequest) -> list[Finding]:
+    """Flag prohibited or red-flag public-disclosure phrasing across all slide text."""
+    from arp.compliance.disclosure_guard import scan_disclosure_text
+
+    out: list[Finding] = []
+    for i, s in enumerate(deck.slides):
+        for slot, t in _texts(s, headline=True):
+            for finding in scan_disclosure_text(t).findings:
+                out.append(
+                    _find(
+                        i,
+                        slot,
+                        "disclosure_wording",
+                        f"[{finding.severity}: {finding.category}] '{finding.matched_text}': {finding.suggestion}",
+                    )
+                )
+    return out
+
+
 NOT_REWRITTEN = {"chart_picture"}
 
 RULES: dict[str, Callable[[Deck, ReportRequest], list[Finding]]] = {
@@ -229,6 +248,7 @@ RULES: dict[str, Callable[[Deck, ReportRequest], list[Finding]]] = {
     "repeated_opener": repeated_opener,
     "number_not_in_source": number_not_in_source,
     "chart_picture": chart_picture,
+    "disclosure_wording": disclosure_wording,
 }
 
 

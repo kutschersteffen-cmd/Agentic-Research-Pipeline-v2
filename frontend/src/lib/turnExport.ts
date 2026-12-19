@@ -1,0 +1,215 @@
+/** Nicely laid-out sharing & export helpers for ARP Agent turns:
+ * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
+ * - Print / Save-as-PDF executive brief window
+ * - Native Word (.docx) download via POST /api/agent/turns/export-docx
+ * - CSV export for tabular results */
+import { downloadFile } from "../api/client";
+import type { AgentTurn } from "../types";
+import { scanTurnDisclosure } from "./disclosureGuard";
+
+type Row = Record<string, unknown>;
+const FORMAT_RE = /\s*\[Output format:\s*([^\]]+)\]\s*$/;
+const MAX_EXPORT_COLS = 8;
+
+const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
+const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
+const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
+const cellStr = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function cleanQuestion(question: string): { text: string; format: string | null } {
+  const m = FORMAT_RE.exec(question);
+  return { text: question.replace(FORMAT_RE, "").trim() || question.trim(), format: m ? m[1].trim() : null };
+}
+
+function extractKpis(result: unknown): { label: string; value: string }[] {
+  if (!isRow(result)) return [];
+  const src = isRow(result.summary) ? result.summary : isRow(result.portfolio_coverage) ? result.portfolio_coverage : null;
+  if (!src) return [];
+  return Object.entries(src)
+    .filter(([, v]) => isScalar(v) && v !== null)
+    .slice(0, 6)
+    .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
+}
+
+function extractTable(result: unknown): { columns: string[]; rows: Row[] } | null {
+  if (isRowList(result) && result.length > 0) {
+    return { columns: Object.keys(result[0]).slice(0, MAX_EXPORT_COLS), rows: result };
+  }
+  if (isRow(result)) {
+    const key = Object.keys(result).find((k) => isRowList(result[k]) && (result[k] as Row[]).length > 0);
+    if (key) {
+      const rows = result[key] as Row[];
+      return { columns: Object.keys(rows[0]).slice(0, MAX_EXPORT_COLS), rows };
+    }
+  }
+  return null;
+}
+
+function inlineMdToHtml(text: string): string {
+  return escHtml(text)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code style=\"font-family:Consolas,monospace;background:#f1f5f9;padding:1px 4px;border-radius:3px;\">$1</code>");
+}
+
+function markdownBodyToHtml(md: string): string {
+  const out: string[] = [];
+  let inList = false;
+  const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+  for (const raw of md.trim().split("\n")) {
+    const line = raw.trim();
+    if (!line) { closeList(); continue; }
+    const h = /^#{1,3}\s+(.+)$/.exec(line);
+    if (h) { closeList(); out.push(`<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${inlineMdToHtml(h[1])}</h3>`); continue; }
+    const b = /^(?:[-*]|\d+\.)\s+(.+)$/.exec(line);
+    if (b) { if (!inList) { out.push("<ul style=\"margin:4px 0 8px;padding-left:20px;\">"); inList = true; } out.push(`<li style="margin:2px 0;">${inlineMdToHtml(b[1])}</li>`); continue; }
+    closeList();
+    out.push(`<p style="margin:6px 0;line-height:1.5;">${inlineMdToHtml(line)}</p>`);
+  }
+  closeList();
+  return out.join("\n");
+}
+
+export function buildTurnMarkdown(turn: AgentTurn): string {
+  const { text, format } = cleanQuestion(turn.question);
+  const lines = [`# ${text}`, ""];
+  const meta = [`Date: ${new Date().toISOString().slice(0, 10)}`];
+  if (format) meta.push(`Format: ${format}`);
+  if (turn.skill) meta.push(`Skill: ${turn.skill}`);
+  if (turn.capability) meta.push(`Capability: ${turn.capability}`);
+  lines.push(`_${meta.join(" · ")}_`, "");
+
+  const kpis = extractKpis(turn.result);
+  if (kpis.length) {
+    lines.push("## Key Metrics", ...kpis.map((k) => `- **${k.label}:** ${k.value}`), "");
+  }
+  const body = (typeof turn.narrative === "string" && turn.narrative.trim())
+    || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
+  if (body) lines.push(body, "");
+
+  const table = extractTable(turn.result);
+  if (table) {
+    lines.push(`| ${table.columns.map(prettyKey).join(" | ")} |`);
+    lines.push(`| ${table.columns.map(() => "---").join(" | ")} |`);
+    for (const r of table.rows) {
+      lines.push(`| ${table.columns.map((c) => cellStr(r[c]).replace(/\|/g, "\\|")).join(" | ")} |`);
+    }
+    lines.push("");
+  }
+  if (isRow(turn.result)) {
+    const notes: string[] = [];
+    if (turn.result.audience === "external") notes.push("External-safe (audience=external)");
+    if (typeof turn.result.excluded_dialogues_count === "number") notes.push(`${turn.result.excluded_dialogues_count} informational dialogues excluded`);
+    if (typeof turn.result.masked_l3_count === "number") notes.push(`${turn.result.masked_l3_count} unvalidated L3+ claims withheld`);
+    if (notes.length) lines.push(`> **Compliance Footnote:** ${notes.join("; ")}.`);
+  }
+  return lines.join("\n").trim();
+}
+
+export function buildTurnHtmlDocument(turn: AgentTurn): string {
+  const { text, format } = cleanQuestion(turn.question);
+  const today = new Date().toISOString().slice(0, 10);
+  const kpis = extractKpis(turn.result);
+  const table = extractTable(turn.result);
+  const body = (typeof turn.narrative === "string" && turn.narrative.trim())
+    || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
+  const unverified = turn.narrative_unverified ?? [];
+  const badges: string[] = [];
+  if (turn.narrative) badges.push(unverified.length === 0 ? "Numbers Verified" : `Check Figures: ${unverified.join(", ")}`);
+  if (isRow(turn.result) && turn.result.audience === "external") badges.push("External-Safe");
+
+  const kpiHtml = kpis.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;">${kpis.map((k) =>
+      `<div style="flex:1 1 110px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;">`
+      + `<div style="font-size:11px;color:#475569;">${escHtml(k.label)}</div>`
+      + `<div style="font-size:16px;font-weight:700;color:#0f2b46;font-family:Consolas,monospace;">${escHtml(k.value)}</div></div>`,
+    ).join("")}</div>`
+    : "";
+
+  const tableHtml = table
+    ? `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
+      `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
+    ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
+      `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
+        `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
+      ).join("")}</tr>`,
+    ).join("")}</tbody></table>`
+    : "";
+
+  const notes: string[] = [`Route: ${turn.route}`];
+  if (turn.skill) notes.push(`Skill: ${turn.skill}`);
+  if (turn.capability) notes.push(`Capability: ${turn.capability}`);
+  if (isRow(turn.result) && typeof turn.result.excluded_dialogues_count === "number") {
+    notes.push(`${turn.result.excluded_dialogues_count} informational dialogues excluded`);
+  }
+  if (isRow(turn.result) && typeof turn.result.masked_l3_count === "number") {
+    notes.push(`${turn.result.masked_l3_count} unvalidated L3+ claims withheld`);
+  }
+  const scan = scanTurnDisclosure(turn);
+  if (scan.findings.length > 0) {
+    notes.push(`Disclosure Review: ${scan.findings.map((f) => `[${f.severity}] '${f.matchedText}'`).join("; ")}`);
+  }
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(text)}</title>`
+    + `<style>@page{margin:18mm;}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e293b;margin:0;padding:24px;max-width:820px;}</style></head><body>`
+    + `<div style="font-size:11px;color:#475569;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
+    + `<h1 style="margin:0 0 8px;font-size:20px;color:#0f2b46;line-height:1.3;">${escHtml(text)}</h1>`
+    + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #cbd5e1;border-radius:999px;font-size:11px;font-weight:600;color:#0f2b46;background:#f1f5f9;">${escHtml(b)}</span>`).join("")}</div>` : "")
+    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0 14px;" />`
+    + kpiHtml
+    + (body ? markdownBodyToHtml(body) : "")
+    + tableHtml
+    + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:18px 0 8px;" />`
+    + `<div style="font-size:11px;color:#64748b;">${escHtml(notes.join(" · "))}</div>`
+    + `</body></html>`;
+}
+
+/** Copy rich HTML + Markdown fallback to clipboard so pasting into Outlook, Word, or Teams keeps full layout. */
+export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "text"> {
+  const md = buildTurnMarkdown(turn);
+  const html = buildTurnHtmlDocument(turn);
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof ClipboardItem !== "undefined" && typeof navigator.clipboard.write === "function") {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([md], { type: "text/plain" }),
+        }),
+      ]);
+      return "rich";
+    } catch {
+      /* fall through to plain text */
+    }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(md);
+  }
+  return "text";
+}
+
+/** Open a clean print-ready executive brief window (for Print or Save as PDF). */
+export function printTurnBrief(turn: AgentTurn): boolean {
+  const win = window.open("", "_blank", "width=900,height=720");
+  if (!win) return false;
+  win.document.open();
+  win.document.write(buildTurnHtmlDocument(turn));
+  win.document.close();
+  win.focus();
+  win.print();
+  return true;
+}
+
+/** Download a native formatted Word (.docx) executive brief from the backend. */
+export async function downloadTurnDocx(turn: AgentTurn): Promise<void> {
+  await downloadFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, {
+    question: turn.question,
+    route: turn.route,
+    skill: turn.skill ?? null,
+    capability: turn.capability ?? null,
+    reason: turn.reason ?? null,
+    narrative: turn.narrative ?? null,
+    narrative_unverified: turn.narrative_unverified ?? [],
+    result: turn.result ?? null,
+  });
+}

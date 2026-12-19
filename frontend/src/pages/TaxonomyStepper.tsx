@@ -5,6 +5,11 @@ import { api } from "../api/client";
 import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
+import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
+import { DownstreamHandoffPanel } from "../components/DownstreamHandoffPanel";
+import { GovernanceControls } from "../components/GovernanceControls";
+import { PreFilterCascadePanel } from "../components/PreFilterCascadePanel";
+import { PreFlightCheck } from "../components/PreFlightCheck";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { TaxonomyStepActivities } from "../components/TaxonomyStepActivities";
 import { TaxonomyStepSchema } from "../components/TaxonomyStepSchema";
@@ -15,6 +20,7 @@ import { taxonomySteps } from "../lib/taxonomySteps";
 import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
 import { flowStepOf } from "../lib/themeFlow";
 import { useThemeSetup } from "../lib/themeSetup";
+import { toggledList } from "../lib/toggledList";
 import type { ActivityDefinition, Taxonomy } from "../types";
 import { useThemeGraph } from "../lib/useThemeGraph";
 import { GraphTabs, hasNoGraph, NoGraph, queueSize } from "./ThemeGraph";
@@ -46,12 +52,11 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
   const shown = step ? flowStepOf(step) : flowStepOf(current);
   const [activities, setActivities] = useState<ActivityDefinition[]>(latest.theme.activities);
   useEffect(() => setActivities(latest.theme.activities), [latest.version, latest.status]);
-  // The activities have no scope flag yet (data gap): Descope is kept here until the next version is saved.
-  const [descoped, setDescoped] = useState<ReadonlySet<string>>(new Set());
   const showPanel = useContext(PanelShowContext);
   const [selectedId, setSelected] = useState<string | null>(null);
   const setSelectedId = (id: string | null) => { setSelected(id); if (id) showPanel(); };
   const setup = useThemeSetup(taxonomyId);
+  const descoped = useMemo(() => new Set(setup.values.descoped_activity_ids), [setup.values.descoped_activity_ids]);
 
   const refresh = () => client.invalidateQueries({ queryKey: ["taxonomy-versions", taxonomyId] });
   const openCount = graph.data ? queueSize(graph.data) : 0;
@@ -62,8 +67,24 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
     title: selected?.name ?? latest.name,
     detail: selected ? "Activity" : `v${latest.version} · ${latest.status}`,
     tabs: {},
-    panes: [...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []), { id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }],
-  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change]);
+    panes: [
+      ...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []),
+      {
+        id: "setup",
+        label: "Setup",
+        content: (
+          <ThemeSetup
+            values={setup.values}
+            onChange={setup.change}
+            version={setup.version}
+            synced={setup.synced}
+            conflict={setup.conflict}
+            onReload={setup.reload}
+          />
+        ),
+      },
+    ],
+  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change, setup.version, setup.synced, setup.conflict, setup.reload]);
   useContextSelection(panel);
   useShowPanelOnMount();
 
@@ -79,21 +100,39 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
         <p><a className="ts-next" href="#/rdLab/match" onClick={(e) => { e.preventDefault(); onUseInTheme(taxonomyId); }}>Next: Match companies →</a></p>
       )}
       {shown === "describe" && (
-        <section aria-label="Describe">
-          <dl className="tl-detail-list">
-            <dt>Name</dt><dd>{latest.name}</dd>
-            <dt>Description</dt><dd>{latest.theme.description || "—"}</dd>
-            <dt>Method</dt><dd>{latest.derivation_method.replace(/_/g, " ")}</dd>
-            <dt>Notes</dt><dd>{latest.source_notes || "—"}</dd>
-          </dl>
-        </section>
+        <>
+          <section aria-label="Describe">
+            <dl className="tl-detail-list">
+              <dt>Name</dt><dd>{latest.name}</dd>
+              <dt>Description</dt><dd>{latest.theme.description || "—"}</dd>
+              <dt>Method</dt><dd>{latest.derivation_method.replace(/_/g, " ")}</dd>
+              <dt>Notes</dt><dd>{latest.source_notes || "—"}</dd>
+            </dl>
+          </section>
+          <AuthoritativeSourcesPanel
+            themeName={latest.name}
+            selectedSources={setup.values.sources}
+            onToggleSource={(name) => setup.change({ sources: toggledList(setup.values.sources, name) })}
+          />
+          <PreFilterCascadePanel
+            taxonomyId={taxonomyId}
+            hasGraph={Boolean(graph.data)}
+            universeSourceId={setup.values.universe_source_id}
+            regionsExcluded={setup.values.regions_excluded}
+            sectorsExcluded={setup.values.sectors_excluded}
+            marketCapMinUsdM={setup.values.market_cap_min_usd_m}
+            marketCapMaxUsdM={setup.values.market_cap_max_usd_m}
+            dataRules={setup.values.data_rules as never}
+            onChange={setup.change}
+          />
+        </>
       )}
       {shown === "activities" && (
         <>
           <section aria-label="Activities">
             <TaxonomyStepActivities
               latest={latest} versions={versions} activities={activities} onActivities={setActivities} onChange={refresh}
-              descoped={descoped} onDescope={(id) => setDescoped((d) => { const next = new Set(d); if (!next.delete(id)) next.add(id); return next; })}
+              descoped={descoped} onDescope={(id) => setup.change({ descoped_activity_ids: toggledList(setup.values.descoped_activity_ids, id) })}
               selectedId={selectedId} onSelect={setSelectedId}
             />
           </section>
@@ -104,7 +143,52 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
         </>
       )}
       {shown === "topics" && <p className="muted">No material topics defined yet.</p>}
-      {shown === "ratify" && <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />}
+      {shown === "ratify" && (
+        <>
+          <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />
+          <details>
+            <summary>Pre-flight batch check</summary>
+            <PreFlightCheck taxonomyId={taxonomyId} activityCount={activities.length} companies={[]} />
+          </details>
+          <details>
+            <summary>Governance & MNPI controls</summary>
+            <GovernanceControls
+              taxonomyId={taxonomyId}
+              companyCount={activities.length}
+              initialWorkspace={{
+                taxonomy_id: taxonomyId,
+                version: setup.version,
+                sources: setup.values.sources,
+                graph_enabled: setup.values.graph,
+                roles: setup.values.roles,
+                depth: setup.values.depth,
+                descoped_activity_ids: setup.values.descoped_activity_ids,
+                regions_excluded: setup.values.regions_excluded,
+                sectors_excluded: setup.values.sectors_excluded,
+                market_cap_min_usd_m: setup.values.market_cap_min_usd_m,
+                market_cap_max_usd_m: setup.values.market_cap_max_usd_m,
+                inclusion_rules: [],
+                exclusion_rules: [],
+                universe_source_id: setup.values.universe_source_id,
+                data_rules: setup.values.data_rules,
+                lifecycle_state: latest.status === "ratified" ? "ratified" : "draft",
+                taxonomy_version: latest.version,
+                submitted_by: null,
+                ratified_by: latest.ratified_by ?? null,
+                ratified_at: null,
+                override_log: [],
+                mnpi_doc_ids: [],
+                updated_by: null,
+                updated_at: null,
+              }}
+            />
+          </details>
+          <details>
+            <summary>Downstream handoffs & StewardIQ</summary>
+            <DownstreamHandoffPanel taxonomyId={taxonomyId} taxonomyVersion={latest.version} />
+          </details>
+        </>
+      )}
       {shown === "schema" && <TaxonomyStepSchema ratified={ratified} />}
     </div>
   );

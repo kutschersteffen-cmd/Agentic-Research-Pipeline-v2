@@ -28,6 +28,8 @@ from arp.domains.rd_lab.public import (
     ReviewIn,
     SchemaPreview,
     Status,
+    SynthesizeRequest,
+    SynthesizeResult,
     TaxonomyStore,
     TraceResponse,
 )
@@ -47,6 +49,11 @@ def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depen
     result = rd_lab.init_graph(taxonomy, user.user_id)
     rd_lab.sync_after_graph_init(run_store, taxonomy.taxonomy_id, taxonomy.version)  # runs that finished before the graph existed
     return result
+
+
+@router.post("/synthesize", status_code=201, response_model=SynthesizeResult)
+def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(taxonomy_version)) -> SynthesizeResult:
+    return rd_lab.synthesize_graph(taxonomy, body)
 
 
 @router.get("", response_model=Graph)

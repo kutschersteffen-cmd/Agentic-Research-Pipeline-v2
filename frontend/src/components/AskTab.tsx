@@ -2,11 +2,11 @@ import "./askTab.css";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { SUGGESTIONS, turnWorkspaceName } from "../lib/askContext";
+import { OUTPUT_FORMATS, suggestionsFor, turnWorkspaceName, type OutputFormatId } from "../lib/askContext";
 import { sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
-import type { AskChatState } from "../lib/useAskChat";
+import type { AskChatState, ThinkingLevel } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
 import { AgentMark } from "./AgentMark";
 import { TurnCard } from "./TurnCard";
@@ -20,12 +20,15 @@ export function AskTab({ chat }: { chat: AskChatState }) {
   const threads = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads() });
   return (
     <div className="ask-tab">
-      <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
-      <div className="ask-tabs">
-        <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
-        <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
-          Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
-        </button>
+      <div className="ask-bar">
+        <p className="ask-tab-line"><AgentMark size={24} named working={chat.asking !== null} /> <span>Ask ARP</span></p>
+        <div className="ask-tabs">
+          <button type="button" aria-pressed={view === "chat"} onClick={() => setView("chat")}>This chat</button>
+          <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
+            Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
+          </button>
+          <a className="ask-full" href="#/agent" title="Open full-screen Agent workspace">Full</a>
+        </div>
       </div>
       {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
     </div>
@@ -33,7 +36,15 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 }
 
 function ThisChat({ chat }: { chat: AskChatState }) {
-  const { page, turns, asking, error, canAsk, draft, setDraft, focusTick } = chat;
+  const {
+    page, turns, asking, streamStatus, streamText, error, canAsk, draft, setDraft, focusTick,
+    skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
+  } = chat;
+  const skillsQuery = useQuery({
+    queryKey: ["agent", "skills"],
+    queryFn: () => api.listAgentSkills().catch(() => []),
+    staleTime: 60_000,
+  });
   const log = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   // `/`, an `Ask about …` button, "New chat" and choosing a chat end with the composer ready; a page load does not take the focus.
@@ -43,7 +54,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, asking, error]);
+  }, [turns, asking, streamStatus, streamText, error]);
 
   async function send(question: string) {
     if (await chat.ask(question)) setDraft("");
@@ -64,7 +75,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <p>Asks about {page.label}. Answers cite their source; nothing changes without your approval.</p>
             {canAsk && (
               <ul>
-                {SUGGESTIONS[page.kind].map((s) => (
+                {suggestionsFor(page).map((s) => (
                   <li key={s}><button type="button" onClick={() => void send(s)}>{s}</button></li>
                 ))}
               </ul>
@@ -81,7 +92,14 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         {(asking !== null || error) && (
           <div className="ask-turn">
             <p className="ask-question">{asking ?? error!.question}</p>
-            {asking !== null ? <p className="ask-working" role="status">Working…</p> : <p className="error-text" role="alert">{error!.text}</p>}
+            {asking !== null ? (
+              <>
+                <p className="ask-working" role="status">{streamStatus || "Working…"}</p>
+                {streamText && <div className="ask-stream-preview">{streamText}</div>}
+              </>
+            ) : (
+              <p className="error-text" role="alert">{error!.text}</p>
+            )}
           </div>
         )}
       </div>
@@ -92,6 +110,37 @@ function ThisChat({ chat }: { chat: AskChatState }) {
           void send(draft);
         }}
       >
+        {canAsk && (
+          <div className="ask-controls">
+            <select aria-label="Skill" value={skillId ?? ""} onChange={(e) => setSkillId(e.target.value || null)}>
+              <option value="">Skill: Auto</option>
+              {(Array.isArray(skillsQuery.data) ? skillsQuery.data : []).map((s) => (
+                <option key={s.id} value={s.id}>{s.id}</option>
+              ))}
+            </select>
+            <select aria-label="Output format" value={outputFormat} onChange={(e) => setOutputFormat(e.target.value as OutputFormatId)}>
+              {OUTPUT_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>{f.label}</option>
+              ))}
+            </select>
+            <select aria-label="Max turns" value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value))}>
+              <option value={1}>1 turn</option>
+              <option value={3}>3 turns</option>
+              <option value={5}>5 turns (deep)</option>
+            </select>
+            <select
+              aria-label="Thinking"
+              value={thinkingLevel ?? ""}
+              onChange={(e) => setThinkingLevel((e.target.value || null) as ThinkingLevel | null)}
+            >
+              <option value="">Thinking: Auto</option>
+              <option value="minimal">Thinking: Minimal (fastest)</option>
+              <option value="low">Thinking: Low</option>
+              <option value="medium">Thinking: Medium</option>
+              <option value="high">Thinking: High (deep)</option>
+            </select>
+          </div>
+        )}
         <textarea
           ref={composer}
           aria-label="Question"

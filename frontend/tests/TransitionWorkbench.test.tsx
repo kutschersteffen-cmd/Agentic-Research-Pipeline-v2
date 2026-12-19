@@ -65,13 +65,13 @@ afterEach(() => {
 });
 
 describe("Transition Intel workspace", () => {
-  it("the sidebar lists the seven screens and Portfolio analytics (AC-64, AC-65)", async () => {
+  it("the Left Panel lists the four consolidated Design Studio workbenches", async () => {
     renderAt("/transition/plans");
-    const nav = await screen.findByRole("complementary", { name: "Design Studio" });
-    const links = within(nav).getAllByRole("link").map((a) => a.textContent);
-    for (const name of ["Plan assessment", "Policies & Pathways", "Plan Indicators", "Evidence & Action-Barriers", "Scoring", "Assessments & Rankings", "Extraction Schemas", "Portfolio analytics"]) expect(links).toContain(name);
-    expect(within(nav).getByRole("link", { name: "Portfolio analytics" }).getAttribute("href")).toBe("#/portfolio-monitoring");
-    expect(within(nav).getByRole("link", { name: "Plan assessment" }).getAttribute("aria-current")).toBe("page");
+    const pane = await screen.findByRole("complementary", { name: "Design Studio" });
+    const links = within(pane).getAllByRole("link").map((a) => a.textContent);
+    expect(links).toEqual(["Design Studio", "Frameworks", "Schemas & Indicators", "Plans & Barriers", "Rules & Scoring"]);
+    expect(within(pane).getByRole("link", { name: "Design Studio" }).getAttribute("href")).toBe("#/transitionIntel");
+    expect(within(pane).getByRole("link", { name: "Plans & Barriers" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("routes step 3 of Climate transition review to Plan Analysis (AC-66)", () => {

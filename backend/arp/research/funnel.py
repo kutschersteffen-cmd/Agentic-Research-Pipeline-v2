@@ -37,6 +37,47 @@ class FunnelQuery:
     query: str
     rerank_query: str
     positives: list[str]
+    search_queries: tuple[str, ...] = ()
+    extra_keywords: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class RoleProbeResult:
+    """Role-specific NLI verdict separating active producers from customers/users and planned future JVs (AC-32)."""
+
+    role: str
+    active_producer: bool
+    sentence: str
+    scores: dict[str, float]
+    claims: dict[str, str]
+
+
+def _schema_search_additions(
+    schema: DataPointSchema | None, activity: ActivityDefinition, fields: list,
+) -> tuple[list, tuple[str, ...], tuple[str, ...]]:
+    """Extract analyst-added keywords and declarative search queries from active, non-retired schema fields."""
+    if schema is None:
+        return fields, (), ()
+    from arp.research.taxonomy_schema import _taxonomy_id, activity_field_set
+
+    defaults = {f.field_id: f for f in activity_field_set(activity, _taxonomy_id(schema), 1)}
+    active_fields = [f for f in fields if f.status != "retired"]
+    questions: dict[str, str] = {}
+    extras: dict[str, str] = {}
+    for field in schema.fields:
+        base = defaults.get(field.field_id)
+        if base is None or field.status == "retired":
+            continue
+        original = {k.casefold() for k in base.seed_keywords}
+        for term in field.seed_keywords:
+            cleaned = term.strip()
+            if cleaned and cleaned.casefold() not in original:
+                extras.setdefault(cleaned.casefold(), cleaned)
+        for question in field.search_queries:
+            cleaned = question.strip()
+            if cleaned:
+                questions.setdefault(cleaned.casefold(), cleaned)
+    return active_fields, tuple(questions.values()), tuple(extras.values())
 
 
 def funnel_query(
@@ -45,10 +86,11 @@ def funnel_query(
     # deferred: taxonomy_schema imports the storage layer
     from arp.research.taxonomy_schema import activity_fields, schema_fields_for_activity
 
-    fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None
-              else activity_fields(activity, theme.theme_id if theme else "", 0))
+    raw_fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None
+                  else activity_fields(activity, theme.theme_id if theme else "", 0))
+    fields, search_queries, extra_keywords = _schema_search_additions(schema, activity, raw_fields)
     keywords: list[str] = []
-    for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords), *STAGE_WORDS]:
+    for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords), *extra_keywords, *STAGE_WORDS]:
         if kw.lower() not in {k.lower() for k in keywords}:
             keywords.append(kw)
     technologies = theme.technologies if theme else []
@@ -62,11 +104,67 @@ def funnel_query(
     query = "\n".join(line for line in lines if line)
     return FunnelQuery(
         keywords=keywords,
+        search_queries=search_queries,
+        extra_keywords=extra_keywords,
         query=query,
         rerank_query=f"{query}\nEvidence: {'; '.join(f.name for f in fields)}",
         positives=[f"{POSITIVE_PREFIX} {activity.name}.",
                    f"{POSITIVE_PREFIX} the following: {activity.in_scope_description}"],
     )
+
+
+def role_claims(activity: ActivityDefinition) -> dict[str, str]:
+    """Explicit NLI role hypotheses separating active producers/vendors from customers/users and planned future JVs."""
+    target = activity.name
+    return {
+        "active_producer": f"The company currently manufactures, supplies, or generates revenue from {target}.",
+        "customer_user": f"The company only buys, uses, or deploys {target} internally as a customer.",
+        "planned_future": f"The company only announced a planned future joint venture or non-binding intention for {target}.",
+    }
+
+
+def extract_bounded_sentence(text: str, cues: list[str]) -> tuple[int, str] | None:
+    """Return (start, sentence) for a complete, table-free interior sentence matching any cue, or None on fragments."""
+    boundaries = [m.end() for m in re.finditer(r"[.!?](?=\s+[A-Z])", text)]
+    if len(boundaries) < 2:
+        return None
+    patterns = [re.compile(re.escape(c.strip()), re.I) for c in cues if c.strip()]
+    choices: list[tuple[bool, int, int, str]] = []
+    for left, right in zip(boundaries, boundaries[1:], strict=False):
+        span = text[left:right]
+        start = left + len(span) - len(span.lstrip())
+        sent = text[start:right]
+        if len(sent) < 15 or "|" in sent:
+            continue
+        if patterns and not any(p.search(sent) for p in patterns):
+            continue
+        choices.append((not bool(re.search(r"\bwe\b", sent, re.I)), abs((start + right) // 2 - 220), start, sent))
+    if not choices:
+        return None
+    _, _, start, sent = min(choices)
+    return start, sent
+
+
+def probe_passage_role(
+    passage: str, activity: ActivityDefinition, *, t_entail: float = 0.8,
+) -> RoleProbeResult:
+    """Classify a passage's role (active_producer vs. customer_user vs. planned_future) via NLI (AC-32)."""
+    cues = [activity.name, *activity.seed_keywords]
+    extracted = extract_bounded_sentence(passage, cues)
+    target = extracted[1] if extracted else passage
+    claims = role_claims(activity)
+    with _LOCK:
+        entail, _ = models.classify([target], list(claims.values()), hypothesis="{}")
+    row = entail[0]
+    scores = {role: float(row[claim]) for role, claim in claims.items()}
+    top_role = max(scores, key=lambda r: scores[r])
+    active_ok = (
+        scores["active_producer"] >= t_entail
+        and scores["active_producer"] > scores["customer_user"]
+        and scores["active_producer"] > scores["planned_future"]
+    )
+    role = "active_producer" if active_ok else (top_role if scores[top_role] >= t_entail else "uncertain")
+    return RoleProbeResult(role=role, active_producer=active_ok, sentence=target, scores=scores, claims=claims)
 
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
@@ -150,15 +248,15 @@ def standin_record(
 
 def score_pair(
     documents: list[SourceDocument], activity: ActivityDefinition, thresholds: dict[str, float], content_store=None,
-    query: FunnelQuery | None = None,
+    query: FunnelQuery | None = None, *, role_probe: bool = False,
 ) -> FunnelRecord:
     """The pair scored over every chunk of its documents (the tuning commands' view of the funnel)."""
-    return score_passages(chunks_for(documents), activity, thresholds, content_store, query)
+    return score_passages(chunks_for(documents), activity, thresholds, content_store, query, role_probe=role_probe)
 
 
 def score_passages(
     chunks: list[DocumentChunk], activity: ActivityDefinition, thresholds: dict[str, float], content_store=None,
-    query: FunnelQuery | None = None,
+    query: FunnelQuery | None = None, *, role_probe: bool = False,
 ) -> FunnelRecord:
     """The pair scored over exactly these passages: a theme run passes the evidence the debate will read."""
     q = query or funnel_query(None, activity)
@@ -195,15 +293,27 @@ def score_passages(
     best, positive = winner or max(((i, p) for i in range(len(kept)) for p in q.positives),
                                    key=lambda ip: entail[ip[0]][ip[1]])
     passed = rerank_max is None or (rerank_max >= thresholds["t_rerank"] and winner is not None)
+    entail_negatives = {n: entail[best][n] for n in negatives}
+    model_log: list[dict] = [embed_prov, rerank_prov, nli_prov]
+    if role_probe and passed and rerank_max is not None:
+        probe = probe_passage_role(kept[best].text, activity, t_entail=thresholds["t_entail"])
+        entail_negatives[probe.claims["customer_user"]] = probe.scores["customer_user"]
+        entail_negatives[probe.claims["planned_future"]] = probe.scores["planned_future"]
+        model_log.append({
+            "stage": "role_nli", "role": probe.role, "active_producer": probe.active_producer,
+            "scores": probe.scores, "sentence": probe.sentence,
+        })
+        if not probe.active_producer:
+            passed = False
     return FunnelRecord(
         passed=passed,
         rerank_max=rerank_max,
         entail_positive=entail[best][positive],
-        entail_negatives={n: entail[best][n] for n in negatives},
+        entail_negatives=entail_negatives,
         best_passage=kept[best].text,
         best_doc_id=kept[best].doc_id,
         passages_scored=len(kept),
-        models=[embed_prov, rerank_prov, nli_prov],
+        models=model_log,
         positive=positive,
         **base,
     )

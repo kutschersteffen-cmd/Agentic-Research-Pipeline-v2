@@ -109,3 +109,66 @@ describe("Why this answer", () => {
     expect(within(why).queryByText(/^Capability:/)).toBeNull();
   });
 });
+
+describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, and CSV export", () => {
+  it("renders code-route narrative Markdown, verified pill, and inline result table alongside Open exploration", () => {
+    const { container } = show({
+      route: "code",
+      skill: "voice-portfolio-stewardship",
+      exploration_id: "exp_42",
+      capability: null,
+      narrative: "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
+      narrative_unverified: [],
+      result: [{ issuer: "Alphabet", vote: "FOR" }, { issuer: "Meta", vote: "FOR" }],
+    });
+    expect(screen.getByText("Numbers verified")).toBeTruthy();
+    expect(container.querySelector("h4.ask-md-h")?.textContent).toBe("Bottom Line");
+    expect(container.querySelector("strong")?.textContent).toBe("18 AGAINST");
+    expect(container.querySelector("code")?.textContent).toBe("MTG-2026");
+    expect(container.querySelectorAll("ul.ask-md-list li")).toHaveLength(2);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Open exploration" }).getAttribute("href")).toBe("#/agent/exploration/exp_42");
+  });
+
+  it("shows unverified-figures warning pill when narrative_unverified is non-empty", () => {
+    show({
+      route: "code",
+      exploration_id: "exp_99",
+      capability: null,
+      narrative: "Estimated 42% against management.",
+      narrative_unverified: [42],
+      result: { total: 10 },
+    });
+    expect(screen.getByText("Check figures: 42")).toBeTruthy();
+    expect(screen.getByText("Estimated 42% against management.")).toBeTruthy();
+  });
+
+  it("renders summary KPI strip, VOICE external compliance footnote, and Export CSV button on read results", () => {
+    const createUrl = URL.createObjectURL;
+    const revokeUrl = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:test";
+    URL.revokeObjectURL = () => {};
+    try {
+      const { container } = show({
+        route: "read",
+        capability: "query_voice_ledger",
+        result: {
+          audience: "external",
+          summary: { total_items: 42, against_management_count: 18 },
+          masked_l3_count: 2,
+          excluded_dialogues_count: 14,
+          rows: [{ issuer: "Apple, Inc.", level: "L2" }],
+        },
+      });
+      expect(container.querySelectorAll(".ask-kpi")).toHaveLength(2);
+      expect(screen.getByText("External-safe")).toBeTruthy();
+      expect(screen.getByText("14 informational dialogues excluded")).toBeTruthy();
+      expect(screen.getByText("2 unvalidated L3+ claims withheld")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    } finally {
+      URL.createObjectURL = createUrl;
+      URL.revokeObjectURL = revokeUrl;
+    }
+  });
+});
+

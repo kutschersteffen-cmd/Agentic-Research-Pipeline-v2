@@ -293,6 +293,10 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/rd-lab/universe-sources": {
+    "flat": true,
+    "max_sql": 2
+  },
   "GET /api/refine/documents": {
     "flat": true,
     "max_sql": 1
@@ -368,6 +372,10 @@
     "max_sql": 0
   },
   "GET /api/security-master/unmatched": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/semantic/actions": {
     "flat": true,
     "max_sql": 1
   },

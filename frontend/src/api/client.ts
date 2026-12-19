@@ -7,6 +7,7 @@ import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
+import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
@@ -271,13 +272,71 @@ export const api = {
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
-  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
+  postAgentTurn: (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
+  ) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  streamAgentTurn: async (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
+    handlers?: {
+      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
+      onDelta?: (text: string) => void;
+    },
+  ): Promise<AgentTurn> => {
+    const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify(body),
+    });
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("Streaming response body unavailable");
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let doneTurn: AgentTurn | null = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        let evName = "message";
+        const dataLines: string[] = [];
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("event:")) evName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (!dataLines.length) continue;
+        const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        if (evName === "status") {
+          handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+        } else if (evName === "delta" && typeof payload.text === "string") {
+          handlers?.onDelta?.(payload.text);
+        } else if (evName === "error") {
+          throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
+        } else if (evName === "done") {
+          doneTurn = payload as unknown as AgentTurn;
+        }
+      }
+    }
+    if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
+    return doneTurn;
+  },
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
     typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
+  listOntologyActions: (status?: string) =>
+    request<OntologyActionReceipt[]>(`/api/semantic/actions${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  approveOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/approve`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
+  rejectOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/reject`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
@@ -324,7 +383,10 @@ export const api = {
     return request<RfpProject>("/api/rfp/projects", { method: "POST", body: form });
   },
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
-  autofillRfp: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}/autofill`, { method: "POST" }),
+  autofillRfp: (id: number, includeLiveStewardship = false) =>
+    request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
+  syncDwsStewardshipLibrary: () =>
+    request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
     request<RfpProject>(rfpQuestion(id, qid, "/assignee"), jsonBody("PUT", { user_id: userId })),

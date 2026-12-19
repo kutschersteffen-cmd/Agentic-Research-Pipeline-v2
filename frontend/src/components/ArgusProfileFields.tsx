@@ -43,14 +43,24 @@ function NumberField({ id, label, hint, value, min, max, step, disabled, onChang
   );
 }
 
-/** A model name typed freely; empty is `null`, the quality's own choice. */
+const LLM_MODEL_OPTIONS = [
+  "gemini-3.8-flash",
+  "gemini-4-argon",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "claude-haiku-4.5",
+] as const;
+
+/** A model name picked from Gemini/Claude presets or typed freely; empty is `null`, the quality's own choice. */
 function ModelField({ id, label, hint, value, disabled, onChange, onBlur }: {
   id: string; label: string; hint: string; value: string | null; disabled?: boolean; onChange: (v: string | null) => void; onBlur?: () => void;
 }) {
   return (
     <label className="field-label">
       {label}
-      <input id={id} type="text" value={value ?? ""} placeholder="as the quality sets it" disabled={disabled}
+      <input id={id} type="text" list="arp-llm-models" value={value ?? ""} placeholder="as the quality sets it" disabled={disabled}
         onChange={(e) => onChange(e.target.value.trim() || null)} onBlur={onBlur} />
       <span className="muted">{hint}</span>
     </label>
@@ -136,9 +146,9 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     model: (
       <label className="field-label" key="model">
         {L.model}
-        <input id={id("model")} type="text" value={value.model ?? ""} placeholder="as the quality sets it" disabled={disabled}
+        <input id={id("model")} type="text" list="arp-llm-models" value={value.model ?? ""} placeholder="as the quality sets it" disabled={disabled}
           onChange={(e) => onChange({ model: e.target.value.trim() ? e.target.value : null })} onBlur={onCommit} />
-        <span className="muted">Leave empty to use the model the quality picks.</span>
+        <span className="muted">Pick a Gemini or Claude model, or leave empty to use the model the quality picks.</span>
       </label>
     ),
     passages_per_field: <NumberField key="p" id={id("passages_per_field")} label={L.passages_per_field} hint="Passages each field's extractor sees, 1 to 50." value={value.passages_per_field} min={1} max={50} step={1} disabled={disabled}
@@ -165,5 +175,12 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
       </label>
     ),
   };
-  return <>{(keys ?? SECTIONS.flatMap((s) => s.keys)).map((k) => rows[k])}</>;
+  return (
+    <>
+      <datalist id="arp-llm-models">
+        {LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}
+      </datalist>
+      {(keys ?? SECTIONS.flatMap((s) => s.keys)).map((k) => rows[k])}
+    </>
+  );
 }
