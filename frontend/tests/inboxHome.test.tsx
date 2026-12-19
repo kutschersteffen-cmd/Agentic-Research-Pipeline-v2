@@ -1,4 +1,5 @@
-// Home and Inbox (spec research-workbench, slice 2): AC-10 to AC-20, AC-71, AC-72.
+// Home and Inbox (spec research-workbench, slice 2): AC-10 to AC-20, AC-71, AC-72. Home holds the workspace cards and the runs going;
+// everything that waits for a person (classifications, documents, ratings, values per run, failed runs, StewardIQ) is in the Inbox.
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,7 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
 import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
-import { age, greeting, inboxRows, openValues } from "../src/lib/inbox";
+import { age, inboxRows } from "../src/lib/inbox";
 import { redirectHash } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { RatingSummary } from "../src/lib/ratingBoard";
@@ -75,18 +76,16 @@ afterEach(() => {
 });
 
 describe("Home (AC-10 to AC-13)", () => {
-  it("greets by the hour and lists every decision once, then the workspaces and the running runs (AC-10)", async () => {
+  it("shows the workspace cards, then the runs going, and nothing about decisions (AC-10)", async () => {
     stub();
     home();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Good evening");
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Needs your decision 5", "Workspaces", "Running now 2"]));
-    const [decisions, running] = [...document.querySelectorAll("table")];
-    const rows = within(decisions).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
-    expect(rows.map((r) => r[0])).toEqual(["Classification", "Classification", "Rating", "Values", "Failed run"]);
-    expect(rows[3][1]).toBe("Argus Review: 1 extracted value");
-    expect([rows[4][1], ...rows[4].slice(2, 4)]).toEqual([expect.stringMatching(/^Argus View: /), "—", "model down"]);
-    expect(rows[4][4]).toBe("1 d");
-    expect(within(running).getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Home");
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Running now 2"]));
+    const tables = [...document.querySelectorAll("table")];
+    expect(tables).toHaveLength(1);
+    expect(within(tables[0]).getAllByRole("row")).toHaveLength(3);
+    expect(screen.queryByText(/Needs your decision|Nothing needs you|Argus Review:/)).toBeNull();
+    expect(document.querySelector(".hubs + h2")).not.toBeNull(); // the running panel comes right below the cards
   });
 
   it("has no start buttons, intro or coverage lists, and names each workspace once outside tables (AC-11, AC-12)", async () => {
@@ -104,31 +103,30 @@ describe("Home (AC-10 to AC-13)", () => {
     expect(within(hubs as HTMLElement).getByRole("link", { name: /Design Studio/ }).getAttribute("href")).toBe("#/transitionIntel");
   });
 
+  it("says on a card how many of its runs go, and nothing on a card without one", async () => {
+    stub();
+    home();
+    await screen.findByText("2 running");
+    const cards = [...document.querySelectorAll(".hubs a")];
+    expect(cards.map((c) => c.querySelector(".hubs-running")?.textContent ?? null).filter(Boolean)).toEqual(["2 running"]);
+    expect(cards.find((c) => c.querySelector(".hubs-running"))!.textContent).toContain("Argus View");
+  });
+
   it("says Nothing running. with no table when no run runs (AC-13)", async () => {
     stub({ runs: [RUNS[0]] });
     home();
     expect(await screen.findByText("Nothing running.")).toBeTruthy();
-    expect(document.querySelectorAll("table")).toHaveLength(1);
-  });
-
-  it("says Nothing needs you. when no row waits, and shows StewardIQ's second-person items", async () => {
-    stub({ items: [], ratings: [], runs: [], queue: [] });
-    home();
-    expect(await screen.findByText("Nothing needs you.")).toBeTruthy();
-    cleanup();
-    stub({ items: [], ratings: [], runs: [], queue: [{ kind: "triage_item" }, { kind: "triage_item" }] });
-    home();
-    expect((await screen.findByRole("link", { name: "StewardIQ Review: 2 items for a second person" })).getAttribute("href")).toBe("#/stewardship/review");
+    expect(document.querySelectorAll("table")).toHaveLength(0);
   });
 });
 
 describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
-  it("lists classification and rating rows (not the value), chooses row 1 and offers Approve, Override and Reject (AC-14)", async () => {
+  it("lists every waiting row, chooses the first one the panel decides and offers Approve, Override and Reject (AC-14)", async () => {
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     expect(bodyRows()[0].getAttribute("aria-selected")).toBe("true");
-    expect(bodyRows().map((r) => r.children[0].textContent)).toEqual(["Classification", "Classification", "Rating"]);
+    expect(bodyRows().map((r) => r.children[0].textContent)).toEqual(["Classification", "Classification", "Rating", "Fields", "Runs"]);
     const box = document.querySelector('.ctx-panel [data-box="decision"]')!;
     expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Override", "Reject"]);
   });
@@ -137,7 +135,7 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     stub();
     const show = vi.fn();
     render(<Harness onShow={show} />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     expect(show).toHaveBeenCalledTimes(1); // once on load, for the row chosen for the person
     fireEvent.click(bodyRows()[2]);
     expect(show).toHaveBeenCalledTimes(2);
@@ -148,7 +146,7 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
   it("filters by chip and Ratify is the decision of a rating (AC-15)", async () => {
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     fireEvent.click(screen.getByRole("button", { name: "Rating" }));
     expect(bodyRows()).toHaveLength(1);
     expect(bodyRows()[0].children[0].textContent).toBe("Rating");
@@ -158,20 +156,20 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
   it("J moves the selection (AC-16)", async () => {
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     fireEvent.keyDown(document, { key: "j" });
-    await waitFor(() => expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]));
+    await waitFor(() => expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false", "false"]));
   });
 
   it("A approves with the confirmed reason, the row leaves and the next is chosen (AC-17, AC-18)", async () => {
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     fireEvent.keyDown(document, { key: "a" });
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].url).toBe("/api/review/runs/R1/items/k1/decision");
     expect(posted[0].body).toMatchObject({ decision: "approve", reason_code: "confirmed", context_etag: "E1" });
-    await waitFor(() => expect(bodyRows()).toHaveLength(2));
+    await waitFor(() => expect(bodyRows()).toHaveLength(4));
     expect(bodyRows()[0].getAttribute("aria-selected")).toBe("true");
     expect(bodyRows()[0].textContent).toContain("Co 2");
   });
@@ -179,21 +177,21 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
   it("R rejects, and Ratify sends the ratify call (AC-72, AC-71)", async () => {
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     fireEvent.keyDown(document, { key: "r" });
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body.decision).toBe("reject");
     cleanup();
     stub();
     render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
     fireEvent.click(screen.getByRole("button", { name: "Rating" }));
     fireEvent.click(await screen.findByRole("button", { name: "Ratify" }));
     await waitFor(() => expect(ratified).toEqual(["/api/ratings/rt1/versions/1/ratify"]));
   });
 
   it("offers only the decisions the kind allows: no Override on a held document", async () => {
-    stub({ items: [item(1, { kind: "quarantined_document" })], ratings: [] });
+    stub({ items: [item(1, { kind: "quarantined_document" })], ratings: [], runs: [] });
     render(<Harness />);
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     const box = document.querySelector('.ctx-panel [data-box="decision"]')!;
@@ -203,22 +201,49 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
   it("opens the row ?item= names", async () => {
     stub();
     render(<Harness search="?item=R1%2Fk2" />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
-    expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
+    expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false", "false"]);
+  });
+
+  it("opens the page of a Fields or Runs row, and J stops at the last row the panel decides", async () => {
+    stub();
+    render(<Harness />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(document, { key: "j" });
+    await waitFor(() => expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "false", "true", "false", "false"]));
+    const [fields, failed] = [bodyRows()[3], bodyRows()[4]];
+    expect(within(fields as HTMLElement).getByRole("link", { name: "1 extracted value" }).getAttribute("href")).toBe("#/argus/review/R1");
+    fireEvent.click(fields);
+    expect(window.location.hash).toBe("#/argus/review/R1");
+    fireEvent.click(failed);
+    expect(window.location.hash).toBe("#/argus/run/F1");
+  });
+
+  it("says Nothing needs you. when no row waits, and lists StewardIQ's second-person items", async () => {
+    stub({ items: [], ratings: [], runs: [], queue: [] });
+    render(<Harness />);
+    expect(await screen.findByText("Nothing needs you.")).toBeTruthy();
+    cleanup();
+    stub({ items: [], ratings: [], runs: [], queue: [{ kind: "triage_item" }, { kind: "triage_item" }] });
+    render(<Harness />);
+    expect((await screen.findByRole("link", { name: "StewardIQ Review: 2 items for a second person" })).getAttribute("href")).toBe("#/stewardship/review");
   });
 });
 
 describe("the Inbox's rows and times", () => {
-  it("leaves values and conflicts to Argus Review and lists a draft rating once", () => {
-    const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" })], [rating(true), rating(false)], []);
-    expect(rows.map((r) => [r.kind, r.item])).toEqual([["Classification", "Sector code"], ["Document", "Found document"], ["Rating", "Transition rating v1"]]);
-    expect(openValues([item(1), item(2, { kind: "conflict" }), item(3, { kind: "value" })])).toBe(2);
+  it("lists a draft rating once and groups values and conflicts per run, with the failed runs of the last week", () => {
+    const now = new Date(2026, 11, 14, 21, 0).getTime();
+    const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" }), item(4, { kind: "value" })], [rating(true), rating(false)], RUNS, [], 1, now);
+    expect(rows.map((r) => [r.kind, r.item])).toEqual([
+      ["Classification", "Sector code"], ["Document", "Found document"], ["Rating", "Transition rating v1"],
+      ["Fields", "2 extracted values"], ["Runs", expect.stringMatching(/^Argus View: /)], ["Stewardship", "StewardIQ Review: 1 item for a second person"],
+    ]);
+    expect(inboxRows([], [], [run("OLD", "2026-12-01T08:00:00Z", { status: "failed" })], [], 0, now)).toEqual([]);
   });
 
-  it("reads ages and the greeting from the clock", () => {
+  it("reads ages from the clock", () => {
     const now = new Date(2026, 11, 14, 21, 0);
     expect([age(new Date(2026, 11, 14, 20, 55).toISOString(), now), age(new Date(2026, 11, 14, 18, 0).toISOString(), now), age(new Date(2026, 11, 12, 21, 0).toISOString(), now), age(null, now)]).toEqual(["5 min", "3 h", "2 d", "—"]);
-    expect([greeting(new Date(2026, 11, 14, 9)), greeting(new Date(2026, 11, 14, 12)), greeting(new Date(2026, 11, 14, 18))]).toEqual(["Good morning", "Good afternoon", "Good evening"]);
   });
 });
 
