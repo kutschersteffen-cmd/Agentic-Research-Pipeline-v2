@@ -50,7 +50,7 @@ const items=[
  {co:'Exxon Mobil',item:'Elect Director D. Woods (chair and CEO)',kind:'director_election',arp:'against',prov:'for',why:'board.chair_ceo_separation: combined role without a lead independent director.'}];
 const pai=[['PAI 1 Scope 1 (tCO2e)',184200,71,22],['PAI 1 Scope 2 location',41800,64,25],['PAI 1 Scope 2 market',36100,58,25],['PAI 3 GHG intensity',412,71,22],['PAI 4 Fossil exposure (%)',8.4,92,0],['PAI 10 UNGC violations',2,100,0],['PAI 13 Board gender (%)',34.1,88,0]];
 const bonds=[['RWE 2032 green','DE000A3E5WW4','€1,000m','A',52000,'2026-06'],['E.ON 2031 green','XS2433211310','€750m','A',31000,'2026-04'],['Enel 2030 SLB','XS2390400633','€1,250m','B',null,'—'],['Iberdrola 2029 green','XS2367166131','€700m','B',18500,'2025-07']];
-let cap=10;
+let cap=20;
 const stocks=[['Schneider Electric',0.31],['Siemens',0.24],['ABB',0.18],['Eaton',0.12],['Prysmian',0.08],['Nexans',0.04],['Legrand',0.03]];
 function capW(w,c){w=w.slice();for(let n=0;n<50;n++){const over=w.map(x=>x>c);if(!over.some(Boolean))break;let ex=0;w=w.map(x=>x>c?(ex+=x-c,c):x);const free=w.reduce((s,x,i)=>s+(w[i]<c?x:0),0);if(!free)break;w=w.map(x=>x<c?x+ex*x/free:x)}return w}
 const screens={
@@ -70,7 +70,7 @@ const screens={
  <table class="stack"><thead><tr><th>Bond</th><th>ISIN</th><th>Amount</th><th>Grade</th><th>tCO2e avoided</th><th>Last impact report</th></tr></thead><tbody>${bonds.map(b=>`<tr><td>${b[0]}</td><td>${b[1]}</td><td>${b[2]}</td><td><b>${b[3]}</b></td><td>${b[4]?b[4].toLocaleString('en'):'<span class="tag refer">missing</span>'}</td><td>${b[5]==='2025-07'?b[5]+' <span class="tag against">report overdue</span>':b[5]}</td></tr>`).join('')}</tbody></table>
  <h2>ICMA pillars, RWE 2032 green</h2>${['Use of proceeds','Evaluation and selection','Management of proceeds','Reporting'].map(p=>`<div class="bar"><span>${p}</span><i style="width:100%;background:var(--ok)"></i><span>aligned</span></div>`).join('')}`}],
  theme:['Theme products','Build, backtest, export',()=>{const w=capW(stocks.map(s=>s[1]),cap/100);return `<h1>Electrification basket, capped at ${cap} % per issuer</h1><p class="lead">Screens, selection, weighting and capping on the theme graph, quarterly rebalancing, backtest without look-ahead. Spec <code>theme-products</code>.</p>
- <div class="box"><label for="cap">Issuer cap: ${cap} %</label><input id="cap" type="range" min="10" max="40" step="1" value="${cap}"></div>
+ <div class="box"><label for="cap">Issuer cap: ${cap} %</label><input id="cap" type="range" min="15" max="40" step="1" value="${cap}"></div>
  <h2>Weights after capping</h2>${stocks.map((s,i)=>`<div class="bar"><span>${s[0]}</span><i style="width:${(w[i]*250).toFixed(1)}%;max-width:100%"></i><span>${(w[i]*100).toFixed(1)} %</span></div>`).join('')}
  <h2>Next rebalance dates</h2><p>2027-03-19 · 2027-06-18 · 2027-09-17 · 2027-12-17</p>`}]};
 const nav=document.getElementById('nav'),view=document.getElementById('view');
