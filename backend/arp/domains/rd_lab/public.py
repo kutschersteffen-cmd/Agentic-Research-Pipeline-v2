@@ -22,6 +22,13 @@ from arp.domains.rd_lab.drivers import (
     update_driver,
 )
 from arp.domains.rd_lab.drivers_impact import company_drivers, driver_impact
+from arp.domains.rd_lab.preflight import (
+    PreFlightCompany,
+    PreFlightCompanyImpact,
+    PreFlightRequest,
+    PreFlightSummary,
+    evaluate_preflight,
+)
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -171,6 +178,10 @@ __all__ = [
     "InitResult",
     "NodeCode",
     "NodeIn",
+    "PreFlightCompany",
+    "PreFlightCompanyImpact",
+    "PreFlightRequest",
+    "PreFlightSummary",
     "QueryThemeGraphResponse",
     "QueueItem",
     "RdLabRelationSource",
@@ -195,6 +206,7 @@ __all__ = [
     "add_node",
     "check_graph",
     "create_theme_run",
+    "evaluate_preflight",
     "execute_theme_run",
     "export_json",
     "export_turtle",
