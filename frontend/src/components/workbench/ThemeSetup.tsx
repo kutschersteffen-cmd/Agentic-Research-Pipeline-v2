@@ -1,11 +1,30 @@
 import { toggledList } from "../../lib/toggledList";
 import { ROLES, SOURCES, type SetupValues } from "../../lib/themeSetup";
 
-/** The panel's Setup tab of New theme (spec research-workbench, slice 6): which authoritative sources to draw on, the theme graph, the
- * roles and depth of the value chain. */
-export function ThemeSetup({ values, onChange }: { values: SetupValues; onChange: (patch: Partial<SetupValues>) => void }) {
+interface Props {
+  values: SetupValues;
+  onChange: (patch: Partial<SetupValues>) => void;
+  version?: number;
+  synced?: boolean;
+  conflict?: string | null;
+  onReload?: () => void;
+}
+
+/** The panel's Setup tab of New theme (spec research-workbench, slice 6; unified Slice 2): authoritative sources,
+ * theme graph toggle, value-chain roles/depth, and workspace optimistic-lock sync status. */
+export function ThemeSetup({ values, onChange, version = 0, synced = false, conflict = null, onReload }: Props) {
   return (
     <div className="tl-setup">
+      {conflict && (
+        <div className="error-text" role="alert">
+          <p>{conflict}</p>
+          {onReload && (
+            <button type="button" onClick={onReload}>
+              Reload latest
+            </button>
+          )}
+        </div>
+      )}
       <fieldset>
         <legend>Authoritative sources</legend>
         {SOURCES.map((s) => (
@@ -34,7 +53,9 @@ export function ThemeSetup({ values, onChange }: { values: SetupValues; onChange
           </select>
         </label>
       </fieldset>
-      <p className="muted">Kept on this device for now: the draft has no field for these yet.</p>
+      <p className="muted">
+        {synced ? `Synced · workspace v${version}` : "Local draft until saved to workspace."}
+      </p>
     </div>
   );
 }

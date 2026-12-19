@@ -3876,6 +3876,54 @@
     "title": "AuditResult",
     "type": "object"
    },
+   "AuthorityDiscoverRequest": {
+    "properties": {
+     "max_candidates": {
+      "default": 10,
+      "maximum": 25.0,
+      "minimum": 1.0,
+      "title": "Max Candidates",
+      "type": "integer"
+     },
+     "rank": {
+      "default": false,
+      "title": "Rank",
+      "type": "boolean"
+     },
+     "theme_name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Theme Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_name"
+    ],
+    "title": "AuthorityDiscoverRequest",
+    "type": "object"
+   },
+   "AuthorityDiscoverResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/SourceCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "ranked": {
+      "default": false,
+      "title": "Ranked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "candidates"
+    ],
+    "title": "AuthorityDiscoverResponse",
+    "type": "object"
+   },
    "AuthorityRunRequest": {
     "properties": {
      "guidance": {
@@ -7037,6 +7085,158 @@
     "title": "CapexOut",
     "type": "object"
    },
+   "CascadeCompany": {
+    "properties": {
+     "activity_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Activity Codes",
+      "type": "array"
+     },
+     "capex_activity_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Capex Activity Codes",
+      "type": "array"
+     },
+     "capex_coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Coverage Pct"
+     },
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fields": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Fields",
+      "type": "object"
+     },
+     "market_cap_usd_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Usd M"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "rev_coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rev Coverage Pct"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "CascadeCompany",
+    "type": "object"
+   },
+   "CascadeStep": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "universe",
+       "metadata",
+       "data_rule"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "remaining_count": {
+      "title": "Remaining Count",
+      "type": "integer"
+     },
+     "removed_count": {
+      "title": "Removed Count",
+      "type": "integer"
+     },
+     "status": {
+      "default": "applied",
+      "enum": [
+       "applied",
+       "pending_step_2"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step_id",
+     "label",
+     "kind",
+     "removed_count",
+     "remaining_count"
+    ],
+    "title": "CascadeStep",
+    "type": "object"
+   },
    "CatalogCandidate": {
     "properties": {
      "candidate_id": {
@@ -8498,6 +8698,87 @@
      "decision"
     ],
     "title": "CodeReviewIn",
+    "type": "object"
+   },
+   "CohortRow": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure": {
+      "default": "",
+      "title": "Exposure",
+      "type": "string"
+     },
+     "filing_url": {
+      "default": "",
+      "title": "Filing Url",
+      "type": "string"
+     },
+     "isin": {
+      "default": "",
+      "title": "Isin",
+      "type": "string"
+     },
+     "lei": {
+      "default": "",
+      "title": "Lei",
+      "type": "string"
+     },
+     "mnpi": {
+      "default": false,
+      "title": "Mnpi",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "provenance": {
+      "default": "",
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "role": {
+      "default": "",
+      "title": "Role",
+      "type": "string"
+     },
+     "source_doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Doc Id"
+     },
+     "status": {
+      "default": "verified",
+      "enum": [
+       "verified",
+       "not_disclosed",
+       "not_yet_run",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "CohortRow",
     "type": "object"
    },
    "ColumnKind": {
@@ -11791,6 +12072,88 @@
     "title": "DataPointSchema",
     "type": "object"
    },
+   "DataRule": {
+    "properties": {
+     "coverage_mode": {
+      "default": "rev_capex_100",
+      "enum": [
+       "rev_capex_100",
+       "rev_100",
+       "rev_capex_95"
+      ],
+      "title": "Coverage Mode",
+      "type": "string"
+     },
+     "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "field": {
+      "minLength": 1,
+      "title": "Field",
+      "type": "string"
+     },
+     "keep_missing": {
+      "default": true,
+      "title": "Keep Missing",
+      "type": "boolean"
+     },
+     "label": {
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+     },
+     "operator": {
+      "enum": [
+       "gte",
+       "lte",
+       "gt",
+       "lt",
+       "eq",
+       "neq",
+       "in",
+       "not_in",
+       "granular_graph_screen"
+      ],
+      "title": "Operator",
+      "type": "string"
+     },
+     "rule_id": {
+      "minLength": 1,
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "rule_id",
+     "label",
+     "field",
+     "operator"
+    ],
+    "title": "DataRule",
+    "type": "object"
+   },
    "DatasetColumn": {
     "properties": {
      "kind": {
@@ -13870,6 +14233,29 @@
      "steps"
     ],
     "title": "DossierView",
+    "type": "object"
+   },
+   "DownstreamHandoffLinks": {
+    "properties": {
+     "agent_memo_url": {
+      "title": "Agent Memo Url",
+      "type": "string"
+     },
+     "drivers_url": {
+      "title": "Drivers Url",
+      "type": "string"
+     },
+     "steward_url": {
+      "title": "Steward Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "steward_url",
+     "drivers_url",
+     "agent_memo_url"
+    ],
+    "title": "DownstreamHandoffLinks",
     "type": "object"
    },
    "Draft": {
@@ -16785,6 +17171,69 @@
     "title": "ExportRequestIn",
     "type": "object"
    },
+   "ExportRow": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure": {
+      "default": "",
+      "title": "Exposure",
+      "type": "string"
+     },
+     "filing_url": {
+      "default": "",
+      "title": "Filing Url",
+      "type": "string"
+     },
+     "isin": {
+      "default": "",
+      "title": "Isin",
+      "type": "string"
+     },
+     "lei": {
+      "default": "",
+      "title": "Lei",
+      "type": "string"
+     },
+     "mnpi": {
+      "default": false,
+      "title": "Mnpi",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "provenance": {
+      "default": "",
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "role": {
+      "default": "",
+      "title": "Role",
+      "type": "string"
+     },
+     "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "ExportRow",
+    "type": "object"
+   },
    "Exposure": {
     "properties": {
      "basis": {
@@ -19205,6 +19654,20 @@
      }
     },
     "title": "FlowSettings",
+    "type": "object"
+   },
+   "ForkDraftRequest": {
+    "properties": {
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_version"
+    ],
+    "title": "ForkDraftRequest",
     "type": "object"
    },
    "FrameworkActionPillar": {
@@ -28325,6 +28788,47 @@
     "title": "OverlapRequest",
     "type": "object"
    },
+   "OverlappingIssuer": {
+    "properties": {
+     "capped_exposure_pct": {
+      "title": "Capped Exposure Pct",
+      "type": "number"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "raw_exposure_sum_pct": {
+      "title": "Raw Exposure Sum Pct",
+      "type": "number"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "weight_pct",
+     "themes",
+     "raw_exposure_sum_pct",
+     "capped_exposure_pct"
+    ],
+    "title": "OverlappingIssuer",
+    "type": "object"
+   },
    "Overlay": {
     "properties": {
      "aum_eur": {
@@ -28496,6 +29000,54 @@
      "reason"
     ],
     "title": "OverrideIn",
+    "type": "object"
+   },
+   "OverrideRequest": {
+    "properties": {
+     "activity_id": {
+      "minLength": 1,
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     },
+     "mnpi": {
+      "default": false,
+      "title": "Mnpi",
+      "type": "boolean"
+     },
+     "new_tier": {
+      "minLength": 1,
+      "title": "New Tier",
+      "type": "string"
+     },
+     "old_tier": {
+      "minLength": 1,
+      "title": "Old Tier",
+      "type": "string"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expected_version",
+     "company_id",
+     "activity_id",
+     "old_tier",
+     "new_tier",
+     "rationale"
+    ],
+    "title": "OverrideRequest",
     "type": "object"
    },
    "OverviewChat": {
@@ -29126,6 +29678,100 @@
     "title": "PortfolioChartSpec",
     "type": "object"
    },
+   "PortfolioConcentrationRequest": {
+    "properties": {
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "default": "Portfolio",
+      "title": "Portfolio Name",
+      "type": "string"
+     },
+     "theme_exposures": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyExposure"
+      },
+      "title": "Theme Exposures",
+      "type": "array"
+     }
+    },
+    "title": "PortfolioConcentrationRequest",
+    "type": "object"
+   },
+   "PortfolioConcentrationResult": {
+    "properties": {
+     "deduplicated_holding_weight_pct": {
+      "title": "Deduplicated Holding Weight Pct",
+      "type": "number"
+     },
+     "deduplicated_revenue_weighted_pct": {
+      "title": "Deduplicated Revenue Weighted Pct",
+      "type": "number"
+     },
+     "overlap_count": {
+      "title": "Overlap Count",
+      "type": "integer"
+     },
+     "overlapping_issuers": {
+      "items": {
+       "$ref": "#/components/schemas/OverlappingIssuer"
+      },
+      "title": "Overlapping Issuers",
+      "type": "array"
+     },
+     "per_theme": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeConcentrationBreakdown"
+      },
+      "title": "Per Theme",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "title": "Portfolio Name",
+      "type": "string"
+     },
+     "quantified_weight_pct": {
+      "title": "Quantified Weight Pct",
+      "type": "number"
+     },
+     "raw_sum_holding_weight_pct": {
+      "title": "Raw Sum Holding Weight Pct",
+      "type": "number"
+     },
+     "raw_sum_revenue_weighted_pct": {
+      "title": "Raw Sum Revenue Weighted Pct",
+      "type": "number"
+     },
+     "total_portfolio_weight_pct": {
+      "title": "Total Portfolio Weight Pct",
+      "type": "number"
+     },
+     "unquantified_weight_pct": {
+      "title": "Unquantified Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_name",
+     "total_portfolio_weight_pct",
+     "quantified_weight_pct",
+     "unquantified_weight_pct",
+     "deduplicated_holding_weight_pct",
+     "raw_sum_holding_weight_pct",
+     "deduplicated_revenue_weighted_pct",
+     "raw_sum_revenue_weighted_pct",
+     "overlap_count",
+     "overlapping_issuers",
+     "per_theme"
+    ],
+    "title": "PortfolioConcentrationResult",
+    "type": "object"
+   },
    "PortfolioFootprint": {
     "properties": {
      "by_region": {
@@ -29221,6 +29867,32 @@
      "kind"
     ],
     "title": "PortfolioGroup",
+    "type": "object"
+   },
+   "PortfolioHolding": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "weight_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "weight_pct"
+    ],
+    "title": "PortfolioHolding",
     "type": "object"
    },
    "PortfolioHoldingLink": {
@@ -29423,6 +30095,366 @@
      "engaged_weight_pct"
     ],
     "title": "PortfolioStewardshipCoverage",
+    "type": "object"
+   },
+   "PreFilterCascadeRequest": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CascadeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "data_rules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DataRule"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Rules"
+     },
+     "graph_dirty": {
+      "default": false,
+      "title": "Graph Dirty",
+      "type": "boolean"
+     },
+     "has_graph": {
+      "default": false,
+      "title": "Has Graph",
+      "type": "boolean"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "regions_excluded": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Regions Excluded"
+     },
+     "sectors_excluded": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors Excluded"
+     },
+     "theme_graph_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Theme Graph Codes",
+      "type": "array"
+     }
+    },
+    "title": "PreFilterCascadeRequest",
+    "type": "object"
+   },
+   "PreFilterCascadeResult": {
+    "properties": {
+     "final_remaining_count": {
+      "title": "Final Remaining Count",
+      "type": "integer"
+     },
+     "remaining_company_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Remaining Company Ids",
+      "type": "array"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/CascadeStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "total_companies": {
+      "title": "Total Companies",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "total_companies",
+     "final_remaining_count",
+     "remaining_company_ids",
+     "steps"
+    ],
+    "title": "PreFilterCascadeResult",
+    "type": "object"
+   },
+   "PreFlightCompany": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "has_reusable_extraction": {
+      "default": false,
+      "title": "Has Reusable Extraction",
+      "type": "boolean"
+     },
+     "market_cap_usd_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Usd M"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "scope_override": {
+      "anyOf": [
+       {
+        "enum": [
+         "in",
+         "out"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Override"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "PreFlightCompany",
+    "type": "object"
+   },
+   "PreFlightCompanyImpact": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "entering_funnel",
+       "db_reuse",
+       "excluded_pre_funnel"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "status",
+     "reason"
+    ],
+    "title": "PreFlightCompanyImpact",
+    "type": "object"
+   },
+   "PreFlightRequest": {
+    "properties": {
+     "activity_count": {
+      "default": 1,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Activity Count",
+      "type": "integer"
+     },
+     "batch": {
+      "default": false,
+      "title": "Batch",
+      "type": "boolean"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/PreFlightCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "cost_per_pair_usd": {
+      "default": 0.04,
+      "minimum": 0.0,
+      "title": "Cost Per Pair Usd",
+      "type": "number"
+     },
+     "pilot_sample_size": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pilot Sample Size"
+     }
+    },
+    "title": "PreFlightRequest",
+    "type": "object"
+   },
+   "PreFlightSummary": {
+    "properties": {
+     "batch_discount_applied": {
+      "title": "Batch Discount Applied",
+      "type": "boolean"
+     },
+     "can_launch": {
+      "title": "Can Launch",
+      "type": "boolean"
+     },
+     "db_reused": {
+      "title": "Db Reused",
+      "type": "integer"
+     },
+     "entering_funnel": {
+      "title": "Entering Funnel",
+      "type": "integer"
+     },
+     "estimated_cost_usd": {
+      "title": "Estimated Cost Usd",
+      "type": "number"
+     },
+     "estimated_llm_pairs": {
+      "title": "Estimated Llm Pairs",
+      "type": "integer"
+     },
+     "excluded_pre_funnel": {
+      "title": "Excluded Pre Funnel",
+      "type": "integer"
+     },
+     "impacts": {
+      "items": {
+       "$ref": "#/components/schemas/PreFlightCompanyImpact"
+      },
+      "title": "Impacts",
+      "type": "array"
+     },
+     "pilot_limited_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pilot Limited To"
+     },
+     "saved_cost_usd": {
+      "title": "Saved Cost Usd",
+      "type": "number"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "total_companies": {
+      "title": "Total Companies",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "total_companies",
+     "excluded_pre_funnel",
+     "db_reused",
+     "entering_funnel",
+     "can_launch",
+     "batch_discount_applied",
+     "estimated_llm_pairs",
+     "estimated_cost_usd",
+     "saved_cost_usd",
+     "impacts"
+    ],
+    "title": "PreFlightSummary",
     "type": "object"
    },
    "PresentationIn": {
@@ -33604,6 +34636,26 @@
     "title": "RatifyRequest",
     "type": "object"
    },
+   "RatifyWorkspaceRequest": {
+    "properties": {
+     "company_count": {
+      "minimum": 0.0,
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_version",
+     "company_count"
+    ],
+    "title": "RatifyWorkspaceRequest",
+    "type": "object"
+   },
    "Rating": {
     "description": "Feasibility rating. HIGH means transition is *more* feasible -- fewer\nbarriers -- not that the barrier is high.",
     "enum": [
@@ -34103,6 +35155,85 @@
      "updated_at"
     ],
     "title": "Recommendation",
+    "type": "object"
+   },
+   "RedactedExportRequest": {
+    "properties": {
+     "audience": {
+      "default": "public",
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ExportRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "title": "RedactedExportRequest",
+    "type": "object"
+   },
+   "RedactedExportResult": {
+    "properties": {
+     "audience": {
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "csv": {
+      "title": "Csv",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "redacted_count": {
+      "title": "Redacted Count",
+      "type": "integer"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ExportRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "audience",
+     "redacted_count",
+     "rows",
+     "csv"
+    ],
+    "title": "RedactedExportResult",
     "type": "object"
    },
    "RedlineDef": {
@@ -43018,6 +44149,199 @@
     "title": "StepSettings",
     "type": "object"
    },
+   "StewardshipCohortMember": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure": {
+      "title": "Exposure",
+      "type": "string"
+     },
+     "filing_url": {
+      "title": "Filing Url",
+      "type": "string"
+     },
+     "isin": {
+      "title": "Isin",
+      "type": "string"
+     },
+     "lei": {
+      "title": "Lei",
+      "type": "string"
+     },
+     "mnpi_redacted": {
+      "default": false,
+      "title": "Mnpi Redacted",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "provenance": {
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "isin",
+     "lei",
+     "taxonomy_id",
+     "version",
+     "exposure",
+     "role",
+     "provenance",
+     "quote",
+     "filing_url"
+    ],
+    "title": "StewardshipCohortMember",
+    "type": "object"
+   },
+   "StewardshipCohortRequest": {
+    "properties": {
+     "allowed_exposures": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Allowed Exposures",
+      "type": "array"
+     },
+     "audience": {
+      "default": "public",
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "campaign_name": {
+      "default": "",
+      "title": "Campaign Name",
+      "type": "string"
+     },
+     "include_not_disclosed": {
+      "default": true,
+      "title": "Include Not Disclosed",
+      "type": "boolean"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CohortRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "title": "StewardshipCohortRequest",
+    "type": "object"
+   },
+   "StewardshipCohortResult": {
+    "properties": {
+     "audience": {
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "campaign_name": {
+      "title": "Campaign Name",
+      "type": "string"
+     },
+     "csv": {
+      "title": "Csv",
+      "type": "string"
+     },
+     "eligible": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipCohortMember"
+      },
+      "title": "Eligible",
+      "type": "array"
+     },
+     "excluded_not_yet_run": {
+      "title": "Excluded Not Yet Run",
+      "type": "integer"
+     },
+     "excluded_other": {
+      "title": "Excluded Other",
+      "type": "integer"
+     },
+     "handoff_links": {
+      "$ref": "#/components/schemas/DownstreamHandoffLinks"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "redacted_count": {
+      "title": "Redacted Count",
+      "type": "integer"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "campaign_name",
+     "audience",
+     "eligible",
+     "excluded_not_yet_run",
+     "excluded_other",
+     "redacted_count",
+     "csv",
+     "handoff_links"
+    ],
+    "title": "StewardshipCohortResult",
+    "type": "object"
+   },
    "StewardshipContent": {
     "properties": {
      "engagements": {
@@ -43187,6 +44511,26 @@
     "title": "StyleCheckRequest",
     "type": "object"
    },
+   "SubmitReviewRequest": {
+    "properties": {
+     "company_count": {
+      "minimum": 0.0,
+      "title": "Company Count",
+      "type": "integer"
+     },
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_version",
+     "company_count"
+    ],
+    "title": "SubmitReviewRequest",
+    "type": "object"
+   },
    "SuggestMappingRequest": {
     "properties": {
      "catalogue_path": {
@@ -43348,6 +44692,82 @@
      "state"
     ],
     "title": "SuggestionStateRequest",
+    "type": "object"
+   },
+   "SynthesizeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/EdgeIn"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/NodeIn"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "run_shacl": {
+      "default": true,
+      "title": "Run Shacl",
+      "type": "boolean"
+     }
+    },
+    "title": "SynthesizeRequest",
+    "type": "object"
+   },
+   "SynthesizeResult": {
+    "properties": {
+     "created_edges": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEdge"
+      },
+      "title": "Created Edges",
+      "type": "array"
+     },
+     "created_nodes": {
+      "items": {
+       "$ref": "#/components/schemas/GraphNode"
+      },
+      "title": "Created Nodes",
+      "type": "array"
+     },
+     "shacl_findings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Shacl Findings",
+      "type": "array"
+     },
+     "shacl_skipped_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shacl Skipped Reason"
+     },
+     "shacl_violations": {
+      "default": 0,
+      "title": "Shacl Violations",
+      "type": "integer"
+     },
+     "skipped_edges": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skipped Edges",
+      "type": "array"
+     }
+    },
+    "title": "SynthesizeResult",
     "type": "object"
    },
    "TableRef": {
@@ -43921,6 +45341,93 @@
      "name"
     ],
     "title": "TemplateRequest",
+    "type": "object"
+   },
+   "ThemeCompanyExposure": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure_pct": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exposure Pct"
+     },
+     "status": {
+      "default": "verified",
+      "enum": [
+       "verified",
+       "not_disclosed",
+       "not_yet_run",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "theme_id": {
+      "minLength": 1,
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "default": "",
+      "title": "Theme Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_id",
+     "company_id"
+    ],
+    "title": "ThemeCompanyExposure",
+    "type": "object"
+   },
+   "ThemeConcentrationBreakdown": {
+    "properties": {
+     "holding_weight_pct": {
+      "title": "Holding Weight Pct",
+      "type": "number"
+     },
+     "matched_issuers": {
+      "title": "Matched Issuers",
+      "type": "integer"
+     },
+     "revenue_weighted_pct": {
+      "title": "Revenue Weighted Pct",
+      "type": "number"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "title": "Theme Name",
+      "type": "string"
+     },
+     "unquantified_weight_pct": {
+      "title": "Unquantified Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme_id",
+     "theme_name",
+     "matched_issuers",
+     "holding_weight_pct",
+     "revenue_weighted_pct",
+     "unquantified_weight_pct"
+    ],
+    "title": "ThemeConcentrationBreakdown",
     "type": "object"
    },
    "ThemeDefinition": {
@@ -44795,6 +46302,392 @@
      "history"
     ],
     "title": "ThemeTrendOut",
+    "type": "object"
+   },
+   "ThemeWorkspace": {
+    "description": "Persisted workspace state for one taxonomy.",
+    "properties": {
+     "data_rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Data Rules",
+      "type": "array"
+     },
+     "depth": {
+      "default": 2,
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "type": "integer"
+     },
+     "descoped_activity_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Descoped Activity Ids",
+      "type": "array"
+     },
+     "exclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Rules",
+      "type": "array"
+     },
+     "graph_enabled": {
+      "default": true,
+      "title": "Graph Enabled",
+      "type": "boolean"
+     },
+     "inclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Inclusion Rules",
+      "type": "array"
+     },
+     "lifecycle_state": {
+      "default": "draft",
+      "title": "Lifecycle State",
+      "type": "string"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "mnpi_doc_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Mnpi Doc Ids",
+      "type": "array"
+     },
+     "override_log": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Override Log",
+      "type": "array"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "regions_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions Excluded",
+      "type": "array"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "sectors_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors Excluded",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "submitted_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted By"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "universe_source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe Source Id"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "updated_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated By"
+     },
+     "version": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id"
+    ],
+    "title": "ThemeWorkspace",
+    "type": "object"
+   },
+   "ThemeWorkspaceUpdate": {
+    "description": "Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.",
+    "properties": {
+     "data_rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Data Rules",
+      "type": "array"
+     },
+     "depth": {
+      "default": 2,
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "type": "integer"
+     },
+     "descoped_activity_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Descoped Activity Ids",
+      "type": "array"
+     },
+     "exclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Rules",
+      "type": "array"
+     },
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     },
+     "graph_enabled": {
+      "default": true,
+      "title": "Graph Enabled",
+      "type": "boolean"
+     },
+     "inclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Inclusion Rules",
+      "type": "array"
+     },
+     "lifecycle_state": {
+      "default": "draft",
+      "title": "Lifecycle State",
+      "type": "string"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "mnpi_doc_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Mnpi Doc Ids",
+      "type": "array"
+     },
+     "override_log": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Override Log",
+      "type": "array"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "regions_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions Excluded",
+      "type": "array"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "sectors_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors Excluded",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "submitted_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted By"
+     },
+     "taxonomy_version": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Taxonomy Version",
+      "type": "integer"
+     },
+     "universe_source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe Source Id"
+     }
+    },
+    "required": [
+     "expected_version"
+    ],
+    "title": "ThemeWorkspaceUpdate",
     "type": "object"
    },
    "Threshold": {
@@ -46568,6 +48461,73 @@
      "skipped"
     ],
     "title": "UniverseResponse",
+    "type": "object"
+   },
+   "UniverseSourceEntry": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "company_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Count"
+     },
+     "kind": {
+      "enum": [
+       "index",
+       "portfolio",
+       "portfolio_union",
+       "saved_universe"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_id",
+     "kind",
+     "name"
+    ],
+    "title": "UniverseSourceEntry",
+    "type": "object"
+   },
+   "UniverseSourcesResponse": {
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/UniverseSourceEntry"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sources"
+    ],
+    "title": "UniverseSourcesResponse",
     "type": "object"
    },
    "UnmatchedIssuer": {
@@ -66217,6 +68177,617 @@
     ]
    }
   },
+  "/api/rd-lab/authority-sources/discover": {
+   "post": {
+    "operationId": "discover_sources_api_rd_lab_authority_sources_discover_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthorityDiscoverRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthorityDiscoverResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discover Sources",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/portfolio-concentration": {
+   "post": {
+    "operationId": "portfolio_concentration_endpoint_api_rd_lab_portfolio_concentration_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioConcentrationRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PortfolioConcentrationResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Concentration Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/universe-sources": {
+   "get": {
+    "operationId": "list_universe_sources_api_rd_lab_universe_sources_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UniverseSourcesResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Universe Sources",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}": {
+   "get": {
+    "operationId": "get_workspace_api_rd_lab_workspaces__taxonomy_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   },
+   "put": {
+    "operationId": "put_workspace_api_rd_lab_workspaces__taxonomy_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ThemeWorkspaceUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/export": {
+   "post": {
+    "operationId": "export_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__export_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RedactedExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RedactedExportResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Workspace Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/fork": {
+   "post": {
+    "operationId": "fork_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__fork_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForkDraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fork Workspace Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/override": {
+   "post": {
+    "operationId": "override_workspace_api_rd_lab_workspaces__taxonomy_id__override_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Override Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/prefilter-cascade": {
+   "post": {
+    "operationId": "prefilter_cascade_workspace_api_rd_lab_workspaces__taxonomy_id__prefilter_cascade_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreFilterCascadeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreFilterCascadeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prefilter Cascade Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/preflight": {
+   "post": {
+    "operationId": "preflight_workspace_api_rd_lab_workspaces__taxonomy_id__preflight_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreFlightRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreFlightSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preflight Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/ratify": {
+   "post": {
+    "operationId": "ratify_workspace_endpoint_api_rd_lab_workspaces__taxonomy_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RatifyWorkspaceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Workspace Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/stewardship-cohort": {
+   "post": {
+    "operationId": "stewardship_cohort_endpoint_api_rd_lab_workspaces__taxonomy_id__stewardship_cohort_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StewardshipCohortRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StewardshipCohortResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stewardship Cohort Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/submit": {
+   "post": {
+    "operationId": "submit_workspace_api_rd_lab_workspaces__taxonomy_id__submit_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubmitReviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Submit Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/refine/documents": {
    "get": {
     "description": "Every RFP project, then every report with a deck, each group newest first. Any signed-in role.",
@@ -77423,6 +79994,67 @@
      }
     },
     "summary": "Schema Preview",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/synthesize": {
+   "post": {
+    "operationId": "synthesize_api_theme_graph__taxonomy_id___version__synthesize_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SynthesizeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SynthesizeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Synthesize",
     "tags": [
      "theme-graph"
     ]
