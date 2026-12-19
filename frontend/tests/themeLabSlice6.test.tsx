@@ -13,6 +13,8 @@ import { MatchReview, MatchRun } from "../src/pages/MatchCompanies";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import { ThemeNew } from "../src/pages/ThemeNew";
 import { ActivityTable } from "../src/components/ActivityTable";
+import { PanelShowContext } from "../src/lib/contextPanel";
+import { SetupButton } from "../src/components/workbench/SetupButton";
 import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { PanelHost } from "./PanelHost";
 import type { CompanyMatch, RadarResponse, RadarTheme, Taxonomy } from "../src/types";
@@ -172,6 +174,15 @@ describe("the activity table (AC-51)", () => {
     render(<ActivityTable activities={[]} descoped={new Set()} selectedId={null} editingId={null} onSelect={vi.fn()} onEdit={vi.fn()} onDescope={vi.fn()} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Add activity" }));
     expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ name: "New activity" })]);
+  });
+});
+
+describe("Setup button", () => {
+  it("opens the panel on its Setup tab", () => {
+    const show = vi.fn();
+    render(<PanelShowContext.Provider value={show}><SetupButton /></PanelShowContext.Provider>);
+    fireEvent.click(screen.getByRole("button", { name: "Setup" }));
+    expect(show).toHaveBeenCalledWith("setup");
   });
 });
 
