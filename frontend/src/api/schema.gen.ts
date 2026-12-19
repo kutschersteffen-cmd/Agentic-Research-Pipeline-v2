@@ -5418,6 +5418,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rd-lab/authority-sources/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discover Sources */
+        post: operations["discover_sources_api_rd_lab_authority_sources_discover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rd-lab/workspaces/{taxonomy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workspace */
+        get: operations["get_workspace_api_rd_lab_workspaces__taxonomy_id__get"];
+        /** Put Workspace */
+        put: operations["put_workspace_api_rd_lab_workspaces__taxonomy_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refine/documents": {
         parameters: {
             query?: never;
@@ -9370,6 +9405,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-graph/{taxonomy_id}/{version}/synthesize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synthesize */
+        post: operations["synthesize_api_theme_graph__taxonomy_id___version__synthesize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-graph/{taxonomy_id}/{version}/trace": {
         parameters: {
             query?: never;
@@ -12657,6 +12709,31 @@ export interface components {
             events: number;
             /** Valid */
             valid: boolean;
+        };
+        /** AuthorityDiscoverRequest */
+        AuthorityDiscoverRequest: {
+            /**
+             * Max Candidates
+             * @default 10
+             */
+            max_candidates: number;
+            /**
+             * Rank
+             * @default false
+             */
+            rank: boolean;
+            /** Theme Name */
+            theme_name: string;
+        };
+        /** AuthorityDiscoverResponse */
+        AuthorityDiscoverResponse: {
+            /** Candidates */
+            candidates: components["schemas"]["SourceCandidate"][];
+            /**
+             * Ranked
+             * @default false
+             */
+            ranked: boolean;
         };
         /** AuthorityRunRequest */
         AuthorityRunRequest: {
@@ -25562,6 +25639,36 @@ export interface components {
              */
             state: "applied" | "dismissed";
         };
+        /** SynthesizeRequest */
+        SynthesizeRequest: {
+            /** Edges */
+            edges?: components["schemas"]["EdgeIn"][];
+            /** Nodes */
+            nodes?: components["schemas"]["NodeIn"][];
+            /**
+             * Run Shacl
+             * @default true
+             */
+            run_shacl: boolean;
+        };
+        /** SynthesizeResult */
+        SynthesizeResult: {
+            /** Created Edges */
+            created_edges?: components["schemas"]["GraphEdge"][];
+            /** Created Nodes */
+            created_nodes?: components["schemas"]["GraphNode"][];
+            /** Shacl Findings */
+            shacl_findings?: string[];
+            /** Shacl Skipped Reason */
+            shacl_skipped_reason?: string | null;
+            /**
+             * Shacl Violations
+             * @default 0
+             */
+            shacl_violations: number;
+            /** Skipped Edges */
+            skipped_edges?: string[];
+        };
         /** TableRef */
         TableRef: {
             /** Caption */
@@ -26088,6 +26195,87 @@ export interface components {
             share: number;
             /** Taxonomy Id */
             taxonomy_id: string | null;
+        };
+        /**
+         * ThemeWorkspace
+         * @description Persisted workspace state for one taxonomy.
+         */
+        ThemeWorkspace: {
+            /**
+             * Depth
+             * @default 2
+             */
+            depth: number;
+            /** Descoped Activity Ids */
+            descoped_activity_ids?: string[];
+            /** Exclusion Rules */
+            exclusion_rules?: string[];
+            /**
+             * Graph Enabled
+             * @default true
+             */
+            graph_enabled: boolean;
+            /** Inclusion Rules */
+            inclusion_rules?: string[];
+            /** Market Cap Max Usd M */
+            market_cap_max_usd_m?: number | null;
+            /** Market Cap Min Usd M */
+            market_cap_min_usd_m?: number | null;
+            /** Regions Excluded */
+            regions_excluded?: string[];
+            /** Roles */
+            roles?: string[];
+            /** Sectors Excluded */
+            sectors_excluded?: string[];
+            /** Sources */
+            sources?: string[];
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+        };
+        /**
+         * ThemeWorkspaceUpdate
+         * @description Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.
+         */
+        ThemeWorkspaceUpdate: {
+            /**
+             * Depth
+             * @default 2
+             */
+            depth: number;
+            /** Descoped Activity Ids */
+            descoped_activity_ids?: string[];
+            /** Exclusion Rules */
+            exclusion_rules?: string[];
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Graph Enabled
+             * @default true
+             */
+            graph_enabled: boolean;
+            /** Inclusion Rules */
+            inclusion_rules?: string[];
+            /** Market Cap Max Usd M */
+            market_cap_max_usd_m?: number | null;
+            /** Market Cap Min Usd M */
+            market_cap_min_usd_m?: number | null;
+            /** Regions Excluded */
+            regions_excluded?: string[];
+            /** Roles */
+            roles?: string[];
+            /** Sectors Excluded */
+            sectors_excluded?: string[];
+            /** Sources */
+            sources?: string[];
         };
         /** Threshold */
         Threshold: {
@@ -38405,6 +38593,105 @@ export interface operations {
             };
         };
     };
+    discover_sources_api_rd_lab_authority_sources_discover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityDiscoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityDiscoverResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workspace_api_rd_lab_workspaces__taxonomy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeWorkspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_workspace_api_rd_lab_workspaces__taxonomy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeWorkspaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeWorkspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_documents_api_refine_documents_get: {
         parameters: {
             query?: never;
@@ -45727,6 +46014,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    synthesize_api_theme_graph__taxonomy_id___version__synthesize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SynthesizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SynthesizeResult"];
                 };
             };
             /** @description Validation Error */

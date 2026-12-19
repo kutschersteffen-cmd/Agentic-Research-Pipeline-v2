@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
+import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { TaxonomyStepActivities } from "../components/TaxonomyStepActivities";
 import { TaxonomyStepSchema } from "../components/TaxonomyStepSchema";
@@ -15,6 +16,7 @@ import { taxonomySteps } from "../lib/taxonomySteps";
 import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
 import { flowStepOf } from "../lib/themeFlow";
 import { useThemeSetup } from "../lib/themeSetup";
+import { toggledList } from "../lib/toggledList";
 import type { ActivityDefinition, Taxonomy } from "../types";
 import { useThemeGraph } from "../lib/useThemeGraph";
 import { GraphTabs, hasNoGraph, NoGraph, queueSize } from "./ThemeGraph";
@@ -46,12 +48,11 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
   const shown = step ? flowStepOf(step) : flowStepOf(current);
   const [activities, setActivities] = useState<ActivityDefinition[]>(latest.theme.activities);
   useEffect(() => setActivities(latest.theme.activities), [latest.version, latest.status]);
-  // The activities have no scope flag yet (data gap): Descope is kept here until the next version is saved.
-  const [descoped, setDescoped] = useState<ReadonlySet<string>>(new Set());
   const showPanel = useContext(PanelShowContext);
   const [selectedId, setSelected] = useState<string | null>(null);
   const setSelectedId = (id: string | null) => { setSelected(id); if (id) showPanel(); };
   const setup = useThemeSetup(taxonomyId);
+  const descoped = useMemo(() => new Set(setup.values.descoped_activity_ids), [setup.values.descoped_activity_ids]);
 
   const refresh = () => client.invalidateQueries({ queryKey: ["taxonomy-versions", taxonomyId] });
   const openCount = graph.data ? queueSize(graph.data) : 0;
@@ -62,8 +63,24 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
     title: selected?.name ?? latest.name,
     detail: selected ? "Activity" : `v${latest.version} · ${latest.status}`,
     tabs: {},
-    panes: [...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []), { id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }],
-  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change]);
+    panes: [
+      ...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []),
+      {
+        id: "setup",
+        label: "Setup",
+        content: (
+          <ThemeSetup
+            values={setup.values}
+            onChange={setup.change}
+            version={setup.version}
+            synced={setup.synced}
+            conflict={setup.conflict}
+            onReload={setup.reload}
+          />
+        ),
+      },
+    ],
+  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change, setup.version, setup.synced, setup.conflict, setup.reload]);
   useContextSelection(panel);
   useShowPanelOnMount();
 
@@ -79,21 +96,28 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
         <p><a className="ts-next" href="#/rdLab/match" onClick={(e) => { e.preventDefault(); onUseInTheme(taxonomyId); }}>Next: Match companies →</a></p>
       )}
       {shown === "describe" && (
-        <section aria-label="Describe">
-          <dl className="tl-detail-list">
-            <dt>Name</dt><dd>{latest.name}</dd>
-            <dt>Description</dt><dd>{latest.theme.description || "—"}</dd>
-            <dt>Method</dt><dd>{latest.derivation_method.replace(/_/g, " ")}</dd>
-            <dt>Notes</dt><dd>{latest.source_notes || "—"}</dd>
-          </dl>
-        </section>
+        <>
+          <section aria-label="Describe">
+            <dl className="tl-detail-list">
+              <dt>Name</dt><dd>{latest.name}</dd>
+              <dt>Description</dt><dd>{latest.theme.description || "—"}</dd>
+              <dt>Method</dt><dd>{latest.derivation_method.replace(/_/g, " ")}</dd>
+              <dt>Notes</dt><dd>{latest.source_notes || "—"}</dd>
+            </dl>
+          </section>
+          <AuthoritativeSourcesPanel
+            themeName={latest.name}
+            selectedSources={setup.values.sources}
+            onToggleSource={(name) => setup.change({ sources: toggledList(setup.values.sources, name) })}
+          />
+        </>
       )}
       {shown === "activities" && (
         <>
           <section aria-label="Activities">
             <TaxonomyStepActivities
               latest={latest} versions={versions} activities={activities} onActivities={setActivities} onChange={refresh}
-              descoped={descoped} onDescope={(id) => setDescoped((d) => { const next = new Set(d); if (!next.delete(id)) next.add(id); return next; })}
+              descoped={descoped} onDescope={(id) => setup.change({ descoped_activity_ids: toggledList(setup.values.descoped_activity_ids, id) })}
               selectedId={selectedId} onSelect={setSelectedId}
             />
           </section>

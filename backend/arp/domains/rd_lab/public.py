@@ -91,6 +91,7 @@ from arp.domains.rd_lab.theme_graph_models import (
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, open_proposal_count, review_item, review_queue
 from arp.domains.rd_lab.theme_graph_schema import activity_words, preview_schema
+from arp.domains.rd_lab.theme_graph_synthesize import SynthesizeRequest, SynthesizeResult, synthesize_graph
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.domains.rd_lab.theme_tracking import (
@@ -108,6 +109,12 @@ from arp.domains.rd_lab.theme_tracking import (
 )
 from arp.domains.rd_lab.theme_tracking import (
     query_groups as tracked_query_groups,
+)
+from arp.domains.rd_lab.workspace_store import (
+    ThemeWorkspace,
+    ThemeWorkspaceStore,
+    ThemeWorkspaceUpdate,
+    WorkspaceConflictError,
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -172,11 +179,17 @@ __all__ = [
     "SchemaPreview",
     "SeedResult",
     "Status",
+    "SynthesizeRequest",
+    "SynthesizeResult",
     "TaxonomyStore",
     "ThemeGraphError",
+    "ThemeWorkspace",
+    "ThemeWorkspaceStore",
+    "ThemeWorkspaceUpdate",
     "TopicStateStore",
     "TraceResponse",
     "TrackingError",
+    "WorkspaceConflictError",
     "add_edge",
     "add_entry",
     "add_node",
@@ -221,6 +234,7 @@ __all__ = [
     "sync_after_finish",
     "sync_after_graph_init",
     "sync_run_exposures",
+    "synthesize_graph",
     "taxonomy_rows",
     "theme_detail",
     "theme_run_ids",
