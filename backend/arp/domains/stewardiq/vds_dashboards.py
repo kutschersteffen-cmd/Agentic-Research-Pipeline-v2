@@ -17,7 +17,7 @@ NAMESPACE = "stewardiq_voting_dashboards"
 BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-executive-overview",
-        "name": "Executive Stewardship Overview",
+        "name": "Overview",
         "description": "Multi-year DWS Investment GmbH voting footprint, seasonality, top markets, and 2026 dissent drivers.",
         "builtin": True,
         "default_filters": {},
