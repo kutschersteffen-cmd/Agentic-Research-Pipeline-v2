@@ -5,6 +5,7 @@ import { runSteps } from "../../lib/runSteps";
 import { isActive, newestFirst } from "../../lib/runTrace";
 import { runTypeLabel } from "../../lib/runs";
 import { runListQuery } from "../../lib/sharedQueries";
+import { WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
 import type { RunManifest } from "../../types";
 import { DotStepper } from "./DotStepper";
 
@@ -22,31 +23,37 @@ export function RunsList({ selected, onPick }: { selected: string | null; onPick
   const drafts = flows.filter((f) => !f.run_id);
   return (
     <aside className="wb-list" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Argus View</h2>
-      <ul className="wb-runs">
-        {listedRuns(runs).map((r) => (
-          <li key={r.run_id}>
-            <a href={`#/argus?run=${encodeURIComponent(r.run_id)}`} aria-current={r.run_id === selected ? "true" : undefined}>
-              <span className="mono">{r.run_id}</span>
-              <small>{runTypeLabel(r.run_type)} · {r.status.replace(/_/g, " ")}</small>
-              <DotStepper steps={runSteps(r)} horizontal />
-            </a>
-          </li>
-        ))}
-        {runs.length === 0 && <li className="muted">No runs yet.</li>}
-      </ul>
-      {drafts.length > 0 && (
-        <>
-          <h3>In setup</h3>
-          <ul>
-            {drafts.map((f) => <li key={f.flow_id}><a href={`#/argus/${encodeURIComponent(f.flow_id)}/1`}>{f.companies.length > 0 ? companiesSummary(f.companies.map((c) => c.name)) : "New extraction"}</a></li>)}
-          </ul>
-        </>
-      )}
-      <h3>More</h3>
-      <ul>
-        {MORE.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}
-      </ul>
+      <div className="wb-list-body">
+        <h2>Argus View</h2>
+        <ul className="wb-runs">
+          {listedRuns(runs).map((r) => (
+            <li key={r.run_id}>
+              <a href={`#/argus?run=${encodeURIComponent(r.run_id)}`} aria-current={r.run_id === selected ? "true" : undefined}>
+                <span className="mono">{r.run_id}</span>
+                <small>{runTypeLabel(r.run_type)} · {r.status.replace(/_/g, " ")}</small>
+                <DotStepper steps={runSteps(r)} horizontal />
+              </a>
+            </li>
+          ))}
+          {runs.length === 0 && <li className="muted">No runs yet.</li>}
+        </ul>
+        {drafts.length > 0 && (
+          <>
+            <h3>In setup</h3>
+            <ul>
+              {drafts.map((f) => <li key={f.flow_id}><a href={`#/argus/${encodeURIComponent(f.flow_id)}/1`}>{f.companies.length > 0 ? companiesSummary(f.companies.map((c) => c.name)) : "New extraction"}</a></li>)}
+            </ul>
+          </>
+        )}
+        <h3>More</h3>
+        <ul>
+          {MORE.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}
+        </ul>
+      </div>
+      <div className="wb-done-when">
+        <strong>Done when</strong>
+        {WORKSPACE_DONE_WHEN.argus}
+      </div>
     </aside>
   );
 }

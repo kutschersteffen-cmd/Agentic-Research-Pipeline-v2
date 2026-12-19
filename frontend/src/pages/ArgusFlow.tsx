@@ -6,6 +6,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { FlowSetup } from "../components/argus/FlowSetup";
 import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
+import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
@@ -15,7 +16,7 @@ import { ArgusDocuments } from "./ArgusDocuments";
 import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
-import type { ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
+import type { ArgusDraft, ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -66,6 +67,9 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const [companiesTable, focusRow] = useRowFocus();
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
+  const [savedStudies, setSavedStudies] = useState<ArgusDraft[]>([]);
+  const [studyPick, setStudyPick] = useState("");
+  const [studyNotice, setStudyNotice] = useState("");
   const starting = useRef(false); // one run per click, even before `busy` re-renders the button
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
@@ -123,6 +127,24 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
       (e: Error) => at === changes.current && (/not found/i.test(e.message) ? setMissing(true) : setError(errorDetail(e))),
     );
   }, [flowId, param]);
+
+  useEffect(() => {
+    if (step !== 1) return;
+    let live = true;
+    api.listArgusFlows().then(
+      (res) => {
+        if (!live) return;
+        const list = (res?.flows ?? []).filter(
+          (d) => d.flow_id !== flowId && (d.companies.length > 0 || !!d.schema_choice || !!d.run_id),
+        );
+        setSavedStudies(list);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [flowId, step]);
 
   const act = useCallback(async (fn: () => Promise<Flow | void>) => {
     changes.current++;
@@ -330,6 +352,44 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
                 </button>
               )}
             </div>
+            {!locked && savedStudies.length > 0 && (
+              <div className="argus-study-loader">
+                <label className="field-label" htmlFor="argus-saved-study">
+                  Load saved study as draft
+                  <select
+                    id="argus-saved-study"
+                    value={studyPick}
+                    disabled={busy}
+                    onChange={(e) => setStudyPick(e.target.value)}
+                  >
+                    <option value="">Choose a prior study…</option>
+                    {savedStudies.map((d) => (
+                      <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy || !studyPick}
+                    onClick={() =>
+                      void act(async () => {
+                        const res = await cloneStudyIntoFlow(flow.flow_id, flow.companies, studyPick);
+                        setStudyNotice(
+                          `Loaded study settings${res.addedCompanies > 0 ? ` and ${res.addedCompanies} ${res.addedCompanies === 1 ? "company" : "companies"}` : ""} into this draft.`,
+                        );
+                        setStudyPick("");
+                        return res.flow;
+                      })
+                    }
+                  >
+                    Load draft
+                  </button>
+                  {studyNotice && <span role="status" className="muted">{studyNotice}</span>}
+                </div>
+              </div>
+            )}
             <CompanyPicker
               busy={busy}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
