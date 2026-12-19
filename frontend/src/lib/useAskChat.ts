@@ -8,11 +8,9 @@ import type { PanelTab } from "./contextPanel";
 import { plainKey } from "./keys";
 import { queryKeys } from "./queryClient";
 
-export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
-
 export type AskChatState = ReturnType<typeof useAskChat>;
 
-type AskAboutOptions = { skill?: string; format?: OutputFormatId; maxTurns?: number; thinkingLevel?: ThinkingLevel };
+type AskAboutOptions = { skill?: string; format?: OutputFormatId; maxTurns?: number };
 
 /** What a page needs to ask: open the panel on `Ask`, or start a chat with a given context and the composer prefilled.
  * Pages rendered without the app shell get no-ops. */
@@ -36,7 +34,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [draft, setDraft] = useState("");
   const [skillId, setSkillId] = useState<string | null>(null);
   const [maxTurns, setMaxTurns] = useState<number>(1);
-  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel | null>(null);
   const [outputFormat, setOutputFormat] = useState<OutputFormatId>("auto");
   const [asking, setAsking] = useState<string | null>(null);
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
@@ -79,7 +76,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       thread_id: threadId,
       ...(skillId ? { skill: skillId } : {}),
       ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
-      ...(thinkingLevel ? { thinking_level: thinkingLevel } : {}),
     };
     try {
       const postIsMocked = "mock" in api.postAgentTurn;
@@ -151,7 +147,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     if (opts?.skill !== undefined) setSkillId(opts.skill);
     if (opts?.format !== undefined) setOutputFormat(opts.format);
     if (opts?.maxTurns !== undefined) setMaxTurns(opts.maxTurns);
-    if (opts?.thinkingLevel !== undefined) setThinkingLevel(opts.thinkingLevel);
     show();
   }
 
@@ -163,7 +158,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
 
   return {
     view, setView, page, turns, asking, streamStatus, streamText, error, loadError, canAsk, draft, setDraft, focusTick,
-    skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
+    skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
     ask: send,

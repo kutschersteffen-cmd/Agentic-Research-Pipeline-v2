@@ -11691,8 +11691,6 @@ export interface components {
             question: string;
             /** Skill */
             skill?: string | null;
-            /** Thinking Level */
-            thinking_level?: ("minimal" | "low" | "medium" | "high") | null;
             /** Thread Id */
             thread_id?: string | null;
             /**

@@ -1,18 +1,17 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { AskTab } from "../src/components/AskTab";
-import { askContext } from "../src/lib/askContext";
-import { useAskChat, type AskChatState } from "../src/lib/useAskChat";
+import type { AskChatState } from "../src/lib/useAskChat";
 import type { AgentTurn } from "../src/types";
 
 function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
   return {
     view: "chat",
     setView: vi.fn(),
-    page: askContext("#/stewardiq", "StewardIQ"),
+    page: { label: "StewardIQ", kind: "stewardship", context: { workspace: "stewardiq" } },
     turns: [],
     asking: null,
     streamStatus: null,
@@ -27,8 +26,6 @@ function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
     setSkillId: vi.fn(),
     maxTurns: 1,
     setMaxTurns: vi.fn(),
-    thinkingLevel: null,
-    setThinkingLevel: vi.fn(),
     outputFormat: "auto",
     setOutputFormat: vi.fn(),
     show: vi.fn(),
@@ -115,65 +112,5 @@ describe("Agent SSE Streaming (frontend)", () => {
     );
     expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
     expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
-  });
-
-  it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {
-    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
-    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
-    const setThinkingLevel = vi.fn();
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <AskTab chat={makeChat({ setThinkingLevel })} />
-      </QueryClientProvider>,
-    );
-    const select = screen.getByLabelText("Thinking") as HTMLSelectElement;
-    expect(select.value).toBe("");
-    fireEvent.change(select, { target: { value: "minimal" } });
-    expect(setThinkingLevel).toHaveBeenCalledWith("minimal");
-    fireEvent.change(select, { target: { value: "" } });
-    expect(setThinkingLevel).toHaveBeenCalledWith(null);
-  });
-
-  it("forwards thinking_level from useAskChat.about and send to the API", async () => {
-    const postSpy = vi.spyOn(api, "postAgentTurn").mockResolvedValue({
-      turn_id: "t-think-1",
-      thread_id: "th-think-1",
-      route: "read",
-      capability: "query_stewardship_policy",
-      question: "What is our stance?",
-      standalone_question: "What is our stance?",
-      reason: "fast",
-      status: "done",
-      result: { answer: "Done." },
-      error: null,
-      exploration_id: null,
-      desk_chat_id: null,
-      desk_turn_id: null,
-      plan_id: null,
-      refine_turn_id: null,
-      skill: null,
-      narrative: "Done.",
-      narrative_unverified: [],
-    });
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    let captured: AskChatState | null = null;
-    function Harness() {
-      const chat = useAskChat(true, "#/stewardiq", "StewardIQ", vi.fn());
-      captured = chat;
-      return <button type="button" onClick={() => void chat.ask("What is our stance?")}>Send</button>;
-    }
-    render(
-      <QueryClientProvider client={qc}>
-        <Harness />
-      </QueryClientProvider>,
-    );
-    await act(async () => {
-      captured!.about({ workspace: "stewardiq" }, "What is our stance?", { thinkingLevel: "minimal" });
-    });
-    await act(async () => {
-      await captured!.ask("What is our stance?");
-    });
-    expect(postSpy).toHaveBeenCalledWith(expect.objectContaining({ thinking_level: "minimal" }));
   });
 });

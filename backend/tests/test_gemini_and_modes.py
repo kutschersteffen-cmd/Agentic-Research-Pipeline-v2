@@ -187,4 +187,4 @@ def test_router_llm_client_uses_gemini_4_hydrogen(tmp_path):
     client = build_router_llm_client(s)
     assert isinstance(client, GeminiClient)
     assert client.model == "gemini-4-hydrogen"
-    assert client.thinking_level == "minimal"
+    assert client.thinking_level == "low"

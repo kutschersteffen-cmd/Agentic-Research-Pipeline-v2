@@ -6,7 +6,7 @@ import { OUTPUT_FORMATS, suggestionsFor, turnWorkspaceName, type OutputFormatId 
 import { sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
-import type { AskChatState, ThinkingLevel } from "../lib/useAskChat";
+import type { AskChatState } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
 import { AgentMark } from "./AgentMark";
 import { TurnCard } from "./TurnCard";
@@ -38,7 +38,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 function ThisChat({ chat }: { chat: AskChatState }) {
   const {
     page, turns, asking, streamStatus, streamText, error, canAsk, draft, setDraft, focusTick,
-    skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
+    skillId, setSkillId, maxTurns, setMaxTurns, outputFormat, setOutputFormat,
   } = chat;
   const skillsQuery = useQuery({
     queryKey: ["agent", "skills"],
@@ -127,17 +127,6 @@ function ThisChat({ chat }: { chat: AskChatState }) {
               <option value={1}>1 turn</option>
               <option value={3}>3 turns</option>
               <option value={5}>5 turns (deep)</option>
-            </select>
-            <select
-              aria-label="Thinking"
-              value={thinkingLevel ?? ""}
-              onChange={(e) => setThinkingLevel((e.target.value || null) as ThinkingLevel | null)}
-            >
-              <option value="">Thinking: Auto</option>
-              <option value="minimal">Thinking: Minimal (fastest)</option>
-              <option value="low">Thinking: Low</option>
-              <option value="medium">Thinking: Medium</option>
-              <option value="high">Thinking: High (deep)</option>
             </select>
           </div>
         )}
