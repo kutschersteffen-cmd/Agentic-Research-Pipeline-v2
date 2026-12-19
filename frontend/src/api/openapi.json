@@ -8633,6 +8633,87 @@
     "title": "CodeReviewIn",
     "type": "object"
    },
+   "CohortRow": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure": {
+      "default": "",
+      "title": "Exposure",
+      "type": "string"
+     },
+     "filing_url": {
+      "default": "",
+      "title": "Filing Url",
+      "type": "string"
+     },
+     "isin": {
+      "default": "",
+      "title": "Isin",
+      "type": "string"
+     },
+     "lei": {
+      "default": "",
+      "title": "Lei",
+      "type": "string"
+     },
+     "mnpi": {
+      "default": false,
+      "title": "Mnpi",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "provenance": {
+      "default": "",
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "role": {
+      "default": "",
+      "title": "Role",
+      "type": "string"
+     },
+     "source_doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Doc Id"
+     },
+     "status": {
+      "default": "verified",
+      "enum": [
+       "verified",
+       "not_disclosed",
+       "not_yet_run",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "CohortRow",
+    "type": "object"
+   },
    "ColumnKind": {
     "enum": [
      "category",
@@ -13479,6 +13560,29 @@
      "steps"
     ],
     "title": "DossierView",
+    "type": "object"
+   },
+   "DownstreamHandoffLinks": {
+    "properties": {
+     "agent_memo_url": {
+      "title": "Agent Memo Url",
+      "type": "string"
+     },
+     "drivers_url": {
+      "title": "Drivers Url",
+      "type": "string"
+     },
+     "steward_url": {
+      "title": "Steward Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "steward_url",
+     "drivers_url",
+     "agent_memo_url"
+    ],
+    "title": "DownstreamHandoffLinks",
     "type": "object"
    },
    "Draft": {
@@ -27488,6 +27592,47 @@
     "title": "OverlapRequest",
     "type": "object"
    },
+   "OverlappingIssuer": {
+    "properties": {
+     "capped_exposure_pct": {
+      "title": "Capped Exposure Pct",
+      "type": "number"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "raw_exposure_sum_pct": {
+      "title": "Raw Exposure Sum Pct",
+      "type": "number"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "weight_pct",
+     "themes",
+     "raw_exposure_sum_pct",
+     "capped_exposure_pct"
+    ],
+    "title": "OverlappingIssuer",
+    "type": "object"
+   },
    "Overlay": {
     "properties": {
      "aum_eur": {
@@ -28279,6 +28424,100 @@
     "title": "PortfolioChartSpec",
     "type": "object"
    },
+   "PortfolioConcentrationRequest": {
+    "properties": {
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "default": "Portfolio",
+      "title": "Portfolio Name",
+      "type": "string"
+     },
+     "theme_exposures": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyExposure"
+      },
+      "title": "Theme Exposures",
+      "type": "array"
+     }
+    },
+    "title": "PortfolioConcentrationRequest",
+    "type": "object"
+   },
+   "PortfolioConcentrationResult": {
+    "properties": {
+     "deduplicated_holding_weight_pct": {
+      "title": "Deduplicated Holding Weight Pct",
+      "type": "number"
+     },
+     "deduplicated_revenue_weighted_pct": {
+      "title": "Deduplicated Revenue Weighted Pct",
+      "type": "number"
+     },
+     "overlap_count": {
+      "title": "Overlap Count",
+      "type": "integer"
+     },
+     "overlapping_issuers": {
+      "items": {
+       "$ref": "#/components/schemas/OverlappingIssuer"
+      },
+      "title": "Overlapping Issuers",
+      "type": "array"
+     },
+     "per_theme": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeConcentrationBreakdown"
+      },
+      "title": "Per Theme",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "title": "Portfolio Name",
+      "type": "string"
+     },
+     "quantified_weight_pct": {
+      "title": "Quantified Weight Pct",
+      "type": "number"
+     },
+     "raw_sum_holding_weight_pct": {
+      "title": "Raw Sum Holding Weight Pct",
+      "type": "number"
+     },
+     "raw_sum_revenue_weighted_pct": {
+      "title": "Raw Sum Revenue Weighted Pct",
+      "type": "number"
+     },
+     "total_portfolio_weight_pct": {
+      "title": "Total Portfolio Weight Pct",
+      "type": "number"
+     },
+     "unquantified_weight_pct": {
+      "title": "Unquantified Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_name",
+     "total_portfolio_weight_pct",
+     "quantified_weight_pct",
+     "unquantified_weight_pct",
+     "deduplicated_holding_weight_pct",
+     "raw_sum_holding_weight_pct",
+     "deduplicated_revenue_weighted_pct",
+     "raw_sum_revenue_weighted_pct",
+     "overlap_count",
+     "overlapping_issuers",
+     "per_theme"
+    ],
+    "title": "PortfolioConcentrationResult",
+    "type": "object"
+   },
    "PortfolioFootprint": {
     "properties": {
      "by_region": {
@@ -28374,6 +28613,32 @@
      "kind"
     ],
     "title": "PortfolioGroup",
+    "type": "object"
+   },
+   "PortfolioHolding": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "weight_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "weight_pct"
+    ],
+    "title": "PortfolioHolding",
     "type": "object"
    },
    "PortfolioHoldingLink": {
@@ -41873,6 +42138,199 @@
     "title": "StepSettings",
     "type": "object"
    },
+   "StewardshipCohortMember": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure": {
+      "title": "Exposure",
+      "type": "string"
+     },
+     "filing_url": {
+      "title": "Filing Url",
+      "type": "string"
+     },
+     "isin": {
+      "title": "Isin",
+      "type": "string"
+     },
+     "lei": {
+      "title": "Lei",
+      "type": "string"
+     },
+     "mnpi_redacted": {
+      "default": false,
+      "title": "Mnpi Redacted",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "provenance": {
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "isin",
+     "lei",
+     "taxonomy_id",
+     "version",
+     "exposure",
+     "role",
+     "provenance",
+     "quote",
+     "filing_url"
+    ],
+    "title": "StewardshipCohortMember",
+    "type": "object"
+   },
+   "StewardshipCohortRequest": {
+    "properties": {
+     "allowed_exposures": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Allowed Exposures",
+      "type": "array"
+     },
+     "audience": {
+      "default": "public",
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "campaign_name": {
+      "default": "",
+      "title": "Campaign Name",
+      "type": "string"
+     },
+     "include_not_disclosed": {
+      "default": true,
+      "title": "Include Not Disclosed",
+      "type": "boolean"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CohortRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "title": "StewardshipCohortRequest",
+    "type": "object"
+   },
+   "StewardshipCohortResult": {
+    "properties": {
+     "audience": {
+      "enum": [
+       "public",
+       "internal"
+      ],
+      "title": "Audience",
+      "type": "string"
+     },
+     "campaign_name": {
+      "title": "Campaign Name",
+      "type": "string"
+     },
+     "csv": {
+      "title": "Csv",
+      "type": "string"
+     },
+     "eligible": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipCohortMember"
+      },
+      "title": "Eligible",
+      "type": "array"
+     },
+     "excluded_not_yet_run": {
+      "title": "Excluded Not Yet Run",
+      "type": "integer"
+     },
+     "excluded_other": {
+      "title": "Excluded Other",
+      "type": "integer"
+     },
+     "handoff_links": {
+      "$ref": "#/components/schemas/DownstreamHandoffLinks"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "redacted_count": {
+      "title": "Redacted Count",
+      "type": "integer"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "taxonomy_version": {
+      "title": "Taxonomy Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "campaign_name",
+     "audience",
+     "eligible",
+     "excluded_not_yet_run",
+     "excluded_other",
+     "redacted_count",
+     "csv",
+     "handoff_links"
+    ],
+    "title": "StewardshipCohortResult",
+    "type": "object"
+   },
    "StewardshipContent": {
     "properties": {
      "engagements": {
@@ -42872,6 +43330,93 @@
      "name"
     ],
     "title": "TemplateRequest",
+    "type": "object"
+   },
+   "ThemeCompanyExposure": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "exposure_pct": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exposure Pct"
+     },
+     "status": {
+      "default": "verified",
+      "enum": [
+       "verified",
+       "not_disclosed",
+       "not_yet_run",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "theme_id": {
+      "minLength": 1,
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "default": "",
+      "title": "Theme Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_id",
+     "company_id"
+    ],
+    "title": "ThemeCompanyExposure",
+    "type": "object"
+   },
+   "ThemeConcentrationBreakdown": {
+    "properties": {
+     "holding_weight_pct": {
+      "title": "Holding Weight Pct",
+      "type": "number"
+     },
+     "matched_issuers": {
+      "title": "Matched Issuers",
+      "type": "integer"
+     },
+     "revenue_weighted_pct": {
+      "title": "Revenue Weighted Pct",
+      "type": "number"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "title": "Theme Name",
+      "type": "string"
+     },
+     "unquantified_weight_pct": {
+      "title": "Unquantified Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme_id",
+     "theme_name",
+     "matched_issuers",
+     "holding_weight_pct",
+     "revenue_weighted_pct",
+     "unquantified_weight_pct"
+    ],
+    "title": "ThemeConcentrationBreakdown",
     "type": "object"
    },
    "ThemeDefinition": {
@@ -65277,6 +65822,47 @@
     ]
    }
   },
+  "/api/rd-lab/portfolio-concentration": {
+   "post": {
+    "operationId": "portfolio_concentration_endpoint_api_rd_lab_portfolio_concentration_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioConcentrationRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PortfolioConcentrationResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Concentration Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/rd-lab/universe-sources": {
    "get": {
     "operationId": "list_universe_sources_api_rd_lab_universe_sources_get",
@@ -65697,6 +66283,58 @@
      }
     },
     "summary": "Ratify Workspace Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/stewardship-cohort": {
+   "post": {
+    "operationId": "stewardship_cohort_endpoint_api_rd_lab_workspaces__taxonomy_id__stewardship_cohort_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StewardshipCohortRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StewardshipCohortResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stewardship Cohort Endpoint",
     "tags": [
      "rd-lab"
     ]
