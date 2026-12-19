@@ -6,6 +6,7 @@ import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
 import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
+import { PreFilterCascadePanel } from "../components/PreFilterCascadePanel";
 import { PreFlightCheck } from "../components/PreFlightCheck";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { TaxonomyStepActivities } from "../components/TaxonomyStepActivities";
@@ -110,6 +111,17 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
             themeName={latest.name}
             selectedSources={setup.values.sources}
             onToggleSource={(name) => setup.change({ sources: toggledList(setup.values.sources, name) })}
+          />
+          <PreFilterCascadePanel
+            taxonomyId={taxonomyId}
+            hasGraph={Boolean(graph.data)}
+            universeSourceId={setup.values.universe_source_id}
+            regionsExcluded={setup.values.regions_excluded}
+            sectorsExcluded={setup.values.sectors_excluded}
+            marketCapMinUsdM={setup.values.market_cap_min_usd_m}
+            marketCapMaxUsdM={setup.values.market_cap_max_usd_m}
+            dataRules={setup.values.data_rules as never}
+            onChange={setup.change}
           />
         </>
       )}

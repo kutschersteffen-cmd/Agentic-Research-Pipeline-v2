@@ -49,6 +49,8 @@ class _WorkspaceFields(BaseModel):
     market_cap_max_usd_m: float | None = Field(default=None, ge=0.0)
     inclusion_rules: list[str] = Field(default_factory=list)
     exclusion_rules: list[str] = Field(default_factory=list)
+    universe_source_id: str | None = None
+    data_rules: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _validate_market_cap_bounds(self) -> _WorkspaceFields:
