@@ -51,6 +51,13 @@ class _WorkspaceFields(BaseModel):
     exclusion_rules: list[str] = Field(default_factory=list)
     universe_source_id: str | None = None
     data_rules: list[dict[str, Any]] = Field(default_factory=list)
+    lifecycle_state: str = "draft"
+    taxonomy_version: int = Field(default=1, ge=1)
+    submitted_by: str | None = None
+    ratified_by: str | None = None
+    ratified_at: datetime | None = None
+    override_log: list[dict[str, Any]] = Field(default_factory=list)
+    mnpi_doc_ids: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _validate_market_cap_bounds(self) -> _WorkspaceFields:
