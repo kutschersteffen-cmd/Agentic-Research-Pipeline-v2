@@ -4,6 +4,21 @@ from __future__ import annotations
 
 from arp.domains.rd_lab.bom import import_boms, list_boms, parse_file, review_line, show_bom
 from arp.domains.rd_lab.bom_models import Bom, BomLine
+from arp.domains.rd_lab.downstream import (
+    CohortRow,
+    DownstreamHandoffLinks,
+    OverlappingIssuer,
+    PortfolioConcentrationRequest,
+    PortfolioConcentrationResult,
+    PortfolioHolding,
+    StewardshipCohortMember,
+    StewardshipCohortRequest,
+    StewardshipCohortResult,
+    ThemeCompanyExposure,
+    ThemeConcentrationBreakdown,
+    build_stewardship_cohort,
+    compute_portfolio_concentration,
+)
 from arp.domains.rd_lab.drivers import (
     Driver,
     DriverDetail,
@@ -22,6 +37,41 @@ from arp.domains.rd_lab.drivers import (
     update_driver,
 )
 from arp.domains.rd_lab.drivers_impact import company_drivers, driver_impact
+from arp.domains.rd_lab.governance import (
+    ExportRow,
+    ForkDraftRequest,
+    GovernanceError,
+    OverrideEntry,
+    OverrideRequest,
+    RatifyWorkspaceRequest,
+    RedactedExportRequest,
+    RedactedExportResult,
+    SubmitReviewRequest,
+    build_redacted_export,
+    fork_draft,
+    ratify_workspace,
+    record_override,
+    snapshot_repo_for,
+    submit_for_review,
+)
+from arp.domains.rd_lab.prefilter_cascade import (
+    CascadeCompany,
+    CascadeStep,
+    DataRule,
+    PreFilterCascadeRequest,
+    PreFilterCascadeResult,
+    UniverseSourceEntry,
+    UniverseSourcesResponse,
+    collect_universe_sources,
+    evaluate_prefilter_cascade,
+)
+from arp.domains.rd_lab.preflight import (
+    PreFlightCompany,
+    PreFlightCompanyImpact,
+    PreFlightRequest,
+    PreFlightSummary,
+    evaluate_preflight,
+)
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
@@ -91,6 +141,7 @@ from arp.domains.rd_lab.theme_graph_models import (
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, open_proposal_count, review_item, review_queue
 from arp.domains.rd_lab.theme_graph_schema import activity_words, preview_schema
+from arp.domains.rd_lab.theme_graph_synthesize import SynthesizeRequest, SynthesizeResult, synthesize_graph
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
 from arp.domains.rd_lab.theme_tracking import (
@@ -108,6 +159,12 @@ from arp.domains.rd_lab.theme_tracking import (
 )
 from arp.domains.rd_lab.theme_tracking import (
     query_groups as tracked_query_groups,
+)
+from arp.domains.rd_lab.workspace_store import (
+    ThemeWorkspace,
+    ThemeWorkspaceStore,
+    ThemeWorkspaceUpdate,
+    WorkspaceConflictError,
 )
 from arp.emerging_themes.pipeline import run_emerging_themes
 from arp.research.pipeline import create_theme_run, execute_theme_run
@@ -148,7 +205,10 @@ __all__ = [
     "BomLine",
     "CATALOG_DRAFT_METHODS",
     "CATALOG_STATUSES",
+    "CascadeCompany",
+    "CascadeStep",
     "DOMAIN_NAME",
+    "DataRule",
     "CatalogError",
     "CatalogRow",
     "CodeIn",
@@ -157,6 +217,9 @@ __all__ = [
     "NotSynced",
     "EdgeIn",
     "EntryIn",
+    "ExportRow",
+    "ForkDraftRequest",
+    "GovernanceError",
     "Graph",
     "GraphEdge",
     "GraphEntry",
@@ -164,27 +227,65 @@ __all__ = [
     "InitResult",
     "NodeCode",
     "NodeIn",
+    "OverrideEntry",
+    "OverrideRequest",
+    "PreFilterCascadeRequest",
+    "PreFilterCascadeResult",
+    "PreFlightCompany",
+    "PreFlightCompanyImpact",
+    "PreFlightRequest",
+    "PreFlightSummary",
     "QueryThemeGraphResponse",
     "QueueItem",
+    "RatifyWorkspaceRequest",
     "RdLabRelationSource",
     "RdLabThemeSource",
+    "RedactedExportRequest",
+    "RedactedExportResult",
     "ReviewIn",
     "SchemaPreview",
     "SeedResult",
     "Status",
+    "SubmitReviewRequest",
+    "SynthesizeRequest",
+    "SynthesizeResult",
     "TaxonomyStore",
     "ThemeGraphError",
+    "ThemeWorkspace",
+    "ThemeWorkspaceStore",
+    "ThemeWorkspaceUpdate",
     "TopicStateStore",
     "TraceResponse",
     "TrackingError",
+    "UniverseSourceEntry",
+    "UniverseSourcesResponse",
+    "WorkspaceConflictError",
     "add_edge",
     "add_entry",
+    "CohortRow",
+    "DownstreamHandoffLinks",
+    "OverlappingIssuer",
+    "PortfolioConcentrationRequest",
+    "PortfolioConcentrationResult",
+    "PortfolioHolding",
+    "StewardshipCohortMember",
+    "StewardshipCohortRequest",
+    "StewardshipCohortResult",
+    "ThemeCompanyExposure",
+    "ThemeConcentrationBreakdown",
     "add_node",
+    "build_redacted_export",
+    "build_stewardship_cohort",
     "check_graph",
+    "collect_universe_sources",
+    "compute_portfolio_concentration",
     "create_theme_run",
+    "evaluate_prefilter_cascade",
+    "evaluate_preflight",
     "execute_theme_run",
     "export_json",
     "export_turtle",
+    "fork_draft",
     "import_boms",
     "import_json",
     "import_rows",
@@ -204,7 +305,9 @@ __all__ = [
     "preview_schema",
     "propose_code",
     "radar_rows",
+    "ratify_workspace",
     "read_graph",
+    "record_override",
     "review_code",
     "review_item",
     "review_line",
@@ -217,10 +320,13 @@ __all__ = [
     "seed_codes",
     "seed_rows",
     "show_bom",
+    "snapshot_repo_for",
+    "submit_for_review",
     "suggest_merges",
     "sync_after_finish",
     "sync_after_graph_init",
     "sync_run_exposures",
+    "synthesize_graph",
     "taxonomy_rows",
     "theme_detail",
     "theme_run_ids",

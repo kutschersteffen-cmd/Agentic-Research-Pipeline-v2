@@ -2,17 +2,25 @@ import { createContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { AgentTurn, TurnContext } from "../types";
-import { askContext, type AskPage } from "./askContext";
+import { askContext, formatQuestion, type AskPage, type OutputFormatId } from "./askContext";
 import { askErrorText } from "./askError";
 import type { PanelTab } from "./contextPanel";
 import { plainKey } from "./keys";
 import { queryKeys } from "./queryClient";
 
+export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
+
 export type AskChatState = ReturnType<typeof useAskChat>;
+
+type AskAboutOptions = { skill?: string; format?: OutputFormatId; maxTurns?: number; thinkingLevel?: ThinkingLevel };
 
 /** What a page needs to ask: open the panel on `Ask`, or start a chat with a given context and the composer prefilled.
  * Pages rendered without the app shell get no-ops. */
-export const AskPanelContext = createContext<{ show: () => void; about: (context: TurnContext, text: string) => void; asking: boolean }>({ show: () => undefined, about: () => undefined, asking: false });
+export const AskPanelContext = createContext<{
+  show: () => void;
+  about: (context: TurnContext, text: string, opts?: AskAboutOptions) => void;
+  asking: boolean;
+}>({ show: () => undefined, about: () => undefined, asking: false });
 
 /** The Ask chat of the context panel (spec app-a1b-layout, slice 2; spec context-panel), kept in the app shell so it survives
  * page changes and the panel closing: its context, thread, answers and draft. `hash` is the page open (`#/<route>`) and
@@ -26,7 +34,13 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [turns, setTurns] = useState<AgentTurn[]>([]);
   const [threadId, setThreadId] = useState<string>();
   const [draft, setDraft] = useState("");
+  const [skillId, setSkillId] = useState<string | null>(null);
+  const [maxTurns, setMaxTurns] = useState<number>(1);
+  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel | null>(null);
+  const [outputFormat, setOutputFormat] = useState<OutputFormatId>("auto");
   const [asking, setAsking] = useState<string | null>(null);
+  const [streamStatus, setStreamStatus] = useState<string | null>(null);
+  const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<{ question: string; text: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0); // bumped to put the cursor in the composer
@@ -52,22 +66,47 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   async function send(question: string): Promise<boolean> {
     const q = question.trim();
     if (!q || asking !== null || !canAsk) return false;
+    const formatted = formatQuestion(q, outputFormat);
     const mine = chat.current;
     setPinned(page);
-    setAsking(q);
+    setAsking(formatted);
+    setStreamStatus(null);
+    setStreamText("");
     setError(null);
+    const reqBody = {
+      question: formatted,
+      context: page.context,
+      thread_id: threadId,
+      ...(skillId ? { skill: skillId } : {}),
+      ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
+      ...(thinkingLevel ? { thinking_level: thinkingLevel } : {}),
+    };
     try {
-      const turn = await api.postAgentTurn({ question: q, context: page.context, thread_id: threadId });
+      const postIsMocked = "mock" in api.postAgentTurn;
+      const turn = !postIsMocked && typeof api.streamAgentTurn === "function"
+        ? await api.streamAgentTurn(reqBody, {
+            onStatus: (ev) => {
+              if (mine === chat.current && ev.label) setStreamStatus(ev.label);
+            },
+            onDelta: (chunk) => {
+              if (mine === chat.current) setStreamText((prev) => prev + chunk);
+            },
+          })
+        : await api.postAgentTurn(reqBody);
       if (mine !== chat.current) return false;
       setTurns((xs) => [...xs, turn]);
       setThreadId(turn.thread_id);
       void queryClient.invalidateQueries({ queryKey: queryKeys.turnThreads });
       return true;
     } catch (e) {
-      if (mine === chat.current) setError({ question: q, text: askErrorText(e) });
+      if (mine === chat.current) setError({ question: formatted, text: askErrorText(e) });
       return false;
     } finally {
-      if (mine === chat.current) setAsking(null);
+      if (mine === chat.current) {
+        setAsking(null);
+        setStreamStatus(null);
+        setStreamText("");
+      }
     }
   }
 
@@ -77,6 +116,8 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     setThreadId(undefined);
     setError(null);
     setAsking(null);
+    setStreamStatus(null);
+    setStreamText("");
     setPinned(null);
     setView("chat");
     setFocusTick((n) => n + 1);
@@ -93,6 +134,8 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       setPinned(page);
       setError(null);
       setAsking(null);
+      setStreamStatus(null);
+      setStreamText("");
       setView("chat");
       setFocusTick((n) => n + 1);
     } catch (e) {
@@ -101,10 +144,14 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   }
 
   /** A page's `Ask about …` button: a new chat (the old one stays under Chats) with this context and the composer prefilled. */
-  function about(context: TurnContext, text: string) {
+  function about(context: TurnContext, text: string, opts?: AskAboutOptions) {
     if (turns.length > 0 || asking !== null) newChat();
     setPinned({ ...here, context });
     setDraft(text);
+    if (opts?.skill !== undefined) setSkillId(opts.skill);
+    if (opts?.format !== undefined) setOutputFormat(opts.format);
+    if (opts?.maxTurns !== undefined) setMaxTurns(opts.maxTurns);
+    if (opts?.thinkingLevel !== undefined) setThinkingLevel(opts.thinkingLevel);
     show();
   }
 
@@ -115,7 +162,8 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   }
 
   return {
-    view, setView, page, turns, asking, error, loadError, canAsk, draft, setDraft, focusTick,
+    view, setView, page, turns, asking, streamStatus, streamText, error, loadError, canAsk, draft, setDraft, focusTick,
+    skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
     ask: send,

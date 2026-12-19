@@ -126,6 +126,14 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}/codes", { params: { path: { taxonomy_id: taxonomyId, version } } })),
     retry: false,
   });
+  const boms = useQuery({
+    queryKey: ["theme-graph-boms", taxonomyId, version],
+    queryFn: async () => {
+      const res = await typedApi.GET("/api/boms/{taxonomy_id}/{version}", { params: { path: { taxonomy_id: taxonomyId, version } } });
+      return res.data ?? [];
+    },
+    retry: false,
+  });
   const pick = onPick ?? ((id: string) => { window.location.hash = graphUrl(taxonomyId, version, id); });
   const names = new Map(nodes.map((n) => [n.node_id, n.name]));
   const focus = nodes.find((n) => n.node_id === focusId);
@@ -156,7 +164,7 @@ function GraphBody({ nodes, edges, taxonomyId, version, nodeId, onPick, readOnly
               ? <TraceList columns={columns} focusId={focus.node_id} onPick={pick} />
               : <TraceColumns columns={columns} edges={trace.data.edges} focusId={focus.node_id} onPick={pick} />}
           </section>
-          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} codes={codes.data?.filter((c) => c.node_id === focus.node_id)} onReview={me?.role === "approver" && !readOnly ? decide : undefined} />
+          <ThemeGraphPanel node={focus} distance={trace.data.nodes.find((n) => n.node_id === focus.node_id)?.distance ?? null} edges={links} names={names} codes={codes.data?.filter((c) => c.node_id === focus.node_id)} boms={boms.data?.filter((b) => b.node_id === focus.node_id)} onReview={me?.role === "approver" && !readOnly ? decide : undefined} />
         </div>
       )}
     </>

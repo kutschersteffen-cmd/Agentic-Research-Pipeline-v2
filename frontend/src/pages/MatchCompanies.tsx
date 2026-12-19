@@ -10,6 +10,14 @@ import { ThemeLayersTable } from "../components/ThemeLayersTable";
 import { activatable } from "../lib/activatable";
 import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
 import { FUNNEL_STAGES, funnelCounts, matchKey } from "../lib/matchFunnel";
+import {
+  activityCoverage,
+  DEFAULT_EXPOSURE_BUCKETS,
+  GLASBOX_STAGES,
+  glasboxStageCounts,
+  tierForMatch,
+  type ExposureBuckets,
+} from "../lib/themeAnalytics";
 import { errorDetail, todayUtc } from "../lib/themeLayers";
 import type { CompanyMatch, RunManifest } from "../types";
 
@@ -27,14 +35,20 @@ function useMatchRun(runId: string) {
   return { manifest, results, layers, queue };
 }
 
-/** `#/rdLab/match/<run>` (spec research-workbench, slice 6): the run on one page, the Funnel from the universe to what waits for a person. The
- * calibration settings of the run are in the panel's Setup tab, under the stage they act on. */
+/** `#/rdLab/match/<run>` (spec research-workbench, slice 6; unified Slice 3): the run on one page, the Funnel from the universe to what waits for a person,
+ * plus the 6-stage Glasbox pipeline breakdown and Cancel / Retry controls (AC-5, AC-22). */
 export function MatchRun({ runId }: { runId: string }) {
   const { manifest, results, layers, queue } = useMatchRun(runId);
+  const [actionError, setActionError] = useState<string | null>(null);
   const counts = funnelCounts({
     manifest: manifest.data ?? null,
     results: results.data ?? null,
     layers: layers.data?.rows.length ?? null,
+    pending: queue.data?.pending.length ?? null,
+  });
+  const glasboxCounts = glasboxStageCounts({
+    manifest: manifest.data ?? null,
+    results: results.data ?? null,
     pending: queue.data?.pending.length ?? null,
   });
   const panel = useMemo<PanelSelection>(() => ({
@@ -45,11 +59,36 @@ export function MatchRun({ runId }: { runId: string }) {
   }), [runId, results.data]);
   useContextSelection(panel);
   useShowPanelOnMount();
+
+  async function onCancel() {
+    setActionError(null);
+    try {
+      await api.cancelRun(runId);
+      await manifest.refetch();
+    } catch (err) {
+      setActionError(errorDetail(err));
+    }
+  }
+
+  async function onRetry() {
+    setActionError(null);
+    try {
+      await api.resumeRun(runId);
+      await manifest.refetch();
+    } catch (err) {
+      setActionError(errorDetail(err));
+    }
+  }
+
   return (
     <div className="page scr-page tl-page">
       <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} workspace={["Theme Lab", "#/rdLab"]} />
       {manifest.data && <p className="muted" role="status">{manifest.data.status}{running(manifest.data) ? `: ${manifest.data.completed_count} of ${manifest.data.company_count} read` : ""}</p>}
-      {manifest.data?.status === "failed" && <p><button type="button" onClick={() => void api.resumeRun(runId).then(() => manifest.refetch())}>Resume</button></p>}
+      <div className="toolbar">
+        {running(manifest.data) && <button type="button" className="danger-outline" onClick={() => void onCancel()}>Cancel run</button>}
+        {manifest.data?.status === "failed" && <button type="button" onClick={() => void onRetry()}>Resume</button>}
+      </div>
+      {actionError && <p className="error-text" role="alert">{actionError}</p>}
       {manifest.isError && <p className="muted">The run itself could not be read; the counts below come from its results.</p>}
       <section aria-labelledby="tl-funnel">
         <h2 id="tl-funnel">Funnel</h2>
@@ -63,22 +102,36 @@ export function MatchRun({ runId }: { runId: string }) {
         </ol>
         <p><a href={`#/rdLab/match/${encodeURIComponent(runId)}/review`}>Review the companies</a> · <a href={`#/rdLab/match/${encodeURIComponent(runId)}/results`}>Full results</a></p>
       </section>
+      <section aria-labelledby="tl-glasbox">
+        <h2 id="tl-glasbox">Glasbox pipeline</h2>
+        <ol className="tl-funnel" aria-label="Glasbox stages">
+          {GLASBOX_STAGES.map((stage) => (
+            <li key={stage.id}>
+              <span>{stage.label}</span>
+              <span className="mono">{glasboxCounts[stage.id] ?? "—"}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
 
-/** `#/rdLab/match/<run>/review`: every assessed company of the run in one table. A row opens the result per stage and its evidence in the
- * panel, with `Keep` and `Drop`. */
+/** `#/rdLab/match/<run>/review`: every assessed company of the run in one table or post-run Value-Chain Graph view,
+ * with live deterministic Exposure Buckets (AC-17, AC-26) and Keep / Drop review decisions. */
 export function MatchReview({ runId }: { runId: string }) {
   const client = useQueryClient();
   const results = useQuery({ queryKey: ["theme-run", runId, "results"], queryFn: async () => ((await api.getThemeResults(runId)) as { results: CompanyMatch[] }).results, retry: false });
   const rows = results.data ?? [];
   const showPanel = useContext(PanelShowContext);
+  const [view, setView] = useState<"table" | "graph">("table");
+  const [buckets, setBuckets] = useState<ExposureBuckets>(DEFAULT_EXPOSURE_BUCKETS);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [source, setSource] = useState<ActiveSource | null>(null);
   const [decided, setDecided] = useState<Record<string, "approve" | "reject">>({});
   const [error, setError] = useState<string | null>(null);
   const selected = rows.find((m) => matchKey(m) === selectedKey);
+  const coverage = useMemo(() => activityCoverage(rows, buckets), [rows, buckets]);
 
   async function decide(m: CompanyMatch, decision: "approve" | "reject") {
     setError(null);
@@ -116,25 +169,68 @@ export function MatchReview({ runId }: { runId: string }) {
     <div className="page scr-page tl-page">
       <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} workspace={["Theme Lab", "#/rdLab"]} />
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {errorDetail(results.error)}</p>}
-      <table className="tl-table" aria-label="Assessed companies">
-        <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Confidence</th><th>Review</th></tr></thead>
-        <tbody>
-          {rows.map((m) => {
-            const k = matchKey(m);
-            return (
-              <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
-                <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
-                <td>{m.activity_name}</td>
-                <td>{VERDICT[m.verdict] ?? m.verdict}</td>
-                <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
-                <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
-                <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
-              </tr>
-            );
-          })}
-          {rows.length === 0 && <tr><td colSpan={6} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
-        </tbody>
-      </table>
+      <div className="toolbar">
+        <div role="tablist" aria-label="Step 4 view" className="tg-seg">
+          <button type="button" role="tab" aria-selected={view === "table"} onClick={() => setView("table")}>Table</button>
+          <button type="button" role="tab" aria-selected={view === "graph"} onClick={() => setView("graph")}>Value-Chain Graph</button>
+        </div>
+        <label className="field-label">
+          High ≥ %
+          <input type="number" min={0} max={100} value={buckets.high} onChange={(e) => setBuckets((b) => ({ ...b, high: Number(e.target.value) }))} />
+        </label>
+        <label className="field-label">
+          Medium ≥ %
+          <input type="number" min={0} max={100} value={buckets.medium} onChange={(e) => setBuckets((b) => ({ ...b, medium: Number(e.target.value) }))} />
+        </label>
+        <label className="field-label">
+          Low ≥ %
+          <input type="number" min={0} max={100} value={buckets.low} onChange={(e) => setBuckets((b) => ({ ...b, low: Number(e.target.value) }))} />
+        </label>
+      </div>
+      {view === "table" ? (
+        <table className="tl-table" aria-label="Assessed companies">
+          <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Tier</th><th>Confidence</th><th>Review</th></tr></thead>
+          <tbody>
+            {rows.map((m) => {
+              const k = matchKey(m);
+              return (
+                <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
+                  <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
+                  <td>{m.activity_name}</td>
+                  <td>{VERDICT[m.verdict] ?? m.verdict}</td>
+                  <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
+                  <td>{tierForMatch(m, buckets)}</td>
+                  <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
+                  <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
+          </tbody>
+        </table>
+      ) : (
+        <section aria-label="Value-chain coverage">
+          {coverage.length === 0 ? (
+            <p className="muted">No completed batch results yet. Launch a Funnel run to populate post-run value-chain coverage.</p>
+          ) : (
+            <ul className="tg-links" aria-label="Activity coverage">
+              {coverage.map((node) => (
+                <li key={node.activityId}>
+                  <div>
+                    <strong>{node.activityName}</strong> ·{" "}
+                    <span className="mono">{node.included}/{node.total} matched · avg {node.avgConfidencePct}%</span>
+                  </div>
+                  {node.issuers.length > 0 && (
+                    <p className="muted">
+                      {node.issuers.map((i) => `${i.name} (${i.tier}, ${i.confidencePct}%)`).join(" · ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <p><a href={`#/rdLab/match/${encodeURIComponent(runId)}`}>Back to the funnel</a></p>
     </div>
   );

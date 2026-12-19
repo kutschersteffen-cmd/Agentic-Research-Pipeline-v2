@@ -15,13 +15,25 @@ import type { Taxonomy } from "../types";
 type Start = "new" | "promote" | "copy";
 const OPTIONS: [Start, string][] = [["new", "New"], ["promote", "Promote a candidate"], ["copy", "Copy a theme"]];
 
+function initialQueryPrefill(): { candidate: string; name: string } {
+  const qIndex = window.location.hash.indexOf("?");
+  const params = new URLSearchParams(qIndex >= 0 ? window.location.hash.slice(qIndex + 1) : window.location.search);
+  return {
+    candidate: params.get("candidate") ?? "",
+    name: params.get("name") ?? "",
+  };
+}
+
 /** `#/rdLab/new` (spec research-workbench, slice 6): the first step of New theme, Describe. Name and description, and how to start: a new
  * draft, a promoted Theme Radar candidate or a copy of an existing theme. The draft opens at its activities. */
-export function ThemeNew() {
-  const [start, setStart] = useState<Start>("new");
-  const [name, setName] = useState("");
+export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?: string; initialName?: string } = {}) {
+  const prefill = initialQueryPrefill();
+  const seedCandidate = initialCandidate ?? prefill.candidate;
+  const seedName = initialName ?? prefill.name;
+  const [start, setStart] = useState<Start>(seedCandidate ? "promote" : "new");
+  const [name, setName] = useState(seedName);
   const [description, setDescription] = useState("");
-  const [candidateKey, setCandidateKey] = useState("");
+  const [candidateKey, setCandidateKey] = useState(seedCandidate);
   const [reason, setReason] = useState("");
   const [copyId, setCopyId] = useState("");
   const [busy, setBusy] = useState(false);

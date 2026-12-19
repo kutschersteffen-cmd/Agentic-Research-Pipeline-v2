@@ -4,6 +4,7 @@ documents, plan, edit) live in `arp/api/routers/agent.py`."""
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -63,21 +64,144 @@ class TurnRouting(BaseModel):
     reason: str
 
 
+def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Strip verbose JSON Schema metadata (titles, descriptions, defaults, $defs) so router prompts stay ~70% smaller."""
+    props = schema.get("properties")
+    if not isinstance(props, dict):
+        return {}
+    compact_props: dict[str, Any] = {}
+    for name, spec in props.items():
+        if not isinstance(spec, dict):
+            continue
+        if "enum" in spec:
+            compact_props[name] = {"enum": spec["enum"]}
+        elif "type" in spec:
+            compact_props[name] = spec["type"]
+        elif "anyOf" in spec:
+            types = [s["type"] for s in spec["anyOf"] if isinstance(s, dict) and "type" in s and s["type"] != "null"]
+            compact_props[name] = types[0] if len(types) == 1 else (types or "any")
+        else:
+            compact_props[name] = "any"
+    out: dict[str, Any] = {"args": compact_props}
+    if schema.get("required"):
+        out["required"] = schema["required"]
+    return out
+
+
 def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
-    """With a skill: only its routes and read capabilities, and its instructions at the end (spec agent-skills D4)."""
+    """With a skill: only its routes and read capabilities, plus compact schemas for <3s routing latency."""
     if skill is None:
         routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
-    reads = [f"{c.id}: {c.summary} {json.dumps(c.input_model.model_json_schema())}"
+    reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
              for c in catalog() if _is_read(c) and (skill is None or c.id in skill.capabilities)]
     prompt = SYSTEM.format(routes=routes, capabilities="\n".join(reads))
     return prompt if skill is None else prompt + skill.prompt_block()
 
 
-def user_prompt(question: str, context: dict, history: list[str]) -> str:
-    return (f"Question: {question}\nContext: {json.dumps(context)}\n"
-            f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
+_FORMAT_SUFFIX_RE = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
+_VOICE_RE = re.compile(r"\b(voice\s+ledger|fir\s+voice|voice\s+classif|l3\+|influence\s+level)\b", re.IGNORECASE)
+_VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:history|record|rationale|summary)|against\s+management|abstimmungs)\b", re.IGNORECASE)
+_ENG_RE = re.compile(r"\b(engag(?:ed|ement)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
+_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
+
+
+def try_fast_route(
+    question: str,
+    context: dict[str, Any],
+    skill: Skill | None,
+    history: list[str],
+) -> TurnRouting | None:
+    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM)."""
+    if history or context.get("document") is not None:
+        return None
+    clean_q = _FORMAT_SUFFIX_RE.sub("", question).strip()
+    if not clean_q:
+        return None
+
+    def allowed(cap_id: str) -> bool:
+        if skill is not None and ("read" not in skill.routes or cap_id not in skill.capabilities):
+            return False
+        return any(c.id == cap_id and _is_read(c) for c in catalog())
+
+    has_voice = bool(_VOICE_RE.search(clean_q))
+    has_vote = bool(_VOTE_RE.search(clean_q))
+    has_eng = bool(_ENG_RE.search(clean_q))
+    has_policy = bool(_POLICY_RE.search(clean_q))
+
+    portfolio_id = context.get("portfolio_id")
+    base_scope: dict[str, Any] = {"portfolio_id": portfolio_id} if portfolio_id else {}
+
+    if has_voice and allowed("query_voice_ledger"):
+        return TurnRouting(
+            route="read", capability="query_voice_ledger",
+            args={**base_scope, "audience": "external"},
+            standalone_question=clean_q,
+            reason="Fast-path deterministic route to FIR VOICE ledger (external-safe).",
+        )
+    if ((has_policy and (has_vote or has_eng)) or (has_vote and has_eng)) and allowed("query_stewardship_brief"):
+        return TurnRouting(
+            route="read", capability="query_stewardship_brief",
+            args={**base_scope, "query": clean_q, "audience": "external"},
+            standalone_question=clean_q,
+            reason="Fast-path parallel composite stewardship brief (stance + votes + engagements).",
+        )
+    if has_vote and not has_eng and not has_policy and allowed("query_votes"):
+        return TurnRouting(
+            route="read", capability="query_votes",
+            args={**base_scope, "summary_only": True},
+            standalone_question=clean_q,
+            reason="Fast-path deterministic route to proxy voting summary.",
+        )
+    if has_policy and not has_vote and not has_eng and allowed("query_stewardship_policy"):
+        return TurnRouting(
+            route="read", capability="query_stewardship_policy",
+            args={"query": clean_q, "include_documents": True},
+            standalone_question=clean_q,
+            reason="Fast-path deterministic route to stewardship policy & approved library.",
+        )
+    if has_eng and not has_vote and not has_policy and allowed("query_stewardship"):
+        return TurnRouting(
+            route="read", capability="query_stewardship",
+            args={**base_scope, "include_activities": True},
+            standalone_question=clean_q,
+            reason="Fast-path deterministic route to stewardship engagements.",
+        )
+    return None
+
+
+def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None) -> str:
+    parts = [f"Question: {question}", f"Context: {json.dumps(context)}"]
+    if earlier_summary:
+        parts.append(f"Earlier thread summary:\n{earlier_summary}")
+    parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
+    return "\n".join(parts)
+
+
+def compact_earlier_turns(turns: list[dict]) -> str | None:
+    """Deterministically compact turns older than `HISTORY_TURNS` into a brief structured memory block (routes,
+    capabilities, referenced entities and produced exploration/plan ids) without replaying raw transcripts."""
+    if not turns:
+        return None
+    routes = sorted({t["route"] for t in turns if t.get("route")})
+    caps = sorted({t["capability"] for t in turns if t.get("capability")})
+    companies = sorted({t.get("context", {}).get("company_id") for t in turns if t.get("context", {}).get("company_id")})
+    taxonomies = sorted({t.get("context", {}).get("taxonomy_id") for t in turns if t.get("context", {}).get("taxonomy_id")})
+    artifacts = [
+        *(f"exploration:{t['exploration_id']}" for t in turns if t.get("exploration_id")),
+        *(f"plan:{t['plan_id']}" for t in turns if t.get("plan_id")),
+    ]
+    lines = [f"{len(turns)} earlier turns; routes={', '.join(routes) or 'none'}"]
+    if caps:
+        lines.append(f"capabilities={', '.join(caps)}")
+    if companies:
+        lines.append(f"companies={', '.join(companies)}")
+    if taxonomies:
+        lines.append(f"taxonomies={', '.join(taxonomies)}")
+    if artifacts:
+        lines.append(f"artifacts={', '.join(artifacts[-10:])}")
+    return "; ".join(lines)
 
 
 def _is_read(cap: Capability | None) -> bool:
@@ -142,6 +266,15 @@ class TurnStore:
             return None
         turns = [self._turns.get(i) for i in thread["turn_ids"][-HISTORY_TURNS:]]
         return [f"Q: {t['question']} -> {t['route']}: {t['standalone_question']}" for t in turns]
+
+    def earlier_summary(self, thread_id: str, user_id: str) -> str | None:
+        """Compacted summary of turns older than `HISTORY_TURNS`, or None when the thread has <= 5 turns."""
+        thread = self._threads.get(thread_id)
+        if thread is None or thread["asked_by"] != user_id or len(thread["turn_ids"]) <= HISTORY_TURNS:
+            return None
+        earlier_ids = thread["turn_ids"][:-HISTORY_TURNS]
+        turns = self._load(earlier_ids)
+        return compact_earlier_turns(turns)
 
     def add(self, turn: dict, user_id: str, context: dict) -> None:
         stored = {**turn, "asked_by": user_id, "context": context, "created_at": datetime.now(UTC).isoformat()}

@@ -561,7 +561,7 @@ def test_wire_registers_the_slice_2_ports():
     wire()
     assert set(registry.adapters()) == {"MetricSource", "EntityResolver", "FactSource", "HoldingsSource",
                                         "TransitionSource", "StewardshipSource", "OperationsSource",
-                                        "ThemeSource", "RelationSource"}
+                                        "ThemeSource", "RelationSource", "ActionStore"}
     assert all(type(a).__module__.startswith("arp.domains.") for a in registry.adapters().values())
 
 

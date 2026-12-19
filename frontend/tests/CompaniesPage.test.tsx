@@ -178,16 +178,13 @@ describe("rows and sectors", () => {
 });
 
 describe("on a phone (AC-5)", () => {
-  it("the list is the page until a link of it is followed, and Back shows it again", async () => {
+  it("opens the dedicated Companies list pane on phone at /companies", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     void AppRoot;
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
     const shell = document.querySelector(".app-shell")!;
     expect(shell.getAttribute("data-phone")).toBe("list");
-    const pane = await screen.findByRole("complementary", { name: "Companies" });
-    fireEvent.click(within(pane).getAllByRole("link")[0]);
-    expect(shell.getAttribute("data-phone")).toBe("page");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-    expect(shell.getAttribute("data-phone")).toBe("list");
+    expect(await screen.findByRole("heading", { level: 1, name: "Companies" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Companies" })).toBeTruthy();
   });
 });

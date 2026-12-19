@@ -203,3 +203,123 @@ def test_long_chunk_split_into_three_sentence_passages(monkeypatch):  # NLI satu
     assert r.passages_scored == 3
     assert r.best_passage == "One a. Two b. Three c."
     assert r.best_doc_id == "d0"
+
+
+def test_workbench_questions_scoped_to_active_fields_even_without_scoring(monkeypatch):  # AC-7
+    from arp.research import match_graph
+    from arp.research.taxonomy_schema import activity_field_set
+    from arp.schemas.datapoints import DataPointSchema
+
+    fields = activity_field_set(ACT, "tax", 1)
+    fields[5].search_queries = [" PEM factory investment ", "pem factory investment"]
+    fields[5].seed_keywords.append("stack assembly line")
+    fields[7].search_queries = ["PEM research programme"]
+    fields[8].status = "retired"
+    fields[8].search_queries = ["obsolete"]
+    other = fields[5].model_copy(update={"field_id": fields[5].field_id + "_other", "search_queries": ["other"]})
+    schema = DataPointSchema(schema_id="sch_tax_v1", name="Energy", fields=[*fields, other])
+    plan = funnel.funnel_query(None, ACT, schema)
+    assert plan.search_queries == ("PEM factory investment", "PEM research programme")
+    assert plan.extra_keywords == ("stack assembly line",)
+    calls = []
+    monkeypatch.setattr(match_graph, "document_evidence", lambda *args, **kw: calls.append((args, kw)) or [])
+    for thresholds in (None, TH):
+        match_graph._select_evidence(dict(activity=ACT, funnel_query=plan, funnel_thresholds=thresholds,
+                                          documents=[], settings=None, phrase_hits=False))
+        args, kw = calls[-1]
+        assert kw["queries"] == plan.search_queries
+        assert "stack assembly line" in args[2]
+        assert ("prototype" in args[2]) == bool(thresholds)
+
+
+def test_extract_bounded_sentence_offsets_and_fragment_abstention():  # AC-32
+    text = "Overview sentence. We use AI software in U.S. operations. Closing sentence."
+    hit = funnel.extract_bounded_sentence(text, ["AI software"])
+    assert hit is not None
+    start, sent = hit
+    assert text[start : start + len(sent)] == sent == "We use AI software in U.S. operations."
+    assert funnel.extract_bounded_sentence("We use AI software in ops. Next sentence.", ["AI software"]) is None
+    assert funnel.extract_bounded_sentence("Prev sentence. We use AI software", ["AI software"]) is None
+    assert funnel.extract_bounded_sentence("Prev. Col | AI software | 10%. Next.", ["AI software"]) is None
+
+
+def test_role_nli_rejects_cummins_planned_jv_and_resmed_internal_user(monkeypatch):  # AC-32
+    battery_act = ActivityDefinition(
+        name="battery cells",
+        in_scope_description="Manufactures and sells commercial lithium-ion battery cells.",
+        out_of_scope_description="Buys battery cells as a component.",
+        seed_keywords=["battery cells"],
+    )
+    ai_act = ActivityDefinition(
+        name="AI software",
+        in_scope_description="Develops and licenses commercial AI software products.",
+        out_of_scope_description="Uses third-party AI software internally.",
+        seed_keywords=["AI software"],
+    )
+    cummins_text = "Background. We announced a planned future joint venture to build battery cells by 2028. End."
+    resmed_text = "Background. We deploy AI software internally across our cloud operations. End."
+    producer_text = "Background. We manufacture and sell commercial battery cells to grid customers. End."
+
+    bat_claims = funnel.role_claims(battery_act)
+    ai_claims = funnel.role_claims(ai_act)
+
+    def fake_classify(texts, labels, hypothesis="{}"):
+        assert hypothesis == "{}"
+        t = texts[0]
+        if "planned future joint venture" in t:
+            return [{
+                bat_claims["active_producer"]: 0.22,
+                bat_claims["customer_user"]: 0.10,
+                bat_claims["planned_future"]: 0.94,
+            }], {"model": "nli"}
+        if "internally" in t:
+            return [{
+                ai_claims["active_producer"]: 0.18,
+                ai_claims["customer_user"]: 0.93,
+                ai_claims["planned_future"]: 0.05,
+            }], {"model": "nli"}
+        return [{
+            bat_claims["active_producer"]: 0.95,
+            bat_claims["customer_user"]: 0.06,
+            bat_claims["planned_future"]: 0.04,
+        }], {"model": "nli"}
+
+    monkeypatch.setattr(funnel.models, "classify", fake_classify)
+
+    cummins = funnel.probe_passage_role(cummins_text, battery_act, t_entail=0.8)
+    assert cummins.active_producer is False
+    assert cummins.role == "planned_future"
+    assert cummins.scores["planned_future"] == 0.94
+
+    resmed = funnel.probe_passage_role(resmed_text, ai_act, t_entail=0.8)
+    assert resmed.active_producer is False
+    assert resmed.role == "customer_user"
+    assert resmed.scores["customer_user"] == 0.93
+
+    producer = funnel.probe_passage_role(producer_text, battery_act, t_entail=0.8)
+    assert producer.active_producer is True
+    assert producer.role == "active_producer"
+    assert producer.scores["active_producer"] == 0.95
+
+
+def test_score_pair_with_role_probe_filters_customer_false_positive(monkeypatch):  # AC-32
+    claims = funnel.role_claims(ACT)
+    sent = "We buy electrolysers for internal plant operations."
+    passage = f"Intro. {sent} Outro."
+    scores = {
+        POS: 0.91,
+        NEG: 0.10,
+        CON: 0.10,
+        claims["active_producer"]: 0.15,
+        claims["customer_user"]: 0.92,
+        claims["planned_future"]: 0.05,
+    }
+    rows = {passage: (0.9, 3.0, scores), sent: (0.9, 3.0, scores)}
+    stub(monkeypatch, rows)
+    # Without role_probe, general NLI passes; with role_probe=True, Role-NLI rejects internal customer usage
+    assert funnel.score_pair([_doc(0, passage)], ACT, TH, role_probe=False).passed is True
+    r = funnel.score_pair([_doc(0, passage)], ACT, TH, role_probe=True)
+    assert r.passed is False
+    assert r.entail_negatives[claims["customer_user"]] == 0.92
+    assert any(m.get("stage") == "role_nli" and m.get("role") == "customer_user" and m.get("sentence") == sent for m in r.models)
+

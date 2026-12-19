@@ -19,6 +19,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
   ];
   const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0]?.id;
   const pane = selection?.panes?.find((p) => p.id === tab);
+  const wide = panel.width >= PANEL_MAX - 24;
   return (
     <aside className="ctx-panel" aria-label="Context">
       <Grip panel={panel} />
@@ -27,6 +28,18 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
           <h2>{selection?.title ?? title}</h2>
           {selection?.detail && <p>{selection.detail}</p>}
         </div>
+        <button
+          type="button"
+          className="ctx-close"
+          aria-label={wide ? "Compact panel" : "Expand panel"}
+          title={wide ? "Compact panel (440 px)" : "Expand panel for tables and briefs (720 px)"}
+          aria-pressed={wide}
+          onClick={() => panel.setWidth(wide ? 440 : PANEL_MAX)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {wide ? <path d="M6 4l4 4-4 4M11 4v8" /> : <path d="M10 4L6 8l4 4M5 4v8" />}
+          </svg>
+        </button>
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>

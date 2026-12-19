@@ -7,8 +7,7 @@ import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
 import { FlowStepList, flowSteps } from "../src/components/workbench/FlowStepList";
-import { listedRuns } from "../src/lib/runTrace";
-import { ListPane, RunningNow } from "../src/components/workbench/ListPane";
+import { RunsList, listedRuns } from "../src/components/workbench/RunsList";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 
@@ -119,7 +118,6 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.querySelector("aside.wb-list")).toBeNull();
   });
-
   it("a running run shows its companies and their stage before any value is stored", async () => {
     const stage = (status: string, done = 0, total: number | null = null) => ({ status, done_fields: done, total_fields: total, started_at: null, ended_at: null, error: null });
     const company = (id: string, name: string, read: string, find: string, extract: ReturnType<typeof stage>) => ({ company_id: id, name, percent: null,
@@ -257,12 +255,21 @@ describe("Run History (AC-44)", () => {
 describe("the list panes (AC-39)", () => {
   it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
     stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
-    render(<QueryClientProvider client={createQueryClient()}><ListPane workspace="argus" hash="#/argus/F1/1" onPick={() => {}}><FlowStepList hash="#/argus/F1/1" /></ListPane></QueryClientProvider>);
+    render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
     const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
     expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
     expect(steps[0].getAttribute("aria-current")).toBe("step");
     await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
-    expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy(); // the screens stay reachable during a flow
+  });
+
+  it("RunsList: the running run first, each with its steps; a flow without a run is In setup", async () => {
+    stub([run("rB"), run("rA", { status: "running" })], { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [] }, { flow_id: "F8", run_id: "rB", step: 5, companies: [] }] } });
+    render(<QueryClientProvider client={createQueryClient()}><RunsList selected="rA" onPick={() => {}} /></QueryClientProvider>);
+    await screen.findByRole("heading", { name: "In setup" });
+    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/argus?run="));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus?run=rA", "#/argus?run=rB"]);
+    expect(links[0].getAttribute("aria-current")).toBe("true");
+    expect(links[0].querySelector("ol.dot-stepper")).toBeTruthy();
   });
 
   it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
@@ -273,29 +280,6 @@ describe("the list panes (AC-39)", () => {
     expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
     expect(after[3].href).toBe("#/argus/run/rA");
     expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
-  });
-
-  it("the left pane shows the workspace's running runs on top, with a bar, or Running when nothing is counted yet, then drafts in setup", async () => {
-    stub([run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "pending", company_count: 0, completed_count: 0 })],
-      { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [{ name: "Acme" }] }, { flow_id: "F8", run_id: null, step: 1, companies: [] }, { flow_id: "F7", run_id: "rB", step: 5, companies: [{ name: "B" }] }] } });
-    mount(<ListPane workspace="argus" hash="#/argus" onPick={() => {}}><RunningNow workspace="argus" /></ListPane>);
-    const now = await screen.findByRole("list", { name: "Running now" });
-    await waitFor(() => expect(within(now).getAllByRole("link")).toHaveLength(3));
-    const links = within(now).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus/run/rCC", "#/argus/run/rA", "#/argus/F9/1"]); // a draft without a company is not listed
-    expect(links[2].textContent).toBe("AcmeIn setup");
-    expect(within(links[1]).getByRole("progressbar", { name: "33% done" })).toBeTruthy();
-    expect(links[1].textContent).toContain("33%");
-    expect(links[0].textContent).toContain("Running");
-    expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy();
-  });
-
-  it("the left pane shows nothing on top when the workspace runs nothing", async () => {
-    stub([run("rB")]);
-    mount(<ListPane workspace="argus" hash="#/argus" onPick={() => {}}><RunningNow workspace="argus" /></ListPane>);
-    await screen.findByRole("link", { name: "Run history" });
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("list", { name: "Running now" })).toBeNull();
   });
 
   it("listedRuns puts what is running first, then the newest", () => {

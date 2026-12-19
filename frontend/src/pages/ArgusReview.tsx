@@ -26,7 +26,7 @@ const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
-const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
+const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
 function rowOf(i: ReviewItem): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i) && { reason: "Waiting for a second reviewer" }) };
@@ -86,11 +86,13 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
-  const open = useMemo(() => {
-    const left = (list.data ?? []).filter((i) => !done.has(itemKeyOf(i)));
-    const sorted = all ? left.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : left.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
-    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)]; // what only someone else can decide goes last
-  }, [list.data, done, created, all]);
+  const allSorted = useMemo(() => {
+    const raw = [...(list.data ?? [])];
+    const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
+    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)];
+  }, [list.data, created, all]);
+  const open = useMemo(() => allSorted.filter((i) => !done.has(itemKeyOf(i))), [allSorted, done]);
+  const shownAll = useMemo(() => (show ? allSorted.filter((i) => runKeyOf(i) === show) : allSorted), [allSorted, show]);
   const shown = useMemo(() => (show ? open.filter((i) => runKeyOf(i) === show) : open), [open, show]);
   // Ask ARP's sentence about the run's open values, asked again after each decision (spec argus-assist-review item 14).
   const assist = useQuery({
@@ -102,8 +104,11 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const card = assist.isError || (assist.data?.issues ?? 0) <= 0 ? null : assist.data!;
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
   const rows: ReviewRow[] = useMemo(
-    () => itemsFor(shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map(rowOf),
-    [shown, pill, quickKeys],
+    () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
+      const r = rowOf(i);
+      return done.has(r.key) ? { ...r, reason: "Decided" } : r;
+    }),
+    [shownAll, shown, pill, quickKeys, done],
   );
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
@@ -188,7 +193,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   }
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
-  const count = (p: ReviewPill) => itemsFor(shown, p).length;
+  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
   const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
   const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];

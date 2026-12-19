@@ -18,15 +18,15 @@ export function flowSteps(flowId: string | null, param: string | undefined, runI
   ];
 }
 
-/** `#/argus/new` and `#/argus/<flow>/<step>`: the flow's steps as a vertical dot stepper, on top of the Argus list pane, so the screens stay one click away
- * (Steffen 2026-12-15: the left panel holds the workspace's screens; on top, the process the screen runs). */
-export function FlowStepList({ hash }: { hash: string }) {
+/** `#/argus/new` and `#/argus/<flow>/<step>`'s list pane: the flow's steps as a vertical dot stepper. */
+export function FlowStepList({ hash, onPick }: { hash: string; onPick: () => void }) {
   const [, second, third] = hash.replace(/^#\/?/, "").split("/");
   const flowId = second && second !== "new" ? decodeURIComponent(second) : null;
   const flow = useQuery({ queryKey: ["argus", "flow", flowId], queryFn: () => api.getArgusFlow(flowId!), enabled: !!flowId, staleTime: 0 });
   return (
-    <section className="wb-flow" aria-label="This extraction">
+    <aside className="wb-list" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <h2>Argus View</h2>
       <DotStepper steps={flowSteps(flowId, third, flow.data?.run_id ?? null)} />
-    </section>
+    </aside>
   );
 }

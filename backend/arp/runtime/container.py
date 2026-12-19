@@ -80,7 +80,9 @@ def wire() -> None:
         OperationsSource=data_hub.DataHubOperationsSource(), TransitionSource=transition.RunTransitionSource(),
         StewardshipSource=stewardiq.PostgresStewardshipSource(),
         ThemeSource=rd_lab.RdLabThemeSource(), RelationSource=rd_lab.RdLabRelationSource(),
+        ActionStore=data_hub.PostgresActionStore(),
     )
+    data_hub.register_default_action_executors()
     if not _capabilities_registered:
         _check_agent_capabilities()
         register_capabilities(*PLATFORM_CAPABILITIES)

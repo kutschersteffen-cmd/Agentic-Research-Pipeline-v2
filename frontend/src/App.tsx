@@ -17,7 +17,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
-import { ListPane, RunningNow } from "./components/workbench/ListPane";
+import { ListPane } from "./components/workbench/ListPane";
+import { RunsList } from "./components/workbench/RunsList";
 import { FlowStepList } from "./components/workbench/FlowStepList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
@@ -37,7 +38,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusInspector, ArgusLedger, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusLedger, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -113,7 +114,7 @@ const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.filter((t) => ["monitoring", "holdings"].includes(t.id)).map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];
@@ -218,7 +219,7 @@ function App() {
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel();
-  const chat = useAskChat(canAsk, `#${location.pathname}`, tabLabel, panel.show);
+  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
@@ -259,6 +260,42 @@ function App() {
     navigate("rdLab", "match");
   }
 
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem("arp.sidebarCompact") === "1"; } catch { return false; }
+  });
+  const toggleCompact = () => setCompact((c) => {
+    const next = !c;
+    try { localStorage.setItem("arp.sidebarCompact", next ? "1" : "0"); } catch { /* storage blocked */ }
+    return next;
+  });
+
+  const [leftHidden, setLeftHidden] = useState(() => {
+    try { return localStorage.getItem("arp.leftHidden") === "1"; } catch { return false; }
+  });
+  const toggleLeft = () => setLeftHidden((h) => {
+    const next = !h;
+    try { localStorage.setItem("arp.leftHidden", next ? "1" : "0"); } catch { /* storage blocked */ }
+    return next;
+  });
+
+  const [navW, setNavW] = useState(() => {
+    try { const n = Number(localStorage.getItem("arp.navW")); return Number.isFinite(n) && n >= 148 && n <= 280 ? n : 196; } catch { return 196; }
+  });
+  const [listW, setListW] = useState(() => {
+    try { const n = Number(localStorage.getItem("arp.listW")); return Number.isFinite(n) && n >= 168 && n <= 360 ? n : 228; } catch { return 228; }
+  });
+  const updateNavW = (next: number) => {
+    const clamped = Math.min(280, Math.max(148, Math.round(next)));
+    setNavW(clamped);
+    try { localStorage.setItem("arp.navW", String(clamped)); } catch { /* storage blocked */ }
+  };
+  const updateListW = (next: number) => {
+    const clamped = Math.min(360, Math.max(168, Math.round(next)));
+    setListW(clamped);
+    try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
+  };
+  const listShown = !!list && !leftHidden;
+
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
@@ -266,7 +303,11 @@ function App() {
     <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
-    <div className={`app-shell app-shell-linear${list ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`} data-phone={showList ? "list" : "page"} style={{ "--ctx-w": `${panel.width}px` } as CSSProperties}>
+    <div
+      className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`}
+      data-phone={showList ? "list" : "page"}
+      style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compact ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
+    >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
       <a
@@ -280,17 +321,36 @@ function App() {
         Skip to content
       </a>
       <div id="announcer" className="visually-hidden" role="status" aria-live="polite" />
-      <Rail hash={`#${location.pathname}`} inbox={inboxCount || null} onSearch={() => setPaletteOpen(true)} panelShown={panel.shown} onPanel={() => (panel.shown ? panel.hide() : panel.show())} />
-      {list && !list.workspace && (list.root === "#/companies"
-        ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
-        : list.name
-          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-      {list?.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list?.workspace && list.workspace !== "rdLab" && (
-        <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)}>
-          {list.kind === "flow" ? <FlowStepList hash={`#${location.pathname}`} /> : <RunningNow workspace={list.workspace} />}
-        </ListPane>
+      <div className="wb-rail-wrap">
+        <Rail
+          hash={`#${location.pathname}`}
+          search={location.search}
+          inbox={inboxCount || null}
+          onSearch={() => setPaletteOpen(true)}
+          onAsk={chat.show}
+          askShown={panel.shown && panel.chosen === "ask"}
+          panelShown={panel.shown}
+          onPanel={() => (panel.shown ? panel.hide() : panel.show())}
+          leftShown={listShown}
+          onToggleLeft={list ? toggleLeft : undefined}
+          compact={compact}
+          onToggleCompact={toggleCompact}
+        />
+        {!compact && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} />}
+      </div>
+      {listShown && (
+        <div className="wb-list-wrap">
+          {!list.workspace && (list.root === "#/companies"
+            ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+            : list.name
+              ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+              : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+          {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+          <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} />
+        </div>
       )}
       {paletteOpen && (
         <CommandPalette
@@ -308,6 +368,8 @@ function App() {
         {active === "home" && <HomePage />}
         {active === "inbox" && <Inbox search={location.search} />}
         {active === "argus" && route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
+        {active === "argus" && route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
         {active === "argus" && route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
         {active === "argus" && route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
         {active === "argus" && route.params[0] === "settings" && <ArgusSettings />}
@@ -371,6 +433,37 @@ function App() {
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
+  );
+}
+
+/** Vertical 1px hairline drag grip on the right edge of the Nav Rail or Left Panel. */
+function PaneGrip({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (next: number) => void }) {
+  const start = useRef<{ x: number; w: number } | null>(null);
+  return (
+    <div
+      className="wb-pane-grip"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      tabIndex={0}
+      aria-valuenow={value}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        start.current = { x: e.clientX, w: value };
+      }}
+      onPointerMove={(e) => {
+        if (start.current) onChange(start.current.w + (e.clientX - start.current.x));
+      }}
+      onPointerUp={() => { start.current = null; }}
+      onPointerCancel={() => { start.current = null; }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); onChange(value + 16); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); onChange(value - 16); }
+      }}
+    />
   );
 }
 

@@ -26,7 +26,7 @@ COMPANIES = [CompanyRef(company_id="c1", name="Acme"), CompanyRef(company_id="c2
 @pytest.fixture
 def api(tmp_path, monkeypatch, pg):
     """The real app over test stores; a queued job runs only when a test runs it."""
-    settings = Settings(anthropic_api_key="x", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="x", gemini_api_key="x", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
     overrides = {
         settings_dep: lambda: settings, get_run_store: lambda: store,

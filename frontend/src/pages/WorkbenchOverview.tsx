@@ -1,9 +1,10 @@
 import "../styles/screenLinear.css";
 import "../styles/workbenchOverview.css";
-import { useState, type ComponentType } from "react";
+import { useContext, useMemo, useState, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useRuns } from "../lib/hubData";
 import { frameworksApi } from "../lib/frameworks";
 import { WORKSPACES, type WorkspaceId } from "../lib/processes";
@@ -19,7 +20,8 @@ import type { RunManifest, Taxonomy } from "../types";
 // The overview of Design Studio and Data Hub (spec research-workbench, slice 9; prototype `#methods` and `#reference`): what the workspace
 // holds, one table per kind with a name, a detail and a status. Then what needs a decision and what runs. No frames.
 
-type Body = ComponentType<{ columns: Columns }>;
+type TableProps = { columns: Columns; query: string; selectedKey: string | null; onPick: (r: InventoryRow) => void };
+type Body = ComponentType<TableProps>;
 type Columns = [string, string, string];
 type Kind = { id: string; label: string; Body: Body };
 const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Columns; kinds: Kind[]; note: string }> = {
@@ -50,13 +52,45 @@ const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Colu
 
 export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transitionIntel" | "dataHub"> }) {
   const w = WORKSPACES.find((x) => x.id === id)!;
+  const showPanel = useContext(PanelShowContext);
   const { runs, error, retry } = useRuns();
   const itemsQuery = useQuery(reviewItemsQuery);
   const items = oldestFirst(itemsOf(w, itemsQuery.data ?? []), runs ?? []);
   const running = runs ? workspaceActivity(w, runs) : null;
   const { lead, columns, kinds, note } = KINDS[id];
   const [kind, setKind] = useState(kinds[0].id);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<InventoryRow | null>(null);
   const Active = kinds.find((k) => k.id === kind)!.Body;
+
+  const panelSelection = useMemo<PanelSelection | null>(() => {
+    if (!picked) return null;
+    return {
+      title: picked.name,
+      detail: `${w.name} · ${picked.status}`,
+      clearOnEscape: () => setPicked(null),
+      actions: <a className="btn-primary" href={picked.href}>Open in editor</a>,
+      tabs: {},
+      panes: [{
+        id: "details",
+        label: "Details",
+        content: (
+          <dl className="run-facts">
+            <dt>{columns[0]}</dt><dd>{picked.name}</dd>
+            <dt>{columns[1]}</dt><dd>{picked.detail}</dd>
+            <dt>{columns[2]}</dt><dd className="mono">{picked.status}</dd>
+          </dl>
+        ),
+      }],
+    };
+  }, [picked, w.name, columns]);
+  useContextSelection(panelSelection);
+
+  const onPick = (row: InventoryRow) => {
+    setPicked(row);
+    showPanel();
+  };
+
   return (
     <div className="page scr-page scr-flat wb-overview">
       <header className="wbo-title">
@@ -73,10 +107,18 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
       <section aria-label={`What ${w.name} holds`}>
         <div className="sub-nav" role="group" aria-label="Kind">
           {kinds.map((k) => (
-            <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</button>
+            <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setPicked(null); }}>{k.label}</button>
           ))}
         </div>
-        <Active key={kind} columns={columns} />
+        <input
+          type="search"
+          className="wb-search"
+          aria-label={`Filter ${w.name} items`}
+          placeholder={`Filter ${w.name.toLowerCase()}…`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Active key={kind} columns={columns} query={query} selectedKey={picked?.key ?? null} onPick={onPick} />
         <p className="muted wbo-note">{note}</p>
       </section>
     </div>
@@ -84,17 +126,22 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
 }
 
 /** One kind's table: a name that links to the screen that edits it, a detail and a status. */
-function Table({ columns, rows, isPending, error }: { columns: Columns; rows: InventoryRow[]; isPending: boolean; error: Error | null }) {
+function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: {
+  columns: Columns; rows: InventoryRow[]; isPending: boolean; error: Error | null;
+  query: string; selectedKey: string | null; onPick: (r: InventoryRow) => void;
+}) {
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
   if (isPending) return <p className="muted" role="status">Loading…</p>;
-  if (rows.length === 0) return <p className="muted">Nothing here yet.</p>;
+  const q = query.trim().toLowerCase();
+  const visible = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)) : rows;
+  if (visible.length === 0) return <p className="muted">{q ? "Nothing matches." : "Nothing here yet."}</p>;
   return (
     <table className="data-table stack-on-phone">
       <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.key}>
-            <td data-label={columns[0]}><a href={r.href}>{r.name}</a></td>
+        {visible.map((r) => (
+          <tr key={r.key} aria-selected={selectedKey === r.key} onClick={() => onPick(r)}>
+            <td data-label={columns[0]}><a href={r.href} onClick={(e) => e.stopPropagation()}>{r.name}</a></td>
             <td data-label={columns[1]}>{r.detail}</td>
             <td data-label={columns[2]}>{r.status}</td>
           </tr>
@@ -110,36 +157,36 @@ function useTable<T>(key: unknown[], fn: () => Promise<T>, rows: (data: T) => In
   return { rows: q.data ? rows(q.data) : [], isPending: q.isPending, error: q.error };
 }
 
-function Schemas({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["schema-overview"], () => api.schemasOverview(), schemaRows)} />;
+function Schemas(props: TableProps) {
+  return <Table {...props} {...useTable(["schema-overview"], () => api.schemasOverview(), schemaRows)} />;
 }
-function Frameworks({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["frameworks"], frameworksApi.list, frameworkRows)} />;
+function Frameworks(props: TableProps) {
+  return <Table {...props} {...useTable(["frameworks"], frameworksApi.list, frameworkRows)} />;
 }
-function Rules({ columns }: { columns: Columns }) {
+function Rules(props: TableProps) {
   const { names } = useCatalogMetrics();
   const alerts = useQuery({ queryKey: ["monitoring-rules"], queryFn: api.listMonitoringRules });
   const screens = useQuery({ queryKey: ["screen-rules"], queryFn: screenRulesApi.list });
   const rows = alerts.data && screens.data ? ruleRows(alerts.data, screens.data, names) : [];
-  return <Table columns={columns} rows={rows} isPending={alerts.isPending || screens.isPending} error={alerts.error ?? screens.error} />;
+  return <Table {...props} rows={rows} isPending={alerts.isPending || screens.isPending} error={alerts.error ?? screens.error} />;
 }
-function Ratings({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["ratings"], api.listRatings, ratingRows)} />;
+function Ratings(props: TableProps) {
+  return <Table {...props} {...useTable(["ratings"], api.listRatings, ratingRows)} />;
 }
-function Taxonomies({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["taxonomies"], async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], taxonomyRows)} />;
+function Taxonomies(props: TableProps) {
+  return <Table {...props} {...useTable(["taxonomies"], async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], taxonomyRows)} />;
 }
-function SecurityMaster({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["security-master"], api.securityMasterStatus, securityMasterRows)} />;
+function SecurityMaster(props: TableProps) {
+  return <Table {...props} {...useTable(["security-master"], api.securityMasterStatus, securityMasterRows)} />;
 }
-function Feeds({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["feeds"], async () => (await api.listFeeds()).feeds, feedRows)} />;
+function Feeds(props: TableProps) {
+  return <Table {...props} {...useTable(["feeds"], async () => (await api.listFeeds()).feeds, feedRows)} />;
 }
-function Issues({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["data-issues"], async () => (await api.listIssues()).issues, issueRows)} />;
+function Issues(props: TableProps) {
+  return <Table {...props} {...useTable(["data-issues"], async () => (await api.listIssues()).issues, issueRows)} />;
 }
-function Exports({ columns }: { columns: Columns }) {
-  return <Table columns={columns} {...useTable(["outputs"], async () => (await api.listOutputs()).outputs, exportRows)} />;
+function Exports(props: TableProps) {
+  return <Table {...props} {...useTable(["outputs"], async () => (await api.listOutputs()).outputs, exportRows)} />;
 }
 
 /** The first three review items of the workspace, each decided in place. */

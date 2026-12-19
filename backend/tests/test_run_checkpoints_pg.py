@@ -85,7 +85,7 @@ def recorder():
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+    return Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                     documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                     schema_registry_dir=tmp_path / "schemas", max_concurrent_llm_calls=1)
 

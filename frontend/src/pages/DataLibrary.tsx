@@ -30,12 +30,12 @@ const SUB_TABS = [
   { id: "parsed", label: "Parsed documents" },
 ] as const;
 
-export function DataLibrary() {
-  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("results");
+export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof SUB_TABS)[number]["id"] }) {
+  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(initialTab);
 
   return (
     <div className="page scr-page scr-flat">
-      <DataHubHead title="Data Library" lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
+      <DataHubHead title={initialTab === "parsed" ? "Docs page" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
@@ -91,7 +91,7 @@ function RunResultsView() {
 
   return (
     <div>
-      <section className="card">
+      <section className="wb-section">
         <label className="field-label">
           Run
           <select

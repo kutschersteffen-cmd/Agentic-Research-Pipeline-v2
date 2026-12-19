@@ -56,20 +56,20 @@ def _names(page):
 
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
-    # the flow's steps are a dot stepper on top of the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
+    # the flow's steps are a dot stepper in the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
     bar = page.locator("aside.wb-list ol.dot-stepper > li")
     assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]
     assert bar.nth(0).get_attribute("aria-current") == "step"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
-    # the list pane's Running now names a draft, In setup, only once it has a company (spec showcase-argus-fixes, decided item 7)
+    # the run list names a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
     page.locator("#argus-one-name").fill("Listed Draft Co")
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
     row = page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/{flow_id}/1"]')
     row.wait_for()
-    assert row.inner_text().split("\n")[0].strip() == "Listed Draft Co"
+    assert row.inner_text() == "Listed Draft Co"
     assert page.console_errors == []
 
 
