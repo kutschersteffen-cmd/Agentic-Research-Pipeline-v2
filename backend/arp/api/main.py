@@ -60,6 +60,7 @@ from arp.api.routers import (
     preview_hits,
     publish,
     ratings,
+    rd_lab_workspace,
     refine,
     reporting,
     revenue_catalogue,
@@ -209,6 +210,7 @@ app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(rd_lab_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.company_router, dependencies=[Depends(authorize)])
 app.include_router(design_studio_analytics.router, dependencies=[Depends(authorize)])

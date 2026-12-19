@@ -3876,6 +3876,54 @@
     "title": "AuditResult",
     "type": "object"
    },
+   "AuthorityDiscoverRequest": {
+    "properties": {
+     "max_candidates": {
+      "default": 10,
+      "maximum": 25.0,
+      "minimum": 1.0,
+      "title": "Max Candidates",
+      "type": "integer"
+     },
+     "rank": {
+      "default": false,
+      "title": "Rank",
+      "type": "boolean"
+     },
+     "theme_name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Theme Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_name"
+    ],
+    "title": "AuthorityDiscoverRequest",
+    "type": "object"
+   },
+   "AuthorityDiscoverResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/SourceCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "ranked": {
+      "default": false,
+      "title": "Ranked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "candidates"
+    ],
+    "title": "AuthorityDiscoverResponse",
+    "type": "object"
+   },
    "AuthorityRunRequest": {
     "properties": {
      "guidance": {
@@ -4977,7 +5025,6 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
-        "format": "binary",
         "type": "string"
        },
        {
@@ -5060,7 +5107,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5086,7 +5132,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5134,7 +5179,6 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -5151,7 +5195,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5166,7 +5209,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5181,7 +5223,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5196,7 +5237,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5211,7 +5251,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5237,7 +5276,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5252,7 +5290,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5287,7 +5324,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5349,7 +5385,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5364,7 +5399,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5379,7 +5413,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5401,7 +5434,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5423,7 +5455,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5462,7 +5493,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5494,7 +5524,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5511,7 +5540,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5526,7 +5554,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5568,7 +5595,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5583,7 +5609,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5591,7 +5616,6 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5619,7 +5643,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -41339,6 +41362,82 @@
     "title": "SuggestionStateRequest",
     "type": "object"
    },
+   "SynthesizeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/EdgeIn"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/NodeIn"
+      },
+      "title": "Nodes",
+      "type": "array"
+     },
+     "run_shacl": {
+      "default": true,
+      "title": "Run Shacl",
+      "type": "boolean"
+     }
+    },
+    "title": "SynthesizeRequest",
+    "type": "object"
+   },
+   "SynthesizeResult": {
+    "properties": {
+     "created_edges": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEdge"
+      },
+      "title": "Created Edges",
+      "type": "array"
+     },
+     "created_nodes": {
+      "items": {
+       "$ref": "#/components/schemas/GraphNode"
+      },
+      "title": "Created Nodes",
+      "type": "array"
+     },
+     "shacl_findings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Shacl Findings",
+      "type": "array"
+     },
+     "shacl_skipped_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shacl Skipped Reason"
+     },
+     "shacl_violations": {
+      "default": 0,
+      "title": "Shacl Violations",
+      "type": "integer"
+     },
+     "skipped_edges": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skipped Edges",
+      "type": "array"
+     }
+    },
+    "title": "SynthesizeResult",
+    "type": "object"
+   },
    "TableRef": {
     "properties": {
      "caption": {
@@ -42784,6 +42883,234 @@
      "history"
     ],
     "title": "ThemeTrendOut",
+    "type": "object"
+   },
+   "ThemeWorkspace": {
+    "description": "Persisted workspace state for one taxonomy.",
+    "properties": {
+     "depth": {
+      "default": 2,
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "type": "integer"
+     },
+     "descoped_activity_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Descoped Activity Ids",
+      "type": "array"
+     },
+     "exclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Rules",
+      "type": "array"
+     },
+     "graph_enabled": {
+      "default": true,
+      "title": "Graph Enabled",
+      "type": "boolean"
+     },
+     "inclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Inclusion Rules",
+      "type": "array"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "regions_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions Excluded",
+      "type": "array"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "sectors_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors Excluded",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "updated_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated By"
+     },
+     "version": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id"
+    ],
+    "title": "ThemeWorkspace",
+    "type": "object"
+   },
+   "ThemeWorkspaceUpdate": {
+    "description": "Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.",
+    "properties": {
+     "depth": {
+      "default": 2,
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "type": "integer"
+     },
+     "descoped_activity_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Descoped Activity Ids",
+      "type": "array"
+     },
+     "exclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Rules",
+      "type": "array"
+     },
+     "expected_version": {
+      "minimum": 0.0,
+      "title": "Expected Version",
+      "type": "integer"
+     },
+     "graph_enabled": {
+      "default": true,
+      "title": "Graph Enabled",
+      "type": "boolean"
+     },
+     "inclusion_rules": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Inclusion Rules",
+      "type": "array"
+     },
+     "market_cap_max_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Max Usd M"
+     },
+     "market_cap_min_usd_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Min Usd M"
+     },
+     "regions_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions Excluded",
+      "type": "array"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "sectors_excluded": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors Excluded",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "expected_version"
+    ],
+    "title": "ThemeWorkspaceUpdate",
     "type": "object"
    },
    "Threshold": {
@@ -63821,6 +64148,139 @@
     ]
    }
   },
+  "/api/rd-lab/authority-sources/discover": {
+   "post": {
+    "operationId": "discover_sources_api_rd_lab_authority_sources_discover_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthorityDiscoverRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthorityDiscoverResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discover Sources",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}": {
+   "get": {
+    "operationId": "get_workspace_api_rd_lab_workspaces__taxonomy_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   },
+   "put": {
+    "operationId": "put_workspace_api_rd_lab_workspaces__taxonomy_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ThemeWorkspaceUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeWorkspace"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/refine/documents": {
    "get": {
     "description": "Every RFP project, then every report with a deck, each group newest first. Any signed-in role.",
@@ -74305,6 +74765,67 @@
      }
     },
     "summary": "Schema Preview",
+    "tags": [
+     "theme-graph"
+    ]
+   }
+  },
+  "/api/theme-graph/{taxonomy_id}/{version}/synthesize": {
+   "post": {
+    "operationId": "synthesize_api_theme_graph__taxonomy_id___version__synthesize_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SynthesizeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SynthesizeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Synthesize",
     "tags": [
      "theme-graph"
     ]

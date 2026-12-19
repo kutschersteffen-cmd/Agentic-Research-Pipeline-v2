@@ -1,13 +1,31 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { typedApi } from "../api/typedClient";
+import type { components } from "../api/schema.gen";
 
-// What New theme's Setup tab asks before drafting (spec research-workbench, slice 6). The values have no field on the draft yet (data gap), so
-// they are kept in this browser, per draft.
+// Step 1–2 Theme Lab workspace state (AC-1, AC-21): persisted in Postgres `app_documents`
+// via `/api/rd-lab/workspaces/{taxonomy_id}` with optimistic locking, falling back to
+// localStorage while a theme is still an unsaved pre-creation draft (`id === null`).
 
 export const SOURCES = ["IEA", "IRENA", "EU Taxonomy", "HS", "Theme catalog", "Filings", "News"] as const;
 export const ROLES = ["Core", "Upstream", "Downstream"] as const;
 
-export type SetupValues = { sources: string[]; graph: boolean; roles: string[]; depth: number };
-const DEFAULT_SETUP: SetupValues = { sources: ["Theme catalog", "Filings", "News"], graph: true, roles: ["Core", "Upstream", "Downstream"], depth: 2 };
+export type SetupValues = {
+  sources: string[];
+  graph: boolean;
+  roles: string[];
+  depth: number;
+  descoped_activity_ids: string[];
+};
+
+const DEFAULT_SETUP: SetupValues = {
+  sources: ["Theme catalog", "Filings", "News"],
+  graph: true,
+  roles: ["Core", "Upstream", "Downstream"],
+  depth: 2,
+  descoped_activity_ids: [],
+};
+
+type WorkspaceDto = components["schemas"]["ThemeWorkspace"];
 
 const key = (id: string | null) => `arp.themeSetup.${id ?? "new"}`;
 
@@ -19,18 +37,124 @@ function read(id: string | null): SetupValues {
   }
 }
 
-/** The Setup values of a draft (`null`: the theme before it is drafted); every change is kept. `keepAs` copies them to the new draft's id. */
+function writeLocal(id: string | null, next: SetupValues) {
+  try {
+    localStorage.setItem(key(id), JSON.stringify(next));
+  } catch {
+    /* storage blocked: the choice lasts while the page is open */
+  }
+}
+
+function fromWorkspace(ws: WorkspaceDto): SetupValues {
+  return {
+    sources: ws.sources ?? [...DEFAULT_SETUP.sources],
+    graph: ws.graph_enabled ?? true,
+    roles: ws.roles ?? [...DEFAULT_SETUP.roles],
+    depth: ws.depth ?? 2,
+    descoped_activity_ids: ws.descoped_activity_ids ?? [],
+  };
+}
+
+/** Server-persisted workspace settings for a taxonomy (optimistically locked on `expected_version`),
+ * with localStorage fallback for unsaved pre-draft setups (`id === null`). */
 export function useThemeSetup(id: string | null) {
-  const [values, setValues] = useState(() => read(id));
-  const change = useCallback((patch: Partial<SetupValues>) => {
-    setValues((v) => {
-      const next = { ...v, ...patch };
-      try { localStorage.setItem(key(id), JSON.stringify(next)); } catch { /* storage blocked: the choice lasts while the page is open */ }
-      return next;
+  const [values, setValues] = useState<SetupValues>(() => read(id));
+  const [version, setVersion] = useState<number>(0);
+  const [synced, setSynced] = useState<boolean>(false);
+  const [conflict, setConflict] = useState<string | null>(null);
+  const versionRef = useRef<number>(0);
+
+  const loadRemote = useCallback(async () => {
+    if (!id) return;
+    const res = await typedApi.GET("/api/rd-lab/workspaces/{taxonomy_id}", {
+      params: { path: { taxonomy_id: id } },
     });
+    if (res.data) {
+      const next = fromWorkspace(res.data);
+      const nextVersion = res.data.version ?? 0;
+      versionRef.current = nextVersion;
+      setVersion(nextVersion);
+      setSynced(true);
+      setConflict(null);
+      if (nextVersion > 0) {
+        setValues(next);
+        writeLocal(id, next);
+      }
+    }
   }, [id]);
-  const keepAs = useCallback((newId: string) => {
-    try { localStorage.setItem(key(newId), JSON.stringify(values)); } catch { /* as above */ }
-  }, [values]);
-  return { values, change, keepAs };
+
+  useEffect(() => {
+    let active = true;
+    if (!id) return;
+    void (async () => {
+      try {
+        const res = await typedApi.GET("/api/rd-lab/workspaces/{taxonomy_id}", {
+          params: { path: { taxonomy_id: id } },
+        });
+        if (!active || !res.data) return;
+        const nextVersion = res.data.version ?? 0;
+        versionRef.current = nextVersion;
+        setVersion(nextVersion);
+        setSynced(true);
+        if (nextVersion > 0) {
+          const next = fromWorkspace(res.data);
+          setValues(next);
+          writeLocal(id, next);
+        }
+      } catch {
+        /* offline or test harness without workspace endpoint keeps local state */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const change = useCallback(
+    (patch: Partial<SetupValues>) => {
+      setValues((v) => {
+        const next = { ...v, ...patch };
+        writeLocal(id, next);
+        if (id) {
+          void (async () => {
+            try {
+              const res = await typedApi.PUT("/api/rd-lab/workspaces/{taxonomy_id}", {
+                params: { path: { taxonomy_id: id } },
+                body: {
+                  expected_version: versionRef.current,
+                  sources: next.sources,
+                  graph_enabled: next.graph,
+                  roles: next.roles,
+                  depth: next.depth,
+                  descoped_activity_ids: next.descoped_activity_ids,
+                },
+              });
+              if (res.data) {
+                const savedVersion = res.data.version ?? versionRef.current + 1;
+                versionRef.current = savedVersion;
+                setVersion(savedVersion);
+                setSynced(true);
+                setConflict(null);
+              } else if (res.response.status === 409) {
+                setConflict("Workspace was modified in another session. Reload to sync the latest version.");
+              }
+            } catch {
+              /* network error leaves local edits intact */
+            }
+          })();
+        }
+        return next;
+      });
+    },
+    [id],
+  );
+
+  const keepAs = useCallback(
+    (newId: string) => {
+      writeLocal(newId, values);
+    },
+    [values],
+  );
+
+  return { values, change, keepAs, version, synced, conflict, reload: loadRemote };
 }
