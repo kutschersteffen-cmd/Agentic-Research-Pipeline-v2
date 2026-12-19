@@ -20,6 +20,7 @@ import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { RunsList } from "./components/workbench/RunsList";
 import { FlowStepList } from "./components/workbench/FlowStepList";
+import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
@@ -346,9 +347,10 @@ function App() {
               ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
               : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
           {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+          {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
           <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} />
         </div>
       )}
