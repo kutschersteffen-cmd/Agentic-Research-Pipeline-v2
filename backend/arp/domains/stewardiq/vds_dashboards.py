@@ -316,7 +316,7 @@ def _group_repo(dsn: str) -> JsonDocumentRepo:
 
 def list_dashboards(dsn: str) -> list[dict[str, Any]]:
     """Return built-in institutional presets followed by user-created custom dashboards."""
-    custom = _repo(dsn).list_all()
+    custom = [doc for _, doc in _repo(dsn).list_items()]
     custom_sorted = sorted(custom, key=lambda d: str(d.get("updated_at") or ""), reverse=True)
     return [dict(d) for d in BUILTIN_DASHBOARDS] + custom_sorted
 
@@ -374,7 +374,7 @@ def delete_dashboard(dsn: str, dashboard_id: str) -> bool:
 
 def list_fund_groups(dsn: str) -> list[dict[str, Any]]:
     """Return user-defined fund groups saved in Postgres JSONB."""
-    items = _group_repo(dsn).list_all()
+    items = [doc for _, doc in _group_repo(dsn).list_items()]
     return sorted(items, key=lambda g: str(g.get("name") or "").lower())
 
 
