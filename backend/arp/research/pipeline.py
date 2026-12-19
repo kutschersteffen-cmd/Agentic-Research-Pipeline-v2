@@ -182,6 +182,18 @@ async def _match_company(
         if screen is not None and (kept := _kept_by_screen(screen.matches[i], deep, budget)):
             matches.append(kept)
             continue
+        plan = (
+            search_plans[activity.activity_id]
+            if search_plans is not None
+            else (funnel_query(theme, activity, schema) if funnel_thresholds is not None or schema else None)
+        )
+        # Released field searches / added keywords apply even without optional model scoring;
+        # a default schema with no additions keeps funnel_query=None when funnel is disabled.
+        effective_query = (
+            plan
+            if funnel_thresholds is not None or (plan is not None and (plan.search_queries or plan.extra_keywords))
+            else None
+        )
         match, activity_usages = await match_company_activity(
             company,
             activity,
@@ -195,9 +207,7 @@ async def _match_company(
             rd_resolver=rd_resolver,
             company_sectors=company_sectors,
             funnel_thresholds=funnel_thresholds,
-            # Released field searches apply even without optional model scoring.
-            funnel_query=(search_plans[activity.activity_id] if search_plans is not None else
-                          funnel_query(theme, activity, schema) if funnel_thresholds is not None or schema else None),
+            funnel_query=effective_query,
             phrase_hits=theme.kind == "risk",
             screen_only=screening,
             screened=screen.matches[i] if screen else None,
