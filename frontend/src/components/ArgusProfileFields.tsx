@@ -177,9 +177,12 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
   };
   return (
     <>
-      <datalist id="arp-llm-models">
-        {LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}
-      </datalist>
+      {/* one list per page: the section that holds the extractor model carries it for the verifier and adjudicator rows too */}
+      {(!keys || keys.includes("model")) && (
+        <datalist id="arp-llm-models">
+          {LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}
+        </datalist>
+      )}
       {(keys ?? SECTIONS.flatMap((s) => s.keys)).map((k) => rows[k])}
     </>
   );
