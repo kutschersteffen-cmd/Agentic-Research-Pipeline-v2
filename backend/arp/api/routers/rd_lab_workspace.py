@@ -11,10 +11,13 @@ from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
+    PreFlightRequest,
+    PreFlightSummary,
     ThemeWorkspace,
     ThemeWorkspaceStore,
     ThemeWorkspaceUpdate,
     WorkspaceConflictError,
+    evaluate_preflight,
 )
 from arp.research.taxonomy_sources.discovery import discover_authority_sources, rank_authority_sources
 from arp.runtime.schedulers import get_web_search_client
@@ -57,6 +60,16 @@ def put_workspace(
         return store.save(taxonomy_id, body, updated_by=user.user_id)
     except WorkspaceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/workspaces/{taxonomy_id}/preflight", response_model=PreFlightSummary)
+def preflight_workspace(
+    taxonomy_id: str,
+    body: PreFlightRequest,
+    store: ThemeWorkspaceStore = Depends(get_workspace_store),
+) -> PreFlightSummary:
+    workspace = store.get(taxonomy_id)
+    return evaluate_preflight(workspace, body)
 
 
 @router.post("/authority-sources/discover", response_model=AuthorityDiscoverResponse)

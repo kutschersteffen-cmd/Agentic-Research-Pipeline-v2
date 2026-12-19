@@ -5453,6 +5453,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rd-lab/workspaces/{taxonomy_id}/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preflight Workspace */
+        post: operations["preflight_workspace_api_rd_lab_workspaces__taxonomy_id__preflight_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refine/documents": {
         parameters: {
             query?: never;
@@ -20977,6 +20994,92 @@ export interface components {
             unengaged_top_companies: {
                 [key: string]: unknown;
             }[];
+        };
+        /** PreFlightCompany */
+        PreFlightCompany: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Has Reusable Extraction
+             * @default false
+             */
+            has_reusable_extraction: boolean;
+            /** Market Cap Usd M */
+            market_cap_usd_m?: number | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Region */
+            region?: string | null;
+            /** Scope Override */
+            scope_override?: ("in" | "out") | null;
+            /** Sector */
+            sector?: string | null;
+        };
+        /** PreFlightCompanyImpact */
+        PreFlightCompanyImpact: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "entering_funnel" | "db_reuse" | "excluded_pre_funnel";
+        };
+        /** PreFlightRequest */
+        PreFlightRequest: {
+            /**
+             * Activity Count
+             * @default 1
+             */
+            activity_count: number;
+            /**
+             * Batch
+             * @default false
+             */
+            batch: boolean;
+            /** Companies */
+            companies?: components["schemas"]["PreFlightCompany"][];
+            /**
+             * Cost Per Pair Usd
+             * @default 0.04
+             */
+            cost_per_pair_usd: number;
+            /** Pilot Sample Size */
+            pilot_sample_size?: number | null;
+        };
+        /** PreFlightSummary */
+        PreFlightSummary: {
+            /** Batch Discount Applied */
+            batch_discount_applied: boolean;
+            /** Can Launch */
+            can_launch: boolean;
+            /** Db Reused */
+            db_reused: number;
+            /** Entering Funnel */
+            entering_funnel: number;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number;
+            /** Estimated Llm Pairs */
+            estimated_llm_pairs: number;
+            /** Excluded Pre Funnel */
+            excluded_pre_funnel: number;
+            /** Impacts */
+            impacts: components["schemas"]["PreFlightCompanyImpact"][];
+            /** Pilot Limited To */
+            pilot_limited_to?: number | null;
+            /** Saved Cost Usd */
+            saved_cost_usd: number;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Total Companies */
+            total_companies: number;
         };
         /** PresentationIn */
         PresentationIn: {
@@ -38679,6 +38782,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeWorkspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preflight_workspace_api_rd_lab_workspaces__taxonomy_id__preflight_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreFlightRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreFlightSummary"];
                 };
             };
             /** @description Validation Error */

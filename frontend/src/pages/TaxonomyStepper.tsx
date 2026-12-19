@@ -6,6 +6,7 @@ import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
 import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
 import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
+import { PreFlightCheck } from "../components/PreFlightCheck";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { TaxonomyStepActivities } from "../components/TaxonomyStepActivities";
 import { TaxonomyStepSchema } from "../components/TaxonomyStepSchema";
@@ -128,7 +129,15 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
         </>
       )}
       {shown === "topics" && <p className="muted">No material topics defined yet.</p>}
-      {shown === "ratify" && <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />}
+      {shown === "ratify" && (
+        <>
+          <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />
+          <details>
+            <summary>Pre-flight batch check</summary>
+            <PreFlightCheck taxonomyId={taxonomyId} activityCount={activities.length} companies={[]} />
+          </details>
+        </>
+      )}
       {shown === "schema" && <TaxonomyStepSchema ratified={ratified} />}
     </div>
   );

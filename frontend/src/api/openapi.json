@@ -28219,6 +28219,231 @@
     "title": "PortfolioStewardshipCoverage",
     "type": "object"
    },
+   "PreFlightCompany": {
+    "properties": {
+     "company_id": {
+      "minLength": 1,
+      "title": "Company Id",
+      "type": "string"
+     },
+     "has_reusable_extraction": {
+      "default": false,
+      "title": "Has Reusable Extraction",
+      "type": "boolean"
+     },
+     "market_cap_usd_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Cap Usd M"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "scope_override": {
+      "anyOf": [
+       {
+        "enum": [
+         "in",
+         "out"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Override"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id"
+    ],
+    "title": "PreFlightCompany",
+    "type": "object"
+   },
+   "PreFlightCompanyImpact": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "entering_funnel",
+       "db_reuse",
+       "excluded_pre_funnel"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "status",
+     "reason"
+    ],
+    "title": "PreFlightCompanyImpact",
+    "type": "object"
+   },
+   "PreFlightRequest": {
+    "properties": {
+     "activity_count": {
+      "default": 1,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Activity Count",
+      "type": "integer"
+     },
+     "batch": {
+      "default": false,
+      "title": "Batch",
+      "type": "boolean"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/PreFlightCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "cost_per_pair_usd": {
+      "default": 0.04,
+      "minimum": 0.0,
+      "title": "Cost Per Pair Usd",
+      "type": "number"
+     },
+     "pilot_sample_size": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pilot Sample Size"
+     }
+    },
+    "title": "PreFlightRequest",
+    "type": "object"
+   },
+   "PreFlightSummary": {
+    "properties": {
+     "batch_discount_applied": {
+      "title": "Batch Discount Applied",
+      "type": "boolean"
+     },
+     "can_launch": {
+      "title": "Can Launch",
+      "type": "boolean"
+     },
+     "db_reused": {
+      "title": "Db Reused",
+      "type": "integer"
+     },
+     "entering_funnel": {
+      "title": "Entering Funnel",
+      "type": "integer"
+     },
+     "estimated_cost_usd": {
+      "title": "Estimated Cost Usd",
+      "type": "number"
+     },
+     "estimated_llm_pairs": {
+      "title": "Estimated Llm Pairs",
+      "type": "integer"
+     },
+     "excluded_pre_funnel": {
+      "title": "Excluded Pre Funnel",
+      "type": "integer"
+     },
+     "impacts": {
+      "items": {
+       "$ref": "#/components/schemas/PreFlightCompanyImpact"
+      },
+      "title": "Impacts",
+      "type": "array"
+     },
+     "pilot_limited_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pilot Limited To"
+     },
+     "saved_cost_usd": {
+      "title": "Saved Cost Usd",
+      "type": "number"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "total_companies": {
+      "title": "Total Companies",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "total_companies",
+     "excluded_pre_funnel",
+     "db_reused",
+     "entering_funnel",
+     "can_launch",
+     "batch_discount_applied",
+     "estimated_llm_pairs",
+     "estimated_cost_usd",
+     "saved_cost_usd",
+     "impacts"
+    ],
+    "title": "PreFlightSummary",
+    "type": "object"
+   },
    "PresentationIn": {
     "properties": {
      "datasets": {
@@ -64301,6 +64526,58 @@
      }
     },
     "summary": "Put Workspace",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/workspaces/{taxonomy_id}/preflight": {
+   "post": {
+    "operationId": "preflight_workspace_api_rd_lab_workspaces__taxonomy_id__preflight_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreFlightRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreFlightSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preflight Workspace",
     "tags": [
      "rd-lab"
     ]
