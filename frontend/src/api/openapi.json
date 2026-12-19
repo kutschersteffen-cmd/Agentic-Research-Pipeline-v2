@@ -9930,6 +9930,61 @@
     "title": "CompanyPeerRowOut",
     "type": "object"
    },
+   "CompanyPersistentIssueOut": {
+    "properties": {
+     "company_name": {
+      "title": "Company Name",
+      "type": "string"
+     },
+     "country": {
+      "default": "",
+      "title": "Country",
+      "type": "string"
+     },
+     "latest_rationale": {
+      "default": "",
+      "title": "Latest Rationale",
+      "type": "string"
+     },
+     "latest_year": {
+      "default": 0,
+      "title": "Latest Year",
+      "type": "integer"
+     },
+     "policy_clause": {
+      "title": "Policy Clause",
+      "type": "string"
+     },
+     "sector": {
+      "default": "",
+      "title": "Sector",
+      "type": "string"
+     },
+     "status": {
+      "default": "Persistent",
+      "title": "Status",
+      "type": "string"
+     },
+     "streak_years": {
+      "default": 0,
+      "title": "Streak Years",
+      "type": "integer"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_name",
+     "policy_clause"
+    ],
+    "title": "CompanyPersistentIssueOut",
+    "type": "object"
+   },
    "CompanyProfileOut": {
     "properties": {
      "business_model": {
@@ -10594,6 +10649,18 @@
        "$ref": "#/components/schemas/LegalEntityHoldingOut"
       },
       "title": "Legal Entity Holdings",
+      "type": "array"
+     },
+     "persistence_status": {
+      "default": "None",
+      "title": "Persistence Status",
+      "type": "string"
+     },
+     "persistent_issues": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyPersistentIssueOut"
+      },
+      "title": "Persistent Issues",
       "type": "array"
      }
     },

@@ -340,11 +340,25 @@ class FundHoldingOut(BaseModel):
     latest_meeting_date: str = ""
 
 
+class CompanyPersistentIssueOut(BaseModel):
+    company_name: str
+    sector: str = ""
+    country: str = ""
+    policy_clause: str
+    streak_years: int = 0
+    years: list[int] = Field(default_factory=list)
+    latest_year: int = 0
+    status: str = "Persistent"
+    latest_rationale: str = ""
+
+
 class CompanyTimelineOut(BaseModel):
     company_name: str = ""
     company_profile: CompanyProfileOut | None = None
     legal_entity_holdings: list[LegalEntityHoldingOut] = Field(default_factory=list)
     fund_holdings: list[FundHoldingOut] = Field(default_factory=list)
+    persistence_status: str = "None"
+    persistent_issues: list[CompanyPersistentIssueOut] = Field(default_factory=list)
     events: list[CompanyTimelineEventOut] = Field(default_factory=list)
 
 

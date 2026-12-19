@@ -15111,6 +15111,45 @@ export interface components {
              */
             worst_rank: number;
         };
+        /** CompanyPersistentIssueOut */
+        CompanyPersistentIssueOut: {
+            /** Company Name */
+            company_name: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /**
+             * Latest Rationale
+             * @default
+             */
+            latest_rationale: string;
+            /**
+             * Latest Year
+             * @default 0
+             */
+            latest_year: number;
+            /** Policy Clause */
+            policy_clause: string;
+            /**
+             * Sector
+             * @default
+             */
+            sector: string;
+            /**
+             * Status
+             * @default Persistent
+             */
+            status: string;
+            /**
+             * Streak Years
+             * @default 0
+             */
+            streak_years: number;
+            /** Years */
+            years?: number[];
+        };
         /** CompanyProfileOut */
         CompanyProfileOut: {
             /**
@@ -15426,6 +15465,13 @@ export interface components {
             fund_holdings?: components["schemas"]["FundHoldingOut"][];
             /** Legal Entity Holdings */
             legal_entity_holdings?: components["schemas"]["LegalEntityHoldingOut"][];
+            /**
+             * Persistence Status
+             * @default None
+             */
+            persistence_status: string;
+            /** Persistent Issues */
+            persistent_issues?: components["schemas"]["CompanyPersistentIssueOut"][];
         };
         /** CompareRequest */
         CompareRequest: {

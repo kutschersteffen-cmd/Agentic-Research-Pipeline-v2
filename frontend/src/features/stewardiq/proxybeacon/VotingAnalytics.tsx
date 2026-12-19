@@ -1008,6 +1008,16 @@ export function VotingAnalytics() {
         const profile = timelineQ.data?.company_profile ?? null;
         const entityHoldings = timelineQ.data?.legal_entity_holdings ?? [];
         const fundHoldings = timelineQ.data?.fund_holdings ?? [];
+        const persistenceStatus = timelineQ.data?.persistence_status ?? "None";
+        const persistentIssues = timelineQ.data?.persistent_issues ?? [];
+        const persistentCount = persistentIssues.filter((i) => i.status === "Persistent").length;
+        const hasPersistent = persistenceStatus === "Persistent" || persistentCount > 0;
+        const persistenceLabel = hasPersistent
+          ? `Persistent Dissent (${persistentCount} recurring ${persistentCount === 1 ? "issue" : "issues"})`
+          : persistentIssues.length > 0
+            ? `Remediated (${persistentIssues.length} resolved)`
+            : "No Persistent Issues";
+        const persistenceColor = hasPersistent ? "#B8434A" : "#1E6B4B";
         const companyLabel = timelineQ.data?.company_name || activeFocusCompany || "Selected Company";
         return (
           <>
@@ -1055,6 +1065,22 @@ export function VotingAnalytics() {
                     </h3>
                     <p>Centrally stored company metadata (sector, country, market cap, business model &amp; operating segments)</p>
                   </div>
+                  <div className="vs-card-actions">
+                    <span
+                      className="vs-mono"
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        padding: "3px 10px",
+                        borderRadius: 999,
+                        border: `1px solid ${persistenceColor}`,
+                        color: persistenceColor,
+                        background: hasPersistent ? "#fdf2f2" : "#eef6f2",
+                      }}
+                    >
+                      {persistenceLabel}
+                    </span>
+                  </div>
                 </header>
                 <div className="vs-card-body" style={{ minHeight: "auto" }}>
                   <dl className="vs-kpis" style={{ marginBottom: 12 }}>
@@ -1077,6 +1103,81 @@ export function VotingAnalytics() {
                       </div>
                     </div>
                   </div>
+                </div>
+              </article>
+            )}
+
+            {/* 0a-ii. Persistent / Remediated Governance Issues */}
+            {timelineQ.data && (
+              <article className="vs-card vs-span-2">
+                <header className="vs-card-head">
+                  <div className="vs-card-title">
+                    <h3>
+                      Governance Persistence &amp; Recurring Issue Details — {companyLabel}
+                      <span className="vs-cnt">{persistentIssues.length} recurring</span>
+                    </h3>
+                    <p>Whether DWS voted against management repeatedly for the exact same DWS guideline, and what the underlying issue is</p>
+                  </div>
+                  <div className="vs-card-actions">
+                    <span className="vs-mono" style={{ fontSize: 12, fontWeight: 700, color: persistenceColor }}>
+                      {persistenceLabel}
+                    </span>
+                  </div>
+                </header>
+                <div className="vs-card-body" style={{ minHeight: "auto" }}>
+                  {persistentIssues.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: 13, color: "#1E6B4B" }}>
+                      No persistent multi-year DWS guideline violations detected for {companyLabel} in the active date scope.
+                    </p>
+                  ) : (
+                    <table className="pb-rows vs-table">
+                      <thead>
+                        <tr>
+                          <th>Status</th>
+                          <th>DWS Guideline</th>
+                          <th>Streak &amp; Years</th>
+                          <th>Exact Issue &amp; Latest DWS Rationale</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {persistentIssues.map((iss, idx) => {
+                          const isP = iss.status === "Persistent";
+                          return (
+                            <tr
+                              key={`${iss.policy_clause}-${idx}`}
+                              style={{ cursor: "pointer" }}
+                              onClick={() => {
+                                setSelectedSplit(null);
+                                setSelectedProposal(null);
+                                setSelectedPeer(null);
+                                setSelectedMeeting(null);
+                                setSelectedGuideline({
+                                  kind: "same_reason",
+                                  clause: iss.policy_clause,
+                                  topic: companyLabel,
+                                  title: iss.latest_rationale || `Recurring DWS Guideline §${iss.policy_clause} (${iss.status})`,
+                                  years: iss.years ?? [],
+                                });
+                                showPanel();
+                              }}
+                            >
+                              <td className="vs-mono" style={{ fontWeight: 700, color: isP ? "#B8434A" : "#1E6B4B", whiteSpace: "nowrap" }}>
+                                {iss.status}
+                              </td>
+                              <td className="vs-mono" style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                                §{iss.policy_clause}
+                              </td>
+                              <td className="vs-mono" style={{ whiteSpace: "nowrap" }}>
+                                <strong>{iss.streak_years}y</strong>{" "}
+                                <span className="vs-muted">({(iss.years ?? []).join(", ")})</span>
+                              </td>
+                              <td className="vs-muted">{iss.latest_rationale || "Voted against management across multiple AGMs under this DWS guideline."}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </article>
             )}
@@ -1462,6 +1563,10 @@ export function VotingAnalytics() {
               setScopeMode("company");
               setFilters((prev) => ({ ...prev, companies: [companyName] }));
               setSelectedId("preset-company-analytics");
+              window.scrollTo({ top: 0, behavior: "auto" });
+              document.querySelectorAll("main, .scr-page, .pb-page").forEach((el) => {
+                if ("scrollTop" in el) (el as HTMLElement).scrollTop = 0;
+              });
             }}
           />
           <SplitVoteDetector

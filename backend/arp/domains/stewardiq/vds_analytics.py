@@ -807,6 +807,8 @@ def query_company_timeline(session: Session, flt: VotingFilter, *, limit: int = 
             "company_profile": None,
             "legal_entity_holdings": [],
             "fund_holdings": [],
+            "persistence_status": "None",
+            "persistent_issues": [],
             "events": [],
         }
 
@@ -843,11 +845,26 @@ def query_company_timeline(session: Session, flt: VotingFilter, *, limit: int = 
     latest_m = meetings[-1]
     profile = _lookup_company_profile(session, co_name, latest_m.country or "", latest_m.ticker or "")
     legal_entity_holdings, fund_holdings = _query_company_equity_holdings(session, mids)
+    co_flt = VotingFilter(
+        years=flt.years,
+        companies=[co_name],
+        fund_families=flt.fund_families,
+        fund_ids=flt.fund_ids,
+    )
+    persistent_issues = query_repeat_offenders(session, co_flt, limit=20).get("items", [])
+    if any(i.get("status") == "Persistent" for i in persistent_issues):
+        persistence_status = "Persistent"
+    elif persistent_issues:
+        persistence_status = "Remediated"
+    else:
+        persistence_status = "None"
     return {
         "company_name": co_name,
         "company_profile": profile,
         "legal_entity_holdings": legal_entity_holdings,
         "fund_holdings": fund_holdings,
+        "persistence_status": persistence_status,
+        "persistent_issues": persistent_issues,
         "events": events,
     }
 
