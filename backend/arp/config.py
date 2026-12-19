@@ -83,6 +83,14 @@ class Settings(BaseSettings):
         default="gemini-4-hydrogen",
         description="Ultra-fast Gemini model (google-genai) used for low-latency (<3s) agent turn routing.",
     )
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
+        default="low",
+        description="Default Gemini thinking level for non-verifier calls (minimal, low, medium, high).",
+    )
+    gemini_router_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
+        default="minimal",
+        description="Gemini thinking level for the fast agent turn router (minimal gives lowest latency).",
+    )
     adjudicator_model: str | None = Field(
         default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
     )

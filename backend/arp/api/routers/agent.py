@@ -334,6 +334,9 @@ class TurnContext(BaseModel):
     document: TurnDocument | None = None
 
 
+ThinkingLevel = Literal["minimal", "low", "medium", "high"]
+
+
 class AgentTurnRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
@@ -342,6 +345,7 @@ class AgentTurnRequest(BaseModel):
     trust_floor: TrustFloor = "accepted"
     skill: str | None = None  # a skill id from `GET /api/agent/skills` (spec agent-skills)
     max_turns: int | None = Field(default=None, ge=1, le=quant_loop.MAX_TURNS)
+    thinking_level: ThinkingLevel | None = None
 
 
 class AgentTurn(BaseModel):
@@ -447,14 +451,24 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-def _router_llm(llm: LLMClient, settings: Settings) -> LLMClient:
-    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`) in production; keep injected fakes in tests."""
+def _router_llm(llm: LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
 
-    if isinstance(llm, GeminiClient) and llm.model != settings.agent_router_model and settings.gemini_available:
-        return build_router_llm_client(settings)
+    target_thinking = thinking_level or settings.gemini_router_thinking_level
+    if (
+        isinstance(llm, GeminiClient)
+        and settings.gemini_available
+        and (llm.model != settings.agent_router_model or llm.thinking_level != target_thinking)
+    ):
+        return build_router_llm_client(settings, thinking_level=target_thinking)
     return llm
+
+
+def _turn_settings(settings: Settings, thinking_level: ThinkingLevel | None) -> Settings:
+    """Apply an explicit per-turn Gemini thinking level when the user picked one."""
+    return settings.model_copy(update={"gemini_thinking_level": thinking_level}) if thinking_level else settings
 
 
 @router.post("/turns", response_model=AgentTurn)
@@ -477,11 +491,12 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
             raise HTTPException(404, "thread not found")
         earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
     context = req.context.model_dump(exclude_none=True)
+    effective_settings = _turn_settings(settings, req.thinking_level)
     with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
         routing = try_fast_route(req.question, context, skill, history)
         if routing is None:
             try:
-                router_client = _router_llm(llm, settings)
+                router_client = _router_llm(llm, effective_settings, req.thinking_level)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
                     prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
@@ -495,7 +510,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     elif routing.route == "read":
         outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
     elif routing.route == "code":
-        outcome = await _code(question, explorations, settings, principal, max_turns=req.max_turns or 1, skill=skill)
+        outcome = await _code(question, explorations, effective_settings, principal, max_turns=req.max_turns or 1, skill=skill)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     elif routing.route == "plan":
@@ -581,13 +596,14 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             raise HTTPException(404, "thread not found")
         earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
     context = req.context.model_dump(exclude_none=True)
+    effective_settings = _turn_settings(settings, req.thinking_level)
 
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Routing question…"})
         routing = try_fast_route(req.question, context, skill, history)
         if routing is None:
             try:
-                router_client = _router_llm(llm, settings)
+                router_client = _router_llm(llm, effective_settings, req.thinking_level)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
                     prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
@@ -604,7 +620,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             "label": _stage_label(routing.route, routing.capability),
         })
         outcome = await _dispatch_route(
-            routing, req, context, skill, llm, settings, principal, explorations, plan_store_, reports, run_store,
+            routing, req, context, skill, llm, effective_settings, principal, explorations, plan_store_, reports, run_store,
         )
         text = _extract_stream_text(outcome)
         for i in range(0, len(text), 120):
