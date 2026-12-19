@@ -1,29 +1,123 @@
+import { Fragment, useState, type ReactNode } from "react";
+import { scanTurnDisclosure } from "../lib/disclosureGuard";
+import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
 const COLUMNS_SHOWN = 6;
+const KPI_LIMIT = 4;
 
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
 const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
 const cell = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars. */
-function ReadResult({ result }: { result: unknown }) {
-  const found = isRow(result) ? result : {};
-  if (typeof found.answer_text === "string") return <p className="ask-answer">{found.answer_text}</p>;
-  const key = Object.keys(found).find((k) => isRowList(found[k]));
-  if (key === undefined) {
-    return (
-      <dl className="ask-facts">
-        {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
-        ))}
-      </dl>
-    );
+function rowsToCsv(columns: string[], rows: Row[]): string {
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const head = columns.map(esc).join(",");
+  const body = rows.map((r) => columns.map((c) => esc(cell(r[c]))).join(","));
+  return [head, ...body].join("\n");
+}
+
+function downloadCsv(columns: string[], rows: Row[], filename: string) {
+  const blob = new Blob([rowsToCsv(columns, rows)], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Safe inline Markdown for bold (`**…**`) and code (`` `…` ``) without dangerouslySetInnerHTML. */
+function renderInline(text: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return <code key={i} className="mono">{part.slice(1, -1)}</code>;
+    }
+    return <Fragment key={i}>{part}</Fragment>;
+  });
+}
+
+/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, paragraphs). */
+function RichText({ text }: { text: string }) {
+  const trimmed = text.trim();
+  if (!trimmed.includes("\n") && !/^(#{1,3}\s|[-*]\s|\d+\.\s)/.test(trimmed)) {
+    return <p className="ask-answer">{renderInline(trimmed)}</p>;
   }
-  const rows = found[key] as Row[];
+  const blocks: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flushBullets = (key: string) => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={key} className="ask-md-list">
+        {bullets.map((b, i) => <li key={i}>{renderInline(b)}</li>)}
+      </ul>,
+    );
+    bullets = [];
+  };
+  trimmed.split("\n").forEach((raw, idx) => {
+    const line = raw.trim();
+    if (!line) {
+      flushBullets(`b-${idx}`);
+      return;
+    }
+    const heading = /^#{1,3}\s+(.+)$/.exec(line);
+    if (heading) {
+      flushBullets(`b-${idx}`);
+      blocks.push(<h4 key={`h-${idx}`} className="ask-md-h">{renderInline(heading[1])}</h4>);
+      return;
+    }
+    const bullet = /^(?:[-*]|\d+\.)\s+(.+)$/.exec(line);
+    if (bullet) {
+      bullets.push(bullet[1]);
+      return;
+    }
+    flushBullets(`b-${idx}`);
+    blocks.push(<p key={`p-${idx}`} className="ask-answer">{renderInline(line)}</p>);
+  });
+  flushBullets("b-end");
+  return <div className="ask-md">{blocks}</div>;
+}
+
+function SummaryStrip({ found }: { found: Row }) {
+  const src = isRow(found.summary) ? found.summary : isRow(found.portfolio_coverage) ? found.portfolio_coverage : null;
+  if (!src) return null;
+  const kpis = Object.entries(src).filter(([, v]) => isScalar(v) && v !== null).slice(0, KPI_LIMIT);
+  if (kpis.length === 0) return null;
+  return (
+    <div className="ask-kpis" aria-label="Summary metrics">
+      {kpis.map(([k, v]) => (
+        <div key={k} className="ask-kpi">
+          <span>{prettyKey(k)}</span>
+          <strong className="mono">{cell(v)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ComplianceFootnote({ found }: { found: Row }) {
+  const masked = typeof found.masked_l3_count === "number" ? found.masked_l3_count : null;
+  const excluded = typeof found.excluded_dialogues_count === "number" ? found.excluded_dialogues_count : null;
+  const audience = typeof found.audience === "string" ? found.audience : null;
+  if (masked === null && excluded === null && audience !== "external") return null;
+  return (
+    <div className="ask-footnote">
+      {audience === "external" && <span className="ask-pill-ok">External-safe</span>}
+      {excluded !== null && <span>{excluded} informational dialogues excluded</span>}
+      {masked !== null && <span>{masked} unvalidated L3+ claims withheld</span>}
+    </div>
+  );
+}
+
+function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
   if (rows.length === 0) return <p className="muted">No rows.</p>;
   const columns = Object.keys(rows[0]).slice(0, COLUMNS_SHOWN);
   return (
@@ -38,8 +132,82 @@ function ReadResult({ result }: { result: unknown }) {
           </tbody>
         </table>
       </div>
-      {rows.length > ROWS_SHOWN && <p className="muted">{`+${rows.length - ROWS_SHOWN} more`}</p>}
+      <div className="ask-table-foot">
+        {rows.length > ROWS_SHOWN ? <p className="muted">{`+${rows.length - ROWS_SHOWN} more`}</p> : <span />}
+        <button type="button" className="ask-csv-btn" onClick={() => downloadCsv(columns, rows, csvName)}>
+          Export CSV
+        </button>
+      </div>
     </>
+  );
+}
+
+/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars. */
+function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
+  const found = isRow(result) ? result : {};
+  if (typeof found.answer_text === "string") {
+    return (
+      <>
+        <SummaryStrip found={found} />
+        <RichText text={found.answer_text} />
+        <ComplianceFootnote found={found} />
+      </>
+    );
+  }
+  const key = Object.keys(found).find((k) => isRowList(found[k]));
+  if (key === undefined) {
+    return (
+      <>
+        <SummaryStrip found={found} />
+        <dl className="ask-facts">
+          {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
+            <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
+          ))}
+        </dl>
+        <ComplianceFootnote found={found} />
+      </>
+    );
+  }
+  const rows = found[key] as Row[];
+  return (
+    <>
+      <SummaryStrip found={found} />
+      <RowTable rows={rows} csvName={csvName} />
+      <ComplianceFootnote found={found} />
+    </>
+  );
+}
+
+function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: ReactNode }) {
+  const narrative = typeof t.narrative === "string" && t.narrative.trim() ? t.narrative : null;
+  const unverified = t.narrative_unverified ?? [];
+  const hasListResult = isRowList(t.result) && t.result.length > 0;
+  const hasObjResult = isRow(t.result) && Object.keys(t.result).length > 0;
+  const csvName = `${t.skill ?? "exploration"}-${t.turn_id.slice(0, 8)}.csv`;
+
+  if (!narrative) {
+    return (
+      <div className="ask-code-result">
+        <p>Explored with code.</p>
+        {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
+        {exploration}
+      </div>
+    );
+  }
+  return (
+    <div className="ask-code-result">
+      <div className="ask-verify-row">
+        {unverified.length === 0 ? (
+          <span className="ask-pill-ok">Numbers verified</span>
+        ) : (
+          <span className="ask-pill-warn">{`Check figures: ${unverified.join(", ")}`}</span>
+        )}
+      </div>
+      <RichText text={narrative} />
+      {hasListResult && <RowTable rows={t.result as Row[]} csvName={csvName} />}
+      {!hasListResult && hasObjResult && <ReadResult result={t.result} csvName={csvName} />}
+      {exploration}
+    </div>
   );
 }
 
@@ -53,21 +221,91 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
       </>
     );
   }
-  if (t.route === "read") return <ReadResult result={t.result} />;
-  if (t.route === "code") return <><p>Explored with code.</p>{exploration}</>;
+  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} />;
+  if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
+}
+
+function ShareBar({ turn }: { turn: AgentTurn }) {
+  const [copied, setCopied] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportErr, setExportErr] = useState<string | null>(null);
+
+  const hasContent = (typeof turn.narrative === "string" && turn.narrative.trim().length > 0)
+    || (isRow(turn.result) && Object.keys(turn.result).length > 0)
+    || (isRowList(turn.result) && turn.result.length > 0);
+  if (turn.status !== "done" || (turn.route !== "read" && turn.route !== "code") || !hasContent) return null;
+
+  async function onCopy() {
+    setExportErr(null);
+    await copyTurnToClipboard(turn);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function onDocx() {
+    setExportErr(null);
+    setExporting(true);
+    try {
+      await downloadTurnDocx(turn);
+    } catch (e) {
+      setExportErr((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const scan = scanTurnDisclosure(turn);
+  const blocked = scan.hasBlock;
+
+  return (
+    <div className="ask-share-wrap">
+      {scan.findings.length > 0 && (
+        <div
+          className={blocked ? "ask-disclosure-banner ask-disclosure-block" : "ask-disclosure-banner ask-disclosure-warn"}
+          role={blocked ? "alert" : "status"}
+        >
+          <strong>{blocked ? "Export blocked — prohibited disclosure wording:" : "Disclosure wording review:"}</strong>{" "}
+          {scan.findings.map((f, i) => (
+            <span key={`${f.ruleId}-${i}`}>
+              {i > 0 ? " · " : ""}
+              <code>{f.matchedText}</code> ({f.category}) — {f.suggestion}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="ask-share-bar" role="group" aria-label="Share or export answer">
+        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
+          {copied ? "Copied!" : "Copy brief"}
+        </button>
+        <button type="button" className="ask-csv-btn" disabled={exporting || blocked} onClick={() => void onDocx()} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
+          {exporting ? "Exporting…" : "Word (.docx)"}
+        </button>
+        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => printTurnBrief(turn)} title={blocked ? "Rewrite blocked disclosure wording before printing" : undefined}>
+          Print / PDF
+        </button>
+        <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
+          Deck ↗
+        </a>
+        {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
+      </div>
+    </div>
+  );
 }
 
 /** One answered turn of the pinned Ask ARP panel: what came back by route, and which route the router took and why. */
 export function TurnCard({ turn }: { turn: AgentTurn }) {
   return (
     <div className="ask-card">
+      {turn.skill && <p className="ask-skill-badge" data-skill={turn.skill}>{`Skill: ${turn.skill}`}</p>}
       <TurnBody turn={turn} />
+      <ShareBar turn={turn} />
       <details className="help-text">
         <summary>Why this answer</summary>
         <p>{`Route: ${turn.route}`}</p>
+        {turn.skill && <p>{`Skill: ${turn.skill}`}</p>}
         {turn.capability && <p>{`Capability: ${turn.capability}`}</p>}
         <p>{`Reason: ${turn.reason}`}</p>
         {turn.standalone_question !== turn.question && <p>{`Read as: ${turn.standalone_question}`}</p>}

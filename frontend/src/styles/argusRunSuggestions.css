@@ -8,8 +8,8 @@
 .rs-start p, .rs-empty p { margin: 0; }
 .rs-running { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--arp-run); }
 .rs-running i { width: 8px; height: 8px; border-radius: 50%; background: var(--arp-run); }
-.rs-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--arp-line); border-left-width: 2px; border-radius: 6px; color: var(--arp-ink2); }
-.rs-card.rs-open { border-left-color: var(--arp-amber); }
+.rs-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--arp-line); border-radius: 6px; color: var(--arp-ink2); }
+.rs-card.rs-open { border-color: var(--arp-amber); }
 .rs-card p { margin: 0; }
 .rs-kind { color: var(--arp-ink3); font: 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .rs-evidence { margin: 0; padding-left: 18px; font-size: 14px; }

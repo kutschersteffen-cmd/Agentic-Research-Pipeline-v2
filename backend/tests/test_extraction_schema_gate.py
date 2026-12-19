@@ -29,7 +29,7 @@ def _schema(**kw) -> DataPointSchema:
 @pytest.fixture
 def settings(tmp_path, pg):
     return Settings(
-        anthropic_api_key="x", runs_dir=tmp_path / "runs",
+        anthropic_api_key="x", gemini_api_key="x", runs_dir=tmp_path / "runs",
         documents_dir=tmp_path / "docs", cache_dir=tmp_path / "cache", discovery_state_dir=tmp_path / "disc",
     )
 

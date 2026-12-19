@@ -233,12 +233,12 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
 describe("the Inbox's rows and times", () => {
   it("lists a draft rating once and groups values and conflicts per run, with the failed runs of the last week", () => {
     const now = new Date(2026, 11, 14, 21, 0).getTime();
-    const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" }), item(4, { kind: "value" })], [rating(true), rating(false)], RUNS, 1, now);
+    const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" }), item(4, { kind: "value" })], [rating(true), rating(false)], RUNS, [], 1, now);
     expect(rows.map((r) => [r.kind, r.item])).toEqual([
       ["Classification", "Sector code"], ["Document", "Found document"], ["Rating", "Transition rating v1"],
       ["Fields", "2 extracted values"], ["Runs", expect.stringMatching(/^Argus View: /)], ["Stewardship", "StewardIQ Review: 1 item for a second person"],
     ]);
-    expect(inboxRows([], [], [run("OLD", "2026-12-01T08:00:00Z", { status: "failed" })], 0, now)).toEqual([]);
+    expect(inboxRows([], [], [run("OLD", "2026-12-01T08:00:00Z", { status: "failed" })], [], 0, now)).toEqual([]);
   });
 
   it("reads ages from the clock", () => {

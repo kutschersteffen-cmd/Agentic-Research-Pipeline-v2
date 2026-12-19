@@ -232,6 +232,7 @@ async def _write_note(run_id, dossier_id, taxonomy, settings, llm, store):
 async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
     """Kind `rfp_detect` (a new project: find the questions, then draft) and `rfp_draft` (`redetect`: find them first)."""
     run_id, project_id = params["_run_id"], params["project_id"]
+    live = bool(params.get("include_live_stewardship", False))
     llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
     if params.get("redetect", True):
         with transaction() as s:  # the original is fetched here, after the project row lock is released
@@ -242,10 +243,13 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
         except Exception:
             rfp_store.set_run_status(project_id, "failed")
             raise
-        await rfp_store.detect_and_fill(project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings)
+        await rfp_store.detect_and_fill(
+            project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
+            include_live_stewardship=live,
+        )
     else:
         try:
-            await rfp_store.autofill(project_id, llm, verifier, settings)
+            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live)
             rfp_store.set_run_status(project_id, "done")
         except Exception:
             rfp_store.set_run_status(project_id, "failed")

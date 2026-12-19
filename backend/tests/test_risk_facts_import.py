@@ -207,6 +207,7 @@ def test_other_risk_view_commands_need_no_postgres(monkeypatch, tmp_path):  # AC
 
     monkeypatch.delenv("ARP_POSTGRES_DSN", raising=False)
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "test-key")  # batch builds its model client before reading the manifest
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "test-key")
     get_settings.cache_clear()
     monkeypatch.setattr(sys, "argv", ["arp", "risk-view", "run", "--help"])
     assert CliRunner().invoke(app, ["risk-view", "run", "--help"]).exit_code == 0

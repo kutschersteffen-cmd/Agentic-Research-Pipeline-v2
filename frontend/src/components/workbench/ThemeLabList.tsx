@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { WORKSPACES } from "../../lib/processes";
@@ -59,6 +60,8 @@ function MatchSteps({ run, review }: { run: string | null; review: boolean }) {
 }
 
 function Lists({ hash, search }: { hash: string; search: string }) {
+  const [themesOpen, setThemesOpen] = useState(true);
+  const [candidatesOpen, setCandidatesOpen] = useState(true);
   const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[] });
   const radar = useRadar();
   const selected = labSelection(search);
@@ -69,27 +72,9 @@ function Lists({ hash, search }: { hash: string; search: string }) {
   const candidates = flaggedFirst(radar.data?.themes ?? []);
   return (
     <>
-      <h3>Themes</h3>
-      <ul>
-        {themes.map((t) => (
-          <li key={t.taxonomy_id}>
-            <a href={labHref("theme", t.taxonomy_id)} aria-current={selected?.kind === "theme" && selected.id === t.taxonomy_id ? "true" : undefined}>{t.name}</a>
-          </li>
-        ))}
-        {themes.length === 0 && <li className="wb-list-empty">{taxonomies.isPending ? "Loading…" : "No themes yet"}</li>}
-      </ul>
-      <h3>Candidates</h3>
-      <ul>
-        {candidates.map((t) => (
-          <li key={t.radar_id}>
-            <a href={labHref("candidate", t.radar_id)} aria-current={selected?.kind === "candidate" && selected.id === t.radar_id ? "true" : undefined}>{t.label}</a>
-          </li>
-        ))}
-        {candidates.length === 0 && <li className="wb-list-empty">{radar.isPending ? "Loading…" : "No candidates yet"}</li>}
-      </ul>
       {groups.map((g) => (
         <div key={g.title}>
-          <h3>{g.title === w.name || g.title === w.short ? "Screens" : g.title}</h3>
+          {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
           <ul>
             {g.links.map(([href, label]) => (
               <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>
@@ -97,6 +82,38 @@ function Lists({ hash, search }: { hash: string; search: string }) {
           </ul>
         </div>
       ))}
+      <div className="wb-list-row">
+        <h3>Themes</h3>
+        <button type="button" className="wb-tree-toggle" aria-label={themesOpen ? "Collapse themes" : "Expand themes"} aria-expanded={themesOpen} onClick={() => setThemesOpen((v) => !v)}>
+          {themesOpen ? "▾" : "▸"}
+        </button>
+      </div>
+      {themesOpen && (
+        <ul>
+          {themes.map((t) => (
+            <li key={t.taxonomy_id}>
+              <a href={labHref("theme", t.taxonomy_id)} aria-current={selected?.kind === "theme" && selected.id === t.taxonomy_id ? "true" : undefined}>{t.name}</a>
+            </li>
+          ))}
+          {themes.length === 0 && <li className="wb-list-empty">{taxonomies.isPending ? "Loading…" : "No themes yet"}</li>}
+        </ul>
+      )}
+      <div className="wb-list-row">
+        <h3>Candidates</h3>
+        <button type="button" className="wb-tree-toggle" aria-label={candidatesOpen ? "Collapse candidates" : "Expand candidates"} aria-expanded={candidatesOpen} onClick={() => setCandidatesOpen((v) => !v)}>
+          {candidatesOpen ? "▾" : "▸"}
+        </button>
+      </div>
+      {candidatesOpen && (
+        <ul>
+          {candidates.map((t) => (
+            <li key={t.radar_id}>
+              <a href={labHref("candidate", t.radar_id)} aria-current={selected?.kind === "candidate" && selected.id === t.radar_id ? "true" : undefined}>{t.label}</a>
+            </li>
+          ))}
+          {candidates.length === 0 && <li className="wb-list-empty">{radar.isPending ? "Loading…" : "No candidates yet"}</li>}
+        </ul>
+      )}
     </>
   );
 }
