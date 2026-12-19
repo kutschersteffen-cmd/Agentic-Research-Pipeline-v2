@@ -32540,6 +32540,367 @@
     "title": "QueryThemesResponse",
     "type": "object"
    },
+   "QueryVdsBenchmarksRequest": {
+    "description": "ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics.",
+    "properties": {
+     "against_only": {
+      "default": false,
+      "title": "Against Only",
+      "type": "boolean"
+     },
+     "benchmark": {
+      "default": "all_other",
+      "title": "Benchmark",
+      "type": "string"
+     },
+     "company_basket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Basket"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "esg_pillars": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Esg Pillars",
+      "type": "array"
+     },
+     "focus": {
+      "default": "Europe (ex-UK)",
+      "title": "Focus",
+      "type": "string"
+     },
+     "fund_families": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fund Families",
+      "type": "array"
+     },
+     "limit": {
+      "default": 12,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "policy_clauses": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Policy Clauses",
+      "type": "array"
+     },
+     "proposal_categories": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Proposal Categories",
+      "type": "array"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "search": {
+      "default": "",
+      "title": "Search",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "sponsors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sponsors",
+      "type": "array"
+     },
+     "view": {
+      "default": "company_timeline",
+      "enum": [
+       "company_timeline",
+       "company_peers",
+       "regional_benchmark"
+      ],
+      "title": "View",
+      "type": "string"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "QueryVdsBenchmarksRequest",
+    "type": "object"
+   },
+   "QueryVdsBenchmarksResponse": {
+    "properties": {
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "filters": {
+      "additionalProperties": true,
+      "title": "Filters",
+      "type": "object"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "view": {
+      "title": "View",
+      "type": "string"
+     }
+    },
+    "required": [
+     "view",
+     "provenance"
+    ],
+    "title": "QueryVdsBenchmarksResponse",
+    "type": "object"
+   },
+   "QueryVdsVotingRequest": {
+    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).",
+    "properties": {
+     "against_only": {
+      "default": false,
+      "title": "Against Only",
+      "type": "boolean"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "company_basket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Basket"
+     },
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "dimension": {
+      "default": "year",
+      "title": "Dimension",
+      "type": "string"
+     },
+     "dws_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Dws Votes",
+      "type": "array"
+     },
+     "esg_pillars": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Esg Pillars",
+      "type": "array"
+     },
+     "fund_families": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fund Families",
+      "type": "array"
+     },
+     "fund_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Fund Ids",
+      "type": "array"
+     },
+     "limit": {
+      "default": 50,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "meeting_types": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Meeting Types",
+      "type": "array"
+     },
+     "metric": {
+      "default": "dissent_rate",
+      "title": "Metric",
+      "type": "string"
+     },
+     "metrics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Metrics",
+      "type": "array"
+     },
+     "offset": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Offset",
+      "type": "integer"
+     },
+     "policy_clauses": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Policy Clauses",
+      "type": "array"
+     },
+     "proposal_categories": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Proposal Categories",
+      "type": "array"
+     },
+     "search": {
+      "default": "",
+      "title": "Search",
+      "type": "string"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "sort_dir": {
+      "default": "desc",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "title": "Sort Dir",
+      "type": "string"
+     },
+     "sponsors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sponsors",
+      "type": "array"
+     },
+     "view": {
+      "default": "overview",
+      "enum": [
+       "overview",
+       "widget",
+       "proposals",
+       "repeat_offenders",
+       "split_votes"
+      ],
+      "title": "View",
+      "type": "string"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "QueryVdsVotingRequest",
+    "type": "object"
+   },
+   "QueryVdsVotingResponse": {
+    "properties": {
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "filters": {
+      "additionalProperties": true,
+      "title": "Filters",
+      "type": "object"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "view": {
+      "title": "View",
+      "type": "string"
+     }
+    },
+    "required": [
+     "view",
+     "provenance"
+    ],
+    "title": "QueryVdsVotingResponse",
+    "type": "object"
+   },
    "QueryVoiceLedgerRequest": {
     "properties": {
      "as_of": {
@@ -70374,6 +70735,90 @@
      }
     },
     "summary": "Traverse Relations",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/vds-benchmarks": {
+   "post": {
+    "description": "ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.",
+    "operationId": "query_vds_benchmarks",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVdsBenchmarksRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVdsBenchmarksResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Vds Benchmarks",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/vds-voting": {
+   "post": {
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "operationId": "query_vds_voting",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVdsVotingRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVdsVotingResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Vds Voting",
     "tags": [
      "agent-semantic"
     ]

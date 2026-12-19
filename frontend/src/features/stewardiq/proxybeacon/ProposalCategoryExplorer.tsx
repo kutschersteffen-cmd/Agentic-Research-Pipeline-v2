@@ -119,7 +119,7 @@ export function ProposalCategoryExplorer({
       }
     }
     const votes = [...voteCounts.entries()].sort((a, b) => b[1] - a[1]);
-    const guidelines = [...glCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const guidelines = [...glCounts.entries()].sort((a, b) => b[1] - a[1]);
     return {
       n,
       against,
@@ -227,11 +227,14 @@ export function ProposalCategoryExplorer({
         <article className="vs-card">
           <header className="vs-card-head">
             <div className="vs-card-title">
-              <h3>Top Triggered DWS Guidelines</h3>
+              <h3>
+                Top Triggered DWS Guidelines
+                <span className="vs-cnt">{stats.guidelines.length}</span>
+              </h3>
               <p>Click any guideline to filter line items below &amp; inspect in the right panel</p>
             </div>
           </header>
-          <div className="vs-card-body" style={{ minHeight: 170 }}>
+          <div className="vs-card-body" style={{ height: 220, minHeight: 220, maxHeight: 220, overflowY: "auto", paddingRight: 6 }}>
             {stats.guidelines.length === 0 ? (
               <p className="vs-muted">No policy guidelines triggered in the loaded items.</p>
             ) : forceTable ? (

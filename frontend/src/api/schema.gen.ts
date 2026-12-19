@@ -7200,6 +7200,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/semantic/query/vds-benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Vds Benchmarks
+         * @description ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.
+         */
+        post: operations["query_vds_benchmarks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/vds-voting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Vds Voting
+         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.
+         */
+        post: operations["query_vds_voting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semantic/query/voice-ledger": {
         parameters: {
             query?: never;
@@ -22793,6 +22833,171 @@ export interface components {
             notes: components["schemas"]["ThemeNoteSummary"][];
             provenance: components["schemas"]["ProvenanceEnvelope"];
             taxonomy?: components["schemas"]["TaxonomySummary"] | null;
+        };
+        /**
+         * QueryVdsBenchmarksRequest
+         * @description ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics.
+         */
+        QueryVdsBenchmarksRequest: {
+            /**
+             * Against Only
+             * @default false
+             */
+            against_only: boolean;
+            /**
+             * Benchmark
+             * @default all_other
+             */
+            benchmark: string;
+            /** Company Basket */
+            company_basket?: string | null;
+            /** Company Name */
+            company_name?: string | null;
+            /** Countries */
+            countries?: string[];
+            /** Esg Pillars */
+            esg_pillars?: string[];
+            /**
+             * Focus
+             * @default Europe (ex-UK)
+             */
+            focus: string;
+            /** Fund Families */
+            fund_families?: string[];
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+            /** Policy Clauses */
+            policy_clauses?: string[];
+            /** Proposal Categories */
+            proposal_categories?: string[];
+            /** Region */
+            region?: string | null;
+            /**
+             * Search
+             * @default
+             */
+            search: string;
+            /** Sector */
+            sector?: string | null;
+            /** Sectors */
+            sectors?: string[];
+            /** Sponsors */
+            sponsors?: string[];
+            /**
+             * View
+             * @default company_timeline
+             * @enum {string}
+             */
+            view: "company_timeline" | "company_peers" | "regional_benchmark";
+            /** Years */
+            years?: number[];
+        };
+        /** QueryVdsBenchmarksResponse */
+        QueryVdsBenchmarksResponse: {
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** View */
+            view: string;
+        };
+        /**
+         * QueryVdsVotingRequest
+         * @description ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).
+         */
+        QueryVdsVotingRequest: {
+            /**
+             * Against Only
+             * @default false
+             */
+            against_only: boolean;
+            /** Companies */
+            companies?: string[];
+            /** Company Basket */
+            company_basket?: string | null;
+            /** Countries */
+            countries?: string[];
+            /**
+             * Dimension
+             * @default year
+             */
+            dimension: string;
+            /** Dws Votes */
+            dws_votes?: string[];
+            /** Esg Pillars */
+            esg_pillars?: string[];
+            /** Fund Families */
+            fund_families?: string[];
+            /** Fund Ids */
+            fund_ids?: number[];
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /** Meeting Types */
+            meeting_types?: string[];
+            /**
+             * Metric
+             * @default dissent_rate
+             */
+            metric: string;
+            /** Metrics */
+            metrics?: string[];
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /** Policy Clauses */
+            policy_clauses?: string[];
+            /** Proposal Categories */
+            proposal_categories?: string[];
+            /**
+             * Search
+             * @default
+             */
+            search: string;
+            /** Sectors */
+            sectors?: string[];
+            /**
+             * Sort Dir
+             * @default desc
+             * @enum {string}
+             */
+            sort_dir: "asc" | "desc";
+            /** Sponsors */
+            sponsors?: string[];
+            /**
+             * View
+             * @default overview
+             * @enum {string}
+             */
+            view: "overview" | "widget" | "proposals" | "repeat_offenders" | "split_votes";
+            /** Years */
+            years?: number[];
+        };
+        /** QueryVdsVotingResponse */
+        QueryVdsVotingResponse: {
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+            /** Filters */
+            filters?: {
+                [key: string]: unknown;
+            };
+            provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** View */
+            view: string;
         };
         /** QueryVoiceLedgerRequest */
         QueryVoiceLedgerRequest: {
@@ -42757,6 +42962,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraverseRelationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_vds_benchmarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryVdsBenchmarksRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryVdsBenchmarksResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_vds_voting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryVdsVotingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryVdsVotingResponse"];
                 };
             };
             /** @description Validation Error */

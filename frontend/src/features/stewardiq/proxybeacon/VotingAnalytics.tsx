@@ -1082,54 +1082,125 @@ export function VotingAnalytics() {
             )}
 
             {/* 0b. DWS Equity Positions: Legal Entities & Funds Holding the Company */}
-            {(entityHoldings.length > 0 || fundHoldings.length > 0) && (
-              <article className="vs-card vs-span-2">
-                <header className="vs-card-head">
-                  <div className="vs-card-title">
-                    <h3>
-                      DWS Equity Positions — Legal Entities &amp; Funds
-                      <span className="vs-cnt">{entityHoldings.length} entities · {fundHoldings.length} funds</span>
-                    </h3>
-                    <p>Legal entities and individual funds holding voting equity positions in {companyLabel}</p>
-                  </div>
-                </header>
-                <div className="vs-card-body" style={{ minHeight: "auto" }}>
-                  <div className="vs-grid" style={{ gap: "16px 28px" }}>
-                    <div>
-                      <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>Legal Entities ({entityHoldings.length})</div>
-                      <table className="pb-rows vs-table">
-                        <thead><tr><th>Legal Entity</th><th className="vs-num">Funds</th><th className="vs-num">Meetings Voted</th></tr></thead>
-                        <tbody>
-                          {entityHoldings.map((e) => (
-                            <tr key={e.legal_entity}>
-                              <td><strong>{e.legal_entity}</strong></td>
-                              <td className="vs-num vs-mono">{e.fund_count}</td>
-                              <td className="vs-num vs-mono">{e.meetings_voted}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+            {(entityHoldings.length > 0 || fundHoldings.length > 0) && (() => {
+              const eqColors = ["#0B1F3A", "#2E9AA6", "#6D4C9E", "#3B7DD8", "#1E6B4B"];
+              const totalFunds = Math.max(entityHoldings.reduce((acc, e) => acc + (e.fund_count || 0), 0), 1);
+              const maxEntityFunds = Math.max(...entityHoldings.map((e) => e.fund_count || 0), 1);
+              const maxFundMeetings = Math.max(...fundHoldings.slice(0, 12).map((f) => f.meetings_voted || 0), 1);
+              const entityColorMap = new Map(entityHoldings.map((e, i) => [e.legal_entity, eqColors[i % eqColors.length]]));
+              return (
+                <article className="vs-card vs-span-2">
+                  <header className="vs-card-head">
+                    <div className="vs-card-title">
+                      <h3>
+                        DWS Equity Positions — Legal Entities &amp; Funds
+                        <span className="vs-cnt">{entityHoldings.length} entities · {fundHoldings.length} funds</span>
+                      </h3>
+                      <p>Legal entities and individual funds holding voting equity positions in {companyLabel}</p>
                     </div>
-                    <div>
-                      <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>Funds Holding Equity ({fundHoldings.length})</div>
-                      <table className="pb-rows vs-table">
-                        <thead><tr><th>Fund</th><th>Legal Entity</th><th className="vs-num">Meetings</th><th>Latest Vote</th></tr></thead>
-                        <tbody>
-                          {fundHoldings.slice(0, 20).map((f) => (
-                            <tr key={f.fund_id}>
-                              <td><strong>{f.fund_name}</strong></td>
-                              <td className="vs-muted">{f.legal_entity}</td>
-                              <td className="vs-num vs-mono">{f.meetings_voted}</td>
-                              <td className="vs-mono vs-muted">{f.latest_meeting_date || "—"}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                  </header>
+                  <div className="vs-card-body" style={{ minHeight: "auto" }}>
+                    {viewMode === "table" ? (
+                      <div className="vs-grid" style={{ gap: "16px 28px" }}>
+                        <div>
+                          <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>Legal Entities ({entityHoldings.length})</div>
+                          <table className="pb-rows vs-table">
+                            <thead><tr><th>Legal Entity</th><th className="vs-num">Funds</th><th className="vs-num">Meetings Voted</th></tr></thead>
+                            <tbody>
+                              {entityHoldings.map((e) => (
+                                <tr key={e.legal_entity}>
+                                  <td><strong>{e.legal_entity}</strong></td>
+                                  <td className="vs-num vs-mono">{e.fund_count}</td>
+                                  <td className="vs-num vs-mono">{e.meetings_voted}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div>
+                          <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>Funds Holding Equity ({fundHoldings.length})</div>
+                          <table className="pb-rows vs-table">
+                            <thead><tr><th>Fund</th><th>Legal Entity</th><th className="vs-num">Meetings</th><th>Latest Vote</th></tr></thead>
+                            <tbody>
+                              {fundHoldings.slice(0, 20).map((f) => (
+                                <tr key={f.fund_id}>
+                                  <td><strong>{f.fund_name}</strong></td>
+                                  <td className="vs-muted">{f.legal_entity}</td>
+                                  <td className="vs-num vs-mono">{f.meetings_voted}</td>
+                                  <td className="vs-mono vs-muted">{f.latest_meeting_date || "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="vs-grid" style={{ gap: "16px 28px" }}>
+                        <div>
+                          <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 8 }}>
+                            Legal Entity Footprint ({entityHoldings.length} entities · {totalFunds} fund positions)
+                          </div>
+                          {/* Stacked share bar across legal entities */}
+                          <div style={{ display: "flex", height: 10, borderRadius: 2, overflow: "hidden", marginBottom: 12, background: "var(--arp-line)" }}>
+                            {entityHoldings.map((e, i) => (
+                              <div
+                                key={e.legal_entity}
+                                style={{
+                                  width: `${((e.fund_count || 0) / totalFunds) * 100}%`,
+                                  background: eqColors[i % eqColors.length],
+                                }}
+                                title={`${e.legal_entity}: ${e.fund_count} funds (${(((e.fund_count || 0) / totalFunds) * 100).toFixed(1)}%)`}
+                              />
+                            ))}
+                          </div>
+                          <div className="vs-hbars">
+                            {entityHoldings.map((e, i) => (
+                              <div key={e.legal_entity} className="vs-hbar-multi" style={{ gridTemplateColumns: "minmax(130px, 185px) minmax(0, 1fr) 62px 52px" }}>
+                                <span className="vs-hbar-lbl" title={e.legal_entity}>{e.legal_entity}</span>
+                                <div className="vs-hbar-track">
+                                  <div
+                                    className="vs-hbar-fill"
+                                    style={{
+                                      width: `${((e.fund_count || 0) / maxEntityFunds) * 100}%`,
+                                      background: eqColors[i % eqColors.length],
+                                    }}
+                                  />
+                                </div>
+                                <span className="vs-hbar-val vs-mono">{e.fund_count} funds</span>
+                                <span className="vs-hbar-val vs-mono vs-muted">{(((e.fund_count || 0) / totalFunds) * 100).toFixed(0)}%</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 8 }}>
+                            Top Funds Holding Equity ({Math.min(fundHoldings.length, 12)} of {fundHoldings.length} shown · Meetings Voted)
+                          </div>
+                          <div className="vs-hbars">
+                            {fundHoldings.slice(0, 12).map((f) => (
+                              <div key={f.fund_id} className="vs-hbar-multi" style={{ gridTemplateColumns: "minmax(140px, 210px) minmax(0, 1fr) 56px 76px" }}>
+                                <span className="vs-hbar-lbl" title={`${f.fund_name} (${f.legal_entity})`}>{f.fund_name}</span>
+                                <div className="vs-hbar-track">
+                                  <div
+                                    className="vs-hbar-fill"
+                                    style={{
+                                      width: `${((f.meetings_voted || 0) / maxFundMeetings) * 100}%`,
+                                      background: entityColorMap.get(f.legal_entity) ?? "#2E9AA6",
+                                    }}
+                                  />
+                                </div>
+                                <span className="vs-hbar-val vs-mono">{f.meetings_voted} mtg</span>
+                                <span className="vs-hbar-val vs-mono vs-muted">{f.latest_meeting_date || "—"}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </article>
-            )}
+                </article>
+              );
+            })()}
 
             {/* 1. Most Recent Meeting Agenda, Vote Decisions, Rationales & Relevant DWS Guidelines */}
             <article className="vs-card vs-span-2">
