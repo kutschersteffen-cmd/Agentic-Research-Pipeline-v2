@@ -31,7 +31,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
         title={tab === "analytics" ? "ProxyDesk" : "ProxyBeacon"}
         lead={
           tab === "analytics"
-            ? "Institutional voting analytics, multi-year company timelines, peer benchmarks, and custom Calibri exports across DWS legal entities and funds."
+            ? "Voting analytics, multi-year company timelines, peer benchmarks, and custom Calibri exports across DWS legal entities and funds."
             : "Proxy statements checked against the house voting guidelines, with the evidence behind every recommendation. Nothing is sent to a voting platform."
         }
         aside={<><SignedInAs compact /> <a className="button-link secondary" href="#/whatif">What-If Simulator</a></>}
