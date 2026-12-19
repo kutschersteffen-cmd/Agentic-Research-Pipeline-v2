@@ -1,10 +1,12 @@
 """Argus step 3 Schema (#/argus/<flow_id>/3) against the running app."""
 
+import contextlib
 import os
 import re
 from uuid import uuid4
 
 import pytest
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from arp.config import Settings
 from tests.pdf_fixtures import FILLER, make_pdf
@@ -22,8 +24,10 @@ SCHEMA = f"Green capex {TAG}"
 
 
 def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
+    """Some pages open the context panel with the page and it lies over the right of it below 1600 px: close it before acting on the page.
+    The flow's pages open it only on Review and start, so there is nothing to close."""
+    with contextlib.suppress(PlaywrightTimeoutError):
+        page.get_by_role("button", name="Close panel").click(timeout=2_000)
 
 
 @pytest.fixture
@@ -77,8 +81,8 @@ def _open_step_3(page, tmp_path):
     headers = table.locator("thead th").all_inner_texts()
     assert [h.strip().lower() for h in headers] == ["field", "type", "unit", "what it means", "look in"]  # AC-26
     assert table.locator("tbody tr").count() == 4
-    page.get_by_role("button", name="Panel").click()
-    start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)  # AC-29: Start is in the panel's Setup tab (spec research-workbench, slice 5)
+    page.get_by_role("button", name="Review and start").click()
+    start = page.locator("aside.ctx-panel").get_by_role("button", name="Start extraction", exact=True)  # AC-29: Start is in the Profile panel
     start.wait_for()
     return fid, start
 

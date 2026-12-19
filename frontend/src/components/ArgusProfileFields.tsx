@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
+import { MODES, OCR, PARSERS, RERANKERS, SECTIONS, SEARCHES, SETTING_LABELS as L, modePatch } from "../lib/argusProfiles";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
 type Patch = Partial<ArgusProfileSettings>;
-const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
-const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
 
 /** The element ids, as step 3 had them before profiles (`argus-mode`, `argus-evidence`). */
 const IDS: Record<Key, string> = {
@@ -14,7 +12,7 @@ const IDS: Record<Key, string> = {
 };
 
 /** The options of a select whose key may be left to the app's own setting (`null`). */
-export function ChoiceOptions({ list, appSetting }: { list: readonly (readonly [string, string])[]; appSetting: boolean }) {
+function ChoiceOptions({ list, appSetting }: { list: readonly (readonly [string, string])[]; appSetting: boolean }) {
   return <>{appSetting && <option value="">App setting</option>}{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 }
 
@@ -105,7 +103,7 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
   const rows: Record<Key, React.ReactNode> = {
     parser: (
       <label className="field-label" key="parser">
-        PDF reader
+        {L.parser}
         <select id={id("parser")} value={value.parser ?? ""} disabled={disabled} onChange={(e) => onChange({ parser: (e.target.value || null) as ArgusProfileSettings["parser"] }, true)}>
           <ChoiceOptions list={PARSERS} appSetting={app("parser")} />
         </select>
@@ -114,7 +112,7 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     search: (
       <label className="field-label" key="search">
-        Search
+        {L.search}
         <select id={id("search")} value={value.search ?? ""} disabled={disabled} onChange={(e) => onChange({ search: (e.target.value || null) as ArgusProfileSettings["search"] }, true)}>
           <ChoiceOptions list={SEARCHES} appSetting={app("search")} />
         </select>
@@ -123,22 +121,22 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     reranker: (
       <label className="field-label" key="reranker">
-        Reranker
+        {L.reranker}
         <select id={id("reranker")} value={value.reranker ?? ""} disabled={disabled} onChange={(e) => onChange({ reranker: (e.target.value || null) as ArgusProfileSettings["reranker"] }, true)}>
           <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} />
         </select>
         <span className="muted">Orders the found passages again, more precisely and more slowly. Needs search by words and meaning.</span>
       </label>
     ),
-    rerank_candidates: <OptionalNumber key="rc" id={id("rerank_candidates")} label="Passages the reranker sees" hint="Passages handed to the reranker, 5 to 200." value={value.rerank_candidates} min={5} max={200} disabled={disabled}
+    rerank_candidates: <OptionalNumber key="rc" id={id("rerank_candidates")} label={L.rerank_candidates} hint="Passages handed to the reranker, 5 to 200." value={value.rerank_candidates} min={5} max={200} disabled={disabled}
       onChange={(n) => onChange({ rerank_candidates: n })} onBlur={onCommit} />,
-    verifier_model: <ModelField key="vm" id={id("verifier_model")} label="Verifier model" hint="Must differ from the extractor model. Leave empty to use the model the quality picks." value={value.verifier_model} disabled={disabled}
+    verifier_model: <ModelField key="vm" id={id("verifier_model")} label={L.verifier_model} hint="Must differ from the extractor model. Leave empty to use the model the quality picks." value={value.verifier_model} disabled={disabled}
       onChange={(v) => onChange({ verifier_model: v })} onBlur={onCommit} />,
-    adjudicator_model: <ModelField key="am" id={id("adjudicator_model")} label="Adjudicator model" hint="Settles a value the extractor and the verifier disagree on. Leave empty to use the model the quality picks." value={value.adjudicator_model} disabled={disabled}
+    adjudicator_model: <ModelField key="am" id={id("adjudicator_model")} label={L.adjudicator_model} hint="Settles a value the extractor and the verifier disagree on. Leave empty to use the model the quality picks." value={value.adjudicator_model} disabled={disabled}
       onChange={(v) => onChange({ adjudicator_model: v })} onBlur={onCommit} />,
     mode: (
       <label className="field-label" key="mode">
-        Quality
+        {L.mode}
         <select id={id("mode")} value={value.mode} disabled={disabled} onChange={(e) => { onChange(modePatch(e.target.value as ArgusProfileSettings["mode"], modes), true); }}>
           {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
@@ -147,41 +145,44 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     model: (
       <label className="field-label" key="model">
-        Extractor model
+        {L.model}
         <input id={id("model")} type="text" list="arp-llm-models" value={value.model ?? ""} placeholder="as the quality sets it" disabled={disabled}
           onChange={(e) => onChange({ model: e.target.value.trim() ? e.target.value : null })} onBlur={onCommit} />
         <span className="muted">Pick a Gemini or Claude model, or leave empty to use the model the quality picks.</span>
       </label>
     ),
-    passages_per_field: <NumberField key="p" id={id("passages_per_field")} label="Evidence passages" hint="Passages each field's extractor sees, 1 to 50." value={value.passages_per_field} min={1} max={50} step={1} disabled={disabled}
+    passages_per_field: <NumberField key="p" id={id("passages_per_field")} label={L.passages_per_field} hint="Passages each field's extractor sees, 1 to 50." value={value.passages_per_field} min={1} max={50} step={1} disabled={disabled}
       onChange={(n) => onChange({ passages_per_field: n })} onBlur={onCommit} />,
-    batch_size: <NumberField key="b" id={id("batch_size")} label="Fields per call" hint="Fields extracted in one model call, 0 to 20; 0 or 1 is one call per field." value={value.batch_size} min={0} max={20} step={1} disabled={disabled}
+    batch_size: <NumberField key="b" id={id("batch_size")} label={L.batch_size} hint="Fields extracted in one model call, 0 to 20; 0 or 1 is one call per field." value={value.batch_size} min={0} max={20} step={1} disabled={disabled}
       onChange={(n) => onChange({ batch_size: n })} onBlur={onCommit} />,
-    send_below_score: <NumberField key="s" id={id("send_below_score")} label="Send to review below score" hint="A value under this score goes to the review queue, 0 to 1." value={value.send_below_score} min={0} max={1} step={0.05} disabled={disabled}
+    send_below_score: <NumberField key="s" id={id("send_below_score")} label={L.send_below_score} hint="A value under this score goes to the review queue, 0 to 1." value={value.send_below_score} min={0} max={1} step={0.05} disabled={disabled}
       onChange={(n) => onChange({ send_below_score: n })} onBlur={onCommit} />,
     ocr: (
       <label className="field-label" key="ocr">
-        Read scanned pages (OCR)
+        {L.ocr}
         <select id={id("ocr")} value={value.ocr} disabled={disabled} onChange={(e) => { onChange({ ocr: e.target.value as ArgusProfileSettings["ocr"] }, true); }}>
           {OCR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <span className="muted">Whether a value whose quote is not in the text is read off the page image.</span>
       </label>
     ),
-    cost_limit_usd: <NumberField key="c" id={id("cost_limit_usd")} label="Stop a run at (USD)" hint="No new company starts once a run has cost this much; those running finish." value={value.cost_limit_usd} min={0.01} max={100000} step={1} disabled={disabled}
+    cost_limit_usd: <NumberField key="c" id={id("cost_limit_usd")} label={L.cost_limit_usd} hint="No new company starts once a run has cost this much; those running finish." value={value.cost_limit_usd} min={0.01} max={100000} step={1} disabled={disabled}
       onChange={(n) => onChange({ cost_limit_usd: n })} onBlur={onCommit} />,
     run_review: (
       <label className="checkbox-label" key="run_review">
         <input id={id("run_review")} type="checkbox" checked={value.run_review} disabled={disabled} onChange={(e) => { onChange({ run_review: e.target.checked }, true); }} />
-        Review the run when it ends
+        {L.run_review}
       </label>
     ),
   };
   return (
     <>
-      <datalist id="arp-llm-models">
-        {LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}
-      </datalist>
+      {/* one list per page: the section that holds the extractor model carries it for the verifier and adjudicator rows too */}
+      {(!keys || keys.includes("model")) && (
+        <datalist id="arp-llm-models">
+          {LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}
+        </datalist>
+      )}
       {(keys ?? SECTIONS.flatMap((s) => s.keys)).map((k) => rows[k])}
     </>
   );

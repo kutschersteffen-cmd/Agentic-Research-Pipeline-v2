@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { ARGUS_SCREENS, currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
-import { checkHref, flowHref, flowStepOf } from "../../lib/argusFlow";
+import { flowHref, flowStepOf } from "../../lib/argusFlow";
 
 const EXTRACTION_STEPS = [
   { label: "Universe & Filings", step: 1 },
   { label: "Profile", step: 3 },
-  { label: "Launch & Check", step: "check" as const },
 ] as const;
 
 /** The list pane of an area (spec research-workbench, slice 1): the area's name, then its screens in groups.
@@ -52,9 +51,7 @@ export function ListPane({ workspace, hash, onPick }: { workspace: WorkspaceId; 
                       {EXTRACTION_STEPS.map((st, idx) => {
                         const done = flowId !== null && idx < activeStepIdx;
                         const current = idx === activeStepIdx;
-                        const stepUrl = flowId
-                          ? st.step === "check" ? checkHref(flowId) : flowHref(flowId, st.step)
-                          : undefined;
+                        const stepUrl = flowId ? flowHref(flowId, st.step) : undefined;
                         return (
                           <li key={st.label} data-state={done ? "done" : current ? "now" : "wait"} aria-current={current ? "step" : undefined}>
                             <span className="wb-step-dot" aria-hidden="true">{done ? "✓" : ""}</span>

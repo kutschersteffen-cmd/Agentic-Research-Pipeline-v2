@@ -20,6 +20,27 @@ export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages +
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
 export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;
 
+export const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
+export const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
+
+type Key = keyof ArgusProfileSettings;
+/** The label of every setting, read by the settings rows and by the panel of the Profile step, so the two cannot differ. */
+export const SETTING_LABELS: Record<Key, string> = {
+  parser: "PDF reader", ocr: "Read scanned pages (OCR)", mode: "Quality", model: "Extractor model", search: "Search", reranker: "Reranker",
+  rerank_candidates: "Passages the reranker sees", passages_per_field: "Evidence passages", batch_size: "Fields per call",
+  verifier_model: "Verifier model", adjudicator_model: "Adjudicator model", send_below_score: "Send to review below score",
+  run_review: "Review the run when it ends", cost_limit_usd: "Stop a run at (USD)",
+};
+
+/** A setting's value as the settings row shows it: the option's label, "Yes"/"No", or "App setting" where it is left to the app. */
+export function settingText(key: Key, value: ArgusProfileSettings): string {
+  const v = value[key];
+  const list = { parser: PARSERS, search: SEARCHES, reranker: RERANKERS, mode: MODES, ocr: OCR }[key as "parser"] as readonly (readonly [string, string])[] | undefined;
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (v == null || v === "") return key.endsWith("_model") || key === "model" ? "As the quality sets it" : "App setting";
+  return list?.find(([o]) => o === v)?.[1] ?? String(v);
+}
+
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */
 export function modePatch(mode: ArgusProfileSettings["mode"], modes: Record<string, StepSettings> | null): Partial<ArgusProfileSettings> {
   const m = modes?.[mode];

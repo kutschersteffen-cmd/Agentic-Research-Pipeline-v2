@@ -1,11 +1,13 @@
 """Showcase fixes for Argus, PR 2 (spec showcase-argus-fixes): the start page and steps 1 to 3, against the running app."""
 
+import contextlib
 import os
 import re
 from random import choices, randint
 from string import ascii_lowercase
 
 import pytest
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import expect
 
 from arp.config import Settings
@@ -25,8 +27,10 @@ TAG = "".join(choices(ascii_lowercase, k=6))
 
 
 def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
+    """Some pages open the context panel with the page and it lies over the right of it below 1600 px: close it before acting on the page.
+    The flow's pages open it only on Review and start, so there is nothing to close."""
+    with contextlib.suppress(PlaywrightTimeoutError):
+        page.get_by_role("button", name="Close panel").click(timeout=2_000)
 
 
 @pytest.fixture
@@ -178,7 +182,7 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
     for bad in ("7", "2.5", "-1"):  # AC-104
         page.goto(f"{URL}/#/argus/{fid}/{bad}")
         page.wait_for_function(f"() => location.hash === '#/argus/{fid}/1'")  # the documents are part of step 1 now (spec research-workbench, slice 5)
-        page.get_by_role("table", name="Files").wait_for()
+        page.get_by_role("list", name="Documents by company").wait_for()
         assert page.locator("aside.wb-list ol.dot-stepper > li").nth(0).get_attribute("aria-current") == "step"
     new = _flow(page.request)  # AC-105: a real step the flow has not reached still opens
     page.goto(f"{URL}/#/argus/{new}/3")
@@ -188,10 +192,11 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
 
 
 def test_an_error_banner_has_no_status_number(page):
-    fid = _flow(page.request, step=2, source="filings")
+    fid = _flow(page.request, f"name\nAcme {TAG}\n", step=2, source="filings")
+    page.route(f"**/api/argus/flows/{fid}/documents/find", lambda route: route.fulfill(status=400, json={"detail": "Add companies in step 1 first."}))
     page.goto(f"{URL}/#/argus/{fid}/2")
     _close_panel(page)
-    page.get_by_role("button", name="Find documents").click()
+    page.get_by_role("button", name=f"Find Acme {TAG} in filings", exact=True).click()
     alert = page.get_by_role("alert")
     alert.wait_for()
     assert alert.inner_text() == "Add companies in step 1 first."  # AC-106
@@ -267,12 +272,7 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
     page.goto(f"{URL}/#/argus/{fid}/1")
     _close_panel(page)
     page.get_by_label(a, exact=True).wait_for()
-    imp = page.get_by_label("From the import folder (not available yet)", exact=True)  # AC-86
-    assert imp.is_disabled() and "Available once" not in page.locator(".argus-sources").inner_text()
-    heights = page.locator(".argus-source").evaluate_all("ls => ls.map(l => l.getBoundingClientRect().height)")
-    assert heights[1] == heights[0]  # one line, like its neighbour
-
-    files = page.get_by_role("table", name="Files")
+    files = page.get_by_role("list", name="Documents by company")
     for name, stem in ((a, "a"), (b, "b")):
         pdf = make_pdf(tmp_path / f"{stem}-2025.pdf", [f"{name} Annual Report 2025", FILLER], n_pages=2)
         page.get_by_label(name, exact=True).set_input_files(str(pdf))
@@ -281,17 +281,16 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
     go = page.get_by_role("button", name="Continue to profile")
     go.wait_for()
     assert go.is_enabled()
-    assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report"  # AC-83
+    assert "Annual report" in files.locator("li.docs-file", has_text="a-2025.pdf").inner_text()  # AC-83
 
     page.locator("#argus-upload-type").select_option(label="Sustainability report")
     other = make_pdf(tmp_path / "other.pdf", [f"Someone Else {TAG} Report 2025", FILLER], n_pages=2)
     page.get_by_label(a, exact=True).set_input_files(str(other))
-    row = files.locator("tr", has_text="other.pdf")
+    row = files.locator("li.docs-file", has_text="other.pdf")
     row.wait_for()
-    assert row.locator('td[data-label="Type"]').inner_text() == "Sustainability report"  # AC-84
-    keep = row.locator('td[data-label="In this extraction"]')  # AC-82: its check failed
-    assert "Not decided" in keep.inner_text()
-    assert keep.get_by_role("button", name="Keep").count() == 1 and keep.get_by_role("button", name="Remove").count() == 1
+    assert "Sustainability report" in row.inner_text()  # AC-84
+    keep = row.get_by_role("checkbox", name="Keep")  # AC-82: its check failed, so it is not kept
+    assert not keep.is_checked()
 
 
 # --- step 3 ---
@@ -418,7 +417,7 @@ def test_release_asks_first(page, tmp_path):
     page.goto(f"{URL}/#/argus/{fid}/3")
     _close_panel(page)
     _choose(page, s)
-    page.get_by_role("button", name="Panel").click()  # the Setup tab's summary names what the Start will do (spec research-workbench, slice 5)
+    page.get_by_role("button", name="Review and start").click()  # the Profile panel's summary names what the Start will do
     trial = page.locator("aside.ctx-panel .flow-summary li", has_text="A draft runs on one company only")
     trial.wait_for()
     page.get_by_role("button", name="Close panel").click()  # the panel covers the right of the page, where Release is
@@ -429,7 +428,7 @@ def test_release_asks_first(page, tmp_path):
     assert page.get_by_role("button", name="Release", exact=True).count() == 1  # AC-96
     page.once("dialog", lambda d: d.accept())
     page.get_by_role("button", name="Release", exact=True).click()
-    page.get_by_role("button", name="Panel").click()
+    page.get_by_role("button", name="Review and start").click()
     page.get_by_text(f"Schema: {s} v1.").wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
     expect(trial).to_have_count(0)
 
@@ -476,15 +475,14 @@ def test_settings_are_disabled_while_a_save_is_in_flight(page):
     fid = _flow(page.request)
     page.goto(f"{URL}/#/argus/{fid}/3")
     _close_panel(page)
-    page.get_by_role("button", name="Panel").click()  # the settings are the panel's Setup tab
     held = []  # the save stays in flight until continued
     page.route(f"**/api/argus/flows/{fid}", lambda route: held.append(route) if route.request.method == "PATCH" else route.continue_())
     speed = page.locator("#fs-batch")
     speed.select_option("batch")
-    page.wait_for_function("() => document.querySelector('#fs-mode').disabled")  # AC-101
+    page.wait_for_function("() => document.querySelector('#flow-mode').disabled")  # AC-101
     assert speed.is_disabled()
     held[0].continue_()
-    page.wait_for_function("() => !document.querySelector('#fs-mode').disabled")
+    page.wait_for_function("() => !document.querySelector('#flow-mode').disabled")
     assert not speed.is_disabled()
 
 
@@ -494,5 +492,5 @@ def test_a_chosen_schema_that_no_longer_exists_is_cleared_with_a_message(page):
     page.goto(f"{URL}/#/argus/{fid}/3")
     _close_panel(page)
     page.get_by_text("The schema chosen earlier no longer exists. Choose another.").wait_for()  # AC-102
-    expect(page.get_by_role("button", name="Continue to check")).to_be_disabled()  # nothing is chosen, so the step cannot move on
+    expect(page.get_by_role("button", name="Review and start")).to_be_disabled()  # nothing is chosen, so the step cannot move on
     page.wait_for_function("async (u) => (await (await fetch(u)).json()).schema_choice === null", arg=f"{API}/api/argus/flows/{fid}")  # AC-103

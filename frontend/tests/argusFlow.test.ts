@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setupTarget, askFirstLine, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, notInRun, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
+import { setupTarget, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, notInRun, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
 import { argusRows } from "../src/lib/argusStart.ts";
 import type { ArgusFlow, FlowRow, RunManifest } from "../src/types.ts";
 
@@ -219,16 +219,15 @@ test("matched and reading cells, and the Research Desk box line", () => {
   assert.equal(readingText({ pages: 5, scanned_pages: 1 }), "scanned, 1 page needs OCR");
   assert.equal(readingText({ pages: 212, scanned_pages: 0 }), "born-digital");
   assert.equal(readingText({ pages: null, scanned_pages: null }), "—");
-  assert.equal(askFirstLine([{ company_id: "a" }, { company_id: "a" }, { company_id: "b", duplicate_of: "x" }]), "2 documents · 1 company");
 });
 
-test("setupTarget: no step, the settings and documents steps go to step 1, steps 1, 3 and check show themselves, a step that does not exist goes to the furthest reached", () => {
+test("setupTarget: no step, the settings and documents steps go to step 1, steps 1 and 3 show themselves, the retired check goes to step 3, a step that does not exist goes to the furthest reached", () => {
   const flow = { flow_id: "F", run_id: "R", step: 2 };
   assert.deepEqual(setupTarget(undefined, flow), { to: "#/argus/F/1" });
   assert.deepEqual(setupTarget("settings", flow), { to: "#/argus/F/1" });
   assert.deepEqual(setupTarget("2", flow), { to: "#/argus/F/1" });
   assert.deepEqual(setupTarget("3", flow), { step: 3 });
-  assert.deepEqual(setupTarget("check", flow), { step: "check" });
+  assert.deepEqual(setupTarget("check", flow), { to: "#/argus/F/3" });
   assert.deepEqual(setupTarget("zzz", flow), { to: "#/argus/F/1" });
   assert.deepEqual(setupTarget("5", flow, "K"), { to: "#/argus/review/R/K" });
 });

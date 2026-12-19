@@ -1,4 +1,4 @@
-// Argus step 2 "I upload them": one row per company with its file name or "No file yet".
+// Argus step 1 documents: a company without a usable file shows Find in filings, Filings + websites and Upload file; a company with one shows none.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ArgusDocuments } from "../src/pages/ArgusDocuments";
@@ -21,19 +21,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Argus step 2 upload list", () => {
-  it("lists every company with its file or 'No file yet', and counts only kept-or-undecided files", () => {
+const lines = () => within(screen.getByRole("list", { name: "Documents by company" })).getAllByRole("listitem").filter((li) => li.className.includes("docs-company"));
+
+describe("Argus step 1 documents without a usable file", () => {
+  it("lists every company with its files, and offers a search only to a company without a usable one", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
-    render(<ArgusDocuments flow={flow} busy={false} act={() => {}} refresh={() => {}} onContinue={() => {}} />);
-    const list = screen.getByRole("list", { name: "Upload a file per company" });
-    const rows = within(list).getAllByRole("listitem").map((r) => r.textContent);
-    expect(rows[0]).toContain("Alpha AG");
-    expect(rows[0]).toContain("alpha-2025.pdf");
-    expect(rows[0]).toContain("Add another");
-    expect(rows[1]).toContain("No file yet");
-    expect(rows[1]).toContain("Add file");
-    expect(rows[2]).toContain("No file yet");
-    expect(screen.getByText("1 of 3 companies have a file")).toBeTruthy();
+    render(<ArgusDocuments flow={flow} busy={false} act={() => {}} refresh={() => {}} />);
+    const [alpha, beta, gamma] = lines();
+    expect(alpha.textContent).toContain("alpha-2025.pdf");
+    expect(within(alpha).queryByRole("button", { name: /Find/ })).toBeNull(); // it has a usable file: no search, only a quiet way to add another
+    expect(within(alpha).getByRole("button", { name: "Add another file for Alpha AG" })).toBeTruthy();
+    expect(beta.textContent).toContain("No document yet.");
+    expect(within(beta).getByRole("button", { name: "Upload file for Beta plc" })).toBeTruthy();
+    expect(within(beta).getByRole("button", { name: "Find Beta plc in filings" })).toBeTruthy();
+    expect(within(beta).getByRole("button", { name: "Find Beta plc in filings and websites" })).toBeTruthy();
+    // a file the user removed is not usable either
+    expect(gamma.textContent).toContain("gamma-old.pdf");
+    expect(within(gamma).getByRole("button", { name: "Upload file for Gamma SA" })).toBeTruthy();
   });
 
   it("uploads the chosen file for that company with the chosen type", () => {
@@ -43,20 +47,22 @@ describe("Argus step 2 upload list", () => {
       return new Response("{}", { status: 500 });
     }));
     const act = vi.fn((fn: () => Promise<unknown>) => void fn().catch(() => {}));
-    render(<ArgusDocuments flow={flow} busy={false} act={act} refresh={() => {}} onContinue={() => {}} />);
+    render(<ArgusDocuments flow={flow} busy={false} act={act} refresh={() => {}} />);
     const input = screen.getByLabelText("Beta plc", { exact: true }) as HTMLInputElement;
     const click = vi.spyOn(input, "click");
-    fireEvent.click(screen.getByRole("button", { name: "Add file for Beta plc" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload file for Beta plc" }));
     expect(click).toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "sustainability_report" } });
+    fireEvent.change(screen.getByLabelText(/^Type of uploaded files/), { target: { value: "sustainability_report" } });
     fireEvent.change(input, { target: { files: [new File(["x"], "beta.pdf", { type: "application/pdf" })] } });
     expect(act).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(calls)).toContain("/documents");
   });
 
-  it("disables the buttons while busy", () => {
+  it("offers one search for all companies when several have no file, and disables the buttons while busy", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
-    render(<ArgusDocuments flow={flow} busy act={() => {}} refresh={() => {}} onContinue={() => {}} />);
-    expect((screen.getByRole("button", { name: "Add file for Beta plc" }) as HTMLButtonElement).disabled).toBe(true);
+    render(<ArgusDocuments flow={flow} busy act={() => {}} refresh={() => {}} />);
+    expect(screen.getByRole("button", { name: "Find all in filings" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Upload file for Beta plc" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Find Beta plc in filings" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
