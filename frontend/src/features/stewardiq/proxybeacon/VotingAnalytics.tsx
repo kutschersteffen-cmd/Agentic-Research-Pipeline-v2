@@ -27,9 +27,19 @@ import { WidgetBuilderModal } from "./WidgetBuilderModal";
 type ScopeMode = "all" | "entity" | "fund" | "group" | "company";
 type ViewMode = "visuals" | "table";
 
+function formatDateRange(selected?: number[], available?: number[]): string {
+  const yrs = (selected && selected.length > 0 ? selected : available ?? [2023, 2024, 2025, 2026])
+    .filter((y) => Number.isFinite(y))
+    .sort((a, b) => a - b);
+  if (yrs.length === 0) return "2023–2026";
+  if (yrs.length === 1) return String(yrs[0]);
+  return `${yrs[0]}–${yrs[yrs.length - 1]}`;
+}
+
 function WidgetCard({
   spec,
   filters,
+  dateRange,
   editable,
   viewMode,
   onEdit,
@@ -38,6 +48,7 @@ function WidgetCard({
 }: {
   spec: WidgetSpec;
   filters: FilterPayload;
+  dateRange: string;
   editable: boolean;
   viewMode: ViewMode;
   onEdit: () => void;
@@ -57,7 +68,7 @@ function WidgetCard({
         <div className="vs-card-title">
           <h3>
             {spec.title}
-            {data && <span className="vs-cnt">{data.points.length}</span>}
+            <span className="vs-cnt">{dateRange}{data ? ` · ${data.points.length}` : ""}</span>
           </h3>
           {spec.subtitle && <p>{spec.subtitle}</p>}
         </div>
@@ -611,6 +622,7 @@ export function VotingAnalytics() {
   };
 
   const editable = Boolean(activeDash && !activeDash.builtin);
+  const dateRangeLabel = formatDateRange(filters.years, filtersQ.data?.years);
 
   return (
     <div className="vs-studio">
@@ -1114,7 +1126,7 @@ export function VotingAnalytics() {
                   <div className="vs-card-title">
                     <h3>
                       Governance Persistence &amp; Recurring Issue Details — {companyLabel}
-                      <span className="vs-cnt">{persistentIssues.length} recurring</span>
+                      <span className="vs-cnt">{dateRangeLabel} · {persistentIssues.length} recurring</span>
                     </h3>
                     <p>Whether DWS voted against management repeatedly for the exact same DWS guideline, and what the underlying issue is</p>
                   </div>
@@ -1195,7 +1207,7 @@ export function VotingAnalytics() {
                     <div className="vs-card-title">
                       <h3>
                         DWS Equity Positions — Legal Entities &amp; Funds
-                        <span className="vs-cnt">{entityHoldings.length} entities · {fundHoldings.length} funds</span>
+                        <span className="vs-cnt">{latestEvent?.meeting_date ? `As of ${latestEvent.meeting_date}` : dateRangeLabel} · {entityHoldings.length} entities · {fundHoldings.length} funds</span>
                       </h3>
                       <p>Legal entities and individual funds holding voting equity positions in {companyLabel}</p>
                     </div>
@@ -1434,6 +1446,7 @@ export function VotingAnalytics() {
             {companyPeersQ.data && (
               <CompanyPeerBenchmark
                 data={companyPeersQ.data}
+                dateRange={dateRangeLabel}
                 forceTable={viewMode === "table"}
                 onSelectCompany={(row) => {
                   setPeerCompany(row.company_name);
@@ -1477,6 +1490,7 @@ export function VotingAnalytics() {
           {regionalQ.data && (
             <RegionalBenchmark
               data={regionalQ.data}
+              dateRange={dateRangeLabel}
               forceTable={viewMode === "table"}
               onSelectTopic={(topic) => {
                 setDraftDash(null);
@@ -1499,6 +1513,7 @@ export function VotingAnalytics() {
           rows={categoryProposalsQ.data?.items ?? []}
           totalCount={categoryProposalsQ.data?.total ?? 0}
           loading={categoryProposalsQ.isLoading}
+          dateRange={dateRangeLabel}
           forceTable={viewMode === "table"}
           selectedRowKey={selectedProposal ? `${selectedProposal.meeting_id}-${selectedProposal.item_number}` : null}
           onSelectRow={(p) => {
@@ -1533,6 +1548,7 @@ export function VotingAnalytics() {
             key={w.widget_id}
             spec={w}
             filters={filters}
+            dateRange={dateRangeLabel}
             editable={editable}
             viewMode={viewMode}
             onEdit={() => setModalWidget({ open: true, widget: w })}
@@ -1557,6 +1573,7 @@ export function VotingAnalytics() {
           <RepeatOffendersWidget
             data={repeatOffendersQ.data}
             loading={repeatOffendersQ.isLoading}
+            dateRange={dateRangeLabel}
             onSelectCompany={(companyName) => {
               setDraftDash(null);
               setPeerCompany(companyName);
@@ -1572,6 +1589,7 @@ export function VotingAnalytics() {
           <SplitVoteDetector
             data={splitVotesQ.data}
             loading={splitVotesQ.isLoading}
+            dateRange={dateRangeLabel}
             selectedKey={
               selectedSplit
                 ? `${selectedSplit.company_name}-${selectedSplit.meeting_date}-${selectedSplit.item_number}`
@@ -1593,7 +1611,7 @@ export function VotingAnalytics() {
       {showExecutiveExtras && (
       <section className="vs-drilldown">
         <div className="pb-bar">
-          <h3>Proposal-Level Drill-Down &amp; DWS Policy Rationales (E / S / G Tagged)</h3>
+          <h3>Proposal-Level Drill-Down &amp; DWS Policy Rationales (E / S / G Tagged) <span className="vs-cnt">{dateRangeLabel}</span></h3>
           <button type="button" className="secondary" onClick={() => setShowProposals((v) => !v)}>
             {showProposals ? "Hide Table" : "Load Filtered Proposals"}
           </button>

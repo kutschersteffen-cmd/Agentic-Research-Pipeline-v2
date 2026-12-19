@@ -221,3 +221,27 @@
 .vs-ag-reason { margin-top: 4px; font-size: 11.5px; color: var(--arp-ink2); line-height: 1.35; }
 
 
+
+/* Schneeweiß minimal hairline scrollbars */
+.vs-studio,
+.vs-studio * {
+  scrollbar-width: thin;
+  scrollbar-color: #d4dce6 transparent;
+}
+.vs-studio ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.vs-studio ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vs-studio ::-webkit-scrollbar-thumb {
+  background: #d4dce6;
+  border-radius: 999px;
+}
+.vs-studio ::-webkit-scrollbar-thumb:hover {
+  background: #9fb0c4;
+}
+.vs-studio ::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -7,10 +7,12 @@ const C_PETROL = "#2E9AA6";
 export function RepeatOffendersWidget({
   data,
   loading,
+  dateRange = "2023–2026",
   onSelectCompany,
 }: {
   data?: RepeatOffendersOut;
   loading: boolean;
+  dateRange?: string;
   onSelectCompany: (companyName: string) => void;
 }) {
   const items: RepeatOffenderItemOut[] = data?.items ?? [];
@@ -22,7 +24,7 @@ export function RepeatOffendersWidget({
         <div className="vs-card-title">
           <h3>
             Portfolio-Wide Repeat Offenders &amp; Remediation Rate
-            {data && <span className="vs-cnt">{data.total_repeat_offenders} recurring</span>}
+            <span className="vs-cnt">{dateRange}{data ? ` · ${data.total_repeat_offenders} recurring` : ""}</span>
           </h3>
           <p>
             Issuers voted against for the exact same DWS guideline across 2+ years · click any issuer to open Company Analysis

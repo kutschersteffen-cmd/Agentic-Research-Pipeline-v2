@@ -34,10 +34,12 @@ export const SECTOR_OPTIONS = [
 
 export function RegionalBenchmark({
   data,
+  dateRange = "2023–2026",
   forceTable = false,
   onSelectTopic,
 }: {
   data: RegionalBenchmarkOut;
+  dateRange?: string;
   forceTable?: boolean;
   onSelectTopic?: (topic: string) => void;
 }) {
@@ -52,7 +54,7 @@ export function RegionalBenchmark({
         <article className="vs-card">
           <header className="vs-card-head">
             <div className="vs-card-title">
-              <h3>Differences &amp; Commonalities by Category</h3>
+              <h3>Differences &amp; Commonalities by Category<span className="vs-cnt">{dateRange}</span></h3>
               <p>{data.focus} vs. {data.benchmark}</p>
             </div>
           </header>
@@ -85,7 +87,7 @@ export function RegionalBenchmark({
         <article className="vs-card">
           <header className="vs-card-head">
             <div className="vs-card-title">
-              <h3>New &amp; Emerging Stewardship Topics</h3>
+              <h3>New &amp; Emerging Stewardship Topics<span className="vs-cnt">{dateRange}</span></h3>
               <p>Multi-year surge, DWS support &amp; regional hotspot · click a topic to inspect matching proposals</p>
             </div>
           </header>
@@ -181,7 +183,7 @@ export function RegionalBenchmark({
       <article className="vs-card">
         <header className="vs-card-head">
           <div className="vs-card-title">
-            <h3>Differences &amp; Commonalities by Category<span className="vs-cnt">{cats.length}</span></h3>
+            <h3>Differences &amp; Commonalities by Category<span className="vs-cnt">{dateRange} · {cats.length}</span></h3>
             <p>Sorted by largest dissent gap (pp) between {data.focus} and {data.benchmark}</p>
           </div>
         </header>
@@ -221,7 +223,7 @@ export function RegionalBenchmark({
       <article className="vs-card">
         <header className="vs-card-head">
           <div className="vs-card-title">
-            <h3>Sector Specifics ({data.focus} vs. Peer)<span className="vs-cnt">{secs.length}</span></h3>
+            <h3>Sector Specifics ({data.focus} vs. Peer)<span className="vs-cnt">{dateRange} · {secs.length}</span></h3>
             <p>Dissent rate (%) and gap across GICS sectors</p>
           </div>
         </header>
@@ -247,7 +249,7 @@ export function RegionalBenchmark({
       <article className="vs-card">
         <header className="vs-card-head">
           <div className="vs-card-title">
-            <h3>New &amp; Emerging Stewardship Topics<span className="vs-cnt">{topics.length}</span></h3>
+            <h3>New &amp; Emerging Stewardship Topics<span className="vs-cnt">{dateRange} · {topics.length}</span></h3>
             <p>Rising governance &amp; E&amp;S themes, DWS FOR support &amp; hotspots · click a topic to drill into Proposal Categories</p>
           </div>
         </header>

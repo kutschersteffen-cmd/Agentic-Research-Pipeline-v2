@@ -53,10 +53,12 @@ function PeerTable({
 
 export function CompanyPeerBenchmark({
   data,
+  dateRange = "2023–2026",
   forceTable = false,
   onSelectCompany,
 }: {
   data: CompanyPeerBenchmarkOut;
+  dateRange?: string;
   forceTable?: boolean;
   onSelectCompany: (row: CompanyPeerRowOut) => void;
 }) {
@@ -83,7 +85,7 @@ export function CompanyPeerBenchmark({
           <div className="vs-card-title">
             <h3>
               Peer Governance Spectrum — {data.peer_group_label}
-              <span className="vs-cnt">{data.peer_count} peers</span>
+              <span className="vs-cnt">{dateRange} · {data.peer_count} peers</span>
             </h3>
             <p>
               Governance performance ranked by Votes Against Management (%) — lower dissent = better performance · Peer Avg {(data.peer_avg_dissent_pct ?? 0).toFixed(1)}% · Median {(data.peer_median_dissent_pct ?? 0).toFixed(1)}%
@@ -142,7 +144,7 @@ export function CompanyPeerBenchmark({
       <article className="vs-card">
         <header className="vs-card-head">
           <div className="vs-card-title">
-            <h3>Worst Performers — Highest Votes Against<span className="vs-cnt">{worst.length}</span></h3>
+            <h3>Worst Performers — Highest Votes Against<span className="vs-cnt">{dateRange} · {worst.length}</span></h3>
             <p>Companies with the highest share of votes against management in {data.peer_group_label}</p>
           </div>
         </header>
@@ -186,7 +188,7 @@ export function CompanyPeerBenchmark({
       <article className="vs-card">
         <header className="vs-card-head">
           <div className="vs-card-title">
-            <h3>Best Performers — Lowest Votes Against<span className="vs-cnt">{best.length}</span></h3>
+            <h3>Best Performers — Lowest Votes Against<span className="vs-cnt">{dateRange} · {best.length}</span></h3>
             <p>Highest-alignment companies with minimal votes against management in {data.peer_group_label}</p>
           </div>
         </header>

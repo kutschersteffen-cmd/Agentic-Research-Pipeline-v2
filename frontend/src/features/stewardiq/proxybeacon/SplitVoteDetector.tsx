@@ -7,11 +7,13 @@ const C_VIOLET = "#6D4C9E";
 export function SplitVoteDetector({
   data,
   loading,
+  dateRange = "2023–2026",
   selectedKey,
   onSelectSplit,
 }: {
   data?: SplitVotesOut;
   loading: boolean;
+  dateRange?: string;
   selectedKey: string | null;
   onSelectSplit: (item: SplitVoteItemOut) => void;
 }) {
@@ -24,7 +26,7 @@ export function SplitVoteDetector({
         <div className="vs-card-title">
           <h3>
             Cross-Entity Split-Vote Detector
-            {data && <span className="vs-cnt">{data.split_count} split resolutions</span>}
+            <span className="vs-cnt">{dateRange}{data ? ` · ${data.split_count} split resolutions` : ""}</span>
           </h3>
           <p>
             Resolutions where DWS legal entities cast different votes on the same ballot item · click a row to inspect entity breakdown

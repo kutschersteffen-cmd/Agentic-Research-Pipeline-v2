@@ -8,6 +8,43 @@ const C_GREEN = "#1E6B4B";
 const C_RED = "#B8434A";
 const C_AMBER = "#C98A2E";
 
+const DWS_GUIDELINE_TITLES: Record<string, string> = {
+  "1.1.1": "Board Governance & Oversight",
+  "1.1.1.a": "Board Composition & Diversity",
+  "1.1.1.b": "Climate Risk Board Accountability",
+  "1.1.2": "Board Structure & Committees",
+  "1.1.3": "Annual Board Elections (Declassified Board)",
+  "1.1.4": "Director Accountability & Attendance",
+  "1.1.5": "Separation of Chair and CEO Roles",
+  "1.1.6": "Audit & Remuneration Committee Independence",
+  "1.1.7": "Board Tenure & Refreshment",
+  "1.1.8": "Board Gender & Skills Diversity",
+  "1.1.9": "Director Overboarding / Mandate Limits",
+  "1.2.1": "Supervisory Board Independence",
+  "1.2.8": "Board Independence Threshold",
+  "2.1.1": "Executive Remuneration & Pay-for-Performance",
+  "2.1.2": "Variable Pay Cap & Long-Term Incentives",
+  "2.1.3": "Remuneration Disclosure & KPI Rigor",
+  "2.2.1": "Severance & Change-in-Control Terms",
+  "3.1.1": "Financial Statements & Discharge",
+  "3.2.1": "External Auditor Appointment & Fees",
+  "3.2.8": "External Auditor Tenure & Independence",
+  "4.1.1": "Shareholder Rights & Voting Structure",
+  "4.1.2": "One-Share-One-Vote / Dual-Class Opposition",
+  "5.1.1": "Capital Issuance Without Pre-Emptive Rights",
+  "5.1.2": "Share Repurchase & Dilution Limits",
+  "6.1.1": "Climate Transition Plan & Net-Zero Targets",
+  "7.2.4": "Environmental & Social Risk Disclosure",
+};
+
+function guidelineHeadline(clause: string, fallbackCategory?: string): string {
+  const clean = clause.replace(/^§/, "").trim();
+  if (DWS_GUIDELINE_TITLES[clean]) return DWS_GUIDELINE_TITLES[clean];
+  const prefix = clean.split(".").slice(0, 3).join(".");
+  if (DWS_GUIDELINE_TITLES[prefix]) return DWS_GUIDELINE_TITLES[prefix];
+  return fallbackCategory || "DWS Corporate Governance Guideline";
+}
+
 type SortCol =
   | "meeting_date"
   | "company_name"
@@ -37,6 +74,7 @@ export function ProposalCategoryExplorer({
   rows,
   totalCount,
   loading,
+  dateRange = "2023–2026",
   forceTable = false,
   selectedRowKey,
   onSelectRow,
@@ -48,6 +86,7 @@ export function ProposalCategoryExplorer({
   rows: ProposalRowOut[];
   totalCount: number;
   loading: boolean;
+  dateRange?: string;
   forceTable?: boolean;
   selectedRowKey: string | null;
   onSelectRow: (row: ProposalRowOut) => void;
@@ -186,8 +225,8 @@ export function ProposalCategoryExplorer({
         <article className="vs-card">
           <header className="vs-card-head">
             <div className="vs-card-title">
-              <h3>Vote Decision Split — {selectedCategory || "All Categories"}</h3>
-              <p>DWS vote breakdown within the active proposal category</p>
+              <h3>Vote Decision Split — {selectedCategory || "All Categories"}<span className="vs-cnt">{dateRange}</span></h3>
+              <p>DWS vote breakdown within the active proposal category ({dateRange})</p>
             </div>
           </header>
           <div className="vs-card-body" style={{ minHeight: 170 }}>
@@ -229,7 +268,7 @@ export function ProposalCategoryExplorer({
             <div className="vs-card-title">
               <h3>
                 Top Triggered DWS Guidelines
-                <span className="vs-cnt">{stats.guidelines.length}</span>
+                <span className="vs-cnt">{dateRange} · {stats.guidelines.length}</span>
               </h3>
               <p>Click any guideline to filter line items below &amp; inspect in the right panel</p>
             </div>
@@ -239,7 +278,7 @@ export function ProposalCategoryExplorer({
               <p className="vs-muted">No policy guidelines triggered in the loaded items.</p>
             ) : forceTable ? (
               <table className="pb-rows vs-table">
-                <thead><tr><th>DWS Guideline</th><th className="vs-num">Items</th></tr></thead>
+                <thead><tr><th>DWS Guideline</th><th>Headline</th><th className="vs-num">Items</th></tr></thead>
                 <tbody>
                   {stats.guidelines.map(([gl, cnt]) => (
                     <tr
@@ -251,7 +290,8 @@ export function ProposalCategoryExplorer({
                       }}
                       style={{ cursor: "pointer" }}
                     >
-                      <td className="vs-mono"><strong>§{gl}</strong></td>
+                      <td className="vs-mono" style={{ whiteSpace: "nowrap" }}><strong>§{gl}</strong></td>
+                      <td>{guidelineHeadline(gl, selectedCategory || undefined)}</td>
                       <td className="vs-num vs-mono">{cnt}</td>
                     </tr>
                   ))}
@@ -261,6 +301,7 @@ export function ProposalCategoryExplorer({
               <div className="vs-hbars">
                 {stats.guidelines.map(([gl, cnt]) => {
                   const active = guidelineFilter === gl;
+                  const title = guidelineHeadline(gl, selectedCategory || undefined);
                   return (
                     <div
                       key={gl}
@@ -279,13 +320,16 @@ export function ProposalCategoryExplorer({
                         }
                       }}
                       style={{
-                        gridTemplateColumns: "110px minmax(0, 1fr) 54px",
+                        gridTemplateColumns: "minmax(185px, 250px) minmax(0, 1fr) 44px",
                         cursor: "pointer",
                         opacity: guidelineFilter && !active ? 0.55 : 1,
                       }}
-                      title={`Filter line items by DWS Guideline §${gl}`}
+                      title={`§${gl} — ${title} (click to filter line items)`}
                     >
-                      <span className="vs-hbar-lbl vs-mono" style={{ fontWeight: active ? 700 : undefined }}>§{gl}</span>
+                      <span className="vs-hbar-lbl" style={{ fontWeight: active ? 700 : undefined }}>
+                        <strong className="vs-mono" style={{ marginRight: 6 }}>§{gl}</strong>
+                        <span className="vs-muted">{title}</span>
+                      </span>
                       <div className="vs-hbar-track">
                         <div className="vs-hbar-fill" style={{ width: `${(cnt / maxGl) * 100}%`, background: active ? C_NAVY : C_PETROL }} />
                       </div>
@@ -305,7 +349,7 @@ export function ProposalCategoryExplorer({
           <div className="vs-card-title">
             <h3>
               Proposal-Level Drill-Down &amp; DWS Policy Rationales (E / S / G Tagged) — {selectedCategory || "All Categories"}
-              <span className="vs-cnt">{sortedRows.length} of {totalCount.toLocaleString("en-US")} items</span>
+              <span className="vs-cnt">{dateRange} · {sortedRows.length} of {totalCount.toLocaleString("en-US")} items</span>
             </h3>
             <p>Scroll through all matching line items · click any column header to sort · click any row for full rationale</p>
           </div>
@@ -348,7 +392,7 @@ export function ProposalCategoryExplorer({
           </select>
           <select aria-label="Filter by DWS guideline" value={guidelineFilter} onChange={(e) => setGuidelineFilter(e.target.value)}>
             <option value="">All Guidelines (§)</option>
-            {facetOptions.guidelines.map((g) => <option key={g} value={g}>§{g}</option>)}
+            {facetOptions.guidelines.map((g) => <option key={g} value={g}>§{g} — {guidelineHeadline(g)}</option>)}
           </select>
           <input
             type="search"
