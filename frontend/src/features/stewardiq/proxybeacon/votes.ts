@@ -34,7 +34,6 @@ export const voteKeys = {
   policy: ["stewardiq", "vote", "policy"] as const,
   split: (meeting: string) => ["stewardiq", "vote", "split", meeting] as const,
   splitSummary: ["stewardiq", "vote", "split-summary"] as const,
-  mandates: ["stewardiq", "vote", "mandates"] as const,
   rules: (mandate: string) => ["stewardiq", "vote", "rules", mandate] as const,
 };
 
@@ -87,7 +86,6 @@ export const votesApi = {
     typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
   split: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/split", meetingPath(id)).then((r) => unwrap(r)),
   splitSummary: () => typedApi.GET("/api/stewardship/voting/split-summary").then((r) => unwrap(r)),
-  mandates: () => typedApi.GET("/api/stewardship/mandates").then((r) => unwrap(r).mandates.filter((m) => m.kind === "client")),
   /** A mandate's client exceptions of the type `voting_override`. */
   votingRules: (mandate_id: string) =>
     typedApi.GET("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } } })

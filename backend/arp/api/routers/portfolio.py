@@ -238,8 +238,24 @@ def list_monitoring_rules(store: PortfolioStore = Depends(get_portfolio_store)) 
     return store.list_rules()
 
 
+HOLDINGS_RULE_TYPES = ("concentration_threshold", "portfolio_aggregate_threshold")  # their alerts carry weights
+
+
+def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) -> list[Alert]:
+    """Without the holdings grant, an alert of a holdings rule keeps its status and names but not its figures."""
+    if "holdings_reader" in principal.roles:
+        return alerts
+    types = {r.rule_id: r.rule_type for r in store.list_rules()}
+    return [a.model_copy(update={"observed_value": None, "data_point_values": None, "rationale": "Needs holdings access."})
+            if types.get(a.rule_id) in HOLDINGS_RULE_TYPES or a.scope_id.startswith("portfolio__") else a for a in alerts]
+
+
 @router.post("/monitoring/rules", response_model=AlertRule)
-def create_monitoring_rule(rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store)) -> AlertRule:
+def create_monitoring_rule(
+    rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> AlertRule:
+    if rule.rule_type in HOLDINGS_RULE_TYPES and "holdings_reader" not in principal.roles:  # evaluating it would list the weights
+        raise HTTPException(403, "Requires role 'holdings_reader'")
     store.save_rule(rule)
     return rule
 
@@ -273,8 +289,10 @@ def clear_monitoring_rule_alerts(
 
 
 @router.get("/monitoring/alerts", response_model=list[Alert])
-def list_monitoring_alerts(status: AlertStatus | None = None, store: PortfolioStore = Depends(get_portfolio_store)) -> list[Alert]:
-    return monitoring_evaluator.named_alerts(store, monitoring_evaluator.list_alerts(store, status=status))
+def list_monitoring_alerts(
+    status: AlertStatus | None = None, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> list[Alert]:
+    return _redacted(monitoring_evaluator.named_alerts(store, monitoring_evaluator.list_alerts(store, status=status)), store, principal)
 
 
 class AlertTransitionRequest(BaseModel):
@@ -300,7 +318,7 @@ def transition_monitoring_alert(
         )
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
-    return monitoring_evaluator.named_alerts(store, [alert])[0]
+    return _redacted(monitoring_evaluator.named_alerts(store, [alert]), store, principal)[0]
 
 
 @router.post("/monitoring/evaluate-now")

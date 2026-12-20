@@ -8,9 +8,9 @@ const NOTE_MIN = 20;
 
 /** "Client mandates and split voting" on Policy and backtest: each client mandate's voting rules, and what each mandate votes per item of a meeting. */
 export function Mandates({ positions, titles, meetingParam }: { positions: Position[]; titles: Map<string, string>; meetingParam: string | null }) {
-  const mandates = useQuery({ queryKey: voteKeys.mandates, queryFn: votesApi.mandates });
+  // the split summary names every client mandate without its holdings, so this section works without the holdings grant
   const summary = useQuery({ queryKey: voteKeys.splitSummary, queryFn: votesApi.splitSummary });
-  const list = mandates.data ?? [];
+  const list = summary.data?.mandates ?? [];
   const rules = useQueries({ queries: list.map((m) => ({ queryKey: voteKeys.rules(m.mandate_id), queryFn: () => votesApi.votingRules(m.mandate_id) })) });
   const [adding, setAdding] = useState<string | null>(null);
   const me = useMe();
@@ -19,8 +19,8 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
   return (
     <section aria-label="Client mandates and split voting">
       <h2>Client mandates and split voting</h2>
-      {mandates.isError && <p className="error-text" role="alert">The mandates could not be loaded: {errorDetail(mandates.error)}</p>}
-      {mandates.isSuccess && list.length === 0 && <p className="muted">No client mandates yet. Tag a portfolio with client:&lt;id&gt; to add one.</p>}
+      {summary.isError && <p className="error-text" role="alert">The mandates could not be loaded: {errorDetail(summary.error)}</p>}
+      {summary.isSuccess && list.length === 0 && <p className="muted">No client mandates yet. Tag a portfolio with client:&lt;id&gt; to add one.</p>}
       {list.length > 0 && (
         <div className="table-wrap">
           <table className="pb-table pb-mandates">
