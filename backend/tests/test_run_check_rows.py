@@ -74,3 +74,28 @@ def test_the_kept_copy_follows_new_rows_and_never_leaks_between_runs(rs, r1):
 
     assert [r["issuer_key"] for r in rs.read_check_rows(r1)] == ["I", "J"]
     assert rs.read_check_rows(r2) == []
+
+
+def test_a_walk_over_more_runs_than_the_old_16_still_hits_the_kept_copies(rs, r1):
+    """The readers walk every run in order: a cap in runs smaller than the walk would evict each run just before it is needed."""
+    run_ids = [f"{r1}-{i}" for i in range(20)]
+    for run_id in run_ids:
+        rs.save_manifest(RunManifest(run_id=run_id, run_type="extraction"))
+        rs.append_result(run_id, _row())
+    first = [rs.read_check_rows(run_id) for run_id in run_ids]
+
+    assert all(rs.read_check_rows(run_id) is kept for run_id, kept in zip(run_ids, first, strict=True))
+
+
+def test_the_kept_copies_are_capped_by_rows(rs, r1, monkeypatch):
+    from arp.db import runs
+
+    monkeypatch.setattr(runs, "_CHECK_ROWS_KEPT_ROWS", 2)
+    run_ids = [f"{r1}-{i}" for i in range(3)]
+    for run_id in run_ids:
+        rs.save_manifest(RunManifest(run_id=run_id, run_type="extraction"))
+        rs.append_result(run_id, _row())
+    first = [rs.read_check_rows(run_id) for run_id in run_ids]
+
+    assert rs.read_check_rows(run_ids[2]) is first[2]  # the newest stays
+    assert rs.read_check_rows(run_ids[0]) is not first[0]  # the oldest was evicted, read again

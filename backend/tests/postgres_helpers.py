@@ -29,7 +29,7 @@ def reset_postgres_tables(dsn: str) -> None:
     from arp.db.postgres import get_engine
     from arp.db.postgres_models import Base
 
-    runs._CHECK_ROWS_KEPT.clear()  # RESTART IDENTITY below reuses result ids, which the kept copies are keyed on
+    runs.clear_check_rows_kept()  # RESTART IDENTITY below reuses result ids, which the kept copies are keyed on
     engine = get_engine(dsn)
     with engine.begin() as conn:
         existing = set(inspect(conn).get_table_names())

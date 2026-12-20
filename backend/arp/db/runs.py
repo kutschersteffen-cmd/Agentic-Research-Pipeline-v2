@@ -95,8 +95,16 @@ FROM run_results r WHERE r.run_id = :run_id ORDER BY r.id
 
 
 # (dsn, run_id) -> ((result row count, newest result id), `read_check_rows` of that run), per process, oldest first out.
+# Capped by rows, not runs: the readers walk every run in a fixed order, so a cap below the number of runs would evict
+# exactly the run needed next and never hit. A reduced row is about 2 kB, so 50,000 rows are about 100 MB per process.
 _CHECK_ROWS_KEPT: dict[tuple[str, str], tuple[tuple[int, int | None], list[dict]]] = {}
-_CHECK_ROWS_KEPT_RUNS = 16
+_CHECK_ROWS_KEPT_ROWS = 50_000
+_CHECK_ROWS_LOCK = threading.Lock()
+
+
+def clear_check_rows_kept() -> None:
+    with _CHECK_ROWS_LOCK:
+        _CHECK_ROWS_KEPT.clear()
 
 
 class ReviewRows(NamedTuple):
@@ -219,13 +227,17 @@ class RunStore:
             # Result rows are only inserted (a key already stored is skipped) or deleted with the run, and ids only grow,
             # so (row count, newest id) identifies the rows: the reduced copy is kept per process while it is unchanged.
             count, newest = s.execute(select(func.count(), func.max(RunResult.id)).where(RunResult.run_id == run_id)).one()
-            kept = _CHECK_ROWS_KEPT.get((self.dsn, run_id))
+            with _CHECK_ROWS_LOCK:
+                kept = _CHECK_ROWS_KEPT.get((self.dsn, run_id))
             if kept is not None and kept[0] == (count, newest):
                 return kept[1]
             rows = list(s.scalars(text(_CHECK_ROWS_SQL), {"run_id": run_id}))
-        if len(_CHECK_ROWS_KEPT) >= _CHECK_ROWS_KEPT_RUNS:
-            _CHECK_ROWS_KEPT.pop(next(iter(_CHECK_ROWS_KEPT)), None)
-        _CHECK_ROWS_KEPT[(self.dsn, run_id)] = ((count, newest), rows)
+        with _CHECK_ROWS_LOCK:
+            _CHECK_ROWS_KEPT.pop((self.dsn, run_id), None)
+            while _CHECK_ROWS_KEPT and sum(len(v[1]) for v in _CHECK_ROWS_KEPT.values()) + len(rows) > _CHECK_ROWS_KEPT_ROWS:
+                del _CHECK_ROWS_KEPT[next(iter(_CHECK_ROWS_KEPT))]
+            if len(rows) <= _CHECK_ROWS_KEPT_ROWS:
+                _CHECK_ROWS_KEPT[(self.dsn, run_id)] = ((count, newest), rows)
         return rows
 
     def append_error(self, run_id: str, row: dict) -> None:
