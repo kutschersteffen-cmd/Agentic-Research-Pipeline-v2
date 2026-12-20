@@ -5240,6 +5240,7 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
+        "format": "binary",
         "type": "string"
        },
        {
@@ -5322,6 +5323,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5347,6 +5349,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5394,6 +5397,7 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
+       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -5410,6 +5414,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5424,6 +5429,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5438,6 +5444,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5452,6 +5459,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5466,6 +5474,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5491,6 +5500,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5505,6 +5515,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5539,6 +5550,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5600,6 +5612,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5614,6 +5627,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5628,6 +5642,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5649,6 +5664,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5670,6 +5686,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5708,6 +5725,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5739,6 +5757,7 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5755,6 +5774,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5769,6 +5789,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5810,6 +5831,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5824,6 +5846,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5831,6 +5854,7 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
+       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5858,6 +5882,7 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
+      "format": "binary",
       "title": "File",
       "type": "string"
      }
