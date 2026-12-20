@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
+from arp.agent.read_args import ReadArgError, names_line, resolve_read_args, similar_metrics_suffix
 from arp.agent.skills import ROUTE_ORDER, Skill
 from arp.core.auth import Principal
 from arp.db.companies import company_for
@@ -41,6 +43,7 @@ You route one question about an investment research tool's data to one route. Yo
 
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
+In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
@@ -64,6 +67,18 @@ class TurnRouting(BaseModel):
     reason: str
 
 
+def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None:
+    """The values of the enum an argument's schema is, or leads to through `anyOf` and `$ref`; `None` left out."""
+    if "$ref" in spec:
+        spec = defs.get(spec["$ref"].rsplit("/", 1)[-1], {})
+    if "enum" in spec:
+        return [v for v in spec["enum"] if v is not None]
+    for member in spec.get("anyOf", []):
+        if isinstance(member, dict) and (found := _enum_values(member, defs)) is not None:
+            return found
+    return None
+
+
 def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
     """Strip verbose JSON Schema metadata (titles, descriptions, defaults, $defs) so router prompts stay ~70% smaller."""
     props = schema.get("properties")
@@ -73,8 +88,11 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
     for name, spec in props.items():
         if not isinstance(spec, dict):
             continue
+        enum = _enum_values(spec, schema.get("$defs", {}))
         if "enum" in spec:
             compact_props[name] = {"enum": spec["enum"]}
+        elif enum is not None:
+            compact_props[name] = {"enum": enum}
         elif "type" in spec:
             compact_props[name] = spec["type"]
         elif "anyOf" in spec:
@@ -172,7 +190,8 @@ def try_fast_route(
             standalone_question=clean_q,
             reason="Fast-path deterministic route to stewardship policy & approved library.",
         )
-    if has_eng and _ENG_ALONE_RE.search(clean_q) and not has_vote and not has_policy and allowed("query_stewardship"):
+    if (has_eng and _ENG_ALONE_RE.search(clean_q) and not has_vote and not has_policy and context.get("company_id")
+            and allowed("query_stewardship")):
         return TurnRouting(
             route="read", capability="query_stewardship",
             args={**base_scope, "include_activities": True},
@@ -182,8 +201,10 @@ def try_fast_route(
     return None
 
 
-def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None) -> str:
-    parts = [f"Question: {question}", f"Context: {json.dumps(context)}"]
+def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None, *,
+                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = ()) -> str:
+    parts = [f"Question: {question}", f"Context: {json.dumps(context)}",
+             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes)])]
     if earlier_summary:
         parts.append(f"Earlier thread summary:\n{earlier_summary}")
     parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
@@ -252,6 +273,10 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
     try:
+        args = resolve_read_args(cap.id, args, who)
+    except ReadArgError as exc:
+        return failed(str(exc))
+    try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
         first = exc.errors()[0]
@@ -259,7 +284,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         return {"status": "done", "result": cap.handler(req, who)}
     except READ_ERRORS as exc:
-        return failed(str(exc))
+        return failed(str(exc) + similar_metrics_suffix(str(exc)))
 
 
 class TurnStore:
