@@ -483,11 +483,10 @@ SLIM_FIELD_KEYS = (
 
 def _slim(row: dict) -> dict:
     """The row with each field cut to `SLIM_FIELD_KEYS` and its best citation (the first grounded one, else the first)."""
-    fields = [
-        {k: f[k] for k in SLIM_FIELD_KEYS if k in f}
-        | {"citations": [c for c in [next((c for c in f.get("citations", []) if c.get("grounded")), None) or next(iter(f.get("citations", [])), None)] if c]}
-        for f in row["fields"]
-    ]
+    fields = []
+    for f in row["fields"]:
+        cites = f.get("citations", [])
+        fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [c for c in cites if c.get("grounded")][:1] or cites[:1]})
     return row | {"fields": fields}
 
 

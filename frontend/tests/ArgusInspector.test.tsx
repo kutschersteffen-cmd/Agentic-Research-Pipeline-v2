@@ -21,7 +21,7 @@ function stub(viewer = false, named = false) {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/runs") return json({ runs: [run] });
     if (url.pathname === "/api/runs/R/calls") return json(calls);
-    if (named && url.pathname === "/api/extraction/runs/R/results") return json({ total: 1, results: [{ company_id: "C", name: "Acme", fields: [{ field_id: "F", field_name: "Scope 1 emissions" }] }] });
+    if (named && url.pathname === "/api/extraction/runs/R/results/summary") return json({ companies: 1, fields: [{ field_id: "F", field_name: "Scope 1 emissions", found: 0 }] });
     if (url.pathname === "/api/runs/R/progress") return json({ companies: [{ company_id: "C", name: "Acme", percent: 100, stages: {} }] });
     const m = /^\/api\/model-calls\/(\d+)$/.exec(url.pathname);
     if (m) return json({ ...calls[Number(m[1]) - 1], system: null, prompt: viewer ? null : `PROMPT-${m[1]}`, answer: viewer ? null : { v: Number(m[1]) }, redacted: viewer });

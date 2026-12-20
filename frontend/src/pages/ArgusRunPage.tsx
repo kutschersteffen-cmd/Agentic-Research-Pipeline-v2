@@ -126,7 +126,6 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const total = (companies + pending.length) * fields.length;
   const done = runWide ? runWide.fields.reduce((n, f) => n + f.found, 0) : records.reduce((n, r) => n + fields.filter(([id]) => hasValue(cell(r, id))).length, 0);
   const percent = total ? Math.floor((100 * done) / total) : 0;
-  const shown = records;
   const matching = results.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(matching / PAGE_SIZE));
   const lastPage = page + 1 >= pages;
@@ -140,6 +139,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     queryKey: ["run", runId, "result", at?.company],
     queryFn: () => api.getExtractionResultsPage(runId, { limit: 1, company_id: [at?.company ?? ""] }),
     enabled: !!at,
+    staleTime: Infinity, // a stored company's row does not change
     select: (d) => d.results[0],
   }).data;
   const pickedField = pickedRecord && at ? (fullRecord?.fields.find((f) => f.field_id === at.field) ?? cell(pickedRecord, at.field)) : undefined;
@@ -183,7 +183,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 <tr><th scope="col">Company</th>{fields.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
+                {records.map((r) => (
                   <tr key={r.company_id}>
                     <th scope="row">{r.name}</th>
                     {fields.map(([id]) => {
