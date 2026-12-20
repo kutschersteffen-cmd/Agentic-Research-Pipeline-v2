@@ -24,6 +24,7 @@ from arp.storage.run_store import RunStore
 logger = logging.getLogger(__name__)
 
 RUN_ATTEMPTS = 3  # a lost worker costs at most two repeats: attempts 2 and 3 resume, skipping the companies already done
+PLAN_ATTEMPTS = 3  # attempts 2 and 3 resume: `run_plan` reuses the calls that finished
 REFINE_TIMEOUT_S = 30 * 60
 DESK_UPLOAD_TIMEOUT_S = 60 * 60
 DESK_TURN_TIMEOUT_S = 30 * 60
@@ -156,6 +157,7 @@ def register_job_kinds() -> None:
     register_kind(JobKind("refine_turn", job_handlers.refine_turn, timeout_s=REFINE_TIMEOUT_S,
                           on_fail=_and_run_failed(job_handlers.refine_turn_gave_up), sweep=refine_turns.sweep))
     # Kinds with one attempt, that end the row they own themselves, and a sweep for the rows left `running` with no job.
+    register_kind(JobKind("plan_run", job_handlers.plan_run, max_attempts=PLAN_ATTEMPTS, on_fail=job_handlers.plan_run_gave_up))
     register_kind(JobKind("desk_upload", job_handlers.desk_upload, timeout_s=DESK_UPLOAD_TIMEOUT_S,
                           on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,

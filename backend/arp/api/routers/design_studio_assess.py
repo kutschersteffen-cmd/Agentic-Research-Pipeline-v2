@@ -4,8 +4,10 @@ POST an analyst (router-level `authorize`)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
@@ -31,16 +33,11 @@ from arp.domains.transition.framework_companies import (
     company_refs,
 )
 from arp.domains.transition.framework_engine import FrameworkCompanyDetail, FrameworkCompanyRow
+from arp.domains.transition.framework_exports import render_company_report_md
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.framework_templates import TEMPLATES, FrameworkTemplateList
-from arp.domains.transition.frameworks import FrameworkScoring, check_scoring
-from arp.domains.transition.scoring_architectures import (
-    ArchitectureEvalResponse,
-    WhatIfRequest,
-    evaluate_architecture,
-    render_company_report_md,
-)
-from arp.domains.transition.store import NotFound
+from arp.domains.transition.frameworks import FrameworkScoring, check_scored, check_scoring
+from arp.domains.transition.store import Invalid, NotFound
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 F = "/frameworks/{framework_id}"
@@ -54,6 +51,7 @@ class FrameworkCompanyList(BaseModel):
 
 class FrameworkTryRequest(BaseModel):
     scoring: FrameworkScoring
+    scores: dict[str, Any] = Field(default_factory=dict)  # what-if: component id -> a score from 0 to 100, checked in `_scores`
 
 
 def assessments_dep(settings: Settings = Depends(settings_dep)) -> AssessmentStore:
@@ -93,13 +91,29 @@ def get_company(framework_id: str, ref: str, store: FrameworkStore = Depends(fra
     return _detail(store.live(framework_id), ref)
 
 
+def _scores(raw: dict[str, Any], scoring: dict) -> dict[str, float]:
+    known = {c["id"] for c in scoring["components"]}
+    for component, score in raw.items():
+        if component not in known:
+            raise Invalid(f"Unknown component: {component}.")
+        if isinstance(score, bool) or not isinstance(score, int | float) or not 0 <= score <= 100:
+            raise Invalid("A score is between 0 and 100.")
+    return {component: float(score) for component, score in raw.items()}
+
+
 @router.post(F + "/companies/{ref}/try", response_model=FrameworkCompanyDetail)
 def try_scoring(framework_id: str, ref: str, req: FrameworkTryRequest, store: FrameworkStore = Depends(frameworks_dep)) -> dict:
-    """The company's detail under `scoring` instead of the live one. Nothing is stored."""
+    """The company's detail under `scoring` instead of the live one, with the scores in `scores` (a what-if) in place of
+    the company's own for those components. Nothing is stored."""
     live = store.live(framework_id)
     scoring = req.scoring.model_dump()
     check_scoring(scoring)
-    return _detail({**live, "scoring": scoring}, ref)
+    check_scored(scoring)
+    scores = _scores(req.scores, scoring)
+    found = company_details({**live, "scoring": scoring}, ref, scores).get(ref)
+    if found is None:
+        raise NotFound(f"Unknown company: {ref}.")
+    return found
 
 
 @router.post(F + "/assessments", status_code=201, response_model=FrameworkAssessment)
@@ -143,21 +157,6 @@ def framework_barriers(framework_id: str, store: FrameworkStore = Depends(framew
 def add_barrier_criterion(framework_id: str, req: NewFrameworkCriterion, store: FrameworkStore = Depends(frameworks_dep),
                           user: Principal = Depends(current_user)) -> dict:
     return add_criterion(store.live_or_latest(framework_id), req, user.user_id)
-
-
-@router.post(F + "/companies/{ref}/what-if", response_model=ArchitectureEvalResponse)
-def what_if_company(
-    framework_id: str,
-    ref: str,
-    req: WhatIfRequest,
-    store: FrameworkStore = Depends(frameworks_dep),
-) -> ArchitectureEvalResponse:
-    """Ephemeral what-if evaluation across all 4 architectures without mutating stored facts."""
-    _ = ref
-    fw = store.live_or_latest(framework_id)
-    scoring = req.scoring.model_dump() if req.scoring is not None else fw["scoring"]
-    check_scoring(scoring)
-    return evaluate_architecture(scoring, fw.get("indicators", []), req.overrides)
 
 
 @router.get(F + "/companies/{ref}/report.md")

@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-12-20-run-inputs-in-postgres.md. Idempotent (a
 alone, the stream constraint is dropped and re-made). Imports nothing from `arp`.
 
 Revision ID: 0031_run_inputs
-Revises: 0028_vds_voting_analytics
+Revises: 0030_plan_run_unique
 Create Date: 2026-12-20
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision: str = "0031_run_inputs"
-down_revision: str | Sequence[str] | None = "0028_vds_voting_analytics"
+down_revision: str | Sequence[str] | None = "0030_plan_run_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -11,6 +11,8 @@ green, the `evaluator` skill checks the spec's `evaluator` rows in the running a
 Hidden acceptance tests live in the private `holdout` repo, written by the `test-writer` skill in a
 session that never works on the implementation; the Holdout acceptance job runs them on PRs that say
 `Spec: <slug>` and prints only `AC-n pass|fail` (docs-only PRs skip it). Never attach `holdout` to an implementing session.
+A full Holdout run (nightly, or `Holdout: full`) is a ratchet: it fails only on a failing row that is not in
+`.github/holdout_known_failures.txt`; a row you fix comes off that list (the run prints `listed row no longer fails: <row>`).
 If CI goes red on `main` after a merge, the Main guard workflow opens a `Revert <sha>` PR (or an issue);
 merge it, or close it when a fix is already on the way.
 To run a feature through all of this, start a cloud session and type `/factory <feature>`: the
@@ -162,8 +164,8 @@ Rules:
   a request is a row in the `jobs` table: `enqueue`/`enqueue_run` (`arp/job_runtime/jobs.py`), its handler registered
   in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
   the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call (there are
-  none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill), `orchestration/plan_worker.py`
-  (one per plan) and `job_runtime/jobs.py`; they are debt, not a pattern to copy. A run's input and side files
+  none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill) and `job_runtime/jobs.py` (the heartbeat);
+  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`). A run's input and side files
   (`runs/<run_id>/step_settings.json`, `inputs.json`, ...) are still files, so the API and the worker need the same disk.
 - **Database.** Postgres is the system of record and startup requires a DSN, but it is not yet the only store: StewardIQ
   policy and draft stores, reports, run input files, saved universes and some state directories are still files, and a

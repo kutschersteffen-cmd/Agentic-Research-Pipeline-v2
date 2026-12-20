@@ -35,36 +35,14 @@ logger = logging.getLogger(__name__)
 
 
 class RunBusy(NotConfigured):
-    """Another worker already holds this run's lease."""
-
-
-_LEASE_NS = 0x41525054  # "ARPT": keeps run leases apart from any other advisory lock user
-_LEASE = text("SELECT pg_try_advisory_lock(:ns, hashtext(:id))")
+    """The run (or plan) already has an active job."""
 
 
 @lru_cache
 def _lease_engine(dsn: str) -> Engine:
-    """No pool: a lease holds its connection for the whole run, which must not use up the app's pool."""
+    """No pool: a heartbeat must not wait for the app's pool."""
     connect_args = {} if "connect_timeout" in dsn else {"connect_timeout": _CONNECT_TIMEOUT_SECONDS}
     return create_engine(dsn, poolclass=NullPool, connect_args=connect_args)
-
-
-@contextmanager
-def run_lease(run_store: RunStore, run_id: str) -> Iterator[None]:
-    """One worker per run, across processes and machines: a Postgres advisory lock on the run id,
-    held on its own connection. Raises RunBusy if another session holds it. Freed when the holder
-    exits, or when its connection dies, so a crashed worker never leaves a run stuck."""
-    # ponytail: a dropped lease connection frees the lease while the worker runs on; a heartbeat that
-    # stops the worker is the upgrade path.
-    key = {"ns": _LEASE_NS, "id": run_id}
-    with _lease_engine(run_store.dsn).connect() as conn:
-        got = conn.scalar(_LEASE, key)
-        conn.commit()  # the session-level lock outlives the transaction; no transaction stays open
-        if not got:
-            raise RunBusy(f"Run {run_id} already has a worker")
-        # No unlock: closing the unpooled connection ends the session, which frees the lock, and an
-        # unlock on a connection that already died would replace the run's own outcome.
-        yield
 
 
 def traceback_tail(exc: BaseException, limit: int = 8000) -> str:
@@ -119,12 +97,13 @@ def collect_jobs() -> Iterator[list[int]]:
 
 
 _in_process_tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
+_in_process_threads: set[threading.Thread] = set()  # jobs started off the event loop (`join_in_process_jobs` waits for them)
 
 
 def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, batch_id: str | None = None,
             batch_index: int | None = None) -> int:
-    """Inserts a `queued` job and returns its id. With `run_id` and an active job for that run it raises `RunBusy`
-    and inserts nothing."""
+    """Inserts a `queued` job and returns its id. With `run_id` and an active job for that run (or a `plan_run` for a
+    plan that has one) it raises `RunBusy` and inserts nothing."""
     if kind not in _KINDS:
         raise ValueError(f"Unknown job kind {kind!r}")
     insert = text(
@@ -139,6 +118,8 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
     except IntegrityError as exc:
         if run_id is not None and "uq_jobs_active_run" in str(exc):
             raise RunBusy(f"Run {run_id} already has a worker") from None
+        if "uq_jobs_active_plan" in str(exc):
+            raise RunBusy(f"Plan {params.get('plan_id')} already has a worker") from None
         raise
     if (collected := _COLLECTED.get()) is not None:
         collected.append(job_id)
@@ -195,11 +176,29 @@ def _maybe_run_in_process(job_id: int) -> None:
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
-        threading.Thread(target=lambda: asyncio.run(run_now(settings, [job_id])), daemon=True).start()
+        thread = threading.Thread(target=lambda: _run_in_thread(settings, job_id), name=f"in-process job {job_id}", daemon=True)
+        _in_process_threads.add(thread)
+        thread.start()
         return
     task = loop.create_task(run_now(settings, [job_id]))
     _in_process_tasks.add(task)
     task.add_done_callback(_in_process_tasks.discard)
+
+
+def _run_in_thread(settings: Settings, job_id: int) -> None:
+    try:
+        asyncio.run(run_now(settings, [job_id]))
+    finally:
+        _in_process_threads.discard(threading.current_thread())
+
+
+def join_in_process_jobs(timeout: float = 60.0) -> None:
+    """Tests only: waits for the jobs `ARP_JOBS_IN_PROCESS` started in threads, so none outlives its test and
+    queries the next test's tables."""
+    for thread in list(_in_process_threads):
+        thread.join(timeout)
+        if thread.is_alive():
+            raise RuntimeError(f"An in-process job thread was still running after {timeout:.0f} s: {thread.name}")
 
 
 def cancel_queued(dsn: str, run_id: str) -> bool:

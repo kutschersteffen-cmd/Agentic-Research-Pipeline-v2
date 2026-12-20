@@ -6,8 +6,10 @@ import time
 
 import pytest
 
-from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, run_plan
+from arp.job_runtime.jobs import RunBusy
+from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, claim_plan, plan_alive, run_plan
 from arp.orchestration.plan_store import PlanStore
+from arp.orchestration.plan_worker import enqueue_plan
 from tests.plan_fixtures import plan, ref, step, universe
 
 CHAIN = plan(universe(taxonomy_id="t_grid storage"), step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex"),
@@ -133,16 +135,13 @@ def test_resume_reuses_finished_steps(store):  # AC-28, AC-29
     assert stubs.started == ["extraction", "report_render"]
 
 
-def test_second_run_refused_while_running(store):  # AC-31 (executor level)
+def test_second_job_refused_while_one_is_active(store):  # job-engine-completion AC-2 (the index, not a lease)
     plan_id = _approved(store)
-    block = threading.Event()
-    t = threading.Thread(target=run_plan, args=(plan_id, store, Stubs(block=block).all(), lambda c: True))
-    t.start()
-    _wait_for(lambda: store.get(plan_id)["status"] == "running" and len(store.calls(plan_id)) == 2)
-    with pytest.raises(PlanNotRunnable, match="plan is already running"):
-        run_plan(plan_id, store, Stubs().all(), lambda c: True)
-    block.set()
-    t.join(5)
+    claim_plan(store, plan_id)
+    enqueue_plan(store, plan_id)
+    with pytest.raises(RunBusy):
+        enqueue_plan(store, plan_id)
+    assert plan_alive(store, plan_id)
 
 
 def test_cancel_lets_current_step_finish(store):  # AC-32

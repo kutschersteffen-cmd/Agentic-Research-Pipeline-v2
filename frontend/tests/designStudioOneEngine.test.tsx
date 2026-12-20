@@ -39,6 +39,13 @@ describe("Design Studio slice 1", () => {
     expect((screen.getByLabelText("Grade 3") as HTMLInputElement).value).toBe("C");
   });
 
+  it("says a scale other than 0 to 100 is not scored yet, and stays quiet on 0 to 100", () => {
+    const { rerender } = render(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 100, unit: "%" } }} change={() => {}} locked={false} />);
+    expect(screen.queryByText(/Not scored yet: rating scale/)).toBeNull();
+    rerender(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 10, unit: "%" } }} change={() => {}} locked={false} />);
+    expect(screen.getByRole("status").textContent).toContain("Not scored yet: rating scale 0 to 10.");
+  });
+
   it("shows empty ESMA fields as not documented and the readiness as optional (F3-23)", () => {
     render(<RatifyStep fields={BLANK_FIELDS} version={version} me={me} schemaName="s" busy={false} error={null} act={() => {}} locked />);
     for (const label of ["Objective & Scope", "Conflicts of Interest"]) {

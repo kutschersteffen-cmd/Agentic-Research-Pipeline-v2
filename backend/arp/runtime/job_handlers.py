@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import PurePath
 
@@ -319,6 +321,64 @@ transition_refresh_run = handler(_transition_refresh)
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own
 # (they never raise); `*_gave_up` is the kind's `on_fail`, called after a timeout or the last lost worker. -----------
+
+
+async def _in_daemon_thread(fn, /, *args, **kwargs):
+    """`fn(*args, **kwargs)` on a thread of its own and its result awaited. Not `asyncio.to_thread`: that thread belongs to
+    the loop's shared executor, which a long plan would hold and which keeps the process alive after SIGTERM until it ends."""
+    loop = asyncio.get_running_loop()
+    done = loop.create_future()
+
+    def settle(result, error) -> None:
+        if not done.cancelled():
+            (done.set_exception(error) if error else done.set_result(result))
+
+    def go() -> None:
+        try:
+            result, error = fn(*args, **kwargs), None
+        except BaseException as exc:  # noqa: BLE001 - handed to the awaiting task
+            result, error = None, exc
+        with suppress(RuntimeError):  # the loop is closed: nobody waits for this any more
+            loop.call_soon_threadsafe(settle, result, error)
+
+    threading.Thread(target=go, name="plan-run", daemon=True).start()
+    return await done
+
+
+async def plan_run(params: dict) -> None:
+    """Kind `plan_run`: runs the plan up to its next review gate or end (`scan` or the API queued it). A plan that is no
+    longer active (cancelled, or ended meanwhile) is left as it is. A lost lease stops the plan before its next step and
+    leaves it `running` for attempt 2."""
+    from arp.orchestration import plan_worker
+    from arp.orchestration.plan_executor import PlanNotRunnable, run_plan
+
+    plan_id, stop = params["plan_id"], threading.Event()
+    try:
+        store = plan_worker.plan_store()
+        if store.get(plan_id)["status"] not in ("running", "awaiting_review"):
+            return  # cancelled or ended since it was queued: nothing to run, and no runtime to build
+        steps, reviewed = plan_worker.build_runtime(get_settings())
+        await _in_daemon_thread(run_plan, plan_id, store, steps, reviewed, return_at_gate=True, active_only=True, stop=stop)
+    except PlanNotRunnable:
+        return
+    except asyncio.CancelledError:
+        stop.set()
+        raise
+    except Exception as exc:
+        # `run_plan` fails the plan itself when a step breaks; this is anything else (no runtime, database away). The
+        # job fails too (re-raised), and the plan fails here so `scan` does not queue it again and again.
+        plan_run_gave_up(params, f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def plan_run_gave_up(params: dict, error: str) -> None:
+    """Kind `plan_run`, after the last lost worker or an error outside the steps: the plan fails, so `scan` does not
+    queue it again and again. Resume runs it from where it stopped."""
+    from arp.orchestration import plan_worker
+
+    store = plan_worker.plan_store()
+    if store.claim(params["plan_id"], {"running", "awaiting_review"}, "failed"):
+        store.set_status(params["plan_id"], "failed", error=error)
 
 
 async def desk_upload(params: dict) -> None:

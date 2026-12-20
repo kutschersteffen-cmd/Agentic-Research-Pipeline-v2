@@ -62,7 +62,7 @@ from arp.ingestion.registry import (
     read_only_documents,
 )
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run, job_alive, run_lease
+from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run, job_alive
 from arp.job_runtime.run_events import read_events
 from arp.job_runtime.step_tally import running_cost, step_counts
 from arp.llm.factory import build_llm_client
@@ -882,11 +882,6 @@ async def retry_company(
         check_resumable(run_store, run_id)
     except NotResumable as exc:
         raise HTTPException(400, str(exc)) from exc
-    try:
-        with run_lease(run_store, run_id):  # another worker on it (a resume from Run History): 409 now, not a lost job
-            pass
-    except RunBusy as exc:
-        raise HTTPException(409, str(exc)) from exc
     files = view.files(flow)
     kept = kept_content(files).get(company_id, set())
     # As Start refuses it: files are there but none is kept (a replacement was uploaded and not kept yet), so the
@@ -910,12 +905,14 @@ async def retry_company(
         run_store.put_input(run_id, ONLY_DOCUMENTS, {k: sorted(v) for k, v in only.items()})
         (run_dir / KEPT_NAMES).write_text(json.dumps({**read_kept_names(run_dir), **kept_names(files)}))
         enqueue_run(run_store, run_id, settings, mode="resume", company_ids=[company_id], restore_errors=errors)
-    except Exception:
+    except Exception as exc:
         with run_store.lock(run_id):
             current = run_store.load_manifest(run_id)
             current.status = previous
             current.params = {k: v for k, v in current.params.items() if k != "retrying"}
             run_store.save_manifest(current)
+        if isinstance(exc, RunBusy):  # another worker is on the run (a resume from Run History)
+            raise HTTPException(409, str(exc)) from exc
         raise
     return flow_progress(flow_id, store=store, run_store=run_store, principal=view.principal)
 

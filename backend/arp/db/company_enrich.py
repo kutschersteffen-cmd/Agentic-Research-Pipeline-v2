@@ -27,7 +27,6 @@ STRATA_KINDS = {
     "SUPPLIER_FOUNDRY": ("supplier_of", False),
     "PPA_CUSTOMER": ("ppa_supplier_of", True),
 }
-_NACE_CLASS = re.compile(r"^(\d\d)\.(\d\d)$")
 
 
 def enrich_sic(session: Session, submissions: Path, today: date) -> int:
@@ -42,14 +41,21 @@ def enrich_sic(session: Session, submissions: Path, today: date) -> int:
     return new + changed
 
 
+def _isic5_table() -> dict[str, str]:
+    """NACE 2.1 class -> ISIC Rev 5 class (`reference/nace21_isic5.csv`, built by `scripts/build_nace21_isic5.py`)."""
+    with (Path(__file__).parent / "reference" / "nace21_isic5.csv").open(newline="", encoding="utf-8") as f:
+        return {row["nace21"]: row["isic5"] for row in csv.DictReader(f)}
+
+
 def enrich_isic5(session: Session, isic_csv: Path, today: date) -> int:
-    """`CC.CD` of a current NACE 2.1 class becomes ISIC Rev 5 class `CCCD` when the structure file holds that code."""
+    """A current NACE 2.1 class becomes the ISIC Rev 5 class the mapping table gives it, when the structure file holds that code."""
     with isic_csv.open(newline="", encoding="latin-1") as f:  # the UN file is not UTF-8
         known = {row["ISIC Rev 5 Code"].strip() for row in csv.DictReader(f)}
+    table = _isic5_table()
     rows: dict[tuple[UUID, str], ClassRow] = {}
     for company_id, nace in session.execute(select(m.CompanyClassification.company_id, m.CompanyClassification.code).where(
             m.CompanyClassification.scheme == "NACE2.1", m.CompanyClassification.valid_to.is_(None))):
-        if (match := _NACE_CLASS.match(nace)) and (isic := "".join(match.groups())) in known:
+        if (isic := table.get(nace)) in known:
             rows[(company_id, isic)] = ClassRow(company_id, "ISIC5", isic, None, "mapped", "nace_isic5")
     new, changed = write_classifications(session, list(rows.values()), today)
     return new + changed

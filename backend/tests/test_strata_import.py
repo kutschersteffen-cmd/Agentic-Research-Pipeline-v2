@@ -236,12 +236,12 @@ def test_isin_and_cik_of_two_companies_merge_the_cik_company_into_the_isin_one(p
     assert _show("CIK:0000000001").stdout.splitlines()[0] == "Alpha X Corp"
 
 
-def test_a_merge_the_database_refuses_skips_the_constituent(pg, tmp_path):  # AC-60, AC-61
+def test_a_pair_in_one_run_merges_and_keeps_the_constituent(pg, tmp_path):  # AC-60, AC-61; before spec company-merge-fixes the merge was refused and the constituent skipped
     x, y = _two_registered_companies(pg, in_one_run=True)
     assert _import(tmp_path).stdout.splitlines() == [
-        f"could not merge {y} into {x} (US0000000001); skipped",
-        "2 companies (2 new), 2 classifications, 4 observations, 2 unmatched, 1 unmapped gics"]
-    assert not _facts(pg, "US0000000001")
+        f"merged {y} into {x} (US0000000001)",
+        "3 companies (2 new), 4 classifications, 8 observations, 1 unmatched, 1 unmapped gics"]
+    assert _facts(pg, "US0000000001")
 
 
 def test_a_shared_cik_is_not_a_key_and_brings_no_financials(pg, tmp_path):  # AC-54..AC-57

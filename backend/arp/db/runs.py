@@ -22,6 +22,7 @@ from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.core.safe_path import safe_id
 from arp.db import observations as observations_db
 from arp.db.companies import resolve_universe
+from arp.db.company_merge import merged_into
 from arp.db.models import (
     Company,
     DecisionKind,
@@ -495,7 +496,9 @@ class RunStore:
             s.execute(delete(RunCompany).where(RunCompany.run_id == run_id))
             for c in companies:
                 c = CompanyRef.model_validate(_jsonb_safe(c.model_dump(mode="json")))  # NUL-free before the registry sees it
-                if c.entity_id is None:
+                if c.entity_id is not None:  # an id merged away since the universe was exported names its survivor
+                    c = c.model_copy(update={"entity_id": merged_into(s, c.entity_id) or c.entity_id})
+                else:
                     resolved, conflicts = resolve_universe([c], s)
                     for conflict in conflicts:
                         s.execute(insert(RunError).values(run_id=run_id, error=conflict))

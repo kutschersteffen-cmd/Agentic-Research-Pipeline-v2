@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.cli import plan as plan_cli
+from arp.orchestration import plan_worker
 from arp.orchestration.plan_executor import run_plan
 from arp.orchestration.plan_store import PlanStore
 from tests.plan_fixtures import plan, planned, ref, step, universe
@@ -103,6 +104,7 @@ def test_run_replanned_plan(store, fake_llm, monkeypatch):  # AC-8, AC-9, AC-10
     store.approve(plan_id, "alice")
     stubs = Stubs()
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (stubs.all(), lambda c: True))
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda _settings: (stubs.all(), lambda c: True))  # the job's steps
     result = CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])
     assert result.exit_code == 0, result.stdout
     assert [c["seq"] for c in store.calls(plan_id)] == [1, 2, 3]

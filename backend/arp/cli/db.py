@@ -100,10 +100,33 @@ def companies_merge(keep: str, drop: str) -> None:
     try:
         with transaction() as session:
             merge(session, UUID(keep), UUID(drop))
+    except ValueError as exc:  # the pair cannot be merged; nothing was changed
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
     except DBAPIError as exc:  # a table the merge does not know refuses the re-point; nothing was changed
         typer.echo(f"merge failed: {str(exc.orig).splitlines()[0]}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"Merged {drop} into {keep}.")
+
+
+@companies_app.command("repair-merged")
+def companies_repair_merged(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
+    """Moves rows that still name a merged-away company (chunks, text ids, runs filed after the merge) onto its survivor."""
+    from arp.db.company_merge import repair
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        counts, self_merged = repair(session, apply=apply)
+    for key, n in sorted(counts.items()):
+        typer.echo(f"{key} {n}")
+    for company_id in self_merged:
+        typer.echo(f"self-merged: {company_id}")
+    if not counts:
+        typer.echo("nothing to repair")
+    elif apply:
+        typer.echo(f"repaired {sum(counts.values())} rows")
+    else:
+        typer.echo("dry run: nothing written")
 
 
 @companies_app.command("link")
@@ -308,6 +331,17 @@ def sync_all_exposures(store, *, quiet: bool = False) -> str:
         else:
             synced, total = synced + 1, total + written
     return f"synced {synced} runs, {total} exposures; skipped {skipped} runs"
+
+
+@db_app.command("audit-h2-report")
+def db_audit_h2_report(out: Path = typer.Option(..., "--out", help="Folder for the two CSV files")) -> None:
+    """Lists stored values the unit bugs of audit bundle H2 may have hit and how ratified ratings change now that
+    they read the converted value. Read-only: it writes two CSV files into --out and nothing into the database."""
+    from arp.domains.transition.audit_h2_report import write_report
+
+    suspects, changed = write_report(out)
+    typer.echo(f"{suspects} stored values to review: {out / 'suspect_values.csv'}")
+    typer.echo(f"{changed} rating results that change: {out / 'rating_diff.csv'}")
 
 
 @db_app.command("upgrade")

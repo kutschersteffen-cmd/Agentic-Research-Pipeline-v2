@@ -136,12 +136,8 @@ def test_merge_keeps_the_kept_companys_current_fact(db):  # AC-70
     assert current == [1000]
 
 
-def test_a_refused_merge_exits_1_and_leaves_no_alias(db):  # AC-72, AC-73
-    a, b = _two(db)
-    with transaction(db) as s:
-        s.add(m.Run(run_id="r1", run_type="extraction", status=m.RunStatus.COMPLETED))
-        s.flush()
-        s.add_all(m.RunCompany(run_id="r1", company_id=c, ordinal=i, ref={}) for i, c in enumerate((a, b)))
-    out = _cli("merge", str(a), str(b))
-    assert out.exit_code == 1 and out.output.splitlines()[0].startswith("merge failed: ")
+def test_a_refused_merge_exits_1_and_leaves_no_alias(db):  # AC-72, AC-73; the pair that used to be refused (both in one run) now merges, see test_company_merge_fixes.py
+    a, _ = _two(db)
+    out = _cli("merge", str(a), str(a))
+    assert out.exit_code == 1 and out.output.splitlines()[0] == "cannot merge a company into itself"
     assert _one(db, "SELECT count(*) FROM company_identifiers WHERE scheme='MERGED_INTO'") == 0
