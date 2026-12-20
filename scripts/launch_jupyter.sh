@@ -8,6 +8,7 @@
 #   scripts/launch_jupyter.sh users   # two named approvers for real sign-in (a second review needs a second person)
 #   scripts/launch_jupyter.sh models  # fills the offline model cache (~/.arp/models); needs huggingface.co or HF_ENDPOINT
 #
+# The API listens on 127.0.0.1 (the Jupyter proxy reaches it there); ARP_LAUNCH_BIND_HOST=0.0.0.0 opens it to the network.
 # Settings come from the environment or backend/.env. Local auth needs ARP_SANDBOX_SHARED_SECRET; when it is unset,
 # `up` writes a random one to $TMPDIR/arp-jupyter/sandbox_secret (kept across restarts) and gives it to the API, the
 # worker and the sandbox.
@@ -27,8 +28,12 @@ state=${TMPDIR:-/tmp}/arp-jupyter
 log=$state/api.log
 pidfile=$state/api.pid
 port=${ARP_LAUNCH_PORT:-8000}  # 8000 is what the Jupyter proxy URL below assumes; override only for tests
+bind_host=${ARP_LAUNCH_BIND_HOST:-127.0.0.1}  # the Jupyter proxy reaches ARP on loopback; set this only to reach it from another machine
 sandbox_port=${ARP_LAUNCH_SANDBOX_PORT:-8790}
-mkdir -p "$state"
+(umask 077 && mkdir -p "$state") && chmod 700 "$state"  # logs name users and paths: not world-readable on a shared host
+for old_log in "$state"/*.log; do  # a log past 10 MB moves to .1 on each start, so the files do not grow for the life of the workspace
+  [ -f "$old_log" ] && [ "$(wc -c <"$old_log")" -gt 10485760 ] && mv -f "$old_log" "$old_log.1"
+done
 
 setting() {  # setting NAME: its value from the environment, else from backend/.env; empty when unset
   local value=${!1:-}
@@ -265,7 +270,7 @@ case "${1:-}" in
     fi
     cd "$root/backend"
     workers=$(setting ARP_API_WORKERS)
-    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" --workers "${workers:-4}" >"$log" 2>&1 &
+    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host "$bind_host" --port "$port" --workers "${workers:-4}" >"$log" 2>&1 &
     echo $! >"$pidfile"
     for _ in $(seq 1 120); do
       if curl -sf --noproxy '*' "http://127.0.0.1:$port/api/health" >/dev/null; then

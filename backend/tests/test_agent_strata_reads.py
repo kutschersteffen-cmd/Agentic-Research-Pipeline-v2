@@ -60,7 +60,7 @@ def docs(pg, client):
         a, b = _company(s, "Company A"), _company(s, "Company B", "DE000B00001")
         for sid, key, heading, path, ordinal in (("sA1", "k_dA1", "Hydrogen", ["Strategy", "Hydrogen"], 1),
                                                  ("sA2", "k_dA1", "Wind", ["Wind"], 2), ("sB1", "k_dB1", "Supply", ["Supply"], 1)):
-            s.add(DocumentSectionModel(section_id=sid, content_key=key, parser_version="p1", ordinal=ordinal,
+            s.add(DocumentSectionModel(section_id=sid, content_key=key, parser_version="p1", chunker_version="2", ordinal=ordinal,
                                        heading=heading, heading_path=path, role=heading.lower(), level=1, kind="text",
                                        char_start=0, char_end=10, page_start=1, page_end=1))
         s.flush()

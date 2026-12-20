@@ -12,10 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from arp.agent import tool_router
-from arp.api.auth import Principal, authorize, current_user, load_users, require_role
+from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
 from arp.api.deps import settings_dep
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
@@ -94,6 +93,7 @@ from arp.api.routers import (
     waiting,
     walkthrough,
 )
+from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.rd_lab.public import ThemeGraphError
@@ -125,6 +125,12 @@ def _fill_observations(settings) -> None:
         logger.warning("Could not fill the observation cache", exc_info=True)
 
 
+DEV_MODE_WARNING = (
+    "ARP_AUTH_MODE=dev: every process on this machine (and every container on dev_trusted_networks) is signed in as an "
+    "approver with every grant, no token needed. Fine on your own laptop; anywhere else set ARP_AUTH_MODE=local."
+)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = settings_dep()
@@ -135,6 +141,8 @@ async def lifespan(app: FastAPI):
         )
     if settings.auth_mode == "local" and not settings.sandbox_shared_secret:
         raise NotConfigured("ARP_SANDBOX_SHARED_SECRET must be set when ARP_AUTH_MODE=local")
+    if settings.auth_mode == "dev":
+        logger.warning(DEV_MODE_WARNING)
     check_rule_book()  # an invalid rule book stops startup, naming its first error
     check_benchmarks()  # so does an invalid benchmarks file
     require_postgres(settings)  # Postgres is the system of record: no DSN or no answer, no app
@@ -143,7 +151,7 @@ async def lifespan(app: FastAPI):
     if settings.standins_dir is not None:
         logger.warning("Test stand-ins are ON: web search, fetch and model answers come from %s", settings.standins_dir)
     if settings.auth_mode == "local":
-        load_users(settings.users_file)  # a bad users file stops startup
+        check_token_strength(load_users(settings.users_file), settings.users_file)  # a bad users file stops startup
     _fill_observations(settings)
     await asyncio.to_thread(wait_for_fill)  # ~2 s on the 2,581-company showcase house, with the compact file
     yield
@@ -321,7 +329,7 @@ def me(user: Principal = Depends(current_user)) -> Principal:
 def mount_frontend(app: FastAPI, dist: Path | None) -> None:
     """Serve the built frontend at / (ARP_FRONTEND_DIST). Mounted last, so every API route wins."""
     if dist is not None:
-        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+        app.mount("/", SecuredStaticFiles(directory=dist, html=True), name="frontend")
 
 
 mount_frontend(app, settings_dep().frontend_dist)

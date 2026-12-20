@@ -60,6 +60,9 @@ is still red, stop pushing:
 
 A different check failing, or the owner asking for another try, starts a new count.
 
+`Journeys (demo pack)` is not a required check yet and is red until the audit fixes land: fix a red there only when your
+diff touched that screen, otherwise name its failed steps in the PR description and carry on. Its failed rounds do not count.
+
 Before the third fix round, write one line: what the failing check assumes, and whether the state it
 checks is legitimate. If the premise is wrong, fix the premise, not the symptom. Repeat that line in the
 `Blocked: fix limit` comment. Classify the failure first (this PR's, red on `main` too, or gone on one
