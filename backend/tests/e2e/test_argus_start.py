@@ -55,10 +55,11 @@ def test_runs_table_lists_the_running_run_first_and_shows_it_in_the_panel(page):
     assert box.locator("tbody tr td:first-child").first.inner_text() == "r-run"  # running first
     assert "50%" in box.locator("tr", has_text="r-run").inner_text()
     assert box.get_by_role("link", name="Open run r-run").get_attribute("href") == "#/argus/run/r-run"
-    panel = page.locator("aside.ctx-panel")  # it opens with the page
-    panel.get_by_role("tab", name="Run").wait_for()
-    assert panel.locator("ol.dot-stepper").count() == 1  # the first running run is the one shown
+    panel = page.locator("aside.ctx-panel")  # closed until a pick (Steffen 2026-12-15, PR 725)
+    assert panel.count() == 0
     box.locator("tr", has_text="r-done").click()
     page.wait_for_function("() => location.hash === '#/argus?run=r-done'")
+    panel.get_by_role("tab", name="Run").wait_for()
+    assert panel.locator("ol.dot-stepper").count() == 1  # the picked run is the one shown
     assert box.locator("tr[aria-selected=true]").inner_text().startswith("r-done")
     assert [e for e in page.console_errors if "Failed to load resource" not in e] == []  # the stubbed runs have no detail to fetch
