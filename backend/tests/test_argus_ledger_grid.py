@@ -17,7 +17,7 @@ GRID = "/api/argus/ledger-grid"
 @pytest.fixture
 def env(tmp_path, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
-    store = RunStore(pg, tmp_path / "runs")  # the grid reads a run's schema.json from the run folder
+    store = RunStore(pg, tmp_path / "runs")  # the grid reads a run's schema input
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[get_run_store] = lambda: store
     yield TestClient(app), store
