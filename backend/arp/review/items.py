@@ -58,7 +58,7 @@ def _items(
     if run_type == "extraction":
         for r in results:
             extra = {"company_id": r.get("company_id"), "name": r.get("name"), "issuer_key": r.get("issuer_key")}
-            rows += [(held_item_key(r["company_id"], d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
+            rows += [(held_item_key(r.get("company_id"), d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
                      for d in r.get("held_documents", [])]
         rows += [(c["candidate_id"], ReviewItemKind.RESTATEMENT_CANDIDATE, c)
                  for c in restatements]

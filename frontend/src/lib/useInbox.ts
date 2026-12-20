@@ -1,20 +1,15 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
 import { reviewApi, reviewKey } from "../features/stewardiq/review/review";
 import { inboxCount, inboxRows } from "./inbox";
 import { useRuns } from "./hubData";
-import { ratingListQuery, reviewItemsQuery, reviewSummaryQuery } from "./sharedQueries";
+import { pendingActionsQuery, ratingListQuery, reviewItemsQuery, reviewSummaryQuery } from "./sharedQueries";
 
 /** The Inbox rows, from its queries: the review items, the ratings, the runs and StewardIQ's review queue. `loaded`: all answered. */
 export function useInboxRows() {
   const items = useQuery(reviewItemsQuery);
   const ratings = useQuery(ratingListQuery);
-  const actions = useQuery({
-    queryKey: ["semantic", "actions", "PENDING_APPROVAL"],
-    queryFn: () => api.listOntologyActions("PENDING_APPROVAL").catch(() => []),
-    staleTime: 15_000,
-  });
+  const actions = useQuery(pendingActionsQuery);
   const queue = useQuery({ queryKey: reviewKey, queryFn: reviewApi.queue });
   const { runs } = useRuns();
   const second = queue.data?.items?.length ?? 0;
@@ -26,11 +21,7 @@ export function useInboxRows() {
 export function useInboxCount() {
   const summary = useQuery(reviewSummaryQuery);
   const ratings = useQuery(ratingListQuery);
-  const actions = useQuery({
-    queryKey: ["semantic", "actions", "PENDING_APPROVAL"],
-    queryFn: () => api.listOntologyActions("PENDING_APPROVAL").catch(() => []),
-    staleTime: 15_000,
-  });
+  const actions = useQuery(pendingActionsQuery);
   const queue = useQuery({ queryKey: reviewKey, queryFn: reviewApi.queue });
   const { runs } = useRuns();
   const second = queue.data?.items?.length ?? 0;

@@ -189,7 +189,8 @@ function App() {
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary }); // the items themselves (2 MB) are read again by the screens that list them once 30 s old
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
     void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
   }, [route, queryClient]);
 
