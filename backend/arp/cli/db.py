@@ -305,6 +305,17 @@ def sync_all_exposures(store, *, quiet: bool = False) -> str:
     return f"synced {synced} runs, {total} exposures; skipped {skipped} runs"
 
 
+@db_app.command("audit-h2-report")
+def db_audit_h2_report(out: Path = typer.Option(..., "--out", help="Folder for the two CSV files")) -> None:
+    """Lists stored values the unit bugs of audit bundle H2 may have hit and how ratified ratings change now that
+    they read the converted value. Read-only: it writes two CSV files into --out and nothing into the database."""
+    from arp.domains.transition.audit_h2_report import write_report
+
+    suspects, changed = write_report(out)
+    typer.echo(f"{suspects} stored values to review: {out / 'suspect_values.csv'}")
+    typer.echo(f"{changed} rating results that change: {out / 'rating_diff.csv'}")
+
+
 @db_app.command("upgrade")
 def db_upgrade() -> None:
     """Apply all pending Alembic migrations up to `head`."""
