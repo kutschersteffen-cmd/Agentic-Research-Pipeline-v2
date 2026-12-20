@@ -46,6 +46,8 @@ documents: what a company's reports or filings say (needs a company in the conte
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
 
+write_summary: set it when the question asks for a summary, overview, executive summary, Zusammenfassung or briefing.
+
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
 
@@ -62,6 +64,7 @@ class TurnRouting(BaseModel):
     args: dict[str, Any] | None = None
     standalone_question: str
     reason: str
+    write_summary: bool = False
 
 
 def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:

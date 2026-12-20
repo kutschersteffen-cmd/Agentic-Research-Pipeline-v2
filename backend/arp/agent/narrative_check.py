@@ -30,13 +30,16 @@ def _payload_numbers(value: Any, key: str = "") -> set[float]:
     return set()
 
 
+_ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     """The narrative's numbers, in order, that no number in `payload` equals after rounding both to 2 decimals.
     Thousands commas are removed (a trailing `%` is not part of the match); integers 1900-2100 written without a
-    comma count as years and are skipped. A number with a scale word ("3.1 billion") is checked as the full number."""
+    comma count as years and ISO dates (`YYYY-MM-DD`) are skipped. A number with a scale word ("3.1 billion") is checked as the full number."""
     known = _payload_numbers(payload)
     out = []
-    for match in _NUMBER.finditer(narrative or ""):
+    for match in _NUMBER.finditer(_ISO_DATE.sub(" ", narrative or "")):
         scale = match.group("scale")
         token = match.group()[: match.start("scale") - match.start()] if scale else match.group()
         token = token.strip().replace(",", "")

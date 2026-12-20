@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import quant_loop
+from arp.agent import quant_loop, vote_summary
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
 from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
@@ -490,6 +490,16 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
+async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM) -> dict[str, Any]:
+    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`."""
+    if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
+            or not vote_summary.asked_for(question, routing.write_summary)):
+        return outcome
+    result = outcome["result"]
+    payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
+    return {**outcome, **await vote_summary.write_summary(llm, question, payload)}
+
+
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
     """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
@@ -552,7 +562,8 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     if refusal:
         outcome = failed(refusal)
     elif routing.route == "read":
-        outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
+        outcome = await _with_vote_summary(
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
     elif routing.route == "code":
         outcome = await _code(question, explorations, effective_settings, principal, max_turns=req.max_turns or 1, skill=skill)
     elif routing.route == "documents":
@@ -613,7 +624,8 @@ async def _dispatch_route(
     if refusal:
         return failed(refusal)
     if routing.route == "read":
-        return await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
+        return await _with_vote_summary(
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
     if routing.route == "code":
         return await _code(routing.standalone_question, explorations, settings, principal, max_turns=req.max_turns or 1, skill=skill)
     if routing.route == "documents":

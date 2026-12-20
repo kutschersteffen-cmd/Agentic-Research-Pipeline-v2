@@ -66,6 +66,7 @@
 .ask-table-foot p { margin: 0; }
 .ask-csv-btn { height: 24px; padding: 0 8px; border: 1px solid var(--panel-border-strong) !important; border-radius: 5px; color: var(--muted); font-size: 11px; }
 .ask-csv-btn:hover { background: var(--arp-hover); color: var(--text); }
+.ask-scope, .ask-warning { margin: 0 0 6px; font-size: 11px; }
 .ask-footnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--panel-border); color: var(--muted); font-size: 11px; }
 .ask-share-wrap { margin-top: 8px; }
 .ask-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
