@@ -207,6 +207,7 @@ Rules:
   then `cd frontend && npm run gen:api`, fix the type errors `tsc -b` reports, and commit both generated files.
   A new `request<T>()` against an endpoint with a response model gets a line in `frontend/src/api/contract.ts`
   (the file has about 36 lines for about 318 calls, so older calls are not covered; don't use that as a reason to skip it).
+- User journeys on the demo pack (CI job "Journeys (demo pack)", not required yet): `.claude/skills/verify/features/README.md`.
 - Browser flow (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
   `e2e_stack.sh down` when done. CI runs it as the "E2E (browser)" job.
