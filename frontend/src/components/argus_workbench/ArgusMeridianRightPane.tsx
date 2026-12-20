@@ -32,7 +32,7 @@ export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, ro
   const pct = activeRun ? runPercent(activeRun) : 0;
 
   return (
-    <aside className="ag-pd-right" aria-label="Argus View context inspector">
+    <aside className="ag-pd-right" aria-label="Live context inspector">
       <div className="ag-pd-right-head">
         <h3>{tab === "summary" ? "Live context" : tab === "pipeline" ? "Pipeline" : "Audit"}</h3>
         <div className="ag-pd-rtabs" role="tablist" aria-label="Inspector view">

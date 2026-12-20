@@ -156,7 +156,7 @@ describe("ArgusMeridianRightPane (Summary | Pipeline | Audit)", () => {
         role="analyst"
       />,
     );
-    const panel = screen.getByRole("complementary", { name: "Argus View context inspector" });
+    const panel = screen.getByRole("complementary", { name: "Live context inspector" });
     expect(panel.textContent).toContain("ext-run-1");
     expect(panel.textContent).toContain("Open Review");
 
@@ -191,7 +191,7 @@ describe("ArgusMeridianShell", () => {
     );
 
     expect(screen.getByTestId("argus-meridian-workbench")).toBeTruthy();
-    expect(screen.getByRole("complementary", { name: "Argus View context inspector" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Live context inspector" })).toBeTruthy();
     expect(screen.getAllByRole("separator").length).toBe(2);
 
     const select = await screen.findByLabelText("Switch active Argus study or run");
@@ -204,7 +204,7 @@ describe("ArgusMeridianShell", () => {
 
     // Hide context pane via close button
     fireEvent.click(screen.getByRole("button", { name: "Hide context pane" }));
-    expect(screen.queryByRole("complementary", { name: "Argus View context inspector" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     rerender(
@@ -222,7 +222,7 @@ describe("ArgusMeridianShell", () => {
         </ArgusMeridianShell>
       </QueryClientProvider>,
     );
-    expect(screen.queryByRole("complementary", { name: "Argus View context inspector" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Argus View" })).toBeNull();
 
     rerender(
@@ -240,7 +240,7 @@ describe("ArgusMeridianShell", () => {
         </ArgusMeridianShell>
       </QueryClientProvider>,
     );
-    expect(screen.queryByRole("complementary", { name: "Argus View context inspector" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Argus View" })).toBeTruthy();
   });
 });

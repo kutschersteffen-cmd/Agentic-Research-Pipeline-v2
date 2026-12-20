@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
-import { ScreenHead } from "../../components/argus/ScreenHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { STAGE_LABEL, StageList, seconds } from "../../components/argus/StageList";
@@ -155,7 +154,9 @@ export function DeskChat({ chatId }: { chatId: string }) {
 
   return (
     <div className="page desk-page scr-page">
-      <ScreenHead screen="Argus View" crumbs="Research Desk" />
+      <header className="scr-head">
+        <h1 className="scr-crumb">Research Desk</h1>
+      </header>
       <div className="desk-shell">
       <DeskChatNav current={chatId} />
       <div className="desk-content">
