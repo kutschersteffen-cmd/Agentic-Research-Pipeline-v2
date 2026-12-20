@@ -12,6 +12,7 @@ from arp.api.routers import extraction, identity, themes
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction import pipeline
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import run_now
@@ -21,7 +22,6 @@ from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.runtime import schedulers
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 COMPANIES = [{"company_id": "c1", "name": "Acme"}]

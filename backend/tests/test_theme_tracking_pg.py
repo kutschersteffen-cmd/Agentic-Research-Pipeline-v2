@@ -15,6 +15,7 @@ from arp.cli.theme_catalog import theme_catalog_app
 from arp.cli.theme_tracking import theme_tracking_app
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.theme_catalog import NAMESPACE as CATALOG
 from arp.domains.rd_lab.theme_catalog import Catalog, Row
@@ -31,7 +32,6 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 WEEK = "2026-W49"

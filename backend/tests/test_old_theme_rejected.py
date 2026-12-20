@@ -13,12 +13,12 @@ from arp.api import deps
 from arp.api.main import app
 from arp.cli import theme as cli_theme
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.research.pipeline import create_theme_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE as M8
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.taxonomy_schema_helpers import registered_schema
 

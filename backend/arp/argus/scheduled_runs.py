@@ -13,11 +13,11 @@ from sqlalchemy import select
 
 from arp.argus.start_request import StartRequest
 from arp.db import schedule_store
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import ScheduledRun
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import job_alive
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.trace_models import ScheduledRun
 from arp.extraction.steps import MODES, StepSettings
 from arp.job_runtime.job_manager import JobManager
@@ -14,7 +15,6 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.platform.hooks import get_extraction_runner
 from arp.presets.registry import install_preset
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.storage.run_store import RunStore
 
 
 def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Settings, run_store: RunStore) -> str:

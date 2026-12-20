@@ -11,8 +11,8 @@ from arp.api.auth import Principal, require_role
 from arp.api.deps import get_run_store, settings_dep
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction.reference_cases import add_case, reference_cases, run_list
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/extraction/schemas/{schema_id}", tags=["extraction"])
 

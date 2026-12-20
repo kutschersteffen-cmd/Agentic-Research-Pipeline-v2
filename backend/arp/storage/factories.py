@@ -9,10 +9,10 @@ from __future__ import annotations
 from functools import lru_cache
 
 from arp.config import get_settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.reporting_store import ReportingStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 

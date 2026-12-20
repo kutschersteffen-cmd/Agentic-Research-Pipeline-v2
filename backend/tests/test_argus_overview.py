@@ -10,9 +10,9 @@ from arp.argus.flows import FlowStore
 from arp.argus.profiles import ProfileStore, standard_settings
 from arp.config import Settings
 from arp.db import models as m
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.schemas.common import RunManifest
-from arp.storage.run_store import RunStore
 
 ALICE = Principal(user_id="alice", name="Alice", role="analyst")
 

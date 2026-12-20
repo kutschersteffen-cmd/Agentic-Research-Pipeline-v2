@@ -72,9 +72,9 @@ def test_save_progress_merges_result(pg):
 
 
 def test_sweep_also_ends_the_refine_run_of_the_turn(pg, tmp_path):
+    from arp.db.runs import RunStore
     from arp.job_runtime.job_manager import JobManager
     from arp.schemas.common import JobStatus
-    from arp.storage.run_store import RunStore
 
     store = RunStore(pg, tmp_path / "runs")
     tid, other = turns.start_turn("rfp", "7", "alice", "m"), turns.start_turn("rfp", "8", "alice", "m")

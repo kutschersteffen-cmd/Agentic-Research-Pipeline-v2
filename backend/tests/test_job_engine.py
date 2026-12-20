@@ -21,6 +21,7 @@ from arp.api import deps
 from arp.api.auth import Principal, current_user
 from arp.api.routers import extraction
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.extraction import pipeline
 from arp.job_runtime import jobs as jobs_module
 from arp.job_runtime.job_manager import JobManager
@@ -38,7 +39,6 @@ from arp.job_runtime.jobs import (
     work,
 )
 from arp.schemas.common import JobStatus
-from arp.storage.run_store import RunStore
 from tests.job_helpers import jobs
 
 SEEN: list = []

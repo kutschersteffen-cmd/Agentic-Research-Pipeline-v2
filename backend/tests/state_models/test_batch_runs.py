@@ -12,11 +12,11 @@ from sqlalchemy import text
 
 from arp.config import get_settings
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.job_runtime import batches
 from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot, JobManager
 from arp.job_runtime.jobs import _Runner, enqueue_run
 from arp.schemas.common import JobStatus, new_id
-from arp.storage.run_store import RunStore
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}

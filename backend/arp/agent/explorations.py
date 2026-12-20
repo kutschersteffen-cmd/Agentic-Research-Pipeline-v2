@@ -73,7 +73,7 @@ def plan_context(exploration: dict[str, Any]) -> str:
 
 class ExplorationStore:
     def __init__(self, dsn: str):
-        from arp.db.postgres import get_engine
+        from arp.db.engine import get_engine
 
         self.dsn = dsn  # AskStore checks a source_ask_id on it
         self.engine = get_engine(dsn)

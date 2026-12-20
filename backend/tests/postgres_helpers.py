@@ -26,7 +26,7 @@ def reset_postgres_tables(dsn: str) -> None:
 
     import arp.db.models  # noqa: F401  (register every table on Base)
     from arp.db import runs
-    from arp.db.postgres import get_engine
+    from arp.db.engine import get_engine
     from arp.db.postgres_models import Base
 
     runs.clear_check_rows_kept()  # RESTART IDENTITY below reuses result ids, which the kept copies are keyed on

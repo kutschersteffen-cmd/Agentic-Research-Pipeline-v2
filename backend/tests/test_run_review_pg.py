@@ -17,12 +17,12 @@ from arp.argus.profiles import ProfileStore, standard_settings
 from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.run_review.agent import SuggestionDraft, build_prompt, check_drafts
 from arp.run_review.facts import PROMPT_FACTS_LIMIT, Fact, FactSet, _bounded
 from arp.run_review.store import NAMESPACE
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
-from arp.storage.run_store import RunStore
 from tests.run_review_support import (
     ANALYST,
     RUN,

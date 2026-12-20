@@ -13,11 +13,11 @@ from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.run_walkthrough import MAX_CELLS
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.ingestion.parsing import chunk_document, small_pieces
 from arp.job_runtime import trace
 from arp.schemas.common import DocType, DocumentChunk, RunManifest, SourceDocument, TableSpan
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.postgres_helpers import pg_dsn
 
