@@ -72,9 +72,12 @@ export function DeskChat({ chatId }: { chatId: string }) {
       .then(async () => {
         const t = await api.getDeskTurn(runningId);
         if (stop.signal.aborted) return;
+        if (t.status === "running") {  // the stream shows the live steps; the next one starts from the server's state
+          retry = window.setTimeout(() => setReconnect((n) => n + 1), 2000);
+          return;
+        }
         setTurn(t);
         setStages(t.stages);
-        if (t.status === "running") retry = window.setTimeout(() => setReconnect((n) => n + 1), 2000);
       })
       .catch((err) => { if (!stop.signal.aborted) setError(errorDetail(err as Error)); });
     return () => { stop.abort(); window.clearTimeout(retry); };
