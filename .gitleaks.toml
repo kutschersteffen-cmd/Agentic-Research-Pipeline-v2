@@ -1,0 +1,13 @@
+# The default rules plus a path allowlist for the two files whose "key" values are source-registry identifiers
+# ("EU_..."), which the generic-api-key rule reads as secrets (180 hits in a full-history scan, audit B3-13).
+# `.gitleaksignore` keeps its three per-line entries.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "transition barrier source registry identifiers, not secrets"
+targetRules = ["generic-api-key"]
+paths = [
+  '''backend/arp/transition_barrier/data/criteria_schema\.json''',
+  '''backend/tests/fixtures/transition_barrier_main/criterion_STL-R1\.json''',
+]
