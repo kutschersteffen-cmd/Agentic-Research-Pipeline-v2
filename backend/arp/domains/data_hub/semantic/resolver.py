@@ -131,10 +131,10 @@ class PostgresEntityResolver:
             return describe_companies(s, ids)
 
     def restricted(self, company_uuids: list[str]) -> list[str]:
-        ids = [u for c in company_uuids if (u := _uuid(c)) is not None]
-        with transaction(self.dsn) as s:
-            found = s.scalars(select(m.Company.id).where(m.Company.id.in_(ids), m.Company.is_restricted.is_(True)))
-            return sorted(str(c) for c in found)
+        wanted = {u for c in company_uuids if (u := _uuid(c)) is not None}
+        with transaction(self.dsn) as s:  # every restricted company, then the ones asked for: a list of thousands of ids in the query costs more
+            found = s.scalars(select(m.Company.id).where(m.Company.is_restricted.is_(True)))
+            return sorted(str(c) for c in found if c in wanted)
 
     def bridge_company_keys(self, company_uuids: list[str]) -> dict[str, list[str]]:
         """Each company's active typed keys (`UNIVERSE:…`, `ISIN:…`, …) for joins into legacy-keyed stores."""

@@ -87,7 +87,8 @@ export const votesApi = {
     typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
   split: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/split", meetingPath(id)).then((r) => unwrap(r)),
   splitSummary: () => typedApi.GET("/api/stewardship/voting/split-summary").then((r) => unwrap(r)),
-  mandates: () => typedApi.GET("/api/stewardship/mandates").then((r) => unwrap(r).mandates.filter((m) => m.kind === "client")),
+  /** The client mandates' ids and labels (no holdings are read for them). */
+  mandates: () => typedApi.GET("/api/stewardship/mandates/clients").then((r) => unwrap(r).mandates),
   /** A mandate's client exceptions of the type `voting_override`. */
   votingRules: (mandate_id: string) =>
     typedApi.GET("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } } })

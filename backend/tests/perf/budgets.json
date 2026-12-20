@@ -430,6 +430,10 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/stewardship/mandates/clients": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/mandates/{mandate_id}/overlay": {
     "flat": true,
     "max_sql": 4,
@@ -680,9 +684,8 @@
       "limit": 5000,
       "trust_floor": "include_simulated"
     },
-    "class": "page",
     "flat": true,
-    "max_sql": 11
+    "max_sql": 10
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {
