@@ -1,6 +1,6 @@
 """Full-text search over the stored document chunks (spec agent-strata-reads, D1): the `search_sections` read.
 
-No model call: `websearch_to_tsquery` over `document_chunks.tsv`, newest chunker version only."""
+No model call: `websearch_to_tsquery` over `document_chunks.tsv`, newest chunker version, and a document's current parser version only."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from arp.config import get_settings
 from arp.db.companies import company_for, lookup
+from arp.db.index_state import current_parser
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.postgres_models import DocumentSectionModel as Section
 from arp.db.session import transaction
@@ -69,7 +70,7 @@ def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
         rank = func.round(cast(func.ts_rank_cd(Chunk.tsv, query), Numeric), 6)
         stmt = (select(Chunk, Section.heading, Section.heading_path, rank.label("rank"))
                 .join(Section, Section.section_id == Chunk.section_id)
-                .where(Chunk.chunker_version == CHUNKER_VERSION, Chunk.tsv.op("@@")(query),
+                .where(Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk), Chunk.tsv.op("@@")(query),
                         ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)))
         if company_filter is not None:
             stmt = stmt.where(Chunk.company_id.in_(company_filter))

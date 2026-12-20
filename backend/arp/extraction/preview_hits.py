@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import case, func, select
 
 from arp.core.errors import ClientInputError
+from arp.db.index_state import current_parser
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.session import transaction
 from arp.retrieval.evidence import keywords_match
@@ -20,7 +21,7 @@ def preview_hits(dsn: str, keywords: list[str], company_ids: list[str], doc_type
     match = keywords_match(keywords)
     if match is None:
         raise ClientInputError("Give at least one search term.")
-    where = [Chunk.chunker_version == CHUNKER_VERSION, Chunk.company_id.in_(company_ids), match]
+    where = [Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk), Chunk.company_id.in_(company_ids), match]
     if doc_types:
         where.append(Chunk.doc_type.in_(doc_types))
     order = case({cid: i for i, cid in reversed(list(enumerate(company_ids)))}, value=Chunk.company_id)
