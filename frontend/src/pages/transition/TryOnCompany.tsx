@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { assessApi } from "../../lib/frameworkAssess";
 import type { Scoring } from "../../lib/frameworks";
+import { FileLink } from "../../components/FileLink";
 import { referenceLibraryApi } from "../../lib/referenceLibrary";
 import { ScoreLine } from "./FrameworkCompanyTabs";
 
@@ -51,9 +52,9 @@ export function TryOnCompany({ frameworkId, scoring }: { frameworkId: string; sc
             <button type="button" className="secondary" onClick={() => setWhatIfOpen((v) => !v)}>
               {whatIfOpen ? "Hide What-If" : "Glass-Box What-If"}
             </button>
-            <a href={referenceLibraryApi.reportMdUrl(frameworkId, ref)} download className="secondary" style={{ alignSelf: "center", fontSize: 12 }}>
+            <FileLink className="button-link" url={referenceLibraryApi.reportMdUrl(frameworkId, ref)} name={`${frameworkId}-${ref}-report.md`}>
               Export Report (.md)
-            </a>
+            </FileLink>
             <button type="button" className="secondary" onClick={() => window.print()}>Print / PDF</button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { FileLink } from "../../../components/FileLink";
 import { criteriaCount, type Fields, type Framework } from "../../../lib/frameworks";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
 import type { Me } from "../../../lib/reviewKeys";
@@ -53,9 +54,9 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act, 
           {status === "live" && version && <p>Live since {version.ratified_at?.slice(0, 10)}, ratified by {version.ratified_by}.</p>}
           {status === "retired" && <p className="muted">This version is retired; a newer one is live.</p>}
           {version && (
-            <a href={referenceLibraryApi.specMdUrl(version.framework_id, version.version)} download className="secondary" style={{ fontSize: 12 }}>
+            <FileLink className="button-link" url={referenceLibraryApi.specMdUrl(version.framework_id, version.version)} name={`${version.framework_id}-spec.md`}>
               Export Spec (.md)
-            </a>
+            </FileLink>
           )}
         </div>
         {error && <p className="error-text" role="alert">{error}</p>}
@@ -65,7 +66,7 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act, 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
           <h2 style={{ margin: 0 }}>ESMA Annex III Governance Disclosures</h2>
           <span className="muted" style={{ fontSize: 12 }}>
-            Readiness: <strong>{filled}/{ESMA_FIELDS.length} ({readinessPct}%)</strong>
+            Optional: <strong>{filled}/{ESMA_FIELDS.length} ({readinessPct}%)</strong>
           </span>
         </div>
         <div
@@ -85,7 +86,7 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act, 
               <textarea
                 aria-label={item.label}
                 rows={2}
-                placeholder={item.placeholder}
+                placeholder={canEditEsma ? item.placeholder : "Not documented"}
                 disabled={!canEditEsma}
                 value={esma[item.key] ?? ""}
                 onChange={(e) => set?.({ esma_disclosures: { ...esma, [item.key]: e.target.value } })}

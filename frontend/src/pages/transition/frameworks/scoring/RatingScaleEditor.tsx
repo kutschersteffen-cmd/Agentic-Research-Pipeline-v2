@@ -15,7 +15,7 @@ export function RatingScaleEditor({
   const sMin = Number(scale.min ?? 0);
   const sMax = Number(scale.max ?? 100);
   const span = Math.max(1e-6, sMax - sMin);
-  const grades = [...scoring.grades].sort((a, b) => b.min - a.min);
+  const grades = scoring.grades; // as stored (the API keeps them high to low): sorting while typing moves rows under the cursor
 
   const updateScale = (patch: Partial<typeof scale>) => {
     const next = { ...scale, ...patch };
