@@ -1,17 +1,18 @@
 """Runs an approved plan for real: each step starts a run type, records its run id, waits for it.
 
 Synchronous on purpose: the steps run one after the other in a worker thread and each adapter drives its own
-async run with `asyncio.run`. One worker per plan, via the same Postgres advisory lease runs use. No LLM here.
+async run with `asyncio.run`. One worker per plan: the `plan_run` job (a unique index allows one active per plan). No LLM here.
 """
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from arp.core.errors import NotConfigured
-from arp.job_runtime.jobs import RunBusy, run_lease
+from arp.job_runtime.jobs import has_active_job
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_store import PlanStore
 
@@ -62,12 +63,8 @@ _ACTIVE = {"running", "awaiting_review"}
 
 
 def plan_alive(store: PlanStore, plan_id: str) -> bool:
-    """A worker holds the plan's lease. A plan left `running` by a dead worker is not alive and may be run again."""
-    try:
-        with run_lease(store, f"plan:{plan_id}"):
-            return False
-    except RunBusy:
-        return True
+    """The plan has a `queued` or `running` `plan_run` job. A plan left `running` with none is not alive and may be run again."""
+    return has_active_job(store.dsn, "plan_run", "plan_id", plan_id)
 
 
 def claim_plan(store: PlanStore, plan_id: str, *, take_over: bool = True) -> None:
@@ -83,16 +80,14 @@ def claim_plan(store: PlanStore, plan_id: str, *, take_over: bool = True) -> Non
 
 
 def run_plan(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., dict[str, Any]]], reviewed: ReviewedFn,
-             *, poll_seconds: float = 5.0, return_at_gate: bool = False, active_only: bool = False) -> str:
-    """Run the plan to an end state and return it. Raises PlanNotRunnable when it is not approved or already
-    running. With `return_at_gate`, a step that waits for review is not waited for: the plan is left
+             *, poll_seconds: float = 5.0, return_at_gate: bool = False, active_only: bool = False,
+             stop: threading.Event | None = None) -> str:
+    """Run the plan to an end state and return it. Raises PlanNotRunnable when it is not approved. Callers keep two
+    runs of one plan apart (the `plan_run` job). Once `stop` is set (the job lost its lease) no further step starts and
+    this returns "cancelled" without touching the plan. With `return_at_gate`, a step that waits for review is not waited for: the plan is left
     `awaiting_review` and this returns "awaiting_review"; run it again once the step is reviewed. With `active_only`,
     only a `running` or `awaiting_review` plan runs: a plan that failed meanwhile waits for its resume."""
-    try:
-        with run_lease(store, f"plan:{plan_id}"):
-            return _run(plan_id, store, steps, reviewed, poll_seconds, return_at_gate, active_only)
-    except RunBusy as exc:
-        raise PlanNotRunnable("plan is already running") from exc
+    return _run(plan_id, store, steps, reviewed, poll_seconds, return_at_gate, active_only, stop)
 
 
 def _execute_step(
@@ -151,8 +146,8 @@ def _handle_review_gate(
 
 
 def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., dict[str, Any]]], reviewed: ReviewedFn, poll: float,
-         return_at_gate: bool, active_only: bool) -> str:
-    # We hold the lease, so a plan marked running or awaiting review has no other live worker: take it over.
+         return_at_gate: bool, active_only: bool, stop: threading.Event | None) -> str:
+    # The caller holds the plan's job, so a plan marked running or awaiting review has no other live worker: take it over.
     plan = store.get(plan_id)
     if plan["status"] not in (_ACTIVE if active_only else _STARTABLE | _ACTIVE):
         raise PlanNotRunnable("plan is not approved")
@@ -165,7 +160,7 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
         return store.get(plan_id)["status"]
 
     def call(kind: str, *, seq: int, **params: Any) -> dict[str, Any]:
-        if status() == "cancelled":
+        if status() == "cancelled" or (stop is not None and stop.is_set()):
             raise _Cancelled
         old = previous.get(seq)
         same = bool(old and old["kind"] == kind and old["params"] == params)

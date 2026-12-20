@@ -79,6 +79,7 @@ BUGS: list[dict] = [
     {"id": "PT4-2", "file": PROFILE_TEST, "find": 'if cur is not None and ProfileTest.model_validate(cur).status == "running":', "replace": 'if cur is not None and ProfileTest.model_validate(cur).status != "failed":', "test": PROFILE},
     {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
     {"id": "PT5-2", "file": PROFILE_TEST, "find": '"status": "failed" if error else "done"', "replace": '"status": "done"', "test": PROFILE},
+    {"id": "P7-1", "file": JOBS, "find": 'if "uq_jobs_active_plan" in str(exc):', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
     {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
     {"id": "V1-2", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "approved":', "replace": "if False:", "test": VOTE},

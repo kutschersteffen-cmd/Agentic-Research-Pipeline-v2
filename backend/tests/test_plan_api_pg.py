@@ -14,7 +14,7 @@ from arp.api.routers import plans
 from arp.cli import plan as plan_cli
 from arp.orchestration import plan_worker
 from arp.orchestration.plan_store import PlanStore
-from tests.plan_fixtures import plan, ref, step, universe
+from tests.plan_fixtures import plan, ref, scan_and_run, step, universe
 
 SCRIPT = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="s"))
 
@@ -52,9 +52,9 @@ def client(store, gate, monkeypatch):
 
 
 def _scan(store):
-    """The plan worker's scan, in the background: the stub extraction waits for `gate`."""
+    """The plan worker's scan and a worker running its job, in the background: the stub extraction waits for `gate`."""
     steps, reviewed = plan_worker.build_runtime(None)
-    threading.Thread(target=plan_worker.scan, args=(store, steps, reviewed), daemon=True).start()
+    threading.Thread(target=scan_and_run, args=(store, steps, reviewed), daemon=True).start()
 
 
 def _wait(pred, timeout=5.0):

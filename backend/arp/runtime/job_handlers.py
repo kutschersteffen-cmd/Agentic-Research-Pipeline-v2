@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import PurePath
@@ -315,6 +316,37 @@ transition_refresh_run = handler(_transition_refresh)
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own
 # (they never raise); `*_gave_up` is the kind's `on_fail`, called after a timeout or the last lost worker. -----------
+
+
+async def plan_run(params: dict) -> None:
+    """Kind `plan_run`: runs the plan up to its next review gate or end (`scan` or the API queued it). A plan that is no
+    longer active (cancelled, or ended meanwhile) is left as it is. A lost lease stops the plan before its next step."""
+    from arp.orchestration import plan_worker
+    from arp.orchestration.plan_executor import PlanNotRunnable, run_plan
+
+    plan_id, stop = params["plan_id"], threading.Event()
+    try:
+        store = plan_worker.plan_store()
+        steps, reviewed = plan_worker.build_runtime(get_settings())
+        await asyncio.to_thread(run_plan, plan_id, store, steps, reviewed, return_at_gate=True, active_only=True, stop=stop)
+    except PlanNotRunnable:
+        return
+    except asyncio.CancelledError:
+        stop.set()
+        raise
+    except Exception as exc:
+        plan_run_gave_up(params, f"{type(exc).__name__}: {exc}")  # `run_plan` fails the plan itself; this is the rest
+        raise
+
+
+def plan_run_gave_up(params: dict, error: str) -> None:
+    """Kind `plan_run`, after the last lost worker or an error outside the steps: the plan fails, so `scan` does not
+    queue it again and again. Resume runs it from where it stopped."""
+    from arp.orchestration import plan_worker
+
+    store = plan_worker.plan_store()
+    if store.claim(params["plan_id"], {"running", "awaiting_review"}, "failed"):
+        store.set_status(params["plan_id"], "failed", error=error)
 
 
 async def desk_upload(params: dict) -> None:

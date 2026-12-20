@@ -1,34 +1,36 @@
-"""The plan worker: finds plans that need a worker and runs them (spec agent-panel-code-mode, D1).
+"""The plan worker: finds plans that need a worker and queues a `plan_run` job for each (specs agent-panel-code-mode D1,
+job-engine-completion).
 
-`POST /api/plans/{id}/run` only claims a plan; `scan()` runs it. `arp worker run` runs `scan()` every
-`ARP_PLAN_WORKER_SECONDS` (`start_plan_worker` below), and `arp plan worker` runs the same loop on its own.
-The plan lease keeps one worker per plan across both, so a plan left behind by a restart is picked up by the next scan.
+`POST /api/plans/{id}/run` claims a plan and queues its job; `scan()` queues the jobs a restart or a passed review gate
+left to do. `arp worker run` runs `scan()` every `ARP_PLAN_WORKER_SECONDS` (`start_plan_worker` below) in the leader, and
+`arp plan worker` runs the same loop on its own. Any `arp worker run` claims the jobs (`plan_run`, arp/runtime/job_kinds.py).
 """
 from __future__ import annotations
 
 import asyncio
 import logging
-import threading
-from collections.abc import Callable
-from typing import Any
 
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
+from arp.job_runtime.jobs import RunBusy, enqueue, has_active_job
 from arp.orchestration import plan_spec
-from arp.orchestration.plan_executor import PlanNotRunnable, ReviewedFn, run_plan
+from arp.orchestration.plan_executor import ReviewedFn
 from arp.orchestration.plan_store import PlanStore
 
 logger = logging.getLogger(__name__)
 _running: set[asyncio.Task] = set()  # strong refs: the plan worker's task is never garbage-collected
 
 
-def scan(store: PlanStore, steps: dict[str, Any], reviewed: ReviewedFn, *,
-         run: Callable[..., Any] = run_plan) -> list[str]:
-    """One pass: run every `running` plan nobody works on, and every `awaiting_review` plan whose waiting call
-    `reviewed()` now accepts, each up to its next review gate or end. Returns the ids of the plans it ran.
-    A plan in the retired script format is set `failed` instead, without waiting for a review.
-    `run` is `run_plan` or a function that runs it elsewhere, as the API does so one long plan holds up no other."""
-    advanced = []
+def enqueue_plan(store: PlanStore, plan_id: str) -> int:
+    """Queues the plan's `plan_run` job. Raises RunBusy when the plan already has an active one."""
+    return enqueue(store.dsn, "plan_run", {"plan_id": plan_id})
+
+
+def scan(store: PlanStore, reviewed: ReviewedFn) -> list[str]:
+    """One pass: queue a job for every `running` plan nobody works on, and for every `awaiting_review` plan whose waiting
+    call `reviewed()` now accepts. The job runs the plan up to its next review gate or end. Returns the ids it queued.
+    A plan in the retired script format is set `failed` instead, without waiting for a review."""
+    queued = []
     for plan_id, status in store.active():
         if not plan_spec.is_plan(store.get(plan_id)["script"]):  # a retired script: nothing to run or review
             store.set_status(plan_id, "failed", error=plan_spec.RETIRED)
@@ -37,12 +39,14 @@ def scan(store: PlanStore, steps: dict[str, Any], reviewed: ReviewedFn, *,
             waiting = [c for c in store.calls(plan_id) if c["status"] == "awaiting_review"]
             if waiting and not reviewed(waiting[0]):
                 continue
+        if has_active_job(store.dsn, "plan_run", "plan_id", plan_id):
+            continue
         try:
-            run(plan_id, store, steps, reviewed, return_at_gate=True, active_only=True)
-        except PlanNotRunnable:
-            continue  # another worker holds it, or it ended or was cancelled since the listing
-        advanced.append(plan_id)
-    return advanced
+            enqueue_plan(store, plan_id)
+        except RunBusy:
+            continue  # another scan or the API queued it first
+        queued.append(plan_id)
+    return queued
 
 
 def plan_store() -> PlanStore:
@@ -67,28 +71,16 @@ def start_plan_worker(settings: Settings) -> asyncio.Task:
 
 
 async def plan_worker(settings: Settings) -> None:
-    """The worker process's plan worker: a scan every `plan_worker_seconds`. Each plan it picks up runs in its own thread, so a
-    long plan never holds up a new one; the plan lease keeps two threads off the same plan."""
+    """The worker process's plan worker: a scan every `plan_worker_seconds`. It only queues jobs, so a long plan never
+    holds up a new one."""
     store = plan_store()
-    steps, reviewed = build_runtime(settings)
+    _, reviewed = build_runtime(settings)
     while True:
         try:
-            await asyncio.to_thread(scan, store, steps, reviewed, run=_in_thread)
+            await asyncio.to_thread(scan, store, reviewed)
         except Exception:  # noqa: BLE001 - a failed scan (database away) must not end the worker
             logger.exception("plan worker scan failed")
         await asyncio.sleep(settings.plan_worker_seconds)
-
-
-def _in_thread(*args, **kwargs) -> None:
-    def go():
-        try:
-            run_plan(*args, **kwargs)
-        except PlanNotRunnable:
-            pass  # another thread or process took it first
-        except Exception:  # noqa: BLE001
-            logger.exception("plan worker failed")
-
-    threading.Thread(target=go, daemon=True).start()  # daemon: a restart drops it and the next scan resumes the plan
 
 
 def _done(task: asyncio.Task) -> None:
