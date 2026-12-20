@@ -704,9 +704,10 @@ class Settings(BaseSettings):
         "companies at once, plus a few API requests.",
     )
     postgres_max_overflow: int = Field(
-        default=30,
+        default=10,
         description="Extra connections beyond postgres_pool_size under load (to_thread's worker threads, the API's "
-        "thread pool). pool_size + max_overflow per process must fit the server's max_connections.",
+        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow) must stay under max_connections - 3: the API "
+        "processes plus `arp worker run` against Postgres' default 100 (4 workers x 40 hit 99 and failed).",
     )
 
     blob_store_dir: Path = Field(

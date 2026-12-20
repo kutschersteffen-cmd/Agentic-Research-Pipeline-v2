@@ -14,7 +14,8 @@
 # ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
-# The API runs ARP_API_WORKERS uvicorn processes (default 4; each holds its own house universe, about 0.8 GB at 4,000 companies).
+# The API runs ARP_API_WORKERS uvicorn processes (default 4; about 0.4 GB idle and 0.8-1.2 GB per process under load at 4,000 companies, so about 4 GB for 4;
+# chart renders, value-chain matrices and compute slots are limited per process, not per server).
 # The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE,
 # or the lean one in $ARP_LAUNCH_HOME/pyodide/);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
@@ -70,7 +71,7 @@ stop_one() {  # stop_one NAME PATTERN
   if alive "$1" "$2"; then
     kill "$(cat "$state/$1.pid")" 2>/dev/null || true
     for _ in $(seq 1 20); do alive "$1" "$2" || break; sleep 0.5; done
-    alive "$1" "$2" && kill -9 "$(cat "$state/$1.pid")" 2>/dev/null || true
+    if alive "$1" "$2"; then pkill -9 -P "$(cat "$state/$1.pid")" 2>/dev/null || true; kill -9 "$(cat "$state/$1.pid")" 2>/dev/null || true; fi  # the API's workers too, else they keep the port
   fi
   rm -f "$state/$1.pid"
 }
