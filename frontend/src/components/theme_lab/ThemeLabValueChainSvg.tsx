@@ -190,8 +190,8 @@ export function ThemeLabValueChainSvg({
                   stroke={isSel ? "#1D4ED8" : "#CBD5E1"}
                   strokeWidth={isSel ? 1.8 : 1}
                 />
-                <text x={pos.x - 74} y={pos.y - 5} fontSize="11.5" fontWeight="600" fill="#071426">
-                  {node.label.length > 22 ? `${node.label.slice(0, 21)}…` : node.label}
+                <text x={pos.x - 76} y={pos.y - 5} fontSize="11" fontWeight="600" fill="#071426">
+                  {node.label.length > 20 ? `${node.label.slice(0, 19)}…` : node.label}
                 </text>
                 <text x={pos.x - 74} y={pos.y + 13} fontSize="10" fill="#64748B">
                   {(node.status ?? "Approved")} · {matchedCos.length} issuers

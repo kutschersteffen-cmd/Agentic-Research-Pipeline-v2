@@ -705,4 +705,84 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
   border-color: rgba(255, 255, 255, 0.28);
   color: #ffffff;
 }
+.tl-pd-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.tl-pd-brand-title { font: 700 12px/1.1 var(--font-sans, inherit); letter-spacing: 0.04em; color: var(--pd-ink); white-space: nowrap; }
+.tl-pd-brand-sub { font: 500 9.5px/1.1 var(--font-sans, inherit); letter-spacing: 0.06em; color: var(--pd-ink3); white-space: nowrap; }
+.tl-pd-right-head {
+  height: 44px;
+  padding: 0 10px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid var(--pd-line);
+  background: var(--pd-bg);
+}
+.tl-pd-right-head h3 {
+  margin: 0;
+  font: 700 10.5px/1 var(--font-sans, inherit);
+  letter-spacing: 0.08em;
+  color: var(--pd-ink);
+  white-space: nowrap;
+}
+.tl-pd-rtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--pd-line);
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-band);
+}
+.tl-pd button.tl-pd-rtab {
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--pd-r-sm);
+  background: transparent;
+  color: var(--pd-ink2);
+  font: 500 11px/1 var(--font-sans, inherit);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tl-pd button.tl-pd-rtab.on {
+  background: var(--pd-bg);
+  color: var(--pd-ink);
+  font-weight: 600;
+}
+.tl-pd-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--pd-line-soft);
+  font-size: 12px;
+}
+.tl-pd-kv .val {
+  color: var(--pd-ink);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tl-pd-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--pd-line);
+  border-radius: var(--pd-r-sm);
+  background: var(--pd-surface);
+  color: var(--pd-ink2);
+  font: 600 10px/1 var(--font-sans, inherit);
+  white-space: nowrap;
+}
+.tl-pd-pill.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.tl-pd-pill.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 
