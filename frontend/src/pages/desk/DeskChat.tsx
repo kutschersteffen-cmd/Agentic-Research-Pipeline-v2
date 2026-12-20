@@ -60,15 +60,16 @@ export function DeskChat({ chatId }: { chatId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  // A running turn: follow its event stream, then read the turn once when it ends.
+  // A running turn: follow its event stream, then read the turn once when it ends (also when the stream closed
+  // without its `end` event, e.g. an idle proxy: the turn may well be finished).
   const runningId = turn?.status === "running" ? turn.id : null;
   useEffect(() => {
     if (runningId === null) return;
     const stop = new AbortController();
     api.deskTurnEvents(runningId, (s) => setStages((all) => all.map((x) => (x.name === s.name ? s : x))), stop.signal)
-      .then(async (end) => {
-        if (!end) return;
+      .then(async () => {
         const t = await api.getDeskTurn(runningId);
+        if (stop.signal.aborted) return;
         setTurn(t);
         setStages(t.stages);
       })

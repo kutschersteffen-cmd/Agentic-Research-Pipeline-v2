@@ -136,12 +136,13 @@ def skills() -> list[Skill]:
 
 def match_skill(question: str, available: Sequence[Skill] | None = None) -> Skill | None:
     """Deterministic progressive-disclosure matcher: returns at most one skill whose trigger phrases appear in
-    `question` (case-insensitive). Most matched triggers win, then longest matched phrase, then skill id."""
+    `question` as whole words (case-insensitive: "VOICE" is not in "invoice"). Most matched triggers win, then
+    longest matched phrase, then skill id."""
     text = question.casefold()
     pool = skills() if available is None else available
     best: tuple[tuple[int, int, str], Skill] | None = None
     for skill in pool:
-        hits = [t for t in skill.triggers if t.casefold() in text]
+        hits = [t for t in skill.triggers if re.search(rf"(?<!\w){re.escape(t.casefold())}(?!\w)", text)]
         if not hits:
             continue
         score = (len(hits), max(len(h) for h in hits), skill.id)

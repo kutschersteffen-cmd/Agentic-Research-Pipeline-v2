@@ -7,8 +7,9 @@ import uuid
 from dataclasses import replace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -17,8 +18,9 @@ from arp.agent.router import TurnRouting, TurnStore
 from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_llm_client, settings_dep
 from arp.api.main import app as main_app
-from arp.api.routers import agent, plans
+from arp.api.routers import agent, plans, refine
 from arp.config import Settings
+from arp.core.errors import NotConfigured
 from arp.db.engine import get_engine
 from arp.db.models import AppDocument
 from arp.orchestration.plan_store import PlanStore
@@ -449,3 +451,73 @@ def test_a_turn_thread_is_read_oldest_first_by_its_owner_only(client, llm):  # A
     gone = client.get(f"/api/agent/turn-threads/{one['turn_id']}")
     assert (gone.status_code, gone.json()["detail"]) == (404, "thread not found")
     assert client.get("/api/agent/turn-threads").json() == []
+
+
+# --- the 20 Dec audit's agent fixes (H7) ---------------------------------------------------------------
+
+DOC = {"kind": "deck", "id": "r_1"}
+
+
+def test_the_edit_route_hands_refine_the_real_settings(client, llm, monkeypatch):  # B2-C02
+    seen = {}
+    monkeypatch.setattr(refine, "_check_doc", lambda *a: None)
+    monkeypatch.setattr(refine, "start_turn", lambda *a: 41)
+    monkeypatch.setattr(refine, "schedule_job", lambda *a, **kw: seen.update(settings=kw["settings"]))
+    llm.routings = [routing(route="edit", standalone="make slide 2 shorter")]
+    turn = ask(client, "make slide 2 shorter", {"workspace": "argus", "document": DOC}).json()
+    assert (turn["status"], turn["refine_turn_id"]) == ("running", 41)
+    assert isinstance(seen["settings"], Settings)
+
+
+def test_a_running_edit_turn_reads_as_the_refine_turns_state(client, llm, monkeypatch):  # B2-C10
+    monkeypatch.setattr(refine, "_check_doc", lambda *a: None)
+    monkeypatch.setattr(refine, "start_turn", lambda *a: 41)
+    monkeypatch.setattr(refine, "schedule_job", lambda *a, **kw: None)
+    llm.routings = [routing(route="edit")]
+    turn = ask(client, "shorter", {"workspace": "argus", "document": DOC}).json()
+    monkeypatch.setattr(agent, "refine_turn_out", lambda _id: {"status": "running", "error": None})
+    assert client.get(f"/api/agent/turns/{turn['turn_id']}").json()["status"] == "running"
+    monkeypatch.setattr(agent, "refine_turn_out", lambda _id: {"status": "failed", "error": "boom"})
+    got = client.get(f"/api/agent/turns/{turn['turn_id']}").json()
+    assert (got["status"], got["error"]) == ("failed", "boom")
+    assert client.get(f"/api/agent/turn-threads/{turn['thread_id']}").json()[0]["status"] == "failed"
+
+
+def test_a_model_error_that_is_not_a_runtime_error_is_a_failed_turn(client, llm, monkeypatch):  # B2-C04
+    async def explore(*_a, **_kw):
+        class Out(BaseModel):
+            x: int
+        Out.model_validate({"x": "nope"})  # the ValidationError both LLM clients raise after their retries
+
+    monkeypatch.setattr(agent, "explore", explore)
+    llm.routings = [routing(route="code")]
+    resp = ask(client, "compare")
+    assert resp.status_code == 200
+    turn = resp.json()
+    assert turn["status"] == "failed" and turn["error"].startswith("no code was written")
+    assert client.get(f"/api/agent/turns/{turn['turn_id']}").status_code == 200  # the turn is stored
+
+
+def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(client, monkeypatch):  # F4-10
+    built = []
+
+    def no_key():
+        built.append(1)
+        raise NotConfigured("ARP_GEMINI_API_KEY is not set")
+
+    client.app.dependency_overrides[get_llm_client] = no_key
+    assert ask(client, "Which companies had engagement milestones this year?").status_code == 200  # the fast route reads StewardIQ without a model
+    assert built == []
+    with pytest.raises(NotConfigured):  # a question that needs the router model still says what is missing
+        ask(client, "Compare carbon intensity across our holdings and explain the multi-year trend")
+    assert built == [1]
+
+
+def test_a_matched_skill_is_not_applied_while_a_document_is_open():  # B2-C03
+    open_doc = agent.AgentTurnRequest(question="Shorten the stewardship answer", context={"workspace": "argus", "document": DOC})
+    plain = agent.AgentTurnRequest(question="Shorten the stewardship answer", context={"workspace": "argus"})
+    explicit = agent.AgentTurnRequest(question="x", skill="nope", context={"workspace": "argus"})
+    assert agent._turn_skill(open_doc) is None
+    with pytest.raises(HTTPException):
+        agent._turn_skill(explicit)
+    assert plain.skill is None
