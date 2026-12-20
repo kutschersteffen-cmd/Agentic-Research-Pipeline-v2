@@ -50,8 +50,8 @@ const sampleDrafts: ArgusDraft[] = [
   } as unknown as ArgusDraft,
 ];
 
-describe("ArgusMeridianLeftPane (Prototype B 3-Panel Hairline Workbench)", () => {
-  it("renders ACTIVE STUDY selector, all 8 Argus screen links with exact names, Extraction step tree, and DONE WHEN footer", () => {
+describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
+  it("renders WORKFLOW and OPERATIONS groups with all 8 Argus screen links and 4-dot status legend", () => {
     wrap(
       <ArgusMeridianLeftPane
         hash="#/argus/desk"
@@ -125,7 +125,7 @@ describe("ArgusMeridianLeftPane (Prototype B 3-Panel Hairline Workbench)", () =>
     expect(document.querySelectorAll("aside.wb-list ol.dot-stepper > li")).toHaveLength(0);
   });
 
-  it("shows Recent runs and In setup drafts on #/argus", () => {
+  it("shows collapsible Recent runs and In setup drafts on #/argus", () => {
     wrap(
       <ArgusMeridianLeftPane
         hash="#/argus"
@@ -169,8 +169,8 @@ describe("ArgusMeridianRightPane (Summary | Pipeline | Audit)", () => {
   });
 });
 
-describe("ArgusMeridianShell (Prototype B 3-Pane Resizable Shell)", () => {
-  it("renders 3 panes with draggable resizers, switches active study/run, hides context pane, and yields on ContextPanel or flow routes", async () => {
+describe("ArgusMeridianShell", () => {
+  it("renders 52px topbar, switches active run/draft, toggles Summary pane, and yields right pane when ContextPanel is open", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "approver" }), { status: 200 }));
