@@ -17,6 +17,16 @@ from arp.domains.transition.frameworks import (
     FrameworkList,
     FrameworkVersion,
 )
+from arp.domains.transition.reference_library import (
+    CrosswalkResponse,
+    EuTaxonomyListResponse,
+    EuTaxonomySchemaDraftResponse,
+    ReferenceLibraryResponse,
+    build_eu_taxonomy_schema_draft,
+    get_crosswalk,
+    get_reference_library,
+    list_eu_taxonomy_activities,
+)
 from arp.domains.transition.screen_rule_store import ScreenRuleStore
 from arp.domains.transition.screen_rules import ScreenRule, ScreenRuleCreate, ScreenRuleList
 from arp.domains.transition.store import Invalid
@@ -120,3 +130,36 @@ def ratify_screen_rule(rule_id: str, store: ScreenRuleStore = Depends(screen_rul
 def delete_screen_rule(rule_id: str, store: ScreenRuleStore = Depends(screen_rules_dep)) -> Response:
     store.delete(rule_id)
     return Response(status_code=204)
+
+
+@router.get("/reference-library", response_model=ReferenceLibraryResponse)
+def design_studio_reference_library(
+    framework: str | None = None,
+    domain: str | None = None,
+    q: str | None = None,
+) -> ReferenceLibraryResponse:
+    return get_reference_library(framework=framework, domain=domain, q=q)
+
+
+@router.get("/reference-library/crosswalk", response_model=CrosswalkResponse)
+def design_studio_reference_crosswalk(framework: str | None = None) -> CrosswalkResponse:
+    return get_crosswalk(framework=framework)
+
+
+@router.get("/reference-library/eu-taxonomy", response_model=EuTaxonomyListResponse)
+def design_studio_eu_taxonomy(
+    objective: str | None = None,
+    sector: str | None = None,
+    nace: str | None = None,
+    q: str | None = None,
+) -> EuTaxonomyListResponse:
+    return list_eu_taxonomy_activities(objective=objective, sector=sector, nace=nace, q=q)
+
+
+@router.post(
+    "/reference-library/eu-taxonomy/{activity_id}/schema-draft",
+    response_model=EuTaxonomySchemaDraftResponse,
+)
+def design_studio_eu_taxonomy_schema_draft(activity_id: int) -> EuTaxonomySchemaDraftResponse:
+    return build_eu_taxonomy_schema_draft(activity_id)
+

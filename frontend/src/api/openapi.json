@@ -5117,7 +5117,6 @@
       "anyOf": [
        {
         "contentMediaType": "application/octet-stream",
-        "format": "binary",
         "type": "string"
        },
        {
@@ -5200,7 +5199,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5226,7 +5224,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5274,7 +5271,6 @@
      "files": {
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -5291,7 +5287,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5306,7 +5301,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5321,7 +5315,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5336,7 +5329,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5351,7 +5343,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5377,7 +5368,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5392,7 +5382,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5427,7 +5416,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5489,7 +5477,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5504,7 +5491,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5519,7 +5505,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5541,7 +5526,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5563,7 +5547,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5602,7 +5585,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5634,7 +5616,6 @@
      },
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5651,7 +5632,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5666,7 +5646,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5708,7 +5687,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -5723,7 +5701,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      },
@@ -5731,7 +5708,6 @@
       "default": [],
       "items": {
        "contentMediaType": "application/octet-stream",
-       "format": "binary",
        "type": "string"
       },
       "title": "Fonts",
@@ -5759,7 +5735,6 @@
     "properties": {
      "file": {
       "contentMediaType": "application/octet-stream",
-      "format": "binary",
       "title": "File",
       "type": "string"
      }
@@ -11790,6 +11765,65 @@
     "title": "CreateTaxonomyRequest",
     "type": "object"
    },
+   "CrosswalkEdge": {
+    "properties": {
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "pillar": {
+      "title": "Pillar",
+      "type": "string"
+     },
+     "source_code": {
+      "title": "Source Code",
+      "type": "string"
+     },
+     "source_fw": {
+      "title": "Source Fw",
+      "type": "string"
+     },
+     "source_name": {
+      "title": "Source Name",
+      "type": "string"
+     },
+     "target_ref": {
+      "title": "Target Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_code",
+     "source_fw",
+     "source_name",
+     "target_ref",
+     "pillar",
+     "domain"
+    ],
+    "title": "CrosswalkEdge",
+    "type": "object"
+   },
+   "CrosswalkResponse": {
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/CrosswalkEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "edges",
+     "total"
+    ],
+    "title": "CrosswalkResponse",
+    "type": "object"
+   },
    "DashboardIn": {
     "properties": {
      "dashboard_id": {
@@ -16714,6 +16748,174 @@
     ],
     "title": "EscalationStage",
     "type": "string"
+   },
+   "EuTaxonomyActivity": {
+    "properties": {
+     "actId": {
+      "title": "Actid",
+      "type": "integer"
+     },
+     "actType": {
+      "default": "",
+      "title": "Acttype",
+      "type": "string"
+     },
+     "desc": {
+      "default": "",
+      "title": "Desc",
+      "type": "string"
+     },
+     "dnsh": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Dnsh",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "nace": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "obj": {
+      "title": "Obj",
+      "type": "string"
+     },
+     "objName": {
+      "title": "Objname",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "tsc": {
+      "default": "",
+      "title": "Tsc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "actId",
+     "name",
+     "sector",
+     "obj",
+     "objName"
+    ],
+    "title": "EuTaxonomyActivity",
+    "type": "object"
+   },
+   "EuTaxonomyListResponse": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/EuTaxonomyActivity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "objectives": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "activities",
+     "total",
+     "objectives",
+     "sectors"
+    ],
+    "title": "EuTaxonomyListResponse",
+    "type": "object"
+   },
+   "EuTaxonomySchemaDraftResponse": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaDraftField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "nace_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace Codes",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "objective": {
+      "title": "Objective",
+      "type": "string"
+     },
+     "release_flag": {
+      "default": "draft",
+      "title": "Release Flag",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "schema_id",
+     "name",
+     "description",
+     "activity_id",
+     "objective",
+     "sector",
+     "nace_codes",
+     "fields"
+    ],
+    "title": "EuTaxonomySchemaDraftResponse",
+    "type": "object"
    },
    "EvaluateResult": {
     "properties": {
@@ -35397,6 +35599,323 @@
     "title": "ReferenceCaseRequest",
     "type": "object"
    },
+   "ReferenceFramework": {
+    "properties": {
+     "aggregationRule": {
+      "default": "",
+      "title": "Aggregationrule",
+      "type": "string"
+     },
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "crosswalks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Crosswalks",
+      "type": "array"
+     },
+     "docTitle": {
+      "default": "",
+      "title": "Doctitle",
+      "type": "string"
+     },
+     "docUrl": {
+      "default": "",
+      "title": "Docurl",
+      "type": "string"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "evidencePolicy": {
+      "default": "",
+      "title": "Evidencepolicy",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "jurisdiction": {
+      "title": "Jurisdiction",
+      "type": "string"
+     },
+     "methodologySummary": {
+      "default": "",
+      "title": "Methodologysummary",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "short": {
+      "title": "Short",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "structure": {
+      "default": "",
+      "title": "Structure",
+      "type": "string"
+     },
+     "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "short",
+     "body",
+     "jurisdiction",
+     "status",
+     "domain",
+     "version"
+    ],
+    "title": "ReferenceFramework",
+    "type": "object"
+   },
+   "ReferenceIndicator": {
+    "properties": {
+     "assessmentQuestion": {
+      "default": "",
+      "title": "Assessmentquestion",
+      "type": "string"
+     },
+     "best": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Best"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "edgeCases": {
+      "default": "",
+      "title": "Edgecases",
+      "type": "string"
+     },
+     "enumScores": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enumscores"
+     },
+     "enumValues": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enumvalues"
+     },
+     "evidenceSources": {
+      "default": "",
+      "title": "Evidencesources",
+      "type": "string"
+     },
+     "formula": {
+      "default": "",
+      "title": "Formula",
+      "type": "string"
+     },
+     "fw": {
+      "title": "Fw",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "levelGate": {
+      "default": "",
+      "title": "Levelgate",
+      "type": "string"
+     },
+     "mandatory": {
+      "default": false,
+      "title": "Mandatory",
+      "type": "boolean"
+     },
+     "mapsTo": {
+      "default": "",
+      "title": "Mapsto",
+      "type": "string"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passOp": {
+      "default": "==",
+      "title": "Passop",
+      "type": "string"
+     },
+     "passValue": {
+      "default": true,
+      "title": "Passvalue"
+     },
+     "pillar": {
+      "title": "Pillar",
+      "type": "string"
+     },
+     "regulatoryRefs": {
+      "default": "",
+      "title": "Regulatoryrefs",
+      "type": "string"
+     },
+     "scoringCriteria": {
+      "default": "",
+      "title": "Scoringcriteria",
+      "type": "string"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "worst": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst"
+     }
+    },
+    "required": [
+     "code",
+     "fw",
+     "domain",
+     "pillar",
+     "key",
+     "name",
+     "type"
+    ],
+    "title": "ReferenceIndicator",
+    "type": "object"
+   },
+   "ReferenceLibraryResponse": {
+    "properties": {
+     "frameworks": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceFramework"
+      },
+      "title": "Frameworks",
+      "type": "array"
+     },
+     "guides": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/StandardGuide"
+      },
+      "title": "Guides",
+      "type": "object"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceIndicator"
+      },
+      "title": "Indicators",
+      "type": "array"
+     },
+     "total_frameworks": {
+      "title": "Total Frameworks",
+      "type": "integer"
+     },
+     "total_indicators": {
+      "title": "Total Indicators",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "frameworks",
+     "indicators",
+     "guides",
+     "total_frameworks",
+     "total_indicators"
+    ],
+    "title": "ReferenceLibraryResponse",
+    "type": "object"
+   },
    "RefineDocument": {
     "properties": {
      "doc_id": {
@@ -40225,6 +40744,81 @@
     "title": "SchemaChoice",
     "type": "object"
    },
+   "SchemaDraftField": {
+    "properties": {
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "derived_rule": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Derived Rule"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "esrs_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
+     "extraction_instructions": {
+      "default": "",
+      "title": "Extraction Instructions",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "seed_keywords": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Seed Keywords",
+      "type": "array"
+     },
+     "status": {
+      "default": "draft",
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "description",
+     "data_type"
+    ],
+    "title": "SchemaDraftField",
+    "type": "object"
+   },
    "SchemaPreview": {
     "description": "What the approved graph would give an extraction schema. Nothing is saved.",
     "properties": {
@@ -43747,6 +44341,63 @@
      "code"
     ],
     "title": "StandardCodeMatch",
+    "type": "object"
+   },
+   "StandardGuide": {
+    "properties": {
+     "anchor": {
+      "title": "Anchor",
+      "type": "string"
+     },
+     "concepts": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Concepts",
+      "type": "array"
+     },
+     "overview": {
+      "title": "Overview",
+      "type": "string"
+     },
+     "pitfalls": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Pitfalls",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "workflow": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Workflow",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "anchor",
+     "overview",
+     "concepts",
+     "workflow",
+     "pitfalls"
+    ],
+    "title": "StandardGuide",
     "type": "object"
    },
    "StartRequest": {
@@ -59202,6 +59853,275 @@
      }
     },
     "summary": "Propose To Programme",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library": {
+   "get": {
+    "operationId": "design_studio_reference_library_api_design_studio_reference_library_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "framework",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Framework"
+      }
+     },
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReferenceLibraryResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Reference Library",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/crosswalk": {
+   "get": {
+    "operationId": "design_studio_reference_crosswalk_api_design_studio_reference_library_crosswalk_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "framework",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Framework"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CrosswalkResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Reference Crosswalk",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/eu-taxonomy": {
+   "get": {
+    "operationId": "design_studio_eu_taxonomy_api_design_studio_reference_library_eu_taxonomy_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "objective",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Objective"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nace",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nace"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EuTaxonomyListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Eu Taxonomy",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/eu-taxonomy/{activity_id}/schema-draft": {
+   "post": {
+    "operationId": "design_studio_eu_taxonomy_schema_draft_api_design_studio_reference_library_eu_taxonomy__activity_id__schema_draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "activity_id",
+      "required": true,
+      "schema": {
+       "title": "Activity Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EuTaxonomySchemaDraftResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Eu Taxonomy Schema Draft",
     "tags": [
      "design-studio"
     ]

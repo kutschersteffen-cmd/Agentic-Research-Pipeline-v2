@@ -2192,6 +2192,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/reference-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Design Studio Reference Library */
+        get: operations["design_studio_reference_library_api_design_studio_reference_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/reference-library/crosswalk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Design Studio Reference Crosswalk */
+        get: operations["design_studio_reference_crosswalk_api_design_studio_reference_library_crosswalk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/reference-library/eu-taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Design Studio Eu Taxonomy */
+        get: operations["design_studio_eu_taxonomy_api_design_studio_reference_library_eu_taxonomy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/reference-library/eu-taxonomy/{activity_id}/schema-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Design Studio Eu Taxonomy Schema Draft */
+        post: operations["design_studio_eu_taxonomy_schema_draft_api_design_studio_reference_library_eu_taxonomy__activity_id__schema_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -13739,10 +13807,7 @@ export interface components {
         Body_create_project_api_rfp_projects_post: {
             /** Due Date */
             due_date?: string | null;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Include Live Stewardship
@@ -13754,10 +13819,7 @@ export interface components {
         };
         /** Body_draft_from_document_api_extraction_schemas_draft_from_document_post */
         Body_draft_from_document_api_extraction_schemas_draft_from_document_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Focus */
             focus?: string | null;
@@ -13781,60 +13843,39 @@ export interface components {
         };
         /** Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post */
         Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_post_upload_api_desk_chats__chat_id__uploads_post */
         Body_post_upload_api_desk_chats__chat_id__uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post */
         Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_raw_upload_api_universe_raw_upload_post */
         Body_raw_upload_api_universe_raw_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_research_upload_api_transition_projects__project_id__research_upload_post */
         Body_research_upload_api_transition_projects__project_id__research_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Session Id */
             session_id?: string | null;
         };
         /** Body_universe_from_holdings_api_universe_from_holdings_post */
         Body_universe_from_holdings_api_universe_from_holdings_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_api_authority_taxonomy_uploads_post */
         Body_upload_api_authority_taxonomy_uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_api_holdings_upload_post */
@@ -13846,10 +13887,7 @@ export interface components {
              * @description Overrides the provider mapping's decimal separator.
              */
             decimal?: ("." | ",") | null;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Holder Id */
             holder_id: string;
@@ -13873,26 +13911,17 @@ export interface components {
         };
         /** Body_upload_api_security_master_upload_post */
         Body_upload_api_security_master_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_companies_api_argus_flows__flow_id__companies_upload_post */
         Body_upload_companies_api_argus_flows__flow_id__companies_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_dataset_api_reports_datasets_upload_post */
         Body_upload_dataset_api_reports_datasets_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_document_api_documents_upload_post */
@@ -13900,10 +13929,7 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_document_api_rfp_documents_post */
@@ -13913,10 +13939,7 @@ export interface components {
              * Format: date
              */
             document_date: string;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Priority
@@ -13930,10 +13953,7 @@ export interface components {
         };
         /** Body_upload_esg_api_portfolio_esg_upload_post */
         Body_upload_esg_api_portfolio_esg_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Month */
             month: string;
@@ -13948,26 +13968,17 @@ export interface components {
             /** Company Id */
             company_id: string;
             doc_type: components["schemas"]["DocType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_image_api_reports_images_post */
         Body_upload_image_api_reports_images_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_source_api_benchmarks__benchmark_id__source_post */
         Body_upload_source_api_benchmarks__benchmark_id__source_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Period End */
             period_end?: string | null;
@@ -13978,18 +13989,12 @@ export interface components {
         };
         /** Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post */
         Body_upload_source_file_api_dossiers__dossier_id__research_sources__source_id__file_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_template_api_reports_templates_post */
         Body_upload_template_api_reports_templates_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Fonts
@@ -14001,10 +14006,7 @@ export interface components {
         };
         /** Body_upload_universe_api_universe_upload_post */
         Body_upload_universe_api_universe_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Bom */
@@ -16169,6 +16171,28 @@ export interface components {
              */
             use_sample_io: boolean;
         };
+        /** CrosswalkEdge */
+        CrosswalkEdge: {
+            /** Domain */
+            domain: string;
+            /** Pillar */
+            pillar: string;
+            /** Source Code */
+            source_code: string;
+            /** Source Fw */
+            source_fw: string;
+            /** Source Name */
+            source_name: string;
+            /** Target Ref */
+            target_ref: string;
+        };
+        /** CrosswalkResponse */
+        CrosswalkResponse: {
+            /** Edges */
+            edges: components["schemas"]["CrosswalkEdge"][];
+            /** Total */
+            total: number;
+        };
         /** DashboardIn */
         DashboardIn: {
             /** Dashboard Id */
@@ -17867,6 +17891,82 @@ export interface components {
          * @enum {string}
          */
         EscalationStage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
+        /** EuTaxonomyActivity */
+        EuTaxonomyActivity: {
+            /** Actid */
+            actId: number;
+            /**
+             * Acttype
+             * @default
+             */
+            actType: string;
+            /**
+             * Desc
+             * @default
+             */
+            desc: string;
+            /** Dnsh */
+            dnsh?: {
+                [key: string]: string;
+            };
+            /** Id */
+            id: number;
+            /** Nace */
+            nace?: string[];
+            /** Name */
+            name: string;
+            /** Obj */
+            obj: string;
+            /** Objname */
+            objName: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Tsc
+             * @default
+             */
+            tsc: string;
+        };
+        /** EuTaxonomyListResponse */
+        EuTaxonomyListResponse: {
+            /** Activities */
+            activities: components["schemas"]["EuTaxonomyActivity"][];
+            /** Objectives */
+            objectives: string[];
+            /** Sectors */
+            sectors: string[];
+            /** Total */
+            total: number;
+        };
+        /** EuTaxonomySchemaDraftResponse */
+        EuTaxonomySchemaDraftResponse: {
+            /** Activity Id */
+            activity_id: number;
+            /** Description */
+            description: string;
+            /** Fields */
+            fields: components["schemas"]["SchemaDraftField"][];
+            /** Nace Codes */
+            nace_codes: string[];
+            /** Name */
+            name: string;
+            /** Objective */
+            objective: string;
+            /**
+             * Release Flag
+             * @default draft
+             */
+            release_flag: string;
+            /** Schema Id */
+            schema_id: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+        };
         /** EvaluateResult */
         EvaluateResult: {
             /** Evaluated */
@@ -24313,6 +24413,170 @@ export interface components {
             /** Value */
             value?: unknown;
         };
+        /** ReferenceFramework */
+        ReferenceFramework: {
+            /**
+             * Aggregationrule
+             * @default
+             */
+            aggregationRule: string;
+            /** Body */
+            body: string;
+            /** Crosswalks */
+            crosswalks?: string[];
+            /**
+             * Doctitle
+             * @default
+             */
+            docTitle: string;
+            /**
+             * Docurl
+             * @default
+             */
+            docUrl: string;
+            /** Domain */
+            domain: string;
+            /**
+             * Evidencepolicy
+             * @default
+             */
+            evidencePolicy: string;
+            /** Id */
+            id: string;
+            /** Jurisdiction */
+            jurisdiction: string;
+            /**
+             * Methodologysummary
+             * @default
+             */
+            methodologySummary: string;
+            /** Name */
+            name: string;
+            /** Short */
+            short: string;
+            /** Status */
+            status: string;
+            /**
+             * Structure
+             * @default
+             */
+            structure: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Version */
+            version: string;
+        };
+        /** ReferenceIndicator */
+        ReferenceIndicator: {
+            /**
+             * Assessmentquestion
+             * @default
+             */
+            assessmentQuestion: string;
+            /** Best */
+            best?: number | null;
+            /** Code */
+            code: string;
+            /** Direction */
+            direction?: string | null;
+            /** Domain */
+            domain: string;
+            /**
+             * Edgecases
+             * @default
+             */
+            edgeCases: string;
+            /** Enumscores */
+            enumScores?: {
+                [key: string]: number;
+            } | null;
+            /** Enumvalues */
+            enumValues?: string[] | null;
+            /**
+             * Evidencesources
+             * @default
+             */
+            evidenceSources: string;
+            /**
+             * Formula
+             * @default
+             */
+            formula: string;
+            /** Fw */
+            fw: string;
+            /** Key */
+            key: string;
+            /**
+             * Levelgate
+             * @default
+             */
+            levelGate: string;
+            /**
+             * Mandatory
+             * @default false
+             */
+            mandatory: boolean;
+            /**
+             * Mapsto
+             * @default
+             */
+            mapsTo: string;
+            /** Max */
+            max?: number | null;
+            /** Min */
+            min?: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Passop
+             * @default ==
+             */
+            passOp: string;
+            /**
+             * Passvalue
+             * @default true
+             */
+            passValue: unknown;
+            /** Pillar */
+            pillar: string;
+            /**
+             * Regulatoryrefs
+             * @default
+             */
+            regulatoryRefs: string;
+            /**
+             * Scoringcriteria
+             * @default
+             */
+            scoringCriteria: string;
+            /** Type */
+            type: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Worst */
+            worst?: number | null;
+        };
+        /** ReferenceLibraryResponse */
+        ReferenceLibraryResponse: {
+            /** Frameworks */
+            frameworks: components["schemas"]["ReferenceFramework"][];
+            /** Guides */
+            guides: {
+                [key: string]: components["schemas"]["StandardGuide"];
+            };
+            /** Indicators */
+            indicators: components["schemas"]["ReferenceIndicator"][];
+            /** Total Frameworks */
+            total_frameworks: number;
+            /** Total Indicators */
+            total_indicators: number;
+        };
         /** RefineDocument */
         RefineDocument: {
             /** Doc Id */
@@ -26029,6 +26293,37 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** SchemaDraftField */
+        SchemaDraftField: {
+            /** Data Type */
+            data_type: string;
+            /** Derived Rule */
+            derived_rule?: {
+                [key: string]: unknown;
+            } | null;
+            /** Description */
+            description: string;
+            /** Esrs Refs */
+            esrs_refs?: string[];
+            /**
+             * Extraction Instructions
+             * @default
+             */
+            extraction_instructions: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Seed Keywords */
+            seed_keywords?: string[];
+            /**
+             * Status
+             * @default draft
+             */
+            status: string;
+            /** Unit */
+            unit?: string | null;
+        };
         /**
          * SchemaPreview
          * @description What the approved graph would give an extraction schema. Nothing is saved.
@@ -27360,6 +27655,24 @@ export interface components {
              * @default
              */
             label: string;
+        };
+        /** StandardGuide */
+        StandardGuide: {
+            /** Anchor */
+            anchor: string;
+            /** Concepts */
+            concepts: [
+                string,
+                string
+            ][];
+            /** Overview */
+            overview: string;
+            /** Pitfalls */
+            pitfalls: string[];
+            /** Title */
+            title: string;
+            /** Workflow */
+            workflow: string[];
         };
         /**
          * StartRequest
@@ -34775,6 +35088,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    design_studio_reference_library_api_design_studio_reference_library_get: {
+        parameters: {
+            query?: {
+                framework?: string | null;
+                domain?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceLibraryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    design_studio_reference_crosswalk_api_design_studio_reference_library_crosswalk_get: {
+        parameters: {
+            query?: {
+                framework?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrosswalkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    design_studio_eu_taxonomy_api_design_studio_reference_library_eu_taxonomy_get: {
+        parameters: {
+            query?: {
+                objective?: string | null;
+                sector?: string | null;
+                nace?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EuTaxonomyListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    design_studio_eu_taxonomy_schema_draft_api_design_studio_reference_library_eu_taxonomy__activity_id__schema_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EuTaxonomySchemaDraftResponse"];
                 };
             };
             /** @description Validation Error */
