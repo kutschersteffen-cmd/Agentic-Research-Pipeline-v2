@@ -69,7 +69,7 @@ merging #63's branch.
 | F12 escalation ladder (`stw_escalation_changes`, `escalation.py`) | **drop** | Removed in v2 PR #40. |
 | F13 objective ↔ vote links | **keep**, slice 1 | Read-only N-PX provenance; no voting execution. |
 | F14 selection reviews, lifecycle events, client exceptions, report runs | **keep**, slice 1 | |
-| F14 `stw_tier_assignments`, `stw_policy_versions` | **drop** | Tiers and Policy Studio removed in v2 PR #40. |
+| F14 `stw_tier_assignments`, `stw_policy_versions` | **drop** | Tiers and Policy Studio removed in v2 PR #40. (Later, run-inputs-in-postgres slice 2 reused the name `stw_policy_versions` for the voting-policy version table, so AC-8's table check no longer lists it.) |
 | F14 `stw_notes`, `stw_triggers` | **drop** | `NoteLog` and `TriggerStore` stay on `app_documents`. |
 | F15 views `v_voice_layer_a_external`, `v_voice_layer_a_internal_audit`, `v_portfolio_issuer_risk_hotspots` | **keep**, slice 1 | |
 | F16 router split, fold `arp/engagement` | **keep**, slice 3 | Into `arp/domains/stewardiq/`, with no shims. |

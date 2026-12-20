@@ -28,6 +28,7 @@ class Imported:
     activations: int = 0
     drafts: int = 0
     house: int = 0
+    skipped: tuple[str, ...] = ()
 
     def summary(self) -> str:
         return f"imported versions={self.versions} activations={self.activations} drafts={self.drafts} house={self.house}"
@@ -42,26 +43,39 @@ def _at(value: str | None) -> datetime | None:
 
 
 def _policies(s: Session, root: Path, out: Imported) -> None:
-    for policy_id in POLICIES:
-        folder = root / "policies" / policy_id
-        for path in sorted(folder.glob("v*.json"), key=lambda p: int(p.stem[1:])) if folder.is_dir() else []:
-            rec = _load(path)
-            row = {"policy_id": policy_id, "version": rec["version"], "note": rec.get("note", ""), "created_by": rec["created_by"], "content": rec["content"]}
-            if at := _at(rec.get("created_at")):
-                row["created_at"] = at
-            out.versions += len(s.execute(pg_insert(Version).values(row).on_conflict_do_nothing().returning(Version.version)).all())
-        log = folder / "activations.jsonl"
-        for line in read_text_utf8(log).splitlines() if log.is_file() else []:
-            if not line.strip():
-                continue
+    """A policy that already has a version or an activation in Postgres is left alone: its history is the database's,
+    and file lines would be mixed into it (a file activation would approve content its approver never saw)."""
+    skipped: list[str] = []
+    folders = sorted(p.name for p in (root / "policies").iterdir() if p.is_dir()) if (root / "policies").is_dir() else []
+    for policy_id in folders:
+        if policy_id not in POLICIES:
+            skipped.append(f"skipped policy {policy_id}: unknown policy")
+        elif s.scalar(select(Version.policy_id).where(Version.policy_id == policy_id).limit(1)) or s.scalar(
+            select(Activation.policy_id).where(Activation.policy_id == policy_id).limit(1)
+        ):
+            skipped.append(f"skipped policy {policy_id}: already has rows")
+        else:
+            _policy(s, root / "policies" / policy_id, policy_id, out)
+    out.skipped = tuple(skipped)
+
+
+def _policy(s: Session, folder: Path, policy_id: str, out: Imported) -> None:
+    for path in sorted(folder.glob("v*.json"), key=lambda p: int(p.stem[1:])):
+        rec = _load(path)
+        row = {"policy_id": policy_id, "version": rec["version"], "note": rec.get("note", ""), "created_by": rec["created_by"], "content": rec["content"]}
+        if at := _at(rec.get("created_at")):
+            row["created_at"] = at
+        s.execute(pg_insert(Version).values(row))
+        out.versions += 1
+    log = folder / "activations.jsonl"
+    for line in read_text_utf8(log).splitlines() if log.is_file() else []:
+        if line.strip():
             rec = json.loads(line)
-            at = _at(rec.get("approved_at"))
-            known = select(Activation.id).where(Activation.policy_id == policy_id, Activation.version == rec["version"],
-                                                 Activation.approved_by == rec["approved_by"], Activation.approved_at == at)
-            if at is None or s.scalar(known) is None:
-                values = {"policy_id": policy_id, "version": rec["version"], "approved_by": rec["approved_by"]}
-                s.execute(pg_insert(Activation).values({**values, **({"approved_at": at} if at else {})}))
-                out.activations += 1
+            values = {"policy_id": policy_id, "version": rec["version"], "approved_by": rec["approved_by"]}
+            if at := _at(rec.get("approved_at")):
+                values["approved_at"] = at
+            s.execute(pg_insert(Activation).values(values))
+            out.activations += 1
 
 
 def import_stewardship_files(dsn: str, root: Path) -> Imported:

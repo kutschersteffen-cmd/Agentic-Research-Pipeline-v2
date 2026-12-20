@@ -76,6 +76,13 @@ def test_an_unknown_version_or_policy_is_a_key_error(pg):
         store.versions("nope")
 
 
+def test_a_negative_version_is_rejected_and_writes_no_row(pg):
+    store = PolicyStore(pg)
+    with pytest.raises(KeyError):
+        store.activate(POLICY, -1, "b")
+    assert store.activations(POLICY) == [] and store.active_version(POLICY) == 0
+
+
 def test_two_drafts_at_once_are_both_listed_in_order(pg):  # AC-37
     store = drafting.DraftStore(pg)
     drafts = [{"draft_id": f"drf_{c}", "created_at": "2026-12-20T10:00:00+00:00", "status": "draft"} for c in "ba"]
@@ -128,6 +135,29 @@ def test_import_files_copies_once_keeps_who_and_when_and_leaves_the_files(pg, tm
     assert store.activations(POLICY) == [{"version": 1, "approved_by": "Bob", "approved_at": "2026-12-03T09:00:00+00:00"}, {"version": 2, "approved_by": "Carol", "approved_at": "2026-12-04T09:00:00+00:00"}]
     assert store.active_version(POLICY) == 2 and HouseUniverseSetting(pg).get()["set_at"] == "2026-12-06T09:00:00+00:00"
     assert (tmp_path / "policies" / POLICY / "v1.json").exists() and (tmp_path / "drafts" / "drf_a.json").exists()
+
+
+def test_import_skips_a_policy_that_already_has_rows_and_reports_it(pg, tmp_path):
+    _streams(tmp_path)
+    store = PolicyStore(pg)
+    v = store.save(POLICY, _content(9), "db", "Dana", {})
+    store.activate(POLICY, v, "Erin")
+    (tmp_path / "policies" / "no_such_policy").mkdir()
+    done = CliRunner().invoke(stewardship_app, ["import-files", "--streams-dir", str(tmp_path)])
+    assert done.exit_code == 0, repr(done.exception)
+    assert f"skipped policy {POLICY}: already has rows" in done.output and "skipped policy no_such_policy: unknown policy" in done.output
+    assert done.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=2 house=1"
+    assert [m["version"] for m in store.versions(POLICY)] == [0, v] and store.activations(POLICY) == [
+        {"version": v, "approved_by": "Erin", "approved_at": store.activations(POLICY)[0]["approved_at"]}
+    ]
+
+
+def test_an_activation_line_without_a_time_is_not_imported_twice(pg, tmp_path):
+    _streams(tmp_path)
+    (tmp_path / "policies" / POLICY / "activations.jsonl").write_text(json.dumps({"version": 1, "approved_by": "Bob"}) + "\n")
+    for _ in range(2):
+        assert CliRunner().invoke(stewardship_app, ["import-files", "--streams-dir", str(tmp_path)]).exit_code == 0
+    assert [a["version"] for a in PolicyStore(pg).activations(POLICY)] == [1]
 
 
 def test_the_downgrade_drops_both_policy_tables(pg):  # AC-86

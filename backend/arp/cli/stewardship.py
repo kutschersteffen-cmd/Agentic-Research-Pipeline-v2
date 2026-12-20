@@ -37,7 +37,10 @@ def import_files_cmd(streams_dir: Path = typer.Option(None, "--streams-dir", hel
     from arp.stewardship.files_import import import_stewardship_files
 
     settings = get_settings()
-    typer.echo(import_stewardship_files(require_dsn(settings), streams_dir or settings.stewardship_streams_dir).summary())
+    done = import_stewardship_files(require_dsn(settings), streams_dir or settings.stewardship_streams_dir)
+    for line in done.skipped:
+        typer.echo(line, err=True)
+    typer.echo(done.summary())
 
 
 @stewardship_app.command("seed-demo")

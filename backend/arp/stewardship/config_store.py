@@ -188,7 +188,7 @@ class PolicyStore:
             raise ValueError("Activating a policy version needs approved_by")
         with self._locked(policy_id) as s:
             created_by = s.scalar(select(Version.created_by).where(Version.policy_id == policy_id, Version.version == version))
-            if version > 0 and created_by is None:
+            if version < 0 or (version > 0 and created_by is None):  # no such version: nothing goes in the log
                 raise KeyError(f"{policy_id} v{version}")
             if version > 0 and created_by.strip().lower() == approved_by.strip().lower():
                 raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
