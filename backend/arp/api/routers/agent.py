@@ -373,7 +373,8 @@ class AgentTurn(BaseModel):
 
 
 class LazyLLM:
-    """The model client, built on first use: a question the fast route answers needs no model key."""
+    """The model client, built on first use: a question the fast route answers needs no model key. It answers
+    `complete_structured` like an `LLMClient`; `get()` is the real client, for the one check that needs its type."""
 
     def __init__(self, build: Callable[[], LLMClient]) -> None:
         self._build = build
@@ -461,7 +462,7 @@ async def _plan(question: str, llm: LLMClient, store: PlanStore, skill: Skill | 
     if skill:
         context += skill.prompt_block()
     try:
-        plan_id = await draft_plan(question, llm.get() if isinstance(llm, LazyLLM) else llm, store, context,
+        plan_id = await draft_plan(question, llm, store, context,
                                    check=lambda steps: [*plans._check_sources(steps), *_steps_outside_skill(steps, skill)])
     except PlanRejected as exc:
         return failed(str(exc))
@@ -487,7 +488,7 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-def _router_llm(llm: LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
+def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
     """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
@@ -512,7 +513,7 @@ def _turn_settings(settings: Settings, thinking_level: ThinkingLevel | None) -> 
 
 @router.post("/turns", response_model=AgentTurn)
 async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
-                          llm: LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
+                          llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
                           principal: Principal = Depends(current_user),
                           explorations: ExplorationStore = Depends(exploration_store),
                           plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),
@@ -622,7 +623,7 @@ async def _dispatch_route(
 
 @router.post("/turns/stream")
 async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
-                            llm: LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
+                            llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
                             principal: Principal = Depends(current_user),
                             explorations: ExplorationStore = Depends(exploration_store),
                             plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),

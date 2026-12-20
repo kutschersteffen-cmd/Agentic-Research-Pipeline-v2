@@ -507,6 +507,7 @@ def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(clie
 
     client.app.dependency_overrides[get_llm_client] = no_key
     assert ask(client, "Which companies had engagement milestones this year?").status_code == 200  # the fast route reads StewardIQ without a model
+    assert ask(client, "Show engagements").status_code == 200  # the plural too (the audit's own question)
     assert built == []
     with pytest.raises(NotConfigured):  # a question that needs the router model still says what is missing
         ask(client, "Compare carbon intensity across our holdings and explain the multi-year trend")

@@ -13,15 +13,20 @@ _NUMBER = re.compile(
 _SCALES = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
 
 
-def _payload_numbers(value: Any) -> set[float]:
+# A payload key such as `exposure_eur_m` stores its number in millions: the narrative may state it in full.
+_KEY_SCALES = {"_k": 1e3, "_m": 1e6, "_mn": 1e6, "_bn": 1e9, "_tn": 1e12}
+
+
+def _payload_numbers(value: Any, key: str = "") -> set[float]:
     if isinstance(value, bool):
         return set()
     if isinstance(value, int | float):
-        return {round(float(value), 2)}
+        scale = next((f for suffix, f in _KEY_SCALES.items() if key.casefold().endswith(suffix)), None)
+        return {round(float(value), 2)} | ({round(float(value) * scale, 2)} if scale else set())
     if isinstance(value, dict):
-        value = list(value.values())
+        return set().union(*(_payload_numbers(v, str(k)) for k, v in value.items())) if value else set()
     if isinstance(value, list):
-        return set().union(*(_payload_numbers(v) for v in value)) if value else set()
+        return set().union(*(_payload_numbers(v, key) for v in value)) if value else set()
     return set()
 
 

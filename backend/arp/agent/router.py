@@ -103,7 +103,7 @@ def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
 _FORMAT_SUFFIX_RE = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
 _VOICE_RE = re.compile(r"\b(voice\s+ledger|fir\s+voice|voice\s+classif|l3\+|influence\s+level)\b", re.IGNORECASE)
 _VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:history|record|rationale|summary)|against\s+management|abstimmungs)\b", re.IGNORECASE)
-_ENG_RE = re.compile(r"\b(engag(?:ed|ement)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
+_ENG_RE = re.compile(r"\b(engag(?:ed|ements?)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
 # On its own, "milestone" or "engaged" is ordinary English ("What milestone did Shell set?"); only these words alone mean StewardIQ engagements
 _ENG_ALONE_RE = re.compile(r"\b(engagements?|company\s+feedback|outreach|escalat)", re.IGNORECASE)
 _POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)

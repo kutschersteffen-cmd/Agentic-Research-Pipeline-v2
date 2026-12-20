@@ -63,19 +63,22 @@ export function DeskChat({ chatId }: { chatId: string }) {
   // A running turn: follow its event stream, then read the turn once when it ends (also when the stream closed
   // without its `end` event, e.g. an idle proxy: the turn may well be finished).
   const runningId = turn?.status === "running" ? turn.id : null;
+  const [reconnect, setReconnect] = useState(0); // bumped to follow the stream again when it closed while the turn still runs
   useEffect(() => {
     if (runningId === null) return;
     const stop = new AbortController();
+    let retry: number | undefined;
     api.deskTurnEvents(runningId, (s) => setStages((all) => all.map((x) => (x.name === s.name ? s : x))), stop.signal)
       .then(async () => {
         const t = await api.getDeskTurn(runningId);
         if (stop.signal.aborted) return;
         setTurn(t);
         setStages(t.stages);
+        if (t.status === "running") retry = window.setTimeout(() => setReconnect((n) => n + 1), 2000);
       })
       .catch((err) => { if (!stop.signal.aborted) setError(errorDetail(err as Error)); });
-    return () => stop.abort();
-  }, [runningId]);
+    return () => { stop.abort(); window.clearTimeout(retry); };
+  }, [runningId, reconnect]);
 
   const opener = useRef<HTMLButtonElement | null>(null); // the chip that opened the panel gets focus back
   const closeCitation = useCallback(() => setCited(null), []);

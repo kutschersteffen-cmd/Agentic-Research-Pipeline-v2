@@ -14,6 +14,8 @@ from arp.agent.narrative_check import unverified_numbers
     ("By 2030 and 2050 the plan holds.", {}, []),  # plain years
     ("Exposure is 3.1 billion EUR.", {"exposure_eur_m": 3.1}, [3.1e9]),  # a scale word is not the same as the bare number
     ("Exposure is 3.1 billion EUR.", {"exposure_eur": 3.1e9}, []),
+    ("Revenue was 1,234 million EUR.", {"revenue_eur_m": 1234}, []),  # a key that stores millions
+    ("Revenue was 1.2 billion EUR.", {"rows": [{"revenue_eur_m": 1200}]}, []),
     ("It fell -5.5 points.", {"d": -5.5}, []),
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05
