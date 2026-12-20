@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useRef } from "react";
 import { PanelShowContext } from "./contextPanel";
 import { useNarrow } from "./useNarrow";
 
-/** Below 1600 px the panel starts closed, and a screen whose panel holds what the person came for (a decision box, the Start button) has to open it.
+/** Below 1101 px the panel starts closed, and a screen whose panel holds what the person came for (a decision box, the Start button) has to open it.
  * The panel is shown once, when `ready` first holds (never on a phone, where it covers the page). The function returned shows it again, for a pick. */
 export function useOpenPanel(ready: boolean, tab?: string): () => void {
   const show = useContext(PanelShowContext);

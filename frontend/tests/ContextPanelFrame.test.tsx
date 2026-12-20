@@ -1,7 +1,7 @@
-// The context panel's frame (spec context-panel, slice 1): from 1600 px a column of the page that remembers its width and open state,
+// The context panel's frame (spec context-panel, slice 1): from 1101 px a column of the page that remembers its width and open state,
 // the keys, the sidebar collapse, the tabs a page's selection adds, and the entry point of the `Ask about …` buttons.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { AppEntry } from "../src/App";
@@ -14,11 +14,11 @@ import { useAskChat } from "../src/lib/useAskChat";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const WIDE = "(min-width: 1280px)";
-const DOCKED = "(min-width: 1600px)";
+const DOCKED = "(min-width: 1101px)";
 
 /** A window of `width` px: the media queries the shell asks answer by it. */
 function viewport(width: number) {
-  const matches = (q: string) => (q === DOCKED ? width >= 1600 : q === WIDE ? width >= 1280 : q === "(min-width: 641px) and (max-width: 1279px)" ? width >= 641 && width < 1280 : false);
+  const matches = (q: string) => (q === DOCKED ? width >= 1101 : q === WIDE ? width >= 1280 : q === "(min-width: 641px) and (max-width: 1279px)" ? width >= 641 && width < 1280 : false);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: matches(q), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
 }
 const mount = (path = "/argus/runs") => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
@@ -47,7 +47,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
+describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
   beforeEach(() => viewport(1700));
 
   it("starts closed by default and opens as a 440 px docked column with Ask tab and page title", async () => {
@@ -141,7 +141,7 @@ describe("from 1600 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
   });
 });
 
-describe.each([1440, 1024])("below 1600 px, at %i px (AC-13)", (width) => {
+describe.each([1100, 1024])("below 1101 px, at %i px (AC-13)", (width) => {
   it("starts closed whatever is stored, lies over the page after /, closes on Escape and never writes open", () => {
     viewport(width);
     localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
@@ -235,3 +235,20 @@ describe("the entry point of the Ask about … buttons (AC-12d)", () => {
   });
 });
 
+
+describe("what opens the panel and how long it stays (Steffen 2026-12-15: closed until a pick, pushes the page)", () => {
+  it("docked, a page's pick opens it for the route only and writes nothing; the person's open is remembered", () => {
+    viewport(1440);
+    const { result } = renderHook(() => useContextPanel());
+    expect(result.current.docked).toBe(true);
+    act(() => result.current.showForPage());
+    expect(result.current.shown).toBe(true);
+    expect(stored()).toBeNull();
+    act(() => result.current.closeForRoute());
+    expect(result.current.shown).toBe(false);
+    act(() => result.current.show());
+    act(() => result.current.closeForRoute());
+    expect(result.current.shown).toBe(true);
+    expect(stored()).toEqual({ width: 440, open: true });
+  });
+});

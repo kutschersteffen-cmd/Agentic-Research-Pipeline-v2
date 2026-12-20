@@ -150,6 +150,7 @@
   --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   --font-display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-display); /* the screen styles of Argus and Theme Lab ask for this name */
   --font-mono: "Geist Mono", ui-monospace, monospace;
   /* Pixel type marks where ARP presents itself (DESIGN.md, The Pixel Means Presence Rule). */
   --font-pixel: "Geist Pixel Square", "Geist Mono", ui-monospace, monospace;
@@ -1083,7 +1084,7 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .issue-row:hover { background: var(--hover-fill); }
 
 .timeline { list-style: none; padding: 0; margin: var(--s-1_5) 0 0; font-size: var(--text-sm); }
-.timeline li { padding: var(--s-1_5) 0 var(--s-1_5) var(--s-3); border-left: 2px solid var(--panel-border); position: relative; }
+.timeline li { padding: var(--s-1_5) 0 var(--s-1_5) var(--s-3); border-left: 1px solid var(--panel-border); position: relative; }
 .timeline li:focus { outline: 2px solid var(--accent); outline-offset: 2px; } /* a note focused by "Show the note" */
 .timeline li::before {
   content: "";

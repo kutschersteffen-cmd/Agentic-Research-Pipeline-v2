@@ -32,6 +32,7 @@ import { SlotListPane } from "./components/workbench/ListSlot";
 import { useInboxRows } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
+import { useNarrow } from "./lib/useNarrow";
 import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
 import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
@@ -217,6 +218,13 @@ function App() {
   useEffect(() => {
     document.title = `${title} · ARP`;
   }, [title]);
+  // A screen reader hears the new screen's name after a move (F2-21): the title says where the person is, in the polite live region.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!loaded.current) { loaded.current = true; return; }
+    const el = document.getElementById("announcer");
+    if (el && !el.textContent) el.textContent = title;
+  }, [title]);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
@@ -228,6 +236,9 @@ function App() {
   const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
   useEffect(() => setPicked(false), [location.pathname]);
+  // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
+  const { closeForRoute } = panel;
+  useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
   const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -267,6 +278,9 @@ function App() {
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem("arp.sidebarCompact") === "1"; } catch { return false; }
   });
+  // With the panel pushing the page on a window under 1400 px, the sidebar gives its width to the page.
+  const tight = useNarrow("(max-width: 1399px)") && panel.docked && panel.shown;
+  const compactNow = compact || tight;
   const toggleCompact = () => setCompact((c) => {
     const next = !c;
     try { localStorage.setItem("arp.sidebarCompact", next ? "1" : "0"); } catch { /* storage blocked */ }
@@ -307,14 +321,14 @@ function App() {
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
-    <PanelShowContext.Provider value={panel.show}>
+    <PanelShowContext.Provider value={panel.showForPage}>
     <PanelShownContext.Provider value={panel.shown}>
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
-      className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
+      className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
       data-phone={showList && !proposalDWorkbench && !argusMeridianWorkbench ? "list" : "page"}
-      style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compact ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
+      style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compactNow ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
           following an in-page anchor. */}
@@ -341,10 +355,10 @@ function App() {
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
           leftShown={listShown || (argusMeridianWorkbench && !leftHidden)}
           onToggleLeft={list ? toggleLeft : undefined}
-          compact={compact}
+          compact={compactNow}
           onToggleCompact={toggleCompact}
         />
-        {!compact && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} />}
+        {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} />}
       </div>
       {listShown && (
         <div className="wb-list-wrap">
@@ -353,7 +367,7 @@ function App() {
             : list.name
               ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
               : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-          {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+          {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
           {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
           {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
           {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
