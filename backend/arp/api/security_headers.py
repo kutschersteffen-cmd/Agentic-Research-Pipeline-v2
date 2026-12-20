@@ -21,12 +21,12 @@ HEADERS = {
 
 
 def add_security_headers(app: FastAPI) -> None:
-    """Adds the headers to every answer that is not an API answer (API routes set their own, e.g. a file's sandbox)."""
+    """Adds the headers to every answer that is not an API answer (API routes set their own, e.g. a file's sandbox) or API documentation page."""
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
-        if not request.url.path.startswith("/api"):
+        if not request.url.path.startswith(("/api", "/docs", "/redoc")):  # Swagger UI loads its script from a CDN
             for name, value in HEADERS.items():
                 response.headers.setdefault(name, value)
         return response

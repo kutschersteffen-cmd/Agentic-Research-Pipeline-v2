@@ -146,8 +146,9 @@ async def _presentation(params: dict, settings: Settings, run_store: RunStore) -
     body = PresentationIn.model_validate(params["body"])
     origin = PresentationOrigin.model_validate(params["origin"])
     try:
-        source = load_source(body.source.kind, body.source.id, require_dsn(settings)) if body.source else None
-        request, usage = await gather(body, source, llm, Principal.model_validate(params["user"]))
+        user = Principal.model_validate(params["user"])
+        source = load_source(body.source.kind, body.source.id, require_dsn(settings), user.user_id) if body.source else None
+        request, usage = await gather(body, source, llm, user)
         await ReportingService(store).create_and_plan(request, llm, report_id=report_id, presentation=origin)
         done = store.load_manifest(report_id)
         done.input_tokens += usage.input_tokens

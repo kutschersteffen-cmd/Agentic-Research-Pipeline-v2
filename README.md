@@ -148,7 +148,7 @@ the same browser act as the dev approver.
    `viewer` (read), `analyst` (change), `approver` (also approve calibrations
    and co-sign). Tokens and `user_id`s must be unique and non-empty, or the API
    refuses to start; it also refuses tokens starting with `change-me` (the example
-   file's) and warns at start-up about tokens shorter than 24 characters.
+   file's) and tokens shorter than 24 characters, and stops at start-up with a message that names the user.
    `config/users.json` is gitignored; `ARP_USERS_FILE` points
    elsewhere. Holdings weights and amounts (the stewardship worklist, the portfolio
    monitor, mandates, the holders list, the value-chain portfolio views, and the
