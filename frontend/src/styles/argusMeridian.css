@@ -50,6 +50,7 @@
 
 /* Exact Reference Prototype B — ARP Schneeweiß Light Mode (arpv2_workbench_v2.html) */
 html[data-theme="light"] .ag-pd {
+  --arp-ink3: #526577; /* the shared Schneeweiß value: the Marine one above would give 3.3:1 here */
   --arp-primary: #071426;
   --arp-btn: #071426;
   --arp-onBtn: #ffffff;

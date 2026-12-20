@@ -199,7 +199,7 @@
   .wb-rail hr { width: 0; height: 24px; margin: 0 6px; border-top: 0; border-left: 1px solid var(--arp-line); }
   /* The foot (Search, Account, Ask) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
   .wb-rail-end { flex: none; flex-direction: row; align-items: center; margin: 0; padding: 0 0 0 6px; border-top: 0; background: var(--arp-rail); box-shadow: -1px 0 0 var(--arp-line); }
-  .wb-rail-end .wb-rail-panel, .wb-rail-end button[aria-label="Search"] { display: none; }
+  .wb-rail-end .wb-rail-panel { display: none; }
   .wb-account-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }

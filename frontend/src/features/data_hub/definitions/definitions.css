@@ -82,7 +82,7 @@
 .defs-samples { margin: 0; padding-left: 18px; font-size: 13px; color: var(--arp-ink2); }
 .defs-samples li { overflow-wrap: anywhere; }
 /* Lines variant: hairlines and underlined inputs instead of boxes. */
-.defs-page .defs-fields button.defs-field[aria-current="true"] { background: transparent; background: var(--arp-sel); font-weight: 500; }
+.defs-page .defs-fields button.defs-field[aria-current="true"] { background: var(--arp-sel); font-weight: 500; }
 .defs-page .defs-field-body :is(input:not([type=checkbox]), textarea, select) { border: 0; border-bottom: 1px solid var(--arp-ink3); border-radius: 0; background: transparent; padding-inline: 0; box-shadow: none; }
 .defs-page .defs-field-body :is(input, textarea, select):focus-visible { border-bottom-color: var(--arp-ink); outline: none; }
 .defs-field-body textarea { resize: vertical; }

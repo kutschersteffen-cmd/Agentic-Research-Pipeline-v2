@@ -223,7 +223,9 @@ function App() {
   useEffect(() => {
     if (!loaded.current) { loaded.current = true; return; }
     const el = document.getElementById("announcer");
-    if (el && !el.textContent) el.textContent = title;
+    if (!el) return;
+    el.textContent = ""; // cleared first, so the same title speaks again (as lib/announce does)
+    requestAnimationFrame(() => (el.textContent = title));
   }, [title]);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
