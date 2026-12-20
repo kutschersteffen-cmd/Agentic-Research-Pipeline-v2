@@ -53,7 +53,7 @@ def _policies(s: Session, root: Path, out: Imported) -> None:
         elif s.scalar(select(Version.policy_id).where(Version.policy_id == policy_id).limit(1)) or s.scalar(
             select(Activation.policy_id).where(Activation.policy_id == policy_id).limit(1)
         ):
-            skipped.append(f"skipped policy {policy_id}: already has rows")
+            skipped.append(f"skipped policy {policy_id}: already in Postgres, not imported")
         else:
             _policy(s, root / "policies" / policy_id, policy_id, out)
     out.skipped = tuple(skipped)

@@ -145,7 +145,7 @@ def test_import_skips_a_policy_that_already_has_rows_and_reports_it(pg, tmp_path
     (tmp_path / "policies" / "no_such_policy").mkdir()
     done = CliRunner().invoke(stewardship_app, ["import-files", "--streams-dir", str(tmp_path)])
     assert done.exit_code == 0, repr(done.exception)
-    assert f"skipped policy {POLICY}: already has rows" in done.output and "skipped policy no_such_policy: unknown policy" in done.output
+    assert f"skipped policy {POLICY}: already in Postgres, not imported" in done.output and "skipped policy no_such_policy: unknown policy" in done.output
     assert done.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=2 house=1"
     assert [m["version"] for m in store.versions(POLICY)] == [0, v] and store.activations(POLICY) == [
         {"version": v, "approved_by": "Erin", "approved_at": store.activations(POLICY)[0]["approved_at"]}
