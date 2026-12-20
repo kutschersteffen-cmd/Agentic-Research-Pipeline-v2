@@ -1,14 +1,25 @@
-"""Parsers of the document-source prototype. The sample payloads follow the formats each register is assumed to
-return (see the module docstrings); they get replaced by recorded live responses on the first live run."""
+"""Parsers of the document-source prototype. Files in tests/fixtures/argus_sources/ are live responses recorded on
+2026-12-20; inline payloads (MOPS, SGX, SEDAR+) are still assumed formats, since those sites block the cloud container."""
 
 import asyncio
 import json
+from pathlib import Path
 
 import httpx
 
 from arp.domains.argus.sources import asx, cninfo, hkex, india, mops, nsm, sedar, sgx
 from arp.domains.argus.sources.base import Issuer, kind_from_title
 from arp.domains.argus.sources.crawler import IssuerWebsite, candidates
+
+FIXTURES = Path(__file__).parent / "fixtures" / "argus_sources"
+
+
+def _fixture(name: str) -> Path:
+    return FIXTURES / name
+
+
+def _json(name: str) -> dict:
+    return json.loads(_fixture(name).read_text(encoding="utf-8"))
 
 
 def test_kind_from_title_covers_catalogue_kinds():
@@ -22,28 +33,19 @@ def test_kind_from_title_covers_catalogue_kinds():
     assert kind_from_title("Notice of dividend") == "other"
 
 
-def test_hkex_stock_id_and_rows():
+def test_hkex_live_rows_merge_one_file_filed_twice():
     assert (
-        hkex.stock_id_from('callback({"more":"1","stockInfo":[{"stockId":7609,"code":"00005","name":"HSBC"}]});', "5") == "7609"
+        hkex.stock_id_from('callback({"more":"1","stockInfo":[{"stockId":5,"code":"00005","name":"HSBC HOLDINGS"}]});', "5")
+        == "5"
     )
-    rows = [
-        {
-            "TITLE": "Annual Report 2024",
-            "LONG_TEXT": "Financial Statements/ESG Information - [Annual Report]",
-            "DATE_TIME": "25/03/2025 16:30",
-            "FILE_LINK": "/listedco/listconews/sehk/2025/0325/a.pdf",
-        },
-        {
-            "TITLE": "ESG Report 2024",
-            "LONG_TEXT": "[Environmental, Social and Governance Information/Report]",
-            "DATE_TIME": "25/03/2025 16:31",
-            "FILE_LINK": "/listedco/listconews/sehk/2025/0325/b.pdf",
-        },
-    ]
-    got = hkex.parse({"result": json.dumps(rows)}, "HSBC")
-    assert [f.kind for f in got] == ["annual_report", "sustainability_report"]
-    assert got[0].url == "https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0325/a.pdf"
-    assert str(got[0].published) == "2025-03-25"
+    hsbc = hkex.merge(
+        hkex.parse(_json("hkex_00005_annual_2025.json"), "HSBC", "annual_report")
+        + hkex.parse(_json("hkex_00005_esg_2025.json"), "HSBC", "sustainability_report")
+    )
+    assert len(hsbc) == 1 and hsbc[0].kind == "annual_report" and hsbc[0].extra == {"also": ["sustainability_report"]}
+    assert hsbc[0].url.endswith("/sehk/2025/0321/2025032100085.pdf") and str(hsbc[0].published) == "2025-03-21"
+    ckh = hkex.parse(_json("hkex_00001_esg_2025.json"), "CKH", "sustainability_report")
+    assert [f.title for f in ckh] == ["2024 SUSTAINABILITY REPORT"]
 
 
 def test_cninfo_skips_summaries():
@@ -66,34 +68,28 @@ def test_cninfo_skips_summaries():
     assert len(got) == 1 and got[0].kind == "annual_report" and got[0].url.endswith("1.PDF") and got[0].language == "zh"
 
 
-def test_asx_keeps_reports_of_the_year():
-    payload = {
-        "data": {
-            "items": [
-                {
-                    "date": "2025-08-19T08:00:00Z",
-                    "headline": "Annual Report 2025",
-                    "announcementTypes": ["ANNUAL REPORT"],
-                    "documentKey": "2924-02982323-6A1",
-                },
-                {
-                    "date": "2025-08-19T08:01:00Z",
-                    "headline": "Appendix 4E",
-                    "announcementTypes": ["PRELIMINARY FINAL REPORT"],
-                    "documentKey": "2924-02982324-6A1",
-                },
-                {
-                    "date": "2021-08-19T08:00:00Z",
-                    "headline": "Annual Report 2021",
-                    "announcementTypes": ["ANNUAL REPORT"],
-                    "documentKey": "2924-01-6A1",
-                },
-            ]
-        }
-    }
-    got = asx.parse(payload, "BHP", 2025)
-    assert [f.title for f in got] == ["Annual Report 2025"]
-    assert got[0].url.endswith("idsId=02982323")
+def test_asx_live_list_keeps_reports_of_the_year():
+    got = asx.parse(_fixture("asx_bhp_2025.html").read_text(), "BHP", 2025)
+    assert {f.title for f in got} == {"2025 US Annual Report (Form 20-F)", "BHP Appendix 4E and 2025 Annual Report"}
+    assert all(f.kind == "annual_report" and "idsId=" in f.url for f in got)
+    assert asx.parse(_fixture("asx_bhp_2025.html").read_text(), "BHP", 2024) == []
+
+
+def test_cninfo_live_annual_and_esg_search():
+    annual = cninfo.parse(_json("cninfo_600519_annual_2025.json"), "Kweichow Moutai")
+    assert [(f.title, f.language) for f in annual] == [
+        ("贵州茅台2024年年度报告", "zh"),
+        ("贵州茅台2024年年度报告（英文版）", "en"),
+    ]
+    esg = cninfo.parse(_json("cninfo_600519_search_esg_2025.json"), "Kweichow Moutai")
+    assert {f.kind for f in esg} == {"sustainability_report"} and len(esg) == 2
+    assert all("<em>" not in f.title for f in esg)
+
+
+def test_india_live_bse_and_nse():
+    assert [f.url[-12:] for f in india.parse_bse(_json("bse_500325.json"), "Reliance", 2025)] == ["0b0ba524d2ce.pdf"[-12:]]
+    nse = india.parse_nse(_json("nse_reliance.json"), "Reliance", 2025)
+    assert len(nse) == 1 and "RELIANCE_2024_2025" in nse[0].url
 
 
 def test_india_fiscal_years():
@@ -135,33 +131,16 @@ def test_sgx_category_fallback():
     assert [f.kind for f in sgx.parse(payload, "DBS")] == ["annual_report", "sustainability_report"]
 
 
-def test_nsm_query_and_hits():
-    q = nsm.query("549300ABC", 2025)
-    assert q["criteriaObj"]["criteria"][0]["value"][1] == "549300ABC"
-    payload = {
-        "hits": {
-            "hits": [
-                {
-                    "_source": {
-                        "title": "Annual Financial Report",
-                        "type": "Annual Financial Report",
-                        "download_link": "NSM/RNS/x.html",
-                        "submitted_date": "2025-03-20T07:00:00Z",
-                    }
-                },
-                {
-                    "_source": {
-                        "title": "Transaction in Own Shares",
-                        "type": "Transaction in Own Shares",
-                        "download_link": "NSM/RNS/y.html",
-                        "submitted_date": "2025-03-21T07:00:00Z",
-                    }
-                },
-            ]
-        }
-    }
-    got = nsm.parse(payload, "Unilever")
-    assert len(got) == 1 and got[0].url == "https://data.fca.org.uk/artefacts/NSM/RNS/x.html"
+def test_nsm_live_hits_keep_report_files():
+    q = nsm.query("549300MKFYEKVRWML317", 2024)
+    assert q["criteriaObj"]["criteria"] == [{"name": "lei", "value": "549300MKFYEKVRWML317"}]
+    assert q["criteriaObj"]["dateCriteria"][0]["value"]["from"].startswith("2025-01-01")
+    got = nsm.parse(_json("nsm_unilever_2025.json"), "Unilever")
+    assert [f.title for f in got] == [
+        "Unilever PLC Annual Report on Form 20-F 2024",
+        "Unilever PLC Annual Report and Accounts 2024",
+    ]
+    assert got[1].extra == {"format": "esef"} and got[1].url.endswith(".zip")
 
 
 def test_sedar_result_table():

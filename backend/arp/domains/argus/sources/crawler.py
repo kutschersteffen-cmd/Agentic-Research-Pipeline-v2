@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -41,6 +41,7 @@ FOLLOW_HINTS = (
     "download",
     "nachhaltig",
 )
+GENERIC_LINK_TEXT = {"", "download", "pdf", "here", "read more", "view", "open"}
 TIMELESS = {GREEN_BOND_FRAMEWORK, SECOND_PARTY_OPINION}  # valid until replaced, whatever year they name
 YEAR = re.compile(r"(?<!\d)(20\d{2})(?!\d)")
 
@@ -61,10 +62,9 @@ def candidates(html: str, page_url: str, issuer: str, year: int) -> tuple[list[F
         if href.lower().endswith(".pdf"):
             kind = kind_from_title(label)
             years = {int(y) for y in YEAR.findall(label)}
-            if kind != OTHER and (kind in TIMELESS or not years or year in years or year + 1 in years):
-                docs.append(
-                    Filing("crawler", issuer, text or href.rsplit("/", 1)[-1], kind, href, None, None, {"found_on": page_url})
-                )
+            if kind != OTHER and (kind in TIMELESS or not years or year in years):
+                title = text if text.lower() not in GENERIC_LINK_TEXT else unquote(href.rsplit("/", 1)[-1])
+                docs.append(Filing("crawler", issuer, title, kind, href, None, None, {"found_on": page_url}))
         elif _same_site(href, page_url) and any(h in label.lower() for h in FOLLOW_HINTS):
             follow.append(href)
     return docs, follow

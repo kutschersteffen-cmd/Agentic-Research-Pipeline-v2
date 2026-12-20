@@ -16,7 +16,7 @@ async def main(source: str, code: str, year: int, name: str, website: str | None
     src = IssuerWebsite(max_pages=15) if source == "crawler" else REGISTERS[source]
     async with new_client() as client:
         for f in await src.find(client, issuer, year):
-            print(f"{f.kind:22} {f.published or '':10} {f.title[:70]:70} {f.url}")
+            print(f"{f.kind:22} {str(f.published or ''):10} {f.title[:70]:70} {f.url}")
 
 
 if __name__ == "__main__":

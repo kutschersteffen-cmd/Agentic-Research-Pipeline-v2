@@ -1,6 +1,8 @@
 """MOPS / TWSE document server (Taiwan): the annual report list per company and ROC year.
 
-Format assumed from doc.twse.com.tw (t57sb01, report type F = annual report to shareholders); not yet checked live."""
+Format assumed from doc.twse.com.tw (t57sb01, report type F = annual report to shareholders); not yet checked live:
+the document server answers the cloud container with "FOR SECURITY REASONS, THIS PAGE CAN NOT BE ACCESSED" (IP rule, 2026-12-20);
+retest from the corporate environment."""
 
 from __future__ import annotations
 

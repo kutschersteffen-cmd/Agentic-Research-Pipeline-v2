@@ -2,7 +2,8 @@
 session the site opens itself, and the site sits behind bot protection. The prototype therefore drives a real
 browser (Playwright, already installed in the corporate image for E2E) and reads the result table.
 
-Not yet checked against the live site: selectors are the first thing to fix on the first live run."""
+Not checked live: on 2026-12-20 the search page answered a headless browser with a Radware captcha. We don't solve
+captchas, so SEDAR+ needs either access agreed with the CSA or the issuer-website crawler for Canada."""
 
 from __future__ import annotations
 

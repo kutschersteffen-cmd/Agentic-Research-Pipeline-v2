@@ -1,7 +1,7 @@
 """India: BSE annual report list by scrip code, NSE annual reports and BRSR by symbol.
 
 Issuer.code is "<bse scrip code>|<nse symbol>"; either part may be empty. NSE wants a session cookie from its home
-page first. Formats assumed from the public BSE and NSE company pages; not yet checked against live responses."""
+page first. Checked live on 2026-12-20 (Reliance 500325|RELIANCE); fixtures in tests/fixtures/argus_sources/."""
 
 from __future__ import annotations
 

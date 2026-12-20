@@ -47,6 +47,9 @@ class Filing:
 
 
 class Source(Protocol):
+    """`year` is the fiscal year the report covers, named by the calendar year it ends in (India 2024-25 is 2025).
+    Most reports for year N are published in N+1; June year-ends (Australia) publish in N. Each source knows its window."""
+
     name: str
     countries: tuple[str, ...]
 

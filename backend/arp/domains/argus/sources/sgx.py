@@ -1,6 +1,7 @@
 """SGXNet (Singapore): company announcements in the 'Annual Reports and Related Documents' category.
 
-Format assumed from the public sgx.com announcements page; not yet checked against a live response."""
+Format assumed from the public sgx.com announcements page; not checked live: api.sgx.com answers the cloud
+container with 403 (2026-12-20). Retest from the corporate environment."""
 
 from __future__ import annotations
 

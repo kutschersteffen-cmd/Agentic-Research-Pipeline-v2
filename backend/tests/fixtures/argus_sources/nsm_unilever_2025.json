@@ -1,0 +1,262 @@
+{
+ "hits": {
+  "hits": [
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "5676294",
+    "_source": {
+     "submitted_date": "2025-05-30T16:36:31Z",
+     "tag_esef": "",
+     "classifications_code": "1.1",
+     "source": "RNS",
+     "type": "Annual Financial Report",
+     "lei_remediation_flag": "N",
+     "document_format": "Plain text",
+     "category_group": "Financial Results",
+     "lei": "549300MKFYEKVRWML317",
+     "classifications": "Annual financial and audit reports",
+     "download_link": "NSM/RNS/5676294.html",
+     "disclosure_id": "5676294",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-05-30T16:36:31Z",
+     "seq_id": "5676294",
+     "company": "Unilever PLC",
+     "last_updated_date": "2026-08-22T13:28:50.759235560Z",
+     "headline": "PUBLICATION OF UFN FINANCIAL STATEMENTS",
+     "type_code": "ACS"
+    },
+    "sort": [
+     1748622991000
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "NI-000115256-0",
+    "_source": {
+     "submitted_date": "2025-03-18T11:02:55.008Z",
+     "tag_esef": "",
+     "classifications_code": "3.1",
+     "document_date": "2025-03-18",
+     "source": "Direct Upload",
+     "ContentVersionId": "068Tw00000LkoPnIAJ",
+     "type": "Proxy Form",
+     "lei_remediation_flag": "N",
+     "document_format": "PDF",
+     "category_group": "General Meetings",
+     "lei": "549300MKFYEKVRWML317",
+     "classifications": "Additional regulated information required to be disclosed under the laws of the United Kingdom",
+     "ProcessType": "NSM",
+     "download_link": "NSM/Portal/NI-000115256/NI-000115256.pdf",
+     "disclosure_id": "NI-000115256-0",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-03-18T11:00:00.000Z",
+     "company": "UNILEVER PLC",
+     "seq_id": "NI-000115256-0",
+     "html_link": "",
+     "last_updated_date": "2026-08-22T13:24:27.615524668Z",
+     "headline": "Unilever Annual General Meeting Proxy Card",
+     "type_code": "PRX"
+    },
+    "sort": [
+     1742295775008
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "NI-000115234-0",
+    "_source": {
+     "submitted_date": "2025-03-18T10:37:11.524Z",
+     "tag_esef": "",
+     "classifications_code": "3.1",
+     "document_date": "2025-03-18",
+     "source": "Direct Upload",
+     "ContentVersionId": "068Tw00000LklwvIAB",
+     "type": "Notice of AGM",
+     "lei_remediation_flag": "N",
+     "document_format": "PDF",
+     "category_group": "General Meetings",
+     "lei": "549300MKFYEKVRWML317",
+     "classifications": "Additional regulated information required to be disclosed under the laws of the United Kingdom",
+     "ProcessType": "NSM",
+     "download_link": "NSM/Portal/NI-000115234/NI-000115234.pdf",
+     "disclosure_id": "NI-000115234-0",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-03-18T10:30:00.000Z",
+     "company": "UNILEVER PLC",
+     "seq_id": "NI-000115234-0",
+     "html_link": "",
+     "last_updated_date": "2026-08-22T13:24:27.615438276Z",
+     "headline": "Unilever Notice of Annual General Meeting",
+     "type_code": "NOA"
+    },
+    "sort": [
+     1742294231524
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "NI-000114925-0",
+    "_source": {
+     "submitted_date": "2025-03-13T16:25:34.123Z",
+     "tag_esef": "",
+     "classifications_code": "1.1",
+     "document_date": "2024-12-31",
+     "source": "Direct Upload",
+     "ContentVersionId": "068Tw00000LY6jgIAD",
+     "type": "Annual Financial Report",
+     "lei_remediation_flag": "N",
+     "document_format": "PDF",
+     "category_group": "Financial Results",
+     "lei": "549300MKFYEKVRWML317",
+     "classifications": "Annual financial and audit reports",
+     "ProcessType": "NSM",
+     "download_link": "NSM/Portal/NI-000114925/NI-000114925.pdf",
+     "disclosure_id": "NI-000114925-0",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-03-13T16:15:00.000Z",
+     "company": "UNILEVER PLC",
+     "seq_id": "NI-000114925-0",
+     "html_link": "",
+     "last_updated_date": "2026-08-22T13:24:06.317223775Z",
+     "headline": "Unilever PLC Annual Report on Form 20-F 2024",
+     "type_code": "ACS"
+    },
+    "sort": [
+     1741883134123
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "5573616",
+    "_source": {
+     "submitted_date": "2025-03-13T15:57:08Z",
+     "tag_esef": "",
+     "classifications_code": "1.1",
+     "source": "RNS",
+     "type": "Annual Financial Report",
+     "lei_remediation_flag": "N",
+     "document_format": "Plain text",
+     "category_group": "Financial Results",
+     "lei": "549300MKFYEKVRWML317",
+     "classifications": "Annual financial and audit reports",
+     "download_link": "NSM/RNS/5573616.html",
+     "disclosure_id": "5573616",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-03-13T15:57:08Z",
+     "seq_id": "5573616",
+     "company": "Unilever PLC",
+     "last_updated_date": "2026-08-22T13:24:06.317035381Z",
+     "headline": "Annual Financial Report",
+     "type_code": "ACS"
+    },
+    "sort": [
+     1741881428000
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "NI-000114791-0",
+    "_source": {
+     "submitted_date": "2025-03-13T15:33:52.114Z",
+     "json_link": "NSM/Portal/NI-000114791/NI-000114791_549300MKFYEKVRWML317-2024-12-31_ixbrl.json",
+     "classifications_code": "1.1",
+     "source": "Direct Upload",
+     "ContentVersionId": "068Tw00000LXoqNIAT",
+     "type": "Annual Financial Report",
+     "lei_remediation_flag": "N",
+     "document_format": "Tagged",
+     "category_group": "Financial Results",
+     "lei": "549300MKFYEKVRWML317",
+     "ProcessType": "ESEF",
+     "disclosure_id": "NI-000114791-0",
+     "latest_flag": "Y",
+     "publication_date": "2025-03-13T15:30:00.000Z",
+     "csv_link": "NSM/Portal/NI-000114791/NI-000114791_549300MKFYEKVRWML317-2024-12-31_ixbrl.csv.zip",
+     "company": "UNILEVER PLC",
+     "html_link": "NSM/Portal/NI-000114791/reports/549300MKFYEKVRWML317-2024-12-31-T01_ixbrl.html",
+     "last_updated_date": "2026-08-22T13:24:06.316924878Z",
+     "headline": "Unilever PLC Annual Report and Accounts 2024",
+     "tag_esef": "Tagged",
+     "document_date": "2024-12-31",
+     "classifications": "Annual financial and audit reports",
+     "download_link": "NSM/Portal/NI-000114791/NI-000114791_549300MKFYEKVRWML317-2024-12-31.zip",
+     "hist_seq": "1",
+     "seq_id": "NI-000114791-0",
+     "RegionOfIncorporation": "UK",
+     "type_code": "ACS",
+     "IsTestSubmission": false
+    },
+    "sort": [
+     1741880032114
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "5fce5932-cc7f-4234-bbf4-fce17e55f81f",
+    "_source": {
+     "submitted_date": "2025-12-31T13:50:38Z",
+     "tag_esef": "",
+     "classifications_code": "",
+     "document_date": "2025-12-31T13:50:38Z",
+     "source": "RNS",
+     "type": "Final Announcement Released",
+     "related_org": [],
+     "lei_remediation_flag": "N",
+     "document_format": "Plain text",
+     "category_group": "Miscellaneous",
+     "classifications": "",
+     "lei": "",
+     "download_link": "NSM/RNS/5fce5932-cc7f-4234-bbf4-fce17e55f81f.html",
+     "disclosure_id": "5fce5932-cc7f-4234-bbf4-fce17e55f81f",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-12-31T13:35:49Z",
+     "seq_id": "5fce5932-cc7f-4234-bbf4-fce17e55f81f",
+     "company": "RNS",
+     "last_updated_date": "2026-08-22T13:52:33.122631674Z",
+     "headline": "Final Announcement Released",
+     "type_code": "EOD"
+    },
+    "sort": [
+     1767189038000
+    ]
+   },
+   {
+    "_index": "fca-nsm-searchdata",
+    "_id": "83603219-a318-4a4d-b6b6-198ca38e294f",
+    "_source": {
+     "submitted_date": "2025-12-31T13:50:37Z",
+     "tag_esef": "",
+     "classifications_code": "",
+     "document_date": "2025-12-31T13:50:37Z",
+     "source": "RNS",
+     "type": "Net Asset Value(s)",
+     "related_org": [],
+     "lei_remediation_flag": "N",
+     "document_format": "Plain text",
+     "category_group": "Investment Funds",
+     "classifications": "",
+     "lei": "",
+     "download_link": "NSM/RNS/83603219-a318-4a4d-b6b6-198ca38e294f.html",
+     "disclosure_id": "83603219-a318-4a4d-b6b6-198ca38e294f",
+     "latest_flag": "Y",
+     "hist_seq": "1",
+     "publication_date": "2025-12-31T13:35:36Z",
+     "seq_id": "83603219-a318-4a4d-b6b6-198ca38e294f",
+     "company": "Legal & General UCITS ETF PLC",
+     "last_updated_date": "2026-08-22T13:52:33.122628274Z",
+     "headline": "Net Asset Value(s)",
+     "type_code": "NAV"
+    },
+    "sort": [
+     1767189037000
+    ]
+   }
+  ]
+ }
+}
