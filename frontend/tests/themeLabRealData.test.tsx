@@ -50,7 +50,7 @@ const match = (id: string, name: string, estimate: string, confidence: number, s
 beforeEach(() => {
   mockGet.mockReset();
   mockPost.mockReset();
-  vi.mocked(api.listTaxonomies).mockResolvedValue({ taxonomies: [taxonomy("tax_a", "Theme A"), taxonomy("tax_b", "Theme B")] } as never);
+  vi.mocked(api.listTaxonomies).mockResolvedValue({ taxonomies: [taxonomy("tax_a", "Theme A"), taxonomy("tax_b", "Theme B"), taxonomy("tax_c", "Theme C")] } as never);
   vi.mocked(api.listRuns).mockResolvedValue({ runs: [] });
   mockGet.mockImplementation(async (path: string, opts: { params?: { path?: Record<string, string> } }) => {
     if (path === "/api/rd-lab/universe-sources") return { data: { sources: [{ source_id: "portfolio:p1", name: "P1", company_count: 3 }] } };
@@ -60,7 +60,8 @@ beforeEach(() => {
       data: {
         taxonomy_id: opts.params?.path?.taxonomy_id, version: 1, sources: [], graph_enabled: true, roles: [], depth: 2, descoped_activity_ids: [],
         regions_excluded: [], sectors_excluded: [], data_rules: [], lifecycle_state: "draft", taxonomy_version: 1, reuse_cached_filings: true,
-        universe_source_id: "portfolio:p1", thesis_text: "t",
+        universe_source_id: opts.params?.path?.taxonomy_id === "tax_c" ? null : "portfolio:p1", thesis_text: "t",
+        market_cap_min_usd_m: opts.params?.path?.taxonomy_id === "tax_a" ? 100 : null,
       },
     };
   });
@@ -150,6 +151,18 @@ describe("Theme Lab Step 3 and Step 4 from the API", () => {
     const cascadeCalls = mockPost.mock.calls.filter(([path]) => String(path).endsWith("/prefilter-cascade"));
     expect(cascadeCalls.at(-1)?.[1].body.regions_excluded).toEqual(["Europe"]);
     expect(mockPost.mock.calls.filter(([path]) => String(path).endsWith("/preflight"))).toHaveLength(1);
+  });
+
+  it("Step 3 shows no value of the theme viewed before: a theme without a market cap or universe starts empty", async () => {
+    renderLab();
+    await openStep(3);
+    await waitFor(() => expect(rowIds()).toEqual(["c1", "c3"]));
+    fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
+    await waitFor(() => expect(rowIds()).toEqual(["c2"]));
+    expect(await screen.findByLabelText("Pre-flight impact")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_c" } });
+    await screen.findByText("Pick a base index or portfolio in Step 1 to list its issuers.");
+    expect(rowIds()).toEqual([]);
   });
 
   it("Step 3 says why there are no issuers when the universe cannot be read", async () => {

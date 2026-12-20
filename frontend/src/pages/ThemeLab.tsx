@@ -192,16 +192,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   useEffect(() => {
     const ws = workspaceQ.data as (ThemeWorkspace & Record<string, unknown>) | undefined;
     if (!ws) return;
-    if (ws.universe_source_id) setSelectedUniverseId(ws.universe_source_id);
-    if (Array.isArray(ws.regions_excluded)) setExcludedRegions(ws.regions_excluded);
-    if (Array.isArray(ws.sectors_excluded)) setExcludedSectors(ws.sectors_excluded);
-    if (ws.market_cap_min_usd_m != null) setMcapMin(String(ws.market_cap_min_usd_m));
-    if (ws.market_cap_max_usd_m != null) setMcapMax(String(ws.market_cap_max_usd_m));
+    // A theme without a saved value shows none, not the value of the theme viewed before.
+    setSelectedUniverseId(ws.universe_source_id ?? "");
+    setExcludedRegions(Array.isArray(ws.regions_excluded) ? ws.regions_excluded : []);
+    setExcludedSectors(Array.isArray(ws.sectors_excluded) ? ws.sectors_excluded : []);
+    setMcapMin(ws.market_cap_min_usd_m != null ? String(ws.market_cap_min_usd_m) : "");
+    setMcapMax(ws.market_cap_max_usd_m != null ? String(ws.market_cap_max_usd_m) : "");
     if (typeof ws.reuse_cached_filings === "boolean") setReuseCachedFilings(ws.reuse_cached_filings);
     if (typeof ws.thesis_text === "string" && ws.thesis_text) setThesis(ws.thesis_text);
-    if (ws.scope_overrides && typeof ws.scope_overrides === "object") {
-      setScopeOverrides(ws.scope_overrides as Record<string, "in" | "out">);
-    }
+    setScopeOverrides(ws.scope_overrides && typeof ws.scope_overrides === "object" ? (ws.scope_overrides as Record<string, "in" | "out">) : {});
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
