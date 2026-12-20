@@ -113,7 +113,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
-  const showPanel = useOpenPanel(!!chosen); // below 1101 px the decision box is in the panel: it opens with the first row and on every pick
+  const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
