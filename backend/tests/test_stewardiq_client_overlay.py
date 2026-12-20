@@ -153,6 +153,13 @@ def test_ac1_mandates(db):
     ]  # fmt: skip
 
 
+def test_client_mandates_are_listed_without_the_house_or_any_holdings(db):
+    _fixture(db)
+    r = _as("viewer1").get(f"{BASE}/clients")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"mandates": [{"mandate_id": "nordic", "label": "Nordic Sovereign"}]}
+
+
 def test_ac2_ac3_ac5_ac6_label_case_house_tag_and_empty(db):
     _fixture(db, p_x=(["client:ukdb"], {"s_c": 10.0}), p_house=(["client:NORDIC", "client:house"], {"s_c": 500.0}),
              p_empty=(["client:empty"], {}))  # fmt: skip
