@@ -5,7 +5,9 @@ The nginx image sets the same four in `frontend/nginx.conf`; a test keeps the tw
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+from starlette.responses import Response
+from starlette.staticfiles import StaticFiles
+from starlette.types import Scope
 
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
@@ -20,13 +22,12 @@ HEADERS = {
 }
 
 
-def add_security_headers(app: FastAPI) -> None:
-    """Adds the headers to every answer that is not an API answer (API routes set their own, e.g. a file's sandbox) or API documentation page."""
+class SecuredStaticFiles(StaticFiles):
+    """The built frontend with the headers on every file it serves. API answers and `/docs` never pass through here
+    (they are routes, and the mount is last), so API routes set their own (a file's sandbox) and Swagger UI keeps its CDN script."""
 
-    @app.middleware("http")
-    async def security_headers(request: Request, call_next):
-        response = await call_next(request)
-        if not request.url.path.startswith(("/api", "/docs", "/redoc")):  # Swagger UI loads its script from a CDN
-            for name, value in HEADERS.items():
-                response.headers.setdefault(name, value)
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        for name, value in HEADERS.items():
+            response.headers.setdefault(name, value)
         return response

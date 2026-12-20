@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
@@ -94,7 +93,7 @@ from arp.api.routers import (
     waiting,
     walkthrough,
 )
-from arp.api.security_headers import add_security_headers
+from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.rd_lab.public import ThemeGraphError
@@ -330,8 +329,7 @@ def me(user: Principal = Depends(current_user)) -> Principal:
 def mount_frontend(app: FastAPI, dist: Path | None) -> None:
     """Serve the built frontend at / (ARP_FRONTEND_DIST). Mounted last, so every API route wins."""
     if dist is not None:
-        add_security_headers(app)
-        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+        app.mount("/", SecuredStaticFiles(directory=dist, html=True), name="frontend")
 
 
 mount_frontend(app, settings_dep().frontend_dist)

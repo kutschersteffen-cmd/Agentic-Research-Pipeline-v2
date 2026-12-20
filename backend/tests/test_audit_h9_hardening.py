@@ -141,14 +141,10 @@ def test_the_launcher_binds_to_loopback_unless_told_otherwise():
     assert "--host 0.0.0.0" not in script
 
 
-def test_api_documentation_pages_keep_their_own_script_sources():
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-
-    from arp.api.security_headers import add_security_headers
-
-    app = FastAPI()
-    add_security_headers(app)
-    client = TestClient(app)
-    assert "Content-Security-Policy" in client.get("/anything").headers
-    assert "Content-Security-Policy" not in client.get("/docs").headers
+def test_api_documentation_pages_keep_their_own_script_sources(tmp_path):
+    (tmp_path / "index.html").write_text("<p>hi</p>")
+    served = FastAPI()
+    mount_frontend(served, tmp_path)
+    c = TestClient(served)
+    assert "Content-Security-Policy" in c.get("/").headers
+    assert "Content-Security-Policy" not in c.get("/docs").headers
