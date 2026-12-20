@@ -88,6 +88,23 @@ and OpenWiki ready in the first session:
 pip install graphifyy==0.9.92 && npm i -g openwiki@0.7.2
 ```
 
+## Scheduled tasks (weekly refresh, Monday retro, daily Atlas)
+
+Three scheduled tasks drive this repo: `Weekly context refresh` (Mon 06:41 Berlin), `Weekly factory retro`
+(Mon 07:56) and `Daily Atlas republish` (05:37). Each starts a fresh cloud session from its stored prompt. Audit
+2026-12-20 found the first two had never produced a PR: on 2026-12-14 the sessions had no repository attached, so the
+git proxy refused the push (403 "not in this session's authorized repository set"), the GitHub API answered "not enabled
+for this session", `GH_TOKEN` was invalid and no `add_repo` tool was available; the OpenWiki MCP tools were missing too
+(the setup-script line above was not in the environment). The daily Atlas run needs only read access and works.
+To make the two weekly ones work:
+
+1. In the scheduled task's settings, add `kutschersteffen-cmd/Agentic-Research-Pipeline-v2` as a source with push
+   access (the `holdout` repo must not be attached).
+2. Put the `npm i -g openwiki@0.7.2` line above into the environment's setup script.
+3. Check the next Monday: a `Context refresh <date>` PR and a `Factory retro <date>` PR (or a "quiet week" line).
+
+A session that cannot push should say so in its summary and stop; it must not report a quiet week.
+
 **Open the repo in Obsidian** (laptop): run `bash scripts/vault.sh`, which downloads last night's graph
 and exports it to `graphify-out/obsidian/`, then open the repo root as a vault. The wiki, the graph
 export and `notes/` are all in it; `[[...]]` links in notes resolve against the repo root.
@@ -101,7 +118,7 @@ it. Plugin skills are namespaced: `/ponytail:ponytail-review`, `/ui-ux-pro-max:d
 
 ## Mods
 
-Three mods live in `.claude/mods/`. The repo root is a plugin marketplace
+Four mods live in `.claude/mods/`; the hook installs the first three, `engineering-playbook` is optional. The repo root is a plugin marketplace
 (`.claude-plugin/marketplace.json`, name `arp-mods`), and `install-plugins.sh` installs the mods
 from it like the plugins above, so they are live from the session after the one that installed
 them. They are read straight from `.claude/mods/`: after editing one, run `/reload-plugins`. By hand:
@@ -111,4 +128,5 @@ claude plugin marketplace add .
 claude plugin install runs-pane@arp-mods
 claude plugin install test-guard@arp-mods
 claude plugin install token-usage@arp-mods
+claude plugin install engineering-playbook@arp-mods   # optional, see docs/ENGINEERING_SKILL.md
 ```

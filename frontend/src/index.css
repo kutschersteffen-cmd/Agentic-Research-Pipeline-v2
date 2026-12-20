@@ -49,7 +49,7 @@
 }
 
 :root {
-  /* One theme: graphite (final layouts, 2026-11-30). Ink text and petrol controls on a blue-black
+  /* Base tokens: graphite (final layouts, 2026-11-30); the Marine and Schneeweiß palettes further down (`--arp-*`) now carry the look. Ink text and petrol controls on a blue-black
      graphite ground. The one signal colour, amber (--hi / --await-edge / --warn), is reserved
      for things a person must look at: the "needs you" counts, proposed-not-ratified output, the
      tiles that link to a decision, and warnings. Once someone decides, the amber goes. Nothing
