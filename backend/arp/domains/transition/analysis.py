@@ -50,7 +50,7 @@ def _sector_barriers(matrix: dict, sector: str | None) -> list[dict]:
 
 
 def _walk_talk(inputs: dict, kinds: dict[str, str]) -> dict:
-    """The given walk/talk %, else the share of walk (talk) indicators answered Yes."""
+    """The given walk/talk %, else the share of the answered walk (talk) indicators that are Yes (none answered: None)."""
     values = inputs.get("indicators") or {}
     out = {}
     for kind in ("walk", "talk"):
@@ -58,7 +58,7 @@ def _walk_talk(inputs: dict, kinds: dict[str, str]) -> dict:
         ids = [i for i, k in kinds.items() if k == kind]
         answered = [values[i] for i in ids if isinstance(values.get(i), bool)]
         out[f"{kind}_pct"] = given if given is not None else (
-            round(100 * sum(answered) / len(ids), 1) if answered and ids else None)
+            round(100 * sum(answered) / len(answered), 1) if answered else None)
     return out
 
 

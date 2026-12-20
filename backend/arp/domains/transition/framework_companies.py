@@ -43,13 +43,14 @@ def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     every = project_companies(project_id, field_ids)
     if framework["framework_id"] != CLIMATE_ID:
         own = stored_inputs(project_id)
-        every = {ref: inputs for ref, inputs in every.items() if ref in own}
+        every = {ref: inputs for ref, inputs in every.items() if ref in own or any(a in own for a in inputs.get("aliases", []))}
     return every
 
 
-def company_details(framework: dict, only: str | None = None) -> dict[str, dict]:
+def company_details(framework: dict, only: str | None = None, what_if: dict[str, float] | None = None) -> dict[str, dict]:
     """issuer_ref -> the engine's detail for every company of the framework (or just `only`, whose group scores are still
-    those of the whole project), by company name. `framework` is a live version, or one with a draft's scoring on trial."""
+    those of the whole project), by company name. `framework` is a live version, or one with a draft's scoring on trial;
+    `what_if` replaces those components' group scores of every company assessed."""
     project_id, framework_id = framework["project_id"], framework["framework_id"]
     preset_fields = _preset_fields()
     every = _members(framework, [f for fields in preset_fields.values() for f in fields])
@@ -57,7 +58,7 @@ def company_details(framework: dict, only: str | None = None) -> dict[str, dict]
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
     scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
     details = {
-        ref: assess(framework, scores.get(ref, {}), matrix, inputs, _walk_talk(inputs, kinds),
+        ref: assess(framework, {**scores.get(ref, {}), **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
                     _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref)
         for ref, inputs in every.items() if only in (None, ref)}
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))

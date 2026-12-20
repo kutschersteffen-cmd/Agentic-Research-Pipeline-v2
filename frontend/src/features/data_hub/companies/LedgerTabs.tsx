@@ -222,7 +222,7 @@ function Relations({ c }: { c: S["RelationsContent"] }) {
 function Transition({ c, onFact }: { c: S["TransitionContent"]; onFact: OnFact }) {
   if (!c.rows.length) return <p className="muted">{NONE}</p>;
   return (
-    <Table caption="Transition values" head={["Indicator", "Period", "Value"]}>
+    <Table className="ledger-transition" caption="Transition values" head={["Indicator", "Period", "Value"]}>
       {c.rows.map((r) => (
         <tr key={r.fact_id}>
           <td>{r.label}</td>

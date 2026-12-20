@@ -113,7 +113,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
   useFieldSelection(schema, field);
-  const showField = useShowPanel(); // below 1600 px the panel is closed until a field is picked
+  const showField = useShowPanel(); // below 1101 px the panel is closed until a field is picked
   return (
     <>
       <ul className="defs-fields" aria-label="Fields">

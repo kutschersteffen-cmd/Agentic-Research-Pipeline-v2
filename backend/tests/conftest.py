@@ -11,7 +11,7 @@ from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES
 
 wire()  # the capability catalog is empty until wire() ran
 
-PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
+PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver", roles=["holdings_reader"])  # as the dev sign-in: REST holdings routes need the grant
 
 
 _SHARD_WEIGHTS = os.path.join(os.path.dirname(__file__), "shard_weights.json")
@@ -115,6 +115,15 @@ def _offline_evidence_models(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_evidence_caches():
+    """The evidence service keeps token data and query vectors per process; many tests replace the embedder with their
+    own vectors, so an entry of one test must never reach the next."""
+    from arp.retrieval import evidence
+
+    evidence.clear_caches()
+
+
+@pytest.fixture(autouse=True)
 def _no_remote_compute(monkeypatch):
     """A developer's backend/.env may name the Cloud Run compute services
     (arp/compute/); tests never send work there. Tests of the cloud path
@@ -209,6 +218,9 @@ def pg(_pg_schema, monkeypatch, tmp_path):
     monkeypatch.setenv("ARP_BLOB_STORE_DIR", str(tmp_path / "blobs"))  # provider payloads, never the repo's data/
     get_settings.cache_clear()
     yield _pg_schema
+    from arp.job_runtime.jobs import join_in_process_jobs
+
+    join_in_process_jobs()  # a job thread of this test must not query the tables the next test truncates
     get_settings.cache_clear()
 
 

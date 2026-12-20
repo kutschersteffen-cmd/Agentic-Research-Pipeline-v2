@@ -17,6 +17,7 @@ from arp.db import models as m
 from arp.db import postgres_models as pm
 from arp.db.companies import normalise_identifier
 from arp.db.company_ledger_models import CompanyList, CompanyListRow, Filing, Metrics, Money, SegmentShare
+from arp.db.company_merge import not_merged_away
 from arp.db.company_view import named_by_people
 
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
@@ -72,12 +73,20 @@ def top_segment(points: list[Point], revenue: Point | None) -> SegmentShare | No
     return SegmentShare(name=best.basis.partition(":")[2], share_pct=pct(best.value, revenue.value))
 
 
+def share_of(part: Point | None, revenue: Point | None) -> float | None:
+    """`part` as a percentage of revenue, only when both are of one period end and one unit: each metric takes its own
+    latest period, and capex of one year over revenue of another is not a share."""
+    if part is None or revenue is None or part.period_end != revenue.period_end or part.unit != revenue.unit:
+        return None
+    return pct(part.value, revenue.value)
+
+
 def metrics_of(points: list[Point], filing: Filing | None) -> Metrics:
     revenue, capex, rnd = (total_of(points, k) for k in HEAD_METRICS)
     return Metrics(
         latest_filing=filing, revenue=money(revenue), capex=money(capex), rnd=money(rnd),
-        capex_pct=pct(capex.value, revenue.value) if capex and revenue else None,
-        rnd_pct=pct(rnd.value, revenue.value) if rnd and revenue else None,
+        capex_pct=share_of(capex, revenue),
+        rnd_pct=share_of(rnd, revenue),
         top_segment=top_segment(points, revenue))
 
 
@@ -118,7 +127,7 @@ def tickers(session: Session, company_ids: list[UUID]) -> dict[UUID, str]:
 
 def _filters(q: str, country: str | None, nace: str | None, portfolio: str | None) -> list:
     c, k, h = m.Company, m.CompanyClassification, pm.HoldingModel
-    where = [named_by_people()]
+    where = [named_by_people(), not_merged_away()]
     if q.strip():
         alias = select(m.CompanyIdentifier.company_id).where(
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q.strip())}%"))

@@ -25,10 +25,10 @@ A = "00000000-0000-0000-0000-00000000000a"
 B = "00000000-0000-0000-0000-00000000000b"
 C = "00000000-0000-0000-0000-00000000000c"
 USERS = {
-    "ana": Principal(user_id="ana", name="Ana", role="analyst"),
-    "bo": Principal(user_id="bo", name="Bo", role="approver"),
-    "cy": Principal(user_id="cy", name="Cy", role="approver"),
-    "vi": Principal(user_id="vi", name="Vi", role="viewer"),
+    "ana": Principal(user_id="ana", name="Ana", role="analyst", roles=["holdings_reader"]),
+    "bo": Principal(user_id="bo", name="Bo", role="approver", roles=["holdings_reader"]),
+    "cy": Principal(user_id="cy", name="Cy", role="approver", roles=["holdings_reader"]),
+    "vi": Principal(user_id="vi", name="Vi", role="viewer", roles=["holdings_reader"]),
 }
 API = "/api/stewardship"
 

@@ -24,6 +24,7 @@ from arp.storage.run_store import RunStore
 logger = logging.getLogger(__name__)
 
 RUN_ATTEMPTS = 3  # a lost worker costs at most two repeats: attempts 2 and 3 resume, skipping the companies already done
+PLAN_ATTEMPTS = 3  # attempts 2 and 3 resume: `run_plan` reuses the calls that finished
 REFINE_TIMEOUT_S = 30 * 60
 DESK_UPLOAD_TIMEOUT_S = 60 * 60
 DESK_TURN_TIMEOUT_S = 30 * 60
@@ -84,6 +85,9 @@ async def _run_job(params: dict) -> None:
             if company_ids:
                 run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
             await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), company_ids=company_ids)
+            # a run stopped again before the company started (its cost limit is still reached) leaves it neither done
+            # nor failed: it reads Failed again, so Retry stays possible
+            _restore_errors(run_store, run_id, params.get("restore_errors"))
         else:
             if run_store.load_manifest(run_id).params.get("batch_id") and not JobManager(run_store).start_if_pending(run_id):
                 return  # a batch's sub-run that was cancelled before its turn: nothing to run
@@ -152,6 +156,7 @@ def register_job_kinds() -> None:
     register_kind(JobKind("refine_turn", job_handlers.refine_turn, timeout_s=REFINE_TIMEOUT_S,
                           on_fail=_and_run_failed(job_handlers.refine_turn_gave_up), sweep=refine_turns.sweep))
     # Kinds with one attempt, that end the row they own themselves, and a sweep for the rows left `running` with no job.
+    register_kind(JobKind("plan_run", job_handlers.plan_run, max_attempts=PLAN_ATTEMPTS, on_fail=job_handlers.plan_run_gave_up))
     register_kind(JobKind("desk_upload", job_handlers.desk_upload, timeout_s=DESK_UPLOAD_TIMEOUT_S,
                           on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,

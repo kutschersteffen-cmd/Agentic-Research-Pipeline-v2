@@ -51,7 +51,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {
     const onPanel = vi.fn();
     rail("#/home", 4, onPanel);
-    expect(screen.getByRole("link", { name: "Inbox" }).textContent).toBe("Inbox4");
+    expect(screen.getByRole("link", { name: /^Inbox/ }).textContent).toBe("Inbox4");
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(onPanel).toHaveBeenCalled();

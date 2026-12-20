@@ -105,7 +105,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0029_vds_neutral_vote_column"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0031_vds_neutral_vote_column"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
@@ -152,3 +152,25 @@ def test_ac15b_a_pack_with_no_live_run_marks_none(tmp_path, monkeypatch, capsys)
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "pack.tar.gz") == 0
         assert "ok interrupted runs: 0 marked failed" in capsys.readouterr().out
+
+
+def test_an_esef_package_missing_from_the_cache_is_restored_from_the_blob_store(tmp_path):  # F4-12
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    key = "ab" + "0" * 62
+    with _database("head") as dsn:
+        settings = _settings(dsn, tmp_path).model_copy(update={"cache_dir": tmp_path / "cache"})
+        (tmp_path / "blob_store_dir" / key[:2]).mkdir(parents=True)
+        (tmp_path / "blob_store_dir" / key[:2] / key).write_bytes(b"zip bytes")
+        with transaction(dsn) as s:
+            company = m.Company(name="Engie")
+            s.add(company)
+            s.flush()
+            s.add(m.Document(doc_id="doc_esef", company_id=company.id, doc_type="10-K", title="ESEF", content_key=key,
+                             local_path=f"/nowhere/{key}.zip"))
+        assert demo_pack._restore_esef_packages(settings) == 1
+        with transaction(dsn) as s:
+            path = Path(s.get(m.Document, "doc_esef").local_path)
+        assert path == settings.cache_dir / "esef" / f"{key}.zip" and path.read_bytes() == b"zip bytes"
+        assert demo_pack._restore_esef_packages(settings) == 0  # the file is there now

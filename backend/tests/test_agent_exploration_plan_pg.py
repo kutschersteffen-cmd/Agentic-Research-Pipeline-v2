@@ -180,8 +180,8 @@ def test_worker_skips_a_draft_from_an_exploration(pg, monkeypatch):  # AC-64
     store = PlanStore(pg)
     plan_id = store.create("b", P3, source_exploration_id=_exploration(pg))
     stubs = P3Stubs()
-    assert scan(store, stubs.steps(), lambda c: True) == []
-    assert scan(store, stubs.steps(), lambda c: True) == []
+    assert scan(store, lambda c: True) == []
+    assert scan(store, lambda c: True) == []
     assert store.get(plan_id)["status"] == "draft"
     assert store.calls(plan_id) == []
     assert not stubs.starts

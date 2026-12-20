@@ -96,9 +96,9 @@ async def test_settled_with_grounded_citation_sets_value(fake_llm):
     (f,), _, _, _ = await _run(fake_llm, _verifier(), [settled])  # verifier's 390000 is uncited
     assert f.value == 383285.0
     assert f.method == "adjudicated"
-    # Typed like an extracted value: low risk with a computed canonical value may auto-accept.
+    # Typed like an extracted value; a figure far from the extractor's still goes to review (audit H2, A01).
     assert (f.canonical_value, f.canonical_unit, f.scale_applied) == (383285.0, "USD millions", 1e6)
-    assert f.review_reasons == []
+    assert f.review_reasons == [ReasonCode.CHECK_FAILED]  # 1000x the extractor's 383.285: a scale mix-up is held for review
     assert [c.quote for c in f.citations] == [_GOOD] and f.grounded
     assert f.provenance.adjudicator_model == "second-model"
     assert sorted(a.source for a in f.alternatives) == ["extractor", "verifier"]

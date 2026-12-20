@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
@@ -217,7 +217,7 @@ def post_expectation(
             raise HTTPException(404, exc.args[0]) from exc
 
 
-@router.get("/lifecycle/candidates", response_model=SelCandidatesResponse)
+@router.get("/lifecycle/candidates", response_model=SelCandidatesResponse, dependencies=[Depends(require_holdings_reader)])
 def get_candidates(
     queue: str = "all",
     search: str = "",
@@ -233,7 +233,7 @@ def get_candidates(
     return {"queue": queue, "count": len(rows), "candidates": rows}
 
 
-@router.get("/lifecycle/{company_uuid}/dossier", response_model=SelDossier)
+@router.get("/lifecycle/{company_uuid}/dossier", response_model=SelDossier, dependencies=[Depends(require_holdings_reader)])
 def get_dossier(company_uuid: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     with transaction(require_dsn(settings)) as s:
         return lifecycle.dossier(s, _company(company_uuid, s))

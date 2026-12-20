@@ -303,7 +303,7 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
 
     wrap(
       <ArgusMeridianShell
-        hash="#/argus"
+        hash="#/argus/glasbox"
         search=""
         inboxCount={1}
         leftHidden={false}

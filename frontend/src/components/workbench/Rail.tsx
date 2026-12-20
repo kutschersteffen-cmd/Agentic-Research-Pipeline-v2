@@ -97,7 +97,7 @@ export function Rail({
 
   const link = (id: AreaId, name: string, href: string, icon: ReactNode, count?: number | null) => (
     <div key={id} className="wb-nav-item">
-      <a href={href} aria-label={name} title={name} aria-current={area === id ? "page" : undefined}>
+      <a href={href} aria-label={count ? `${name} ${count}` : name} title={name} aria-current={area === id ? "page" : undefined}>
         <span className="wb-icon">{icon}</span>
         <span className="wb-label">{name}</span>
         {count ? <span className="wb-count">{count}</span> : null}
@@ -157,7 +157,7 @@ export function Rail({
           )}
         </div>
         {onToggleLeft && (
-          <button type="button" className="wb-rail-left" aria-label="Left pane" title="Toggle workspace pane" aria-expanded={leftShown} onClick={onToggleLeft}>
+          <button type="button" className="wb-rail-left" aria-label="Workspace pane" title="Toggle workspace pane" aria-expanded={leftShown} onClick={onToggleLeft}>
             <span className="wb-icon"><LineIcon d={LEFT_PANE} /></span>
             <span className="wb-label">Workspace pane</span>
           </button>

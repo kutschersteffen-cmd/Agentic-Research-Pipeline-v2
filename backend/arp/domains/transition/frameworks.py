@@ -173,31 +173,15 @@ class FrameworkScoring(BaseModel):
     rules: list[ScoringRule]
     grades: list[ScoringGrade]
     architecture: Literal["pillar", "flat", "staged", "canvas"] | None = None
-    paradigm: Literal["weighted", "powermean", "matrix", "notching", "ladder"] | None = None
     scale_config: ScaleConfig | None = None
     flat_config: FlatConfig | None = None
     staged_config: StagedConfig | None = None
-    power_mean_p: float | None = None
-    matrix_config: dict[str, Any] | None = None
-    notching_config: dict[str, Any] | None = None
-    ladder_config: dict[str, Any] | None = None
     canvas_graph: CanvasGraph | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):
         data = handler(self)
-        for k in (
-            "architecture",
-            "paradigm",
-            "scale_config",
-            "flat_config",
-            "staged_config",
-            "power_mean_p",
-            "matrix_config",
-            "notching_config",
-            "ladder_config",
-            "canvas_graph",
-        ):
+        for k in ("architecture", "scale_config", "flat_config", "staged_config", "canvas_graph"):
             if data.get(k) is None:
                 data.pop(k, None)
         return data
@@ -326,6 +310,46 @@ def check_scoring(scoring: dict) -> None:
     mins = [g["min"] for g in scoring["grades"]]
     if not mins or abs(mins[-1] - s_min) > 1e-6 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
         raise Invalid(f"Grades must step down to {s_min:g}.")
+    if scoring.get("canvas_graph"):
+        _check_canvas(scoring["canvas_graph"])
+
+
+def _check_canvas(graph: dict) -> None:
+    """A directed cycle makes a canvas unreadable: Kahn's sort leaves its nodes (and what hangs behind them) unordered."""
+    ids = {n["id"] for n in graph["nodes"]}
+    edges = [(e["source"], e["target"]) for e in graph["edges"] if e["source"] in ids and e["target"] in ids]
+    waiting = {i: sum(1 for _, t in edges if t == i) for i in ids}
+    ready = [i for i, n in waiting.items() if n == 0]
+    while ready:
+        done = ready.pop()
+        waiting.pop(done)
+        for source, target in edges:
+            if source == done and target in waiting:
+                waiting[target] -= 1
+                if waiting[target] == 0:
+                    ready.append(target)
+    if waiting:
+        raise Invalid(f"Cycle in the canvas: {', '.join(sorted(waiting))}.")
+
+
+def unscored_settings(scoring: dict) -> list[str]:
+    """What a draft saves that `framework_engine` does not read: another architecture, a scale other than 0 to 100, rules
+    with several conditions. A draft with any of these can be saved but not tried, submitted or ratified."""
+    found = []
+    if scoring.get("architecture") not in (None, "pillar"):
+        found.append(f"architecture {scoring['architecture']}")
+    s_min, s_max = (scoring.get("scale_config") or {}).get("min", 0.0), (scoring.get("scale_config") or {}).get("max", 100.0)
+    if (s_min, s_max) != (0.0, 100.0):
+        found.append(f"rating scale {s_min:g} to {s_max:g}")
+    if any(rule.get("conditions") for rule in scoring["rules"]):
+        found.append("compound rule conditions")
+    return found
+
+
+def check_scored(scoring: dict) -> None:
+    unscored = unscored_settings(scoring)
+    if unscored:
+        raise Invalid(f"Not scored yet: {'; '.join(unscored)}.")
 
 
 def _check_rule(rule: dict, letters: set[str]) -> None:
@@ -419,6 +443,7 @@ def submit(doc: dict, user: Principal, known_schemas: set[str]) -> dict:
         raise Invalid("Weights must add up to 100.")
     if doc["schema_id"] not in known_schemas:
         raise Invalid(f"Unknown schema: {doc['schema_id']}.")
+    check_scored(doc["scoring"])
     return {**doc, "status": "to_ratify", "submitted_at": _now()}
 
 
@@ -438,6 +463,7 @@ def ratify(doc: dict, user: Principal) -> dict:
         raise Forbidden("A second person must ratify this framework.")
     if doc["status"] != "to_ratify":
         raise Conflict("Only a submitted version can be ratified.")
+    check_scored(doc["scoring"])
     return {**doc, "status": "live", "ratified_by": user.user_id, "ratified_at": _now()}
 
 
