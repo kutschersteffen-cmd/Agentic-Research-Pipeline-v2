@@ -22,6 +22,7 @@ export function useSourceViewer(docs: Citation[] = []) {
     detail: `Page ${view.page}`,
     clearOnEscape: close,
     tabs: { source: <SourceTab doc={view.doc} page={view.page} docs={docsRef.current} goTo={goTo} pick={pick} close={close} /> },
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- docsKey stands for the docs list, which is a new array every render
   }, [view, docsKey, goTo, pick, close]);
   useContextSelection(selection);
   return open;
