@@ -12,6 +12,9 @@ name: Holdout acceptance
 #   own rows itself, so the PR waits for one runner instead of three in a row; setup and the test jobs skip.
 #   The plan and the test run live in .github/actions/holdout-plan and .github/actions/holdout-run.
 # - A failed nightly run, or a failed manual run on main, opens one issue; a green one closes the open ones.
+# - In a merge-queue run (merge_group) nothing is tested: the PR already ran its rows on its own head, and a queue run
+#   has no PR body to read `Spec:` from. `Holdout acceptance` reports green so the queue can merge; the nightly full run
+#   on main covers the combination of merged PRs.
 # The holdout repo's run.py prints only result lines (`<folder> AC-n: pass|fail|skip`) and `<group>: done in N s`, so the
 # implementing agent, which can read these logs, learns which row failed and never how it was checked. The tests
 # are fetched after the app has started and deleted when the job ends; the only artifact is each shard's result
@@ -20,6 +23,7 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
+  merge_group:  # the merge queue: `Holdout acceptance` passes at once, the PR's own rows ran on the PR (see below)
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -31,9 +35,9 @@ on:
 
 # One run per PR: a push cancels the run for the older commit. An edit (the Spec:/Rows:/Holdout: lines live in
 # the PR body) queues behind a running run instead of cancelling it. Each manual run has its own group, so it
-# never cancels and is never cancelled by another run.
+# never cancels and is never cancelled by another run. A queue entry has its own group (its ref).
 concurrency:
-  group: holdout-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && format('manual-{0}', github.run_id)) || 'nightly' }}
+  group: holdout-${{ (github.event_name == 'merge_group' && format('mq-{0}', github.ref)) || github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && format('manual-{0}', github.run_id)) || 'nightly' }}
   cancel-in-progress: ${{ github.event.action != 'edited' }}
 
 permissions:
@@ -42,7 +46,7 @@ permissions:
 jobs:
   setup:
     name: Holdout setup
-    if: "${{ !(github.event_name == 'pull_request' && !contains(github.event.pull_request.body, 'Holdout: full')) }}"
+    if: "${{ github.event_name != 'merge_group' && !(github.event_name == 'pull_request' && !contains(github.event.pull_request.body, 'Holdout: full')) }}"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -179,8 +183,9 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       # One-job path: a PR without `Holdout: full` (setup and test skipped).
       FAST: "${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.body, 'Holdout: full') }}"
+      MERGE_GROUP: ${{ github.event_name == 'merge_group' }}
       ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-    services:  # the one-job path runs the app here
+    services:  # the one-job path runs the app here (a queue run starts it too, ~20-30 s, for an echo)
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -215,9 +220,13 @@ jobs:
           commit: ${{ steps.fastplan.outputs.commit }}
           token: ${{ secrets.HOLDOUT_TOKEN }}
 
+      - name: Merge queue entry
+        if: env.MERGE_GROUP == 'true'
+        run: echo "Holdout acceptance green. The PR ran its own rows on its head; the nightly full run covers the merged combination."
+
       - name: Check the jobs this run needs
         id: jobs
-        if: env.FAST != 'true'
+        if: env.FAST != 'true' && env.MERGE_GROUP != 'true'
         run: |
           if [ "$SETUP" != success ]; then
             echo "Holdout acceptance: Holdout setup concluded $SETUP."
@@ -369,7 +378,7 @@ jobs:
             done
 
       - name: Verdict
-        if: always() && env.FAST != 'true'
+        if: always() && env.FAST != 'true' && env.MERGE_GROUP != 'true'
         env:
           JOBS_OK: ${{ steps.jobs.outputs.ok }}
           NEEDS_COMPLETE: ${{ steps.jobs.outputs.complete }}
