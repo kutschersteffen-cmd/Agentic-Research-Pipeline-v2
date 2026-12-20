@@ -52,9 +52,12 @@ vi.mock("../src/lib/referenceLibrary", () => ({
       scale_max: 100,
       scale_unit: "%",
       next_band_gap: 1,
-      mandatory_breaches: [],
+      mandatory_breaches: ["DNSH Climate"],
       flat_matrix: [],
-      staged_staircase: [],
+      staged_staircase: [
+        { stage: 1, passed: 2, total: 2, pct: 100, unlocked: true, blockers: [] },
+        { stage: 2, passed: 1, total: 2, pct: 50, unlocked: false, blockers: ["TPI MQ-4"] },
+      ],
       paradigm_comparison: [
         { paradigm: "weighted", score: 74, grade: "B", note: "Arithmetic mean" },
         { paradigm: "ladder", score: 70, grade: "B", note: "Gated ceiling" },
@@ -95,7 +98,8 @@ function RatifyHarness() {
 }
 
 describe("PR 4 — Glass-Box What-If Scorecard & ESMA Annex III Governance", () => {
-  it("runs ephemeral What-If overrides and renders 5-Paradigm Stress Test & Glass-Box Trace", async () => {
+  it("runs ephemeral What-If overrides, handles invalid JSON, prints, and renders Stress Test, Staircase & Trace", async () => {
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -108,13 +112,25 @@ describe("PR 4 — Glass-Box What-If Scorecard & ESMA Annex III Governance", () 
     });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "isin_DE0007037129" } });
 
+    fireEvent.click(screen.getByRole("button", { name: /Print \/ PDF/i }));
+    expect(printSpy).toHaveBeenCalled();
+
     fireEvent.click(screen.getByRole("button", { name: /Glass-Box What-If/i }));
+    const textarea = screen.getByLabelText(/What-If JSON overrides/i);
+    fireEvent.change(textarea, { target: { value: "{bad json" } });
+    fireEvent.click(screen.getByRole("button", { name: /Run What-If/i }));
+    expect(screen.getByRole("alert").textContent).toMatch(/valid JSON/i);
+
+    fireEvent.change(textarea, { target: { value: '{"ambition": 90}' } });
     fireEvent.click(screen.getByRole("button", { name: /Run What-If/i }));
 
     await waitFor(() => {
       expect(screen.getByRole("table", { name: /5-Paradigm Stress Test/i })).toBeTruthy();
+      expect(screen.getByText(/Mandatory breaches: DNSH Climate/i)).toBeTruthy();
+      expect(screen.getByText(/Stage 2: 1\/2 \(50%\)/i)).toBeTruthy();
       expect(screen.getByText(/Multi-Pillar \(weighted\): 74\.00 -> B/i)).toBeTruthy();
     });
+    printSpy.mockRestore();
   });
 
   it("tracks ESMA Annex III disclosure readiness dynamically from 50% to 100%", () => {

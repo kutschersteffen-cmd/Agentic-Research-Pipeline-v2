@@ -121,6 +121,10 @@ vi.mock("../src/lib/referenceLibrary", () => ({
         },
       ],
     }),
+    installEuTaxSchema: vi.fn().mockResolvedValue({
+      schema_id: "sch_eutax_ccm_516_solar",
+      status: "installed",
+    }),
   },
 }));
 
@@ -136,7 +140,7 @@ function renderScreen() {
 }
 
 describe("Design Studio ReferenceLibrary", () => {
-  it("renders EU Taxonomy activities, generates a deterministic schema draft, switches tabs, and opens Standard Guide modal", async () => {
+  it("renders EU Taxonomy activities, drafts & installs schema, switches all tabs, and opens/closes Standard Guide modal", async () => {
     renderScreen();
 
     await waitFor(() => {
@@ -149,9 +153,26 @@ describe("Design Studio ReferenceLibrary", () => {
       expect(screen.getByText(/sch_eutax_ccm_516_solar/i)).toBeTruthy();
     });
 
+    fireEvent.click(screen.getByRole("button", { name: /Copy JSON/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Install in Schema Workbench/i }));
+    await waitFor(() => {
+      expect(referenceLibraryApi.installEuTaxSchema).toHaveBeenCalledWith(516);
+      expect(screen.getByRole("status").textContent).toMatch(/sch_eutax_ccm_516_solar/i);
+    });
+
     fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
     await waitFor(() => {
       expect(screen.getAllByText(/TPI MQ-1/i).length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /TPI Guide/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: /Standard Overview Guide/i })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Close/i }));
+
+    fireEvent.click(screen.getByRole("tab", { name: /Standards Catalog/i }));
+    await waitFor(() => {
+      expect(screen.getAllByText(/Transition Pathway Initiative/i).length).toBeGreaterThan(0);
     });
 
     fireEvent.click(screen.getByRole("tab", { name: /Crosswalk Matrix/i }));
