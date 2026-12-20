@@ -27,7 +27,7 @@ jobs:
       # Override labels approve the commits the owner saw, not later ones: a new push or reopen drops them immediately,
       # before any checkout, so no later step or concurrent event sees stale override labels.
       - name: Drop overrides on new push or reopen
-        if: ${{ !contains(fromJSON('["labeled", "unlabeled"]'), github.event.action) && (contains(github.event.pull_request.labels.*.name, 'tests-weakened-ok') || contains(github.event.pull_request.labels.*.name, 'dead-code-cleanup')) }}
+        if: ${{ !contains(fromJSON('["labeled", "unlabeled"]'), github.event.action) && (contains(github.event.pull_request.labels.*.name, 'tests-weakened-ok') || contains(github.event.pull_request.labels.*.name, 'dead-code-cleanup') || contains(github.event.pull_request.labels.*.name, 'arch-baseline-grows')) }}
         run: |
           args=()
           if [ "$HAS_TESTS_WEAKENED_OK" = "true" ]; then
@@ -35,6 +35,9 @@ jobs:
           fi
           if [ "$HAS_DEAD_CODE_CLEANUP" = "true" ]; then
             args+=(--remove-label dead-code-cleanup)
+          fi
+          if [ "$HAS_ARCH_BASELINE_GROWS" = "true" ]; then
+            args+=(--remove-label arch-baseline-grows)
           fi
           if [ "${#args[@]}" -gt 0 ]; then
             gh pr edit "$PR_NUMBER" "${args[@]}"
@@ -45,6 +48,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HAS_TESTS_WEAKENED_OK: ${{ contains(github.event.pull_request.labels.*.name, 'tests-weakened-ok') }}
           HAS_DEAD_CODE_CLEANUP: ${{ contains(github.event.pull_request.labels.*.name, 'dead-code-cleanup') }}
+          HAS_ARCH_BASELINE_GROWS: ${{ contains(github.event.pull_request.labels.*.name, 'arch-baseline-grows') }}
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -76,16 +80,32 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read  # to read the live arch-baseline-grows label
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Self-test the guard
         run: python3 .github/scripts/arch_guard.py --selftest
 
-      - name: Enforce strict layer DAG and zero import cycles
-        run: python3 .github/scripts/arch_guard.py --strict
+      # The label lets the baselines grow only on the labeled event; a new push drops it (test-guard job) and fails again.
+      - name: Enforce strict layer DAG, zero import cycles and shrink-only baselines
+        run: |
+          allow=()
+          if [ "$EVENT_ACTION" = "labeled" ] || [ "$EVENT_ACTION" = "unlabeled" ]; then
+            if gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name' | grep -Fxq 'arch-baseline-grows'; then
+              allow=(--allow-growth)
+            fi
+          fi
+          python3 .github/scripts/arch_guard.py --strict --growth-base "origin/$BASE_REF" "${allow[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
 
   context-guard:
     name: Generated context guard

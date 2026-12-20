@@ -106,6 +106,15 @@ def test_repeated_key_keeps_latest_row(client, store):
     assert [(e["key"], e["error"]) for e in errors] == [("C1", "second"), ("C2", "other")]
 
 
+def test_a_company_that_succeeded_after_a_failure_is_no_failure(client, store):  # B2-A08: after a resume
+    seed(store)
+    store.append_error("r1", {"key": "C1", "error": "first"})
+    store.append_error("r1", {"key": "C2", "error": "still failing"})
+    store.append_result("r1", {"_key": "C1", "value": 1})
+    errors = failure(client).json()["company_errors"]
+    assert [(e["key"], e["error"]) for e in errors] == [("C2", "still failing")]
+
+
 def test_review_row_after_failure_hides_the_key(client, store):
     seed(store)
     store.append_error("r1", {"key": "C1", "error": "first"})

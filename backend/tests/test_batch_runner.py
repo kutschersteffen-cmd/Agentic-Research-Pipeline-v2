@@ -125,6 +125,28 @@ async def test_run_batch_cancel_check_stops_new_items(tmp_path, pg):
     assert {r["value"] for r in rows} == set(calls)
 
 
+async def test_a_batch_request_canceled_by_a_stop_writes_no_error_row(tmp_path, pg):  # B2-A07
+    from arp.platform.llm.base import BatchRequestFailed
+
+    store = RunStore(pg, tmp_path)
+    seen = []
+    stopped = []
+
+    async def worker(item: str) -> str:
+        if item == "a":
+            stopped.append(1)  # the user stops the run while the batch request is out
+        raise BatchRequestFailed("canceled")
+
+    async def run(item: str, cancel_check) -> None:
+        await run_batch([item], item_key=lambda i: i, worker=worker, sinks=run_sinks(store, 'r'), concurrency=1,
+                        result_to_json=lambda r: {"value": r}, on_error=lambda i, exc: seen.append(i), cancel_check=cancel_check)
+
+    await run("a", lambda: len(stopped) > 0 or None)  # False at the item's start, True once the request was canceled
+    assert store.read_errors("r") == [] and seen == ["a"]  # stopped, not failed: no Retry button
+    await run("b", lambda: False)  # a canceled request nobody asked for is a failure
+    assert [r["key"] for r in store.read_errors("r")] == ["b"]
+
+
 async def test_run_batch_no_resume_reruns_everything(tmp_path, pg):
     store = RunStore(pg, tmp_path)
     calls = []

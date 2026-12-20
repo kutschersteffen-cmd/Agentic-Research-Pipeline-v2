@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, settings_dep
@@ -19,7 +20,7 @@ from arp.config import Settings
 from arp.db.session import transaction
 from arp.db.trace_models import ScheduledRun
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import run_lease
+from arp.job_runtime.jobs import enqueue
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from tests.job_helpers import jobs
@@ -227,15 +228,46 @@ def test_a_still_running_last_run_skips_the_slot(run_store):  # AC-28
     running = JobManager(run_store).create_run("extraction", {}, 1).run_id
     _add(last_run_id=running)
     start = _Starter(run_store)
-    with run_lease(run_store, running):  # a worker holds the run
-        assert run_due(run_store, start, NOW) == [] and start.calls == []
-        assert run_store.load_manifest(running).params["skipped_slots"] == 1
-        row = _row()
-        assert row.last_run_id == running and row.next_run_at == _berlin(2026, 12, 8, 6, 0)
+    enqueue(run_store.dsn, "run", {}, run_id=running)  # the run has a job, as a started run always has
+    assert run_due(run_store, start, NOW) == [] and start.calls == []
+    assert run_store.load_manifest(running).params["skipped_slots"] == 1
+    row = _row()
+    assert row.last_run_id == running and row.next_run_at == _berlin(2026, 12, 8, 6, 0)
 
-        _add("sch_2", next_run_at=NOW - timedelta(days=1), last_run_id=running)  # a second skip adds up
+    _add("sch_2", next_run_at=NOW - timedelta(days=1), last_run_id=running)  # a second skip adds up
+    run_due(run_store, start, NOW)
+    assert run_store.load_manifest(running).params["skipped_slots"] == 2
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_run_a_worker_is_running_skips_the_slot(run_store):  # B1-01: the job a worker claimed, not an advisory lease
+    running = JobManager(run_store).create_run("extraction", {}, 1).run_id
+    with create_engine(run_store.dsn).begin() as c:  # a claimed job: running, lease still live
+        c.execute(text("INSERT INTO jobs (kind, params, run_id, status, attempts, max_attempts, lease_owner, started_at, "
+                       "heartbeat_at, lease_expires_at) VALUES ('run', '{}'::jsonb, :r, 'running', 1, 3, 'w1', now(), "
+                       "now(), now() + interval '1 hour')"), {"r": running})
+    _add(last_run_id=running)
+    start = _Starter(run_store)
+    assert run_due(run_store, start, NOW) == [] and start.calls == []
+    with create_engine(run_store.dsn).begin() as c:  # the worker died: its lease runs out and the next slot starts a run
+        c.execute(text("UPDATE jobs SET lease_expires_at = now() - interval '1 minute' WHERE run_id = :r"), {"r": running})
+    _add("sch_2", next_run_at=NOW - timedelta(days=1), last_run_id=running)
+    assert len(run_due(run_store, start, NOW)) == 1
+
+
+@pytest.mark.usefixtures("pg")
+def test_the_next_slot_is_saved_before_the_run_starts(run_store):  # B2-A09: a crash while starting must not fire the slot again
+    _add()
+    seen = []
+
+    def start(req, row):
+        seen.append(_row().next_run_at)  # another connection sees the committed slot
+        raise SystemExit  # a crash, not an error: nothing after start() runs
+
+    with pytest.raises(SystemExit):
         run_due(run_store, start, NOW)
-        assert run_store.load_manifest(running).params["skipped_slots"] == 2
+    assert seen == [_berlin(2026, 12, 8, 6, 0)]
+    assert run_due(run_store, _Starter(run_store), NOW) == []
 
 
 @pytest.mark.usefixtures("pg")
@@ -288,6 +320,18 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg
     assert manifest.params["started_by"] == "schedule:sch_1"
     saved = StartRequest.model_validate_json((run_store.run_dir(run_id) / "start_request.json").read_text())
     assert saved.companies == req.companies and (run_store.run_dir(run_id) / "step_settings.json").is_file()
+
+
+@pytest.mark.usefixtures("pg")
+def test_a_scheduled_run_keeps_its_outputs(run_store, tmp_path):  # B2-A04: an Excel-only schedule must not publish facts
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+                        documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
+                        schema_registry_dir=tmp_path / "schemas")
+    _add()
+    row = _row()
+    req = StartRequest.model_validate(row.start_request).model_copy(update={"outputs": ["excel"]})
+    run_id = scheduled_start.start_scheduled_run(req, row, settings, run_store)
+    assert run_store.load_manifest(run_id).params["outputs"] == ["excel"]
 
 
 @pytest.mark.usefixtures("pg")

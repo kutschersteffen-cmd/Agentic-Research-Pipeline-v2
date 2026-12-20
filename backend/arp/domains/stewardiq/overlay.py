@@ -14,6 +14,7 @@ from sqlalchemy import text
 
 from arp.db.session import transaction
 from arp.schemas.common import new_id
+from arp.stewardship.house import house_build
 from arp.stewardship.monitoring import OPEN
 from arp.stewardship.worklist import fund_holdings
 
@@ -72,9 +73,13 @@ def client_mandates(store) -> list[dict]:
     return [{"mandate_id": mid, "label": m["label"]} for mid, m in _mandate_portfolios(store).items() if mid != HOUSE]
 
 
-def _company_names(store) -> dict[str, str]:
-    """company id -> name for every company, one read per request; an empty name is left out."""
-    return {c.company_id: c.name for c in store.list_companies() if c.name}
+def _funds_and_names(store) -> tuple[dict[str, dict], dict[str, str]]:
+    """`(funds, names)` from the kept house build: `worklist.fund_holdings` and the held companies' names (an empty name
+    is left out), without reading holdings or companies again. The sample universe has no funds: read them from the store."""
+    build = house_build()
+    if build.universe.get("source") != "portfolio":
+        return fund_holdings(store), {c.company_id: c.name for c in store.list_companies() if c.name}
+    return build.funds, {i["issuer_id"]: i["name"] for i in build.universe["issuers"] if i["name"]}
 
 
 def _holdings(names: dict[str, str], funds: dict[str, dict], portfolio_ids: list[str]) -> tuple[list[dict], float]:
@@ -98,7 +103,7 @@ def _holdings(names: dict[str, str], funds: dict[str, dict], portfolio_ids: list
 
 
 def list_mandates(store) -> list[dict]:
-    funds, names = fund_holdings(store), _company_names(store)
+    funds, names = _funds_and_names(store)
     out = []
     for mid, m in _mandate_portfolios(store).items():
         rows, aum = _holdings(names, funds, m["portfolio_ids"])
@@ -156,7 +161,8 @@ def list_exceptions(store, dsn: str, mandate_id: str) -> list[dict]:
 def overlay(store, dsn: str, records, mandate_id: str) -> dict:
     """The mandate's holdings with house engagement coverage and its exceptions. `records`: every engagement record."""
     m = _mandate(store, mandate_id)
-    rows, aum = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
+    funds, names = _funds_and_names(store)
+    rows, aum = _holdings(names, funds, m["portfolio_ids"])
     open_issues = {r.company_id: sum(1 for i in r.issues if i.status in OPEN) for r in records}
     exceptions = [] if mandate_id == HOUSE else _list_exceptions(dsn, mandate_id)
     live: dict[str, int] = {}
@@ -208,7 +214,8 @@ def create_exception(
     else:
         if vote_direction is not None:
             raise ValueError("vote_direction is only allowed for voting_override")
-        rows, _ = _holdings(_company_names(store), fund_holdings(store), m["portfolio_ids"])
+        funds, names = _funds_and_names(store)
+        rows, _ = _holdings(names, funds, m["portfolio_ids"])
         if company_id is None:
             raise ValueError("company_id is required")
         if company_id not in {r["company_id"] for r in rows}:
@@ -278,7 +285,8 @@ def pending_exceptions(store, dsn: str) -> list[dict]:
         ).all()
     if not rows:
         return []
-    mandates, funds, names = _mandate_portfolios(store), fund_holdings(store), _company_names(store)
+    mandates = _mandate_portfolios(store)
+    funds, names = _funds_and_names(store)
     held: dict[str, dict[str, str]] = {}  # mandate id -> held company id -> name, read once per mandate
     out = []
     for e in map(_exception, rows):

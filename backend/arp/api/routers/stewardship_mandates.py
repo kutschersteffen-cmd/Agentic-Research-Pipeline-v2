@@ -35,6 +35,15 @@ class MandateList(BaseModel):
     mandates: list[Mandate]
 
 
+class ClientMandate(BaseModel):
+    mandate_id: str
+    label: str
+
+
+class ClientMandateList(BaseModel):
+    mandates: list[ClientMandate]
+
+
 class ClientException(BaseModel):
     exception_id: str
     client_id: str
@@ -93,6 +102,12 @@ def _unknown(mandate_id: str) -> HTTPException:
 def get_mandates(settings: Settings = Depends(settings_dep)) -> dict:
     """The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR."""
     return {"mandates": overlay.list_mandates(build_portfolio_store(settings))}
+
+
+@router.get("/mandates/clients", response_model=ClientMandateList)
+def get_client_mandates(settings: Settings = Depends(settings_dep)) -> dict:
+    """The client mandates' ids and labels only: no holdings, no house build, so it answers at once after a data change."""
+    return {"mandates": overlay.client_mandates(build_portfolio_store(settings))}
 
 
 @router.get("/mandates/{mandate_id}/overlay", response_model=Overlay)

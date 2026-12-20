@@ -59,7 +59,7 @@ export function ArgusMeridianRightPane({ hash = "", runs, drafts, activeRun, inb
     retry: false,
   });
 
-  const companies = progressQuery.data?.companies ?? [];
+  const companies = useMemo(() => progressQuery.data?.companies ?? [], [progressQuery.data]);
   const completedCompanies = useMemo(
     () => companies.filter((c) => STAGES.every((s) => c.stages[s]?.status === "done" || c.stages[s]?.status === "skipped")),
     [companies],

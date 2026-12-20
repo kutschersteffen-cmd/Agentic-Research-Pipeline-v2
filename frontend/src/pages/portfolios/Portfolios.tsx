@@ -41,7 +41,7 @@ export function Portfolios({ group }: { group: string | null }) {
   const scoped = all.filter((p) => !inScope || inScope.has(p.portfolio_id));
   const rows = matchName(applyFilters(scoped, filters), search);
   const matches = matchName(all, search);
-  const live = liveAlertCounts(alerts.data ?? []);
+  const live = useMemo(() => liveAlertCounts(alerts.data ?? []), [alerts.data]);
   const byId = new Map(all.map((p) => [p.portfolio_id, p]));
   const selected = selectedId ? byId.get(selectedId) ?? null : null;
 
