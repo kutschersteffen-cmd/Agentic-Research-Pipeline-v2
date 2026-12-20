@@ -1,6 +1,3 @@
-import subprocess
-import sys
-import threading
 from datetime import datetime
 from unittest.mock import patch
 
@@ -10,7 +7,7 @@ from arp.config import Settings
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.discovery.pipeline import create_discovery_run
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, enqueue_run, job_alive, run_lease
+from arp.job_runtime.jobs import RunBusy, enqueue_run, job_alive
 from arp.research.pipeline import create_theme_run
 from arp.runtime.job_handlers import mark_run_failed
 from arp.schemas.common import CompanyRef
@@ -18,48 +15,6 @@ from arp.schemas.thematic import ThemeDefinition
 from arp.storage.run_store import RunStore
 
 COMPANIES = [CompanyRef(company_id="c1", name="One"), CompanyRef(company_id="c2", name="Two", ticker="TWO")]
-
-
-def test_run_lease_refuses_second_holder(tmp_path, pg):
-    store = RunStore(pg, tmp_path)
-    with run_lease(store, "r1"):
-        with pytest.raises(RunBusy), run_lease(RunStore(pg, tmp_path), "r1"):
-            pass
-        seen = []
-
-        def other():
-            try:
-                with run_lease(store, "r1"):
-                    pass
-            except RunBusy:
-                seen.append("busy")
-
-        t = threading.Thread(target=other)
-        t.start()
-        t.join()
-        assert seen == ["busy"]
-    with run_lease(store, "r1"):
-        pass
-
-
-def test_run_lease_released_when_process_killed(tmp_path, pg):
-    code = (
-        "import sys, time; from pathlib import Path\n"
-        "from arp.job_runtime.jobs import run_lease\n"
-        "from arp.storage.run_store import RunStore\n"
-        "with run_lease(RunStore(sys.argv[2], Path(sys.argv[1])), 'r1'):\n"
-        "    print('ready', flush=True); time.sleep(60)\n"
-    )
-    proc = subprocess.Popen([sys.executable, "-c", code, str(tmp_path), pg], stdout=subprocess.PIPE, text=True)
-    try:
-        assert proc.stdout.readline().strip() == "ready"
-        with pytest.raises(RunBusy), run_lease(RunStore(pg, tmp_path), "r1"):
-            pass
-    finally:
-        proc.kill()
-        proc.wait()
-    with run_lease(RunStore(pg, tmp_path), "r1"):
-        pass
 
 
 def test_a_queued_job_holds_the_run_against_a_second_job(tmp_path, pg):

@@ -18,7 +18,7 @@ from arp.db.company_view import known_companies
 from arp.db.session import transaction
 from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_run, run_lease
+from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_run
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
 from arp.research.results_diff import diff_theme_results
@@ -122,11 +122,6 @@ async def resume_run_endpoint(
     the background (see arp.orchestration.jobs.resume_run)."""
     if run_store.load_manifest(run_id) is None:
         raise HTTPException(404, "Run not found")
-    try:
-        with run_lease(run_store, run_id):  # busy now -> 409 here, not a log line later
-            pass
-    except RunBusy as exc:
-        raise HTTPException(409, str(exc)) from exc
     try:
         check_resumable(run_store, run_id)
     except NotResumable as exc:

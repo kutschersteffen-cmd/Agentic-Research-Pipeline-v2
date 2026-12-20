@@ -4786,7 +4786,7 @@ export interface paths {
         put?: never;
         /**
          * Start Plan
-         * @description Claims the plan; the plan worker runs it on its next scan.
+         * @description Claims the plan and queues its job; `arp worker run` runs it.
          */
         post: operations["start_plan_api_plans__plan_id__run_post"];
         delete?: never;
