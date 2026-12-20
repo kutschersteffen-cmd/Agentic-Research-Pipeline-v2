@@ -138,6 +138,20 @@ describe("Theme Lab Step 3 and Step 4 from the API", () => {
     expect(within(screen.getByLabelText("Pre-flight impact")).getByText("Excluded Pre-Funnel").nextSibling?.textContent).toBe("2");
   });
 
+  it("Step 3 applies an unsaved region edit to the rows and asks for a save instead of showing stale pre-flight counts", async () => {
+    renderLab();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Europe" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
+    await waitFor(() => expect(rowIds()).toEqual(["c1", "c3"]));
+    expect(await screen.findByText("Save Draft to update the pre-flight counts.")).toBeTruthy();
+    expect(screen.queryByLabelText("Pre-flight impact")).toBeNull();
+    const cascadeCalls = mockPost.mock.calls.filter(([path]) => String(path).endsWith("/prefilter-cascade"));
+    expect(cascadeCalls.at(-1)?.[1].body.regions_excluded).toEqual(["Europe"]);
+    expect(mockPost.mock.calls.filter(([path]) => String(path).endsWith("/preflight"))).toHaveLength(1);
+  });
+
   it("Step 3 says why there are no issuers when the universe cannot be read", async () => {
     const base = mockGet.getMockImplementation()!;
     mockGet.mockImplementation(async (path: string, opts: never) => {

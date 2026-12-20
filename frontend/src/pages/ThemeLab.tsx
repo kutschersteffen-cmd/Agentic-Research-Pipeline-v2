@@ -236,6 +236,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     mcapMax,
     dataRules,
     scopeOverrides,
+    saved: workspaceQ.data
+      ? {
+          version: workspaceQ.data.version,
+          regionsExcluded: workspaceQ.data.regions_excluded ?? [],
+          sectorsExcluded: workspaceQ.data.sectors_excluded ?? [],
+          mcapMin: workspaceQ.data.market_cap_min_usd_m ?? null,
+          mcapMax: workspaceQ.data.market_cap_max_usd_m ?? null,
+        }
+      : null,
   });
   const exposure = useThemeExposure(activeTheme?.taxonomy_id);
   const exposureRows = exposureTableRows(exposure, scope);
@@ -359,7 +368,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       }
       const res = await api.startThemeRun({
         taxonomy_id: activeTheme?.taxonomy_id,
-        companies: inScope.map((c) => ({ company_id: c.id, name: c.name, country: c.region, sector: c.sector })),
+        companies: inScope.map((c) => ({ company_id: c.id, name: c.name, ...(c.sector ? { sector: c.sector } : {}) })),
         reuse_cached: mode === "delta",
       });
       return { runId: res.run_id, mode, companyCount: res.company_count };

@@ -32,13 +32,14 @@ def _latest_holdings(store: PortfolioStore, kind: HoldingKind, holder_id: str) -
 def _holdings_companies(store: PortfolioStore, holdings: list[Holding]) -> list[CompanyRef]:
     resolutions = store.list_resolutions()
     securities = {s.security_id: s for s in store.list_securities()}
+    companies = {c.company_id: c for c in store.list_companies()}
     out: dict[str, CompanyRef] = {}
     for h in holdings:
         resolution, security = resolutions.get(h.security_id), securities.get(h.security_id)
         company_id = resolution.company_id if resolution is not None else (security.company_id if security else None)
         if not company_id or company_id in out:
             continue
-        company = store.get_company(company_id)
+        company = companies.get(company_id)
         name = company.name if company else (security.name if security else company_id)
         out[company_id] = company or CompanyRef(company_id=company_id, name=name)
     return list(out.values())
@@ -66,9 +67,38 @@ def _source_companies(store: PortfolioStore, universes_dir: Path, source_id: str
     raise UnknownUniverseSource(source_id)
 
 
+_EUROPE = (
+    "AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB UK VA"
+)
+_NORTH_AMERICA = "US CA BM"
+_APAC_DEVELOPED = "JP AU NZ HK SG KR TW"
+_NAMES = {
+    "UNITED STATES": "US", "USA": "US", "UNITED STATES OF AMERICA": "US", "CANADA": "CA", "BERMUDA": "BM",
+    "UNITED KINGDOM": "GB", "GREAT BRITAIN": "GB", "ENGLAND": "GB", "GERMANY": "DE", "FRANCE": "FR", "NORWAY": "NO",
+    "SWEDEN": "SE", "DENMARK": "DK", "FINLAND": "FI", "NETHERLANDS": "NL", "BELGIUM": "BE", "SPAIN": "ES", "ITALY": "IT",
+    "PORTUGAL": "PT", "SWITZERLAND": "CH", "AUSTRIA": "AT", "IRELAND": "IE", "LUXEMBOURG": "LU", "POLAND": "PL",
+    "GREECE": "GR", "CZECH REPUBLIC": "CZ", "CZECHIA": "CZ", "HUNGARY": "HU", "ICELAND": "IS", "ROMANIA": "RO",
+    "JAPAN": "JP", "AUSTRALIA": "AU", "NEW ZEALAND": "NZ", "HONG KONG": "HK", "SINGAPORE": "SG",
+    "SOUTH KOREA": "KR", "KOREA": "KR", "TAIWAN": "TW",
+}
+_BUCKETS = {
+    **dict.fromkeys(_EUROPE.split(), "Europe"),
+    **dict.fromkeys(_NORTH_AMERICA.split(), "North America"),
+    **dict.fromkeys(_APAC_DEVELOPED.split(), "APAC Developed"),
+}
+
+
+def country_region(country: str | None) -> str | None:
+    """The Step 1 region bucket of a country (ISO code or English name); unknown stays None, other countries are EM / RoW."""
+    key = (country or "").strip().upper()
+    if not key:
+        return None
+    return _BUCKETS.get(_NAMES.get(key, key), "EM / RoW")
+
+
 def universe_source_companies(store: PortfolioStore, universes_dir: Path, source_id: str) -> list[CascadeCompany]:
-    """The companies of one source in file order, each once; region is the country. Market cap is not known here."""
+    """The companies of one source in file order, each once; region is the Step 1 bucket of its country. Market cap is not known here."""
     return [
-        CascadeCompany(company_id=c.company_id, name=c.name, region=c.country, sector=c.sector)
+        CascadeCompany(company_id=c.company_id, name=c.name, region=country_region(c.country), sector=c.sector)
         for c in _source_companies(store, universes_dir, source_id)
     ]

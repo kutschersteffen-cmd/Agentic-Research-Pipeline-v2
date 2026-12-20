@@ -11,6 +11,9 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.routers import rd_lab_workspace
+from arp.domains.rd_lab.prefilter_cascade import CascadeCompany, PreFilterCascadeRequest, evaluate_prefilter_cascade
+from arp.domains.rd_lab.universe_companies import country_region
+from arp.domains.rd_lab.workspace_store import ThemeWorkspace
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.storage.portfolio_store import PortfolioStore
@@ -62,7 +65,7 @@ def test_portfolio_companies_come_from_its_latest_snapshot_resolved_once(client)
     response = client.get("/api/rd-lab/universe-sources/portfolio:p1/companies")
     assert _ids(response) == ["c1", "c2"]  # the cash line has no company
     assert response.json()[0] == {
-        "company_id": "c1", "name": "Siemens Energy", "region": "DE", "sector": "Industrials", "market_cap_usd_m": None,
+        "company_id": "c1", "name": "Siemens Energy", "region": "Europe", "sector": "Industrials", "market_cap_usd_m": None,
         "fields": {}, "rev_coverage_pct": None, "capex_coverage_pct": None, "activity_codes": [], "capex_activity_codes": [],
     }
 
@@ -77,3 +80,20 @@ def test_index_union_and_saved_universe_sources(client):
 def test_unknown_source_is_404(client, source_id):
     response = client.get(f"/api/rd-lab/universe-sources/{source_id}/companies")
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("country", "region"),
+    [("DE", "Europe"), ("Germany", "Europe"), ("no", "Europe"), ("GB", "Europe"), ("US", "North America"), ("United States", "North America"),
+     ("JP", "APAC Developed"), ("CN", "EM / RoW"), ("Brazil", "EM / RoW"), ("", None), (None, None)],
+)
+def test_country_maps_to_a_step_1_region(country, region):
+    assert country_region(country) == region
+
+
+def test_excluding_europe_removes_a_german_issuer(client):
+    companies = [CascadeCompany.model_validate(c) for c in client.get("/api/rd-lab/universe-sources/portfolio:p1/companies").json()]
+    result = evaluate_prefilter_cascade(
+        ThemeWorkspace(taxonomy_id="tax_x", version=1), PreFilterCascadeRequest(companies=companies, regions_excluded=["Europe"])
+    )
+    assert "c1" not in result.remaining_company_ids

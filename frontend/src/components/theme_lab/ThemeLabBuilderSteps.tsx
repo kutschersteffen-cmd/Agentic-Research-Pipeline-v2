@@ -924,7 +924,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
   if (step === 3) {
     const inScopeList = scope.rows.filter((c) => scope.inScopeIds.has(c.id));
     const impact = scope.summary;
-    const netNewCount = impact?.entering_funnel ?? 0;
+    const netNew = impact && scope.preflightCurrent ? ` (${impact.entering_funnel})` : "";
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -951,8 +951,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               {launchingBatch
                 ? "Launching…"
                 : scopeLens === "risk"
-                  ? `Run Risk Analysis (${netNewCount}) →`
-                  : `Run Delta Only (${netNewCount}) →`}
+                  ? `Run Risk Analysis${netNew} →`
+                  : `Run Delta Only${netNew} →`}
             </button>
             <button
               type="button"
@@ -969,7 +969,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         {scope.status === "loading" && <p className="muted">Loading issuers…</p>}
         {scope.status === "error" && <p role="alert">Could not load the issuers: {scope.error}</p>}
 
-        {impact && (
+        {impact && !scope.preflightCurrent && <p className="muted">Save Draft to update the pre-flight counts.</p>}
+        {impact && scope.preflightCurrent && (
           <div className="tl-pd-impact" aria-label="Pre-flight impact">
             <div className="tl-pd-impact-cell" data-metric="total_companies">
               <div className="lbl">Base Universe</div>
@@ -1105,6 +1106,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       </div>
 
       {step4View === "table" ? (
+        <div style={{ overflowX: "auto" }}>
         <table className="tl-pd-table" aria-label="Analytics Exposure Table">
           <thead>
             <tr>
@@ -1145,7 +1147,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
                   <td>
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       <button
                         type="button"
                         className="tl-pd-btn"
@@ -1176,6 +1178,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             })}
           </tbody>
         </table>
+        </div>
       ) : (
         <ThemeLabValueChainSvg
           nodes={graphNodes}

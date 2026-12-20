@@ -21,6 +21,8 @@ export interface ScopeFilters {
   mcapMax: string;
   dataRules: StandardizedDataRule[];
   scopeOverrides: Record<string, "in" | "out">;
+  /** What the saved workspace holds; the server's pre-flight check runs on it, not on an unsaved edit. */
+  saved: { version: number; regionsExcluded: string[]; sectorsExcluded: string[]; mcapMin: number | null; mcapMax: number | null } | null;
 }
 
 export interface ThemeScope {
@@ -33,9 +35,23 @@ export interface ThemeScope {
   inScopeIds: Set<string>;
   excludedReasons: Record<string, string>;
   summary: PreFlightSummary | null;
+  /** False while Step 1 has an unsaved edit: the pre-flight counts then belong to the saved filters, not to the rows. */
+  preflightCurrent: boolean;
 }
 
 const num = (text: string): number | null => (text.trim() && Number.isFinite(Number(text)) ? Number(text) : null);
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+function matchesSaved(f: ScopeFilters): boolean {
+  const s = f.saved;
+  return (
+    s !== null &&
+    sameSet(f.regionsExcluded, s.regionsExcluded) &&
+    sameSet(f.sectorsExcluded, s.sectorsExcluded) &&
+    num(f.mcapMin) === s.mcapMin &&
+    num(f.mcapMax) === s.mcapMax
+  );
+}
 
 /** Step 3: the theme's saved universe through `prefilter-cascade` and `preflight`, both run by the server. */
 export function useThemeScope(taxonomyId: string | undefined, sourceId: string, f: ScopeFilters): ThemeScope {
@@ -69,7 +85,7 @@ export function useThemeScope(taxonomyId: string | undefined, sourceId: string, 
       ),
   });
   const preflightQ = useQuery({
-    queryKey: ["rd-lab-preflight", taxonomyId, sourceId, f.regionsExcluded, f.sectorsExcluded, f.mcapMin, f.mcapMax, f.scopeOverrides],
+    queryKey: ["rd-lab-preflight", taxonomyId, sourceId, f.saved?.version, f.scopeOverrides],
     enabled: ready,
     queryFn: async () =>
       unwrap(
@@ -114,6 +130,7 @@ export function useThemeScope(taxonomyId: string | undefined, sourceId: string, 
     inScopeIds: new Set(rows.filter((r) => f.scopeOverrides[r.id] !== "out").map((r) => r.id)),
     excludedReasons,
     summary: preflightQ.data ?? null,
+    preflightCurrent: matchesSaved(f),
   };
 }
 
