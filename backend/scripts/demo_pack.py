@@ -148,6 +148,31 @@ def _launch_home() -> Path:
     return Path(value).expanduser() if value else Path.home() / ".arp"
 
 
+def _restore_esef_packages(settings: Settings) -> int:
+    """An ESEF document's package was cached outside the packed folders (in the prep machine's cache directory), so its
+    stored `local_path` names a file that is not here and a run on that company cannot read it. The blob store holds
+    the same zip under its sha256: it is copied to the cache directory the ESEF source reads, and the path pointed there."""
+    from sqlalchemy import select, update
+
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    moved = 0
+    with transaction(settings.postgres_dsn) as session:
+        rows = session.execute(select(m.Document.doc_id, m.Document.content_key, m.Document.local_path).where(
+            m.Document.local_path.ilike("%.zip"))).all()
+        for doc_id, key, path in rows:
+            blob = Path(settings.blob_store_dir) / key[:2] / key
+            if Path(path).is_file() or not blob.is_file():
+                continue
+            dest = Path(settings.cache_dir) / "esef" / f"{key}.zip"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(blob, dest)
+            session.execute(update(m.Document).where(m.Document.doc_id == doc_id).values(local_path=str(dest)))
+            moved += 1
+    return moved
+
+
 def _index_stale(settings: Settings) -> bool:
     """Brings the document index of the restored documents up to the current chunker (stored vectors are reused where
     the embedded text did not change); prints one `ok|FAIL document index` line. False when indexing raised."""
@@ -219,6 +244,8 @@ def import_pack(settings: Settings, archive: Path) -> int:
             shutil.copy2(Path(settings.blob_store_dir) / sha[:2] / sha, dest)
         if manifest.get("documents_from_blobs"):
             print(f"ok documents from blobs: {len(manifest['documents_from_blobs'])} files")
+        if moved := _restore_esef_packages(settings):
+            print(f"ok ESEF packages: {moved} copied from the blob store to the cache directory")
         if manifest.get("simulated_observations"):
             print(f"ok simulated observations: {_write_simulated(settings)} written")
         for tarball in sorted(pack.glob("pyodide/*.tar.bz2")):

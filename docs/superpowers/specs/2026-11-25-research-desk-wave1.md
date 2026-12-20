@@ -348,7 +348,7 @@ A chat id the API answers `404` for shows `Chat not found.`
 Each saved row becomes one text line:
 
 - reviewed value: `<company name> · <field_id> · <period_end> · <value> <unit> · reviewed value, run <run_id>`
-- XBRL fact: `<label or concept> · FY<fiscal_year> <fiscal_period> · <value> <unit> · XBRL fact, <form> filed <filed>`
+- XBRL fact: `<label or concept> · FY<year of the period end> <fiscal_period> · <value> <unit> · XBRL fact, <form> filed <filed>`
 
 (`<value>` is written without `.0` when whole; an absent unit or part leaves its space out.) The lines are ranked
 with `select_relevant_chunks(..., require_hit=True, fallback_to_all=False)` against the question, best 20 kept, and
