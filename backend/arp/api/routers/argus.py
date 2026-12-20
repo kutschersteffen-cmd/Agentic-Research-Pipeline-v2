@@ -862,7 +862,7 @@ def flow_log(flow_id: str, after: int = 0, store: FlowStore = Depends(get_flow_s
 
 
 @router.post("/flows/{flow_id}/companies/{company_id}/retry", dependencies=[Depends(require_role("analyst"))])
-async def retry_company(
+def retry_company(
     flow_id: str, company_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store), view: Viewer = Depends(),
 ) -> FlowProgress:

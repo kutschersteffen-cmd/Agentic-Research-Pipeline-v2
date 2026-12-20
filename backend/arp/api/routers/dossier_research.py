@@ -128,7 +128,7 @@ def get_research(dossier_id: str, dossiers: DossierStore = Depends(get_dossier_s
 
 
 @router.post("/propose", status_code=202, response_model=ProposalStarted)
-async def propose(
+def propose(
     dossier_id: str, settings: Settings = Depends(settings_dep), dossiers: DossierStore = Depends(get_dossier_store),
     store: ResearchStore = Depends(get_research_store), taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
     run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
@@ -243,7 +243,7 @@ def approve_plan(dossier_id: str, dossiers: DossierStore = Depends(get_dossier_s
 
 
 @router.post("/note", status_code=202, response_model=RunStarted)
-async def start_writing(
+def start_writing(
     dossier_id: str, settings: Settings = Depends(settings_dep), dossiers: DossierStore = Depends(get_dossier_store),
     store: ResearchStore = Depends(get_research_store), taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
     run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),

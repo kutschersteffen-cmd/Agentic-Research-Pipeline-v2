@@ -50,7 +50,7 @@ class EmergingThemesRunRequest(BaseModel):
 
 
 @router.post("/runs")
-async def start_emerging_themes_run(
+def start_emerging_themes_run(
     req: EmergingThemesRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),

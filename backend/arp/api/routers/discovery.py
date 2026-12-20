@@ -32,7 +32,7 @@ class DiscoveryRunRequest(BaseModel):
 
 
 @router.post("/runs")
-async def start_discovery_run(
+def start_discovery_run(
     req: DiscoveryRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(_run_store),

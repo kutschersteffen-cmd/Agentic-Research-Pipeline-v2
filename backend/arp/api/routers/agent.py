@@ -483,9 +483,9 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
         return failed("edit needs context.document")
     try:
         kind = refine._kind(document.kind)
-        started = await refine.post_turn(refine.RefineTurnIn(message=message), kind=kind, user=await refine._editor(user),
-                                         doc_id=refine._doc(document.id, kind), store=reports, run_store=run_store,
-                                         settings=settings)
+        started = await run_in_threadpool(refine.post_turn, refine.RefineTurnIn(message=message), kind=kind, user=await refine._editor(user),
+                                          doc_id=refine._doc(document.id, kind), store=reports, run_store=run_store,
+                                          settings=settings)
     except HTTPException as exc:
         return failed(str(exc.detail))
     return {"status": "running", "refine_turn_id": started.turn_id}

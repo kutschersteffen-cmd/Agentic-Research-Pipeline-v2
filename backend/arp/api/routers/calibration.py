@@ -19,7 +19,7 @@ def _run_store(settings: Settings = Depends(settings_dep)) -> RunStore:
 
 
 @router.post("/runs")
-async def start_calibration_run(
+def start_calibration_run(
     settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(_run_store)
 ) -> dict:
     """Manual trigger: 'check now' for stale verdicts across every

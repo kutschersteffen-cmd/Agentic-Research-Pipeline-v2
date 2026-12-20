@@ -133,7 +133,7 @@ def _check_doc(kind: str, doc_id: str, store: ReportingStore) -> None:
 
 
 @router.post("/{kind}/{doc_id}/turns", status_code=202, response_model=RefineTurnStarted)
-async def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Principal = Depends(_editor),
+def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Principal = Depends(_editor),
                     doc_id: str = Depends(_doc), store: ReportingStore = Depends(get_reporting_store),
                     run_store=Depends(get_run_store), settings: Settings = Depends(settings_dep)) -> RefineTurnStarted:
     _check_doc(kind, doc_id, store)

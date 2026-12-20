@@ -26,7 +26,7 @@ class IdentityRunRequest(BaseModel):
 
 
 @router.post("/runs")
-async def start_identity_run(
+def start_identity_run(
     req: IdentityRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
