@@ -6,6 +6,7 @@ import { api } from "../src/api/client";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { ArgusMeridianRightPane } from "../src/components/argus_workbench/ArgusMeridianRightPane";
 import { ArgusMeridianShell } from "../src/components/argus_workbench/ArgusMeridianShell";
+import { OrbChat } from "../src/components/argus/OrbChat";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import type { ArgusDraft, RunManifest } from "../src/types";
 
@@ -254,5 +255,119 @@ describe("ArgusGlasbox empty-state pipeline", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
     expect(screen.getByTestId("glasbox-matrix")).toBeTruthy();
+  });
+});
+
+describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
+  it("expands Glasbox & Review sub-trees, navigates via Extraction preview steps, and handles row clicks", () => {
+    const onPick = vi.fn();
+    wrap(
+      <ArgusMeridianLeftPane
+        hash="#/argus"
+        search=""
+        runs={sampleRuns}
+        drafts={sampleDrafts}
+        inboxCount={2}
+        selectValue="run:ext-run-1"
+        onSelectContext={() => {}}
+        statusDots={{}}
+        onPick={onPick}
+      />,
+    );
+
+    // Click Extraction preview step 3 -> navigates to latest draft step 3
+    fireEvent.click(screen.getByRole("button", { name: /3\. Profile/i }));
+    expect(window.location.hash).toBe("#/argus/draft-1/3");
+    expect(onPick).toHaveBeenCalled();
+
+    // Expand Glasbox sub-tree and click Running filter
+    fireEvent.click(screen.getByRole("button", { name: "Expand Glasbox" }));
+    fireEvent.click(screen.getByRole("button", { name: /Running \(1\)/i }));
+    expect(window.location.hash).toBe("#/argus/glasbox");
+
+    // Expand Review sub-tree and click Open filter
+    fireEvent.click(screen.getByRole("button", { name: "Expand Review" }));
+    fireEvent.click(screen.getByRole("button", { name: /Open \(2\)/i }));
+    expect(window.location.hash).toBe("#/argus/review");
+
+    // Click row body outside anchor
+    const inspectorRow = screen.getByText("Model calls & spans").closest(".ag-proc-step")!;
+    fireEvent.click(inspectorRow);
+    expect(window.location.hash).toBe("#/argus/inspector");
+  });
+
+  it("supports dragging left and right vertical hairline resizers in ArgusMeridianShell", () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "analyst" }), { status: 200 }));
+
+    wrap(
+      <ArgusMeridianShell
+        hash="#/argus"
+        search=""
+        inboxCount={1}
+        leftHidden={false}
+        contextPanelShown={false}
+        onSearch={() => {}}
+        onPick={() => {}}
+      >
+        <div>Body</div>
+      </ArgusMeridianShell>,
+    );
+
+    const shell = screen.getByTestId("argus-meridian-workbench");
+    vi.spyOn(shell, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      right: 1200,
+      top: 0,
+      bottom: 800,
+      width: 1200,
+      height: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    const leftResizer = screen.getByRole("separator", { name: "Resize process pane" });
+    fireEvent.mouseDown(leftResizer, { clientX: 228 });
+    fireEvent.mouseMove(window, { clientX: 280 });
+    fireEvent.mouseUp(window);
+    expect(shell.style.getPropertyValue("--ag-left-w")).toBe("280px");
+
+    const rightResizer = screen.getByRole("separator", { name: "Resize evidence pane" });
+    fireEvent.mouseDown(rightResizer, { clientX: 860 });
+    fireEvent.mouseMove(window, { clientX: 800 });
+    fireEvent.mouseUp(window);
+    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("400px");
+  });
+
+  it("keeps MiniOrb still when idle and starts moving the moment a question is sent", async () => {
+    let resolveAsk!: (ok: boolean) => void;
+    const onAction = vi.fn(
+      () => new Promise<boolean>((resolve) => { resolveAsk = resolve; }),
+    );
+    wrap(
+      <OrbChat
+        context="Research Desk"
+        phase="READY"
+        placeholder="Ask anything"
+        ready={true}
+        onAction={onAction}
+      />,
+    );
+
+    const orb = document.querySelector(".orb-mini")!;
+    expect(orb.getAttribute("data-moving")).toBe("false");
+    expect(orb.className).not.toContain("moving");
+
+    fireEvent.change(screen.getByLabelText("Ask anything"), { target: { value: "Coal exit year?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("true"));
+    expect(orb.className).toContain("moving");
+    expect(onAction).toHaveBeenCalledWith("Coal exit year?");
+
+    resolveAsk(true);
+    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("false"));
   });
 });
