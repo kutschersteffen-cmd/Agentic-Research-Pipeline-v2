@@ -246,8 +246,13 @@ def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) 
     if "holdings_reader" in principal.roles:
         return alerts
     types = {r.rule_id: r.rule_type for r in store.list_rules()}
+    # a breach whose rule is gone (cleared and deleted) is redacted too: only a known non-holdings rule keeps its figures
+    def hides_weights(a: Alert) -> bool:
+        kind = types.get(a.rule_id)
+        return kind in HOLDINGS_RULE_TYPES or a.scope_id.startswith("portfolio__") or (kind is None and a.category == "threshold_breach")
+
     return [a.model_copy(update={"observed_value": None, "data_point_values": None, "rationale": "Needs holdings access."})
-            if types.get(a.rule_id) in HOLDINGS_RULE_TYPES or a.scope_id.startswith("portfolio__") else a for a in alerts]
+            if hides_weights(a) else a for a in alerts]
 
 
 @router.post("/monitoring/rules", response_model=AlertRule)

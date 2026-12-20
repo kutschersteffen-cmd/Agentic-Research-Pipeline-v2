@@ -103,4 +103,6 @@ def test_alerts_of_holdings_rules_lose_their_figures_without_the_grant():
     hidden, shown = _redacted(alerts, store, user)
     assert (hidden.observed_value, hidden.data_point_values) == (None, None)
     assert (shown.observed_value, shown.rationale) == (7.5, "x")
+    orphan = alerts[0].model_copy(update={"rule_id": "deleted"})  # its rule was cleared and deleted
+    assert _redacted([orphan], store, user)[0].observed_value is None
     assert _redacted(alerts, store, user.model_copy(update={"roles": ["holdings_reader"]})) == alerts
