@@ -309,7 +309,7 @@ function App() {
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
       className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
-      data-phone={showList ? "list" : "page"}
+      data-phone={showList && !proposalDWorkbench ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compact ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of

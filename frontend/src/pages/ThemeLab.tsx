@@ -478,7 +478,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             <button
               type="button"
               className="tl-pd-btn"
-              onClick={() => ask?.about({ workspace: "rd_lab" }, "")}
+              onClick={ask.show}
             >
               Ask about Theme Lab
             </button>
@@ -562,7 +562,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div className="tl-pd-sec-head">
                   <div>
-                    <h3>Tracked Themes &amp; Radar Candidates</h3>
+                    <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>Tracked Themes &amp; Radar Candidates</h2>
                     <p className="tl-pd-sec-sub">
                       Monitor live theme candidates, inspect signal trajectories, or open any theme in the 4-step Builder.
                     </p>

@@ -43,7 +43,7 @@ def test_overview_radar_failure_leaves_the_rest(page):  # AC-84
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(status=500, json={"detail": "boom"}))
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("alert").filter(has_text="The radar could not be loaded: boom").wait_for()
-    assert page.get_by_role("heading", name="Theme Lab", level=1).count() == 1
+    assert page.get_by_role("heading", name="Themes & Radar", level=1).count() == 1
     assert page.get_by_role("heading", name="Themes", level=2).count() == 1
 
 
