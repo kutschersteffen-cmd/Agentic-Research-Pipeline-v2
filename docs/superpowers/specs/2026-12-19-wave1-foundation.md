@@ -1,6 +1,6 @@
 # Wave 1 foundation: GPU model tier, fundamentals from tags, point-in-time feed, quarterly filings
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic round 1 findings fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-2 fixed)
 Slug: `wave1-foundation`
 Risk: slice 1 `risk:normal` (new LLM client behind an opt-in setting), slice 2 `risk:normal` (new preset, no DDL),
 slice 3 `risk:high` (publish read path and export used by downstream consumers), slice 4 `risk:normal`
@@ -83,25 +83,41 @@ Four pieces every replacement product needs before it can run at portfolio scale
    `known_at`, a fact is visible when `valid_from <= as_of bound`, its citation's document has `published_at` (date
    part) `<= known_at`, and it is the highest such version for its key (`issuer_key`, `field_id`, `period_end`,
    `basis`); `valid_to` is not applied, because a later restatement closes the earlier version. `as_of` still bounds
-   `valid_from` when both are given. A fact whose document has no `published_at` is not visible under `known_at`.
-   Without `known_at` nothing changes.
+   `valid_from` when both are given. A fact whose document has no `published_at` is not visible under `known_at`, and neither is a fact whose
+   citation `doc_id` has no `documents` row (inner join). A fact whose release is withdrawn (`releases.withdrawn_at`
+   set) is not visible under `known_at`, even though `valid_to` is otherwise not applied. Without `known_at` nothing
+   changes.
 8. **Identifiers on facts.** Each fact in `GET /api/publish/facts` gains `identifiers: {"ISIN": …, "LEI": …, "CIK": …}`
    (only schemes the company has, current rows), read at request time; `issuer_key` stays. When a company has several
-   current rows for one scheme, `identifiers` holds the lowest `value` in string order.
+   current rows for one scheme, `identifiers` holds the lowest `value` in string order. A fact with no linked company
+   (`published_facts.company_id` null) has `identifiers == {}`.
 9. **CSV export** `GET /api/publish/facts.csv` with the same filters, columns in this order: `fact_id, issuer_key, isin,
    lei, cik, field_id, period_end, basis, value, unit, canonical_value, canonical_unit, state, version, valid_from,
    doc_id, page, published_at`. Empty cells for missing values. Header row always present. RFC 4180 quoting, `\n`
-   line ends, UTF-8, `Content-Type: text/csv; charset=utf-8`. `published_at` is written as `YYYY-MM-DD`.
+   line ends, UTF-8, `Content-Type: text/csv; charset=utf-8`. `published_at` is written as `YYYY-MM-DD`. `value` and
+   `canonical_value`: integers without a decimal part (`100`, not `100.0`), other numbers as Python `repr` (`39.5`),
+   booleans `true`/`false`, strings as stored, `null` as an empty cell.
 10. **10-Q and 8-K** map to new `DocType` values `QUARTERLY_10Q = "10-Q"` and `CURRENT_8K = "8-K"`; they are fetched
     only when asked for by form (`EdgarDocumentSource.fetch` gains `forms: list[str] | None = None`); default fetching
     stays annual + DEF 14A. Accepted `--forms` values, exactly: `10-K`, `20-F`, `40-F` (all stored as `10-K`, as today),
     `10-Q`, `8-K`, `DEF14A` (written without the space so it fits a comma list; maps to the EDGAR form `DEF 14A`).
     For these documents `published_at` = the submissions `filingDate` (a date), not `acceptanceDateTime`; the
-    existing annual path keeps `acceptanceDateTime`.
+    existing annual path keeps `acceptanceDateTime`. When `forms` is given it replaces `doc_types` (both given: `forms`
+    wins), and each of `10-K`, `20-F`, `40-F` matches only its own EDGAR form; without `forms`, `10-K` keeps matching all
+    of `ANNUAL_FORMS` as today.
 11. **Stand-in feeds.** Tests feed EDGAR and XBRL data without network: `EdgarDocumentSource` and `XbrlFactSource`
-    read `submissions/<CIK10>.json`, `company_tickers.json` and `companyfacts/<CIK10>.json` from
-    `settings.edgar_standins_dir` (new setting, env `ARP_EDGAR_STANDINS_DIR`, default unset = network as today). ESEF
-    facts in unit tests come from an `EsefFactSource` built on a stand-in JSON file passed to the pipeline the same way.
+    read `submissions/<CIK10>.json`, `company_tickers.json`, `companyfacts/<CIK10>.json` and each filing body
+    `archives/<CIK int>/<accession without dashes>/<primaryDocument>` from `settings.edgar_standins_dir` (new setting,
+    env `ARP_EDGAR_STANDINS_DIR`, default unset = network as today). ESEF facts in unit tests need no new mechanism: the
+    pipeline builds them from the kept documents (`esef_fact_sources(kept)`), so the test gives the company one stand-in
+    ESEF `SourceDocument` (its `full_text` prints each fact's span) with its facts JSON, as the existing ESEF tests do.
+12. **Fiscal years without documents.** When a company has no kept documents but the extraction is asked for a fiscal
+    year (`--period FY2025` / the run's `fiscal_years`), that year's period end (from `company.fiscal_year_end`,
+    default `12-31`) is added to `planned_periods`, so `_try_tagged` can serve tagged fields. Fields without a tagged
+    fact are then `not_found`, with no LLM call.
+13. **Ticker resolution for `fetch-edgar`.** `--ticker TST` resolves to the registry company with a current `TICKER`
+    identifier `TST`; none → exit 2, stderr `unknown ticker: TST`. The CIK comes from `company_tickers.json`. Each
+    stored filing is a `documents` row registered through the document content store, as the annual path does today.
 
 ## Slice 1: GPU model tier
 
@@ -142,14 +158,22 @@ Decisions 7 to 9 in `arp/publish/reader.py` and `arp/api/routers/publish.py`. `k
 
 Decision 10. New command `arp documents fetch-edgar --forms <list> --ticker <T>` (added to `documents_app` in
 `arp/cli/documents.py`) stores the newest filing of each form as a document with `doc_type` `10-Q` / `8-K` and
-`published_at` = the filing date. An unknown form writes the error to stderr and exits 2. Stored documents are visible
-through the existing documents API.
+`published_at` = the filing date. An unknown form writes the error to stderr and exits 2. Stored documents are listed by
+`GET /api/documents/{company_id}` under `registered`.
 
 ## Non-goals
 
 - Running vLLM itself, choosing open-weight models, GPU sizing (operations).
 - Segment, ESRS or GHG tags (stream 2 `esg-data-core`), EDINET and UK NSM (later), Parquet (CSV first).
 - A new UI. Changing which values get published (the publish gate stays as it is).
+
+## Test setup
+
+Holdout rows on the publish layer (AC-16 to AC-24, AC-33, AC-34, AC-36 to AC-38) seed their state the same way: with the
+e2e app running, the test inserts rows directly into Postgres via `ARP_POSTGRES_DSN` (tables `companies`,
+`company_identifiers`, `documents`, `releases`, `published_facts`), with fixed `valid_from` strings (e.g.
+`2026-05-01T00:00:00+00:00`) and fixed `fact_id`s, then calls the API. It never publishes through a run, so the publisher's
+clock plays no part. Each test deletes its own rows afterwards.
 
 ## Acceptance
 
@@ -166,12 +190,12 @@ through the existing documents API.
 | AC-9 | must not change: `verifier_distinct_family=False`; extractor and verifier both `gemini-3.8-flash` | layer-5 checks run | outcome `fail`, detail `extractor and verifier ran on gemini-3.8-flash` | unit |
 | AC-9b | `verifier_distinct_family=True`; extractor and verifier both `gemini-3.8-flash` | layer-5 checks run | outcome `fail`, detail `extractor and verifier ran on gemini-3.8-flash` | unit |
 | AC-10 | app running, default settings | `GET /api/argus/model-roles` | each of the 6 roles has a `family` string; the verifier role's family is `google` | holdout |
-| AC-11 | must not change: `standins_dir` unset, `ARP_VLLM_BASE_URL` = fake server, `llm_model=gemini-3.8-flash` | `build_llm_client(settings)` | the client is not an `OpenAICompatClient`; the fake server has received 0 requests | unit |
+| AC-11 | must not change: `standins_dir` unset, `ARP_GEMINI_API_KEY=test`, `ARP_VLLM_BASE_URL` = fake server, `llm_model=gemini-3.8-flash` | `build_llm_client(settings)` | returns a `GeminiClient`; the fake server has received 0 requests | unit |
 | AC-12 | app running; `arp extract presets install sch_fundamentals_core` exited 0 | `GET /api/extraction/schemas/sch_fundamentals_core` | `200`; 11 fields in the order of the slice 2 table; field `revenue` has `xbrl_tags` `["us-gaap:Revenues", "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "ifrs-full:Revenue"]` | holdout |
-| AC-13 | `ARP_EDGAR_STANDINS_DIR` holds `companyfacts/<CIK10>.json` with `us-gaap:Assets` 100, `us-gaap:Liabilities` 60, `us-gaap:StockholdersEquity` 40 for FY2025; no documents; stand-in LLM | extraction of `sch_fundamentals_core` for that company, FY2025 | `total_assets` 100, `total_liabilities` 60, `total_equity` 40, each `value_state` `found`, `grounded` true, with the citation `XbrlFact.as_citation()` gives; the stand-in LLM recorded 0 calls for these three field ids | unit |
-| AC-14 | same, but `us-gaap:StockholdersEquity` 30 | extraction | check `rule.balance_identity` on `total_assets` has outcome `fail` (expected 90, allowed difference 0.9) | unit |
-| AC-15 | an `EsefFactSource` on a stand-in JSON with `ifrs-full:Revenue` 5,000,000 EUR FY2025; no SEC facts; stand-in LLM | extraction of `revenue` | value 5,000,000, unit `EUR`, `value_state` `found`, citation from the ESEF fact; 0 LLM calls for `revenue` | unit |
-| AC-16 | two published facts for issuer I, field F, period 2025-12-31: version 1 cites doc D1 (`published_at` 2026-03-01), version 2 cites D2 (`published_at` 2026-04-15), both `valid_from` before today | `GET /api/publish/facts?issuer_key=I&field_id=F&known_at=2026-03-31` | one fact, version 1 | holdout |
+| AC-13 | `ARP_EDGAR_STANDINS_DIR` holds `companyfacts/<CIK10>.json` with `us-gaap:Assets` 100, `us-gaap:Liabilities` 60, `us-gaap:StockholdersEquity` 40 for FY2025; no documents; stand-in LLM | extraction of `sch_fundamentals_core` for that company with fiscal year FY2025 (decision 12) | `total_assets` 100, `total_liabilities` 60, `total_equity` 40, each `value_state` `found`, `grounded` true, with the citation `XbrlFact.as_citation()` gives; the stand-in LLM recorded 0 calls for these three field ids | unit |
+| AC-14 | same, but `us-gaap:StockholdersEquity` 30 | extraction | check `rule.balance_identity` on `total_assets` has outcome `fail`; its detail ends with `Expected 90.` (today's wording) | unit |
+| AC-15 | the company's one kept document is a stand-in ESEF `SourceDocument` whose facts JSON has `ifrs-full:Revenue` 5,000,000 EUR FY2025 (decision 11); no SEC facts; stand-in LLM | extraction of `revenue` | value 5,000,000, unit `EUR`, `value_state` `found`, citation from the ESEF fact; 0 LLM calls for `revenue` | unit |
+| AC-16 | (Test setup) two published facts for issuer I, field F, period 2025-12-31: version 1 cites doc D1 (`published_at` 2026-03-01), version 2 cites D2 (`published_at` 2026-04-15), both `valid_from` before today | `GET /api/publish/facts?issuer_key=I&field_id=F&known_at=2026-03-31` | one fact, version 1 | holdout |
 | AC-17 | same data | `GET /api/publish/facts?issuer_key=I&field_id=F&known_at=2026-04-15` | one fact, version 2 | holdout |
 | AC-18 | same data | `GET /api/publish/facts?issuer_key=I&field_id=F&known_at=2026-02-28` | `facts` is `[]` | holdout |
 | AC-19 | a published fact whose document has `published_at` null | `GET /api/publish/facts?known_at=2026-12-31` | that fact is not in `facts` | holdout |
@@ -180,8 +204,8 @@ through the existing documents API.
 | AC-22 | company of issuer I has current identifiers ISIN `US0000000001` and CIK `0000000001`, no LEI | `GET /api/publish/facts?issuer_key=I` | each fact has `identifiers == {"ISIN": "US0000000001", "CIK": "0000000001"}` | holdout |
 | AC-23 | same data as AC-16 and AC-22 | `GET /api/publish/facts.csv?issuer_key=I&known_at=2026-03-31` | `200`, `Content-Type` starts with `text/csv`; header line exactly the decision 9 columns; one data row with `isin` `US0000000001`, `lei` empty, `version` `1`, `published_at` `2026-03-01` | holdout |
 | AC-24 | no published facts | `GET /api/publish/facts.csv` | `200`; body is the header line only | holdout |
-| AC-25 | `ARP_EDGAR_STANDINS_DIR` with `company_tickers.json` mapping `TST` and `submissions/<CIK10>.json` listing a 10-Q with `filingDate` 2026-11-05 and an 8-K with `filingDate` 2026-12-01 | `arp documents fetch-edgar --forms 10-Q,8-K --ticker TST` | two documents stored: `doc_type` `10-Q` with `published_at` 2026-11-05, `doc_type` `8-K` with `published_at` 2026-12-01; exit code 0 | unit |
-| AC-26 | must not change: same stand-in, also listing a 10-K and a DEF 14A | `EdgarDocumentSource.fetch(...)` with no `forms` | stored `doc_type`s are a subset of {`10-K`, `DEF-14A`}; no `10-Q` or `8-K` document | unit |
+| AC-25 | `ARP_EDGAR_STANDINS_DIR` with `company_tickers.json` mapping `TST` and `submissions/<CIK10>.json` listing a 10-Q with `filingDate` 2026-11-05 and an 8-K with `filingDate` 2026-12-01, each with its body under `archives/`; a registry company with `TICKER` `TST` | `arp documents fetch-edgar --forms 10-Q,8-K --ticker TST` | two documents stored: `doc_type` `10-Q` with `published_at` 2026-11-05, `doc_type` `8-K` with `published_at` 2026-12-01; exit code 0 | unit |
+| AC-26 | must not change: same stand-in, also listing a 10-K and a DEF 14A | `EdgarDocumentSource.fetch(...)` with no `forms` | stored `doc_type`s are a subset of {`10-K`, `DEF-14A`}; no `10-Q` or `8-K` document; the stored 10-K's `published_at` is the stand-in's `acceptanceDateTime` | unit |
 | AC-27 | same stand-in | `arp documents fetch-edgar --forms 10-X --ticker TST` | exit code 2; stderr contains exactly `unknown form: 10-X (use 10-K, 20-F, 40-F, 10-Q, 8-K, DEF14A)` | unit |
 | AC-28 | — | `model_family("vllm:qwen-llama-distill")` and `model_family("gpt-4o")` | `qwen` and `other:gpt-4o` | unit |
 | AC-29 | `ComputedRule` `balance_identity` with `tolerance_pct=1`; `total_assets` 100, `total_liabilities` 60, `total_equity` 39.5 | layer-3 checks run | `rule.balance_identity` outcome `pass` | unit |
@@ -190,7 +214,17 @@ through the existing documents API.
 | AC-32 | `standins_dir` unset; `ARP_VLLM_BASE_URL` = fake server; `llm_verifier_model=vllm:Qwen2.5-72B` | `build_verifier_llm_client(settings)` then one call | the call reaches the fake server and reports `usage.model == "vllm:Qwen2.5-72B"` | unit |
 | AC-33 | company of issuer I has current ISINs `US0000000002` and `US0000000001` | `GET /api/publish/facts?issuer_key=I` | each fact has `identifiers.ISIN == "US0000000001"` | holdout |
 | AC-34 | a published fact whose `value` is `a,b "c"` | `GET /api/publish/facts.csv` | that row's `value` cell is `"a,b ""c"""` (RFC 4180) | holdout |
-| AC-35 | same stand-in as AC-25, after `arp documents fetch-edgar --forms 10-Q --ticker TST` | the documents API lists TST's documents | one document with `doc_type` `10-Q`, `published_at` starting `2026-11-05` | unit |
+| AC-35 | same stand-in as AC-25, after `arp documents fetch-edgar --forms 10-Q --ticker TST` | `GET /api/documents/{company_id}` for TST's company | `registered` holds one document with `doc_type` `10-Q`, `published_at` starting `2026-11-05` | unit |
+| AC-36 | (Test setup) one published fact, version 1, citing a document with `published_at` 2026-03-01, in a release whose `withdrawn_at` is set; no restored copy | `GET /api/publish/facts?issuer_key=I&known_at=2026-12-31` | `facts` is `[]` | holdout |
+| AC-37 | (Test setup) a published fact whose citation `doc_id` has no `documents` row | `GET /api/publish/facts?known_at=2026-12-31` | that fact is not in `facts` | holdout |
+| AC-38 | (Test setup) a published fact with `company_id` null | `GET /api/publish/facts?issuer_key=<its key>` | the fact has `identifiers == {}` | holdout |
+| AC-39 | (Test setup) published facts with `value` 100 (integer), 39.5 and `true` | `GET /api/publish/facts.csv` | their `value` cells are `100`, `39.5` and `true` | holdout |
+| AC-40 | `standins_dir` unset; fake server records the request | one `complete_structured` call | request body `response_format.type == "json_schema"` and `response_format.json_schema.strict == true` | unit |
+| AC-41 | same, with `ARP_VLLM_API_KEY=k` | one call | request header `Authorization: Bearer k` | unit |
+| AC-42 | `standins_dir` unset; fake server answers `500`; Gemini and Anthropic keys set | one call through `build_llm_client(settings, model="vllm:qwen2.5-72b")` | the call raises; no Gemini or Anthropic request is made | unit |
+| AC-43 | same stand-in as AC-25, also listing a DEF 14A with its body | `arp documents fetch-edgar --forms DEF14A --ticker TST` | exit 0; one stored document with `doc_type` `DEF-14A` | unit |
+| AC-44 | `ARP_EDGAR_STANDINS_DIR` as in AC-25, no registry company with `TICKER` `UNK` | `arp documents fetch-edgar --forms 10-Q --ticker UNK` | exit 2; stderr contains exactly `unknown ticker: UNK` | unit |
+| AC-45 | stand-in submissions listing a 10-K and a 20-F | `EdgarDocumentSource.fetch(..., forms=["20-F"])` | exactly one stored document, from the 20-F filing | unit |
 
 Must not change: AC-9, AC-11, AC-21, AC-26, AC-30. `fetch-edgar` is a CLI-only path with no screen, so its end-to-end
 row AC-35 is `unit`: the holdout app (`e2e_stack.sh up`) cannot be pointed at the EDGAR stand-ins after start.

@@ -1,6 +1,6 @@
 # Proxy research USA: a direction for every US ballot item, written rationale, comparison with the provider
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic round 1 findings fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-2 fixed)
 Slug: `proxy-research-us`
 Risk: slice 1 `risk:normal` (pure engine), slice 2 `risk:normal` (new schema fields, no DDL), slice 3 `risk:high`
 (new column, Alembic revision), slice 4 `risk:normal`
@@ -64,14 +64,15 @@ automatic direction only for `director_election` and `auditor_ratification`; eve
    `missing`):
    - `pay.performance_alignment` on `say_on_pay`: `fired` when `tsr_3y_percentile < min_tsr_percentile` **and**
      `ceo_pay_peer_percentile > max_peer_percentile_when_lagging`; `missing` when either fact is absent; else `passed`.
-   - `pay.equity_plans` on `equity_plan`: `fired` when `plan_dilution_pct > max_dilution_pct`, or when
-     `plan_allows_repricing` is true and `oppose_repricing` is true; `missing` when `plan_dilution_pct` is absent; else
-     `passed`.
+   - `pay.equity_plans` on `equity_plan`, in this order: `fired` when `plan_allows_repricing` is true and
+     `oppose_repricing` is true (with or without a dilution fact); else `missing` when `plan_dilution_pct` is absent;
+     else `fired` when `plan_dilution_pct > max_dilution_pct`; else `passed`.
    - `capital.share_buybacks` on `share_buyback`: `fired` when `buyback_pct_of_shares > max_buyback_pct`; `missing`
      when absent; else `passed`.
    - `climate.shareholder_proposals` on `shareholder_proposal_environmental` and `gov.shareholder_proposals` on
-     `shareholder_proposal_governance`: `passed` when the item text contains one of the position's `support_topics`
-     (case-insensitive substring), else `fired`.
+     `shareholder_proposal_governance`: `missing` when the item text is None or empty; `passed` when the text contains
+     one of the position's `support_topics` (case-insensitive substring; the matched topic is the first one in
+     `support_topics` order that matches); else `fired`.
    - No new check for `merger_acquisition` and `shareholder_proposal_social`: their positions are `case_by_case`, so
      `_direction` gives `refer`. This is the house policy's choice and stays.
 3. **New kinds** from `classify`, tested after the existing kinds and before `other`: description contains (case-
@@ -84,26 +85,53 @@ automatic direction only for `director_election` and `auditor_ratification`; eve
    `min_tsr_percentile` 25 and `max_peer_percentile_when_lagging` 50; the buyback check reads the existing
    `max_buyback_pct`; the equity check reads the existing `max_dilution_pct` and `oppose_repricing`;
    `climate.shareholder_proposals` and `gov.shareholder_proposals` gain `support_topics` (table in slice 1).
-6. **New facts** (company level) in `COMPANY_FACT_KEYS` and as fields of `voting_schema()`: `tsr_3y_percentile`
-   (period from a new extra field `pay_fiscal_period`, `FY<yyyy>`, like `fees_fiscal_period`), `plan_dilution_pct`,
-   `plan_allows_repricing` (bool), `buyback_pct_of_shares`. The last three describe the proposal on this ballot and
-   need no period.
-7. **Rationale.** `Evaluation` gains `rationale_text`, built by a pure function from the trace, no LLM:
-   - One line per outcome `fired`, `passed` or `missing`, in trace order, lines joined with `\n`. `skipped`,
-     `not_checked` and `out_of_scope` get no line.
-   - `fired`/`passed` line: `<issue_id>: <value> against a limit of <limit> (<position rationale>)`. `<value>` is the
-     number formatted by `_fmt`, `yes`/`no` for a bool, the matched topic or `no supported topic` for a topic check;
-     `<limit>` likewise (`no supported topic` checks write the topic list joined with `, `).
-   - `missing` line: `<issue_id>: no <fact key> fact`.
-   - A `refer` item starts with a first line `Referred to an analyst: <reason>`, where `<reason>` is the rationale of
-     the first covering `case_by_case` position, else `a fact is missing`, else `outside the automatic kinds`.
-8. **Comparison** reuses `vote_season.compare`. `GET /api/stewardship/voting/compare?season=<year>&provider=<name>`
-   returns `{"overall": <compare()>, "by_kind": {<item_kind>: <compare()>}}`. Season = calendar year of
-   `vote_meetings.meeting_date`. A meeting counts when its latest freeze is not reopened; items come from that freeze's
-   snapshot. A provider not in `vote_provider_recommendations` → `404` with detail `unknown provider: <name>`.
+6. **New facts** (company level) in `COMPANY_FACT_KEYS` and as fields of `voting_schema()`: `tsr_3y_percentile`,
+   `plan_dilution_pct`, `plan_allows_repricing`, `buyback_pct_of_shares`. Key lists in `voting.py`:
+   `plan_allows_repricing` also goes into `BOOL_FACT_KEYS` (stored in `value_bool`); a new tuple
+   `PERIOD_FACT_KEYS = FEE_FACT_KEYS + ("tsr_3y_percentile",)` replaces `FEE_FACT_KEYS` in the
+   `check_fiscal_period(..., required=...)` call of `vote_store.validate_fact`, so a TSR fact without `fiscal_period`
+   is refused with `422 fiscal_period is required for tsr_3y_percentile`. Extraction takes the TSR period from a new
+   extra field `pay_fiscal_period` (`FY<yyyy>`), as fee facts take theirs from `fees_fiscal_period`. The other three
+   describe the proposal on this ballot and need no period.
+7. **Rationale.** `Outcome` gains two optional fields `value: str | None` and `limit: str | None` (already formatted,
+   `None` where the table below says `—`); `Outcome.as_dict` adds them as keys `value` and `limit`, so each trace entry
+   keeps `issue_id`, `outcome`, `reason`, `fact_ids` and gains `value`, `limit`. `Evaluation` gains `rationale_text`,
+   built by a pure function `rationale(trace: list[dict], positions: list[dict], direction: str) -> str`, no LLM:
+   - One line per trace entry with outcome `fired`, `passed` or `missing`, in trace order, lines joined with `\n`.
+     `skipped`, `not_checked` and `out_of_scope` get no line.
+   - `fired`/`passed` line: `<issue_id>: <value> against a limit of <limit> (<position rationale>)` when both `value`
+     and `limit` are set, else `<issue_id>: <reason> (<position rationale>)`.
+   - `missing` line: `<issue_id>: no <fact key> fact`, `<fact key>` from the table (the first absent key in table order).
+   - A `refer` item starts with a first line `Referred to an analyst: <reason>`, where `<reason>` is the `rationale` of
+     the first covering position (draft order) with action `case_by_case` or `escalate`, else `a fact is missing`, else
+     `outside the automatic kinds`.
+
+   | check | `<value>` | `<limit>` | fact key on `missing` |
+   |---|---|---|---|
+   | board.independence, board.committee_independence, board.gender_diversity, board.attendance, pay.quantum, audit.auditor_tenure, capital.share_issuance, capital.share_buybacks | the measured number (`_fmt`) | the position parameter (`_fmt`) | the check's fact key |
+   | board.overboarding | `mandates` (`_fmt`) | `max_mandates_executive` or `max_mandates_non_executive`, whichever the check used | `mandates` |
+   | board.responsiveness | `prior_say_on_pay_support_pct` | `100 - dissent_threshold_pct` | `prior_say_on_pay_support_pct` |
+   | audit.non_audit_fees | `non_audit_to_audit_fee_ratio`, two decimals | `max_non_audit_to_audit_ratio`, two decimals | `audit_fees` or `non_audit_fees` |
+   | pay.performance_alignment | `tsr <t>, pay <p>` | `tsr <min_tsr_percentile>, pay <max_peer_percentile_when_lagging>` | `tsr_3y_percentile`, then `ceo_pay_peer_percentile` |
+   | pay.equity_plans | fired on repricing: `repricing yes`; else `dilution <d>` | fired on repricing: `repricing no`; else `dilution <max_dilution_pct>` | `plan_dilution_pct` |
+   | climate.shareholder_proposals, gov.shareholder_proposals | the matched topic, or `no supported topic` | the `support_topics` joined with `, ` | `description` |
+   | stewardship.engagement_escalation, general.default_management | — | — | — |
+
+   Existing checks set `value` and `limit` from the numbers they already compare; their `outcome` and `reason` do not
+   change.
+8. **Comparison** reuses the item building of `vote_shadow.check`: the item list is factored out into
+   `vote_shadow._items(s, freezes, source)` (freezes with `reopened_at` null, snapshot rows, provider rows with
+   `status == "accepted"`, `vote_season.compared_value`, `class` from `vote_shadow_disagreements`), and `check` keeps
+   its output. `GET /api/stewardship/voting/compare?season=<year>&provider=<name>` filters those freezes to meetings
+   whose `vote_meetings.meeting_date` falls in calendar year `<year>`, and returns `{"overall": compare(items),
+   "by_kind": {<item_kind>: compare(items of that kind)}}`, `item_kind` from the snapshot row. `by_kind` has one key per
+   `item_kind` present among the snapshot items, including kinds with `checked` 0. A provider with no row in
+   `vote_provider_recommendations` (any status) → `404` with the same detail as `/check`:
+   `No provider recommendations for '<name>'`.
 9. **Season report** `arp voting season-report --season <year>` prints, one per line: `meetings <n>` (meetings in the
-   season), `frozen <n>`, `items <n>` (items of frozen meetings), `with direction <n>` (policy direction not `refer`),
-   `refer <n>`. Exit 0. No timing metric (no agenda-load timestamp is stored today).
+   season), `frozen <n>` (of those, meetings with an un-reopened freeze), `items <n>`, `with direction <n>` and
+   `refer <n>`, the last three counted over the snapshot rows of those freezes (`policy_direction` not `refer` /
+   `refer`); unfrozen meetings add nothing to them. Exit 0. No timing metric (no agenda-load timestamp is stored today).
 
 ## Slice 1: engine for all kinds
 
@@ -123,8 +151,10 @@ sections (pay-versus-performance table for TSR, equity plan proposal for dilutio
 ## Slice 3: rationale stored
 
 New column `rationale_text TEXT NULL` on `vote_recommendations`, Alembic revision on the current head (idempotent).
-Each evaluate overwrites it with the new `rationale_text`; an override leaves it unchanged; a freeze copies it with
-the row (snapshot = every column, as today). `GET /api/stewardship/voting/meetings/{meeting_id}` returns it per
+`rationale_text` joins the `fresh` fields in `vote_workflow.after_evaluation`, so it follows the existing rules:
+`approved` and `override_requested` rows keep theirs (`skipped_approved`, `skipped_override`), an unchanged
+evaluation stays `unchanged`, any other evaluate writes the new text. An override leaves it unchanged; a freeze copies
+it with the row (snapshot = every column, as today). `GET /api/stewardship/voting/meetings/{meeting_id}` returns it per
 recommendation. The StewardIQ voting screen's item detail shows it under a heading "Rationale".
 
 ## Slice 4: comparison by kind and season report
@@ -137,6 +167,15 @@ Decisions 8 and 9.
 - Non-US markets (H2 2027 spec), client policy overlays (after StewardIQ slice 5, decided 2026-12-13).
 - LLM-written rationale (later, with citations, once the rule texts are accepted by analysts).
 - Automatic directions for mergers and social proposals (the house policy keeps them `case_by_case`).
+
+## Test setup
+
+Holdout rows that need 2027 meetings use one mechanism: a fixture folder in the holdout repo in the format of
+`data/voting/proxy_2026/` (meetings with `meeting_date` in 2027, items, facts), loaded into the e2e database with
+`arp voting load-demo <fixture dir>`, and a provider CSV in the `vote_provider.py` format (`provider, isin,
+meeting_date, proposal_text, recommendation`) loaded with `arp voting load-provider <csv>`. The test then calls
+`POST /api/stewardship/voting/meetings/{meeting_id}/evaluate` and `POST /api/stewardship/voting/meetings/{meeting_id}/freeze`
+for the meetings its Given calls frozen. The fixture's facts are chosen so the evaluated directions match the Given.
 
 ## Acceptance
 
@@ -167,10 +206,10 @@ named in a Then are the trace entry's `outcome` for that `issue_id`.
 | AC-18 | a DEF 14A stand-in with a pay-versus-performance table (company TSR percentile 31, page 54) | extraction with `voting_schema()` and the stand-in model | `tsr_3y_percentile` = 31 with a citation on page 54 | unit |
 | AC-19 | — | `voting_schema()` | field ids include `tsr_3y_percentile`, `pay_fiscal_period`, `plan_dilution_pct`, `plan_allows_repricing`, `buyback_pct_of_shares` | unit |
 | AC-20 | DB on the previous head | `arp db upgrade`, then again | second run exits 0 and `arp db current` is unchanged; column `vote_recommendations.rationale_text` exists | unit |
-| AC-21 | e2e demo data, Nucor 2026 meeting | analyst opens the StewardIQ voting screen, picks the Nucor meeting, clicks "Evaluate", opens the say-on-pay item, then reloads the page | the item detail shows a heading "Rationale" followed by the same text as that item's `rationale_text` in `GET /api/stewardship/voting/meetings/{meeting_id}`; after reload it is still shown | holdout |
-| AC-22 | season 2027, 3 frozen meetings, provider `iss` loaded: 10 comparable items, 8 agree; kinds: 6 `director_election` (6 agree), 4 `say_on_pay` (2 agree) | `GET /api/stewardship/voting/compare?season=2027&provider=iss` | `overall.agreement_pct == 80.0`; `by_kind.director_election.agreement_pct == 100.0`; `by_kind.say_on_pay.agreement_pct == 50.0` | holdout |
-| AC-23 | provider `iss` loaded, no frozen meetings with a 2027 `meeting_date` | same call | `overall.checked == 0`, `overall.agreement_pct` null, `by_kind == {}` | holdout |
-| AC-24 | same data as AC-22 (all 10 items have a direction) | `arp voting season-report --season 2027` | stdout lines `meetings 3`, `frozen 3`, `items 10`, `with direction 10`, `refer 0`; exit 0 | unit |
+| AC-21 | e2e demo data, Nucor 2026 meeting | analyst opens the StewardIQ voting screen, picks the Nucor meeting, clicks "Evaluate meeting", picks the say-on-pay item, then reloads the page | the "Item" pane in the context panel shows a heading "Rationale" followed by the same text as that item's `rationale_text` in `GET /api/stewardship/voting/meetings/{meeting_id}`; after reload it is still shown | holdout |
+| AC-22 | Test setup: season 2027, 3 frozen meetings, provider `iss` loaded: 10 comparable items, 8 agree; kinds: 6 `director_election` (6 agree), 4 `say_on_pay` (2 agree) | `GET /api/stewardship/voting/compare?season=2027&provider=iss` | `overall.agreement_pct == 80.0`; `by_kind.director_election.agreement_pct == 100.0`; `by_kind.say_on_pay.agreement_pct == 50.0` | holdout |
+| AC-23 | Test setup: provider `iss` loaded, no frozen meetings with a 2027 `meeting_date` | same call | `overall.checked == 0`, `overall.agreement_pct` null, `by_kind == {}` | holdout |
+| AC-24 | season 2027 with 3 meetings: 2 frozen (snapshots with 7 items, 5 with a direction, 2 `refer`), 1 unfrozen with 4 evaluated items | `arp voting season-report --season 2027` | stdout lines `meetings 3`, `frozen 2`, `items 7`, `with direction 5`, `refer 2`; exit 0 | unit |
 | AC-25 | must not change: a frozen meeting | `POST /api/stewardship/voting/meetings/{meeting_id}/evaluate` | `409`, detail `Meeting is frozen` | holdout |
 | AC-26 | must not change: `auditor_ratification` item, facts `auditor_tenure_years` 8, `audit_fees` 10, `non_audit_fees` 2, both `fiscal_period` `FY2025` | `evaluate` | direction `for`; `audit.auditor_tenure` and `audit.non_audit_fees` outcome `passed` | unit |
 | AC-27 | `share_issuance` item, `issuance_without_preemption_pct` 5 | `evaluate` | direction `for` (no `pilot.scope` entry) | unit |
@@ -181,5 +220,20 @@ named in a Then are the trace entry's `outcome` for that `issue_id`.
 | AC-32 | `say_on_pay`, `ceo_pay_peer_percentile` 70, `tsr_3y_percentile` 20 (both default parameters) | `evaluate` | `rationale_text` equals exactly `pay.quantum: 70 against a limit of 90 (<pay.quantum rationale>)\npay.performance_alignment: 20 against a limit of 25 (<pay.performance_alignment rationale>)`, each `<…>` the position's full `rationale` | unit |
 | AC-33 | a frozen meeting whose recommendation has `rationale_text` R | `GET /api/stewardship/voting/meetings/{meeting_id}/freeze` | the snapshot row of that item has `rationale_text == R` | holdout |
 | AC-34 | an item with `rationale_text` R, then an analyst override to `against` | `POST /api/stewardship/voting/recommendations/{rec_id}/override` | the recommendation's `rationale_text` is still R | holdout |
-| AC-35 | no provider `foo` loaded | `GET /api/stewardship/voting/compare?season=2027&provider=foo` | `404`, detail `unknown provider: foo` | holdout |
+| AC-35 | no provider `foo` loaded | `GET /api/stewardship/voting/compare?season=2027&provider=foo` | `404`, detail `No provider recommendations for 'foo'` | holdout |
 | AC-36 | golden cases for the five new fields on 10 US DEF 14A filings | `arp golden-set precision --schema sch_proxy_governance_facts --cases <cases file> --documents-dir <dir> --min-precision 0.9` | exits 0 | golden |
+| AC-37 | must not change: trace of AC-17 | `evaluate` | every trace entry has the keys `issue_id`, `outcome`, `reason`, `fact_ids` with the same values as before this spec, plus `value` and `limit` | unit |
+| AC-38 | `say_on_pay`, `tsr_3y_percentile` 20, `ceo_pay_peer_percentile` 45 | `evaluate` | `rationale_text` contains the line `pay.performance_alignment: tsr 20, pay 45 against a limit of tsr 25, pay 50 (<rationale>)` | unit |
+| AC-39 | `equity_plan`, no `plan_dilution_pct`, `plan_allows_repricing` true | `evaluate` | `pay.equity_plans` outcome `fired`; direction `against`; line `pay.equity_plans: repricing yes against a limit of repricing no (<rationale>)` | unit |
+| AC-40 | `shareholder_proposal_environmental`, text `Report on Scope 3 emissions targets` | `evaluate` | `climate.shareholder_proposals` `value == "scope 3"` | unit |
+| AC-41 | `shareholder_proposal_governance`, text None | `evaluate` | `gov.shareholder_proposals` outcome `missing`; direction `refer`; line `gov.shareholder_proposals: no description fact` | unit |
+| AC-42 | a `director_election` item whose director has `roles` `responsible_director` (covered by `nature.laggard_accountability` and `nature.disclosure`, both action `escalate`), all other checks `passed` | `evaluate` | direction `refer`; first rationale line `Referred to an analyst: <nature.laggard_accountability rationale> (the first covering one in draft order)` | unit |
+| AC-43 | must not change: frozen meetings and provider `iss` as in AC-22 | `GET /api/stewardship/voting/check?source=iss` | same body as before this spec; `?source=foo` → `404` detail `No provider recommendations for 'foo'` | holdout |
+| AC-44 | Test setup: season 2027, frozen meeting with 2 `merger_acquisition` items (both `refer`) and provider rows for both | `GET /api/stewardship/voting/compare?season=2027&provider=iss` | `by_kind.merger_acquisition.checked == 0`, `agreement_pct` null, `not_checkable == 2` | holdout |
+| AC-45 | V1: a recommendation with status `approved` and `rationale_text` R, policy changed so a fresh evaluate gives R2 | evaluate its meeting | outcome `skipped_approved`; `rationale_text` still R (rule V1 in `tests/state_models/test_vote_recommendation.py` covers `rationale_text`) | unit |
+| AC-46 | V4: a recommendation with status `override_requested` and `rationale_text` R | evaluate its meeting | outcome `skipped_override`; `rationale_text` still R (rule V4 covers `rationale_text`) | unit |
+| AC-47 | a meeting | `POST /api/stewardship/voting/meetings/{meeting_id}/facts` with key `tsr_3y_percentile`, value 40, no `fiscal_period` | `422`, detail `fiscal_period is required for tsr_3y_percentile` | holdout |
+| AC-48 | env `ARP_VOTING_AUTO_KINDS=director_election,auditor_ratification` | `Settings()`, then `vote_store.evaluate_meeting` on a meeting with a `say_on_pay` item | `voting_auto_kinds == ["director_election", "auditor_ratification"]`; the stored `policy_direction` is `refer` | unit |
+| AC-49 | default settings; a meeting with item description `Adopt majority vote standard`, proponent `shareholder` | `vote_store.evaluate_meeting` | the stored `policy_direction` is `for` (the item text reached `evaluate`) | unit |
+| AC-50 | must not change: description `Approve Issuance of Shares in Connection with Merger`, proponent `management` | `classify` | kind `share_issuance` | unit |
+| AC-51 | must not change: description `Report on Share Buyback Policy`, proponent `shareholder` | `classify` | kind `shareholder_proposal_governance` | unit |
