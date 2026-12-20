@@ -1,4 +1,5 @@
-"""Which CI jobs a pull request needs, from the files its merge commit changes (`git diff HEAD^1 HEAD`).
+"""Which CI jobs a pull request needs, from the files its merge commit changes (`git diff HEAD^1 HEAD`; in a merge-queue
+run `git diff $CI_DIFF_BASE HEAD`, the group's base sha, so earlier queue entries count too).
 
 Prints `backend=`, `frontend=`, `app=` (either of the two: E2E), `images=` (the container scan: a Dockerfile, the
 dependency manifests an image installs, nginx.conf, the Trivy allow-list or ci.yml changed) and `sandbox_node=` (the
@@ -7,6 +8,7 @@ backend tests on Python 3.12 and 3.14: backend/pyproject.toml or ci.yml changed)
 The first matching rule wins. A file no rule matches, or an empty list, runs everything, so a new folder is
 safe by default. A path counts for a job when that job's build or tests read it. `--selftest` checks fixed cases.
 """
+import os
 import subprocess
 import sys
 import tempfile
@@ -41,8 +43,10 @@ IMAGE_FILES = (
 
 
 def changed_files(cwd=None):
-    # --no-renames: a move lists its old path too, so `git mv backend/x.py docs/` still runs the backend job
-    cmd = ["git", "diff", "--no-renames", "--name-only", "HEAD^1", "HEAD"]
+    # --no-renames: a move lists its old path too, so `git mv backend/x.py docs/` still runs the backend job.
+    # CI_DIFF_BASE (a merge-queue run: the sha of main the group is built on) widens the diff to every entry ahead plus
+    # this one, whatever the queue's merge method; without it, HEAD^1 is the base of a PR's merge commit.
+    cmd = ["git", "diff", "--no-renames", "--name-only", os.environ.get("CI_DIFF_BASE") or "HEAD^1", "HEAD"]
     return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout.splitlines()
 
 

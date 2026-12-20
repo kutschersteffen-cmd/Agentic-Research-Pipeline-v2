@@ -71023,6 +71023,7 @@
   },
   "/api/ratings/{rating_id}/versions/{version}/overrides/{issuer_ref}/approve": {
    "post": {
+    "description": "With `{\"letter\": ...}` (what the approver was shown) the approval is refused with 409 if it changed since.",
     "operationId": "approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post",
     "parameters": [
      {
@@ -71053,6 +71054,24 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {

@@ -21,6 +21,16 @@ Factory model rule: the implement stage `claude-sonnet-5-5`, reviewers and the e
 Every Monday a scheduled task runs the `retro` skill: it logs the week's failures in
 `docs/FACTORY_RETRO_LOG.md` and opens a `Factory retro <date>` PR with at most three rule changes.
 
+Merge queue: `ci.yml` and `holdout.yml` also run on `merge_group`, so the four required checks report for a queued PR.
+A queue run uses the entry's own commit; `Changed areas` diffs from the group's base sha (this PR plus every entry ahead,
+any merge method), skips diff coverage and the secret scan, and `Holdout acceptance` passes at once (the PR already ran
+its rows; the nightly full run covers the combination). Guards that read PR labels or the PR body (`pr-guards.yml`, golden
+set, architecture) stay PR-only and are not required checks, so the queue does not wait for them. While the `Main` ruleset
+has a `merge_queue` rule (see `gh api repos/{owner}/{repo}/rules/branches/main`), a direct merge is refused: arm auto-merge
+(`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=squash`) only once **every** check on the
+current head is green, not only the required ones, and disarm it or re-read the gates after any push. This changes how a
+PR merges, not who may merge it.
+
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
 
@@ -104,7 +114,8 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
 - Spec PR: the owner's `Approve` on a spec, tapped in the session that wrote it on a question that shows
   the spec and the PR's head SHA and whose `Approve` description says it also merges the PR, merges that
   PR if its diff is exactly that one spec file. Once the checks on its head are green and it is mergeable,
-  that session merges it (`merge_method: merge`, `expectedHeadSha` the current head) without a second
+  that session merges it (`merge_method: merge`, `expectedHeadSha` the current head; with a queue rule on `main`,
+  by arming auto-merge once every check on that head is green, see the merge queue note above) without a second
   question, if the spec file differs from the asked SHA at most in its `Status:` line; else it asks again.
   Being behind `main` does not matter; if GitHub refuses the merge as out of date, merge `origin/main` in
   and merge once green. Keep one `send_later` check-in until it merges. A decision relayed by another

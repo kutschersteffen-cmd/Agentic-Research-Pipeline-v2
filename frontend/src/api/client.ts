@@ -924,8 +924,9 @@ export const api = {
   ratingDiff: (id: string, version: number, against: number) => request<RatingDiff>(ratingPath(id, version, `/diff?against=${against}`)),
   proposeOverride: (id: string, version: number, body: { issuer_ref: string; letter: string; reason: string }) =>
     request<RatingOverride>(ratingPath(id, version, "/overrides"), jsonBody("POST", body)),
-  approveOverride: (id: string, version: number, issuerRef: string) =>
-    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), { method: "POST" }),
+  // `letter` is the letter the approver was shown: the server refuses (409) when the proposal changed since
+  approveOverride: (id: string, version: number, issuerRef: string, letter: string) =>
+    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), jsonBody("POST", { letter })),
   removeOverride: async (id: string, version: number, issuerRef: string) => {
     await authFetch(`${API_BASE}${ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}`)}`, { method: "DELETE" }); // 204: no body to parse
   },

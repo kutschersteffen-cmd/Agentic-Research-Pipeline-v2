@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, true, tuple_, update
+from sqlalchemy import case, delete, func, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
@@ -414,21 +414,31 @@ def _at(session: Session, at: datetime | None, current: CompanyFact | None) -> d
     return max(at, current.valid_from) if current is not None else at
 
 
-def close_for_merge(session: Session, keep: UUID, drop: UUID) -> None:
-    """Before `drop`'s facts move to `keep`: closes each current fact of `drop` whose (field, period, basis) `keep`
-    also has current, so the kept company's fact wins and `uq_company_facts_current` holds."""
-    kept = aliased(CompanyFact)
-    session.execute(
-        update(CompanyFact)
-        .where(
-            CompanyFact.company_id == drop, CompanyFact.valid_to.is_(None),
-            select(kept.id).where(
-                kept.company_id == keep, kept.field_id == CompanyFact.field_id, kept.basis == CompanyFact.basis,
-                kept.period_end.is_not_distinct_from(CompanyFact.period_end), kept.valid_to.is_(None),
-            ).exists(),
-        )
-        .values(valid_to=func.clock_timestamp())
-    )
+def _review_rank(status):
+    """2 for a value a person reviewed, 1 for an auto-accepted one, 0 for one still open or held."""
+    return case((status.in_([FactStatus.APPROVED, FactStatus.EDITED]), 2), (status == FactStatus.AUTO_ACCEPTED, 1), else_=0)
+
+
+def close_for_merge(session: Session, keep: UUID, drop: UUID) -> int:
+    """Before `drop`'s facts move to `keep`: for each (field, period, basis) both have current, closes the one with the
+    lower review rank (`keep`'s on a tie), so the better-reviewed fact stays and `uq_company_facts_current` holds.
+    Returns how many facts it closed."""
+    other = aliased(CompanyFact)
+    closed = 0
+    for loser, winner in ((keep, drop), (drop, keep)):  # the first pass closes `keep`'s only when `drop`'s ranks higher
+        stronger = (_review_rank(other.status) > _review_rank(CompanyFact.status)) if loser == keep else true()
+        closed += session.execute(
+            update(CompanyFact)
+            .where(
+                CompanyFact.company_id == loser, CompanyFact.valid_to.is_(None),
+                select(other.id).where(
+                    other.company_id == winner, other.field_id == CompanyFact.field_id, other.basis == CompanyFact.basis,
+                    other.period_end.is_not_distinct_from(CompanyFact.period_end), other.valid_to.is_(None), stronger,
+                ).exists(),
+            )
+            .values(valid_to=func.clock_timestamp())
+        ).rowcount
+    return closed
 
 
 def _reject(session: Session, obs: FieldObservation, at: datetime | None = None) -> None:

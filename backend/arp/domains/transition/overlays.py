@@ -164,7 +164,9 @@ def propose_cell(project_id: str, code: str, region: str, value: dict, by: str, 
             raise NotFound(f"unknown cell {code} / {region}")
         bundled = _cell_value(score) if score is not None else None
         key = {"project_id": project_id, "code": code, "region": region}
-        merged = {**(bundled or {}), **{k: v for k, v in value.items() if v is not None}}
+        row = session.get(BarrierCellAssessmentModel, (project_id, code, region))
+        current = row.live if row is not None and row.live is not None else bundled  # the ratified value, as a pathway does
+        merged = {**(current or {}), **{k: v for k, v in value.items() if v is not None}}
         _propose(session, BarrierCellAssessmentModel, key, bundled, merged, by, origin=origin,
                  rationale=value.get("rationale"), approved_sources=approved_sources)
     return cell(project_id, code, region)

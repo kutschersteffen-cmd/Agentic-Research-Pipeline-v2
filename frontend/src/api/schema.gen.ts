@@ -5651,7 +5651,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve Override */
+        /**
+         * Approve Override
+         * @description With `{"letter": ...}` (what the approver was shown) the approval is refused with 409 if it changed since.
+         */
         post: operations["approve_override_api_ratings__rating_id__versions__version__overrides__issuer_ref__approve_post"];
         delete?: never;
         options?: never;
@@ -42608,7 +42611,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
