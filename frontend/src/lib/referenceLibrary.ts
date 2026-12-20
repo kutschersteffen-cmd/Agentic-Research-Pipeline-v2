@@ -4,15 +4,10 @@ import type { components } from "../api/schema.gen";
 export type ReferenceFramework = components["schemas"]["ReferenceFramework"];
 export type ReferenceIndicator = components["schemas"]["ReferenceIndicator"];
 export type StandardGuide = components["schemas"]["StandardGuide"];
-export type ReferenceLibraryResponse = components["schemas"]["ReferenceLibraryResponse"];
-export type CrosswalkEdge = components["schemas"]["CrosswalkEdge"];
-export type CrosswalkResponse = components["schemas"]["CrosswalkResponse"];
 export type EuTaxonomyActivity = components["schemas"]["EuTaxonomyActivity"];
-export type EuTaxonomyListResponse = components["schemas"]["EuTaxonomyListResponse"];
 export type EuTaxonomySchemaDraftResponse = components["schemas"]["EuTaxonomySchemaDraftResponse"];
-export type CustomIndicatorCreate = components["schemas"]["CustomIndicatorCreate"];
-export type CanvasGraph = components["schemas"]["CanvasGraph"];
-export type CanvasTemplate = components["schemas"]["CanvasTemplate"];
+type CustomIndicatorCreate = components["schemas"]["CustomIndicatorCreate"];
+type CanvasGraph = components["schemas"]["CanvasGraph"];
 
 export const referenceLibraryApi = {
   getLibrary: async (params?: { framework?: string; domain?: string; q?: string }) =>

@@ -22049,15 +22049,21 @@
    "FrameworkScoring": {
     "properties": {
      "architecture": {
-      "default": "pillar",
-      "enum": [
-       "pillar",
-       "flat",
-       "staged",
-       "canvas"
+      "anyOf": [
+       {
+        "enum": [
+         "pillar",
+         "flat",
+         "staged",
+         "canvas"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
       ],
-      "title": "Architecture",
-      "type": "string"
+      "title": "Architecture"
      },
      "canvas_graph": {
       "anyOf": [
@@ -22077,7 +22083,14 @@
       "type": "array"
      },
      "flat_config": {
-      "$ref": "#/components/schemas/FlatConfig"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FlatConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "grades": {
       "items": {
@@ -22087,36 +22100,69 @@
       "type": "array"
      },
      "ladder_config": {
-      "additionalProperties": true,
-      "title": "Ladder Config",
-      "type": "object"
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ladder Config"
      },
      "matrix_config": {
-      "additionalProperties": true,
-      "title": "Matrix Config",
-      "type": "object"
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matrix Config"
      },
      "notching_config": {
-      "additionalProperties": true,
-      "title": "Notching Config",
-      "type": "object"
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notching Config"
      },
      "paradigm": {
-      "default": "weighted",
-      "enum": [
-       "weighted",
-       "powermean",
-       "matrix",
-       "notching",
-       "ladder"
+      "anyOf": [
+       {
+        "enum": [
+         "weighted",
+         "powermean",
+         "matrix",
+         "notching",
+         "ladder"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
       ],
-      "title": "Paradigm",
-      "type": "string"
+      "title": "Paradigm"
      },
      "power_mean_p": {
-      "default": 1.0,
-      "title": "Power Mean P",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Power Mean P"
      },
      "rules": {
       "items": {
@@ -22126,10 +22172,24 @@
       "type": "array"
      },
      "scale_config": {
-      "$ref": "#/components/schemas/ScaleConfig"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScaleConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "staged_config": {
-      "$ref": "#/components/schemas/StagedConfig"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StagedConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -42108,8 +42168,15 @@
       "type": "string"
      },
      "min": {
-      "title": "Min",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Min"
      }
     },
     "required": [
@@ -42136,6 +42203,9 @@
      "amount": {
       "anyOf": [
        {
+        "type": "integer"
+       },
+       {
         "type": "number"
        },
        {
@@ -42158,24 +42228,37 @@
       "type": "string"
      },
      "conditions": {
-      "items": {
-       "$ref": "#/components/schemas/RuleCondition"
-      },
-      "title": "Conditions",
-      "type": "array"
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conditions"
      },
      "field": {
       "title": "Field",
       "type": "string"
      },
      "logic": {
-      "default": "AND",
-      "enum": [
-       "AND",
-       "OR"
+      "anyOf": [
+       {
+        "enum": [
+         "AND",
+         "OR"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
       ],
-      "title": "Logic",
-      "type": "string"
+      "title": "Logic"
      },
      "reads": {
       "enum": [
@@ -42191,6 +42274,9 @@
       "anyOf": [
        {
         "type": "string"
+       },
+       {
+        "type": "integer"
        },
        {
         "type": "number"

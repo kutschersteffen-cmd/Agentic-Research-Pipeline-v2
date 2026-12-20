@@ -30,11 +30,8 @@ from arp.domains.transition.store import Invalid
 def test_backward_compatibility_with_climate_transition_seed() -> None:
     doc = seed_document()
     model = FrameworkVersion.model_validate(doc)
-    assert model.scoring.architecture == "pillar"
-    assert model.scoring.paradigm == "weighted"
-    assert model.scoring.scale_config.min == 0.0
-    assert model.scoring.scale_config.max == 100.0
-    check_scoring(model.scoring.model_dump())
+    assert model.scoring.model_dump(exclude_none=True) == default_scoring()
+    check_scoring(model.scoring.model_dump(exclude_none=True))
 
 
 def test_flat_checklist_mandatory_cap_and_override() -> None:

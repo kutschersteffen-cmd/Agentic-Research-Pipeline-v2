@@ -65,16 +65,16 @@ class ScoringRule(BaseModel):
     reads: Literal["indicator", "metric", "barrier", "feasibility"]
     field: str
     comparator: Literal["gt", "gte", "lt", "lte", "eq", "missing", "present"]
-    value: str | float | None = None
+    value: str | int | float | None = None
     action: Literal["cap", "floor", "add", "subtract", "set_grade"]
-    amount: float | str
-    logic: Literal["AND", "OR"] = "AND"
-    conditions: list[RuleCondition] = Field(default_factory=list)
+    amount: int | float | str
+    logic: Literal["AND", "OR"] | None = None
+    conditions: list[RuleCondition] | None = None
 
 
 class ScoringGrade(BaseModel):
     grade: str
-    min: float
+    min: int | float
     code: str | None = None
     color: str | None = None
     description: str | None = None
@@ -156,15 +156,15 @@ class FrameworkScoring(BaseModel):
     components: list[ScoringComponent]
     rules: list[ScoringRule]
     grades: list[ScoringGrade]
-    architecture: Literal["pillar", "flat", "staged", "canvas"] = "pillar"
-    paradigm: Literal["weighted", "powermean", "matrix", "notching", "ladder"] = "weighted"
-    scale_config: ScaleConfig = Field(default_factory=ScaleConfig)
-    flat_config: FlatConfig = Field(default_factory=FlatConfig)
-    staged_config: StagedConfig = Field(default_factory=StagedConfig)
-    power_mean_p: float = 1.0
-    matrix_config: dict[str, Any] = Field(default_factory=dict)
-    notching_config: dict[str, Any] = Field(default_factory=dict)
-    ladder_config: dict[str, Any] = Field(default_factory=dict)
+    architecture: Literal["pillar", "flat", "staged", "canvas"] | None = None
+    paradigm: Literal["weighted", "powermean", "matrix", "notching", "ladder"] | None = None
+    scale_config: ScaleConfig | None = None
+    flat_config: FlatConfig | None = None
+    staged_config: StagedConfig | None = None
+    power_mean_p: float | None = None
+    matrix_config: dict[str, Any] | None = None
+    notching_config: dict[str, Any] | None = None
+    ladder_config: dict[str, Any] | None = None
     canvas_graph: CanvasGraph | None = None
 
 

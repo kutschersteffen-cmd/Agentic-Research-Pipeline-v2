@@ -19904,45 +19904,34 @@ export interface components {
         };
         /** FrameworkScoring */
         FrameworkScoring: {
-            /**
-             * Architecture
-             * @default pillar
-             * @enum {string}
-             */
-            architecture: "pillar" | "flat" | "staged" | "canvas";
+            /** Architecture */
+            architecture?: ("pillar" | "flat" | "staged" | "canvas") | null;
             canvas_graph?: components["schemas"]["CanvasGraph"] | null;
             /** Components */
             components: components["schemas"]["ScoringComponent"][];
-            flat_config?: components["schemas"]["FlatConfig"];
+            flat_config?: components["schemas"]["FlatConfig"] | null;
             /** Grades */
             grades: components["schemas"]["ScoringGrade"][];
             /** Ladder Config */
             ladder_config?: {
                 [key: string]: unknown;
-            };
+            } | null;
             /** Matrix Config */
             matrix_config?: {
                 [key: string]: unknown;
-            };
+            } | null;
             /** Notching Config */
             notching_config?: {
                 [key: string]: unknown;
-            };
-            /**
-             * Paradigm
-             * @default weighted
-             * @enum {string}
-             */
-            paradigm: "weighted" | "powermean" | "matrix" | "notching" | "ladder";
-            /**
-             * Power Mean P
-             * @default 1
-             */
-            power_mean_p: number;
+            } | null;
+            /** Paradigm */
+            paradigm?: ("weighted" | "powermean" | "matrix" | "notching" | "ladder") | null;
+            /** Power Mean P */
+            power_mean_p?: number | null;
             /** Rules */
             rules: components["schemas"]["ScoringRule"][];
-            scale_config?: components["schemas"]["ScaleConfig"];
-            staged_config?: components["schemas"]["StagedConfig"];
+            scale_config?: components["schemas"]["ScaleConfig"] | null;
+            staged_config?: components["schemas"]["StagedConfig"] | null;
         };
         /** FrameworkSkipped */
         FrameworkSkipped: {
@@ -27152,15 +27141,11 @@ export interface components {
              */
             comparator: "gt" | "gte" | "lt" | "lte" | "eq" | "missing" | "present";
             /** Conditions */
-            conditions?: components["schemas"]["RuleCondition"][];
+            conditions?: components["schemas"]["RuleCondition"][] | null;
             /** Field */
             field: string;
-            /**
-             * Logic
-             * @default AND
-             * @enum {string}
-             */
-            logic: "AND" | "OR";
+            /** Logic */
+            logic?: ("AND" | "OR") | null;
             /**
              * Reads
              * @enum {string}

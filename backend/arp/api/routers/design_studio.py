@@ -76,24 +76,24 @@ def _known_schemas(settings: Settings, taxonomies: TaxonomyStore) -> set[str]:
     return {row["schema_id"] for row in overview} | {row["preset_id"] for row in list_presets()}
 
 
-@router.get("/frameworks", response_model=FrameworkList)
+@router.get("/frameworks", response_model=FrameworkList, response_model_exclude_none=True)
 def list_frameworks(store: FrameworkStore = Depends(frameworks_dep)) -> dict:
     return {"frameworks": store.list_latest()}
 
 
-@router.get("/frameworks/{framework_id}", response_model=FrameworkVersion)
+@router.get("/frameworks/{framework_id}", response_model=FrameworkVersion, response_model_exclude_none=True)
 def get_framework(framework_id: str, version: int | None = None, store: FrameworkStore = Depends(frameworks_dep)) -> dict:
     return store.get(framework_id, version)
 
 
-@router.post("/frameworks", status_code=201, response_model=FrameworkVersion)
+@router.post("/frameworks", status_code=201, response_model=FrameworkVersion, response_model_exclude_none=True)
 def create_framework(req: FrameworkCreate, store: FrameworkStore = Depends(frameworks_dep),
                      user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
                      screen_rules: ScreenRuleStore = Depends(screen_rules_dep)) -> dict:
     return store.create(req.sent(), user, lambda tid, ver: taxonomies.get(tid, ver) is not None, screen_rules.known)
 
 
-@router.put("/frameworks/{framework_id}/versions/{version}", response_model=FrameworkVersion)
+@router.put("/frameworks/{framework_id}/versions/{version}", response_model=FrameworkVersion, response_model_exclude_none=True)
 def edit_framework(framework_id: str, version: int, req: FrameworkEdit, store: FrameworkStore = Depends(frameworks_dep),
                    user: Principal = Depends(current_user), taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
                    screen_rules: ScreenRuleStore = Depends(screen_rules_dep)) -> dict:
@@ -101,26 +101,26 @@ def edit_framework(framework_id: str, version: int, req: FrameworkEdit, store: F
     return store.edit(framework_id, version, patch, user, lambda tid, ver: taxonomies.get(tid, ver) is not None, screen_rules.known)
 
 
-@router.post("/frameworks/{framework_id}/versions", status_code=201, response_model=FrameworkVersion)
+@router.post("/frameworks/{framework_id}/versions", status_code=201, response_model=FrameworkVersion, response_model_exclude_none=True)
 def new_framework_version(framework_id: str, store: FrameworkStore = Depends(frameworks_dep),
                           user: Principal = Depends(current_user)) -> dict:
     return store.new_version(framework_id, user)
 
 
-@router.post("/frameworks/{framework_id}/versions/{version}/submit", response_model=FrameworkVersion)
+@router.post("/frameworks/{framework_id}/versions/{version}/submit", response_model=FrameworkVersion, response_model_exclude_none=True)
 def submit_framework(framework_id: str, version: int, store: FrameworkStore = Depends(frameworks_dep),
                            user: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
                            taxonomies: TaxonomyStore = Depends(get_taxonomy_store)) -> dict:
     return store.submit(framework_id, version, user, _known_schemas(settings, taxonomies))
 
 
-@router.post("/frameworks/{framework_id}/versions/{version}/return", response_model=FrameworkVersion)
+@router.post("/frameworks/{framework_id}/versions/{version}/return", response_model=FrameworkVersion, response_model_exclude_none=True)
 def return_framework(framework_id: str, version: int, store: FrameworkStore = Depends(frameworks_dep),
                      user: Principal = Depends(current_user)) -> dict:
     return store.send_back(framework_id, version, user)
 
 
-@router.post("/frameworks/{framework_id}/versions/{version}/ratify", response_model=FrameworkVersion)
+@router.post("/frameworks/{framework_id}/versions/{version}/ratify", response_model=FrameworkVersion, response_model_exclude_none=True)
 def ratify_framework(framework_id: str, version: int, store: FrameworkStore = Depends(frameworks_dep),
                      user: Principal = Depends(current_user)) -> dict:
     return store.ratify(framework_id, version, user)
