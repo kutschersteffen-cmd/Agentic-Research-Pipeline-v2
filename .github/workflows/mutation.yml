@@ -2,7 +2,7 @@ name: Mutation check
 
 # Checks that the tests would catch a bug: mutmut (backend/scripts/mutation_check.py) and Stryker
 # (.github/scripts/mutation_frontend.py) plant small bugs in changed files and run the tests that
-# import or run each one (the backend job first builds a map of module -> test files from coverage contexts, B6-04); the backend job also runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs: on a PR both
+# run or import each one (the backend job first builds a map of module -> test files from coverage contexts, B6-04, on nights main changed backend code); the backend job also runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs: on a PR both
 # jobs skip, which reports success, so a required check never waits on them. Report only for now: scores and
 # surviving mutants land in the job summary; a tool failure turns the job red.
 on:
@@ -25,9 +25,26 @@ jobs:
   # Which test files run each module: the whole suite once, in the 6 parts CI uses, with a coverage context per test.
   # mutation_check.py picks each module's tests from this map, so a module reached through a router or the app is
   # no longer "untested", and one many tests only import no longer gets all of them.
+  # Does the 26-hour scope hold backend code? A quiet night skips the map and the mutation run.
+  scope:
+    name: Scope (backend)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - id: scope
+        run: |
+          if [ -n "$(git log --since='26 hours ago' --name-only --format= -- backend/arp)" ]; then echo "backend=true" >>"$GITHUB_OUTPUT"; else echo "backend=false" >>"$GITHUB_OUTPUT"; fi
+
   test-map:
     name: Test map (backend)
-    if: github.event_name != 'pull_request'
+    needs: scope
+    if: github.event_name != 'pull_request' && needs.scope.outputs.backend == 'true'
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     strategy:
       fail-fast: false
@@ -88,8 +105,8 @@ jobs:
 
   mutation:
     name: Mutation check (backend)
-    needs: test-map
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    needs: [scope, test-map]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.scope.result == 'success' }}
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     defaults:
       run:

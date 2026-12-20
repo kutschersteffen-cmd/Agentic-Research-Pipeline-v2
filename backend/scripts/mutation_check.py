@@ -2,7 +2,7 @@
 """Mutation testing (mutmut) on changed backend modules, to check that the tests would catch a bug.
 
 For each changed `arp/**/*.py` file, mutmut makes small deliberate bugs in it and runs only the tests
-that run it (or import it). A mutant the tests don't catch ("survived") marks a spot where the tests are
+that run it (or, without a test map, import it). A mutant the tests don't catch ("survived") marks a spot where the tests are
 weak; the script reports a score per file (killed / (killed + survived)) and shows the survivors.
 
 Usage (from backend/):
@@ -50,13 +50,15 @@ TEST_MAP: dict[str, list[str]] = {}  # `--test-map`: module -> the test files th
 
 
 def tests_for(path: str) -> list[str]:
-    """Test files that ran a line of the module (when `--test-map` is given) plus the ones that import it, as
-    `arp.x.y` or `from arp.x import y`. Importing alone misses a module reached through a router, a facade or the app."""
+    """The test files that ran a line of the module, when `--test-map` has it; else the ones that import it, as
+    `arp.x.y` or `from arp.x import y`. Importing alone misses a module reached through a router, a facade or the app,
+    and lists every test of a module only imported."""
+    if mapped := [t for t in TEST_MAP.get(path, []) if Path(t).exists()]:
+        return sorted(mapped)
     module = path[:-3].replace("/", ".").removesuffix(".__init__")
     package, _, name = module.rpartition(".")
     pattern = re.compile(rf"\b{re.escape(module)}\b|from {re.escape(package)} import [^\n]*\b{re.escape(name)}\b")
-    importing = {str(t) for t in Path("tests").rglob("test_*.py") if pattern.search(t.read_text(errors="ignore"))}
-    return sorted(importing | {t for t in TEST_MAP.get(path, []) if Path(t).exists()})
+    return sorted(str(t) for t in Path("tests").rglob("test_*.py") if pattern.search(t.read_text(errors="ignore")))
 
 
 def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:

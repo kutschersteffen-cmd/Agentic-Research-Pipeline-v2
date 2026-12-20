@@ -11,7 +11,7 @@ PY=python3
 for v in "$PWD/backend/.venv/bin/python" "$PWD/backend/.venv/Scripts/python.exe"; do [ -x "$v" ] && { PY=$v; break; }; done
 
 backend() {
-  "$PY" -c 'import fastapi, pytest, ruff' 2>/dev/null && return 0
+  "$PY" -c 'import fastapi, pytest, ruff, feedparser, playwright' 2>/dev/null && return 0  # feedparser and playwright: the extras an old [dev]-only install lacks
   echo "Installing backend dependencies (~3 min)..." >&2
   # CPU-only torch first: docling would otherwise pull ~4 GB of CUDA libraries.
   # Cloud sessions' proxy blocks download.pytorch.org; then let docling pull torch from PyPI.

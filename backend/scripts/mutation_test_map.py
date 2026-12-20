@@ -5,7 +5,7 @@ Usage (from backend/): python scripts/mutation_test_map.py OUT.json COVERAGE_DB.
 Each COVERAGE_DB comes from `pytest --cov=arp --cov-context=test`: coverage then records, per line, the test that ran it.
 The map says `arp/x.py` -> [`tests/test_a.py`, ...], the test files with a test that executed a line of it. This replaces
 "the test files that import it" (audit B6-04): a module reached through a router, a facade or the app is covered by the
-tests that go there, and one that many tests only import (`api/main.py`) no longer gets all of them. Lines run at import
+tests that go there, and one that many tests only import gets only the tests that run it. Lines run at import
 time belong to no test and count for none.
 """
 

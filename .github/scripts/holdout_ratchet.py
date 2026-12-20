@@ -6,7 +6,7 @@ usage: holdout_ratchet.py <known failures file> <shard output>...
 
 <known failures file> lists one row ID per line (`<spec> AC-n`; `#` starts a comment). Each shard output holds
 result lines `<row ID>: pass|fail|skip`. Prints a summary, `new failure: <row>` for each failing row that is not
-listed, `listed row passes: <row>` for each listed row that now passes (take it off the list), and
+listed, `listed row no longer fails: <row>` for each listed row that now passes or skips (take it off the list), and
 `listed row not run: <row>` for a listed row the run did not report. The skips per spec are counted too.
 Exits 1 when there is a new failure, else 0: a listed row may stay red, a new red row may not.
 """
@@ -35,7 +35,7 @@ def check(known, outputs):
     out = [f"holdout ratchet: {len(failing)} failing, {len(failing & known)} known, {len(new)} new; "
            f"{counts['pass']} pass, {counts['skip']} skip"]
     out += [f"new failure: {r}" for r in new]
-    out += [f"listed row passes: {r}" for r in sorted(r for r in known if results.get(r) in ("pass", "skip"))]
+    out += [f"listed row no longer fails: {r}" for r in sorted(r for r in known if results.get(r) in ("pass", "skip"))]
     out += [f"listed row not run: {r}" for r in sorted(known - results.keys())]
     skips = Counter(r.rsplit(" AC-", 1)[0] for r, s in results.items() if s == "skip")
     if skips:
@@ -50,8 +50,8 @@ def selftest():
     ok, out = check(known, [shard])
     assert ok and out == [
         "holdout ratchet: 1 failing, 1 known, 0 new; 2 pass, 3 skip",
-        "listed row passes: b AC-2",
-        "listed row passes: c AC-3",
+        "listed row no longer fails: b AC-2",
+        "listed row no longer fails: c AC-3",
         "listed row not run: c AC-9",
         "skips per spec: d 2, c 1",
     ], out

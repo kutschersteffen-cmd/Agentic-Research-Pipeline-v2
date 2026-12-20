@@ -290,6 +290,7 @@ jobs:
       - name: Ratchet on the known failures
         id: ratchet
         if: ${{ !cancelled() && steps.jobs.outputs.complete == 'true' }}
+        shell: bash  # with pipefail, so a failing ratchet script is not hidden by `tee`
         run: |
           if xargs -0 -a "$RUNNER_TEMP/files" python3 .github/scripts/holdout_ratchet.py .github/holdout_known_failures.txt |
             tee "$RUNNER_TEMP/ratchet.txt"; then

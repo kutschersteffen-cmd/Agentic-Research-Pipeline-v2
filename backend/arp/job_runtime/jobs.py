@@ -194,7 +194,7 @@ def _maybe_run_in_process(job_id: int) -> None:
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
-        thread = threading.Thread(target=lambda: _run_in_thread(settings, job_id), daemon=True)
+        thread = threading.Thread(target=lambda: _run_in_thread(settings, job_id), name=f"in-process job {job_id}", daemon=True)
         _in_process_threads.add(thread)
         thread.start()
         return
