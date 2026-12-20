@@ -131,6 +131,15 @@ def test_load_holdings_as_of_between_snapshots_picks_the_prior_pull(store):
     assert sorted((h.portfolio_id, h.market_value_eur) for h in holdings) == [("p1", 100.0), ("p2", 500.0)]
 
 
+def test_market_value_by_security_sums_what_load_holdings_as_of_picks(store):
+    """The StewardIQ house build reads the previous snapshot's values this way instead of loading every holding."""
+    _seed_staggered_pulls(store)
+
+    assert store.market_value_by_security("2026-02-28") == {"DE0005190003": 610.0}
+    assert store.market_value_by_security("2026-02-15") == {"DE0005190003": 600.0}
+    assert store.market_value_by_security("2025-01-01") == {}
+
+
 def test_load_holdings_as_of_before_any_snapshot_is_empty(store):
     _seed_staggered_pulls(store)
 

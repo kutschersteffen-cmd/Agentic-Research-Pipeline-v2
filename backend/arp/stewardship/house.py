@@ -27,9 +27,9 @@ def house_build() -> HouseBuild:
         if HouseUniverseSetting(settings.stewardship_streams_dir).get()["source"] == "sample":
             return HouseBuild(json.loads(universe.SAMPLE_PATH.read_text()), {}, None)
         store = build_portfolio_store(settings)
-        observations, held = latest_observations(store), {}
-        issuers = from_portfolio(store, observations=observations, held_isins_out=held)
-        return HouseBuild(issuers, held, observations, worklist.fund_holdings(store))
+        observations, held, holdings = latest_observations(store), {}, []
+        issuers = from_portfolio(store, observations=observations, held_isins_out=held, holdings_out=holdings)
+        return HouseBuild(issuers, held, observations, worklist.fund_holdings(store, holdings))
 
     return copy_build(kept_build(settings, build))
 
