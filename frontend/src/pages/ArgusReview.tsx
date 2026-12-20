@@ -156,7 +156,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     closeOverride: () => setOverriding(false),
     note: (text: string) => { note.current = text; },
     toggleQuick: () => setQuickOnly((q) => !q),
-  }), []);
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps -- `note` is a ref
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {

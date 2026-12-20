@@ -186,13 +186,25 @@ export const PanelHideContext = createContext<() => void>(() => undefined);
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {
   const publish = useContext(PanelSelectionContext);
+  const burst = useRef(0);
   // A layout effect, so the shell shows the selection in the same frame as the click that made it: an `Escape` pressed right after
   // the click would otherwise close the panel before the selection arrived, and the page would keep its selection.
   useLayoutEffect(() => {
+    // The shell renders the page inline, so each publish re-renders it. A memo with a new array, Map or object among its inputs
+    // then publishes again and again, all within one task, until React stops the screen ("Maximum update depth", audit F1-01 to
+    // F1-03). A person changes a selection a few times per task at most: past PUBLISH_BURST_LIMIT the page has a loop, so stop
+    // publishing (the panel shows nothing for this page) and say which page it was, instead of crashing the screen.
+    if (selection && burst.current++ === 0) setTimeout(() => { burst.current = 0; }, 0);
+    if (selection && burst.current > PUBLISH_BURST_LIMIT) {
+      if (burst.current === PUBLISH_BURST_LIMIT + 1) console.error(`Context panel: "${selection.title}" is published on every render; a memo it depends on has an unstable input. Not publishing it.`);
+      return () => publish(null);
+    }
     publish(selection);
     return () => publish(null);
   }, [publish, selection]);
 }
+
+const PUBLISH_BURST_LIMIT = 15;
 
 /** Whether the panel is open now (a page that toggles its selection must reopen a closed panel instead). */
 export const PanelShownContext = createContext(true);

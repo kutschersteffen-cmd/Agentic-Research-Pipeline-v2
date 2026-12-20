@@ -122,7 +122,7 @@ export function MatchRun({ runId }: { runId: string }) {
 export function MatchReview({ runId }: { runId: string }) {
   const client = useQueryClient();
   const results = useQuery({ queryKey: ["theme-run", runId, "results"], queryFn: async () => ((await api.getThemeResults(runId)) as { results: CompanyMatch[] }).results, retry: false });
-  const rows = results.data ?? [];
+  const rows = useMemo(() => results.data ?? [], [results.data]);
   const showPanel = useContext(PanelShowContext);
   const [view, setView] = useState<"table" | "graph">("table");
   const [buckets, setBuckets] = useState<ExposureBuckets>(DEFAULT_EXPOSURE_BUCKETS);

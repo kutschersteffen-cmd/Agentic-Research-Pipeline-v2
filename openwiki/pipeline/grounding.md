@@ -3,9 +3,6 @@ type: pipeline subsystem
 title: Citation grounding
 description: How backend/arp/grounding.py checks every model-reported quote against the cited document's real text (exact, then normalised, then fuzzy, with strict rules for short and numeric quotes), restricts matches to the passages the model saw, resolves page, sheet, table and character offsets from the verified match only, and where the same check is reused in extraction, review and publishing.
 tags: [grounding, citations, precision, normalisation, fuzzy-match, provenance]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-18T15:42:30.245Z
 sources:
   - id: openwiki-source-07e1021d4b7b6b7207c06144
     resource: repo://backend/arp/config.py
@@ -17,7 +14,10 @@ sources:
     resource: repo://backend/arp/orchestration/reground.py
   - id: openwiki-source-953fdbd214da2cf081497d9b
     resource: repo://backend/arp/publish/gate.py
-generated: { by: "claude-code", at: "2026-10-18T15:42:30.245Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-12-20T17:32:31.802Z
 ---
 
 # Citation grounding
@@ -59,9 +59,10 @@ always index the **original** text:
 
 Below `SHORT_QUOTE_CHARS` (20 normalised characters):
 
-- a numeric quote must also carry a label of three or more letters, so a bare "42" never grounds;
-- a non-numeric quote must contain a word of two or more letters, so "-" and "n/a"-style punctuation never ground,
-  while "Yes" can;
+- a numeric quote must also carry a label of three or more letters of any script (two or more for CJK letters), so a
+  bare "42" never grounds;
+- a non-numeric quote must contain a word of two or more letters of any script, so "-" and "n/a"-style punctuation
+  never ground, while "Yes" can;
 - short quotes **never** take the fuzzy path.
 
 ### Performance
@@ -86,7 +87,8 @@ is ungrounded.
 the schema the LLM fills in, so nothing it reported is trusted. An ungrounded citation keeps only its reported
 `passage_id`. A grounded one gets:
 
-- `company_id`, `source_filename`, `content_key` and `parser_version` from the document;
+- `company_id`, `content_key` and `parser_version` from the document, and `source_filename` (the file name of its
+  `local_path`) or, for a document with no local file, `source_url`;
 - `page`, from `page_breaks` by bisection;
 - `sheet`, from the nearest `## Sheet: <name>` header for spreadsheets;
 - `table_ref`, which names the table the match starts in and the first data cell it overlaps. A quote like
@@ -108,8 +110,7 @@ is true when all final citations ground, or when there is no value.
 - **Extraction**: `backend/arp/extraction/aggregator.py` grounds extractor, verifier and adjudicator citations and only
   lets a correction or adjudicated value through with a grounded citation. Routing then sends any found value that is
   not grounded to review (`backend/arp/extraction/routing.py`). See
-<!-- openwiki: broken internal link [/openwiki/pipeline/extraction.md] link "/openwiki/pipeline/extraction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Data-point extraction engine](/openwiki/pipeline/extraction.md). The financials, TNFD, segment and spend
+  [Data-point extraction engine](extraction.md). The financials, TNFD, segment and spend
   aggregators and other pipelines (transition plan, voting, research, emerging themes, replication) import the same
   functions.
 - **Review**: a reviewer's correction citation is grounded server-side against the stored text, and any offsets the
@@ -117,9 +118,9 @@ is true when all final citations ground, or when there is no value.
 - **Publishing**: `reground_match` in `backend/arp/publish/gate.py` grounds a published citation again against the
   stored text for its `parser_version`. It looks first within ±200 characters of the stored span, then in the whole
   text, and reports `ok`, `offset_moved`, `not_grounded` or `text_unavailable`. The daily publishing job samples
-  published facts this way, and `backend/arp/orchestration/reground.py` uses it after a parser upgrade. See
-<!-- openwiki: broken internal link [/openwiki/pipeline/publish.md] link "/openwiki/pipeline/publish.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Publishing facts](/openwiki/pipeline/publish.md).
+  published facts this way, and `backend/arp/orchestration/reground.py` uses it after a parser upgrade (outcomes go to `regrounds.jsonl`, and a moved or
+  lost span is queued for review). See
+  [Publishing facts](publish.md).
 
 Retrieval choices do not change any of this. Hybrid or reranked evidence only decides which passages the model sees,
 and grounding is always checked against the document text.

@@ -107,7 +107,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     refetchInterval: running ? POLL_MS : false,
   });
 
-  const companies = progressQuery.data?.companies ?? [];
+  const companies = useMemo(() => progressQuery.data?.companies ?? [], [progressQuery.data]);
   const buckets = useMemo(() => classifyCompanies(companies), [companies]);
   const failedCompanies = useMemo(
     () => companies.filter((c) => STAGES.some((s) => c.stages[s]?.status === "failed")),

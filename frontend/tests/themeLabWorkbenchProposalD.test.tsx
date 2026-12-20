@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../src/api/client";
+import { DEFAULT_SCOPE_ISSUERS } from "./fixtures/themeLabIssuers";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import {
-  DEFAULT_SCOPE_ISSUERS,
   DEFAULT_STD_FIELDS,
   DEFAULT_FUNNEL_PARAMS,
   computeSequentialCascade,
@@ -121,6 +122,18 @@ beforeEach(() => {
         taxonomy_version: 1,
         reuse_cached_filings: true,
         thesis_text: "Green hydrogen thesis.",
+        authority_sources: [
+          {
+            id: "auth_eu_tax",
+            title: "EU Taxonomy Delegated Act",
+            authority: "European Commission",
+            selected: true,
+            sections: [
+              { heading: "3.2", text: "Hydrogen equipment." },
+              { heading: "3.10", text: "Hydrogen production." },
+            ],
+          },
+        ],
       },
     };
   });
@@ -279,7 +292,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
     expect(screen.getByRole("tab", { name: "Node" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Approve Node" }));
+    expect((screen.getByRole("button", { name: "Approve Node" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
@@ -308,30 +321,20 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
     expect(screen.getByText("Schema: Released")).toBeTruthy();
 
-    // Step 3: Issuer Scope & Filings (override + undo, crawl, bulk import, MNPI toggle, launch Delta -> Glasbox)
+    // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "In Scope" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bulk Import" }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Attach PDF" }));
-    fireEvent.click(screen.getByRole("button", { name: "Crawl Missing Filings" }));
-    fireEvent.click(screen.getByRole("button", { name: "MNPI" }));
+    expect(screen.queryByRole("button", { name: "In Scope" })).toBeNull();
+    expect(screen.queryByText(/Nel ASA/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
     await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
     // Back to Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
     fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Nel ASA/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Source" })[0]);
-    expect(screen.getByText("FILING EVIDENCE PASSAGE")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Override" })[0]);
-    const rationaleInputs = screen.getAllByLabelText("Override rationale");
-    fireEvent.change(rationaleInputs[rationaleInputs.length - 1], { target: { value: "Verified 96% pure play." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Audited Override" }));
-    expect(screen.getByText("Verified 96% pure play.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Pure Play" }));
+    expect(screen.queryByText(/Nel ASA/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
 
     // Research 5-step workflow
@@ -352,7 +355,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
     expect(screen.getByText("450 kg")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Inspect Source" })[0]);
+    expect(screen.queryByRole("button", { name: "Inspect Source" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
     expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
@@ -367,14 +370,13 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Done \(/ }));
     fireEvent.click(screen.getByRole("tab", { name: "Waterfall" }));
-    fireEvent.click(screen.getByRole("button", { name: "Advance Stage →" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry Issuer" }));
+    expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
-    // Review & Overrides
+    // Review & Overrides: no sample queue, so nothing to approve
     fireEvent.click(screen.getByRole("button", { name: "Review & Overrides" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open in Reader →" }));
-    fireEvent.change(screen.getByLabelText("Review rationale"), { target: { value: "Confirmed catalyst share." } });
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByText(/Heraeus/)).toBeNull();
 
     // Portfolios & Export
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
@@ -391,6 +393,89 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    expect(await screen.findByText(/EU Taxonomy Delegated Act/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    const body = mockPut.mock.calls[0][1].body;
+    expect(body.authority_sources.map((a: { title: string }) => a.title)).toEqual(["EU Taxonomy Delegated Act"]);
+  });
+
+  it("reads the stored schema config back and sends it with the next save", async () => {
+    const base = mockGet.getMockImplementation()!;
+    mockGet.mockImplementation(async (path: string) => {
+      const res = await base(path);
+      return path.includes("/api/rd-lab/workspaces/")
+        ? { data: { ...res.data, schema_config: { funnelParams: DEFAULT_FUNNEL_PARAMS, stdFields: DEFAULT_STD_FIELDS, customKpis: [], addonPresets: [], status: "Released" } } }
+        : res;
+    });
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
+  });
+
+  it("keeps Save Draft off until the workspace has loaded", async () => {
+    const base = mockGet.getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    mockGet.mockImplementation(async (path: string) => {
+      if (path.includes("/api/rd-lab/workspaces/")) await gate;
+      return base(path);
+    });
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("says so when a save, a graph synthesis or a run fails", async () => {
+    mockPut.mockRejectedValue(new Error("version conflict"));
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
+    expect(screen.getByRole("status").textContent).not.toContain("saved locally");
+  });
+
+  it("names the failure when discovery, graph synthesis or a run start is refused", async () => {
+    mockPost.mockRejectedValue(new Error("gateway down"));
+    vi.mocked(api.startThemeRun).mockRejectedValueOnce(new Error("no workers"));
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not reach discovery service"));
+    fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run not started: no workers"));
+    expect(screen.queryByLabelText("Live backend run status")).toBeNull();
+  });
+
+  it("reads a graph node without a status and a malformed stored schema without crashing", async () => {
+    const { api: a } = await import("../src/api/client");
+    vi.mocked(a.getThemeGraph).mockResolvedValue({ nodes: [{ node_id: "n1", preferred_label: "Bare node", kind: "Core" }], edges: [] });
+    mockGet.mockImplementation(async (path: string) =>
+      path.includes("/api/theme-graph/")
+        ? { data: { nodes: [{ node_id: "n1", preferred_label: "Bare node", kind: "Core" }], edges: [] } }
+        : { data: { taxonomy_id: "tax_h2", version: 1, sources: [], graph_enabled: true, roles: [], depth: 2, descoped_activity_ids: [], regions_excluded: [], sectors_excluded: [], data_rules: [], lifecycle_state: "draft", taxonomy_version: 1, reuse_cached_filings: true, thesis_text: "t", schema_config: { broken: true } } },
+    );
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Activity node Bare node" }));
+    expect(screen.getAllByRole("button", { name: "Approved" }).some((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+  });
 
   it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and opens Active Research Theme in Builder", async () => {
     renderWorkbench();

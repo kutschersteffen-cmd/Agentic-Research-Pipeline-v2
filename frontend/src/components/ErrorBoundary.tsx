@@ -5,6 +5,8 @@ interface State { error: Error | null }
 interface Props {
   children: ReactNode;
   resetKey?: unknown;
+  /** The boundary around the whole app (a crash in the rail, a list pane or the panel): the text cannot say the rest still works. */
+  root?: boolean;
   /** Called when "Try again" (or a change of address) clears an error, before the screen is rendered again. */
   onReset?: () => void;
 }
@@ -57,8 +59,10 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children;
     return (
       <div className="card" role="alert">
-        <h2>This screen stopped working</h2>
-        <p>Something went wrong while showing it. The rest of the app still works: try again, or open another screen.</p>
+        <h2>{this.props.root ? "The app stopped working" : "This screen stopped working"}</h2>
+        <p>{this.props.root
+          ? "Something went wrong while showing it. Try again, or reload the page."
+          : "Something went wrong while showing it. The rest of the app still works: try again, or open another screen."}</p>
         <button type="button" onClick={this.reset}>Try again</button>
         <details>
           <summary>Error details</summary>

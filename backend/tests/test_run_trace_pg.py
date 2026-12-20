@@ -142,6 +142,14 @@ async def test_progress_lists_every_company_with_its_five_stages(api, finished_r
         assert company["percent"] == 100.0
 
 
+async def test_a_completed_run_without_stage_events_shows_its_companies_as_done(api, run_store, settings, fake_llm):  # audit F4-05
+    llm = fake_llm({"ExtractionDraft": [_answers(c)[0] for c in ("c1", "c2")], "VerifierOutput": [_answers(c)[1] for c in ("c1", "c2")]})
+    run_id = await _run_extraction(run_store, settings, llm)  # the default recorder stores no stage events
+    body = api.get(f"/api/runs/{run_id}/progress").json()
+    assert [c["percent"] for c in body["companies"]] == [100.0, 100.0]
+    assert {s["status"] for c in body["companies"] for s in c["stages"].values()} == {"done"}
+
+
 async def test_a_failing_trace_store_never_fails_the_run(run_store, settings, fake_llm, monkeypatch, recorder):  # AC-8
     def boom(*_a, **_k):
         raise RuntimeError("database away")

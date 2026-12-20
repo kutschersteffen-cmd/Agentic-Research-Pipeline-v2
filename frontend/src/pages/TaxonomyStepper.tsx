@@ -52,6 +52,7 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
   const { current } = taxonomySteps({ versions, graph: graph.data ?? null, schema: !ratified ? undefined : schema.data && { release_flag: !!schema.data.release_flag } });
   const shown = step ? flowStepOf(step) : flowStepOf(current);
   const [activities, setActivities] = useState<ActivityDefinition[]>(latest.theme.activities);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new version or status resets the typed list
   useEffect(() => setActivities(latest.theme.activities), [latest.version, latest.status]);
   const showPanel = useContext(PanelShowContext);
   const [selectedId, setSelected] = useState<string | null>(null);
