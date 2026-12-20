@@ -27,7 +27,7 @@ def _index(dsn: str, name: str, *chunks: tuple[str, int, str, str]) -> str:
         s.flush()
         for i, (doc_type, page, text, doc_id) in enumerate(chunks):
             key = f"{company.id}-{i}"
-            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", ordinal=0, heading="h",
+            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", chunker_version="2", ordinal=0, heading="h",
                                        heading_path=[], role="body", level=1, kind="text", char_start=0, char_end=5,
                                        page_start=page, page_end=page))
             s.flush()

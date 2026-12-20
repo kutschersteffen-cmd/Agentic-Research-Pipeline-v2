@@ -3,7 +3,7 @@
 Spec: docs/superpowers/specs/2026-12-20-run-inputs-in-postgres.md. Idempotent (a table or index that exists is left
 alone). Imports nothing from `arp`. The downgrade drops both tables; the data is lost, the files are not written back.
 
-Revision ID: 0032_stw_policy_versions
+Revision ID: 0033_stw_policy_versions
 Revises: 0031_run_inputs
 Create Date: 2026-12-20
 """
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0032_stw_policy_versions"
-down_revision: str | Sequence[str] | None = "0031_run_inputs"
+revision: str = "0033_stw_policy_versions"
+down_revision: str | Sequence[str] | None = "0032_evidence_reindex"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
