@@ -65,7 +65,7 @@ def upgrade() -> None:
     # 6. the label a Desk upload was read with
     _run("ALTER TABLE desk_uploads ADD COLUMN IF NOT EXISTS parser_version text")
     # 7. what the owner sees
-    if not context.is_offline_mode():
+    if not context.is_offline_mode() and op.get_bind().execute(text("SELECT EXISTS (SELECT 1 FROM document_chunks)")).scalar_one():  # a new database has nothing to report
         undecided = op.get_bind().execute(text(
             "SELECT count(DISTINCT c.doc_id) FROM document_chunks c "
             "WHERE NOT EXISTS (SELECT 1 FROM document_index_state i WHERE i.doc_id = c.doc_id)")).scalar_one()
