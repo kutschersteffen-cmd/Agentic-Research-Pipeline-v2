@@ -125,6 +125,20 @@ def test_a_cancelled_plan_starts_no_step(store, pg):  # AC-10
     assert [j["status"] for j in _jobs(pg, plan_id)] == ["done"]
 
 
+def test_a_cancelled_plan_needs_no_runtime(store, pg, monkeypatch):  # AC-10
+    plan_id = _running(store)
+    job_id = enqueue_plan(store, plan_id)
+    cancel_plan(plan_id, store)
+
+    def broken(_settings):
+        raise RuntimeError("no model configured")
+
+    monkeypatch.setattr(plan_worker, "build_runtime", broken)
+    asyncio.run(run_now(get_settings(), [job_id]))
+    assert [j["status"] for j in _jobs(pg, plan_id)] == ["done"]
+    assert store.get(plan_id)["status"] == "cancelled"
+
+
 @pytest.mark.parametrize("blocked_kind, later_starts", [("extraction", 0), ("report_render", 1)])
 def test_a_job_that_lost_its_lease_leaves_the_plan_to_attempt_two(store, monkeypatch, blocked_kind, later_starts):
     plan_id = _running(store)

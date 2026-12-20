@@ -351,6 +351,8 @@ async def plan_run(params: dict) -> None:
     plan_id, stop = params["plan_id"], threading.Event()
     try:
         store = plan_worker.plan_store()
+        if store.get(plan_id)["status"] not in ("running", "awaiting_review"):
+            return  # cancelled or ended since it was queued: nothing to run, and no runtime to build
         steps, reviewed = plan_worker.build_runtime(get_settings())
         await _in_daemon_thread(run_plan, plan_id, store, steps, reviewed, return_at_gate=True, active_only=True, stop=stop)
     except PlanNotRunnable:
