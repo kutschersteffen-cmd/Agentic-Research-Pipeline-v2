@@ -42,6 +42,7 @@ VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
+TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -118,6 +119,9 @@ BUGS: list[dict] = [
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SR1-1", "file": SR_RULES, "find": 'return doc["status"] == "draft"', "replace": "return True", "test": SCREEN},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
+    {"id": "T1-1", "file": TURN_STORE, "find": 'if current is None or current["status"] != "running":', "replace": "if current is None:", "test": TURNS},
+    {"id": "T2-1", "file": TURN_STORE, "find": '"AND d.created_at < now() - make_interval(mins => :age) "', "replace": '"AND d.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
+    {"id": "T2-2", "file": TURN_STORE, "find": "d.payload->>'route' IN ({routes})", "replace": "d.payload->>'route' NOT IN ({routes})", "test": TURNS},
 ]
 # fmt: on
 
@@ -137,7 +141,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, TURNS):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

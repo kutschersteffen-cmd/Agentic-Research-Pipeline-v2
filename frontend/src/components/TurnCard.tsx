@@ -221,6 +221,9 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
       </>
     );
   }
+  if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
+    return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
+  }
   if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} />;
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;

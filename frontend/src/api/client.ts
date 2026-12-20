@@ -254,6 +254,11 @@ type FlowPatch = Omit<S["FlowPatch"], "schema_choice"> & {
   schema_choice?: (Omit<S["SchemaChoice"], "pinned"> & { pinned?: boolean }) | null;
 };
 
+/** One agent turn as stored: a code or plan turn is `running` until its job has written the outcome. */
+function getAgentTurn(turnId: string): Promise<AgentTurn> {
+  return typedApi.GET("/api/agent/turns/{turn_id}", { params: { path: { turn_id: turnId } } }).then((r) => unwrap(r) as AgentTurn);
+}
+
 export const api = {
   listPlans: () => request<Plan[]>("/api/plans"),
   getPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}`),
@@ -279,7 +284,7 @@ export const api = {
   streamAgentTurn: async (
     body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
     handlers?: {
-      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
+      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string }) => void;
       onDelta?: (text: string) => void;
     },
   ): Promise<AgentTurn> => {
@@ -293,6 +298,7 @@ export const api = {
     const decoder = new TextDecoder();
     let buffer = "";
     let doneTurn: AgentTurn | null = null;
+    let queuedTurnId: string | null = null; // a code or plan turn runs as a job: this id survives an API restart
     const handleFrame = (frame: string) => {
       let evName = "message";
       const dataLines: string[] = [];
@@ -303,7 +309,8 @@ export const api = {
       if (!dataLines.length) return;
       const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
       if (evName === "status") {
-        handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+        if (typeof payload.turn_id === "string") queuedTurnId = payload.turn_id;
+        handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string });
       } else if (evName === "delta" && typeof payload.text === "string") {
         handlers?.onDelta?.(payload.text);
       } else if (evName === "error") {
@@ -322,9 +329,11 @@ export const api = {
     }
     buffer += decoder.decode(); // a last frame the server closed the stream on, without its blank line
     if (buffer.trim()) handleFrame(buffer);
+    if (!doneTurn && queuedTurnId) return getAgentTurn(queuedTurnId); // the stream broke, the job did not: the caller polls it
     if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
     return doneTurn;
   },
+  getAgentTurn,
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>

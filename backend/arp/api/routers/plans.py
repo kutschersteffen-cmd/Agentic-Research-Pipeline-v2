@@ -10,11 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
-from arp.config import get_settings
 from arp.job_runtime.jobs import RunBusy
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
+from arp.orchestration.plan_planner import check_sources as _check_sources
+from arp.orchestration.plan_planner import current_planner_context as _context
 from arp.orchestration.plan_spec import RetiredPlanFormat
 from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
 from arp.orchestration.plan_worker import enqueue_plan, plan_store
@@ -55,25 +56,6 @@ def _current(store: PlanStore, plan_id: str) -> dict:
     if not plan_spec.is_plan(plan["script"]):
         raise HTTPException(409, plan_spec.RETIRED)
     return plan
-
-
-def _context() -> str:
-    from arp.orchestration.plan_planner import planner_context
-    from arp.storage.taxonomy_store import TaxonomyStore
-    from arp.universe import saved_universes
-
-    settings = get_settings()
-    return planner_context(
-        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
-        saved_universes(settings.runs_dir),
-    )
-
-
-def _check_sources(steps: list[dict]) -> list[str]:
-    """A plan may only name a saved universe."""
-    from arp.universe import universe_source_errors
-
-    return universe_source_errors(get_settings().runs_dir, steps)
 
 
 @router.post("")

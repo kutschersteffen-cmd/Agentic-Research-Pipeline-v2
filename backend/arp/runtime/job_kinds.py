@@ -28,6 +28,7 @@ PLAN_ATTEMPTS = 3  # attempts 2 and 3 resume: `run_plan` reuses the calls that f
 REFINE_TIMEOUT_S = 30 * 60
 DESK_UPLOAD_TIMEOUT_S = 60 * 60
 DESK_TURN_TIMEOUT_S = 30 * 60
+AGENT_TURN_TIMEOUT_S = 30 * 60  # a code or plan turn; one attempt, a lost worker fails the turn
 REVIEW_TIMEOUT_S = 15 * 60  # the run review and the Argus run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
@@ -161,6 +162,8 @@ def register_job_kinds() -> None:
                           on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,
                           on_fail=lambda p, _e: desk_turn.fail_turn(p["turn_id"]), sweep=desk_turn.sweep))
+    register_kind(JobKind("agent_turn", job_handlers.agent_turn, timeout_s=AGENT_TURN_TIMEOUT_S,
+                          on_fail=job_handlers.agent_turn_gave_up, sweep=job_handlers.sweep_agent_turns))
     register_kind(JobKind("run_review", job_handlers.run_review, timeout_s=REVIEW_TIMEOUT_S,
                           on_fail=job_handlers.run_review_gave_up, sweep=job_handlers.sweep_run_reviews))
     register_kind(JobKind("schema_draft", job_handlers.schema_draft, timeout_s=SCHEMA_DRAFT_TIMEOUT_S,
