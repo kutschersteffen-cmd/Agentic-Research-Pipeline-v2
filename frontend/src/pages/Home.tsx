@@ -54,10 +54,12 @@ export function HomePage() {
         </p>
       )}
       {running.length > 0 ? (
-        <table className="home-table">
-          <thead><tr><th>Run</th><th>Progress</th><th>Now</th></tr></thead>
-          <tbody>{running.map((r) => <RunningRow key={r.run_id} run={r} />)}</tbody>
-        </table>
+        <div className="home-scroll">
+          <table className="home-table">
+            <thead><tr><th>Run</th><th>Progress</th><th>Now</th></tr></thead>
+            <tbody>{running.map((r) => <RunningRow key={r.run_id} run={r} />)}</tbody>
+          </table>
+        </div>
       ) : (
         !error && <p className="home-none">{runs === null ? "Loading…" : "Nothing running."}</p>
       )}

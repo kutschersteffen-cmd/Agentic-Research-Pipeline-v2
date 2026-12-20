@@ -60,7 +60,7 @@ export function AuthoritativeSourcesPanel({ themeName, selectedSources, onToggle
         <p className="muted">No authoritative sources found for {themeName}.</p>
       )}
       {candidates.length > 0 && (
-        <ul className="tg-links" aria-label="Discovered authoritative sources">
+        <ul className="tl-sources-list" aria-label="Discovered authoritative sources">
           {candidates.map((c) => {
             const cid = c.candidate_id ?? c.url;
             const included = selectedSources.includes(c.name);

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
@@ -20,11 +20,13 @@ import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { RunsList } from "./components/workbench/RunsList";
 import { FlowStepList } from "./components/workbench/FlowStepList";
+import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
+import { computeStatusDots } from "./lib/workbenchGuidance";
 import { SlotListPane } from "./components/workbench/ListSlot";
 import { useInboxRows } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
@@ -64,6 +66,7 @@ import {
   MatchRun,
   ThemeLab,
   ThemeNew,
+  ThemeLabResearch,
 } from "./features/rd_lab";
 import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
@@ -294,7 +297,10 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
-  const listShown = !!list && !leftHidden;
+  const proposalDWorkbench = active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research";
+  const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
+  const listShown = !!list && !leftHidden && !autoHideLeft && !proposalDWorkbench;
+  const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
@@ -304,8 +310,8 @@ function App() {
     <PanelHideContext.Provider value={panel.hide}>
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
-      className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}`}
-      data-phone={showList ? "list" : "page"}
+      className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
+      data-phone={showList && !proposalDWorkbench ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compact ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
@@ -346,9 +352,10 @@ function App() {
               ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
               : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
           {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-          {list.workspace && list.workspace !== "rdLab" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+          {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
           <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} />
         </div>
       )}
@@ -380,8 +387,9 @@ function App() {
         {active === "argus" && route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
         {active === "argus" && route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
         {active === "argus" && !ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusView search={location.search} />)}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research" && <ThemeLab canAsk={canAsk} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
+        {active === "rdLab" && route.params[0] === "research" && <ThemeLabResearch />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "review" && <MatchReview key={route.params[1]} runId={route.params[1]} />}

@@ -105,6 +105,14 @@ _VOICE_RE = re.compile(r"\b(voice\s+ledger|fir\s+voice|voice\s+classif|l3\+|infl
 _VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:history|record|rationale|summary)|against\s+management|abstimmungs)\b", re.IGNORECASE)
 _ENG_RE = re.compile(r"\b(engag(?:ed|ement)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
 _POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
+_VDS_ANALYTICAL_RE = re.compile(
+    r"(§\d|\b(big\s+tech|mag\s*7|european\s+banks|dax\s*40|energy\s+majors|repeat\s+offend|consecutive\s+year|"
+    r"remediat|years?\s+in\s+a\s+row|split[\s-]vot|vote\s+differently|legal\s+entit|dws\s+investment\s+s\.?a\.?|"
+    r"peer\s+(?:bench|group|median|perform)|worst\s+and\s+best|best\s+and\s+worst|emerging\s+(?:topic|theme)|"
+    r"regional\s+(?:diverg|compar|bench)|board\s+independence|say[\s-]on[\s-]pay|climate\s+transition|"
+    r"shareholder\s+proposal|esg\s+pillar|guideline|timeline|equity\s+position|proxydesk)\b)",
+    re.IGNORECASE,
+)
 
 
 def try_fast_route(
@@ -129,6 +137,7 @@ def try_fast_route(
     has_vote = bool(_VOTE_RE.search(clean_q))
     has_eng = bool(_ENG_RE.search(clean_q))
     has_policy = bool(_POLICY_RE.search(clean_q))
+    has_vds_analytical = bool(_VDS_ANALYTICAL_RE.search(clean_q))
 
     portfolio_id = context.get("portfolio_id")
     base_scope: dict[str, Any] = {"portfolio_id": portfolio_id} if portfolio_id else {}
@@ -147,7 +156,7 @@ def try_fast_route(
             standalone_question=clean_q,
             reason="Fast-path parallel composite stewardship brief (stance + votes + engagements).",
         )
-    if has_vote and not has_eng and not has_policy and allowed("query_votes"):
+    if has_vote and not has_eng and not has_policy and not has_vds_analytical and allowed("query_votes"):
         return TurnRouting(
             route="read", capability="query_votes",
             args={**base_scope, "summary_only": True},
