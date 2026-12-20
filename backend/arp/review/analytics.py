@@ -35,16 +35,20 @@ def monthly_totals(run_store: RunStore, month: str) -> list[ReasonTotal]:
     caused, `user_id == "system"`) are not reviewer decisions and are left out."""
     counts: Counter[tuple] = Counter()
     for m in run_store.extraction_runs():
+        decisions = [
+            d for d in run_store.read_decisions(m.run_id)
+            if d.get("user_id") not in (None, "system") and d.get("reason_code") and str(d.get("decided_at", "")).startswith(month)
+        ]
+        if not decisions:  # most runs have none in a month: their (large) results are not read
+            continue
         joined = {}
-        for row in run_store.read_results(m.run_id):
+        for row in run_store.read_check_rows(m.run_id):
             for f in row.get("fields", []):
                 cites = f.get("citations") or []
                 joined[field_item_key(row.get("issuer_key", ""), f["field_id"], period_key(f))] = (
                     f["field_id"], (f.get("provenance") or {}).get("extractor_model"), cites[0].get("doc_type") if cites else None,
                 )
-        for d in run_store.read_decisions(m.run_id):
-            if d.get("user_id") in (None, "system") or not d.get("reason_code") or not str(d.get("decided_at", "")).startswith(month):
-                continue
+        for d in decisions:
             field_id, model, doc_type = joined.get(d["item_key"]) or (d["item_key"].rsplit(":", 2)[-2], None, None)
             counts[(field_id, model, doc_type, d["reason_code"])] += 1
     return [ReasonTotal(*k, n) for k, n in sorted(counts.items(), key=lambda kv: tuple("" if x is None else x for x in kv[0]))]
