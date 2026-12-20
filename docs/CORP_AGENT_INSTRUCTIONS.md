@@ -93,6 +93,8 @@ ARP_LAUNCH_POSTGRES=path
 # With the demo package (section 5a): the database the import fills, absolute path of ~/.arp/pgdata
 # ARP_POSTGRES_DSN=postgresql+psycopg://arp@/arp?host=<absolute path of ~/.arp>/pgdata
 
+# The launcher listens on 127.0.0.1 only (a Jupyter proxy reaches it there); set ARP_LAUNCH_BIND_HOST=0.0.0.0 only for a container that publishes the port
+
 # Real sign-in: the two lines `scripts/launch_jupyter.sh users` prints
 ARP_AUTH_MODE=local
 ARP_USERS_FILE=<absolute path of the repo>/config/users.json

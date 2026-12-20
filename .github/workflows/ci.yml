@@ -594,6 +594,12 @@ jobs:
           pip install pip-audit
           pip-audit $(grep -v '^[[:space:]]*#' ../.github/allowlists/pip-audit.txt | grep -v '^[[:space:]]*$' | awk '{print "--ignore-vuln " $1}')
 
+      # The corporate install resolves to constraints.txt, not to this CI environment: audit those pins too (about 1 minute).
+      - name: pip-audit (constraints.txt)
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: |
+          pip-audit -r constraints.txt --no-deps --disable-pip $(grep -v '^[[:space:]]*#' ../.github/allowlists/pip-audit.txt | grep -v '^[[:space:]]*$' | awk '{print "--ignore-vuln " $1}')
+
       - name: Generate SBOM (CycloneDX)
         run: |
           pip install cyclonedx-bom
