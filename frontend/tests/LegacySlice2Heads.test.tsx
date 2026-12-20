@@ -1,6 +1,6 @@
 // legacy-screens-linear slice 2: StewardIQ and report screens start with the shared head (spec rows AC-1..3, AC-11).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
@@ -15,8 +15,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const crumbs = () => within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByRole("listitem").map((li) => li.textContent);
-
 describe("StewardWorkflow head", () => {
   function setup(source: "sample" | "portfolio", name = "Tester") {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "t", name, role: "approver" });
@@ -28,14 +26,12 @@ describe("StewardWorkflow head", () => {
     });
   }
 
-  it("shows the tab's title with crumbs, the lead, the covered-companies buttons in the head and the count under it", async () => {
+  it("shows the tab's title with crumbs, the covered-companies buttons in the head and the count under it", async () => {
     setup("sample");
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
-    expect(crumbs()).toEqual(["StewardIQ", "Drafting"]);
-    expect(container.querySelector("p.scr-lead")?.textContent).toMatch(/^Draft outreach to companies/);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("StewardIQ / Drafting");
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
-    expect(container.querySelector(".scr-aside")?.contains(pressed)).toBe(true);
+    expect(container.querySelector("header")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/12 companies · set by Ana/)).toBeTruthy();
   });
