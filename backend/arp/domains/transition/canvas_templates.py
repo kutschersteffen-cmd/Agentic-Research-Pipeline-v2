@@ -29,7 +29,7 @@ CANVAS_TEMPLATES: list[CanvasTemplate] = [
                 "nodes": [
                     {"id": "n_amb", "kind": "indicator", "label": "2030 GHG Target (%)", "x": 40, "y": 40, "config": {"key": "tpt_4_3_ghg_2030_target_pct"}},
                     {"id": "n_cap", "kind": "indicator", "label": "Low-Carbon CapEx (%)", "x": 40, "y": 150, "config": {"key": "tpt_2_4_financial_plan_capex_pct"}},
-                    {"id": "n_fos", "kind": "indicator", "label": "Unabated Fossil CapEx (%)", "x": 40, "y": 260, "config": {"key": "tpt_2_3_policies_fossil_capex_pct"}},
+                    {"id": "n_fos", "kind": "indicator", "label": "Unabated Fossil CapEx (%)", "x": 40, "y": 260, "config": {"key": "tpt_2_3_policies_fossil_capex_pct"}},  # gitleaks:allow
                     {"id": "n_grp", "kind": "group", "label": "Core Transition Score", "x": 300, "y": 90, "config": {"mode": "weighted"}},
                     {"id": "n_rul", "kind": "rule", "label": "Fossil Cap Gate (≤ 45)", "x": 540, "y": 150, "config": {"op": "<", "threshold": 50, "action": "cap", "amount": 45}},
                     {"id": "n_bkt", "kind": "bucket", "label": "Rating Scale Output", "x": 790, "y": 150, "config": {}},
