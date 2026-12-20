@@ -1,44 +1,26 @@
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { useMe } from "../../lib/reviewer";
 import { isActive, newestFirst } from "../../lib/runTrace";
-import { PANE_MAX, PANE_MIN, usePaneWidth } from "../../lib/paneWidth";
 import { runListQuery } from "../../lib/sharedQueries";
 import { ARGUS_SCREENS } from "../../lib/sidebar";
 import { computeStatusDots } from "../../lib/workbenchGuidance";
-import { PaneGrip } from "../workbench/PaneGrip";
+import { LeftPane } from "../workbench/WorkbenchShell";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
-import { ArgusMeridianRightPane } from "./ArgusMeridianRightPane";
 import "../../styles/argusMeridian.css";
 
 interface Props {
   hash: string;
   search: string;
   inboxCount: number;
-  leftHidden: boolean;
-  contextPanelShown: boolean;
-  onSearch: () => void;
   onPick: () => void;
   children: ReactNode;
 }
 
-/** Full-height 3-Pane Hairline Workbench shell implementing Reference Prototype B (arpv2_workbench_v2.html).
- * Left Process Pane (228px) | Center Main Canvas (1fr) | Right Evidence/Context Pane (340px default, 280 to 560 px by drag or keyboard).
- * No redundant top bar: ACTIVE STUDY selector and workflow tree live inside the Left Process Pane. */
-export function ArgusMeridianShell({
-  hash,
-  search,
-  inboxCount,
-  leftHidden,
-  contextPanelShown,
-  onPick,
-  children,
-}: Props) {
-  const [rightOpen, setRightOpen] = useState(true);
-  const rightPane = usePaneWidth("argus");
-  const role = useMe()?.role ?? "analyst";
-
+/** Argus View's page frame (Reference Prototype B, arpv2_workbench_v2.html): the process pane goes to the shell's left column
+ * (`LeftPane`), the page fills the rest. What belongs to the current screen shows in the app's context panel, which stays closed
+ * until a pick (Steffen 2026-12-15). No top bar: the ACTIVE STUDY selector and the workflow tree live in the process pane. */
+export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children }: Props) {
   const runsQuery = useQuery(runListQuery);
   const flowsQuery = useQuery({
     queryKey: ["argus", "flows"],
@@ -72,13 +54,6 @@ export function ArgusMeridianShell({
   );
   const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : null;
 
-  // The pane beside the page shows only what belongs to the screen (Steffen 2026-12-15, F3-08): the stage waterfall of the run on
-  // Glasbox. Every other screen shows the picked item in the app's context panel, which stays closed until a pick.
-  const onGlasbox = parts[1] === "glasbox";
-  const showRight = onGlasbox && rightOpen && !contextPanelShown && !isFlowRoute;
-  // Leaving Glasbox and coming back opens the pane again, as it was never closed for good (F1-11).
-  useEffect(() => { if (!onGlasbox) setRightOpen(true); }, [onGlasbox]);
-
   const onSelectContext = useCallback((value: string) => {
     if (!value) return;
     if (value.startsWith("flow:")) {
@@ -97,43 +72,26 @@ export function ArgusMeridianShell({
     : activeRun ? `run:${activeRun.run_id}` : drafts[0] ? `flow:${drafts[0].flow_id}` : "";
 
   return (
-    <div className="ag-pd" data-testid="argus-meridian-workbench" style={{ ["--ag-right-w" as string]: `${rightPane.width}px` }}>
-      {!leftHidden && (
-          <ArgusMeridianLeftPane
-            hash={hash}
-            search={search}
-            runs={runs}
-            drafts={drafts}
-            inboxCount={inboxCount}
-            selectValue={selectValue}
-            onSelectContext={onSelectContext}
-            flowsFetching={flowsQuery.isFetching}
-            statusDots={statusDots}
-            onPick={onPick}
-          />
-      )}
-
+    <div className="ag-pd" data-testid="argus-meridian-workbench">
+      <LeftPane>
+        <ArgusMeridianLeftPane
+          hash={hash}
+          search={search}
+          runs={runs}
+          drafts={drafts}
+          inboxCount={inboxCount}
+          selectValue={selectValue}
+          onSelectContext={onSelectContext}
+          flowsFetching={flowsQuery.isFetching}
+          statusDots={statusDots}
+          onPick={onPick}
+        />
+      </LeftPane>
       <div className="ag-pd-main">
-        {onGlasbox && !rightOpen && !contextPanelShown && (
-          <button type="button" className="ag-pd-reopen" onClick={() => setRightOpen(true)}>Show stage waterfall</button>
-        )}
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
           {children}
         </Suspense>
       </div>
-
-      {showRight && (
-        <ArgusMeridianRightPane
-          hash={hash}
-          runs={runs}
-          drafts={drafts}
-          activeRun={activeRun}
-          inboxCount={inboxCount}
-          role={role}
-          onClose={() => setRightOpen(false)}
-          grip={<PaneGrip label="Resize evidence pane" side="left" value={rightPane.width} min={PANE_MIN} max={PANE_MAX} onChange={rightPane.setWidth} onReset={rightPane.reset} />}
-        />
-      )}
     </div>
   );
 }
