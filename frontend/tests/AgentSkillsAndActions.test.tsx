@@ -226,4 +226,18 @@ describe("Agent Skills & Kinetic Actions UI", () => {
     expect(calls[2]).toEqual({ url: "/api/semantic/actions/act_1/approve", body: JSON.stringify({ note: "Verified against 10-K" }) });
     expect(calls[3]).toEqual({ url: "/api/semantic/actions/act_1/reject", body: JSON.stringify({ note: "Duplicate" }) });
   });
+
+  it("approveOverride posts the letter the approver was shown (rating override, H2 AC-27b)", async () => {
+    const calls: { url: string; body?: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+        calls.push({ url: url.pathname, body: init?.body ? String(init.body) : undefined });
+        return json({});
+      }),
+    );
+    await api.approveOverride("rt_1", 2, "isin_DE000A", "BBB");
+    expect(calls).toEqual([{ url: "/api/ratings/rt_1/versions/2/overrides/isin_DE000A/approve", body: JSON.stringify({ letter: "BBB" }) }]);
+  });
 });

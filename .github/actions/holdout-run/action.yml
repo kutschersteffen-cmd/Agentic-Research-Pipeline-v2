@@ -2,7 +2,7 @@ name: Holdout run
 description: >-
   Starts this PR's app (Postgres service at localhost:5432 expected) and runs one part of the hidden tests: `own`
   (the PR's own spec rows) or a shard `K/6` of the full suite. The hidden tests are fetched after the app has started
-  and deleted at the end. A shard leaves its result lines in $RUNNER_TEMP/results/out.txt.
+  and deleted at the end. A shard leaves its result lines in $RUNNER_TEMP/results/out.txt and does not fail on a failing row (the ratchet decides).
 inputs:
   part: {description: "`own` or `K/6`", required: true}
   spec: {description: Spec slug (own), required: false}
@@ -75,5 +75,11 @@ runs:
           got=$(grep -cE '^[^ ]+ AC-[^ ]+: (pass|fail|skip)$' "$RUNNER_TEMP/own.txt" || true)
           if [ "$count" != "holdout rows: $got" ]; then echo "holdout rows: $got result lines, expected ${count#holdout rows: }"; exit 1; fi
         else
-          python .holdout/run.py --shard "$PART" | tee "$RUNNER_TEMP/out.txt"
+          # A failing row does not fail the shard: `Holdout acceptance` compares the failing rows with
+          # .github/holdout_known_failures.txt (holdout_ratchet.py). A shard that did not run at all (no shard line,
+          # no rows) still fails here, and rows that never reported fail the completeness check there.
+          if ! python .holdout/run.py --shard "$PART" | tee "$RUNNER_TEMP/out.txt"; then
+            grep -qE '^[^ ]+ AC-[^ ]+: (pass|fail|skip)$' "$RUNNER_TEMP/out.txt" || exit 1
+            echo "Some rows failed; the ratchet in Holdout acceptance decides."
+          fi
         fi

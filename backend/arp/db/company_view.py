@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
+from arp.db.company_merge import not_merged_away
 
 
 class IdentifierOut(BaseModel):
@@ -185,7 +186,7 @@ def named_by_people():
 def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
     q = q.strip()
     # a record named only by a UUID (a key, not a name) is not one a person picks; it stays readable by id
-    query = select(m.Company).where(named_by_people()).order_by(m.Company.name).limit(limit)
+    query = select(m.Company).where(named_by_people(), not_merged_away()).order_by(m.Company.name).limit(limit)
     if q:
         alias = select(m.CompanyIdentifier.company_id).where(
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q)}%")
@@ -193,7 +194,8 @@ def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
         query = query.where(or_(m.Company.name.ilike(f"%{q}%"), m.Company.id.in_(alias)))
     companies = session.scalars(query).all()
     ids = _identifiers(session, [c.id for c in companies])
-    return [CompanySearchHit(id=c.id, name=c.name, country=c.country, sector=c.sector, identifiers=ids[c.id]) for c in companies]
+    return [CompanySearchHit(id=c.id, name=c.name, country=c.country, sector=c.sector,
+                             identifiers=[i for i in ids[c.id] if i.scheme != m.IdScheme.MERGED_INTO]) for c in companies]
 
 
 def _holders(store, company_id: UUID, identifiers: list[IdentifierOut], today: date) -> list[HolderOut]:
@@ -211,18 +213,22 @@ def _holders(store, company_id: UUID, identifiers: list[IdentifierOut], today: d
                     return True
             elif (scheme, normalise_identifier(scheme, h.issuer_key)) in by_scheme:
                 return True
-        sec = store.get_security(h.security_id)
+        sec = securities.get(h.security_id) if universe else None
         return bool(sec and sec.company_id and normalise_identifier("UNIVERSE", sec.company_id) in universe)
 
+    securities = {s.security_id: s for s in store.list_securities()} if universe else {}
+
     out: list[HolderOut] = []
-    for holder in store.list_holders():
-        dates = [d for d in store.list_snapshot_dates(holder.holder_id, kind=holder.kind) if d <= today.isoformat()]
+    holders = [(h.holder_id, h.kind) for h in store.list_holders()]  # plus portfolios without a holder record (ETF imports)
+    holders += [(p.portfolio_id, "portfolio") for p in store.list_portfolios() if (p.portfolio_id, "portfolio") not in holders]
+    for holder_id, kind in holders:
+        dates = [d for d in store.list_snapshot_dates(holder_id, kind=kind) if d <= today.isoformat()]
         if not dates:
             continue
-        for h in store.load_snapshot(holder.holder_id, dates[-1], kind=holder.kind):
-            if matches(h):
-                out.append(HolderOut(holder_id=holder.holder_id, kind=holder.kind, as_of_date=dates[-1], weight_pct=h.weight_pct))
-                break
+        weights = [h.weight_pct for h in store.load_snapshot(holder_id, dates[-1], kind=kind) if matches(h)]
+        if weights:  # one issuer can be held in several positions (share classes, equity and bond)
+            known = [w for w in weights if w is not None]
+            out.append(HolderOut(holder_id=holder_id, kind=kind, as_of_date=dates[-1], weight_pct=sum(known) if known else None))
     return out
 
 

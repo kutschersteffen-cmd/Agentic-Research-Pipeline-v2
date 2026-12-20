@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BLANK_FIELDS, type Fields } from "../src/lib/frameworks";
+import { assessApi } from "../src/lib/frameworkAssess";
 import { TryOnCompany } from "../src/pages/transition/TryOnCompany";
 import { RatifyStep } from "../src/pages/transition/frameworks/RatifyStep";
 
@@ -33,8 +34,8 @@ vi.mock("../src/lib/frameworkAssess", async (importOriginal) => {
       stewardiq_grade: null,
       conclusion: "Credible, execution constrained",
       provisional: false,
-      components: [],
-      rules: [],
+      components: [{ id: "ambition", name: "Ambition", weight: 50, score: 60 }, { id: "levers", name: "Levers", weight: 50, score: null }],
+      rules: [{ index: 0, text: "Any pillar = Blocks → Cap the score at 55", fired: true, score_before: 78, score_after: 55 }],
       actions: [],
     }),
   },
@@ -43,27 +44,6 @@ vi.mock("../src/lib/frameworkAssess", async (importOriginal) => {
 
 vi.mock("../src/lib/referenceLibrary", () => ({
   referenceLibraryApi: {
-    whatIf: vi.fn().mockResolvedValue({
-      architecture: "pillar",
-      paradigm: "weighted",
-      final_score: 74,
-      grade: "B",
-      scale_min: 0,
-      scale_max: 100,
-      scale_unit: "%",
-      next_band_gap: 1,
-      mandatory_breaches: ["DNSH Climate"],
-      flat_matrix: [],
-      staged_staircase: [
-        { stage: 1, passed: 2, total: 2, pct: 100, unlocked: true, blockers: [] },
-        { stage: 2, passed: 1, total: 2, pct: 50, unlocked: false, blockers: ["TPI MQ-4"] },
-      ],
-      paradigm_comparison: [
-        { paradigm: "weighted", score: 74, grade: "B", note: "Arithmetic mean" },
-        { paradigm: "ladder", score: 70, grade: "B", note: "Gated ceiling" },
-      ],
-      glass_box_trace: ["Multi-Pillar (weighted): 74.00 -> B"],
-    }),
     specMdUrl: (id: string) => `/api/design-studio/frameworks/${id}/spec.md`,
     reportMdUrl: (id: string, ref: string) => `/api/design-studio/frameworks/${id}/companies/${ref}/report.md`,
   },
@@ -98,12 +78,16 @@ function RatifyHarness() {
 }
 
 describe("PR 4 — Glass-Box What-If Scorecard & ESMA Annex III Governance", () => {
-  it("runs ephemeral What-If overrides, handles invalid JSON, prints, and renders Stress Test, Staircase & Trace", async () => {
+  it("runs a what-if on the chosen company with the typed component scores and prints", async () => {
     const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const scoring = {
+      ...BLANK_FIELDS.scoring,
+      components: [{ id: "ambition", name: "Ambition", weight: 50, inputs: [] }, { id: "levers", name: "Levers", weight: 50, inputs: [] }],
+    };
     render(
       <QueryClientProvider client={qc}>
-        <TryOnCompany frameworkId="fw_climate_transition" scoring={BLANK_FIELDS.scoring} />
+        <TryOnCompany frameworkId="fw_climate_transition" scoring={scoring} />
       </QueryClientProvider>,
     );
 
@@ -111,25 +95,22 @@ describe("PR 4 — Glass-Box What-If Scorecard & ESMA Annex III Governance", () 
       expect(screen.getByRole("option", { name: "RWE AG" })).toBeTruthy();
     });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "isin_DE0007037129" } });
+    await waitFor(() => expect(screen.getByLabelText("Score")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: /Print \/ PDF/i }));
     expect(printSpy).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /Glass-Box What-If/i }));
-    const textarea = screen.getByLabelText(/What-If JSON overrides/i);
-    fireEvent.change(textarea, { target: { value: "{bad json" } });
-    fireEvent.click(screen.getByRole("button", { name: /Run What-If/i }));
-    expect(screen.getByRole("alert").textContent).toMatch(/valid JSON/i);
-
-    fireEvent.change(textarea, { target: { value: '{"ambition": 90}' } });
+    expect(screen.queryByLabelText(/JSON/i)).toBeNull();
+    expect((screen.getByLabelText("Ambition score") as HTMLInputElement).value).toBe("60");
+    expect((screen.getByLabelText("Levers score") as HTMLInputElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Ambition score"), { target: { value: "90" } });
     fireEvent.click(screen.getByRole("button", { name: /Run What-If/i }));
 
-    await waitFor(() => {
-      expect(screen.getByRole("table", { name: /5-Paradigm Stress Test/i })).toBeTruthy();
-      expect(screen.getByText(/Mandatory breaches: DNSH Climate/i)).toBeTruthy();
-      expect(screen.getByText(/Stage 2: 1\/2 \(50%\)/i)).toBeTruthy();
-      expect(screen.getByText(/Multi-Pillar \(weighted\): 74\.00 -> B/i)).toBeTruthy();
-    });
+    await waitFor(() => expect(screen.getByLabelText("What-If result")).toBeTruthy());
+    expect(vi.mocked(assessApi.tryScoring)).toHaveBeenLastCalledWith("fw_climate_transition", "isin_DE0007037129", scoring, { ambition: 90 });
+    expect(screen.getByLabelText("What-If result").textContent).toContain("RWE AG: Credibility 78.0 · Final 70.0 · Grade B");
+    expect(screen.getByLabelText("What-If rules").textContent).toBe("Any pillar = Blocks → Cap the score at 55 fired");
     printSpy.mockRestore();
   });
 

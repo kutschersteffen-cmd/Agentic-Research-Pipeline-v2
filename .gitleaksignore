@@ -50,3 +50,6 @@ dd75a616ebf0e87d9bbf7a1f178094e8cd3dc7ec:backend/arp/domains/transition/scoring_
 98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2598
 98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2691
 98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2922
+
+# False positive: a catalog indicator key in a canvas template ("key": "tpt_2_3_…"), not a secret. Also marked inline; PR #733 merges with a merge commit, so this SHA survives.
+ae3ec153cd214e4d059a983d42b5b93672e6cee5:backend/arp/domains/transition/canvas_templates.py:generic-api-key:32

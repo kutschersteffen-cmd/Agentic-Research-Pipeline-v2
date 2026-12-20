@@ -198,7 +198,7 @@ async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_
     assert len(starts) == 10
     ordered = sorted(starts)
     for prev, curr in zip(ordered, ordered[1:], strict=False):
-        assert curr - prev >= 0.099
+        assert curr - prev >= 0.09  # the limiter spaces calls 0.1 s; the handler's own clock runs a few ms early (B6-09)
 
 
 async def test_ac20_gdelt_parsing_unchanged(zero_retry_delays):
