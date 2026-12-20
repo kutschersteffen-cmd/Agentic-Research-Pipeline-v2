@@ -241,3 +241,23 @@ def test_company_names_come_from_the_database(client, pg):
     doc = Document(io.BytesIO(_export(client, "docx", QUANT).content))
     assert [c.text for c in doc.tables[0].rows[1].cells][1:3] == ["HSBC HOLDINGS PLC", "0.08945"]
     assert "HSBC HOLDINGS PLC" in _page_text(_export(client, "pdf", QUANT).content)[1]
+
+
+def test_an_id_column_never_replaces_a_name_column_that_is_there():
+    [(_, rows)] = answer_tables([{"largest_holding_company": "HSBC", "largest_holding_company_id": HSBC, "w": 1}], {HSBC: "X"})
+    assert rows == [{"largest_holding_company": "HSBC", "w": 1}]
+    [(_, rows)] = answer_tables([{"company": "HSBC", "company_id": HSBC}], {})
+    assert rows == [{"company": "HSBC"}]
+
+
+def test_excel_shows_a_fraction_with_its_digits(client):
+    body = {"question": "q", "result": [{"share": 0.0894479562067889, "value": 1234.5, "zero": 0.0}]}
+    sheet = load_workbook(io.BytesIO(_export(client, "xlsx", body).content))["Result"]
+    assert [sheet.cell(row=2, column=c).number_format for c in (1, 2, 3)] == ["General", "#,##0.00", "#,##0.00"]
+
+
+def test_control_characters_do_not_break_the_files(client):
+    body = {"question": "Bad\x01q", "narrative": "n\x0cn", "reason": "r\x01", "result": [{"name": "Bad\x01name\x0cff", "v": 1}]}
+    for fmt in ("docx", "pptx", "xlsx", "pdf"):
+        assert _export(client, fmt, body).status_code == 200, fmt
+    assert Document(io.BytesIO(_export(client, "docx", body).content)).tables[0].rows[1].cells[0].text == "Badnameff"

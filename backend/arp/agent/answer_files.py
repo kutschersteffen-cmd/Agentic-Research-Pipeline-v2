@@ -19,6 +19,7 @@ from arp.agent.answer_export import (
     narrative_text,
     plain_lines,
     today,
+    xml_safe,
 )
 from arp.core.errors import NotConfigured
 
@@ -50,13 +51,13 @@ def _set_cell(ws, row: int, col: int, value: Any) -> None:
     if isinstance(value, str) and value.startswith("="):
         cell.data_type = "s"
     if isinstance(value, float):
-        cell.number_format = "#,##0.00"
+        cell.number_format = "#,##0.00" if abs(value) >= 1 or value == 0 else "General"  # a fraction keeps its digits
 
 
 def _write(paragraph, text: str, size) -> None:
     """The text in one run with its own size (a paragraph-level font is ignored by PowerPoint)."""
     run = paragraph.add_run()
-    run.text = text
+    run.text = xml_safe(text)
     run.font.size = size
 
 

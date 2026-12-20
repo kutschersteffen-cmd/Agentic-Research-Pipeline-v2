@@ -20,6 +20,7 @@ MAX_ROWS = 100
 _FORMAT_RE = re.compile(r"\s*\[Output format:\s*([^\]]+)\]\s*$")
 _MARKERS_RE = re.compile(r"\*\*|`")
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in Word or PowerPoint XML
 
 
 class DisclosureBlockedError(ValueError):
@@ -38,8 +39,12 @@ def checked_scan(payload: dict[str, Any], *, allow_blocked: bool = False) -> Dis
     return scan
 
 
+def xml_safe(text: str) -> str:
+    return _CONTROL_RE.sub("", text)
+
+
 def pretty(key: str) -> str:
-    return key.replace("_", " ").title()
+    return xml_safe(key.replace("_", " ").title())
 
 
 def is_scalar(v: Any) -> bool:
@@ -53,7 +58,7 @@ def format_value(key: str, value: Any) -> str:
     if isinstance(value, bool):
         return "Yes" if value else "No"
     if isinstance(value, str):
-        return value
+        return xml_safe(value)
     if isinstance(value, int):
         text = str(value) if abs(value) < 10000 else f"{value:,}"
     elif isinstance(value, float):
@@ -75,7 +80,7 @@ def _float_text(v: float) -> str:
 
 def clean_question(payload: dict[str, Any]) -> tuple[str, str | None]:
     """The question without its `[Output format: …]` tail, and that format label."""
-    raw = str(payload.get("question") or "ARP Research Brief").strip()
+    raw = xml_safe(str(payload.get("question") or "ARP Research Brief")).strip()
     match = _FORMAT_RE.search(raw)
     return (_FORMAT_RE.sub("", raw).strip() or raw), (match.group(1).strip() if match else None)
 
@@ -107,15 +112,18 @@ def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
 
 def _column_names(columns: list[str]) -> dict[str, str | None]:
     """Old column -> shown column; a company id column is shown as the company (None = dropped, a name is there)."""
-    has_name = "name" in columns or "company_name" in columns
     shown: dict[str, str | None] = {}
     for col in columns:
         if col == "company_id":
-            shown[col] = None if has_name else "company"
+            target = "company"
+            drop = "name" in columns or "company_name" in columns or target in columns
         elif col.endswith("_company_id"):
-            shown[col] = col.removesuffix("_id")
+            target = col.removesuffix("_id")
+            drop = target in columns
         else:
             shown[col] = col
+            continue
+        shown[col] = None if drop else target
     return shown
 
 
@@ -169,10 +177,10 @@ def narrative_text(payload: dict[str, Any]) -> str:
     """The model's narrative, else the result's `answer_text`, else nothing."""
     narrative = payload.get("narrative")
     if isinstance(narrative, str) and narrative.strip():
-        return narrative
+        return xml_safe(narrative)
     result = payload.get("result")
     text = result.get("answer_text") if isinstance(result, dict) else None
-    return text if isinstance(text, str) and text.strip() else ""
+    return xml_safe(text) if isinstance(text, str) and text.strip() else ""
 
 
 def plain_lines(text: str) -> list[str]:
@@ -210,7 +218,7 @@ def footer_lines(payload: dict[str, Any], scan: DisclosureScanResult | None = No
     if scan and scan.findings:
         flagged = "; ".join(f"[{f.severity}] '{f.matched_text}'" for f in scan.findings)
         lines.append(f"Disclosure Language Review Notice: {flagged}.")
-    return lines
+    return [xml_safe(line) for line in lines]
 
 
 _CSS = """
