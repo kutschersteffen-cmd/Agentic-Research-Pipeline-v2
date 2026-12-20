@@ -353,3 +353,24 @@ def test_a_re_cut_embeds_the_passages_again_and_keeps_both_sets_of_vectors(monke
         funnel.passage_vectors(funnel.chunks_for([funnel_doc()]), store)
     assert [len(batch) for batch in embedded] == [1, 1]
     assert one(pg, "SELECT count(*) FROM chunk_embeddings") == 2
+
+
+def test_a_re_cut_with_more_sections_than_the_old_cut_is_deleted_whole_and_cut_again(before_migration, settings):
+    """Review of the build PR: main's re-cut reused the old section ids for the ordinals both cuts had, so only some of the
+    chunker-2 chunks were mis-attached. The migration must not leave the right half behind as an index nobody re-cuts."""
+    dsn = before_migration
+    put_section(dsn, "sec_key_pv1_0", "key", "pv1", None, 0, 0, len(TEXT))  # chunker 1's only section, reused by ordinal 0
+    put_chunk(dsn, "chk_d_pv1_1_0_90", "d", "c1", "key", "pv1", "1", "sec_key_pv1_0", 0, 90, "old cut")
+    put_chunk(dsn, "chk_d_pv1_2_0_7", "d", "c1", "key", "pv1", "2", "sec_key_pv1_0", 0, 7, "Cover.")  # mis-attached
+    for ordinal, (a, b) in enumerate(((7, 70), (70, len(TEXT))), start=1):  # new sections: attached right
+        put_section(dsn, f"sec_key_pv1_{ordinal}", "key", "pv1", None, ordinal, a, b)
+        put_chunk(dsn, f"chk_d_pv1_2_{a}_{b}", "d", "c1", "key", "pv1", "2", f"sec_key_pv1_{ordinal}", a, b, TEXT[a:b])
+    lines = upgrade(dsn).splitlines()
+    assert "evidence_reindex: deleted 3 chunks, 0 documents without index state" in lines
+    assert any("arp documents index --stale" in line for line in lines)
+    assert one(dsn, "SELECT count(*) FROM document_chunks WHERE chunker_version = '2'") == 0
+    assert one(dsn, "SELECT count(*) FROM document_chunks WHERE chunker_version = '1'") == 1
+    doc = SourceDocument(doc_id="d", company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="d", full_text=TEXT,
+                         content_key="key", parser_version="pv1")
+    assert index_documents([doc], settings, embed=False).documents == 1  # not skipped as "indexed"
+    assert [h.text for h in find_evidence(EvidenceRequest(company_id="c1", query="Cover", profile="fulltext", k=3), settings).passages]

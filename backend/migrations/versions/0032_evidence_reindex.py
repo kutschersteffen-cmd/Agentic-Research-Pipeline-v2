@@ -35,13 +35,18 @@ def _run(sql: str) -> int:
 
 def upgrade() -> None:
     _run("ALTER TABLE document_sections ADD COLUMN IF NOT EXISTS chunker_version text")
-    # 1. a section takes the lowest chunker among the chunks that sit in it (the chunk that created it was the first)
+    # 1. a section takes the lowest chunker among the chunks that sit in it (the chunk that created it was the first;
+    #    versions are plain numbers, so a shorter string is an earlier one)
     _run("UPDATE document_sections s SET chunker_version = c.v FROM "
-         "(SELECT section_id, min(chunker_version) AS v FROM document_chunks GROUP BY section_id) c "
-         "WHERE c.section_id = s.section_id AND s.chunker_version IS NULL")
-    # 2. the chunks of another chunker that were attached to it (B2-B03)
-    deleted = _run("DELETE FROM document_chunks c USING document_sections s "
-                   "WHERE s.section_id = c.section_id AND s.chunker_version <> c.chunker_version")
+         "(SELECT section_id, (array_agg(chunker_version ORDER BY length(chunker_version), chunker_version))[1] AS v "
+         "FROM document_chunks GROUP BY section_id) c WHERE c.section_id = s.section_id AND s.chunker_version IS NULL")
+    # 2. the chunks of another chunker that were attached to it (B2-B03). A cut with one such chunk is deleted whole:
+    #    a re-cut that found more sections than the old one has some chunks attached right and some wrong, and the
+    #    half that is left would count as indexed (`--stale` then re-cuts the document, reusing the stored vectors)
+    deleted = _run("DELETE FROM document_chunks c WHERE EXISTS (SELECT 1 FROM document_chunks x "
+                   "JOIN document_sections s ON s.section_id = x.section_id WHERE x.doc_id = c.doc_id "
+                   "AND x.parser_version = c.parser_version AND x.chunker_version = c.chunker_version "
+                   "AND s.chunker_version <> x.chunker_version)")
     # 3. sections nobody uses; the rest without a chunk take chunker "1"
     _run("DELETE FROM document_sections s WHERE NOT EXISTS (SELECT 1 FROM document_chunks c WHERE c.section_id = s.section_id) "
          "AND NOT EXISTS (SELECT 1 FROM section_hits h WHERE h.section_id = s.section_id)")
@@ -65,6 +70,8 @@ def upgrade() -> None:
             "SELECT count(DISTINCT c.doc_id) FROM document_chunks c "
             "WHERE NOT EXISTS (SELECT 1 FROM document_index_state i WHERE i.doc_id = c.doc_id)")).scalar_one()
         print(f"evidence_reindex: deleted {deleted} chunks, {undecided} documents without index state")  # noqa: T201
+        if deleted or undecided:
+            print("evidence_reindex: run `arp documents index --stale` now; until then those documents are not found by search")  # noqa: T201
 
 
 def downgrade() -> None:

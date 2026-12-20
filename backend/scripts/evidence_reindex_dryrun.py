@@ -4,7 +4,8 @@
 
 Counts, from the stored chunks alone, so it gives the same answer at the revision before the migration and after it
 (after it: nothing is left to delete):
-  chunks     the chunks that sit in a section of another chunker than their own (the migration deletes them), and
+  chunks     the chunks of every cut (document, parser version, chunker) that has a chunk in a section of another chunker
+             than its own (the migration deletes the whole cut; the vectors stay), and
   documents  the documents that have chunks of several parser versions and no `document_index_state` row (the migration
              cannot tell which version they are read under; `arp documents index --stale` decides it afterwards).
 Spec: docs/superpowers/specs/2026-12-20-evidence-reindex.md, D5b.
@@ -16,9 +17,11 @@ import argparse
 
 _CHUNKS = """
 SELECT company_id, count(*) FROM (
-  SELECT company_id, chunker_version, min(chunker_version) OVER (PARTITION BY section_id) AS section_chunker
-  FROM document_chunks) c
-WHERE chunker_version <> section_chunker GROUP BY company_id
+  SELECT company_id, bool_or(chunker_version <> section_chunker) OVER (PARTITION BY doc_id, parser_version, chunker_version) AS bad
+  FROM (SELECT company_id, doc_id, parser_version, chunker_version,
+               first_value(chunker_version) OVER (PARTITION BY section_id ORDER BY length(chunker_version), chunker_version) AS section_chunker
+        FROM document_chunks) c) b
+WHERE bad GROUP BY company_id
 """
 _DOCS = """
 SELECT company_id, count(*) FROM (
