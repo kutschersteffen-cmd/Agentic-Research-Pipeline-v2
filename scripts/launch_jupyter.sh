@@ -14,6 +14,7 @@
 # ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
+# The API runs ARP_API_WORKERS uvicorn processes (default 4; each holds its own house universe, about 0.8 GB at 4,000 companies).
 # The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE,
 # or the lean one in $ARP_LAUNCH_HOME/pyodide/);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
@@ -261,7 +262,8 @@ case "${1:-}" in
       VITE_API_BASE=. npm run build >"$state/build.log" 2>&1 || { stop; echo "frontend build failed, see $state/build.log" >&2; exit 1; }
     fi
     cd "$root/backend"
-    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" >"$log" 2>&1 &
+    workers=$(setting ARP_API_WORKERS)
+    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" --workers "${workers:-4}" >"$log" 2>&1 &
     echo $! >"$pidfile"
     for _ in $(seq 1 120); do
       if curl -sf --noproxy '*' "http://127.0.0.1:$port/api/health" >/dev/null; then
