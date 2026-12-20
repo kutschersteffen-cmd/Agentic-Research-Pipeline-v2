@@ -50,7 +50,7 @@ const RESEARCH_PRESETS: Array<{ id: string; label: string; questionIds: string[]
   { id: "governance", label: "Governance & MNPI", questionIds: ["Q12", "Q13", "Q14", "Q15", "Q16"] },
 ];
 
-export interface ThemeLabResearchPaneProps {
+export interface ResearchStepsPaneProps {
   step: 1 | 2 | 3 | 4 | 5;
   onChangeStep: (step: 1 | 2 | 3 | 4 | 5) => void;
   activeThemeName: string;
@@ -61,7 +61,7 @@ export interface ThemeLabResearchPaneProps {
 }
 
 /** Full 5-step Research Workbench embedded inside the 3-pane Proposal D shell. */
-export function ThemeLabResearchPane({
+export function ResearchStepsPane({
   step,
   onChangeStep,
   activeThemeName,
@@ -69,7 +69,7 @@ export function ThemeLabResearchPane({
   issuers,
   onInspectCitation,
   onNotify,
-}: ThemeLabResearchPaneProps) {
+}: ResearchStepsPaneProps) {
   const [questions, setQuestions] = useState<ResearchQuestionItem[]>(RESEARCH_CORE_QUESTIONS);
   const [selectedIds, setSelectedIds] = useState<string[]>(["Q1", "Q5", "Q6", "Q8", "Q9", "Q12", "Q16"]);
   const [customTitle, setCustomTitle] = useState("");

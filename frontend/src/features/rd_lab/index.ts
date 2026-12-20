@@ -13,6 +13,5 @@ export const Drivers = lazy(() => import("../../pages/Drivers").then((x) => ({ d
 export const DriverPage = lazy(() => import("../../pages/DriverPage").then((x) => ({ default: x.DriverPage })));
 export const ThemeLab = lazy(() => import("../../pages/ThemeLab").then((x) => ({ default: x.ThemeLab })));
 export const ThemeNew = lazy(() => import("../../pages/ThemeNew").then((x) => ({ default: x.ThemeNew })));
-export const ThemeLabResearch = lazy(() => import("../../pages/ThemeLabResearch").then((x) => ({ default: x.ThemeLabResearch })));
 export const MatchRun = lazy(() => import("../../pages/MatchCompanies").then((x) => ({ default: x.MatchRun })));
 export const MatchReview = lazy(() => import("../../pages/MatchCompanies").then((x) => ({ default: x.MatchReview })));

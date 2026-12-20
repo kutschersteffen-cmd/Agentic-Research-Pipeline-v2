@@ -1,7 +1,7 @@
 import "../styles/themeLabProposalD.css";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
@@ -29,7 +29,7 @@ import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSte
 import {
   ThemeLabGlasboxPane,
   ThemeLabPortfoliosPane,
-  ThemeLabResearchPane,
+  ResearchStepsPane,
   ThemeLabReviewQueuePane,
   type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
@@ -79,6 +79,18 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
+const SCREEN_SEGMENTS: WorkbenchScreen[] = ["glasbox", "review", "portfolio"];
+
+/** The workbench screen an address names: `#/rdLab`, `/builder/<1-4>`, `/research/<1-5>`, `/glasbox`, `/review`, `/portfolio`. */
+function parseThemeLabPath(pathname: string): { screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+  const [, , seg, num] = pathname.split("/");
+  const n = Number(num);
+  if (seg === "builder") return { screen: "builder", builderStep: (n >= 1 && n <= 4 ? n : 1) as BuilderStep, researchStep: 1 };
+  if (seg === "research") return { screen: "research", builderStep: 1, researchStep: (n >= 1 && n <= 5 ? n : 1) as ResearchStepNum };
+  const screen = SCREEN_SEGMENTS.find((x) => x === seg) ?? "overview";
+  return { screen, builderStep: 1, researchStep: 1 };
+}
+
 /** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
  * the review queue about the audit trail; every other screen about its scope. */
 function inspectorFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): InspectorPane {
@@ -121,9 +133,20 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphQ = useThemeGraph(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
 
   // Navigation & shell state
-  const [screen, setScreen] = useState<WorkbenchScreen>("overview");
-  const [builderStep, setBuilderStep] = useState<BuilderStep>(1);
-  const [researchStep, setResearchStep] = useState<ResearchStepNum>(1);
+  // Screen and step are the address (`#/rdLab/builder/2`), so a reload or a shared link opens the same place (spec workbench-shell 3.5).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { screen, builderStep, researchStep } = parseThemeLabPath(location.pathname);
+  const lastStep = useRef({ builder: 1, research: 1 });
+  if (screen === "builder") lastStep.current.builder = builderStep;
+  if (screen === "research") lastStep.current.research = researchStep;
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number) => {
+    const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
+    navigate(to === "overview" ? "/rdLab" : n === undefined ? `/rdLab/${to}` : `/rdLab/${to}/${n}`);
+  });
+  const setScreen = (to: WorkbenchScreen) => goTo(to);
+  const setBuilderStep = (n: number) => goTo("builder", n);
+  const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
   // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
@@ -438,7 +461,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     : null;
 
   // Radar candidates table
-  const location = useLocation();
   const radarThemes: RadarTheme[] = useMemo(() => flaggedFirst(radarQ.data?.themes ?? []), [radarQ.data]);
   const selectedCandidateId =
     new URLSearchParams(location.search).get("candidate") ?? parseCandidateParam();
@@ -518,12 +540,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { setScreen("builder"); setBuilderStep(1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { setScreen("builder"); setBuilderStep(2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { setScreen("builder"); setBuilderStep(3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { setScreen("builder"); setBuilderStep(4); } },
-    { label: "Research Step 1: Select Questions", run: () => { setScreen("research"); setResearchStep(1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { setScreen("research"); setResearchStep(4); } },
+    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
@@ -567,12 +589,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           onToggleResearch={() => setResearchOpen((v) => !v)}
           onScreen={setScreen}
           onBuilderStep={(st) => {
-            setScreen("builder");
-            setBuilderStep(st);
+            goTo("builder", st);
           }}
           onResearchStep={(st) => {
-            setScreen("research");
-            setResearchStep(st);
+            goTo("research", st);
           }}
           stepDots={stepDots}
           researchDots={researchDots}
@@ -628,8 +648,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   label: "Publish theme",
                   disabled: readOnly,
                   onSelect: () => {
-                    setScreen("builder");
-                    setBuilderStep(4);
+                    goTo("builder", 4);
                     showToast(
                       role === "approver"
                         ? "Ready to ratify and publish theme in Step 4."
@@ -685,8 +704,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("research");
-                    setResearchStep(1);
+                    goTo("research", 1);
                   }}
                 >
                   Open Research →
@@ -722,8 +740,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("builder");
-                    setBuilderStep(1);
+                    goTo("builder", 1);
                   }}
                 >
                   Open Theme Builder →
@@ -777,8 +794,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               className={`click${isSelected ? " sel" : ""}`}
                               onClick={() => {
                                 setSelectedThemeId(t.taxonomy_id);
-                                setScreen("builder");
-                                setBuilderStep(1);
+                                goTo("builder", 1);
                               }}
                             >
                               <td>
@@ -805,8 +821,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={() => {
                                     setSelectedThemeId(t.taxonomy_id);
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Builder →
@@ -932,8 +947,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Open in Builder
@@ -1161,7 +1175,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "research" && (
               <div className="tl-pd-pad">
-                <ThemeLabResearchPane
+                <ResearchStepsPane
                   step={researchStep}
                   onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}

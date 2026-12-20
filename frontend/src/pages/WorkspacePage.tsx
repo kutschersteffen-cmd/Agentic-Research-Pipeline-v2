@@ -24,7 +24,7 @@ import { RunProcess, stepView, useActivity, useHouseFlow, writeWalk } from "./Pr
 
 /** The head's two buttons, by workspace: the way to start work and the way to the main screen. */
 const HEAD_BUTTONS: Record<Exclude<WorkspaceId, "transitionIntel" | "dataHub">, [primary: [string, string], ghost: [string, string]]> = {
-  rdLab: [["New theme →", "#/taxonomy/new"], ["Open Theme Radar", "#/emergingThemes"]],
+  rdLab: [["New theme →", "#/rdLab/new"], ["Open Theme Radar", "#/emergingThemes"]],
   stewardiq: [["New engagement →", "#/engagements"], ["Open ProxyBeacon", "#/proxybeacon"]],
   argus: [["New extraction run", "#/argus/new"], ["Open Research Desk", "#/argus/desk"]],
 };

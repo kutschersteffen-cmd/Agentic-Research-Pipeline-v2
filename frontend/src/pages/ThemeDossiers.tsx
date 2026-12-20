@@ -90,46 +90,16 @@ function DossierList({ onAsk }: { onAsk?: (question: string) => void }) {
   const [items, setItems] = useState<DossierItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showShelved, setShowShelved] = useState(false);
-  const [name, setName] = useState("");
-  const [taxonomyId, setTaxonomyId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const taxonomies = useTaxonomies();
-
   useEffect(() => {
     api.listDossiers().then((r) => setItems(r.items), (err: Error) => setError(err.message));
   }, []);
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setCreateError(null);
-    try {
-      window.location.hash = dossierHref((await api.createDossier(name, taxonomyId || null)).dossier_id);
-    } catch (err) {
-      setCreateError((err as Error).message);
-      setBusy(false);
-    }
-  }
 
   const shown = visibleDossiers(items ?? [], showShelved);
   return (
     <div className="page scr-page rdl-themes">
       <RdLabHead title="Theme dossiers" purpose="One record per theme: where it stands in the four research steps and what waits on someone." />
       {onAsk && <AskBanner onAsk={onAsk} />}
-      <form className="card" onSubmit={create} aria-label="New theme">
-        <h2>New theme</h2>
-        <div className="inline-fields">
-          <label htmlFor="dossier-name">Name</label>
-          <input id="dossier-name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <label htmlFor="dossier-taxonomy">Taxonomy</label>
-          <TaxonomySelect id="dossier-taxonomy" value={taxonomyId} onChange={setTaxonomyId} taxonomies={taxonomies} optional />
-          <button type="submit" disabled={busy || !name.trim()}>
-            Create
-          </button>
-        </div>
-      </form>
-      {createError && <p className="error-text" role="alert">The dossier could not be created: {createError}.</p>}
+      <p><a href="#/rdLab/new">New theme</a></p>
       {error && <p className="error-text" role="alert">Dossiers could not be loaded: {error}.</p>}
       <label>
         <input type="checkbox" checked={showShelved} onChange={(e) => setShowShelved(e.target.checked)} /> Show shelved

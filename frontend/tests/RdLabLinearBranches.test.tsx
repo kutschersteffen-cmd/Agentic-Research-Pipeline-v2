@@ -13,13 +13,12 @@ afterEach(() => {
 });
 
 describe("R&D Lab pages in the Linear look", () => {
-  it("Theme Builder: the universe card is wide and numbered 3 once a theme is drafted", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    vi.spyOn(api, "decomposeTheme").mockResolvedValue({ name: "Grid", description: "d", activities: [] } as never);
-    render(<ThemeBuilder />);
+  it("Theme Builder: the universe card is wide and numbered 3 once a theme is loaded", async () => {
+    const tax = { taxonomy_id: "t1", name: "Grid", version: 1, status: "ratified", derivation_method: "manual", theme: { name: "Grid", description: "d", activities: [] } };
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [tax] } as never);
+    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [tax] } as never);
+    render(<ThemeBuilder pendingTaxonomyId="t1" onPendingTaxonomyTaken={() => {}} />);
     expect(screen.getByRole("heading", { name: "2. Choose the company universe" }).closest("section")!.className).not.toContain("tb-wide");
-    fireEvent.change(screen.getByLabelText("Macro theme name"), { target: { value: "Grid" } });
-    fireEvent.click(screen.getByRole("button", { name: "Decompose into activities" }));
     const heading = await screen.findByRole("heading", { name: "3. Choose the company universe" });
     expect(heading.closest("section")!.className).toContain("tb-wide");
   });

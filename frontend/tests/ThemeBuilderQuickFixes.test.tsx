@@ -25,10 +25,11 @@ afterEach(() => {
 });
 
 describe("ThemeBuilder quick fixes", () => {
-  it("starts empty and keeps Decompose off until a name is typed", () => {
+  it("starts empty with a Theme picker and keeps Load off until a theme is chosen", () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     render(<ThemeBuilder />);
-    expect((screen.getByRole("button", { name: "Decompose into activities" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("combobox", { name: "Theme" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Load" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("sorts by strongest exposure first, then confidence, then name, with readable labels and percent layers", async () => {
