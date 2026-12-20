@@ -81,6 +81,10 @@ describe("ProxyBeacon key figures and tabs", () => {
     expect(await screen.findByText(/Version 0 · active · bundled draft\. 3 positions, 2 checked automatically\. Illustrative draft/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "60" } });
     expect(await screen.findByText("min_attendance_pct 75 → Fires: against")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    expect(await screen.findByText("Thresholds")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Guidelines & backtest/i }));
+    expect((await screen.findAllByText("House voting guidelines")).length).toBeGreaterThan(0);
   });
 
   it("activation needs an approver other than the saver", async () => {

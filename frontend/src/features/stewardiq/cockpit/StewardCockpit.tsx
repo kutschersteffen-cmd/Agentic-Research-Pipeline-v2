@@ -1,11 +1,13 @@
+import "../../../styles/argusScreens.css";
+import "../../../styles/stewardMeridian.css";
 import "../../../styles/stewardCockpit.css";
 import { useContext, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { DotStepper } from "../../../components/workbench/DotStepper";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
-import { ScreenHead } from "../../../components/ScreenHead";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { AskPanelContext } from "../../../lib/useAskChat";
 import { engagementKeys } from "../engagements/api";
@@ -13,7 +15,7 @@ import { dateText, errorDetail, voteKeys, votesApi } from "../proxybeacon/votes"
 
 // All meetings, not only the open ones: the votes decided this year and the meetings nobody has touched yet count too.
 const allMeetings = () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 1000 } } }).then((r) => unwrap(r));
-const DETAIL_CAP = 100; // one request per meeting: the For and Abstain counts read the latest 100 of this year
+const DETAIL_CAP = 20; // cap per-meeting detail fetches; full multi-year analytics live in ProxyDesk
 import { openIssues } from "../../../lib/engagements";
 import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, votingThisYear, windowOf, type Segment } from "../../../lib/stewardCockpit";
 import type { EngagementRecord } from "../../../types";
@@ -137,8 +139,10 @@ export function StewardCockpit() {
   useContextSelection(panelSelection);
 
   return (
-    <div className="page scr-page sc-page">
-      <ScreenHead workspace={["StewardIQ", "#/stewardiq"]} crumbs={[["Overview"]]} title="StewardIQ" lead="Votes and engagements coming up, and where the pipeline stands." />
+    <section className="page scr scr-page sc-page st-meridian">
+      <ArgusScreenHead screen="StewardIQ" crumbs="Overview">
+        <a className="st-ghost" href="#/proxybeacon/analytics">Open ProxyDesk</a>
+      </ArgusScreenHead>
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
       <KeyFigures figures={[
         { label: "Companies engaged", value: String(figures.companies) },
@@ -181,7 +185,7 @@ export function StewardCockpit() {
 
       <section aria-labelledby="sc-stats">
         <h2 id="sc-stats">Statistics</h2>
-        <div className="sc-segment" role="group" aria-label="Group by">
+        <div className="sc-segment st-seg" role="group" aria-label="Group by">
           {SEGMENTS.map((s) => <button key={s} type="button" className={s === segment ? "nav-tab active" : "nav-tab"} aria-pressed={s === segment} onClick={() => setSegment(s)}>{s}</button>)}
         </div>
         <table className="data-table">
@@ -195,7 +199,12 @@ export function StewardCockpit() {
 
       <section aria-labelledby="sc-voting">
         <h2 id="sc-voting">Voting</h2>
-        {thisYear.length > DETAIL_CAP && <p className="muted">For and Abstain count the latest {DETAIL_CAP} of {thisYear.length} meetings this year.</p>}
+        {thisYear.length > DETAIL_CAP && (
+          <p className="muted">
+            For and Abstain count the latest {DETAIL_CAP} of {thisYear.length} meetings this year.{" "}
+            <a href="#/proxybeacon/analytics">Open full multi-year analytics in ProxyDesk</a>
+          </p>
+        )}
         <KeyFigures figures={[{ label: "For", value: String(voting.for) }, { label: "Against", value: String(againstAll) }, { label: "Abstain", value: String(voting.abstain) }]} />
       </section>
 
@@ -203,6 +212,6 @@ export function StewardCockpit() {
         <h2 id="sc-pipe">Pipeline</h2>
         <DotStepper horizontal steps={steps.map((s) => ({ label: `${s.label} · ${s.count}`, state: s.count > 0 ? "done" : "idle" }))} />
       </section>
-    </div>
+    </section>
   );
 }

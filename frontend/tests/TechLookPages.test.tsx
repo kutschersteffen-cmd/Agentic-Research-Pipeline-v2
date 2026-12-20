@@ -128,7 +128,7 @@ describe("StewardIQ page titles (F8)", () => {
     vi.spyOn(api, "getHouseUniverse").mockResolvedValue({ source: "sample", issuers: 3, set_by: null } as never);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
     render(<StewardWorkflow />);
-    expect(screen.getByRole("heading", { level: 1, name: "Drafting" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Drafting/ })).toBeTruthy();
   });
 });
 

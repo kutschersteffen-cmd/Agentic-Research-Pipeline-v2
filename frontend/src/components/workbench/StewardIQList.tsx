@@ -1,3 +1,4 @@
+import "../../styles/stewardMeridian.css";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { analyticsApi, analyticsKeys } from "../../features/stewardiq/proxybeacon/analyticsApi";
@@ -7,14 +8,15 @@ import { screenMeta, WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/
 
 const PROXYBEACON_SUBS = [
   { href: "#/proxybeacon", label: "Ballots & grounding" },
-  { href: "#/proxybeacon/analytics", label: "Analytics & Studio" },
+  { href: "#/proxybeacon/analytics", label: "ProxyDesk · Analytics" },
   { href: "#/proxybeacon/lab", label: "SEC lab" },
   { href: "#/proxybeacon/policy", label: "Policy & backtest" },
   { href: "#/proxybeacon/shadow", label: "Shadow & audit" },
 ] as const;
 
-/** StewardIQ's left navigation panel (matching ThemeLabList & Argus ListPane):
- * workspace screens with a collapsible ProxyBeacon sub-tree, collapsible Dashboards list, and pinned Done-when footer. */
+/** StewardIQ's left navigation panel (Meridian × Argus Flow):
+ * locked 44px head with steel square, workspace screens with live status dots & collapsible ProxyBeacon/ProxyDesk sub-tree,
+ * collapsible Dashboards list, and pinned Done-when footer. */
 export function StewardIQList({ hash, search, onPick, statusDots }: { hash: string; search: string; onPick: () => void; statusDots?: Record<string, ScreenDotState> }) {
   const [pbOpen, setPbOpen] = useState(true);
   const [dashOpen, setDashOpen] = useState(true);
@@ -36,10 +38,13 @@ export function StewardIQList({ hash, search, onPick, statusDots }: { hash: stri
   const dashboards = dashboardsQ.data ?? [];
 
   return (
-    <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <div className="wb-list-body">
+    <aside className="wb-list st-nav" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <div className="st-nav-head">
+        <span className="st-nav-sq" aria-hidden="true" />
         <h2><a href="#/stewardiq">StewardIQ</a></h2>
+      </div>
 
+      <div className="wb-list-body st-nav-body">
         {groups.map((g) => (
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
