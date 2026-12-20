@@ -115,6 +115,15 @@ def _offline_evidence_models(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_evidence_caches():
+    """The evidence service keeps token data and query vectors per process; many tests replace the embedder with their
+    own vectors, so an entry of one test must never reach the next."""
+    from arp.retrieval import evidence
+
+    evidence.clear_caches()
+
+
+@pytest.fixture(autouse=True)
 def _no_remote_compute(monkeypatch):
     """A developer's backend/.env may name the Cloud Run compute services
     (arp/compute/); tests never send work there. Tests of the cloud path
