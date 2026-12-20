@@ -57,8 +57,8 @@ async def start_identity_run(
 def get_identity_results(
     run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
-    rows = run_store.read_results(run_id)
-    return {"total": len(rows), "results": rows[offset : offset + limit]}
+    total, rows = run_store.read_results_page(run_id, offset, limit)
+    return {"total": total, "results": rows}
 
 
 @router.get("/runs/{run_id}/enriched-universe")

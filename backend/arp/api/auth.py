@@ -68,6 +68,17 @@ def load_users(path: Path) -> dict[str, Principal]:
 load_users.cache_clear = lambda: (_last_good.clear(), _logged.clear())  # tests: forget every remembered version
 
 
+EXAMPLE_TOKEN_PREFIX = "change-me"
+MIN_TOKEN_LENGTH = 24  # `openssl rand -hex 24` is 48
+
+
+def check_token_strength(users: dict[str, Principal], path: Path) -> None:
+    """Start-up check for local mode: a short token can be guessed. (Not at load: tests and tools use short ones.)"""
+    short = sorted(u.user_id for token, u in users.items() if len(token) < MIN_TOKEN_LENGTH)
+    if short:
+        raise NotConfigured(f"Users file {path}: the token of {', '.join(short)} is shorter than {MIN_TOKEN_LENGTH} characters; use `openssl rand -hex 24`.")
+
+
 def _read_users(path: Path) -> dict[str, Principal]:
     try:
         rows = json.loads(Path(path).read_text(encoding="utf-8"))["users"]
@@ -83,6 +94,8 @@ def _read_users(path: Path) -> dict[str, Principal]:
     if not all(tokens) or len(set(tokens)) != len(tokens) or len(set(ids)) != len(ids):
         # No token text in the message: it ends up in logs.
         raise NotConfigured(f"Users file {path} has a blank or duplicate token or a duplicate user_id.")
+    if any(t.lower().startswith(EXAMPLE_TOKEN_PREFIX) for t in tokens):  # B3-08: the repo's example file is public
+        raise NotConfigured(f"Users file {path} still has a token from config/users.example.json; give every user a long random token.")
     if any(i.strip().lower() == "model" for i in ids):  # four-eyes compares ids case- and space-insensitively
         raise NotConfigured(f"Users file {path}: user id 'model' is reserved.")
     return {u.token.strip(): Principal(**u.model_dump(exclude={"token"})) for u in users}

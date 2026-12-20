@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 _MAX_CHARS = 60_000  # keep a single source's contribution to the prompt bounded
 _MAX_ORIGINAL_BYTES = 25 * 1024 * 1024  # don't cache/serve anything absurdly large
+_MAX_CACHED_ORIGINALS = 200  # every URL is cached on disk; the oldest entries go first
 
 _EXT_BY_CONTENT_TYPE = {"application/pdf": ".pdf", "text/html": ".html"}
 
@@ -105,20 +106,49 @@ async def fetch_source_original(url: str, user_agent: str, cache_dir: Path, time
         async with httpx.AsyncClient(
             headers=headers, timeout=timeout, follow_redirects=True, event_hooks={"request": [ssrf_guard_request_hook]}
         ) as client:
-            resp = await client.get(url)
+            fetched = await _get_capped(client, url, _MAX_ORIGINAL_BYTES)
     except (httpx.HTTPError, UnsafeURLError) as exc:
         logger.info("Failed to fetch original document %s: %s", url, exc)
         return None
-    if resp.status_code != 200 or len(resp.content) > _MAX_ORIGINAL_BYTES:
+    if fetched is None:
         return None
+    content, content_type = fetched
 
-    content_type = resp.headers.get("content-type", "").split(";")[0].strip().lower()
+    content_type = content_type.split(";")[0].strip().lower()
     if content_type not in _EXT_BY_CONTENT_TYPE:
         content_type = "application/pdf" if url.lower().endswith(".pdf") else "text/html"
 
-    content_path.write_bytes(resp.content)
+    _drop_oldest(cache_dir)
+    content_path.write_bytes(content)
     meta_path.write_text(json.dumps({"content_type": content_type, "url": url}))
-    return resp.content, content_type
+    return content, content_type
+
+
+async def _get_capped(client: httpx.AsyncClient, url: str, max_bytes: int) -> tuple[bytes, str] | None:
+    """(body, content-type) of a 200 answer, read as it streams; None for another status or a body over `max_bytes`."""
+    async with client.stream("GET", url) as resp:
+        if resp.status_code != 200:
+            return None
+        try:
+            declared = int(resp.headers.get("content-length", ""))
+        except ValueError:
+            declared = 0
+        if declared > max_bytes:
+            return None
+        body = bytearray()
+        async for chunk in resp.aiter_bytes():
+            body += chunk
+            if len(body) > max_bytes:
+                return None
+        return bytes(body), resp.headers.get("content-type", "")
+
+
+def _drop_oldest(cache_dir: Path) -> None:
+    """Makes room for one more entry: past the cap, the least recently written entries go (body and meta file)."""
+    bodies = sorted(cache_dir.glob("*.bin"), key=lambda p: p.stat().st_mtime)
+    for old in bodies[: max(0, len(bodies) - _MAX_CACHED_ORIGINALS + 1)]:
+        old.unlink(missing_ok=True)
+        old.with_suffix(".json").unlink(missing_ok=True)
 
 
 def extract_pdf_pages(content: bytes) -> tuple[str | None, list[int]]:

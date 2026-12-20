@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import read_capped, settings_dep
+from arp.api.inline_file import inline_headers
 from arp.domains.transition import public as transition
 
 router = APIRouter(prefix="/api/transition-projects", tags=["transition-projects"])
@@ -257,7 +258,7 @@ async def research_upload(project_id: str, file: UploadFile, session_id: str | N
 def research_document(project_id: str, doc_id: str) -> Response:
     data, content_type, _ = transition.document(project_id, doc_id)
     return Response(content=data, media_type=content_type,
-                    headers={"Content-Disposition": f'inline; filename="{doc_id}.pdf"'})
+                    headers=inline_headers(content_type, f'inline; filename="{doc_id}.pdf"'))
 
 
 @router.post(P + "/research/extract")

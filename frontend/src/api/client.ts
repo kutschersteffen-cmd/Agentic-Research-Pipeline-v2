@@ -119,7 +119,7 @@ import type {
   RunStarted,
   SourceCategory,
 } from "../types";
-import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
+import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { CompanyResult, PreviewResult, RatingDiff, RatingField, RatingOverride, RatingResults, RatingSummary, RatingVersion } from "../lib/ratingBoard";
@@ -587,6 +587,23 @@ export const api = {
     (await request<DataPointSchema>("/api/extraction/presets/transition_plan_indicators")).fields.map((f) => f.name),
   getExtractionResults: (runId: string, offset = 0, limit = 500) =>
     request(`/api/extraction/runs/${runId}/results?offset=${offset}&limit=${limit}`),
+  /** One page of a run's results cut in SQL; `slim` leaves out each field's checks and all but its best citation. */
+  getExtractionResultsPage: (
+    runId: string,
+    q: { offset?: number; limit?: number; slim?: boolean; needs_review?: boolean; missing?: boolean; company_id?: string[] } = {},
+  ) =>
+    request<{ total: number; results: ExtractionRecord[] }>(
+      `/api/extraction/runs/${encodeURIComponent(runId)}/results${buildQuery({
+        offset: q.offset === undefined ? undefined : String(q.offset), limit: q.limit === undefined ? undefined : String(q.limit),
+        slim: q.slim ? "true" : undefined, needs_review: q.needs_review ? "true" : undefined, missing: q.missing ? "true" : undefined,
+        company_id: q.company_id,
+      })}`,
+    ),
+  /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
+  getExtractionResultsSummary: (runId: string) =>
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[] }>(
+      `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
+    ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),
   getExtractionResultsForCompany: (companyId: string) =>
     request(`/api/extraction/companies/${encodeURIComponent(companyId)}/results`),
