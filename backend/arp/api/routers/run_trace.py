@@ -18,6 +18,7 @@ from arp.db.session import transaction
 from arp.db.trace_models import ModelCall, ModelCallChunk
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.run_progress import RunCompanyProgress, run_company_progress
+from arp.schemas.common import JobStatus, RunManifest
 from arp.storage.run_store import RunStore
 
 router = APIRouter(tags=["run trace"])
@@ -80,9 +81,11 @@ def _summary(row: ModelCall, chunks: list[ModelCallChunk]) -> dict:
     return columns | {"company_id": row.company_key, "chunks": [CallChunk.model_validate(c, from_attributes=True) for c in chunks]}
 
 
-def _known_run(run_store: RunStore, run_id: str) -> None:
-    if run_store.load_manifest(run_id) is None:
+def _known_run(run_store: RunStore, run_id: str) -> RunManifest:
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None:
         raise HTTPException(404, "Run not found")
+    return manifest
 
 
 @router.get("/api/runs/{run_id}/attempts", response_model=list[Attempt])
@@ -94,7 +97,7 @@ def read_attempts(run_id: str, run_store: RunStore = Depends(get_run_store)) -> 
 
 @router.get("/api/runs/{run_id}/progress", response_model=RunProgress)
 def read_progress(run_id: str, run_store: RunStore = Depends(get_run_store)) -> RunProgress:
-    _known_run(run_store, run_id)
+    manifest = _known_run(run_store, run_id)
     schema = load_run_schema(run_store, run_id)
     total = len(schema.fields) if schema else None
     companies = run_store.load_companies(run_id) or []
@@ -105,8 +108,11 @@ def read_progress(run_id: str, run_store: RunStore = Depends(get_run_store)) -> 
         for key, rows in by_company.items():  # a company shows its newest attempt; one finished earlier keeps that one
             newest = max(e.attempt_no for e in rows)
             by_company[key] = [e for e in rows if e.attempt_no == newest]
+        no_events = not by_company  # a completed run that stored none shows its companies as done (audit F4-05)
+        run_completed = no_events and manifest.status == JobStatus.COMPLETED
         return RunProgress(companies=[
-            run_company_progress(c.company_id, c.name, by_company[c.company_id], total) for c in companies])
+            run_company_progress(c.company_id, c.name, by_company[c.company_id], total, run_completed=run_completed)
+            for c in companies])
 
 
 @router.get("/api/runs/{run_id}/calls", response_model=list[CallSummary])

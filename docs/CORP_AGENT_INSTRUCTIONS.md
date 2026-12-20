@@ -87,8 +87,8 @@ ARP_GEMINI_FALLBACK_VERIFIER_MODEL=gemini-4-argon-eu
 ARP_EMBED_MODEL=gemini
 ARP_GEMINI_EMBED_MODEL=gemini-embedding-001-eu
 
-# Postgres started by the launcher (data in ~/.arp, Unix socket only); `conda` here only means: initdb, pg_ctl and psql from PATH
-ARP_LAUNCH_POSTGRES=conda
+# Postgres started by the launcher (data in ~/.arp, Unix socket only); `path` means: initdb, pg_ctl and psql from PATH (`conda` is the old name and still works)
+ARP_LAUNCH_POSTGRES=path
 
 # With the demo package (section 5a): the database the import fills, absolute path of ~/.arp/pgdata
 # ARP_POSTGRES_DSN=postgresql+psycopg://arp@/arp?host=<absolute path of ~/.arp>/pgdata

@@ -71,6 +71,7 @@ export function ArgusDetail({ flow, itemKey, title }: { flow: Flow; itemKey: str
   // moving on must not leave the selected card scrolled out of view
   useEffect(() => {
     document.querySelector(".pair[aria-current]")?.scrollIntoView({ block: "nearest" });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- effect runs on the row's presence, not the row object
   }, [itemKey, !!row, !!source]);
 
   const next = rows ? neighbourKey(rows, itemKey, 1) : null;

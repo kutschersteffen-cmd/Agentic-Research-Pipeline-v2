@@ -178,14 +178,14 @@ export function CompanyTimeline({
     if (forceTable) return;
     const raf = requestAnimationFrame(recalcConnectors);
     return () => cancelAnimationFrame(raf);
-  }, [filteredByEvent, forceTable]);
+  }, [filteredByEvent, forceTable]); // eslint-disable-line react-hooks/exhaustive-deps -- recalcConnectors reads the DOM; rerun on these inputs
 
   useEffect(() => {
     if (forceTable) return;
     const onResize = () => recalcConnectors();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [filteredByEvent, forceTable]);
+  }, [filteredByEvent, forceTable]); // eslint-disable-line react-hooks/exhaustive-deps -- recalcConnectors reads the DOM; rerun on these inputs
 
   if (!events.length) {
     return <p className="vs-empty">Select a company above to inspect its multi-year voting agenda timeline.</p>;

@@ -209,7 +209,8 @@ function App() {
   // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
   const inbox = useInboxCount();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
-  const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
+  const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
+  const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
   const tabLabel = TABS.find((t) => t.id === active)!.label;
   // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
