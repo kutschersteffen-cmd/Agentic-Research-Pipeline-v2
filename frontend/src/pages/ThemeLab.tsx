@@ -478,7 +478,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               className="tl-pd-btn"
               onClick={() =>
                 ask?.about(
-                  { workspace: "rd_lab", taxonomy_id: activeTheme?.taxonomy_id ?? null },
+                  { workspace: "rd_lab" },
                   `Help me analyze ${activeTheme?.name ?? "Theme Lab"}`,
                 )
               }
