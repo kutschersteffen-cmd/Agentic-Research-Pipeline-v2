@@ -471,8 +471,7 @@ def _restricted(company_uuids: Iterable[str]) -> list[str]:
     ids = sorted(set(company_uuids))
     if not ids:
         return []
-    info = registry.get("EntityResolver").describe(ids)
-    return [cid for cid in ids if cid in info and info[cid].is_restricted]
+    return registry.get("EntityResolver").restricted(ids)
 
 
 def _ts(sf: StoredFact) -> str | None:

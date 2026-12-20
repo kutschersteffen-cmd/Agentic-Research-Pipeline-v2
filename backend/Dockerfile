@@ -92,6 +92,12 @@ COPY --from=builder /app/backend ./backend
 RUN mkdir -p /app/runs /app/schemas /app/taxonomies /app/portfolios /app/data/documents /app/data/blobs \
         /app/backend/.cache \
         /app/backend/.discovery_state /app/backend/.document_store \
+        /app/stewardship_streams /app/reports /app/report_templates /app/report_images /app/data/publish \
+        /app/data/desk_uploads /app/data/xbrl /app/data/review_quality /app/data/review_analytics \
+        /app/data/value_chain_recipes /app/scorecards \
+        /app/backend/.event_refresh_state /app/backend/.emerging_themes_state \
+        /app/backend/.taxonomy_researcher_state /app/backend/.calibration_state \
+        /app/backend/.portfolio_monitoring_state /app/backend/.review_analytics_state \
     && chown -R arp:arp /app
 
 USER arp
@@ -101,4 +107,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)" || exit 1
 
-CMD ["uvicorn", "arp.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# ARP_API_WORKERS uvicorn processes (default 4): one process lets two heavy users slow every other request about 20x.
+CMD ["sh", "-c", "exec uvicorn arp.api.main:app --host 0.0.0.0 --port 8000 --workers ${ARP_API_WORKERS:-4}"]

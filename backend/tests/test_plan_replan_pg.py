@@ -140,7 +140,7 @@ def test_edit_replanned_plan_keeps_done_calls(store, fake_llm, monkeypatch):
     _replan(store, plan_id, fake_llm, monkeypatch)
     store.update_script(plan_id, store.get(plan_id)["script"])  # refs the kept step: must not be rejected
     plan = store.get(plan_id)
-    assert (plan["version"], plan["dry_run"][1]["seq"]) == (2, 2)
+    assert (plan["version"], plan["dry_run"][1]["seq"]) == (3, 2)  # an edit bumps the version, as the re-plan did (B2-C01)
     assert [(c["seq"], c["status"]) for c in store.calls(plan_id)] == [(1, "done")]
     store.approve(plan_id, "alice")
     stubs = Stubs()

@@ -41,6 +41,9 @@ class _FakeResolver:
     def describe(self, company_uuids: list[str]) -> dict[str, CompanyInfo]:
         return {c: self._INFO[c] for c in company_uuids if c in self._INFO}
 
+    def restricted(self, company_uuids: list[str]) -> list[str]:
+        return sorted(c for c in company_uuids if c in self._INFO and self._INFO[c].is_restricted)
+
     def bridge_company_keys(self, company_uuids: list[str]) -> dict[str, list[str]]:
         return {}
 

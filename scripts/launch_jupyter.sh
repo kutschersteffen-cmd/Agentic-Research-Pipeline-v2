@@ -11,9 +11,12 @@
 # Settings come from the environment or backend/.env. Local auth needs ARP_SANDBOX_SHARED_SECRET; when it is unset,
 # `up` writes a random one to $TMPDIR/arp-jupyter/sandbox_secret (kept across restarts) and gives it to the API, the
 # worker and the sandbox.
-# ARP_LAUNCH_POSTGRES=conda runs Postgres from PATH (conda-forge postgresql + pgvector), =pgserver runs it from the
+# ARP_LAUNCH_POSTGRES=path runs Postgres from PATH (initdb, pg_ctl, psql and pgvector installed by you; `conda` is the
+# old name of the same mode and still works), =pgserver runs it from the
 # pgserver pip package (Python 3.12 or older); either keeps its data in ARP_LAUNCH_HOME (default ~/.arp), listens on a
 # Unix socket only and sets ARP_POSTGRES_DSN. Unset: ARP_POSTGRES_DSN names your own Postgres.
+# The API runs ARP_API_WORKERS uvicorn processes (default 4; about 0.4 GB idle and 0.8-1.2 GB per process under load at 4,000 companies, so about 4 GB for 4;
+# chart renders, value-chain matrices and compute slots are limited per process, not per server).
 # The sandbox runs with ARP_SANDBOX_BACKEND=node unless set (Python in Pyodide needs the release tarball: ARP_PYODIDE_SOURCE,
 # or the lean one in $ARP_LAUNCH_HOME/pyodide/);
 # ARP_LAUNCH_SANDBOX=off starts no sandbox (explorations then fail). A frontend/dist with a RELEASE file is a release
@@ -41,8 +44,8 @@ home=$(setting ARP_LAUNCH_HOME)
 home=${home:-$HOME/.arp}
 pg_mode=$(setting ARP_LAUNCH_POSTGRES)
 case "$pg_mode" in
-  ""|conda|pgserver) ;;
-  *) echo "ARP_LAUNCH_POSTGRES must be conda, pgserver or unset, not $pg_mode" >&2; exit 2 ;;
+  ""|path|conda|pgserver) ;;
+  *) echo "ARP_LAUNCH_POSTGRES must be conda, pgserver or unset (path means the same as conda), not $pg_mode" >&2; exit 2 ;;
 esac
 # The offline model cache: `models` fills it, everything else only reads it (HF_HUB_OFFLINE=1 unless you set it).
 export HF_HOME=${HF_HOME:-$home/models/hf} FASTEMBED_CACHE_PATH=${FASTEMBED_CACHE_PATH:-$home/models/fastembed} \
@@ -69,7 +72,7 @@ stop_one() {  # stop_one NAME PATTERN
   if alive "$1" "$2"; then
     kill "$(cat "$state/$1.pid")" 2>/dev/null || true
     for _ in $(seq 1 20); do alive "$1" "$2" || break; sleep 0.5; done
-    alive "$1" "$2" && kill -9 "$(cat "$state/$1.pid")" 2>/dev/null || true
+    if alive "$1" "$2"; then pkill -9 -P "$(cat "$state/$1.pid")" 2>/dev/null || true; kill -9 "$(cat "$state/$1.pid")" 2>/dev/null || true; fi  # the API's workers too, else they keep the port
   fi
   rm -f "$state/$1.pid"
 }
@@ -83,14 +86,14 @@ stop() {
 start_postgres() {  # starts the launcher's own Postgres when ARP_LAUNCH_POSTGRES is set, and exports its DSN
   local dsn data
   case "$pg_mode" in
-    conda)
+    path|conda)
       data=$home/pgdata
       for tool in initdb pg_ctl psql; do
         command -v "$tool" >/dev/null ||
-          fail "$tool not found: conda install -c conda-forge postgresql=16 pgvector (or unset ARP_LAUNCH_POSTGRES)"
+          fail "$tool not found: put a Postgres 16 with pgvector on PATH (or unset ARP_LAUNCH_POSTGRES)"
       done
       [ -f "$(pg_config --sharedir 2>/dev/null)/extension/vector.control" ] ||
-        fail "pgvector is not installed next to this Postgres: conda install -c conda-forge pgvector"
+        fail "pgvector is not installed next to this Postgres: install the pgvector extension for it"
       if [ ! -f "$data/PG_VERSION" ]; then
         mkdir -p "$home"
         initdb -D "$data" -U arp -A trust -E UTF8 >"$state/initdb.log" 2>&1 || fail "initdb failed:" "$state/initdb.log"
@@ -129,7 +132,7 @@ PY
 stop_postgres() {
   local bin=""
   case "$pg_mode" in
-    conda) [ -f "$home/pgdata/PG_VERSION" ] && pg_ctl -D "$home/pgdata" -m fast stop >/dev/null 2>&1 || true ;;
+    path|conda) [ -f "$home/pgdata/PG_VERSION" ] && pg_ctl -D "$home/pgdata" -m fast stop >/dev/null 2>&1 || true ;;
     pgserver)
       bin=$(python3 -c "import pgserver._commands as c; print(c.POSTGRES_BIN_PATH)" 2>/dev/null) || true
       [ -n "$bin" ] && "$bin/pg_ctl" -D "$home/pgserver" -m fast stop >/dev/null 2>&1 || true
@@ -261,7 +264,8 @@ case "${1:-}" in
       VITE_API_BASE=. npm run build >"$state/build.log" 2>&1 || { stop; echo "frontend build failed, see $state/build.log" >&2; exit 1; }
     fi
     cd "$root/backend"
-    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" >"$log" 2>&1 &
+    workers=$(setting ARP_API_WORKERS)
+    ARP_FRONTEND_DIST="$root/frontend/dist" nohup python3 -m uvicorn arp.api.main:app --host 0.0.0.0 --port "$port" --workers "${workers:-4}" >"$log" 2>&1 &
     echo $! >"$pidfile"
     for _ in $(seq 1 120); do
       if curl -sf --noproxy '*' "http://127.0.0.1:$port/api/health" >/dev/null; then

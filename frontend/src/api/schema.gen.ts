@@ -8220,6 +8220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/mandates/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Client Mandates
+         * @description The client mandates' ids and labels only: no holdings, no house build, so it answers at once after a data change.
+         */
+        get: operations["get_client_mandates_api_stewardship_mandates_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/mandates/{mandate_id}/exceptions": {
         parameters: {
             query?: never;
@@ -15434,6 +15454,18 @@ export interface components {
         ClientExceptionList: {
             /** Exceptions */
             exceptions: components["schemas"]["ClientException"][];
+        };
+        /** ClientMandate */
+        ClientMandate: {
+            /** Label */
+            label: string;
+            /** Mandate Id */
+            mandate_id: string;
+        };
+        /** ClientMandateList */
+        ClientMandateList: {
+            /** Mandates */
+            mandates: components["schemas"]["ClientMandate"][];
         };
         /** CloseRequest */
         CloseRequest: {
@@ -47303,6 +47335,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MandateList"];
+                };
+            };
+        };
+    };
+    get_client_mandates_api_stewardship_mandates_clients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMandateList"];
                 };
             };
         };

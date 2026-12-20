@@ -163,3 +163,13 @@ async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches
     assert out["narrative"] == "## Bottom Line\nAM cast 18 AGAINST votes."
     assert out["narrative_unverified"] == []
 
+
+
+def test_triggers_match_whole_words_only():  # B2-C03
+    from arp.agent.skills import Skill, match_skill
+
+    voice = Skill("voice", "d", ["read"], [], "i", ("VOICE", "proxy voting"))
+    assert match_skill("Show the invoice factoring exposure", [voice]) is None
+    assert match_skill("Show the VOICE ledger", [voice]) == voice
+    assert match_skill("How did proxy voting go?", [voice]) == voice
+    assert match_skill("Is voice-based proxy voting-related?", [voice]) == voice

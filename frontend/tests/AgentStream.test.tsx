@@ -98,6 +98,14 @@ describe("Agent SSE Streaming (frontend)", () => {
     expect(result.turn_id).toBe("t-stream-1");
   });
 
+  it("parses a final done frame the server closed the stream on without a blank line", async () => {  // F1-19
+    const turn = { turn_id: "t-last", question: "Q", route: "read", status: "done" };
+    const body = `event: status\ndata: ${JSON.stringify({ stage: "routing", label: "Routing…" })}\n\nevent: done\ndata: ${JSON.stringify(turn)}`;
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    const result = await api.streamAgentTurn({ question: "Q", context: { workspace: "stewardiq" } });
+    expect(result.turn_id).toBe("t-last");
+  });
+
   it("renders live streamStatus and streamText preview in AskTab while working", () => {
     vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
     vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);

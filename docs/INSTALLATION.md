@@ -11,6 +11,18 @@ locked-down corporate laptop, and ships automation for them.
 If you're on macOS/Linux, or not behind a corporate proxy, the plain
 `README.md` "Setup" section is all you need — skip this file.
 
+> **Corporate workspace (Jupyter or cloud AI workspace): no conda, Python 3.14.** This guide's conda and
+> Python 3.11 path is for a Windows laptop. In the corporate workspace conda is not available: pip and npm come
+> through the internal package mirror, Python is 3.14 (3.12 or 3.11 as fallback; not 3.14.1, see
+> `docs/CORP_AGENT_INSTRUCTIONS.md`), Node is 22, and there is no Deno. Use
+> [Corporate Jupyter (Vertex)](#corporate-jupyter-vertex) and `docs/CORP_AGENT_INSTRUCTIONS.md` instead:
+> `pip install -c backend/constraints.txt -e "backend[all,postgres,models]"` (pip, not uv), `npm ci` in `frontend/`, then
+> `scripts/launch_jupyter.sh up`.
+> Postgres 16 with pgvector must come from you: install it so `initdb`, `pg_ctl`, `psql` and the pgvector extension are
+> on `PATH` and set `ARP_LAUNCH_POSTGRES=path` (the launcher then keeps the data in `~/.arp/pgdata`), or point
+> `ARP_POSTGRES_DSN` at an existing server. `ARP_LAUNCH_POSTGRES=pgserver` (a pip package) works only on Python 3.12
+> and older, so it is no option on 3.14. `conda` is still accepted as the old name of `path`.
+
 ## Table of contents
 
 1. [What gets installed, and why](#what-gets-installed-and-why)

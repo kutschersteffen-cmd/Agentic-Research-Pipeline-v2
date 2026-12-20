@@ -1,0 +1,22 @@
+"""The narrative check: which numbers a narrative states that the artifact does not hold."""
+from __future__ import annotations
+
+import pytest
+
+from arp.agent.narrative_check import unverified_numbers
+
+
+@pytest.mark.parametrize("narrative, payload, expected", [
+    ("Financed emissions total 2,050 tCO2e across 1,987 holdings.", {"tco2e": 1234.5, "holdings": 40}, [2050.0, 1987.0]),
+    ("Total 2,050 tCO2e.", {"tco2e": 2050}, []),
+    ("Emissions fell 12% from 2019-2023.", {"change_pct": 12}, []),  # a range, not -2023
+    ("CO2e and tCO2e fell by 5.", {"x": 5}, []),  # the 2 in CO2e is part of a name
+    ("By 2030 and 2050 the plan holds.", {}, []),  # plain years
+    ("Exposure is 3.1 billion EUR.", {"exposure_eur_m": 3.1}, [3.1e9]),  # a scale word is not the same as the bare number
+    ("Exposure is 3.1 billion EUR.", {"exposure_eur": 3.1e9}, []),
+    ("Revenue was 1,234 million EUR.", {"revenue_eur_m": 1234}, []),  # a key that stores millions
+    ("Revenue was 1.2 billion EUR.", {"rows": [{"revenue_eur_m": 1200}]}, []),
+    ("It fell -5.5 points.", {"d": -5.5}, []),
+])
+def test_unverified_numbers(narrative, payload, expected):  # B2-C05
+    assert unverified_numbers(narrative, payload) == expected

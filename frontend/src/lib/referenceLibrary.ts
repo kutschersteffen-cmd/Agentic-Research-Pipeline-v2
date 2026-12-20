@@ -1,3 +1,4 @@
+import { API_BASE } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
 
@@ -64,13 +65,11 @@ export const referenceLibraryApi = {
     ),
 
   specMdUrl: (frameworkId: string, version?: number) => {
-    const base = (import.meta.env.VITE_API_BASE ?? "http://localhost:8000").replace(/\/$/, "");
     const q = version ? `?version=${version}` : "";
-    return `${base}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/spec.md${q}`;
+    return `${API_BASE}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/spec.md${q}`;
   },
 
   reportMdUrl: (frameworkId: string, ref: string) => {
-    const base = (import.meta.env.VITE_API_BASE ?? "http://localhost:8000").replace(/\/$/, "");
-    return `${base}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/companies/${encodeURIComponent(ref)}/report.md`;
+    return `${API_BASE}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/companies/${encodeURIComponent(ref)}/report.md`;
   },
 };

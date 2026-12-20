@@ -201,3 +201,21 @@ def test_universe_source_stays_inside_the_universes_folder(tmp_path, monkeypatch
     assert universe_source_path(runs, "runs/_universes/u.csv") == saved
     for source in ("outside.csv", str(tmp_path / "outside.csv"), "../../outside.csv", "", "a\x00b"):
         assert universe_source_path(runs, source) is None, source
+
+
+def test_report_gate_fails_the_plan_for_a_failed_or_deleted_report(run_store, monkeypatch):  # B2-C08
+    from types import SimpleNamespace as NS
+
+    import arp.storage.factories as factories
+    from arp.schemas.reporting import ReportStatus
+
+    manifest = {"m": NS(status=ReportStatus.RENDERING, error=None)}
+    monkeypatch.setattr(factories, "get_reporting_store", lambda: NS(load_manifest=lambda _id: manifest["m"]))
+    reviewed = build_reviewed(run_store)
+    assert reviewed({"result_ref": "report:rep_1"}) is False  # still rendering: not done yet
+    manifest["m"] = NS(status=ReportStatus.FAILED, error="no slides")
+    with pytest.raises(RuntimeError, match="failed: no slides"):
+        reviewed({"result_ref": "report:rep_1"})
+    manifest["m"] = None
+    with pytest.raises(RuntimeError, match="deleted"):
+        reviewed({"result_ref": "report:rep_1"})

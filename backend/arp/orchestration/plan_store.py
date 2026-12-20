@@ -115,11 +115,13 @@ class PlanStore:
 
     def update_script(self, plan_id: str, script: str, check: StepCheck | None = None) -> None:
         """An edit always returns the plan to draft and clears its approval. Stored calls go, except on a re-planned
-        plan the done calls of the steps kept at the newest re-plan; a call whose step changed runs again anyway."""
+        plan the done calls of the steps kept at the newest re-plan; a call whose step changed runs again anyway. The version
+        goes up, as in `replan`: a step's launch key holds it, so an edited step never finds the run of the old one."""
         plan = self.get(plan_id)
         keep = plan["previous_scripts"][-1].get("kept", 0) if plan["previous_scripts"] else 0
         steps = plan_spec.dry_run(script, check, plan_spec.steps_of(plan["script"])[:keep] if keep else None)
-        self._set(plan_id, script=script, dry_run=steps, status="draft", approved_by=None, approved_at=None)
+        self._set(plan_id, script=script, dry_run=steps, status="draft", approved_by=None, approved_at=None,
+                  version=(plan["version"] or 1) + 1)
         with Session(self.engine) as s, s.begin():
             s.execute(delete(ResearchPlanCall).where(
                 ResearchPlanCall.plan_id == plan_id,

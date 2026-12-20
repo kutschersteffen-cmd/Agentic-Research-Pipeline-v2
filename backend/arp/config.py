@@ -426,7 +426,7 @@ class Settings(BaseSettings):
     review_analytics_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".review_analytics_state")
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
     schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
-    plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the API's plan worker scans for plans to run; 0 turns it off (`arp plan worker` still runs them).")
+    plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the plan worker in `arp worker run` scans for plans to run; 0 turns it off (`arp plan worker` runs the same loop on its own).")
     job_slots: int = Field(default=8, ge=1, description="Jobs one `arp worker run` process runs at once (ARP_JOB_SLOTS).")
     job_lease_seconds: float = Field(default=60, gt=0, description="How long a running job's lease lasts without a heartbeat; after that another worker takes the job over (ARP_JOB_LEASE_SECONDS).")
     job_heartbeat_seconds: float = Field(default=15, gt=0, description="How often a worker renews its jobs' leases and looks for expired ones; at most a third of the lease (ARP_JOB_HEARTBEAT_SECONDS).")
@@ -709,9 +709,10 @@ class Settings(BaseSettings):
         "companies at once, plus a few API requests.",
     )
     postgres_max_overflow: int = Field(
-        default=30,
+        default=10,
         description="Extra connections beyond postgres_pool_size under load (to_thread's worker threads, the API's "
-        "thread pool). pool_size + max_overflow per process must fit the server's max_connections.",
+        "thread pool). (ARP_API_WORKERS + 1) x (pool_size + max_overflow) must stay under max_connections - 3: the API "
+        "processes plus `arp worker run` against Postgres' default 100 (4 workers x 40 hit 99 and failed).",
     )
 
     blob_store_dir: Path = Field(
