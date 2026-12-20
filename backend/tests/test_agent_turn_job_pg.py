@@ -12,6 +12,7 @@ from arp.agent.router import TurnStore, sweep
 from arp.config import get_settings
 from arp.db.engine import get_engine
 from arp.job_runtime.jobs import _Runner, recover, sweep_orphans
+from arp.runtime import job_handlers
 from arp.runtime.job_kinds import register_job_kinds
 from tests import test_agent_explorations_pg as explorations
 from tests import test_agent_turns_pg as turns_tests
@@ -79,6 +80,21 @@ def test_a_job_given_up_fails_its_turn(client, llm, pg):  # AC-15
     assert [(j["status"], j["error"]) for j in _jobs(pg)] == [("failed", "interrupted")]
 
 
+def test_a_handler_that_raises_fails_its_turn(client, llm, pg, monkeypatch):  # AC-15
+    register_job_kinds()
+    llm.routings = [routing("plan")]
+    turn = _post(client).json()
+
+    def broken(settings):
+        raise ValueError("bad provider")
+
+    monkeypatch.setattr(job_handlers, "build_llm_client", broken)
+    run_agent_jobs(pg)
+    got = client.get(f"/api/agent/turns/{turn['turn_id']}").json()
+    assert got["status"] == "failed" and "bad provider" in got["error"]
+    assert [j["status"] for j in _jobs(pg)] == ["failed"]
+
+
 def test_a_running_turn_without_a_job_is_failed_by_the_sweep_when_old_enough(client, llm, pg):  # AC-15b
     register_job_kinds()
     llm.routings = [routing("code"), routing("code")]
@@ -142,3 +158,17 @@ def test_the_stream_queues_the_job_and_ends_with_the_settled_turn(client, llm, p
     assert (done["status"], done["route"]) == ("draft", "plan") and done["plan_id"]
     assert client.get(f"/api/agent/turns/{done['turn_id']}").json()["plan_id"] == done["plan_id"]
     assert [j["params"]["turn_id"] for j in _jobs(pg)] == [done["turn_id"]]
+
+
+def test_the_stream_ends_without_done_when_no_worker_runs_the_job(client, llm, pg, monkeypatch):  # AC-16
+    from arp.api.routers import agent as agent_router
+
+    register_job_kinds()
+    llm.routings = [routing("plan")]
+    monkeypatch.setattr(agent_router, "STREAM_MAX_SECONDS", 1)
+    monkeypatch.setattr(agent_router, "STREAM_POLL_SECONDS", 0.1)
+    with client.stream("POST", "/api/agent/turns/stream", json={"question": "plan it", "context": {"workspace": "home"}}) as res:
+        raw = "".join(res.iter_text())
+    events = [line[7:] for line in raw.splitlines() if line.startswith("event:")]
+    assert "done" not in events and "queued" in raw  # the client reads the stored turn with GET
+    assert [j["status"] for j in _jobs(pg)] == ["queued"]

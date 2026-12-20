@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 import uuid
 from collections.abc import Callable
 from datetime import datetime
@@ -589,18 +590,22 @@ async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context:
 STREAM_POLL_SECONDS = 0.5
 
 
-async def _run_job_turn(turn: dict, turns: TurnStore, user_id: str, label: str):
-    """Yields a `status` event every second or so while the stored turn is `running`, then the settled turn."""
+STREAM_MAX_SECONDS = 5 * 60
+
+
+async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route: str, label: str):
+    """Yields a `status` event every second or so while the stored turn is `running`, for at most
+    `STREAM_MAX_SECONDS` (the client then reads the turn with GET)."""
+    deadline = time.monotonic() + STREAM_MAX_SECONDS
     ticks = 0
-    while True:
-        settled = await run_in_threadpool(turns.get, turn["turn_id"], user_id)
-        if settled is None or settled["status"] != "running":
-            yield settled or {**turn, **failed("the turn is gone")}
+    while time.monotonic() < deadline:
+        current = await run_in_threadpool(turns.get, turn_id, user_id)
+        if current is None or current["status"] != "running":
             return
         await asyncio.sleep(STREAM_POLL_SECONDS)
         ticks += 1
         if ticks % 2 == 0:
-            yield _sse("status", {"stage": "executing", "route": turn["route"], "label": label})
+            yield _sse("status", {"stage": "executing", "route": route, "label": label})
 
 
 @router.post("/turns/stream")
@@ -648,11 +653,13 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             if turn["status"] == "running":
                 yield _sse("status", {"stage": "queued", "route": routing.route, "label": _stage_label(routing.route, None),
                                       "turn_id": turn["turn_id"], "thread_id": turn["thread_id"]})
-                async for item in _run_job_turn(turn, turns, principal.user_id, _stage_label(routing.route, None)):
-                    if isinstance(item, str):
-                        yield item
-                    else:
-                        turn = item
+                label = _stage_label(routing.route, None)
+                async for event in _wait_for_job_turn(turn["turn_id"], turns, principal.user_id, routing.route, label):
+                    yield event
+                settled = await run_in_threadpool(turns.get, turn["turn_id"], principal.user_id)
+                if settled is not None and settled["status"] == "running":
+                    return  # still going: the client reads the turn with GET
+                turn = settled or {**turn, **failed("the turn is gone")}
         else:
             outcome = await _dispatch_inline(routing, req, context, skill, effective_settings, principal, reports, run_store)
             turn = _new_turn(req, routing, skill, outcome)

@@ -409,20 +409,25 @@ async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skil
 
 
 async def agent_turn(params: dict) -> None:
-    """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn."""
-    settings = restore_settings(params["settings"])
-    principal = Principal.model_validate(params["principal"])
-    skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
-    dsn = require_dsn(settings)
+    """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
+    A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
     try:
-        if params["route"] == "code":
-            outcome = await turn_run.run_code(params["question"], ExplorationStore(dsn), settings, principal,
-                                              max_turns=params["max_turns"], skill=skill)
-        else:
-            outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
-    except NotConfigured as exc:
-        outcome = agent_turns.failed(str(exc))
-    agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        settings = restore_settings(params["settings"])
+        principal = Principal.model_validate(params["principal"])
+        skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        dsn = require_dsn(settings)
+        try:
+            if params["route"] == "code":
+                outcome = await turn_run.run_code(params["question"], ExplorationStore(dsn), settings, principal,
+                                                  max_turns=params["max_turns"], skill=skill)
+            else:
+                outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
+        except NotConfigured as exc:
+            outcome = agent_turns.failed(str(exc))
+        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+    except Exception as exc:
+        agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
+        raise
 
 
 def agent_turn_gave_up(params: dict, error: str) -> None:
