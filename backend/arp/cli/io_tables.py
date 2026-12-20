@@ -161,20 +161,21 @@ def links_classify(
 
 @io_app.command("migrate-exiobase")
 def io_migrate_exiobase(
-    file: Path = typer.Option(None, "--file", exists=True, dir_okay=False, help="Convert this one theme, taxonomy or run theme.json file in place."),
+    file: Path = typer.Option(None, "--file", exists=True, dir_okay=False, help="Convert this one theme or taxonomy file in place (a run's theme is converted without --file)."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Print what would change, write nothing."),
 ) -> None:
-    """One-off: converts stored ICIO codes (taxonomies, link rules) to EXIOBASE sector names."""
+    """One-off: converts stored ICIO codes (taxonomies, link rules, run themes) to EXIOBASE sector names."""
     from arp.research.indirect_exposure import migrate
 
     try:
         if file is not None:
             plan = migrate.plan_file(file, str(file))
         else:
-            from arp.cli._shared import _link_rule_stores, _taxonomy_store
+            from arp.cli._shared import _link_rule_stores, _run_store, _taxonomy_store, get_settings
 
             store = _taxonomy_store()
-            plan = migrate.plan_all(store.taxonomies_dir, _link_rule_stores(), versions_repo=store._versions_repo)
+            plan = migrate.plan_all(store.taxonomies_dir, _link_rule_stores(), versions_repo=store._versions_repo,
+                                     run_store=_run_store() if (get_settings().postgres_dsn or "").strip() else None)
     except ValueError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc

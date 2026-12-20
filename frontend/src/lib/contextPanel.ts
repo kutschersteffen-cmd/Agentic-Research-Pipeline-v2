@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
+import { PANE_DEFAULT, PANE_MAX, PANE_MIN, usePaneWidth } from "./paneWidth";
 import { useNarrow } from "./useNarrow";
 
 /** The context panel on the right of every app page (spec context-panel). From 1101 px it is a column of the page grid that pushes
@@ -8,8 +9,9 @@ import { useNarrow } from "./useNarrow";
  * the person did not ask for ends with the route (Steffen 2026-12-15: "closed until a pick, pushes the page, no overlay").
  */
 export const PANEL_DOCKED = "(min-width: 1101px)";
-export const PANEL_MIN = 320;
-export const PANEL_MAX = 720;
+export const PANEL_MIN = PANE_MIN;
+export const PANEL_MAX = PANE_MAX;
+export const PANEL_DEFAULT = PANE_DEFAULT;
 const PANEL_KEY = "arp.ctxPanel";
 
 export type PanelTab = "source" | "checks" | "trace" | "thread" | "slide" | "answer" | "library" | "ask";
@@ -38,8 +40,8 @@ export type PanelSelection = {
   clearOnEscape?: () => void;
 };
 
-type Prefs = { width: number; open: boolean };
-const DEFAULT: Prefs = { width: 440, open: false };
+type Prefs = { open: boolean };
+const DEFAULT: Prefs = { open: false };
 
 /** The button that opened the panel is gone once it shows, and the panel's own buttons are gone once it closes: keyboard focus would
  * fall to the top of the page. When it did, put it on `selector` after the next render. */
@@ -51,12 +53,10 @@ function focusIfLost(selector: string) {
 
 const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName));
 
-const clampWidth = (px: number) => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(px)));
-
 function readPrefs(): Prefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "null");
-    return { width: clampWidth(typeof raw?.width === "number" ? raw.width : DEFAULT.width), open: raw?.open === true };
+    return { open: raw?.open === true };
   } catch {
     return DEFAULT;
   }
@@ -73,8 +73,9 @@ function store(key: string, value: string | null) {
 
 export type ContextPanelState = ReturnType<typeof useContextPanel>;
 
-/** The panel's width, open state, tab and selection, kept in the app shell so they survive page changes. */
-export function useContextPanel() {
+/** The panel's width (kept per `workspace`), open state, tab and selection, kept in the app shell so they survive page changes. */
+export function useContextPanel(workspace = "app") {
+  const { width, setWidth, reset: resetWidth } = usePaneWidth(workspace);
   const docked = useNarrow(PANEL_DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
   const [overlay, setOverlay] = useState(false); // below 1101 px: open now, never remembered
@@ -166,10 +167,10 @@ export function useContextPanel() {
   }, [lying, hide, clearOnEscape]);
 
   return {
-    docked, shown, width: prefs.width, chosen, selection,
+    docked, shown, width, chosen, selection,
     show, showForPage, hide, closeForRoute, setSelection,
     setTab: setChosen,
-    setWidth: (px: number) => update({ width: clampWidth(px) }),
+    setWidth, resetWidth,
   };
 }
 

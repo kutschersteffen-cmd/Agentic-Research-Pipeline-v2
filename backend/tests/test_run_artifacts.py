@@ -75,11 +75,11 @@ def test_import_copies_the_files_once_and_leaves_them(run_store, tmp_path):  # A
     _old_run_folder(root, "r_no_row")  # a folder without a run row is left alone
     run_store.save_manifest(RunManifest(run_id="r_old", run_type="extraction"))
     counts = import_run_files(run_store.dsn, root)
-    assert counts.summary() == "imported 1 runs: 6 log rows, 1 snapshots, 1 traces"
+    assert counts.summary() == "imported 1 runs: 6 log rows, 1 snapshots, 1 traces, 0 run inputs, 0 screening rows"
     assert (root / "r_old" / "events.jsonl").is_file()
     assert read_events(run_store, "r_old")[0][1] == {"at": "", "company": "", "text": ""}  # keeps the line numbering
     assert run_store.read_trace("r_old", "c1") == {"fields": {}} and run_store.read_snapshot("r_old", "state") == {"a": 1}
-    assert import_run_files(run_store.dsn, root).summary() == "imported 0 runs: 0 log rows, 0 snapshots, 0 traces"
+    assert import_run_files(run_store.dsn, root).summary() == "imported 0 runs: 0 log rows, 0 snapshots, 0 traces, 0 run inputs, 0 screening rows"
     with transaction(run_store.dsn) as s:
         assert s.scalar(select(func.count()).select_from(RunLog)) == 6
 
@@ -90,5 +90,5 @@ def test_import_files_command(run_store, tmp_path, monkeypatch):
     monkeypatch.setattr(runs_cli, "get_settings", lambda: type("S", (), {"runs_dir": tmp_path / "unused", "postgres_dsn": run_store.dsn})())
     res = CliRunner().invoke(runs_cli.runs_app, ["import-files", "--runs-dir", str(tmp_path / "old")])
     assert res.exit_code == 0, res.output
-    assert res.stdout.strip() == "imported 1 runs: 6 log rows, 1 snapshots, 1 traces"
+    assert res.stdout.strip() == "imported 1 runs: 6 log rows, 1 snapshots, 1 traces, 0 run inputs, 0 screening rows"
     assert json.loads((tmp_path / "old" / "r1" / "traces" / "c1.json").read_text()) == {"fields": {}}

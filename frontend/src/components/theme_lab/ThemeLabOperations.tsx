@@ -567,8 +567,8 @@ export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneP
               key={st.id}
               className="tl-pd-impact-cell"
               style={{
-                borderColor: isCurrent ? "var(--pd-accent)" : undefined,
-                background: isCurrent ? "var(--pd-accent-soft)" : undefined,
+                borderColor: isCurrent ? "var(--arp-run)" : undefined,
+                background: isCurrent ? "var(--arp-run-wash)" : undefined,
               }}
             >
               <div className="lbl">

@@ -2,7 +2,6 @@
 reviewable, but nothing starts, resumes or restarts them (spec
 2026-10-21-retire-transition-plan-pipeline-design, sections 4 and 5)."""
 
-import json
 
 import pytest
 import typer
@@ -13,6 +12,7 @@ from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_
 from arp.api.main import app
 from arp.cli import app as cli
 from arp.config import Settings
+from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
 from arp.storage.run_store import RunStore
@@ -50,7 +50,7 @@ def old_run(api):
         store.append_result(run_id, {"_key": c.company_id, "company_id": c.company_id, "name": c.name, "run_id": run_id, "indicators": []})
     store.append_review_item(run_id, {"item_key": "c1", "company_id": "c1", "name": "Acme", "needs_review": True})
     start = {"profile": "transition_plan", "companies": [c.model_dump(mode="json") for c in COMPANIES]}
-    (store.run_dir(run_id) / "start_request.json").write_text(json.dumps(start))
+    store.put_input(run_id, "start_request", start)
     jm.finish_run(run_id, error="killed")
     return run_id
 
@@ -107,6 +107,7 @@ def test_old_run_cannot_be_restarted(api, old_run, step):  # AC-25, AC-51
 def test_failed_extraction_run_still_resumes(api):  # AC-62
     jm = JobManager(api.store)
     run_id = jm.create_run("extraction", {"schema_id": "s"}, 1, companies=COMPANIES[:1]).run_id
+    api.store.put_input(run_id, "step_settings", StepSettings.effective(Settings()).model_dump(mode="json"))  # a run that stored its settings
     jm.finish_run(run_id, error="killed")
     res = api.post(f"/api/runs/{run_id}/resume")
     assert res.status_code == 200, res.text

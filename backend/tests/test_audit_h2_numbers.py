@@ -17,6 +17,7 @@ from arp.extraction import run_outputs
 from arp.extraction.adjudicator import _SYSTEM_PROMPT, AdjudicatorOutput
 from arp.extraction.aggregator import build_extracted_fields
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
+from arp.extraction.steps import StepSettings
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput
 from arp.normalise.value import typed_value
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
@@ -168,6 +169,7 @@ async def test_retry_of_a_company_in_a_cost_stopped_run_keeps_its_failure(pg, tm
     jm = JobManager(store)
     companies = [CompanyRef(company_id="c1", name="A"), CompanyRef(company_id="c2", name="B")]
     run_id = jm.create_run("extraction", {"cost_limit_usd": 1.0}, 2, companies=companies).run_id
+    store.put_input(run_id, "step_settings", StepSettings.effective(Settings()).model_dump(mode="json"))
     store.append_result(run_id, {"_key": "c1", "company_id": "c1", "name": "A", "fields": []})
     store.append_error(run_id, {"key": "c2", "error": "timeout"})
     jm.record_progress(run_id, completed_delta=1, failed_delta=1, cost_delta_usd=1.5)  # spend is over the limit

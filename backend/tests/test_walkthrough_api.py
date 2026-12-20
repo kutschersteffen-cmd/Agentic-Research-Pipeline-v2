@@ -113,7 +113,7 @@ def _hand_run(store, run_id, *, created_at=None, fields=(), trace_data=None, sch
     store.save_manifest(RunManifest(run_id=run_id, run_type="extraction",
                                     **({"created_at": created_at} if created_at else {})))
     schema = DataPointSchema(schema_id="sch_hand", name="Hand", fields=list(schema_fields))
-    (store.run_dir(run_id) / "schema.json").write_text(schema.model_dump_json())
+    store.put_input(run_id, "schema", schema.model_dump(mode="json"))
     store.append_result(run_id, {"company_id": "c1", "name": "Acme Corp", "schema_id": "sch_hand", "run_id": run_id,
                                  "fields": list(fields), "documents": []})
     if trace_data:
@@ -432,7 +432,7 @@ def test_seeded_and_real_look_alike(qenv, monkeypatch):  # noqa: F811  # AC-20
 def _scored_run(store, run_id, entry):
     store.save_manifest(RunManifest(run_id=run_id, run_type="extraction"))
     schema = DataPointSchema(schema_id="sch_hand", name="Hand", fields=[F1])
-    (store.run_dir(run_id) / "schema.json").write_text(schema.model_dump_json())
+    store.put_input(run_id, "schema", schema.model_dump(mode="json"))
     store.append_result(run_id, {"company_id": "c1", "name": "Acme Corp", "schema_id": "sch_hand", "run_id": run_id,
                                  "fields": [_row()], "documents": [{"doc_id": KDOC.doc_id, "title": "ESG",
                                  "content_key": KDOC.content_key, "parser_version": KDOC.parser_version}]})

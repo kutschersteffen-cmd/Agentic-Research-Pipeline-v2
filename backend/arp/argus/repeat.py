@@ -70,7 +70,7 @@ def repeat_rows(flow: ArgusFlow, files: list[FlowFile], last_runs: dict[str, str
         m = run_store.load_manifest(run_id) if run_id else None
         if m is None or m.params.get("trial") or cid not in prior:  # a trial stored no facts: nothing was extracted before
             continue
-        recorded = read_only_documents(run_store.run_dir(run_id))  # runs started from Argus record their files
+        recorded = read_only_documents(run_store, run_id)  # runs started from Argus record their files
         earlier = recorded.get(cid, set()) if recorded is not None else {
             d["content_key"] for row in run_store.read_results(run_id) if row.get("company_id") == cid
             for d in row.get("documents") or [] if d.get("content_key")}

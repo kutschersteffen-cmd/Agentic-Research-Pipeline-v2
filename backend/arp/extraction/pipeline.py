@@ -23,6 +23,7 @@ from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.ingestion.xbrl import ChainedFactSource, FactSource, XbrlFactSource
@@ -646,7 +647,7 @@ def create_extraction_run(
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
-    is the run's `schema.json` snapshot."""
+    is the run's `schema` input (a snapshot); its `step_settings` input is what it runs with."""
     registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
@@ -673,7 +674,9 @@ def create_extraction_run(
         companies=companies,
         models=effective_models(settings),
     )
-    (run_store.run_dir(manifest.run_id) / "schema.json").write_text(registered.model_dump_json(indent=2))
+    run_store.put_input(manifest.run_id, "schema", registered.model_dump(mode="json"))
+    # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
+    run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
     return manifest.run_id
 
 
@@ -703,8 +706,8 @@ def review_items(company: CompanyRef, result: ExtractionRecordResult) -> list[tu
 
 
 def load_run_schema(run_store: RunStore, run_id: str) -> DataPointSchema | None:
-    path = run_store.run_dir(run_id) / "schema.json"
-    return DataPointSchema.model_validate_json(path.read_text()) if path.exists() else None
+    body = run_store.get_input(run_id, "schema")
+    return DataPointSchema.model_validate(body) if body is not None else None
 
 
 async def execute_extraction_run(

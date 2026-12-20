@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from arp.config import Settings
@@ -56,14 +54,14 @@ async def test_auto_run_fetches_each_company_by_its_route(env):
     assert runs.load_manifest(run_id).status.value == "completed"
 
 
-def test_routing_json_written_and_enriched_companies_stored(env):
+def test_routing_written_and_enriched_companies_stored(env):
     _, runs = env
     idmap = IdentifierMapStore(env[0].xbrl_dir.parent / "idmap.jsonl")
     idmap.add(IdentifierMap(issuer_key="K1", scheme="ISIN", value="XS0000000001"))
     idmap.add(IdentifierMap(issuer_key="K1", scheme="CIK", value="1234567"))
     co = CompanyRef(company_id="x", name="X", isin="XS0000000001")
     run_id = create_xbrl_run([co], None, False, runs, market="auto", index=MasterIndex.build(idmap))
-    entry = json.loads((runs.run_dir(run_id) / "routing.json").read_text())[0]
+    entry = runs.get_input(run_id, "routing")[0]
     assert {k: entry[k] for k in ("company_id", "market", "status", "basis")} == {
         "company_id": "x", "market": "sec", "status": "routed", "basis": "master"}
     assert entry["detail"] and entry["company"]["cik"] == "1234567"
@@ -91,13 +89,12 @@ async def test_resume_and_retry_keep_the_original_routing(env):
     run_id = create_xbrl_run([co], None, False, runs, market="auto", index=MasterIndex.build(idmap))
     # the master changes after the run was created: the ISIN now points at two issuers
     idmap.add(IdentifierMap(issuer_key="K2", scheme="ISIN", value="XS0000000001"))
-    path = runs.run_dir(run_id) / "routing.json"
-    before = path.read_bytes()
+    before = runs.get_input(run_id, "routing")
     sec = _CikSpy()
     rows = await _run(env, run_id, [co], source=sec)  # the master is not consulted again
     assert rows["x"]["status"] == "ok" and sec.ciks == ["1234567"]
     again = await _run(env, run_id, [co])
-    assert again["x"]["status"] == "ok" and path.read_bytes() == before
+    assert again["x"]["status"] == "ok" and runs.get_input(run_id, "routing") == before
 
 
 async def test_rule_1_row_is_stored_and_fetched_with_the_master_lei(env):
@@ -107,7 +104,7 @@ async def test_rule_1_row_is_stored_and_fetched_with_the_master_lei(env):
     idmap.add(IdentifierMap(issuer_key="K1", scheme="LEI", value=LEI))
     co = CompanyRef(company_id="sap", name="SAP", country="DE", isin="DE0007164600")
     run_id = create_xbrl_run([co], None, False, runs, market="auto", index=MasterIndex.build(idmap))
-    entry = json.loads((runs.run_dir(run_id) / "routing.json").read_text())[0]
+    entry = runs.get_input(run_id, "routing")[0]
     assert (entry["basis"], entry["company"]["lei"]) == ("country", LEI)
     assert runs.load_companies(run_id)[0].lei == LEI
     esef = EsefFake()
@@ -119,7 +116,7 @@ async def test_company_missing_from_stored_routing_is_unrouted(env):
     _, runs = env
     new = CompanyRef(company_id="new", name="New", cik="7654321")
     run_id = create_xbrl_run([new], None, False, runs, market="auto")
-    (runs.run_dir(run_id) / "routing.json").write_text("[]")  # the batch runs the stored companies
+    runs.put_input(run_id, "routing", [])  # the batch runs the stored companies
     sec = SecFake()
     rows = await _run(env, run_id, [new], source=sec)
     assert (rows["new"]["status"], rows["new"]["note"], rows["new"]["market"]) == (
@@ -127,14 +124,14 @@ async def test_company_missing_from_stored_routing_is_unrouted(env):
     assert not sec.calls
 
 
-async def test_missing_routing_json_is_created_from_stored_companies(env):
+async def test_missing_routing_is_created_from_stored_companies(env):
     _, runs = env
     run_id = create_xbrl_run(COMPANIES, None, False, runs, market="sec")
     m = runs.load_manifest(run_id)
     m.params["market"] = "auto"
     runs.save_manifest(m)
     rows = await _run(env, run_id, runs.load_companies(run_id))
-    assert rows["nn"]["status"] == "unrouted" and (runs.run_dir(run_id) / "routing.json").exists()
+    assert rows["nn"]["status"] == "unrouted" and runs.get_input(run_id, "routing") is not None
 
 
 async def test_forced_markets_ignore_routing(env):
@@ -143,7 +140,7 @@ async def test_forced_markets_ignore_routing(env):
     run_id = create_xbrl_run(COMPANIES[:1], None, False, runs, market="sec")
     await execute_xbrl_run(run_id, COMPANIES[:1], settings=settings, run_store=runs, tags=None, refresh=False,
                            market="sec", source=sec)
-    assert not (runs.run_dir(run_id) / "routing.json").exists() and sec.calls
+    assert runs.get_input(run_id, "routing") is None and sec.calls
     # forced esef on a company auto would route to sec: still treated as ESEF (no LEI here)
     run_id = create_xbrl_run(COMPANIES[:1], None, False, runs, market="esef")
     await execute_xbrl_run(run_id, COMPANIES[:1], settings=settings, run_store=runs, tags=None, refresh=False,

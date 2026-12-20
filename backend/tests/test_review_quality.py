@@ -274,7 +274,7 @@ def test_cli_seed_known_answers_default_count(qenv, monkeypatch):
 
 def test_blind_second_review_gold_case_uses_server_side_citation(env, monkeypatch):  # noqa: F811
     rs, _, settings = env
-    (rs.run_dir("ext1") / "schema.json").write_text(_schema(high_risk=True).model_dump_json())
+    rs.put_input("ext1", "schema", _schema(high_risk=True).model_dump(mode="json"))
     seen = {}
 
     def spy(bundle, corrected_value, settings, *, citation=None):

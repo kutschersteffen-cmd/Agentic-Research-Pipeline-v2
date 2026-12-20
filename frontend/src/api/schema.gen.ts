@@ -44669,7 +44669,9 @@ export interface operations {
     };
     resume_run_endpoint_api_runs__run_id__resume_post: {
         parameters: {
-            query?: never;
+            query?: {
+                use_current_settings?: boolean;
+            };
             header?: never;
             path: {
                 run_id: string;

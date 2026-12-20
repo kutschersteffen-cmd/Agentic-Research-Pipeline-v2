@@ -45,7 +45,7 @@
 .scr-page .card a:hover, .scr-page .data-table a:hover, .scr-page .toolbar a:hover { text-decoration: underline; }
 
 /* Pills */
-.scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
+.scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
 .scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 .scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]),
 .scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
@@ -61,7 +61,7 @@
 .scr-page .data-table button:not(.link-button, .danger, .danger-outline) { background: transparent; color: var(--arp-teal); border-color: var(--arp-ghostEdge); height: auto; min-height: 28px; }
 
 /* Fields */
-.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--arp-ground); border: 1px solid var(--arp-ghostEdge); border-radius: 6px; color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; }
+.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--arp-ground); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; }
 .scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="number"]), select) { height: 32px; padding-top: 0; padding-bottom: 0; }
 .scr-page :is(input[type="number"]) { height: 32px; }
 .scr-page :is(input, select, textarea):focus { border-color: var(--arp-navy); box-shadow: none; }
