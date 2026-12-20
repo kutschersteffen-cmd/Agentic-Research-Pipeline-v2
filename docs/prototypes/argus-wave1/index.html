@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Argus wave 1 prototype</title>
+<meta name="claude:search" content="Clickable prototype of the Argus extraction workspace extended for portfolio-scale data products: coverage, provider parity, ESG estimates, a point-in-time feed and model tiers, next to runs, extraction setup and value review. Dark three-pane app with a workspace rail, a screen list, tables and a right context panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ground:#0B0E14;--rail:#11151D;--card:#131824;--line:#222A38;--edge:#2A3345;--hover:#171D2A;--chip:#1C2A46;--ink:#EAF1F7;--ink2:#A8B0BD;--ink3:#8B94A7;--fill:#73C4CA;--onfill:#071426;--amber:#F0A06E;--amberdot:#EC844A;--green:#6FD08C;--navy:#A9C3EE;--red:#F08A8A;--mono:"Geist Mono",ui-monospace,monospace;--sans:"Geist",-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light;--ground:#fff;--rail:#FBFBFC;--card:#F8F9FA;--line:#E6E8EB;--edge:#D3D7DC;--hover:#F4F5F7;--chip:#EDF4F9;--ink:#071426;--ink2:#455B6E;--ink3:#526577;--fill:#226B70;--onfill:#fff;--amber:#9A5218;--amberdot:#D2731F;--green:#1B7F31;--navy:#1F3A8A;--red:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:196px 228px minmax(0,1fr) auto;height:100vh}
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;overflow:auto}
+.logo{font:600 17px var(--mono);letter-spacing:.08em;padding:4px 8px 18px}
+.rail a{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:5px;color:var(--ink);text-decoration:none;font-size:14.5px}
+.rail a:hover{background:var(--hover)}.rail a.on{background:var(--chip)}
+.rail hr{border:0;border-top:1px solid var(--line);margin:10px 0}.rail .grow{flex:1}
+.ws{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+.ws h2{font-size:16px;font-weight:600;margin:0;padding:16px 20px 10px}
+.ws .grp{font:500 11px var(--mono);color:var(--ink3);letter-spacing:.06em;padding:14px 20px 4px;text-transform:uppercase}
+.ws a{display:block;margin:0 12px;padding:7px 10px 7px 22px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;position:relative;font-size:14px}
+.ws a::before{content:"";position:absolute;left:8px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+.ws a small{display:block;font:11px var(--mono);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws a.on{background:var(--chip);border-radius:5px;border-color:transparent}.ws a.on::before{background:var(--navy)}
+.ws a .new{font:500 10px var(--mono);color:var(--fill);margin-left:6px}
+.ws .done{margin-top:auto;border-top:1px solid var(--line);padding:12px 14px;font-size:12px;color:var(--ink2)}
+.ws .done b{display:block;font:500 11px var(--mono);color:var(--ink3);letter-spacing:.06em}
+main{overflow:auto;padding:0 28px 40px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0 14px;margin-bottom:18px}
+.head h1{font-size:17px;font-weight:500;margin:0}.head h1 span{color:var(--ink3);margin:0 8px}
+.head .acts{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--fill);color:var(--onfill);border:0;border-radius:4px;padding:7px 12px;font-weight:500;min-height:36px}
+.lnk{background:none;border:0;color:var(--fill);padding:4px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chip{border:1px solid var(--edge);background:none;border-radius:20px;padding:4px 12px;font-size:13px;min-height:32px}
+.chip.on{background:var(--chip);border-color:var(--navy)}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px var(--mono);color:var(--ink2);text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--hover)}tr.sel td{background:var(--chip)}
+.mono{font-family:var(--mono);font-size:13px}.mute{color:var(--ink3)}.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--ink3);vertical-align:1px}
+.dot.run{background:var(--navy);animation:p 1.4s infinite}.dot.ok{background:var(--green)}.dot.warn{background:var(--amberdot)}
+@keyframes p{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.dot.run{animation:none}}
+.tag{font:500 11px var(--mono);padding:1px 7px;border-radius:10px;border:1px solid var(--edge);white-space:nowrap}
+.tag.est{color:var(--navy);border-color:var(--navy)}.tag.newt{color:var(--fill);border-color:var(--fill)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px;display:flex}.bar i{display:block;height:100%;background:var(--fill)}.bar i.e{background:var(--navy);opacity:.7}
+.lead{color:var(--ink2);max-width:78ch;margin:-4px 0 18px;font-size:14px}
+h3{font:500 12px var(--mono);color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;margin:26px 0 8px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:6px}
+.kv div{padding:12px 14px 12px 0}.kv span{display:block;font:12px var(--mono);color:var(--ink3)}.kv b{font-size:22px;font-weight:500}
+aside{width:420px;background:var(--card);border-left:1px solid var(--line);overflow:auto;display:none}
+.app.panel aside{display:block}
+@media(min-width:1101px){.app.panel{grid-template-columns:64px 228px minmax(0,1fr) auto}.app.panel .rail a span:last-child{display:none}.app.panel .logo{font-size:12px;padding:4px 2px 14px}}
+aside .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 14px;gap:16px;align-items:center}
+aside .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 0 10px;font-size:13.5px;color:var(--ink2)}
+aside .tabs button.on{color:var(--ink);border-color:var(--fill)}aside .tabs .x{margin-left:auto;font-size:18px}
+aside .body{padding:16px}
+.decide{border:1px solid var(--amberdot);border-radius:6px;padding:12px;margin-bottom:14px}
+.decide p{margin:0 0 10px;font-size:13.5px}.decide .row{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{background:none;border:1px solid var(--edge);border-radius:4px;padding:6px 12px;min-height:34px}
+.doc{border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--ink2);line-height:1.6}
+.doc mark{background:color-mix(in srgb,var(--amber) 30%,transparent);color:var(--ink);padding:0 2px}
+.doc .pg{font:11px var(--mono);color:var(--ink3);margin-bottom:6px}
+dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:6px 10px;margin:0;font-size:13.5px}dt{color:var(--ink3);font:12px var(--mono);padding-top:2px}dd{margin:0}
+.steps{list-style:none;margin:6px 12px 0;padding:0}
+.steps li{display:flex;gap:10px;padding:7px 8px;font-size:14px;cursor:pointer;border-radius:5px}
+.steps li i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink3);margin-top:6px;flex:none}
+.steps li.done i{background:var(--fill);border-color:var(--fill)}.steps li.on{background:var(--chip)}.steps li.on i{border-color:var(--navy);background:var(--navy)}
+.opts{border-top:1px solid var(--line)}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.opt input{margin-top:4px;width:16px;height:16px;accent-color:var(--fill)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+select,input[type=date]{background:var(--ground);color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:6px 8px;font:14px var(--sans);min-height:36px}
+.note{font-size:12px;color:var(--ink3);margin-top:28px;border-top:1px solid var(--line);padding-top:10px}
+.mtop{display:none}
+.scroll{overflow-x:auto}
+@media(max-width:1100px){.app{grid-template-columns:64px 210px minmax(0,1fr)}.rail a span{display:none}.logo{font-size:12px;padding:4px 2px 14px}aside{position:fixed;right:0;top:0;bottom:0;z-index:5;max-width:100vw;box-shadow:-8px 0 24px #0006}}
+@media(max-width:760px){.app{display:block;height:auto}.rail{display:none}.mtop{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--rail)}.mtop b{font:600 14px var(--mono);margin-right:6px;align-self:center}
+.ws{display:block;border-right:0;border-bottom:1px solid var(--line)}.ws h2,.ws .grp,.ws .done{display:none}.ws nav{display:flex;overflow-x:auto;padding:8px 10px;gap:4px}.ws a{flex:none;margin:0;border:0}.ws a small{display:none}
+main{padding:0 16px 24px}aside{position:static;width:auto;max-width:none;box-shadow:none;border-left:0;border-top:1px solid var(--line)}}
+</style></head>
+<body>
+<div class="mtop" id="mtop"><b>ARP</b><span class="mute">Argus View</span></div>
+<div class="app" id="app">
+<nav class="rail"><div class="logo">ARP</div>
+<a href="#overview"><span class="mute">⌂</span><span>Home</span></a><a href="#overview"><span class="mute">▭</span><span>Inbox</span></a><a href="#overview"><span class="mute">▦</span><span>Companies</span></a><a href="#overview"><span class="mute">◔</span><span>Portfolios</span></a><a href="#overview"><span class="mute">▤</span><span>Notes &amp; reports</span></a><hr>
+<a href="#overview" class="on"><span class="mute">◫</span><span>Argus View</span></a><a href="#overview"><span class="mute">⧉</span><span>Theme Lab</span></a><a href="#overview"><span class="mute">≣</span><span>StewardIQ</span></a><a href="#overview"><span class="mute">▥</span><span>Design Studio</span></a><a href="#overview"><span class="mute">☰</span><span>Data Hub</span></a>
+<div class="grow"></div><hr><a href="#overview"><span class="mute">⌕</span><span>Search</span></a><a href="#" id="theme"><span class="mute">◐</span><span>Theme</span></a><a href="#overview"><span class="mute">○</span><span>Account</span></a></nav>
+<div class="ws"><h2>Argus View</h2><nav id="wsnav"></nav><div class="done"><b>DONE WHEN</b><span id="donewhen"></span></div></div>
+<main id="main"></main>
+<aside id="panel"></aside>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const screens=[
+ ['overview','Overview','runs · status'],['extraction','Extraction','universe · filings · profile'],['review','Review','evidence · decisions'],
+ ['g','Data products'],
+ ['coverage','Coverage','issuers · fields · freshness',1],['parity','Parity','vs provider · differences',1],['estimates','Estimates','sector models · flagged',1],['feed','Feed','point in time · CSV',1],
+ ['g','Engine'],
+ ['models','Models','roles · family · GPU tier',1],['history','Run history','history · manifests'],['inspector','Inspector','calls · prompts · chunks'],['desk','Research Desk','grounded Q&A']];
+const done={overview:'Every product run finished and every flagged value approved in Review.',extraction:'The run starts with a profile, its documents and a model tier.',review:'All flagged values are verified against source PDFs and approved.',coverage:'Each product covers its universe, reported first, estimates flagged.',parity:'Every difference to the provider has a class and an owner.',estimates:'No estimate stands beside a reported value.',feed:'Consumers read the same facts as of any date.',models:'Extractor and verifier come from different model families.',history:'Each run has its manifest.',inspector:'Every call shows its prompt and chunks.',desk:'Answers cite their sources.'};
+let runs=[
+ {id:'r-2041',name:'Fundamentals core · ACWI FY2025',type:'Fundamentals',tier:'Tags first',status:'running',p:64,n:'2,880 / 4,500 issuers',start:'09:12'},
+ {id:'r-2040',name:'DEF 14A · US season 2027 wave 1',type:'Proxy facts',tier:'GPU + cloud',status:'running',p:31,n:'412 / 1,330 meetings',start:'08:40'},
+ {id:'r-2038',name:'PAI core · sustainability reports 2025',type:'ESG / PAI',tier:'GPU + cloud',status:'review',p:100,n:'1,940 issuers · 86 need you',start:'Sat 21:05'},
+ {id:'r-2035',name:'Green bond impact reports 2025',type:'Bond impact',tier:'Cloud',status:'completed',p:100,n:'214 bonds · 61 issuers',start:'Sat 14:20'},
+ {id:'r-2031',name:'10-Q + 8-K · Q3 2026 refresh',type:'Fundamentals',tier:'Tags first',status:'failed',p:88,n:'EDGAR rate limit at 3,960 filings',start:'Fri 18:02'}];
+let review=[
+ {co:'Nucor',f:'total_assets',per:'FY2025',v:'32.1bn USD',c:'0.98',ver:'qwen · agrees',why:'Balance identity off by 2.4 % (limit 1 %)',pg:'10-K p. 61',q:'Total assets <mark>$32,104</mark> … Total liabilities $12,880 … Total stockholders’ equity $18,461',st:'open'},
+ {co:'RWE',f:'pai_1_scope2_market',per:'FY2025',v:'1.9 Mt CO2e',c:'0.81',ver:'qwen · disagrees',why:'Verifier read location-based figure',pg:'Sustainability report p. 112',q:'Scope 2 emissions (market-based) <mark>1.9 Mt CO2e</mark>; location-based 3.4 Mt CO2e',st:'open'},
+ {co:'Kinder Morgan',f:'plan_dilution_pct',per:'FY2025',v:'12.4 %',c:'0.74',ver:'qwen · agrees',why:'Feeds an against vote on the equity plan',pg:'DEF 14A p. 78',q:'The shares reserved under the 2027 Plan represent approximately <mark>12.4%</mark> of shares outstanding on a fully diluted basis',st:'open'},
+ {co:'Siemens Energy',f:'pai_1_scope1',per:'FY2025',v:'0.41 Mt CO2e',c:'—',ver:'estimate',why:'Estimate: no reported value (NACE 27, 14 peers)',pg:'sector_median_v1',q:'Median Scope 1 intensity of 14 reported NACE 27 peers: 11.8 t per €m revenue × €34.5bn revenue',st:'open'},
+ {co:'Exxon Mobil',f:'tsr_3y_percentile',per:'FY2025',v:'38',c:'0.92',ver:'qwen · agrees',why:'Pay-versus-performance table, two candidate rows',pg:'DEF 14A p. 92',q:'Company TSR (3-year) relative to peer group: <mark>38th percentile</mark>',st:'open'},
+ {co:'Iberdrola',f:'ghg_avoided_tco2e',per:'2025',v:'412,000 t',c:'0.88',ver:'qwen · agrees',why:'Allocation and impact report differ by 6 %',pg:'Impact report p. 9',q:'Estimated annual GHG emissions avoided: <mark>412,000 tCO2e</mark>',st:'open'}];
+const cov=[['Fundamentals core','4,500',96,0,'0.4 d after filing','Tags first'],['PAI core (16 fields)','4,500',71,22,'31 d after report','GPU + cloud'],['Business involvement','4,500',83,0,'31 d','GPU + cloud'],['Proxy facts DEF 14A (US)','1,330',88,0,'1.6 d before cut-off','GPU + cloud'],['Green bond impact','214 bonds',79,0,'45 d after report','Cloud'],['Controversies (UNGC)','4,500',100,0,'daily','Analysts']];
+const par=[['Proxy · director election','ISS',1240,96.1,{fe:6,pd:31,ti:4,ju:7}],['Proxy · say on pay','ISS',412,88.3,{fe:3,pd:29,ti:1,ju:15}],['Proxy · equity plan','ISS',188,90.4,{fe:2,pd:12,ti:0,ju:4}],['PAI 1 Scope 1','MSCI',3210,97.8,{fe:22,pd:4,ti:31,ju:14}],['PAI 1 Scope 2 market','MSCI',2840,93.5,{fe:61,pd:58,ti:40,ju:26}],['PAI 4 fossil exposure','MSCI',3980,98.9,{fe:9,pd:12,ti:8,ju:15}],['Thermal coal revenue %','MSCI',3980,97.2,{fe:18,pd:47,ti:21,ju:25}]];
+const est=[['Siemens Energy','pai_1_scope1','27','14','0.41 Mt','11.8 t/€m'],['Nordex','pai_1_scope1','28','9','0.03 Mt','4.6 t/€m'],['Prysmian','pai_1_scope3','27','14','3.9 Mt','231 t/€m'],['Vestas','pai_1_scope2_market','28','9','0.02 Mt','1.1 t/€m'],['Kingspan','pai_1_scope1','23','6','0.12 Mt','14.2 t/€m']];
+const feed=[['RWE','DE0007037129','total_assets','2025-12-31','92.3bn EUR',1,'2026-03-19'],['RWE','DE0007037129','total_assets','2025-12-31','92.9bn EUR',2,'2026-05-07'],['RWE','DE0007037129','pai_1_scope1','2025-12-31','58.2 Mt',1,'2026-03-19'],['Nucor','US6703461052','revenue','2025-12-31','30.7bn USD',1,'2026-02-24'],['Nucor','US6703461052','net_income','2025-12-31','2.0bn USD',1,'2026-02-24'],['Kinder Morgan','US49456B1017','plan_dilution_pct','2026-12-31','12.4 %',1,'2027-03-30']];
+const roles=[['extractor','gemini-3.8-flash-eu','google','Cloud gateway'],['verifier','vllm:Qwen2.5-72B','qwen','GPU · corporate'],['vision','vllm:Qwen2.5-VL-72B','qwen','GPU · corporate'],['adjudicator','gemini-4-argon-eu','google','Cloud gateway'],['gate','vllm:gemma-3-27b','google','GPU · corporate'],['summary','gemini-3.8-flash-eu','google','Cloud gateway']];
+const profiles=[['sch_fundamentals_core','Fundamentals (core)','11 fields from XBRL/ESEF tags, model only where no tag',1],['sch_pai_core','PAI core','16 SFDR indicators, Scope 2 location and market',1],['sch_business_involvement','Business involvement','coal, oil & gas, tobacco, controversial weapons',1],['sch_proxy_governance_facts','Proxy governance facts','board, pay, TSR, dilution, buyback from DEF 14A',1],['sch_green_bond_impact','Green bond impact','ICMA core indicators from impact reports',1],['transition_plan','Transition plan','existing profile',0]];
+const docs=[['10-K / 20-F',1,0],['10-Q',0,1],['8-K',0,1],['DEF 14A',0,0],['Sustainability report',1,0],['Green bond framework',0,1],['Impact report',0,1]];
+const tiers=[['Tags first','XBRL / ESEF facts before any model; the model fills only untagged fields',1],['GPU in the corporate environment','open-weight models via vLLM; verifier from another family',1],['Cloud gateway','Gemini for hard fields and adjudication',1]];
+let st={route:'overview',sel:null,tab:'source',parFilter:'all',knownAt:'2026-03-31',revFilter:'all',step:0,prof:'sch_fundamentals_core',docs:docs.map(d=>!!d[1]),tiers:[1,1,1],uni:'ACWI · liquid (4,500 issuers)'};
+const dot=s=>s==='running'?'run':s==='completed'?'ok':s==='review'?'warn':s==='failed'?'warn':'';
+const pct=x=>`<div class="bar" title="${x}%"><i style="width:${x}%"></i></div>`;
+const head=(t,acts='')=>`<div class="head"><h1>Argus View<span>/</span>${t}</h1><div class="acts">${acts}</div></div>`;
+const V={
+overview:()=>head('Runs',`<button class="btn" data-go="extraction">Start extraction</button><button class="lnk" data-go="coverage">Coverage</button><button class="lnk" data-go="parity">Parity</button>`)+
+ `<div class="kv"><div><span>running</span><b>${runs.filter(r=>r.status==='running').length}</b></div><div><span>need you</span><b class="warn">${review.filter(r=>r.st==='open').length}</b></div><div><span>issuers in scope</span><b>4,500</b></div><div><span>provider agreement</span><b>94.6 %</b></div></div>
+ <h3>Product runs</h3><div class="scroll"><table><thead><tr><th>Run</th><th>Product</th><th>Model tier</th><th>Status</th><th>Progress</th><th>Started</th></tr></thead><tbody>${runs.map(r=>`<tr class="pick${st.sel===r.id?' sel':''}" data-run="${r.id}"><td>${r.name}<br><span class="mono mute">${r.id} · ${r.n}</span></td><td>${r.type}</td><td class="mute">${r.tier}</td><td><span class="dot ${dot(r.status)}"></span>${r.status==='review'?'needs review':r.status}</td><td>${pct(r.p)}</td><td class="mono mute">${r.start}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Feeds downstream</h3><table><tbody>${[['StewardIQ · ProxyBeacon','proxy facts → a direction and a rationale for every US ballot item'],['Portfolios · PAI report','PAI core + estimates → SFDR aggregation per portfolio'],['Portfolios · Bond impact','green bond impact → pro-rata portfolio impact'],['Theme Lab · Products','fundamentals + involvement → screens, weights, point-in-time backtest']].map(r=>`<tr><td>${r[0]}</td><td class="mute">${r[1]}</td></tr>`).join('')}</tbody></table>`,
+extraction:()=>{const s=st.step;const body=[
+ ()=>`<p class="lead">Who is in scope. Wave 1 starts with liquid ACWI issuers; illiquid names follow.</p><div class="opts">${['ACWI · liquid (4,500 issuers)','US proxy season 2027 (1,330 meetings)','Green bond issuers (61)','Portfolio · Global Equity Core (612)'].map(u=>`<label class="opt"><input type="radio" name="uni" value="${u}"${st.uni===u?' checked':''}><span>${u}</span></label>`).join('')}</div>`,
+ ()=>`<p class="lead">Which filings to read. New document types are marked.</p><div class="opts">${docs.map((d,i)=>`<label class="opt"><input type="checkbox" data-doc="${i}"${st.docs[i]?' checked':''}><span>${d[0]} ${d[2]?'<span class="tag newt">new</span>':''}<small>${d[0]==='10-Q'?'quarterly figures, EDGAR':d[0]==='8-K'?'current reports incl. vote results':d[0].includes('bond')||d[0].includes('Impact')?'linked to a bond ISIN':'existing'}</small></span></label>`).join('')}</div>`,
+ ()=>`<p class="lead">The profile is the extraction schema. Click one to see its fields on the right.</p><div class="opts">${profiles.map(p=>`<label class="opt"><input type="radio" name="prof" value="${p[0]}"${st.prof===p[0]?' checked':''}><span>${p[1]} ${p[3]?'<span class="tag newt">new</span>':''}<small>${p[2]}</small></span></label>`).join('')}</div>`,
+ ()=>`<p class="lead">Each field takes the cheapest tier that can answer it; the next tier only gets what is left.</p><div class="opts">${tiers.map((t,i)=>`<label class="opt"><input type="checkbox" data-tier="${i}"${st.tiers[i]?' checked':''}><span>${i+1}. ${t[0]}<small>${t[1]}</small></span></label>`).join('')}</div>`][s];
+ return head('Extraction',`<span class="mono mute">step ${s+1} of 4</span>`)+`<h3>${['Universe','Documents','Profile','Model tiers'][s]}</h3>`+body()+`<div style="display:flex;gap:10px;margin-top:18px">${s?'<button class="ghost" data-step="-1">Back</button>':''}${s<3?'<button class="btn" data-step="1">Next</button>':''}</div>`},
+review:()=>{const rows=review.filter(r=>st.revFilter==='all'||(st.revFilter==='est'?r.ver==='estimate':st.revFilter==='dis'?r.ver.includes('disagrees'):r.why.includes('identity')));const open=review.filter(r=>r.st==='open').length;
+ return head('Review',`<span class="mono warn">${open} need you</span>`)+`<div class="chips">${[['all','All'],['dis','Verifier disagrees'],['rule','Rule failed'],['est','Estimates']].map(c=>`<button class="chip${st.revFilter===c[0]?' on':''}" data-rf="${c[0]}">${c[1]} · ${c[0]==='all'?review.length:review.filter(r=>c[0]==='est'?r.ver==='estimate':c[0]==='dis'?r.ver.includes('disagrees'):r.why.includes('identity')).length}</button>`).join('')}</div>
+ <div class="scroll"><table><thead><tr><th>Company</th><th>Field</th><th>Period</th><th>Value</th><th class="num">Conf</th><th>Verifier</th><th>Review reason</th></tr></thead><tbody>${rows.map(r=>{const i=review.indexOf(r);return `<tr class="pick${st.sel==='v'+i?' sel':''}" data-val="${i}"><td>${r.co}</td><td class="mono">${r.f}</td><td class="mono mute">${r.per}</td><td>${r.v} ${r.ver==='estimate'?'<span class="tag est">estimate</span>':''}</td><td class="num">${r.c}</td><td class="${r.ver.includes('disagrees')?'warn':'mute'}">${r.ver}</td><td>${r.st==='open'?r.why:`<span class="ok">${r.st}</span>`}</td></tr>`}).join('')}</tbody></table></div>`},
+coverage:()=>head('Coverage','<button class="lnk" data-go="estimates">Estimates</button><button class="lnk" data-go="feed">Feed</button>')+`<p class="lead">How much of each product's universe ARP covers today. Solid: reported and reviewed. Light: own estimate, always labelled. This is the second parity test (coverage and timeliness).</p>
+ <div class="scroll"><table><thead><tr><th>Product</th><th class="num">Universe</th><th>Coverage</th><th class="num">Reported</th><th class="num">Estimated</th><th>Median delay</th><th>Tier</th></tr></thead><tbody>${cov.map(c=>`<tr class="pick" data-cov="${c[0]}"><td>${c[0]}</td><td class="num">${c[1]}</td><td><div class="bar"><i style="width:${c[2]}%"></i><i class="e" style="width:${c[3]}%"></i></div></td><td class="num">${c[2]} %</td><td class="num">${c[3]?c[3]+' %':'—'}</td><td class="mono mute">${c[4]}</td><td class="mute">${c[5]}</td></tr>`).join('')}</tbody></table></div>`,
+parity:()=>{const rows=par.filter(p=>st.parFilter==='all'||p[1]===st.parFilter);const tot=rows.reduce((a,p)=>a+p[2],0),agree=rows.reduce((a,p)=>a+p[2]*p[3]/100,0);
+ return head('Parity')+`<p class="lead">ARP against the provider, item by item. Every difference gets a class: factual error, policy difference, timing or judgment. Decisions: ISS US research July 2027, MSCI Q4 2027.</p>
+ <div class="chips">${['all','ISS','MSCI'].map(f=>`<button class="chip${st.parFilter===f?' on':''}" data-pf="${f}">${f==='all'?'All providers':f}</button>`).join('')}</div>
+ <div class="kv"><div><span>items compared</span><b>${tot.toLocaleString('en')}</b></div><div><span>agreement</span><b>${(agree/tot*100).toFixed(1)} %</b></div><div><span>factual errors (ARP or provider)</span><b class="warn">${rows.reduce((a,p)=>a+p[4].fe,0)}</b></div><div><span>open classes</span><b>0</b></div></div>
+ <div class="scroll"><table><thead><tr><th>Item kind</th><th>Provider</th><th class="num">Compared</th><th class="num">Agree</th><th class="num">Factual</th><th class="num">Policy</th><th class="num">Timing</th><th class="num">Judgment</th></tr></thead><tbody>${rows.map(p=>`<tr class="pick" data-par="${par.indexOf(p)}"><td>${p[0]}</td><td class="mute">${p[1]}</td><td class="num">${p[2].toLocaleString('en')}</td><td class="num ${p[3]>=95?'ok':''}">${p[3].toFixed(1)} %</td><td class="num">${p[4].fe}</td><td class="num">${p[4].pd}</td><td class="num">${p[4].ti}</td><td class="num">${p[4].ju}</td></tr>`).join('')}</tbody></table></div>`},
+estimates:()=>head('Estimates','<button class="btn" data-act="estimate">Run sector_median_v1</button>')+`<p class="lead">Own estimates where an issuer reports nothing: median intensity of at least five reported peers in the same NACE 2-digit sector, times the issuer's revenue. A reported value always wins and removes the estimate on the next run.</p>
+ <div class="scroll"><table><thead><tr><th>Issuer</th><th>Field</th><th class="num">NACE</th><th class="num">Peers</th><th class="num">Peer median</th><th class="num">Estimate</th><th>Model</th></tr></thead><tbody>${est.map((e,i)=>`<tr class="pick" data-est="${i}"><td>${e[0]}</td><td class="mono">${e[1]}</td><td class="num">${e[2]}</td><td class="num">${e[3]}</td><td class="num">${e[5]}</td><td class="num">${e[4]} <span class="tag est">estimate</span></td><td class="mono mute">sector_median_v1</td></tr>`).join('')}</tbody></table></div>`,
+feed:()=>{const rows=feed.filter(f=>f[6]<=st.knownAt).filter((f,i,a)=>!a.some(g=>g!==f&&g[0]===f[0]&&g[2]===f[2]&&g[5]>f[5]));
+ return head('Feed','<button class="btn" data-act="csv">Copy CSV link</button>')+`<p class="lead">What a consumer would have known on a given date: facts whose source document was published by then, with ISIN, LEI and CIK. A restatement only shows after its publication date.</p>
+ <div class="chips"><label class="mono mute" for="ka" style="align-self:center">known_at</label><input type="date" id="ka" value="${st.knownAt}"></div>
+ <div class="scroll"><table><thead><tr><th>Issuer</th><th>ISIN</th><th>Field</th><th>Period</th><th>Value</th><th class="num">Version</th><th>Published</th></tr></thead><tbody>${rows.map(f=>`<tr><td>${f[0]}</td><td class="mono">${f[1]}</td><td class="mono">${f[2]}</td><td class="mono mute">${f[3]}</td><td>${f[4]}</td><td class="num">${f[5]}</td><td class="mono mute">${f[6]}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">Nothing was published by this date.</td></tr>'}</tbody></table></div>
+ <p class="mono mute" style="margin-top:14px">GET /api/publish/facts.csv?known_at=${st.knownAt}</p>`},
+models:()=>head('Models')+`<p class="lead">Which model fills each role. The GPU tier runs open-weight models inside the corporate environment, so the verifier can come from a different family than the extractor.</p>
+ <div class="kv"><div><span>verifier family rule</span><b class="ok">on</b></div><div><span>fields from tags</span><b>41 %</b></div><div><span>GPU share of calls</span><b>58 %</b></div><div><span>cost per issuer</span><b>€0.19</b></div></div>
+ <div class="scroll"><table><thead><tr><th>Role</th><th>Model</th><th>Family</th><th>Where</th></tr></thead><tbody>${roles.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td>${r[2]}</td><td class="mute">${r[3]}</td></tr>`).join('')}</tbody></table></div>`,
+history:()=>head('Run history')+`<p class="lead">Unchanged screen. Product runs from wave 1 appear here with their manifests.</p>`,
+inspector:()=>head('Inspector')+`<p class="lead">Unchanged screen. vLLM calls show provider <span class="mono">vllm</span> next to Gemini calls.</p>`,
+desk:()=>head('Research Desk')+`<p class="lead">Unchanged screen.</p>`};
+function panel(){const P=$('#panel');let h='';const tabs=t=>`<div class="tabs">${t.map(x=>`<button data-tab="${x[0]}" class="${st.tab===x[0]?'on':''}">${x[1]}</button>`).join('')}<button class="x" data-close aria-label="Close panel">×</button></div>`;
+ if(st.route==='extraction'){const p=profiles.find(p=>p[0]===st.prof);h=tabs([['setup','Setup']])+`<div class="body"><h3 style="margin-top:0">What will happen</h3><dl><dt>Universe</dt><dd>${st.uni}</dd><dt>Documents</dt><dd>${docs.filter((d,i)=>st.docs[i]).map(d=>d[0]).join(', ')||'none'}</dd><dt>Profile</dt><dd>${p[1]}<br><span class="mute">${p[2]}</span></dd><dt>Tiers</dt><dd>${tiers.filter((t,i)=>st.tiers[i]).map(t=>t[0]).join(' → ')||'none'}</dd><dt>Estimated cost</dt><dd>€${Math.round((st.tiers[0]?0.19:0.55)*4500).toLocaleString('en')} · about ${st.tiers[1]?6:14} h</dd></dl><div style="margin-top:18px"><button class="btn" data-act="start">Start</button></div></div>`}
+ else if(st.sel?.startsWith?.('v')){const r=review[+st.sel.slice(1)];h=tabs([['source','Source'],['checks','Checks'],['trace','Trace']])+`<div class="body">${r.st==='open'?`<div class="decide"><p><b>${r.co} · ${r.f}</b> = ${r.v}<br>${r.why}</p><div class="row"><button class="btn" data-dec="approved">Approve</button><button class="ghost" data-dec="overridden">Override</button><button class="ghost" data-dec="rejected">Reject</button></div></div>`:`<p class="ok">${r.st}</p>`}
+ ${st.tab==='source'?`<div class="doc"><div class="pg">${r.pg}</div>${r.q}</div>`:st.tab==='checks'?`<dl><dt>extractor</dt><dd>gemini-3.8-flash-eu</dd><dt>verifier</dt><dd>${r.ver}</dd><dt>model diversity</dt><dd class="ok">pass · google vs qwen</dd><dt>rule</dt><dd>${r.why}</dd></dl>`:`<dl><dt>run</dt><dd class="mono">r-2038</dd><dt>calls</dt><dd>3 (extract, verify, adjudicate)</dd><dt>tokens</dt><dd>4,210 in · 380 out</dd></dl>`}</div>`}
+ else if(st.sel?.startsWith?.('r')){const r=runs.find(x=>x.id===st.sel);h=tabs([['run','Run']])+`<div class="body"><h3 style="margin-top:0">${r.name}</h3><dl><dt>status</dt><dd><span class="dot ${dot(r.status)}"></span>${r.status}</dd><dt>progress</dt><dd>${r.n}</dd><dt>tier</dt><dd>${r.tier}</dd><dt>started</dt><dd>${r.start}</dd></dl><div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">${r.status==='review'?'<button class="btn" data-go="review">Open review</button>':''}<button class="ghost" data-go="coverage">Open coverage</button></div></div>`}
+ else if(st.sel?.startsWith?.('p')){const p=par[+st.sel.slice(1)];h=tabs([['diff','Differences']])+`<div class="body"><h3 style="margin-top:0">${p[0]} vs ${p[1]}</h3><table><tbody>${[['Factual error',p[4].fe,'one side misread the source; corrected or logged'],['Policy difference',p[4].pd,'house policy differs on purpose'],['Timing',p[4].ti,'different document or date'],['Judgment',p[4].ju,'analyst call, rationale stored']].map(x=>`<tr><td>${x[0]}</td><td class="num">${x[1]}</td><td class="mute">${x[2]}</td></tr>`).join('')}</tbody></table></div>`}
+ else if(st.sel?.startsWith?.('e')){const e=est[+st.sel.slice(1)];h=tabs([['model','Model']])+`<div class="body"><h3 style="margin-top:0">${e[0]} · ${e[1]}</h3><dl><dt>model</dt><dd class="mono">sector_median_v1</dd><dt>sector</dt><dd>NACE ${e[2]}</dd><dt>peers</dt><dd>${e[3]} reported</dd><dt>peer median</dt><dd>${e[5]}</dd><dt>estimate</dt><dd>${e[4]}</dd><dt>label</dt><dd>Estimate · sector_median_v1 (${e[3]} peers)</dd></dl></div>`}
+ else if(st.sel?.startsWith?.('c')){h=tabs([['cov','Coverage']])+`<div class="body"><h3 style="margin-top:0">${st.sel.slice(1)}</h3><p class="mute">Gaps by region, largest first.</p><table><tbody>${[['North America',4],['Europe',6],['Japan',11],['Asia ex Japan',19],['Emerging markets',27]].map(x=>`<tr><td>${x[0]}</td><td class="num">${x[1]} % missing</td></tr>`).join('')}</tbody></table></div>`}
+ P.innerHTML=h;$('#app').classList.toggle('panel',!!h)}
+function render(){$('#wsnav').innerHTML=screens.map(s=>s[0]==='g'?`<div class="grp">${s[1]}</div>`:`<a href="#${s[0]}" class="${st.route===s[0]?'on':''}">${s[1]}${s[3]?'<span class="new">new</span>':''}<small>${s[2]}</small></a>`).join('')+(st.route==='extraction'?`<div class="grp">Start extraction</div><ul class="steps">${['Universe','Documents','Profile','Model tiers'].map((x,i)=>`<li data-goto="${i}" class="${i<st.step?'done':i===st.step?'on':''}"><i></i>${x}</li>`).join('')}</ul>`:'');
+ $('#donewhen').textContent=done[st.route]||'';$('#main').innerHTML=V[st.route]()+'<p class="note">Prototype with sample data, not wired to the app. New screens are marked "new" in the left panel.</p>';panel()}
+function go(){const h=location.hash.slice(1);st.route=V[h]?h:'overview';st.sel=null;st.tab='source';render();$('#main').scrollTop=0}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-run],[data-val],[data-par],[data-est],[data-cov],[data-rf],[data-pf],[data-tab],[data-close],[data-dec],[data-step],[data-goto],[data-act],#theme');if(!t)return;const d=t.dataset;
+ if(t.id==='theme'){e.preventDefault();const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';return}
+ if(d.go){location.hash=d.go;return}
+ if(d.run)st.sel=d.run;if(d.val!==undefined){st.sel='v'+d.val;st.tab='source'}if(d.par!==undefined)st.sel='p'+d.par;if(d.est!==undefined)st.sel='e'+d.est;if(d.cov)st.sel='c'+d.cov;
+ if(d.rf)st.revFilter=d.rf;if(d.pf)st.parFilter=d.pf;if(d.tab)st.tab=d.tab;if('close' in d){st.sel=null;if(st.route==='extraction'){location.hash='overview';return}}
+ if(d.dec){const i=+st.sel.slice(1);review[i].st=d.dec;const nx=review.findIndex(r=>r.st==='open');st.sel=nx<0?null:'v'+nx}
+ if(d.step)st.step=Math.max(0,Math.min(3,st.step+ +d.step));if(d.goto!==undefined)st.step=+d.goto;
+ if(d.act==='start'){const id='r-'+(2042+runs.length);runs.unshift({id,name:profiles.find(p=>p[0]===st.prof)[1]+' · '+st.uni.split(' (')[0],type:profiles.find(p=>p[0]===st.prof)[1],tier:tiers.filter((x,i)=>st.tiers[i]).map(x=>x[0].split(' ')[0]).join(' + '),status:'running',p:2,n:'starting',start:'now'});st.step=0;location.hash='overview';return}
+ if(d.act==='estimate'){t.textContent='Done · 5 estimates, 0 removed';t.disabled=true;return}
+ if(d.act==='csv'){navigator.clipboard?.writeText('/api/publish/facts.csv?known_at='+st.knownAt).catch(()=>{});t.textContent='Copied';return}
+ render()});
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='uni')st.uni=t.value;if(t.name==='prof')st.prof=t.value;if(t.dataset.doc)st.docs[+t.dataset.doc]=t.checked;if(t.dataset.tier)st.tiers[+t.dataset.tier]=t.checked;if(t.id==='ka'){st.knownAt=t.value||'2026-12-31'}render()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.pick'))e.target.click();if(e.key==='Escape'&&st.sel){st.sel=null;render()}});
+setInterval(()=>{let ch=0;runs.forEach(r=>{if(r.status==='running'){r.p=Math.min(100,r.p+1);ch=1;if(r.p===100){r.status='review';r.n='done · values need review'}}});if(ch&&st.route==='overview'&&!document.activeElement.matches('input'))render()},3000);
+addEventListener('hashchange',go);go();
+}
+</script></body></html>
