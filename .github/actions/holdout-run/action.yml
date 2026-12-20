@@ -92,6 +92,7 @@ runs:
       shell: bash
       working-directory: backend
       run: |
+        mkdir -p "$ARP_STANDINS_DIR"  # Settings refuses a stand-in folder that does not exist yet
         python ../.demo-data/reassemble.py
         psql postgresql://arp:arp@localhost:5432/arp_test -qc "create extension if not exists vector"
         python scripts/demo_pack.py import ../.demo-data/arpv2-demo-pack.tar.gz
