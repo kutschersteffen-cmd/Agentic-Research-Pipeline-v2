@@ -54,7 +54,7 @@ describe("Risk exposure region", () => {
     setup({ mode: "risk", topic: "Water scarcity" }, () => Promise.resolve(K));
     const r = await region();
     await within(r).findByRole("table");
-    expect(within(r).getAllByRole("button").map((b) => b.textContent)).toEqual(["Disclosed 2", "Not disclosed 1", "Not exposed 1"]);
+    expect(within(r).getAllByRole("button").filter((b) => !b.classList.contains("row-toggle")).map((b) => b.textContent)).toEqual(["Disclosed 2", "Not disclosed 1", "Not exposed 1"]);
     expect(r.textContent).toContain("“Not disclosed” means the company does not name the risk, but its documents show it is exposed.");
     expect([...r.querySelectorAll("th")].map((th) => th.textContent)).toEqual(["Company", "Exposure", "Channels", "Mitigation"]);
     expect(rowTexts(r)).toEqual([

@@ -67,7 +67,9 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
     "GET /api/agent/ask-threads": () => [],
     "GET /api/agent/explorations": () => [],
     "GET /api/agent/inbox": () => [],
-    "GET /api/waiting": () => ({ total: 0 }),
+    "GET /api/review/items/summary": () => ({ total: 0, by_kind: {}, value_runs: [] }),
+    "GET /api/ratings": () => [],
+    "GET /api/stewardship/review-queue": () => ({ items: [] }),
     "GET /api/refine/threads": () => [],
     "GET /api/agent/presentations": () => [row("storyline_ready")],
     "GET /api/reports": () => ({ reports: [] }),
@@ -381,7 +383,7 @@ it("Report Builder opens the report named in the address", async () => {
 });
 
 describe("Agent screen polling (spec frontend-polling)", () => {
-  it("re-reads the waiting count once per 3 s beat while a plan runs, through the shared query (AC-22)", async () => {
+  it("re-reads the Needs you count (the slim review summary) once per 3 s beat while a plan runs, through the shared query (AC-22)", async () => {
     const plan = {
       id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [], calls: [], previous_scripts: [],
       approved_by: "alice", approved_at: "2026-11-29T00:00:00Z", created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
@@ -390,7 +392,7 @@ describe("Agent screen polling (spec frontend-polling)", () => {
       "GET /api/plans/p1": () => plan,
       "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
     }));
-    const waiting = () => calls.filter((c) => c.key === "GET /api/waiting").length;
+    const waiting = () => calls.filter((c) => c.key === "GET /api/review/items/summary").length;
     const timers = vi.spyOn(window, "setInterval");
     render(<Screen initial={{ kind: "plan", id: "p1" }} />);
     await waitFor(() => expect(waiting()).toBe(1));

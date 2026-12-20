@@ -19,7 +19,7 @@ export function RadarChart({
   const layout = useMemo(() => layoutRadar(themes, height), [themes, height]);
   const { plot, width } = layout;
   return (
-    <svg className="radar-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Theme Radar chart">
+    <svg className="radar-chart" viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Theme Radar chart">
       {layout.xTicks.map((t) => (
         <g key={`x${t.v}`}>
           <line className="radar-grid" x1={t.x} y1={plot.top} x2={t.x} y2={plot.bottom} />
@@ -50,8 +50,12 @@ export function RadarChart({
             data-radar-id={d.id}
             data-selected={d.id === selectedId || undefined}
             cx={d.x} cy={d.y} r={d.r}
+            role="button"
+            tabIndex={0}
+            aria-pressed={d.id === selectedId}
             aria-label={`${d.label}, ${flagLabel(d.flag)}`}
             onClick={() => onSelect(d.id)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(d.id); } }}
           />
           {d.text && <text className="radar-label" x={d.text.x} y={d.text.y} textAnchor={d.text.anchor}>{d.label}</text>}
         </g>
