@@ -23897,6 +23897,8 @@ export interface components {
              * @enum {string}
              */
             audience: "external" | "internal_audit";
+            /** Companies */
+            companies?: string[];
             /** Company Ids */
             company_ids?: string[] | null;
             /** Date From */
@@ -24384,6 +24386,8 @@ export interface components {
             as_of?: string | null;
             /** Category */
             category?: string | null;
+            /** Companies */
+            companies?: string[];
             /** Company Ids */
             company_ids?: string[] | null;
             /** Date From */
@@ -24416,6 +24420,13 @@ export interface components {
              * @default []
              */
             rows: components["schemas"]["VoteRow"][];
+            /**
+             * Scope
+             * @default {}
+             */
+            scope: {
+                [key: string]: unknown;
+            };
             summary: components["schemas"]["VoteSummary"];
             /** Total Matching */
             total_matching: number;
@@ -30636,10 +30647,22 @@ export interface components {
              */
             against_count: number;
             /**
+             * Against Management By Category
+             * @default {}
+             */
+            against_management_by_category: {
+                [key: string]: number;
+            };
+            /**
              * Against Management Count
              * @default 0
              */
             against_management_count: number;
+            /**
+             * Against Management Pct
+             * @default 0
+             */
+            against_management_pct: number;
             /**
              * By Category
              * @default {}
@@ -30653,6 +30676,15 @@ export interface components {
              */
             by_company: {
                 [key: string]: number;
+            };
+            /**
+             * By Year
+             * @default {}
+             */
+            by_year: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
             };
             /**
              * For Count
@@ -30669,6 +30701,13 @@ export interface components {
              * @default 0
              */
             meetings_count: number;
+            /**
+             * Notable
+             * @default []
+             */
+            notable: {
+                [key: string]: unknown;
+            }[];
             /**
              * Override Count
              * @default 0

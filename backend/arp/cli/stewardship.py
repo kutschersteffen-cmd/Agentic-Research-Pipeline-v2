@@ -55,6 +55,18 @@ def load_npx_cmd(directory: Path = typer.Argument(..., help="Folder with the N-P
     typer.echo(f"meetings {counts['meetings']}, items {counts['items']}, decisions {counts['decisions']} created")
 
 
+@stewardship_app.command("link-meetings")
+def link_meetings_cmd(apply: bool = typer.Option(False, "--apply", help="Write the links; without it nothing is written.")) -> None:
+    """Link each N-PX meeting without a registry company to the company its ISIN, else CUSIP, names; never changes a linked one."""
+    from arp.stewardship.npx_load import link_meetings
+
+    linked, total = link_meetings(require_dsn(get_settings()), apply)
+    typer.echo(f"linked {linked} of {total} unlinked meetings")
+    typer.echo(f"unmatched {total - linked}")
+    if apply:
+        typer.echo("applied")
+
+
 @stewardship_app.command("npx-coverage")
 def npx_coverage_cmd() -> None:
     """Count the N-PX rows the loader read: accepted, or quarantined with their reasons."""
