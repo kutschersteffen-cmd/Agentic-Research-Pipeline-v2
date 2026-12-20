@@ -16,6 +16,7 @@ from contextlib import suppress
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import NullPool
 
 from arp.config import Settings, get_settings
@@ -120,21 +121,26 @@ async def _run_leader(cfg: Settings, dsn: str, stop: asyncio.Event, retry_second
     """Leads while it can: a leader that loses its lock connection (network blip, failover) stops its schedulers at
     once and goes back to waiting for the lock, since another worker may hold it by then."""
     while not stop.is_set():
-        await _lead_once(cfg, dsn, stop, retry_seconds)
+        try:
+            await _lead_once(cfg, dsn, stop, retry_seconds)
+        except OperationalError:  # Postgres is down for a moment (a restart, a failover): wait, as the job loop does
+            logger.exception("Leader lock connection failed; trying again in %.1fs", retry_seconds)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(stop.wait(), timeout=retry_seconds)
 
 
-async def _lock_lost(conn, stop: asyncio.Event) -> bool:
-    """Waits until `stop` is set (False) or the lock connection no longer answers (True): a session lock goes with it."""
+async def _lock_lost(conn, stop: asyncio.Event) -> None:
+    """Waits until `stop` is set or the lock connection no longer answers (a session lock goes with it)."""
     while True:
         with suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=LEADER_CHECK_SECONDS)
         if stop.is_set():
-            return False
-        try:
-            conn.execute(text("SELECT 1"))
+            return
+        try:  # off the loop: on a half-open connection the call can block for minutes
+            await asyncio.to_thread(conn.execute, text("SELECT 1"))
         except Exception:  # noqa: BLE001 - any failure of the lock connection ends the leadership
             logger.warning("The leader lock connection is gone; stopping the schedulers", exc_info=True)
-            return True
+            return
 
 
 async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds: float) -> None:

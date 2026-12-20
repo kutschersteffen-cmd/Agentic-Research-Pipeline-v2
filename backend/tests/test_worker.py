@@ -327,3 +327,23 @@ async def test_a_leader_that_lost_its_lock_connection_stops_and_waits_again(pg, 
         stop.set()
         await leader
         admin.dispose()
+
+
+async def test_a_leader_waits_when_postgres_is_down_at_the_reconnect(monkeypatch):  # B2-D02 review: the worker must not exit
+    from sqlalchemy.exc import OperationalError
+
+    attempts = []
+
+    async def lead_once(*_args):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise OperationalError("connect", {}, Exception("connection refused"))
+        await stop.wait()
+
+    stop = asyncio.Event()
+    monkeypatch.setattr(worker_main, "_lead_once", lead_once)
+    leader = asyncio.create_task(worker_main._run_leader(None, "dsn", stop, 0.05))
+    await asyncio.sleep(0.3)
+    assert not leader.done() and len(attempts) == 2  # it tried again instead of ending
+    stop.set()
+    await leader
