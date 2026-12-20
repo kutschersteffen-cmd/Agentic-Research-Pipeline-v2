@@ -185,7 +185,7 @@ jobs:
       FAST: "${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.body, 'Holdout: full') }}"
       MERGE_GROUP: ${{ github.event_name == 'merge_group' }}
       ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-    services:  # the one-job path runs the app here
+    services:  # the one-job path runs the app here (a queue run starts it too, ~20-30 s, for an echo)
       postgres:
         image: pgvector/pgvector:pg16
         env:
