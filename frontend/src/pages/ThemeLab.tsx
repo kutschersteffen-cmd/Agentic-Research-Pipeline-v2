@@ -6,7 +6,8 @@ import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
 import { SignalChart } from "../components/workbench/SignalChart";
-import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
@@ -77,6 +78,7 @@ const FALLBACK_GRAPH_NODES: ProposalDGraphNode[] = [
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
 export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
+  const showPanel = useContext(PanelShowContext);
   const qc = useQueryClient();
 
   // Live backend queries
@@ -476,12 +478,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             <button
               type="button"
               className="tl-pd-btn"
-              onClick={() =>
-                ask?.about(
-                  { workspace: "rd_lab" },
-                  `Help me analyze ${activeTheme?.name ?? "Theme Lab"}`,
-                )
-              }
+              onClick={() => ask?.about({ workspace: "rd_lab" }, "")}
             >
               Ask about Theme Lab
             </button>
@@ -571,6 +568,11 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     </p>
                   </div>
                 </div>
+                {radarQ.isError && (
+                  <p role="alert" className="tl-pd-card" style={{ margin: 0 }}>
+                    The radar could not be loaded: {errorDetail(radarQ.error)}
+                  </p>
+                )}
                 <table className="tl-pd-table" aria-label="Candidates">
                   <thead>
                     <tr>
@@ -597,6 +599,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                             setSelectedActivityRule(null);
                             setSelectedSourceCitation(null);
                             setRightTab("source");
+                            showPanel?.();
                           }}
                         >
                           <td>{t.label}</td>
