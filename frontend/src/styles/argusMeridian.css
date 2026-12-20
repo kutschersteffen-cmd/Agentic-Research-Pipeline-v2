@@ -232,8 +232,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* the selected row's fill is #1c2a46 in Marine: --arp-ink3 is 4.0:1 there */
-:root:not([data-theme="light"]) .ag-scr-row-wrap.on .ag-step-meta { color: #9aa4b6; }
+/* the selected row's fill is a dark blue in Marine: --arp-ink3 is 4.0:1 there */
+:root:not([data-theme="light"]) .ag-scr-row-wrap.on .ag-step-meta { color: var(--arp-ink2); }
 
 .ag-scr-chev {
   flex: none;

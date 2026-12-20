@@ -602,8 +602,8 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
   font: 600 10px/1 var(--font-sans, inherit);
   white-space: nowrap;
 }
-.tl-pd-pill.ok { background: color-mix(in srgb, var(--arp-green) 12%, transparent); border-color: color-mix(in srgb, var(--arp-green) 32%, transparent); color: var(--arp-green); }
-.tl-pd-pill.warn { background: color-mix(in srgb, var(--arp-amber) 12%, transparent); border-color: color-mix(in srgb, var(--arp-amber) 32%, transparent); color: var(--arp-amber); }
+.tl-pd-pill.ok { background: color-mix(in srgb, var(--arp-green) 12%, transparent); border-color: color-mix(in srgb, var(--arp-green) 32%, transparent); color: color-mix(in srgb, var(--arp-green) 75%, var(--arp-ink)); }
+.tl-pd-pill.warn { background: color-mix(in srgb, var(--arp-amber) 12%, transparent); border-color: color-mix(in srgb, var(--arp-amber) 32%, transparent); color: color-mix(in srgb, var(--arp-amber) 75%, var(--arp-ink)); }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) select.tl-pd-select,
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) input.tl-pd-input {
   height: 28px;
