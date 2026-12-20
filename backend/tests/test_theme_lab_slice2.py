@@ -282,3 +282,27 @@ def test_synthesize_graph_rejects_ratified_taxonomy_and_theme_nodes(monkeypatch)
 def test_source_candidate_model_smoke():
     c = SourceCandidate(source_type=SourceCandidateType.AUTHORITY, name="EU Taxonomy", url="https://ec.europa.eu")
     assert c.name == "EU Taxonomy"
+
+
+def test_workspace_persists_proposal_d_fields():
+    store = ThemeWorkspaceStore(_MemoryRepo())
+    saved = store.save(
+        "tax_pd",
+        ThemeWorkspaceUpdate(
+            expected_version=0,
+            reuse_cached_filings=False,
+            thesis_text="Green hydrogen value-chain focus.",
+            authority_sources=[{"id": "auth_1", "title": "EU Taxonomy", "selected": True}],
+            schema_config={"status": "Released", "funnelParams": {"k1": 50}},
+            scope_overrides={"co_nel": "in"},
+            research_state={"selectedIds": ["Q1", "Q5"], "mwScale": 2000},
+        ),
+        updated_by="analyst_pd",
+    )
+    assert saved.reuse_cached_filings is False
+    assert saved.thesis_text == "Green hydrogen value-chain focus."
+    assert saved.authority_sources[0]["id"] == "auth_1"
+    assert saved.schema_config["status"] == "Released"
+    assert saved.scope_overrides == {"co_nel": "in"}
+    assert saved.research_state["mwScale"] == 2000
+

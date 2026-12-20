@@ -1,307 +1,312 @@
-import { useEffect, useState } from "react";
-import { typedApi, unwrap } from "../../api/typedClient";
+import { useState } from "react";
 import type { components } from "../../api/schema.gen";
-import { errorDetail } from "../../lib/themeLayers";
-import type { SetupValues } from "../../lib/themeSetup";
-import { toggledList } from "../../lib/toggledList";
-import type { Taxonomy } from "../../types";
-import { GovernanceControls } from "../GovernanceControls";
 import { PreFlightCheck } from "../PreFlightCheck";
-import type { BuilderStep } from "./ThemeLabLeftPane";
-import type { InspectedNode, InspectedSource } from "./ThemeLabRightPane";
+import { GovernanceControls } from "../GovernanceControls";
+import { ThemeLabValueChainSvg } from "./ThemeLabValueChainSvg";
+import { ThemeLabSchemaPanel } from "./ThemeLabSchemaPanel";
+import {
+  GICS_SECTORS,
+  REGIONS,
+  STANDARDIZED_FIELDS,
+  deriveSchemaStats,
+  type ActivityScopeRule,
+  type AuthoritySourceItem,
+  type CustomKpiDef,
+  type FunnelParams,
+  type ProposalDGraphNode,
+  type SchemaFieldDef,
+  type ScopeIssuerRow,
+  type StandardizedDataRule,
+  type Step2SchemaConfig,
+} from "./themeLabModel";
+import type { Taxonomy } from "../../types";
 
-const REGIONS = ["North America", "Europe", "APAC Developed", "EM / RoW"] as const;
-const SECTORS = [
-  "Industrials",
-  "Utilities",
-  "Energy",
-  "Materials",
-  "Information Technology",
-  "Financials",
-  "Health Care",
-  "Consumer Staples",
-] as const;
+type UniverseSourceOption = { source_id: string; name: string; company_count: number };
+type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
 
-const STANDARD_FIELDS: Array<{ id: string; label: string }> = [
-  { id: "revenue_usd_m", label: "Revenue ($M)" },
-  { id: "rd_pct_rev", label: "R&D % of Revenue" },
-  { id: "capex_pct_rev", label: "CapEx % of Revenue" },
-  { id: "ebitda_margin_pct", label: "EBITDA Margin %" },
-  { id: "debt_to_ebitda", label: "Net Debt / EBITDA" },
-  { id: "coal_rev_pct", label: "Thermal Coal Revenue %" },
-];
-
-const SCHEMA_METRICS = [
-  ["Activity Revenue Share", "number", "%", "revenue attributable to activity"],
-  ["Activity CapEx Share", "number", "%", "capital expenditure allocated to activity"],
-  ["Order Intake / Backlog", "number", "$M", "electrolyser / project order backlog"],
-  ["Active Producer Role (NLI)", "enum", "role", "Active Producer vs Customer vs Future JV"],
-];
-
-type UniverseSource = components["schemas"]["UniverseSourceEntry"];
-type CascadeResult = components["schemas"]["PreFilterCascadeResult"];
-type DataRuleRecord = components["schemas"]["DataRule"];
-type SourceCandidate = components["schemas"]["SourceCandidate"];
-type GraphNode = { node_id?: string; id?: string; label?: string; name?: string; kind?: string; status?: string; description?: string };
-
-interface Props {
-  step: BuilderStep;
+export interface ThemeLabBuilderStepsProps {
+  step: 1 | 2 | 3 | 4;
   activeTheme: Taxonomy | null;
-  setupValues: SetupValues;
-  setupVersion: number;
-  onChangeSetup: (patch: Partial<SetupValues>) => void;
-  graphNodes: GraphNode[];
-  hasGraph: boolean;
-  onSynthesizeGraph: () => Promise<void>;
+  workspace: ThemeWorkspace | null;
+  readOnly: boolean;
+  // Step 1
+  universeSources: UniverseSourceOption[];
+  selectedUniverseId: string;
+  onSelectUniverseId: (id: string) => void;
+  reuseCachedFilings: boolean;
+  onToggleReuseCached: (v: boolean) => void;
+  excludedRegions: string[];
+  onToggleRegion: (region: string) => void;
+  excludedSectors: string[];
+  onToggleSector: (sector: string) => void;
+  mcapMin: string;
+  mcapMax: string;
+  onChangeMcapMin: (v: string) => void;
+  onChangeMcapMax: (v: string) => void;
+  dataRules: StandardizedDataRule[];
+  onAddDataRule: (rule: Omit<StandardizedDataRule, "id">) => void;
+  onToggleDataRule: (id: string) => void;
+  onToggleDataRuleMissing: (id: string) => void;
+  onRemoveDataRule: (id: string) => void;
+  granularGraphRuleActive: boolean;
+  onToggleGranularGraphRule: () => void;
+  graphReady: boolean;
+  onEvaluateCascade: () => void;
+  authoritySources: AuthoritySourceItem[];
+  onToggleAuthority: (id: string) => void;
+  onInspectAuthority: (src: AuthoritySourceItem) => void;
+  onAddAuthority: (title: string, authority: string) => void;
+  onDiscoverSources: () => void;
+  discovering: boolean;
+  thesis: string;
+  onChangeThesis: (v: string) => void;
+  activityRules: ActivityScopeRule[];
+  onAddActivityRule: (label: string, kind: "include" | "exclude", rationale: string) => void;
+  onRemoveActivityRule: (id: string) => void;
+  onInspectActivityRule: (rule: ActivityScopeRule) => void;
+  // Step 2
+  graphNodes: ProposalDGraphNode[];
+  selectedNodeId: string | null;
+  onSelectNode: (node: ProposalDGraphNode) => void;
+  onSynthesizeGraph: () => void;
   synthesizing: boolean;
-  onInspectNode: (node: InspectedNode) => void;
-  onInspectSource: (src: InspectedSource) => void;
-  cascade: CascadeResult | null;
-  onCascade: (c: CascadeResult) => void;
-  onGoStep: (n: BuilderStep) => void;
+  schemaConfig: Step2SchemaConfig;
+  selectedSchemaFieldId: string | null;
+  onSelectSchemaField: (id: string) => void;
+  onUpdateFunnelParam: <K extends keyof FunnelParams>(key: K, value: FunnelParams[K]) => void;
+  onToggleStdField: (id: string, enabled: boolean) => void;
+  onToggleGroupFields: (group: SchemaFieldDef["group"], enabled: boolean) => void;
+  onUpdateStdField: (id: string, key: "name" | "dataType" | "unit" | "searchQueries", value: string) => void;
+  onAddCustomKpi: (kpi: Omit<CustomKpiDef, "id" | "enabled">) => void;
+  onUpdateCustomKpi: (id: string, key: keyof CustomKpiDef, value: string | boolean) => void;
+  onRemoveCustomKpi: (id: string) => void;
+  onToggleAddonPreset: (presetId: string) => void;
+  onReleaseSchema: () => void;
+  // Step 3 & 4
+  issuers: ScopeIssuerRow[];
+  inScopeIds: Set<string>;
+  excludedReasons: Record<string, string>;
+  onToggleScopeOverride: (issuerId: string, currentlyIn: boolean) => void;
+  onCrawlMissing: () => void;
+  onBulkImport: () => void;
+  onAttachPdf: (issuerId: string) => void;
+  onToggleDocClass: (issuerId: string) => void;
+  onLaunchBatch: (mode: "delta" | "full") => void;
+  onSelectIssuerForOverride: (issuer: ScopeIssuerRow) => void;
+  onInspectCitation: (title: string, passage: string) => void;
 }
 
-/** Proposal D Steps 1–4 of Theme Builder, wired directly to the Slice 1–6 FastAPI endpoints. */
-export function ThemeLabBuilderSteps({
-  step,
-  activeTheme,
-  setupValues,
-  setupVersion,
-  onChangeSetup,
-  graphNodes,
-  hasGraph,
-  onSynthesizeGraph,
-  synthesizing,
-  onInspectNode,
-  onInspectSource,
-  cascade,
-  onCascade,
-  onGoStep,
-}: Props) {
-  const taxonomyId = activeTheme?.taxonomy_id ?? "draft_theme";
-  const [kind, setKind] = useState<"activity" | "risk">("activity");
-  const [thesis, setThesis] = useState<string>(activeTheme?.theme.description ?? "");
-  const [sources, setSources] = useState<UniverseSource[]>([]);
-  const [candidates, setCandidates] = useState<SourceCandidate[]>([]);
-  const [discoverBusy, setDiscoverBusy] = useState(false);
-  const [discoverErr, setDiscoverErr] = useState<string | null>(null);
-  const [cascadeBusy, setCascadeBusy] = useState(false);
-  const [cascadeErr, setCascadeErr] = useState<string | null>(null);
+/** Steps 1–4 of the Proposal D Theme Builder with full prototype parity. */
+export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
+  const {
+    step,
+    activeTheme,
+    workspace,
+    readOnly,
+    universeSources,
+    selectedUniverseId,
+    onSelectUniverseId,
+    reuseCachedFilings,
+    onToggleReuseCached,
+    excludedRegions,
+    onToggleRegion,
+    excludedSectors,
+    onToggleSector,
+    mcapMin,
+    mcapMax,
+    onChangeMcapMin,
+    onChangeMcapMax,
+    dataRules,
+    onAddDataRule,
+    onToggleDataRule,
+    onToggleDataRuleMissing,
+    onRemoveDataRule,
+    granularGraphRuleActive,
+    onToggleGranularGraphRule,
+    graphReady,
+    onEvaluateCascade,
+    authoritySources,
+    onToggleAuthority,
+    onInspectAuthority,
+    onAddAuthority,
+    onDiscoverSources,
+    discovering,
+    thesis,
+    onChangeThesis,
+    activityRules,
+    onAddActivityRule,
+    onRemoveActivityRule,
+    onInspectActivityRule,
+    graphNodes,
+    selectedNodeId,
+    onSelectNode,
+    onSynthesizeGraph,
+    synthesizing,
+    schemaConfig,
+    selectedSchemaFieldId,
+    onSelectSchemaField,
+    onUpdateFunnelParam,
+    onToggleStdField,
+    onToggleGroupFields,
+    onUpdateStdField,
+    onAddCustomKpi,
+    onUpdateCustomKpi,
+    onRemoveCustomKpi,
+    onToggleAddonPreset,
+    onReleaseSchema,
+    issuers,
+    inScopeIds,
+    excludedReasons,
+    onToggleScopeOverride,
+    onCrawlMissing,
+    onBulkImport,
+    onAttachPdf,
+    onToggleDocClass,
+    onLaunchBatch,
+    onSelectIssuerForOverride,
+    onInspectCitation,
+  } = props;
 
-  const [newField, setNewField] = useState<string>(STANDARD_FIELDS[0].id);
-  const [newOp, setNewOp] = useState<"gte" | "lte" | "gt" | "lt">("gte");
-  const [newVal, setNewVal] = useState<string>("10");
+  // Step 1 local form states
+  const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
+  const [newRuleField, setNewRuleField] = useState(STANDARDIZED_FIELDS[0].label);
+  const [newRuleOp, setNewRuleOp] = useState<StandardizedDataRule["op"]>(">=");
+  const [newRuleVal, setNewRuleVal] = useState("100");
+  const [addAuthOpen, setAddAuthOpen] = useState(false);
+  const [newAuthTitle, setNewAuthTitle] = useState("");
+  const [newAuthOrg, setNewAuthOrg] = useState("EU Commission");
+  const [newActLabel, setNewActLabel] = useState("");
+  const [newActKind, setNewActKind] = useState<"include" | "exclude">("include");
+  const [newActRationale, setNewActRationale] = useState("");
 
-  const [inScopeTerms, setInScopeTerms] = useState<string[]>(() =>
-    activeTheme?.theme.activities.map((a) => a.name) ?? ["Electrolyser OEM", "Hydrogen Storage"],
-  );
-  const [outScopeTerms, setOutScopeTerms] = useState<string[]>(["Unabated Grey Hydrogen", "LNG Terminals"]);
-  const [inDraft, setInDraft] = useState("");
-  const [outDraft, setOutDraft] = useState("");
+  // Step 2 local states
+  const [step2Tab, setStep2Tab] = useState<"graph" | "schema">("graph");
+  const [graphCompanyMode, setGraphCompanyMode] = useState<"all" | "selected" | "off">("selected");
+  const [graphDirection, setGraphDirection] = useState<"Upstream" | "Both" | "Downstream">("Both");
+  const [graphStatusFilter, setGraphStatusFilter] = useState<"All" | "Approved" | "Proposed">("All");
+  const [expandedNodeIds, setExpandedNodeIds] = useState<Set<string>>(() => new Set());
 
-  // Step 2 sub-view
-  const [step2View, setStep2View] = useState<"graph" | "schema">("graph");
-  const [k1, setK1] = useState(25);
-  const [k2, setK2] = useState(6);
-  const [tRerank, setTRerank] = useState(1.5);
-  const [tEntail, setTEntail] = useState(0.8);
-
-  // Step 4 sub-view + Exposure Buckets
+  // Step 4 local states
   const [step4View, setStep4View] = useState<"table" | "graph">("table");
-  const [highBucket, setHighBucket] = useState(50);
-  const [medBucket, setMedBucket] = useState(20);
-  const [lowBucket, setLowBucket] = useState(5);
+  const [bucketFilter, setBucketFilter] = useState<string>("All");
+  const [expandedCompanyIds, setExpandedCompanyIds] = useState<Set<string>>(() => new Set());
 
-  useEffect(() => {
-    setThesis(activeTheme?.theme.description ?? "");
-    if (activeTheme?.theme.activities.length) {
-      setInScopeTerms(activeTheme.theme.activities.map((a) => a.name));
-    }
-  }, [activeTheme?.taxonomy_id, activeTheme?.theme.description, activeTheme?.theme.activities]);
-
-  useEffect(() => {
-    let mounted = true;
-    void (async () => {
-      try {
-        const res = await typedApi.GET("/api/rd-lab/universe-sources");
-        if (mounted && res.data) setSources(res.data.sources);
-      } catch {
-        /* offline test harness */
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const rules: DataRuleRecord[] =
-    setupValues.data_rules.length > 0
-      ? (setupValues.data_rules as unknown as DataRuleRecord[])
-      : [
-          {
-            rule_id: "r_granular_graph",
-            label: "Granular Activity vs. ThemeGraph",
-            field: "granular_activity",
-            operator: "granular_graph_screen",
-            value: null,
-            keep_missing: true,
-            enabled: true,
-            coverage_mode: "rev_capex_100",
-          },
-        ];
-
-  function addDataRule() {
-    const parsed = Number(newVal);
-    if (Number.isNaN(parsed)) return;
-    const meta = STANDARD_FIELDS.find((f) => f.id === newField);
-    const next: DataRuleRecord[] = [
-      ...rules,
-      {
-        rule_id: `r_${newField}_${rules.length + 1}`,
-        label: `${meta?.label ?? newField} ${newOp} ${parsed}`,
-        field: newField,
-        operator: newOp,
-        value: parsed,
-        keep_missing: true,
-        enabled: true,
-        coverage_mode: "rev_capex_100",
-      },
-    ];
-    onChangeSetup({ data_rules: next as unknown as Record<string, unknown>[] });
+  function toggleExpandNode(id: string) {
+    setExpandedNodeIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
-  function removeDataRule(id: string) {
-    const next = rules.filter((r) => r.rule_id !== id);
-    onChangeSetup({ data_rules: next as unknown as Record<string, unknown>[] });
-  }
-
-  async function runCascade() {
-    setCascadeBusy(true);
-    setCascadeErr(null);
-    try {
-      const data = unwrap(
-        await typedApi.POST("/api/rd-lab/workspaces/{taxonomy_id}/prefilter-cascade", {
-          params: { path: { taxonomy_id: taxonomyId } },
-          body: {
-            companies: [],
-            regions_excluded: setupValues.regions_excluded,
-            sectors_excluded: setupValues.sectors_excluded,
-            market_cap_min_usd_m: setupValues.market_cap_min_usd_m,
-            market_cap_max_usd_m: setupValues.market_cap_max_usd_m,
-            data_rules: rules,
-            has_graph: hasGraph,
-            graph_dirty: false,
-            theme_graph_codes: [],
-          },
-        }),
-      );
-      onCascade(data);
-    } catch (err) {
-      setCascadeErr(errorDetail(err));
-    } finally {
-      setCascadeBusy(false);
-    }
-  }
-
-  async function discoverSources() {
-    if (!activeTheme?.name) return;
-    setDiscoverBusy(true);
-    setDiscoverErr(null);
-    try {
-      const data = unwrap(
-        await typedApi.POST("/api/rd-lab/authority-sources/discover", {
-          body: { theme_name: activeTheme.name, max_candidates: 8, rank: false },
-        }),
-      );
-      setCandidates(data.candidates);
-      if (data.candidates[0]) {
-        onInspectSource({
-          name: data.candidates[0].name,
-          url: data.candidates[0].url,
-          excerpt: data.candidates[0].snippet ?? "",
-          score: data.candidates[0].authority_score,
-        });
-      }
-    } catch (err) {
-      setDiscoverErr(errorDetail(err));
-    } finally {
-      setDiscoverBusy(false);
-    }
+  function toggleExpandCompany(id: string) {
+    setExpandedCompanyIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   if (step === 1) {
+    const includeRules = activityRules.filter((r) => r.kind === "include");
+    const excludeRules = activityRules.filter((r) => r.kind === "exclude");
+
     return (
-      <>
+      <div>
+        {/* 1A: Theme Scope, Universe & Pre-Filters */}
         <section className="tl-pd-sec" aria-label="Theme Scope, Universe and Pre-Filters">
           <div className="tl-pd-sec-head">
             <div>
-              <h2 className="tl-pd-sec-title">1A. Theme Scope, Universe &amp; Pre-Filters</h2>
-              <p className="tl-pd-sec-sub">All regions and sectors start included; click any item to exclude at $0 before the Funnel.</p>
+              <h3>1A. THEME SCOPE, UNIVERSE &amp; PRE-FILTERS</h3>
+              <p className="tl-pd-sec-sub">
+                All regions and sectors start included; click any item to exclude at $0 before the Funnel.
+              </p>
             </div>
-            <div className="tl-pd-seg" role="group" aria-label="Theme kind">
-              <button type="button" className={kind === "activity" ? "on" : undefined} onClick={() => setKind("activity")}>
+            <div className="tl-pd-seg" role="tablist" aria-label="Scope lens">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scopeLens === "activity"}
+                className={scopeLens === "activity" ? "on" : ""}
+                onClick={() => setScopeLens("activity")}
+              >
                 Activity
               </button>
-              <button type="button" className={kind === "risk" ? "on" : undefined} onClick={() => setKind("risk")}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scopeLens === "risk"}
+                className={scopeLens === "risk" ? "on" : ""}
+                onClick={() => setScopeLens("risk")}
+              >
                 Risk
               </button>
             </div>
           </div>
 
-          <div className="tl-pd-field">
-            <label className="tl-pd-field-lbl" htmlFor="pd-univ-sel">Base Index / Portfolio</label>
-            <select
-              id="pd-univ-sel"
-              className="tl-pd-inp"
-              value={setupValues.universe_source_id ?? ""}
-              onChange={(e) => onChangeSetup({ universe_source_id: e.target.value || null })}
-            >
-              <option value="">Select stored index, portfolio, or saved universe…</option>
-              {sources.map((s) => (
-                <option key={s.source_id} value={s.source_id}>
-                  {s.name}
-                  {s.company_count != null ? ` (${s.company_count})` : ""}
-                  {s.as_of ? ` · ${s.as_of}` : ""}
-                </option>
-              ))}
-            </select>
+          <div style={{ marginBottom: 14 }}>
+            <label className="tl-pd-field-col">
+              <span className="tl-pd-field-label">Base Index / Portfolio</span>
+              <select
+                aria-label="Base Index or Portfolio"
+                className="tl-pd-select"
+                value={selectedUniverseId}
+                disabled={readOnly}
+                onChange={(e) => onSelectUniverseId(e.target.value)}
+              >
+                <option value="">Select stored index, portfolio, or saved universe…</option>
+                {universeSources.map((u) => (
+                  <option key={u.source_id} value={u.source_id}>
+                    {u.name} ({u.company_count} issuers)
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
-          <div className="tl-pd-row-2">
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">Regions</span>
-              <div className="tl-pd-chip-grid" role="group" aria-label="Regions">
-                {REGIONS.map((region) => {
-                  const excluded = setupValues.regions_excluded.includes(region);
+          <div className="tl-pd-2col" style={{ marginBottom: 14 }}>
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                Regions
+              </div>
+              <div className="tl-pd-excl-grid">
+                {REGIONS.map((reg) => {
+                  const isExcluded = excludedRegions.includes(reg);
                   return (
                     <button
-                      key={region}
+                      key={reg}
                       type="button"
-                      className={`tl-pd-excl${excluded ? " excluded" : ""}`}
-                      aria-pressed={excluded}
-                      onClick={() => onChangeSetup({ regions_excluded: toggledList(setupValues.regions_excluded, region) })}
+                      className={`tl-pd-excl${isExcluded ? " excluded" : ""}`}
+                      aria-pressed={isExcluded}
+                      disabled={readOnly}
+                      onClick={() => onToggleRegion(reg)}
                     >
-                      {region}
+                      {reg}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">GICS Sectors</span>
-              <div className="tl-pd-chip-grid" role="group" aria-label="GICS sectors">
-                {SECTORS.map((sector) => {
-                  const excluded = setupValues.sectors_excluded.includes(sector);
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                GICS Sectors
+              </div>
+              <div className="tl-pd-excl-grid">
+                {GICS_SECTORS.map((sec) => {
+                  const isExcluded = excludedSectors.includes(sec);
                   return (
                     <button
-                      key={sector}
+                      key={sec}
                       type="button"
-                      className={`tl-pd-excl${excluded ? " excluded" : ""}`}
-                      aria-pressed={excluded}
-                      onClick={() => onChangeSetup({ sectors_excluded: toggledList(setupValues.sectors_excluded, sector) })}
+                      className={`tl-pd-excl${isExcluded ? " excluded" : ""}`}
+                      aria-pressed={isExcluded}
+                      disabled={readOnly}
+                      onClick={() => onToggleSector(sec)}
                     >
-                      {sector}
+                      {sec}
                     </button>
                   );
                 })}
@@ -309,396 +314,841 @@ export function ThemeLabBuilderSteps({
             </div>
           </div>
 
-          <div className="tl-pd-row-2">
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">Market Cap Limits ($M)</span>
-              <div className="tl-pd-mcap">
+          {/* Side-by-side Market Cap Limits + Reuse & Delta */}
+          <div className="tl-pd-2col" style={{ marginBottom: 14 }}>
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                Market Cap Limits ($M)
+              </div>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
-                  aria-label="Min market cap"
-                  className="tl-pd-inp mono"
-                  type="number"
+                  aria-label="Market cap min ($M)"
+                  className="tl-pd-input"
                   placeholder="Min $M"
-                  value={setupValues.market_cap_min_usd_m ?? ""}
-                  onChange={(e) =>
-                    onChangeSetup({ market_cap_min_usd_m: e.target.value.trim() ? Number(e.target.value) : null })
-                  }
+                  value={mcapMin}
+                  disabled={readOnly}
+                  onChange={(e) => onChangeMcapMin(e.target.value)}
                 />
-                <span className="dim">–</span>
+                <span className="muted">–</span>
                 <input
-                  aria-label="Max market cap"
-                  className="tl-pd-inp mono"
-                  type="number"
+                  aria-label="Market cap max ($M)"
+                  className="tl-pd-input"
                   placeholder="Max $M"
-                  value={setupValues.market_cap_max_usd_m ?? ""}
-                  onChange={(e) =>
-                    onChangeSetup({ market_cap_max_usd_m: e.target.value.trim() ? Number(e.target.value) : null })
-                  }
+                  value={mcapMax}
+                  disabled={readOnly}
+                  onChange={(e) => onChangeMcapMax(e.target.value)}
                 />
               </div>
             </div>
 
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">Pre-Filter Cascade ($0)</span>
-              <div>
-                <button type="button" className="tl-pd-btn" disabled={cascadeBusy} onClick={() => void runCascade()}>
-                  {cascadeBusy ? "Evaluating…" : "Evaluate Cascade ($0)"}
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                Reuse &amp; Delta ($0 Pre-Filter Cascade)
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                  <input
+                    type="checkbox"
+                    checked={reuseCachedFilings}
+                    disabled={readOnly}
+                    onChange={(e) => onToggleReuseCached(e.target.checked)}
+                  />
+                  Reuse cached filings
+                </label>
+                <button type="button" className="tl-pd-btn" onClick={onEvaluateCascade}>
+                  Evaluate Cascade ($0)
                 </button>
-                {cascadeErr && <span className="dim" role="alert"> {cascadeErr}</span>}
               </div>
             </div>
           </div>
 
-          <div className="tl-pd-field">
-            <div className="tl-pd-field-head">
-              <span className="tl-pd-field-lbl">Standardized Company Data Rules ($0, Pre-Funnel)</span>
-              <span className="dim mono">{rules.length} active</span>
+          {/* Standardized Company Data Rules */}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span className="tl-pd-field-label">Standardized Company Data Rules ($0, Pre-Funnel)</span>
+              <span className="muted" style={{ fontSize: 11.5 }}>
+                {dataRules.filter((r) => r.enabled).length + (granularGraphRuleActive ? 1 : 0)} active
+              </span>
             </div>
-            <div className="tl-pd-scroll-box">
-              {rules.map((r) => (
-                <div key={r.rule_id} className="tl-pd-scroll-row">
-                  <span>
-                    {r.label}{" "}
-                    {r.operator === "granular_graph_screen" && !hasGraph && (
-                      <span className="tl-pd-badge amb">Pending Step 2</span>
-                    )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
+              <div
+                className="tl-pd-card"
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "7px 10px",
+                  opacity: granularGraphRuleActive ? 1 : 0.55,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Toggle Granular Activity vs ThemeGraph rule"
+                    checked={granularGraphRuleActive}
+                    disabled={readOnly}
+                    onChange={onToggleGranularGraphRule}
+                  />
+                  <span style={{ fontSize: 12.5, fontWeight: 500 }}>Granular Activity vs. ThemeGraph</span>
+                  <span className={`tl-pd-pill ${graphReady ? "ok" : "warn"}`}>
+                    {graphReady ? "READY" : "Pending Step 2"}
                   </span>
-                  <button type="button" className="tl-pd-btn" onClick={() => removeDataRule(r.rule_id)}>
-                    ×
-                  </button>
+                </div>
+                <span className="muted" style={{ fontSize: 11 }}>$0 structural filter</span>
+              </div>
+
+              {dataRules.map((r) => (
+                <div
+                  key={r.id}
+                  className="tl-pd-card"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 10px",
+                    opacity: r.enabled ? 1 : 0.55,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Enable rule ${r.field}`}
+                      checked={r.enabled}
+                      disabled={readOnly}
+                      onChange={() => onToggleDataRule(r.id)}
+                    />
+                    <span style={{ fontSize: 12 }}>
+                      {r.field} <strong>{r.op}</strong> {r.value} {r.unit}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <button
+                      type="button"
+                      className="tl-pd-btn"
+                      disabled={readOnly}
+                      onClick={() => onToggleDataRuleMissing(r.id)}
+                    >
+                      {r.missingPolicy === "keep" ? "Keep if missing" : "Exclude if missing"}
+                    </button>
+                    <button
+                      type="button"
+                      className="tl-pd-btn"
+                      aria-label={`Remove rule ${r.field}`}
+                      disabled={readOnly}
+                      onClick={() => onRemoveDataRule(r.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="tl-pd-head-r" style={{ flexWrap: "wrap" }}>
-              <select aria-label="Rule field" className="tl-pd-inp" value={newField} onChange={(e) => setNewField(e.target.value)}>
-                {STANDARD_FIELDS.map((f) => (
-                  <option key={f.id} value={f.id}>{f.label}</option>
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <select
+                aria-label="Standardized field"
+                className="tl-pd-select"
+                style={{ flex: 1, minWidth: 160 }}
+                value={newRuleField}
+                disabled={readOnly}
+                onChange={(e) => setNewRuleField(e.target.value)}
+              >
+                {STANDARDIZED_FIELDS.map((f) => (
+                  <option key={f.key} value={f.label}>
+                    {f.label}
+                  </option>
                 ))}
               </select>
-              <select aria-label="Rule operator" className="tl-pd-inp" value={newOp} onChange={(e) => setNewOp(e.target.value as "gte" | "lte" | "gt" | "lt")}>
-                <option value="gte">≥</option>
-                <option value="lte">≤</option>
-                <option value="gt">&gt;</option>
-                <option value="lt">&lt;</option>
+              <select
+                aria-label="Rule operator"
+                className="tl-pd-select"
+                style={{ width: 64 }}
+                value={newRuleOp}
+                disabled={readOnly}
+                onChange={(e) => setNewRuleOp(e.target.value as StandardizedDataRule["op"])}
+              >
+                {(">=" + "," + "<=" + "," + ">" + "," + "<" + "," + "=").split(",").map((op) => (
+                  <option key={op} value={op}>
+                    {op}
+                  </option>
+                ))}
               </select>
-              <input aria-label="Rule value" className="tl-pd-inp mono" type="number" style={{ width: 84 }} value={newVal} onChange={(e) => setNewVal(e.target.value)} />
-              <button type="button" className="tl-pd-btn" onClick={addDataRule}>
+              <input
+                aria-label="Rule value"
+                className="tl-pd-input"
+                style={{ width: 76 }}
+                value={newRuleVal}
+                disabled={readOnly}
+                onChange={(e) => setNewRuleVal(e.target.value)}
+              />
+              <button
+                type="button"
+                className="tl-pd-btn"
+                disabled={readOnly}
+                onClick={() => {
+                  const num = Number(newRuleVal);
+                  if (!Number.isFinite(num)) return;
+                  const meta = STANDARDIZED_FIELDS.find((f) => f.label === newRuleField);
+                  onAddDataRule({
+                    field: newRuleField,
+                    op: newRuleOp,
+                    value: num,
+                    unit: meta?.unit ?? "",
+                    enabled: true,
+                    missingPolicy: "keep",
+                  });
+                }}
+              >
                 + Add rule
               </button>
             </div>
           </div>
         </section>
 
+        {/* 1B: Definition & Investment Thesis */}
         <section className="tl-pd-sec" aria-label="Definition and Investment Thesis">
-          <h2 className="tl-pd-sec-title">1B. Definition &amp; Investment Thesis</h2>
-          <div className="tl-pd-field">
-            <div className="tl-pd-field-head">
-              <span className="tl-pd-field-lbl">Authoritative Sources</span>
-              <button type="button" className="tl-pd-btn" disabled={discoverBusy || !activeTheme} onClick={() => void discoverSources()}>
-                {discoverBusy ? "Discovering…" : "✦ Discover Sources"}
-              </button>
+          <div className="tl-pd-sec-head">
+            <h3>1B. DEFINITION &amp; INVESTMENT THESIS</h3>
+          </div>
+
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span className="tl-pd-field-label">Authoritative Sources</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="tl-pd-btn"
+                  disabled={readOnly}
+                  onClick={() => setAddAuthOpen((v) => !v)}
+                >
+                  + Add Source
+                </button>
+                <button
+                  type="button"
+                  className="tl-pd-btn"
+                  disabled={readOnly || discovering}
+                  onClick={onDiscoverSources}
+                >
+                  {discovering ? "Discovering…" : "✦ Discover Sources"}
+                </button>
+              </div>
             </div>
-            {discoverErr && <p className="dim" role="alert">{discoverErr}</p>}
-            <div className="tl-pd-scroll-box" style={{ height: 94 }}>
-              {candidates.length === 0 ? (
-                <div className="tl-pd-scroll-row dim">
-                  <span>Click “✦ Discover Sources” to ground this theme in EU Taxonomy, IEA, or ISO standards.</span>
+
+            {addAuthOpen && (
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                <input
+                  aria-label="Custom authority title"
+                  className="tl-pd-input"
+                  style={{ flex: 2 }}
+                  placeholder="Document or standard title…"
+                  value={newAuthTitle}
+                  onChange={(e) => setNewAuthTitle(e.target.value)}
+                />
+                <input
+                  aria-label="Authority issuer"
+                  className="tl-pd-input"
+                  style={{ flex: 1 }}
+                  placeholder="Authority"
+                  value={newAuthOrg}
+                  onChange={(e) => setNewAuthOrg(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="tl-pd-btn pri"
+                  onClick={() => {
+                    if (!newAuthTitle.trim()) return;
+                    onAddAuthority(newAuthTitle.trim(), newAuthOrg.trim() || "Custom");
+                    setNewAuthTitle("");
+                    setAddAuthOpen(false);
+                  }}
+                >
+                  Add
+                </button>
+              </div>
+            )}
+
+            <div className="tl-pd-scroll-box">
+              {authoritySources.map((src) => (
+                <div
+                  key={src.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    padding: "6px 8px",
+                    borderBottom: "1px solid var(--pd-line)",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => onInspectAuthority(src)}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select authority ${src.title}`}
+                      checked={src.selected}
+                      disabled={readOnly}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => onToggleAuthority(src.id)}
+                    />
+                    <div>
+                      <div style={{ fontSize: 12.5, fontWeight: 500 }}>{src.title}</div>
+                      <div className="muted" style={{ fontSize: 11 }}>
+                        {src.authority} · Click to read in Right Panel
+                      </div>
+                    </div>
+                  </div>
+                  <span className="tl-pd-pill">Inspect</span>
                 </div>
-              ) : (
-                candidates.map((c) => {
-                  const cid = c.candidate_id ?? c.url;
-                  const included = setupValues.sources.includes(c.name);
-                  return (
-                    <div
-                      key={cid}
-                      className={`tl-pd-scroll-row${included ? " sel" : ""}`}
-                      onClick={() =>
-                        onInspectSource({ name: c.name, url: c.url, excerpt: c.snippet ?? "", score: c.authority_score })
-                      }
+              ))}
+            </div>
+          </div>
+
+          <label className="tl-pd-field-col">
+            <span className="tl-pd-field-label">Thesis &amp; Scope Description</span>
+            <textarea
+              aria-label="Thesis and Scope Description"
+              className="tl-pd-textarea"
+              placeholder="Define the investable scope, value-chain boundaries, and key exclusions…"
+              value={thesis}
+              disabled={readOnly}
+              onChange={(e) => onChangeThesis(e.target.value)}
+            />
+          </label>
+        </section>
+
+        {/* 1C: Inclusion & Exclusion of Activities */}
+        <section className="tl-pd-sec" style={{ borderBottom: "none" }} aria-label="Inclusion and Exclusion of Activities">
+          <div className="tl-pd-sec-head">
+            <div>
+              <h3>1C. INCLUSION &amp; EXCLUSION OF ACTIVITIES</h3>
+              <p className="tl-pd-sec-sub">
+                Feeds directly into the ThemeGraph and extraction schema. Click any chip to inspect its rule in the right panel.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+            <select
+              aria-label="Activity rule kind"
+              className="tl-pd-select"
+              style={{ width: 126 }}
+              value={newActKind}
+              disabled={readOnly}
+              onChange={(e) => setNewActKind(e.target.value as "include" | "exclude")}
+            >
+              <option value="include">In-Scope (+)</option>
+              <option value="exclude">Out-of-Scope (−)</option>
+            </select>
+            <input
+              aria-label="Activity rule label"
+              className="tl-pd-input"
+              style={{ flex: 1, minWidth: 160 }}
+              placeholder="Activity keyword or rule (e.g. PEM Electrolysers)…"
+              value={newActLabel}
+              disabled={readOnly}
+              onChange={(e) => setNewActLabel(e.target.value)}
+            />
+            <input
+              aria-label="Activity rule rationale"
+              className="tl-pd-input"
+              style={{ flex: 1, minWidth: 140 }}
+              placeholder="Short rationale (optional)…"
+              value={newActRationale}
+              disabled={readOnly}
+              onChange={(e) => setNewActRationale(e.target.value)}
+            />
+            <button
+              type="button"
+              className="tl-pd-btn"
+              disabled={readOnly}
+              onClick={() => {
+                if (!newActLabel.trim()) return;
+                onAddActivityRule(
+                  newActLabel.trim(),
+                  newActKind,
+                  newActRationale.trim() || "Analyst scope rule defined in Step 1C.",
+                );
+                setNewActLabel("");
+                setNewActRationale("");
+              }}
+            >
+              + Add Activity
+            </button>
+          </div>
+
+          <div className="tl-pd-2col">
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                In-Scope / Inclusion ({includeRules.length})
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {includeRules.map((r) => (
+                  <div key={r.id} className="tl-pd-chip">
+                    <button
+                      type="button"
+                      style={{ background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit" }}
+                      onClick={() => onInspectActivityRule(r)}
                     >
-                      <span>{c.name}</span>
+                      {r.label}
+                    </button>
+                    {!readOnly && (
                       <button
                         type="button"
-                        className="tl-pd-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onChangeSetup({ sources: toggledList(setupValues.sources, c.name) });
-                        }}
+                        aria-label={`Remove ${r.label}`}
+                        style={{ background: "none", border: "none", padding: "0 2px", cursor: "pointer" }}
+                        onClick={() => onRemoveActivityRule(r.id)}
                       >
-                        {included ? "Included" : "Include"}
+                        ×
                       </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="tl-pd-field">
-            <label className="tl-pd-field-lbl" htmlFor="pd-thesis">Thesis &amp; Scope Description</label>
-            <textarea
-              id="pd-thesis"
-              className="tl-pd-inp"
-              rows={3}
-              value={thesis}
-              placeholder="Define the investable thesis, value-chain boundaries, and materiality criteria…"
-              onChange={(e) => setThesis(e.target.value)}
-            />
-          </div>
-        </section>
-
-        <section className="tl-pd-sec" aria-label="Inclusion and Exclusion of Activities">
-          <h2 className="tl-pd-sec-title">1C. Inclusion &amp; Exclusion of Activities</h2>
-          <div className="tl-pd-row-2">
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">Included Activities (In-Scope)</span>
-              <div className="tl-pd-tags">
-                {inScopeTerms.map((term) => (
-                  <span key={term} className="tl-pd-chip">
-                    {term}
-                    <button type="button" aria-label={`Remove ${term}`} onClick={() => setInScopeTerms((p) => p.filter((x) => x !== term))}>×</button>
-                  </span>
+                    )}
+                  </div>
                 ))}
-                <input
-                  aria-label="Add included activity"
-                  className="tl-pd-inp"
-                  style={{ border: 0, height: 24, flex: 1, minWidth: 110 }}
-                  placeholder="Add in-scope activity…"
-                  value={inDraft}
-                  onChange={(e) => setInDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && inDraft.trim()) {
-                      setInScopeTerms((p) => [...p, inDraft.trim()]);
-                      setInDraft("");
-                    }
-                  }}
-                />
               </div>
             </div>
 
-            <div className="tl-pd-field">
-              <span className="tl-pd-field-lbl">Excluded Activities (Out-of-Scope)</span>
-              <div className="tl-pd-tags">
-                {outScopeTerms.map((term) => (
-                  <span key={term} className="tl-pd-chip exc">
-                    {term}
-                    <button type="button" aria-label={`Remove ${term}`} onClick={() => setOutScopeTerms((p) => p.filter((x) => x !== term))}>×</button>
-                  </span>
+            <div>
+              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                Out-of-Scope / Exclusion ({excludeRules.length})
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {excludeRules.map((r) => (
+                  <div key={r.id} className="tl-pd-chip excluded">
+                    <button
+                      type="button"
+                      style={{ background: "none", border: "none", padding: 0, cursor: "pointer", font: "inherit" }}
+                      onClick={() => onInspectActivityRule(r)}
+                    >
+                      {r.label}
+                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${r.label}`}
+                        style={{ background: "none", border: "none", padding: "0 2px", cursor: "pointer" }}
+                        onClick={() => onRemoveActivityRule(r.id)}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 ))}
-                <input
-                  aria-label="Add excluded activity"
-                  className="tl-pd-inp"
-                  style={{ border: 0, height: 24, flex: 1, minWidth: 110 }}
-                  placeholder="Add out-of-scope exclusion…"
-                  value={outDraft}
-                  onChange={(e) => setOutDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && outDraft.trim()) {
-                      setOutScopeTerms((p) => [...p, outDraft.trim()]);
-                      setOutDraft("");
-                    }
-                  }}
-                />
               </div>
             </div>
           </div>
         </section>
-      </>
+      </div>
     );
   }
 
   if (step === 2) {
+    const approvedCount = graphNodes.filter((n) => !n.status || n.status === "Approved").length;
+    const schemaStats = deriveSchemaStats(schemaConfig, approvedCount || 3);
+
     return (
-      <section className="tl-pd-sec" aria-label="Canonical ThemeGraph">
-        <div className="tl-pd-sec-head">
-          <div className="tl-pd-seg" role="tablist" aria-label="Step 2 view">
-            <button type="button" role="tab" aria-selected={step2View === "graph"} className={step2View === "graph" ? "on" : undefined} onClick={() => setStep2View("graph")}>
-              Graph ({graphNodes.length} nodes)
-            </button>
-            <button type="button" role="tab" aria-selected={step2View === "schema"} className={step2View === "schema" ? "on" : undefined} onClick={() => setStep2View("schema")}>
-              Schema (4 std metrics)
-            </button>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            paddingBottom: 10,
+            borderBottom: "1px solid var(--pd-line)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="tl-pd-seg" role="tablist" aria-label="Step 2 view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={step2Tab === "graph"}
+                className={step2Tab === "graph" ? "on" : ""}
+                onClick={() => setStep2Tab("graph")}
+              >
+                Graph ({graphNodes.length} acts)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={step2Tab === "schema"}
+                className={step2Tab === "schema" ? "on" : ""}
+                onClick={() => setStep2Tab("schema")}
+              >
+                Schema ({schemaStats.fieldCount} fields)
+              </button>
+            </div>
+            <span className={`tl-pd-pill ${schemaConfig.status === "Released" ? "ok" : "warn"}`}>
+              Schema: {schemaConfig.status}
+            </span>
           </div>
-          <div className="tl-pd-head-r">
-            <button type="button" className="tl-pd-btn" disabled={synthesizing || !activeTheme} onClick={() => void onSynthesizeGraph()}>
-              {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
-            </button>
-            {activeTheme && (
-              <a className="tl-pd-btn" href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}>
-                Full Graph Editor →
-              </a>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {step2Tab === "graph" ? (
+              <>
+                <div className="tl-pd-seg" aria-label="Connected issuers mode">
+                  {(["all", "selected", "off"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={graphCompanyMode === m ? "on" : ""}
+                      onClick={() => setGraphCompanyMode(m)}
+                    >
+                      {m === "all" ? "Issuers: All" : m === "selected" ? "Sel" : "Off"}
+                    </button>
+                  ))}
+                </div>
+                <div className="tl-pd-seg" aria-label="Direction filter">
+                  {(["Upstream", "Both", "Downstream"] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={graphDirection === d ? "on" : ""}
+                      onClick={() => setGraphDirection(d)}
+                    >
+                      {d === "Upstream" ? "Up" : d === "Downstream" ? "Down" : "Both"}
+                    </button>
+                  ))}
+                </div>
+                <div className="tl-pd-seg" aria-label="Status filter">
+                  {(["All", "Approved", "Proposed"] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={graphStatusFilter === s ? "on" : ""}
+                      onClick={() => setGraphStatusFilter(s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="tl-pd-btn pri"
+                  disabled={readOnly || synthesizing}
+                  onClick={onSynthesizeGraph}
+                >
+                  {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
+                </button>
+              </>
+            ) : (
+              <>
+                {schemaConfig.status !== "Released" && (
+                  <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
+                    Release Schema
+                  </button>
+                )}
+                <a
+                  href={activeTheme ? `#/taxonomy/theme/${encodeURIComponent(activeTheme.taxonomy_id)}/schema` : "#/taxonomy"}
+                  className="tl-pd-btn"
+                >
+                  Open in Schema Workbench →
+                </a>
+              </>
             )}
           </div>
         </div>
 
-        {step2View === "graph" ? (
-          graphNodes.length === 0 ? (
-            <p className="dim">No ThemeGraph nodes yet. Click “✦ Synthesize Graph” to propose Upstream / Core / Downstream activities (purely structural, 0 pre-run match counts).</p>
-          ) : (
-            <table className="tl-pd-table" aria-label="ThemeGraph nodes">
-              <thead>
-                <tr>
-                  <th>Node</th>
-                  <th>Kind</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {graphNodes.map((n, idx) => {
-                  const id = n.node_id ?? n.id ?? `n_${idx}`;
-                  const label = n.label ?? n.name ?? id;
-                  return (
-                    <tr
-                      key={id}
-                      className="click"
-                      onClick={() =>
-                        onInspectNode({
-                          id,
-                          label,
-                          kind: n.kind ?? "Activity",
-                          status: n.status ?? "proposed",
-                          description: n.description,
-                        })
-                      }
-                    >
-                      <td><strong>{label}</strong></td>
-                      <td className="mono dim">{n.kind ?? "Activity"}</td>
-                      <td><span className="tl-pd-badge">{n.status ?? "proposed"}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )
+        {step2Tab === "graph" ? (
+          <ThemeLabValueChainSvg
+            nodes={graphNodes}
+            issuers={issuers}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={onSelectNode}
+            companyMode={graphCompanyMode}
+            direction={graphDirection}
+            statusFilter={graphStatusFilter}
+            expandedNodeIds={expandedNodeIds}
+            onToggleExpandNode={toggleExpandNode}
+            onSelectIssuer={(co) => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+          />
         ) : (
-          <>
-            <div className="tl-pd-row-4">
-              <div className="tl-pd-field">
-                <label className="tl-pd-field-lbl" htmlFor="pd-k1">Embed Top k1</label>
-                <input id="pd-k1" className="tl-pd-inp mono" type="number" value={k1} onChange={(e) => setK1(Number(e.target.value) || 0)} />
-              </div>
-              <div className="tl-pd-field">
-                <label className="tl-pd-field-lbl" htmlFor="pd-k2">Rerank Top k2</label>
-                <input id="pd-k2" className="tl-pd-inp mono" type="number" value={k2} onChange={(e) => setK2(Number(e.target.value) || 0)} />
-              </div>
-              <div className="tl-pd-field">
-                <label className="tl-pd-field-lbl" htmlFor="pd-tr">Rerank Threshold</label>
-                <input id="pd-tr" className="tl-pd-inp mono" type="number" step="0.1" value={tRerank} onChange={(e) => setTRerank(Number(e.target.value) || 0)} />
-              </div>
-              <div className="tl-pd-field">
-                <label className="tl-pd-field-lbl" htmlFor="pd-te">Role-NLI Threshold</label>
-                <input id="pd-te" className="tl-pd-inp mono" type="number" step="0.05" value={tEntail} onChange={(e) => setTEntail(Number(e.target.value) || 0)} />
-              </div>
-            </div>
-            <table className="tl-pd-table" aria-label="Schema activity metrics">
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th>Type</th>
-                  <th>Unit</th>
-                  <th>Extraction Query</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SCHEMA_METRICS.map(([name, dtype, unit, query]) => (
-                  <tr key={name}>
-                    <td><strong>{name}</strong></td>
-                    <td className="mono dim">{dtype}</td>
-                    <td className="mono">{unit}</td>
-                    <td className="dim">{query}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
+          <ThemeLabSchemaPanel
+            config={schemaConfig}
+            approvedActivities={approvedCount || 3}
+            readOnly={readOnly}
+            selectedFieldId={selectedSchemaFieldId}
+            onSelectField={onSelectSchemaField}
+            onUpdateFunnelParam={onUpdateFunnelParam}
+            onToggleStdField={onToggleStdField}
+            onToggleGroupFields={onToggleGroupFields}
+            onUpdateStdField={onUpdateStdField}
+            onAddCustomKpi={onAddCustomKpi}
+            onUpdateCustomKpi={onUpdateCustomKpi}
+            onRemoveCustomKpi={onRemoveCustomKpi}
+            onToggleAddonPreset={onToggleAddonPreset}
+          />
         )}
-      </section>
+      </div>
     );
   }
 
   if (step === 3) {
-    const total = cascade?.total_companies ?? 0;
-    const finalIn = cascade?.final_remaining_count ?? 0;
-    const excluded = Math.max(0, total - finalIn);
+    const inScopeList = issuers.filter((c) => inScopeIds.has(c.id));
+    const cachedCount = inScopeList.filter((c) => c.cached && reuseCachedFilings).length;
+    const netNewCount = Math.max(0, inScopeList.length - cachedCount);
+
     return (
-      <section className="tl-pd-sec" aria-label="Issuer Scope and Filings">
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h2 className="tl-pd-sec-title">3. Issuer Scope &amp; Filings (Settings-Free Review)</h2>
-            <p className="tl-pd-sec-sub">All filter settings live in Step 1. Review resolved scope and run Pre-Flight before launching the Funnel.</p>
+            <h3>3. Issuer Scope &amp; Filings</h3>
+            <p className="tl-pd-sec-sub">
+              Resolved issuers from Step 1 pre-filters. Override any row In/Out, crawl missing filings, and verify MNPI classification.
+            </p>
           </div>
-          <button type="button" className="tl-pd-btn" onClick={() => onGoStep(1)}>
-            ← Edit in Step 1
-          </button>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={onCrawlMissing}>
+              Crawl Missing Filings
+            </button>
+            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={onBulkImport}>
+              Bulk Import
+            </button>
+            <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={() => onLaunchBatch("delta")}>
+              Run Delta Only ({netNewCount}) →
+            </button>
+            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={() => onLaunchBatch("full")}>
+              Run Full Re-Extract
+            </button>
+          </div>
         </div>
 
-        <div className="tl-pd-row-4">
-          <div className="tl-pd-metric"><div className="tl-pd-metric-lbl">Universe Pool</div><div className="tl-pd-metric-val">{total}</div></div>
-          <div className="tl-pd-metric"><div className="tl-pd-metric-lbl">Excluded Pre-Funnel</div><div className="tl-pd-metric-val">{excluded}</div></div>
-          <div className="tl-pd-metric"><div className="tl-pd-metric-lbl">DB Reuse ($0)</div><div className="tl-pd-metric-val">0</div></div>
-          <div className="tl-pd-metric"><div className="tl-pd-metric-lbl">Entering Funnel</div><div className="tl-pd-metric-val">{finalIn}</div></div>
+        {/* Exact Meridian 4-Column Dynamic Impact Summary Banner */}
+        <div className="tl-pd-impact">
+          <div className="tl-pd-impact-cell">
+            <div className="lbl">Base Universe</div>
+            <div className="val">{issuers.length}</div>
+          </div>
+          <div className="tl-pd-impact-cell">
+            <div className="lbl">After $0 Pre-Filters</div>
+            <div className="val">{inScopeList.length}</div>
+          </div>
+          <div className="tl-pd-impact-cell">
+            <div className="lbl">Cached / Reusable</div>
+            <div className="val">{cachedCount}</div>
+          </div>
+          <div className="tl-pd-impact-cell">
+            <div className="lbl">Net New to Extract</div>
+            <div className="val">{netNewCount}</div>
+          </div>
         </div>
 
-        <PreFlightCheck taxonomyId={taxonomyId} activityCount={activeTheme?.theme.activities.length ?? 0} companies={[]} />
-      </section>
+        <table className="tl-pd-table" aria-label="Issuer Scope and Filings">
+          <thead>
+            <tr>
+              <th>Issuer</th>
+              <th>Region / Sector</th>
+              <th>Scope</th>
+              <th>Filing Document</th>
+              <th>Class</th>
+            </tr>
+          </thead>
+          <tbody>
+            {issuers.map((co) => {
+              const isIn = inScopeIds.has(co.id);
+              return (
+                <tr key={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{co.name}</div>
+                    <div className="muted" style={{ fontSize: 11 }}>
+                      {co.ticker} · ${co.mcapM.toLocaleString()}M
+                    </div>
+                  </td>
+                  <td>
+                    <div>{co.region}</div>
+                    <div className="muted" style={{ fontSize: 11 }}>{co.sector}</div>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="tl-pd-btn"
+                      disabled={readOnly}
+                      onClick={() => onToggleScopeOverride(co.id, isIn)}
+                    >
+                      {isIn ? "In Scope" : `Out (${excludedReasons[co.id] || "Filtered"})`}
+                    </button>
+                  </td>
+                  <td>
+                    {co.doc === "—" ? (
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        disabled={readOnly}
+                        onClick={() => onAttachPdf(co.id)}
+                      >
+                        + Attach PDF
+                      </button>
+                    ) : (
+                      <span>{co.doc}</span>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={`tl-pd-pill ${co.docClass === "MNPI" ? "warn" : "ok"}`}
+                      style={{ cursor: readOnly ? "default" : "pointer" }}
+                      disabled={readOnly}
+                      onClick={() => onToggleDocClass(co.id)}
+                    >
+                      {co.docClass}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        {activeTheme && (
+          <PreFlightCheck
+            taxonomyId={activeTheme.taxonomy_id}
+            activityCount={graphNodes.length}
+            companies={inScopeList.map((c) => ({ company_id: c.id, name: c.name }))}
+          />
+        )}
+      </div>
     );
   }
 
   // Step 4: Analytics & Ratify
+  const buckets = ["All", "Pure Play", "Leader", "Enabler", "Transition", "Excluded"];
+  const visibleIssuers = issuers.filter(
+    (co) => bucketFilter === "All" || co.exposureBucket === bucketFilter,
+  );
+
   return (
-    <section className="tl-pd-sec" aria-label="Analytics and Ratification">
-      <div className="tl-pd-sec-head">
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
+        }}
+      >
         <div className="tl-pd-seg" role="tablist" aria-label="Step 4 view">
-          <button type="button" role="tab" aria-selected={step4View === "table"} className={step4View === "table" ? "on" : undefined} onClick={() => setStep4View("table")}>
-            Table
+          <button
+            type="button"
+            role="tab"
+            aria-selected={step4View === "table"}
+            className={step4View === "table" ? "on" : ""}
+            onClick={() => setStep4View("table")}
+          >
+            Table ({visibleIssuers.length})
           </button>
-          <button type="button" role="tab" aria-selected={step4View === "graph"} className={step4View === "graph" ? "on" : undefined} onClick={() => setStep4View("graph")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={step4View === "graph"}
+            className={step4View === "graph" ? "on" : ""}
+            onClick={() => setStep4View("graph")}
+          >
             Value-Chain Graph
           </button>
         </div>
-        <div className="tl-pd-head-r mono dim">
-          <span>High ≥</span>
-          <input aria-label="High bucket threshold" className="tl-pd-inp mono" style={{ width: 54 }} type="number" value={highBucket} onChange={(e) => setHighBucket(Number(e.target.value) || 0)} />
-          <span>Med ≥</span>
-          <input aria-label="Medium bucket threshold" className="tl-pd-inp mono" style={{ width: 54 }} type="number" value={medBucket} onChange={(e) => setMedBucket(Number(e.target.value) || 0)} />
-          <span>Low ≥</span>
-          <input aria-label="Low bucket threshold" className="tl-pd-inp mono" style={{ width: 54 }} type="number" value={lowBucket} onChange={(e) => setLowBucket(Number(e.target.value) || 0)} />
+
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+          {buckets.map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={`tl-pd-btn${bucketFilter === b ? " pri" : ""}`}
+              onClick={() => setBucketFilter(b)}
+            >
+              {b}
+            </button>
+          ))}
         </div>
       </div>
 
-      {step4View === "graph" ? (
-        <p className="dim">No completed batch run yet (`Not Yet Run`). Launch a Funnel run in Step 3 to overlay post-run company coverage onto the Value-Chain Graph.</p>
+      {step4View === "table" ? (
+        <table className="tl-pd-table" aria-label="Analytics Exposure Table">
+          <thead>
+            <tr>
+              <th>Issuer</th>
+              <th>Bucket</th>
+              <th>Rev Share</th>
+              <th>Confidence</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleIssuers.map((co) => {
+              const expanded = expandedCompanyIds.has(co.id);
+              return [
+                <tr key={co.id}>
+                  <td>
+                    <button
+                      type="button"
+                      style={{ background: "none", border: "none", padding: 0, fontWeight: 600, cursor: "pointer" }}
+                      onClick={() => toggleExpandCompany(co.id)}
+                    >
+                      {expanded ? "▾ " : "▸ "}
+                      {co.name}
+                    </button>
+                  </td>
+                  <td>
+                    <span className="tl-pd-pill">{co.exposureBucket}</span>
+                  </td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueSharePct}%</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round(co.confidence * 100)}%</td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        onClick={() => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+                      >
+                        Source
+                      </button>
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        disabled={readOnly}
+                        onClick={() => onSelectIssuerForOverride(co)}
+                      >
+                        Override
+                      </button>
+                    </div>
+                  </td>
+                </tr>,
+                expanded ? (
+                  <tr key={`${co.id}-exp`} style={{ background: "var(--pd-surface-muted)" }}>
+                    <td colSpan={5} style={{ fontSize: 12, padding: "8px 12px" }}>
+                      <strong>Evidence ({co.doc} · {co.docClass}):</strong> {co.evidencePassage}
+                    </td>
+                  </tr>
+                ) : null,
+              ];
+            })}
+          </tbody>
+        </table>
       ) : (
-        <GovernanceControls
-          taxonomyId={taxonomyId}
-          companyCount={activeTheme?.theme.activities.length ?? 0}
-          initialWorkspace={{
-            taxonomy_id: taxonomyId,
-            version: setupVersion,
-            sources: setupValues.sources,
-            graph_enabled: setupValues.graph,
-            roles: setupValues.roles,
-            depth: setupValues.depth,
-            descoped_activity_ids: setupValues.descoped_activity_ids,
-            regions_excluded: setupValues.regions_excluded,
-            sectors_excluded: setupValues.sectors_excluded,
-            market_cap_min_usd_m: setupValues.market_cap_min_usd_m,
-            market_cap_max_usd_m: setupValues.market_cap_max_usd_m,
-            inclusion_rules: [],
-            exclusion_rules: [],
-            universe_source_id: setupValues.universe_source_id,
-            data_rules: setupValues.data_rules,
-            lifecycle_state: activeTheme?.status === "ratified" ? "ratified" : "draft",
-            taxonomy_version: activeTheme?.version ?? 1,
-            submitted_by: null,
-            ratified_by: activeTheme?.ratified_by ?? null,
-            ratified_at: null,
-            override_log: [],
-            mnpi_doc_ids: [],
-            updated_by: null,
-            updated_at: null,
-          }}
+        <ThemeLabValueChainSvg
+          nodes={graphNodes}
+          issuers={visibleIssuers}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={onSelectNode}
+          companyMode="all"
+          direction="Both"
+          statusFilter="All"
+          expandedNodeIds={expandedNodeIds}
+          onToggleExpandNode={toggleExpandNode}
+          onSelectIssuer={onSelectIssuerForOverride}
         />
       )}
-    </section>
+
+      {activeTheme && workspace && (
+        <GovernanceControls
+          taxonomyId={activeTheme.taxonomy_id}
+          initialWorkspace={workspace}
+          companyCount={visibleIssuers.length}
+        />
+      )}
+    </div>
   );
 }

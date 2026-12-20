@@ -3,6 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeLab } from "../src/pages/ThemeLab";
+import {
+  DEFAULT_SCOPE_ISSUERS,
+  DEFAULT_STD_FIELDS,
+  DEFAULT_FUNNEL_PARAMS,
+  computeSequentialCascade,
+  deriveSchemaStats,
+} from "../src/components/theme_lab/themeLabModel";
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -33,7 +40,11 @@ vi.mock("../src/api/client", () => ({
       ],
     }),
     getThemeGraph: vi.fn().mockResolvedValue({
-      nodes: [{ node_id: "n1", label: "Electrolyser OEM", kind: "Activity", status: "approved", description: "PEM & Alkaline" }],
+      nodes: [
+        { node_id: "act_pgm", preferred_label: "PGM Catalyst Coating", kind: "Upstream", status: "Proposed" },
+        { node_id: "act_electrolyser", preferred_label: "PEM Electrolysers", kind: "Core", status: "Approved" },
+        { node_id: "act_offtake", preferred_label: "Green Ammonia", kind: "Downstream", status: "Approved" },
+      ],
       edges: [],
     }),
   },
@@ -63,13 +74,14 @@ beforeEach(() => {
     if (path === "/api/rd-lab/universe-sources") {
       return { data: { sources: [{ source_id: "msci_acwi", name: "MSCI ACWI IMI", company_count: 2500, as_of: "2026-12-01" }] } };
     }
-    if (path === "/api/boms/{taxonomy_id}/{version}") {
-      return { data: { boms: [{ lines: [{ line_id: "b1", kind: "material", component: "Platinum", low: 0.3, central: 0.45, high: 0.6, unit: "kg/MW", status: "approved", year: 2025 }] }] } };
-    }
     if (path.includes("/api/theme-graph/")) {
       return {
         data: {
-          nodes: [{ node_id: "n1", label: "Electrolyser OEM", kind: "Activity", status: "approved", description: "PEM & Alkaline" }],
+          nodes: [
+            { node_id: "act_pgm", preferred_label: "PGM Catalyst Coating", kind: "Upstream", status: "Proposed" },
+            { node_id: "act_electrolyser", preferred_label: "PEM Electrolysers", kind: "Core", status: "Approved" },
+            { node_id: "act_offtake", preferred_label: "Green Ammonia", kind: "Downstream", status: "Approved" },
+          ],
           edges: [],
         },
       };
@@ -89,10 +101,26 @@ beforeEach(() => {
         market_cap_max_usd_m: null,
         universe_source_id: null,
         data_rules: [],
+        lifecycle_state: "draft",
+        taxonomy_version: 1,
+        reuse_cached_filings: true,
+        thesis_text: "Green hydrogen thesis.",
       },
     };
   });
   mockPut.mockResolvedValue({ data: { version: 2 } });
+  mockPost.mockImplementation(async (path: string) => {
+    if (path.includes("authority-sources/discover")) {
+      return {
+        data: {
+          candidates: [
+            { name: "EU Taxonomy §3.10", source_type: "authority", url: "https://ec.europa.eu/h2", authority_reasoning: "Electrolyser threshold <= 3t CO2e/t H2" },
+          ],
+        },
+      };
+    }
+    return { data: {} };
+  });
 });
 
 afterEach(() => {
@@ -111,114 +139,207 @@ function renderWorkbench() {
 }
 
 describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
-  it("navigates Themes & Radar, Theme Builder Steps 1–4, Research Steps 1–5, Glasbox, Review, Portfolios, and Right Panel tabs", async () => {
-    mockPost.mockImplementation(async (path: string) => {
-      if (path.includes("prefilter-cascade")) {
-        return {
-          data: {
-            total_companies: 2500,
-            final_remaining_count: 420,
-            steps: [{ step_id: "s1", kind: "metadata", label: "Regions", removed_count: 800, remaining_count: 1700, status: "applied" }],
-          },
-        };
-      }
-      if (path.includes("authority-sources/discover")) {
-        return {
-          data: {
-            candidates: [{ candidate_id: "c1", name: "EU Taxonomy §3.10", url: "https://ec.europa.eu/h2", snippet: "Electrolyser threshold <= 3t CO2e/t H2", authority_score: 0.96 }],
-          },
-        };
-      }
-      if (path.includes("synthesize")) {
-        return { data: { nodes: [] } };
-      }
-      return { data: {} };
+  it("computes sequential reduced-universe cascade and schema stats deterministically", () => {
+    const res = computeSequentialCascade({
+      issuers: DEFAULT_SCOPE_ISSUERS,
+      excludedRegions: ["North America"],
+      excludedSectors: ["Energy"],
+      mcapMin: "600",
+      mcapMax: "150000",
+      dataRules: [
+        { id: "r1", field: "Revenue ($M)", op: ">=", value: 100, unit: "$M", enabled: true, missingPolicy: "keep" },
+        { id: "r2", field: "CapEx ($M)", op: "<=", value: 5000, unit: "$M", enabled: true, missingPolicy: "keep" },
+        { id: "r3", field: "Green Revenue Share (%)", op: ">", value: 5, unit: "%", enabled: true, missingPolicy: "keep" },
+        { id: "r4", field: "R&D Intensity (%)", op: "<", value: 10, unit: "%", enabled: true, missingPolicy: "exclude" },
+      ],
+      granularGraphRuleActive: true,
+      graphReady: true,
+      scopeOverrides: { co_nel: "in", co_itm: "out" },
     });
+    expect(res.steps.length).toBeGreaterThanOrEqual(5);
+    expect(res.inScopeIds.has("co_nel")).toBe(true);
+    expect(res.inScopeIds.has("co_itm")).toBe(false);
 
+    const stats = deriveSchemaStats(
+      { funnelParams: DEFAULT_FUNNEL_PARAMS, stdFields: DEFAULT_STD_FIELDS, customKpis: [], addonPresets: ["eu_tax_dnsh"], status: "Draft" },
+      3,
+    );
+    expect(stats.fieldCount).toBe(stats.enabledStdCount * 3 + 6);
+  });
+
+  it("exercises full Proposal D workflow: Radar, Step 1–4, Schema, Value-Chain SVG, Research 1–5, Glasbox, Review, Portfolios, Cmd+K, Role, and Undo", async () => {
     renderWorkbench();
 
     // Overview (Themes & Radar)
-    expect((await screen.findAllByText("Clean Hydrogen Economy")).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByRole("heading", { name: "Theme Lab", level: 1 })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New theme" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ask about Theme Lab" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
+    const candCell = await screen.findByText("Solid-state batteries");
+    expect(candCell).toBeTruthy();
+    fireEvent.click(candCell);
+    expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true");
 
-    // Open Builder Step 1
-    fireEvent.click(screen.getByRole("button", { name: "Build →" }));
+    // Topbar actions: Keyboard Ctrl+K + Escape, Cmd+K button, Role switch, Ask, Save Draft
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Theme Lab Command Palette" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Ask about Theme Lab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open command palette" }));
+    fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: "Builder Step 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Builder Step 1: Define & Pre-Screen" }));
     expect(screen.getByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
 
-    // Toggle Kind, Region exclusion, Sector exclusion, Market Cap, Add Rule, Evaluate Cascade, Discover Sources, 1C tags
-    fireEvent.click(screen.getByRole("button", { name: "Risk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
+
+    // Left Panel collapsible trees & sub-step navigation
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Theme Builder steps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Theme Builder steps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Research steps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Research steps" }));
+
+    // Step 1A: Base Universe, Reuse & Delta, Scope lens, Region/Sector exclusion + Undo toast, Market Cap, Data Rules
+    fireEvent.change(screen.getByLabelText("Base Index or Portfolio"), { target: { value: "msci_acwi" } });
+    fireEvent.click(screen.getByLabelText("Reuse cached filings"));
+    fireEvent.click(screen.getByLabelText("Toggle Granular Activity vs ThemeGraph rule"));
+    fireEvent.click(screen.getByLabelText("Toggle Granular Activity vs ThemeGraph rule"));
+    fireEvent.click(screen.getByRole("tab", { name: "Risk" }));
     fireEvent.click(screen.getByRole("button", { name: "EM / RoW" }));
+    expect(screen.getByRole("status").textContent).toContain("Excluded region EM / RoW");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Financials" }));
-    fireEvent.change(screen.getByLabelText("Min market cap"), { target: { value: "5000" } });
-    fireEvent.change(screen.getByLabelText("Max market cap"), { target: { value: "90000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    fireEvent.change(screen.getByLabelText("Market cap min ($M)"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("Market cap max ($M)"), { target: { value: "250000" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add rule" }));
+    fireEvent.click(screen.getByLabelText(/Enable rule Revenue/));
+    fireEvent.click(screen.getByRole("button", { name: "Keep if missing" }));
+    fireEvent.click(screen.getByRole("button", { name: /Remove rule Revenue/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Evaluate Cascade ($0)" }));
-    await waitFor(() => {
-      expect(screen.getByText("Reduced-Universe Cascade ($0)")).toBeTruthy();
-    });
+
+    // Step 1B: Authoritative Sources (toggle, inspect, add, discover) & Thesis
+    fireEvent.click(screen.getByLabelText(/Select authority EU Taxonomy/));
+    fireEvent.click(screen.getByText(/EU Taxonomy Delegated Act/));
+    expect(screen.getByText(/AUTHORITY READER/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "§2" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Source" }));
+    fireEvent.change(screen.getByLabelText("Custom authority title"), { target: { value: "ISO 19870 H2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByText("ISO 19870 H2")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Thesis and Scope Description"), { target: { value: "Updated H2 thesis." } });
 
     fireEvent.click(screen.getByRole("button", { name: "✦ Discover Sources" }));
-    await waitFor(() => {
-      expect(screen.getAllByText("EU Taxonomy §3.10").length).toBeGreaterThanOrEqual(1);
-    });
-    // Right panel switched to warm-paper Source reader
-    expect(screen.getByText(/Electrolyser threshold/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("EU Taxonomy §3.10")).toBeTruthy());
 
-    fireEvent.change(screen.getByLabelText("Add included activity"), { target: { value: "PEM Stack" } });
-    fireEvent.keyDown(screen.getByLabelText("Add included activity"), { key: "Enter" });
-    expect(screen.getByText("PEM Stack")).toBeTruthy();
+    // Step 1C: Activity Rules (add + inspect + remove + undo)
+    fireEvent.change(screen.getByLabelText("Activity rule label"), { target: { value: "Solid Oxide Stacks" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Activity" }));
+    fireEvent.click(screen.getByText("Solid Oxide Stacks"));
+    expect(screen.getByText("IN-SCOPE ACTIVITY RULE")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Solid Oxide Stacks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 
-    // Step 2: ThemeGraph (Graph | Schema) + Node Inspector + Cited BoM
+    // Step 2: ThemeGraph SVG (filters, click node -> Node inspector -> Approve Node) + Schema (2A-2D full edit)
     fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
     expect(screen.getByRole("heading", { name: "2. ThemeGraph", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByText("Electrolyser OEM"));
-    expect(screen.getByText("Cited Bill of Materials (bom_lines)")).toBeTruthy();
-    expect(await screen.findByText("Platinum")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
-    expect(screen.getByText("Activity Revenue Share")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Issuers: All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Down" }));
+    fireEvent.click(screen.getByRole("button", { name: "Both" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
+    expect(screen.getByRole("tab", { name: "Node" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Approve Node" }));
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
-    // Step 3: Issuer Scope & Filings (Settings-Free)
+    fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
+    expect(screen.getByText(/2A\. Embedding, Reranker/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Multilingual (EN/DE/FR)"));
+    fireEvent.click(screen.getByLabelText("Cross-Model Verify"));
+    fireEvent.change(screen.getByLabelText("Embed Top-K (k1)"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText("Rerank Top-K (k2)"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Rerank Gate"), { target: { value: "1.8" } });
+    fireEvent.change(screen.getByLabelText("Role-NLI Gate"), { target: { value: "0.7" } });
+    fireEvent.change(screen.getByLabelText("Passage sentences"), { target: { value: "4" } });
+    fireEvent.click(screen.getByLabelText("Toggle all Financials & Revenue Attribution"));
+    fireEvent.click(screen.getByLabelText("Enable Activity Revenue Share"));
+    fireEvent.change(screen.getByLabelText("Activity Revenue Share field name"), { target: { value: "Activity Rev %" } });
+    fireEvent.change(screen.getByLabelText("Activity Rev % data type"), { target: { value: "number" } });
+    fireEvent.change(screen.getByLabelText("Activity Rev % unit"), { target: { value: "pct" } });
+    fireEvent.change(screen.getByLabelText("Activity Rev % search queries"), { target: { value: "segment turnover" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Custom KPI" }));
+    fireEvent.change(screen.getByLabelText("Custom KPI name"), { target: { value: "Electrolyser GW Backlog" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add KPI" }));
+    expect(screen.getByDisplayValue("Electrolyser GW Backlog")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Enable Electrolyser GW Backlog"));
+    fireEvent.change(screen.getByLabelText("Electrolyser GW Backlog KPI name"), { target: { value: "H2 GW Backlog" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove H2 GW Backlog" }));
+    fireEvent.click(screen.getByLabelText(/Carbon Intensity/));
+    fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
+    expect(screen.getByText("Schema: Released")).toBeTruthy();
+
+    // Step 3: Issuer Scope & Filings (override + undo, crawl, bulk import, MNPI toggle, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    expect(screen.getByText("Universe Pool")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "In Scope" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bulk Import" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Attach PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Crawl Missing Filings" }));
+    fireEvent.click(screen.getByRole("button", { name: "MNPI" }));
 
-    // Step 4: Analytics & Ratify (Table | Value-Chain Graph)
+    // Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
     fireEvent.click(screen.getByRole("button", { name: "Next: Analytics & Ratify →" }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Nel ASA/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Source" })[0]);
+    expect(screen.getByText("FILING EVIDENCE PASSAGE")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Override" })[0]);
+    const rationaleInputs = screen.getAllByLabelText("Override rationale");
+    fireEvent.change(rationaleInputs[rationaleInputs.length - 1], { target: { value: "Verified 96% pure play." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Audited Override" }));
+    expect(screen.getByText("Verified 96% pure play.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pure Play" }));
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
-    expect(screen.getByText(/No completed batch run yet/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
 
     // Research 5-step workflow
-    fireEvent.click(screen.getByRole("button", { name: "Open Research →" }));
-    expect(screen.getByRole("heading", { name: "1. Select Questions", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next Step →" }));
-    expect(screen.getByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next Step →" }));
-    fireEvent.click(screen.getByRole("button", { name: /Execute Selected Research/ }));
-    expect(screen.getByText(/Completed 7 modules at \$0\.00/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next Step →" }));
-    expect(screen.getByText(/450 kg Pt/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next Step →" }));
-    fireEvent.change(screen.getByLabelText(/Q16 Thesis/), { target: { value: "High conviction in European OEMs." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Hypothesis" }));
-    expect(screen.getByText("High conviction in European OEMs.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Research" }));
+    fireEvent.click(screen.getByRole("button", { name: "Core IC Thesis" }));
+    fireEvent.change(screen.getByLabelText("Custom research question"), { target: { value: "Ir supply shock?" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Question" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Design & Method →" }));
+    fireEvent.change(screen.getByLabelText("Target MW scale"), { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset Formula" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Execute Research →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Execute Research Plan ($0)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Findings & Evidence →" }));
+    expect(screen.getByText("450 kg")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Inspect Source" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Next: Memo & Hypothesis →" }));
+    fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Memo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export Markdown" }));
+    expect(screen.getByText(/# Research Memo/)).toBeTruthy();
 
-    // Operations screens: Glasbox, Review & Overrides, Portfolios & Export, Right Panel Audit
+    // Glasbox Batch
     fireEvent.click(screen.getByRole("button", { name: "Glasbox Batch" }));
-    expect(screen.getByText("6-Stage Transparent Batch Engine")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Advance Stage →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry Issuer" }));
 
+    // Review & Overrides
     fireEvent.click(screen.getByRole("button", { name: "Review & Overrides" }));
-    expect(screen.getByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open in Reader →" }));
+    fireEvent.change(screen.getByLabelText("Review rationale"), { target: { value: "Confirmed catalyst share." } });
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
 
+    // Portfolios & Export
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Audit" }));
-    expect(screen.getByText("Override & Ratification Audit")).toBeTruthy();
+    // Role switch cycle
+    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    expect(screen.getByRole("button", { name: "Switch role" }).textContent).toContain("Approver");
   });
 });

@@ -62,6 +62,7 @@ def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
     assert page.locator(".tl-pd-left .tl-pd-dot").count() >= 4
+    assert page.locator(".tl-pd-topbar").count() == 1
 
 
 @pytest.mark.parametrize("width", [1100, 1280, 1440])
@@ -76,3 +77,4 @@ def test_drawing_clears_head_tablet(page, width):  # noqa: F811
     _open(page, "/#/rdLab", width, 900)
     bar, h1 = _box(page.locator(HEAD_BAR)), _box(page.locator(TITLE))
     assert bar and h1 and bar["width"] > 0 and h1["width"] > 0
+    assert h1["x"] >= bar["x"]

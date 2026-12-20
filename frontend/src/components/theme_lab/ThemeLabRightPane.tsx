@@ -1,220 +1,355 @@
-import type { components } from "../../api/schema.gen";
-import type { SetupValues } from "../../lib/themeSetup";
-import type { RadarTheme, Taxonomy } from "../../types";
+import { useState } from "react";
 import { SignalChart } from "../workbench/SignalChart";
+import type { RadarTheme, Taxonomy } from "../../types";
+import type {
+  ActivityScopeRule,
+  AuditTrailEntry,
+  AuthoritySourceItem,
+  CascadeStepResult,
+  ProposalDGraphNode,
+  ScopeIssuerRow,
+} from "./themeLabModel";
 
 export type RightTab = "summary" | "node" | "source" | "audit";
 
-export interface InspectedSource {
-  name: string;
-  url: string;
-  excerpt: string;
-  score?: number | null;
-}
-
-export interface InspectedNode {
-  id: string;
-  label: string;
-  kind: string;
-  status: string;
-  description?: string;
-}
-
-type CascadeResult = components["schemas"]["PreFilterCascadeResult"];
-type BomLine = components["schemas"]["BomLine"];
-
-interface Props {
+export interface ThemeLabRightPaneProps {
   tab: RightTab;
-  onTab: (t: RightTab) => void;
+  onSelectTab: (tab: RightTab) => void;
   activeTheme: Taxonomy | null;
-  setupValues: SetupValues;
-  hasGraph: boolean;
-  cascade: CascadeResult | null;
-  inspectedNode: InspectedNode | null;
-  bomLines: BomLine[];
-  inspectedSource: InspectedSource | null;
-  inspectedCandidate: RadarTheme | null;
-  auditEntries: Array<{ company_id?: string; old_tier?: string; new_tier?: string; rationale?: string; actor?: string }>;
+  selectedUniverseName: string;
+  cascadeSteps: CascadeStepResult[];
+  inScopeCount: number;
+  totalUniverseCount: number;
+  regionsExcludedCount: number;
+  sectorsExcludedCount: number;
+  mcapMin: string;
+  mcapMax: string;
+  graphReady: boolean;
+  selectedNode: ProposalDGraphNode | null;
+  onApproveNode: (nodeId: string) => void;
+  selectedAuthority: AuthoritySourceItem | null;
+  selectedActivityRule: ActivityScopeRule | null;
+  selectedSourceCitation: { title: string; passage: string } | null;
+  selectedCandidateLabel: string | null;
+  selectedCandidateTheme?: RadarTheme;
+  selectedIssuerForOverride: ScopeIssuerRow | null;
+  readOnly: boolean;
+  onSaveOverride: (issuerId: string, bucket: ScopeIssuerRow["exposureBucket"], rationale: string) => void;
+  auditEntries: AuditTrailEntry[];
 }
 
-/** Zone 3 — Docked Meridian Right Panel: Live Theme Summary Cascade, Node + BoM Inspector, Warm-Paper Source, Audit. */
+/** Zone 3 docked 340px Right Panel (Summary | Node | Source | Audit) with full Proposal D parity. */
 export function ThemeLabRightPane({
   tab,
-  onTab,
+  onSelectTab,
   activeTheme,
-  setupValues,
-  hasGraph,
-  cascade,
-  inspectedNode,
-  bomLines,
-  inspectedSource,
-  inspectedCandidate,
+  selectedUniverseName,
+  cascadeSteps,
+  inScopeCount,
+  totalUniverseCount,
+  regionsExcludedCount,
+  sectorsExcludedCount,
+  mcapMin,
+  mcapMax,
+  graphReady,
+  selectedNode,
+  onApproveNode,
+  selectedAuthority,
+  selectedActivityRule,
+  selectedSourceCitation,
+  selectedCandidateLabel,
+  selectedCandidateTheme,
+  selectedIssuerForOverride,
+  readOnly,
+  onSaveOverride,
   auditEntries,
-}: Props) {
-  const mcapLabel =
-    setupValues.market_cap_min_usd_m != null || setupValues.market_cap_max_usd_m != null
-      ? `${setupValues.market_cap_min_usd_m ?? 0} – ${setupValues.market_cap_max_usd_m ?? "∞"} $M`
-      : "No limit";
+}: ThemeLabRightPaneProps) {
+  const [authSectionIdx, setAuthSectionIdx] = useState(0);
+  const [overrideBucket, setOverrideBucket] = useState<ScopeIssuerRow["exposureBucket"]>("Pure Play");
+  const [overrideRationale, setOverrideRationale] = useState("");
+
+  function submitOverride(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedIssuerForOverride || !overrideRationale.trim()) return;
+    onSaveOverride(selectedIssuerForOverride.id, overrideBucket, overrideRationale.trim());
+    setOverrideRationale("");
+  }
 
   return (
-    <aside className="tl-pd-right" aria-label="Live Theme Summary and Evidence Inspector">
-      <div className="tl-pd-pane-head">
-        <h2>{tab === "summary" ? "Summary" : tab === "node" ? "Node" : tab === "source" ? "Source" : "Audit"}</h2>
-        <div className="tl-pd-seg" role="tablist" aria-label="Inspector tabs">
-          {(
-            [
-              ["summary", "Summary"],
-              ["node", "Node"],
-              ["source", "Source"],
-              ["audit", "Audit"],
-            ] as Array<[RightTab, string]>
-          ).map(([id, label]) => (
+    <aside className="tl-pd-right" aria-label="Theme Lab inspector panel">
+      <div className="tl-pd-right-head">
+        <h3>
+          {tab === "summary"
+            ? "SUMMARY"
+            : tab === "node"
+              ? "NODE"
+              : tab === "source"
+                ? "SOURCE"
+                : "AUDIT"}
+        </h3>
+        <div className="tl-pd-rtabs" role="tablist" aria-label="Inspector tabs">
+          {(["summary", "node", "source", "audit"] as RightTab[]).map((t) => (
             <button
-              key={id}
+              key={t}
               type="button"
               role="tab"
-              aria-selected={tab === id}
-              className={tab === id ? "on" : undefined}
-              onClick={() => onTab(id)}
+              aria-selected={tab === t}
+              className={`tl-pd-rtab${tab === t ? " on" : ""}`}
+              onClick={() => onSelectTab(t)}
             >
-              {label}
+              {t === "summary" ? "Summary" : t === "node" ? "Node" : t === "source" ? "Source" : "Audit"}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="tl-pd-scroll tl-pd-right-body">
+      <div className="tl-pd-right-body">
         {tab === "summary" && (
-          <>
-            <section aria-label="Live theme summary">
-              <p className="tl-pd-sec-title">Active Scope</p>
-              <ul className="tl-pd-cascade">
-                <li>
-                  <span>Theme</span>
-                  <span className="mono">{activeTheme ? activeTheme.name : "New draft"}</span>
-                  <span className="tl-pd-badge acc">{activeTheme ? `v${activeTheme.version}` : "v1"}</span>
-                </li>
-                <li>
-                  <span>Base Universe</span>
-                  <span className="mono">{setupValues.universe_source_id ?? "Unselected"}</span>
-                  <span className="dim mono">{setupValues.universe_source_id ? "Active" : "—"}</span>
-                </li>
-                <li>
-                  <span>Regions excluded</span>
-                  <span className="mono">{setupValues.regions_excluded.length}</span>
-                  <span className="dim mono">{setupValues.regions_excluded.length ? "Filter" : "All in"}</span>
-                </li>
-                <li>
-                  <span>GICS sectors excluded</span>
-                  <span className="mono">{setupValues.sectors_excluded.length}</span>
-                  <span className="dim mono">{setupValues.sectors_excluded.length ? "Filter" : "All in"}</span>
-                </li>
-                <li>
-                  <span>Market cap limits</span>
-                  <span className="mono">{mcapLabel}</span>
-                  <span className="dim mono">$0</span>
-                </li>
-                <li>
-                  <span>Granular Activity vs. Graph</span>
-                  <span className="mono">{hasGraph ? "Synced" : "Pending Step 2"}</span>
-                  <span className={`tl-pd-badge ${hasGraph ? "grn" : "amb"}`}>{hasGraph ? "Ready" : "Step 2"}</span>
-                </li>
-              </ul>
-            </section>
+          <div>
+            <div className="tl-pd-field-label" style={{ marginBottom: 8 }}>
+              ACTIVE SCOPE
+            </div>
+            <div className="tl-pd-kv">
+              <span>Theme</span>
+              <span className="val">
+                {activeTheme ? activeTheme.name : "New Draft"}{" "}
+                <span className="tl-pd-pill">v{activeTheme?.version ?? 1}</span>
+              </span>
+            </div>
+            <div className="tl-pd-kv">
+              <span>Base Universe</span>
+              <span className="val">{selectedUniverseName || "MSCI ACWI Core"}</span>
+            </div>
+            <div className="tl-pd-kv">
+              <span>Regions excluded</span>
+              <span className="val">{regionsExcludedCount}</span>
+            </div>
+            <div className="tl-pd-kv">
+              <span>GICS sectors excluded</span>
+              <span className="val">{sectorsExcludedCount}</span>
+            </div>
+            <div className="tl-pd-kv">
+              <span>Market cap limits</span>
+              <span className="val">
+                {mcapMin || mcapMax ? `$${mcapMin || "0"}M – $${mcapMax || "∞"}M` : "No limit $0"}
+              </span>
+            </div>
+            <div className="tl-pd-kv">
+              <span>Granular Activity vs. Graph</span>
+              <span className="val">
+                <span className={`tl-pd-pill ${graphReady ? "ok" : "warn"}`}>
+                  {graphReady ? "READY" : "Pending Step 2"}
+                </span>
+              </span>
+            </div>
 
-            {cascade && (
-              <section aria-label="Sequential reduced universe cascade">
-                <p className="tl-pd-sec-title">Reduced-Universe Cascade ($0)</p>
-                <ul className="tl-pd-cascade">
-                  {cascade.steps.map((s) => (
-                    <li key={s.step_id}>
-                      <span>{s.label}</span>
-                      <span className="dim mono">
-                        {s.status === "pending_step_2" ? "Pending Step 2" : s.removed_count > 0 ? `-${s.removed_count}` : "0"}
+            <div className="tl-pd-field-label" style={{ marginTop: 14, marginBottom: 6 }}>
+              ACTIVE PRE-FILTERS (REDUCED UNIVERSE)
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {cascadeSteps.map((st) => (
+                <div key={st.id} className="tl-pd-kv" style={{ padding: "4px 0" }}>
+                  <span style={{ fontSize: 11.5 }}>{st.label}</span>
+                  <span className="val" style={{ fontSize: 11.5 }}>
+                    {st.statusTag ? (
+                      <span className={`tl-pd-pill ${st.statusTag === "READY" ? "ok" : "warn"}`} style={{ marginRight: 4 }}>
+                        {st.statusTag}
                       </span>
-                      <strong className="mono">{s.remaining_count}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
+                    ) : null}
+                    {st.removed > 0 ? <span className="muted">-{st.removed} → </span> : null}
+                    <strong>{st.remaining}</strong>
+                  </span>
+                </div>
+              ))}
+              <div className="tl-pd-kv" style={{ borderTop: "1px solid var(--pd-line)", paddingTop: 6 }}>
+                <span style={{ fontWeight: 600 }}>Net In-Scope Issuers</span>
+                <span className="val">
+                  <strong>
+                    {inScopeCount} / {totalUniverseCount}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          </div>
         )}
 
         {tab === "node" && (
-          <section aria-label="ThemeGraph node inspector">
-            {inspectedNode ? (
-              <>
-                <p className="tl-pd-sec-title">{inspectedNode.label}</p>
-                <p className="dim">
-                  {inspectedNode.kind} · {inspectedNode.status}
-                </p>
-                {inspectedNode.description && <p>{inspectedNode.description}</p>}
-              </>
+          <div>
+            {selectedNode ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                  <strong style={{ fontSize: 13 }}>{selectedNode.label}</strong>
+                  <button
+                    type="button"
+                    className="tl-pd-btn pri"
+                    disabled={readOnly || selectedNode.status === "Approved"}
+                    onClick={() => onApproveNode(selectedNode.id)}
+                  >
+                    {selectedNode.status === "Approved" ? "Approved" : "Approve Node"}
+                  </button>
+                </div>
+                <div className="tl-pd-kv">
+                  <span>Role / Lane</span>
+                  <span className="val">{selectedNode.role || selectedNode.node_type || "Core"}</span>
+                </div>
+                <div className="tl-pd-kv">
+                  <span>Status</span>
+                  <span className="val">
+                    <span className="tl-pd-pill ok">{selectedNode.status ?? "Approved"}</span>
+                  </span>
+                </div>
+                <div className="tl-pd-field-label" style={{ marginTop: 6 }}>
+                  CITED BILL OF MATERIALS (BOM)
+                </div>
+                {selectedNode.bom_lines && selectedNode.bom_lines.length > 0 ? (
+                  selectedNode.bom_lines.map((line, i) => (
+                    <div key={`${line.component}-${i}`} className="tl-pd-card" style={{ padding: 8 }}>
+                      <div style={{ fontWeight: 600, fontSize: 12 }}>{line.component}</div>
+                      <div className="muted" style={{ fontSize: 11 }}>
+                        {line.share_pct != null ? `${line.share_pct}% share` : "Cited material"}
+                        {line.source_ref ? ` · ${line.source_ref}` : ""}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="tl-pd-paper">
+                    <strong>IEA Global Hydrogen Review (Cited BoM):</strong> PEM stack intensity ~0.45 kg Pt/MW and
+                    ~0.12 kg Ir/MW; catalyst coating represents key upstream bottleneck.
+                  </div>
+                )}
+              </div>
             ) : (
-              <p className="dim">Select any activity or technology node in Step 2 ThemeGraph to inspect its scope and cited BoM.</p>
+              <p className="muted">Click any activity node in Step 2 or Step 4 Value-Chain Graph to inspect its BoM and approve it.</p>
             )}
-
-            <p className="tl-pd-sec-title">Cited Bill of Materials (bom_lines)</p>
-            {bomLines.length === 0 ? (
-              <p className="dim">No cited BoM lines linked to this theme version yet.</p>
-            ) : (
-              <ul className="tl-pd-cascade">
-                {bomLines.map((line, idx) => (
-                  <li key={`${line.line_id}-${idx}`}>
-                    <span>{line.component ?? line.kind}</span>
-                    <span className="mono">
-                      {line.low ?? "—"}–{line.central ?? "—"}–{line.high ?? "—"} {line.unit}
-                    </span>
-                    <span className="tl-pd-badge">{line.status}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          </div>
         )}
 
         {tab === "source" && (
-          <section aria-label="Warm-paper source reader">
-            {inspectedCandidate && (
-              <div>
-                <p className="tl-pd-sec-title">{inspectedCandidate.label}</p>
-                <SignalChart theme={inspectedCandidate} label={inspectedCandidate.label} />
-              </div>
-            )}
-            {inspectedSource ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {selectedAuthority ? (
               <div className="tl-pd-paper">
-                <p className="tl-pd-sec-title">{inspectedSource.name}</p>
-                <p className="dim mono">{inspectedSource.url}</p>
-                <p>{inspectedSource.excerpt || "No verbatim excerpt returned."}</p>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", marginBottom: 4 }}>
+                  AUTHORITY READER · {selectedAuthority.authority}
+                </div>
+                <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>{selectedAuthority.title}</div>
+                {selectedAuthority.sections.length > 1 && (
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
+                    {selectedAuthority.sections.map((s, idx) => (
+                      <button
+                        key={s.heading}
+                        type="button"
+                        className={`tl-pd-btn${idx === authSectionIdx ? " pri" : ""}`}
+                        onClick={() => setAuthSectionIdx(idx)}
+                      >
+                        §{idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {selectedAuthority.sections[Math.min(authSectionIdx, selectedAuthority.sections.length - 1)] ? (
+                  <>
+                    <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 4 }}>
+                      {selectedAuthority.sections[Math.min(authSectionIdx, selectedAuthority.sections.length - 1)].heading}
+                    </div>
+                    <p style={{ margin: 0, lineHeight: 1.55 }}>
+                      {selectedAuthority.sections[Math.min(authSectionIdx, selectedAuthority.sections.length - 1)].text}
+                    </p>
+                  </>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>No excerpts attached yet.</p>
+                )}
+              </div>
+            ) : selectedActivityRule ? (
+              <div className="tl-pd-paper">
+                <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>
+                  {selectedActivityRule.kind === "include" ? "IN-SCOPE ACTIVITY RULE" : "OUT-OF-SCOPE EXCLUSION RULE"}
+                </div>
+                <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>{selectedActivityRule.label}</div>
+                <p style={{ margin: 0, lineHeight: 1.5 }}>{selectedActivityRule.rationale}</p>
+              </div>
+            ) : selectedSourceCitation ? (
+              <div className="tl-pd-paper">
+                <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>FILING EVIDENCE PASSAGE</div>
+                <div style={{ fontWeight: 600, fontSize: 12.5, marginBottom: 6 }}>{selectedSourceCitation.title}</div>
+                <p style={{ margin: 0, lineHeight: 1.55 }}>{selectedSourceCitation.passage}</p>
+              </div>
+            ) : selectedCandidateLabel ? (
+              <div>
+                <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
+                  RADAR SIGNAL · {selectedCandidateLabel}
+                </div>
+                <SignalChart theme={selectedCandidateTheme} label={selectedCandidateLabel} />
               </div>
             ) : (
-              !inspectedCandidate && (
-                <p className="dim">Click any Authoritative Source in Step 1 or Radar Candidate to inspect its verbatim excerpt on warm paper.</p>
-              )
+              <div className="tl-pd-paper">
+                Click any Authoritative Source, Inclusion/Exclusion Activity chip, or Filing Citation to inspect its
+                full warm-paper passage here.
+              </div>
             )}
-          </section>
+          </div>
         )}
 
         {tab === "audit" && (
-          <section aria-label="Governance audit trail">
-            <p className="tl-pd-sec-title">Override &amp; Ratification Audit</p>
-            {auditEntries.length === 0 ? (
-              <p className="dim">No exposure overrides recorded yet. All overrides require a non-empty rationale.</p>
-            ) : (
-              <ul className="tl-pd-cascade">
-                {auditEntries.map((entry, idx) => (
-                  <li key={idx}>
-                    <span>
-                      <strong>{entry.company_id}</strong> ({entry.old_tier} → {entry.new_tier}) · {entry.rationale}
-                    </span>
-                    <span className="dim mono">{entry.actor}</span>
-                    <span className="tl-pd-badge">Logged</span>
-                  </li>
-                ))}
-              </ul>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {selectedIssuerForOverride && (
+              <form className="tl-pd-card" onSubmit={submitOverride} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                  Override Exposure: {selectedIssuerForOverride.name}
+                </div>
+                <select
+                  aria-label="Override exposure bucket"
+                  className="tl-pd-select"
+                  value={overrideBucket}
+                  disabled={readOnly}
+                  onChange={(e) => setOverrideBucket(e.target.value as ScopeIssuerRow["exposureBucket"])}
+                >
+                  {(["Pure Play", "Leader", "Enabler", "Transition", "Excluded"] as const).map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  aria-label="Override rationale"
+                  className="tl-pd-textarea"
+                  style={{ minHeight: 54 }}
+                  placeholder="Mandatory rationale for exposure override…"
+                  value={overrideRationale}
+                  disabled={readOnly}
+                  onChange={(e) => setOverrideRationale(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="tl-pd-btn pri"
+                  disabled={readOnly || !overrideRationale.trim()}
+                >
+                  Save Audited Override
+                </button>
+              </form>
             )}
-          </section>
+
+            <div className="tl-pd-field-label">AUDIT TRAIL ({auditEntries.length})</div>
+            {auditEntries.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>
+                No overrides recorded yet. Overrides require a non-empty rationale and are appended immutably.
+              </p>
+            ) : (
+              auditEntries.map((entry) => (
+                <div key={entry.id} className="tl-pd-card" style={{ padding: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
+                    <strong>{entry.target}</strong>
+                    <span className="muted">{entry.timestamp}</span>
+                  </div>
+                  <div style={{ fontSize: 11.5, marginTop: 2 }}>
+                    {entry.action} · <span className="muted">{entry.actor}</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
+                    {entry.rationale}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         )}
       </div>
     </aside>

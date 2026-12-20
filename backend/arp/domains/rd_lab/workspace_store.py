@@ -58,6 +58,12 @@ class _WorkspaceFields(BaseModel):
     ratified_at: datetime | None = None
     override_log: list[dict[str, Any]] = Field(default_factory=list)
     mnpi_doc_ids: list[str] = Field(default_factory=list)
+    reuse_cached_filings: bool = True
+    thesis_text: str = ""
+    authority_sources: list[dict[str, Any]] = Field(default_factory=list)
+    schema_config: dict[str, Any] = Field(default_factory=dict)
+    scope_overrides: dict[str, str] = Field(default_factory=dict)
+    research_state: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _validate_market_cap_bounds(self) -> _WorkspaceFields:

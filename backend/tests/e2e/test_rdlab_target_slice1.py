@@ -25,13 +25,14 @@ def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Proposal D Theme Lab Lef
     got = page.get_by_role("complementary", name=SIDEBAR).get_by_role("button").all_inner_texts()
     screens = ["Themes & Radar", "Theme Builder", "Research", "Glasbox Batch", "Review & Overrides", "Portfolios & Export"]
     assert [t for t in got if t in screens] == screens
+    assert not {"Themes", "Build a thematic universe"} & set(got)
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
     _open(page, "/#/rdLab")
     nav = page.get_by_role("complementary", name=SIDEBAR)
     assert nav.locator("button[aria-current=page]").all_inner_texts() == ["Themes & Radar"]
-    assert page.locator("main h1").first.inner_text() == "Theme Lab"
+    assert page.locator("main h1").first.inner_text() == "Themes & Radar"
     _open(page, "/#/themes")
     expect(page.locator("main h1").first).to_have_text("Theme dossiers")  # a hash-only goto does not reload: wait for the new page
     assert page.get_by_role("complementary", name=SIDEBAR).locator("a[aria-current=page]").all_inner_texts() == []  # unlisted, but the Theme Lab Left Panel stays
