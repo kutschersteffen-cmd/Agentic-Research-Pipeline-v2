@@ -146,7 +146,7 @@ def test_other_formats(tmp_path, name, parser):  # AC-36 + esef/xlsx branches
         path.write_text("Hello there")
     assert _without_seconds(parse_file_with_report(path)[3]) == {
         "parser": parser, "parser_version": parser_version(), "page_count": None, "short_pages": [], "ocr": None,
-        "tables_found": None, "tables_kept": 0,
+        "tables_found": None, "tables_kept": 1 if parser == "xlsx" else 0,  # the two-column sheet is one table (B2-B10)
     }
 
 
