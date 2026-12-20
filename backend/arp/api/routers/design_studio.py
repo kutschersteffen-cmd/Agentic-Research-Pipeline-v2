@@ -47,6 +47,7 @@ from arp.domains.transition.scoring_architectures import (
     compare_paradigms,
     evaluate_canvas_graph,
     reference_indicator_to_framework_indicator,
+    render_framework_spec_md,
     validate_architecture,
     validate_canvas_graph,
     validate_framework_payload,
@@ -351,5 +352,19 @@ def evaluate_framework_canvas(
     if graph is None:
         raise Invalid("No canvas graph supplied or saved on this framework version.")
     return evaluate_canvas_graph(graph, doc["scoring"], doc.get("indicators", []), req.values)
+
+
+@router.get("/frameworks/{framework_id}/spec.md")
+def export_framework_spec_md(
+    framework_id: str,
+    version: int | None = None,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> Response:
+    text = render_framework_spec_md(store.get(framework_id, version))
+    return Response(
+        content=text,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f'attachment; filename="{framework_id}-spec.md"'},
+    )
 
 

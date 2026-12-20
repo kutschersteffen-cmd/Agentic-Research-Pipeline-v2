@@ -14,7 +14,10 @@ export type FrameworkTemplate = Served<S["FrameworkTemplate"]>;
 
 /** The fields a person edits in the builder; the rest of a version is set by the server. `pillars` is read-only: it lists
  * the criteria of the framework's project, which are edited on the Barriers page. */
-export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & { theme: S["FrameworkTheme"] };
+export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & {
+  theme: S["FrameworkTheme"];
+  esma_disclosures?: Framework["esma_disclosures"];
+};
 
 export const PILLARS: [keyof Pillars, string][] = [["regulation", "Regulation"], ["technology", "Technology"], ["demand", "Demand"], ["economics", "Economics"]];
 export const STATUS_LABEL: Record<Framework["status"], string> = { draft: "Draft", to_ratify: "To ratify", live: "Live", retired: "Retired" };
@@ -63,8 +66,8 @@ export const BLANK_FIELDS: Fields = {
 };
 
 export function fieldsOf(f: Fields): Fields {
-  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map } = f;
-  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map };
+  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map, esma_disclosures } = f;
+  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map, ...(esma_disclosures ? { esma_disclosures } : {}) };
 }
 
 export interface SchemaChoice {

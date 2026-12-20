@@ -59,4 +59,23 @@ export const referenceLibraryApi = {
         body: { component_scores: componentScores, power_mean_p: powerMeanP ?? null },
       }),
     ),
+
+  whatIf: async (frameworkId: string, ref: string, overrides: Record<string, unknown>, scoring?: components["schemas"]["FrameworkScoring"]) =>
+    unwrap(
+      await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/what-if", {
+        params: { path: { framework_id: frameworkId, ref } },
+        body: { overrides, scoring: scoring ?? null },
+      }),
+    ),
+
+  specMdUrl: (frameworkId: string, version?: number) => {
+    const base = (import.meta.env.VITE_API_BASE ?? "http://localhost:8000").replace(/\/$/, "");
+    const q = version ? `?version=${version}` : "";
+    return `${base}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/spec.md${q}`;
+  },
+
+  reportMdUrl: (frameworkId: string, ref: string) => {
+    const base = (import.meta.env.VITE_API_BASE ?? "http://localhost:8000").replace(/\/$/, "");
+    return `${base}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/companies/${encodeURIComponent(ref)}/report.md`;
+  },
 };

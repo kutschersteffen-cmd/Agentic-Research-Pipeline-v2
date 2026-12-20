@@ -38,6 +38,7 @@ from arp.domains.transition.scoring_architectures import (
     ArchitectureEvalResponse,
     WhatIfRequest,
     evaluate_architecture,
+    render_company_report_md,
 )
 from arp.domains.transition.store import NotFound
 
@@ -157,4 +158,19 @@ def what_if_company(
     scoring = req.scoring.model_dump() if req.scoring is not None else fw["scoring"]
     check_scoring(scoring)
     return evaluate_architecture(scoring, fw.get("indicators", []), req.overrides)
+
+
+@router.get(F + "/companies/{ref}/report.md")
+def export_company_report_md(
+    framework_id: str,
+    ref: str,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> Response:
+    fw = store.live(framework_id)
+    text = render_company_report_md(fw, _detail(fw, ref))
+    return Response(
+        content=text,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f'attachment; filename="{framework_id}-{ref}-report.md"'},
+    )
 
