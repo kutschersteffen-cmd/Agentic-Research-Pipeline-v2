@@ -1,8 +1,19 @@
 import numpy as np
+import pytest
 
 from arp.research import funnel
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition
+
+
+@pytest.fixture(autouse=True)
+def _empty_passage_memo():
+    """`funnel._MEMO` outlives a test: a test that asserts which texts get embedded fails when it runs a second
+    time in the process (mutmut's clean run), because the texts are cached by then."""
+    funnel._MEMO.clear()
+    yield
+    funnel._MEMO.clear()
+
 
 POS = "Makes electrolysers."
 NEG = "Buys electrolysers."

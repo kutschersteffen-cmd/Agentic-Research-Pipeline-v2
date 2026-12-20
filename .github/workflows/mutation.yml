@@ -2,7 +2,7 @@ name: Mutation check
 
 # Checks that the tests would catch a bug: mutmut (backend/scripts/mutation_check.py) and Stryker
 # (.github/scripts/mutation_frontend.py) plant small bugs in changed files and run the tests that
-# import each one; the backend job also runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs: on a PR both
+# run or import each one (the backend job first builds a map of module -> test files from coverage contexts, B6-04, on nights main changed backend code); the backend job also runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs: on a PR both
 # jobs skip, which reports success, so a required check never waits on them. Report only for now: scores and
 # surviving mutants land in the job summary; a tool failure turns the job red.
 on:
@@ -22,9 +22,91 @@ permissions:
   contents: read
 
 jobs:
+  # Which test files run each module: the whole suite once, in the 6 parts CI uses, with a coverage context per test.
+  # mutation_check.py picks each module's tests from this map, so a module reached through a router or the app is
+  # no longer "untested", and one many tests only import no longer gets all of them.
+  # Does the 26-hour scope hold backend code? A quiet night skips the map and the mutation run.
+  scope:
+    name: Scope (backend)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - id: scope
+        run: |
+          if [ -n "$(git log --since='26 hours ago' --name-only --format= -- backend/arp)" ]; then echo "backend=true" >>"$GITHUB_OUTPUT"; else echo "backend=false" >>"$GITHUB_OUTPUT"; fi
+
+  test-map:
+    name: Test map (backend)
+    needs: scope
+    if: github.event_name != 'pull_request' && needs.scope.outputs.backend == 'true'
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: arp
+          POSTGRES_PASSWORD: arp
+          POSTGRES_DB: arp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python and the backend
+        id: install
+        uses: ./.github/actions/backend-env
+
+      - name: Private NLTK data (nltk >= 3.10.4 refuses shared dirs)
+        run: . "$GITHUB_WORKSPACE/.github/scripts/private_nltk_data.sh"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.install.outputs.playwright }}
+
+      - name: Install Chromium (HTML deck fit checks)
+        run: python -m playwright install --with-deps chromium
+
+      # A red test here only loses its lines from the map; the map is built from whatever ran.
+      - name: Pytest (part ${{ matrix.part }}) with a coverage context per test
+        env:
+          ARP_TEST_SHARD: ${{ matrix.part }}
+          ARP_TEST_IDS_DIR: ${{ runner.temp }}/shard
+          COVERAGE_FILE: ${{ runner.temp }}/cov/coverage.db
+        run: |
+          mkdir -p "$ARP_TEST_IDS_DIR" "$RUNNER_TEMP/cov"
+          pytest -q --cov=arp --cov-context=test --cov-report= || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-map-cov-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/cov/coverage.db
+          retention-days: 1
+
   mutation:
     name: Mutation check (backend)
-    if: github.event_name != 'pull_request'
+    needs: [scope, test-map]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.scope.result == 'success' }}
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     defaults:
       run:
@@ -68,10 +150,25 @@ jobs:
       - name: Install Chromium for Playwright
         run: python -m playwright install --with-deps chromium
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: test-map-cov-*
+          path: ${{ runner.temp }}/cov
+
+      # Without the map (a failed test-map job) the check falls back to picking tests by import, as before.
+      - name: Build the test map
+        run: |
+          shopt -s nullglob
+          dbs=("$RUNNER_TEMP"/cov/*/coverage.db)
+          if [ "${#dbs[@]}" -gt 0 ]; then python scripts/mutation_test_map.py "$RUNNER_TEMP/test_map.json" "${dbs[@]}"; else echo "no coverage databases: tests are picked by import"; fi
+
       - name: Mutation check
         env:
           SCOPE: --since=26 hours
-        run: python scripts/mutation_check.py "$SCOPE" --summary "$GITHUB_STEP_SUMMARY"
+        run: |
+          map=(); if [ -f "$RUNNER_TEMP/test_map.json" ]; then map=(--test-map "$RUNNER_TEMP/test_map.json"); fi
+          python scripts/mutation_check.py "$SCOPE" "${map[@]}" --summary "$GITHUB_STEP_SUMMARY"
 
       # The state models (backend/tests/state_models) must catch every bug the script plants (about 11 min);
       # a missed bug turns the job red. Then each model whose covered files changed since its SYNC commit gets

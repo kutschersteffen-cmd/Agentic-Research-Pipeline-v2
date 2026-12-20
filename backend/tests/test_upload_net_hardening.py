@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import os
 import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -105,6 +106,16 @@ def test_check_zip_passes_valid_files_and_non_zip_bytes(tmp_path):  # AC-3
     for data in (_xlsx(), _docx(), _pptx(tmp_path), b"not a zip"):
         assert check_zip(data) is None
     assert check_zip(tmp_path / "missing.docx") is None
+
+
+def test_check_zip_passes_a_big_member_that_does_not_compress(tmp_path):  # AC-3: the ratio rule is about ratio, not size
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("big.bin", os.urandom(15_000_000))  # over the 10 MB ratio floor, ratio about 1
+    assert check_zip(out.getvalue()) is None
+    path = tmp_path / "big.zip"
+    path.write_bytes(out.getvalue())
+    assert check_zip(path) is None
 
 
 def test_check_zip_rejects_a_total_over_the_cap():
