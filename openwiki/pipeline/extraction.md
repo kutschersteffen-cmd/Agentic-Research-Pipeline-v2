@@ -3,9 +3,6 @@ type: pipeline subsystem
 title: Data-point extraction engine
 description: How backend/arp/extraction turns a released data-point schema into one grounded, checked and routed value per company, field and period. Covers reuse by input hash, the XBRL tagged-value shortcut, the LangGraph extract, verify, adjudicate and aggregate graph, how aggregation applies grounding, record checks, three-way routing (auto_accept, review, hold) and derived fields.
 tags: [extraction, langgraph, verifier, adjudicator, aggregation, routing, xbrl, review]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-18T15:42:30.245Z
 sources:
   - id: openwiki-source-b7f3c5cef64fbcbf671e92aa
     resource: repo://backend/arp/checks/runner.py
@@ -27,7 +24,10 @@ sources:
     resource: repo://backend/arp/extraction/routing.py
   - id: openwiki-source-0e97249b26e446b6246c8909
     resource: repo://backend/arp/extraction/verifier_agent.py
-generated: { by: "claude-code", at: "2026-10-18T15:42:30.245Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-12-20T17:32:31.802Z
 ---
 
 # Data-point extraction engine
@@ -39,7 +39,8 @@ before a rules-only router decides whether a person must look at the value.
 
 Entry points: `create_extraction_run`, `execute_extraction_run` and `run_extraction` in
 `backend/arp/extraction/pipeline.py`. These are reached from `POST /api/extraction/start` or `/api/extraction/runs`
-(`backend/arp/api/routers/extraction.py`) and the `arp extract` CLI. The financials, TNFD and transition-plan profiles
+(`backend/arp/api/routers/extraction.py`), which enqueue a job that a worker runs (see
+[Runtime, worker and the job engine](../architecture/runtime-and-jobs.md)), and from the `arp extract` CLI. The financials, TNFD and transition-plan profiles
 have their own pipelines but compile the same graph shape (see below).
 
 ## Run creation: only released schemas
@@ -47,25 +48,28 @@ have their own pipelines but compile the same graph shape (see below).
 `create_extraction_run` registers the schema (`SchemaRegistry` in `backend/arp/db/fields.py`) and raises
 `UnreleasedFieldError` unless the schema is released and every field has status `released`. A `trial` run skips that
 check, but routing then sends every non-held row to review (`unreleased_version`), and publishing skips trial runs
-entirely. The registered schema is saved as the run's `schema.json`, and `execute_extraction_run` reloads it, so a run
-always uses the snapshot it started with.
+entirely. The registered schema is saved as the run's `schema.json` (`create_extraction_run`), and `execute_extraction_run`
+reloads it with `load_run_schema`, so a run always uses the snapshot it started with.
 
 ## Per company: `_extract_company`
 
-For each company, run through the shared batch runner (see
-<!-- openwiki: broken internal link [/openwiki/operations/runs-and-review.md] link "/openwiki/operations/runs-and-review.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Runs, persistence and review](/openwiki/operations/runs-and-review.md)):
+`_extract_company` is a long coordinator that delegates to helpers in the same file: `_load_company_documents`,
+`_plan_company_fields`, `_schedule_field_slots`, `_extract_field_group` and `_route_and_derive`.
 
-1. **Documents and entity check.** `registry.fetch_all` returns the company's documents, and `confirm_entity`
+For each company, run through the shared batch runner (see
+[Runs, persistence and review](../operations/runs-and-review.md)):
+
+1. **Documents and entity check.** `_load_company_documents` fetches the company's documents (`registry.fetch_all`), and `confirm_entity`
    (`backend/arp/planning/entity_check.py`) marks each one. A document with `MISMATCH` status, meaning it is about
    another entity, is *held*: it is listed in `held_documents` and not used, unless a person released it in an earlier
    run. If every document is held, every field becomes a held no-evidence row.
 2. **Planning.** `plan_fields` (`backend/arp/planning/applicability.py`) skips fields that do not apply. Derived fields
    never go to the model. `plan_periods` builds the reporting periods to extract, informed by periods already recorded
    for the issuer.
-3. **Reuse.** For each field, an `input_hash` covers the field definition, the routed documents, the planned periods
-   and the settings that affect the answer (`input_settings`: models, grounding threshold, review threshold, retrieval
-   options). If the last run's rows share that hash and field version, were not rejected by a human, and have no
+3. **Reuse.** For each field (`_schedule_field_slots`), an `input_hash` covers the field definition, the routed documents,
+   the planned periods and the settings that affect the answer (`input_settings`: extractor and verifier models, plus
+   the adjudicator and vision models when they differ, grounding threshold, review threshold, retrieval and XBRL
+   options, and any opt-in flag such as grouping or the evidence gate). If the last run's rows share that hash and field version, were not rejected by a human, and have no
    failing non-rule check, they are reused with `reused_from_run` set and no model call. A cache-refresh restart turns
    reuse off.
 4. **XBRL facts.** When `xbrl_facts_enabled` is set and any field has `xbrl_tags`, a `ChainedFactSource` is built from
@@ -99,9 +103,8 @@ extract ──► verify ──(typed disagreement)──► adjudicate ──�
 - **`try_tagged`.** When the filer's own XBRL fact exists for *every* planned period (the period end may drift by up
   to 7 days for 52/53-week years), the field takes those values with `method="tagged"`, confidence 1.0, the fact
   itself as the citation, and no model call. Otherwise the graph continues normally, all or nothing.
-- **`gather_evidence`.** `field_evidence` routes documents and sections, chunks them and ranks the passages (see
-<!-- openwiki: broken internal link [/openwiki/integrations/llm-and-retrieval.md] link "/openwiki/integrations/llm-and-retrieval.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [LLM clients and evidence retrieval](/openwiki/integrations/llm-and-retrieval.md)). With no evidence the field is
+- **`gather_evidence`.** `field_evidence` routes the documents, indexes them once in Postgres and asks the evidence service for the ranked passages (see
+  [LLM clients and evidence retrieval](../integrations/llm-and-retrieval.md)). With no evidence the field is
   reported plainly as not found (`no_evidence_field`), without review, because at a scale of 4,000 companies most
   fields are undisclosed for most companies.
 - **`extract`.** `extract_field` (`backend/arp/extraction/extractor_agent.py`) returns one value per reported period,
@@ -111,11 +114,11 @@ extract ──► verify ──(typed disagreement)──► adjudicate ──�
   and must classify any problem (`value`, `unit_or_scale`, `period`, `entity`, `not_disclosed`) and back a correction
   with verbatim citations. For **high-risk** fields, `blind_verify` re-extracts without seeing the draft, and *code*
   (`compare` in `backend/arp/extraction/verifier_agent.py`) decides the disagreement type. That includes detecting
-  values that are a power of ten apart as a unit or scale error.
+  values that are a power of ten apart, in the printed or the canonical value, as a unit or scale error.
 - **`adjudicate`.** Only a typed disagreement reaches this third call (`backend/arp/extraction/adjudicator.py`), which
-  also runs on the verifier client. It settles `values[0]` only when the evidence decides the question, and must cite
+  runs on the verifier client unless the run names an adjudicator model (`adjudicator_model`). It settles `values[0]` only when the evidence decides the question, and must cite
   verbatim.
-- **`aggregate`.** `build_extracted_fields` (`backend/arp/extraction/aggregator.py`) merges everything into one
+- **`aggregate`.** `build_extracted_fields` (`backend/arp/extraction/aggregator.py`; the per-period resolution is `_resolve_period_value`) merges everything into one
   `ExtractedField` per period and attaches provenance: the models and prompt versions of extractor, verifier and
   adjudicator, plus the schema and field version. An optional vision fallback re-checks values that failed grounding
   against the rendered page.
@@ -160,7 +163,7 @@ and is stored on the result row, never as a review decision:
 
 ## Derived fields
 
-A field with a `derived_rule` is computed after routing by `evaluate_derived` (`backend/arp/extraction/derived.py`).
+A field with a `derived_rule` is computed after routing by `evaluate_derived` (`backend/arp/extraction/derived.py`), called from `_route_and_derive` in `backend/arp/extraction/pipeline.py`.
 It is a company-level yes/no over boolean inputs (`all_of` / `any_of`) using three-valued logic: an undisclosed input
 never counts as false. An input that failed a check or was not auto-accepted holds the derived row back.
 
@@ -172,7 +175,5 @@ The rules above are pinned in `backend/tests/test_aggregator.py` (grounding, cor
 set (`arp golden-set run`, `backend/arp/golden_set`) runs real-model cases. CI runs it on PRs that touch
 `backend/arp/extraction`, `backend/arp/llm` or `backend/arp/grounding.py`.
 
-<!-- openwiki: broken internal link [/openwiki/pipeline/grounding.md] link "/openwiki/pipeline/grounding.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-Next: [Citation grounding](/openwiki/pipeline/grounding.md) for the matching itself, and
-<!-- openwiki: broken internal link [/openwiki/pipeline/publish.md] link "/openwiki/pipeline/publish.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Publishing facts](/openwiki/pipeline/publish.md) for what happens to accepted values.
+Next: [Citation grounding](grounding.md) for the matching itself, and
+[Publishing facts](publish.md) for what happens to accepted values.
