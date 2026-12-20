@@ -12,9 +12,9 @@ test("sp_ac3b_search_is_named_with_its_shortcut", () => {
   assert.ok(bar().includes('title="Search or ask (Ctrl K)"'));
 });
 test("sp_ac5_same_badge_source", () => {
-  // One count: the rail's Inbox count, fed by the Inbox rows (review items + draft ratings) through App.
-  assert.ok(read("../src/App.tsx").includes("useInboxRows()"), "App");
-  assert.ok(read("../src/lib/useInbox.ts").includes("useQuery(reviewItemsQuery)"), "useInbox");
+  // One count: the rail's Inbox count, the Inbox rows' count (review summary + draft ratings) through App, without downloading the items.
+  assert.ok(read("../src/App.tsx").includes("useInboxCount()"), "App");
+  assert.ok(read("../src/lib/useInbox.ts").includes("useQuery(reviewSummaryQuery)"), "useInbox");
   assert.ok(read("../src/lib/sharedQueries.ts").includes("api.listReviewItems("), "sharedQueries");
   assert.match(read("../src/App.tsx"), /<Rail\b[^>]*inbox=\{inboxCount/);
 });

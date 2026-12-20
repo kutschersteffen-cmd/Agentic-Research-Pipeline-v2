@@ -117,6 +117,17 @@ export function inboxRows(
   return [...fromItems, ...fromRatings, ...fromActions, ...pageRows(items, runs, second, now)];
 }
 
+/** How many rows `inboxRows` would return, from the review summary instead of the items: the classification and document items, one row per run
+ * with an open value, the draft ratings, the pending actions, the runs that failed in the last 7 days and StewardIQ's one row. */
+export function inboxCount(
+  summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+): number {
+  const items = [...CLASSIFICATION, ...DOCUMENT].reduce((n, k) => n + (summary.by_kind[k] ?? 0), 0);
+  const drafts = ratings.reduce((n, r) => n + r.versions.filter((v) => v.status === "draft").length, 0);
+  const failed = runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).length;
+  return items + drafts + actions.filter((a) => a.status === "PENDING_APPROVAL").length + summary.value_runs.length + failed + (second > 0 ? 1 : 0);
+}
+
 const MINUTE = 60_000;
 /** `5 min`, `3 h` or `2 d` since `iso`; `—` when there is none or it is in the future. */
 export function age(iso: string | null, now: Date = new Date()): string {

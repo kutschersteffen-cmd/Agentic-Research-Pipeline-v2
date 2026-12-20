@@ -29,7 +29,7 @@ import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
 import { SlotListPane } from "./components/workbench/ListSlot";
-import { useInboxRows } from "./lib/useInbox";
+import { useInboxCount } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { useNarrow } from "./lib/useNarrow";
@@ -190,7 +190,8 @@ function App() {
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
     void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
   }, [route, queryClient]);
 
@@ -199,6 +200,7 @@ function App() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
       void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
     };
     window.addEventListener("arp:decided", onDecided);
@@ -206,8 +208,8 @@ function App() {
   }, [queryClient]);
 
   // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
-  const inbox = useInboxRows();
-  const inboxCount = inbox.failed ? 0 : inbox.rows.length; // a count nobody received is unknown, never zero: the badge goes
+  const inbox = useInboxCount();
+  const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 

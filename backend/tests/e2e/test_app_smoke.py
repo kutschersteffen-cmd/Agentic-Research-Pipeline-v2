@@ -141,7 +141,7 @@ def test_top_bar_fits_tablet_widths(page, width):
 
 def test_phone_rail_is_one_row_at_360(page):
     # AC-4, with a long Inbox count (100 rows): the rail stays a 56 px row at the bottom, tap targets are 44 px, nothing scrolls sideways.
-    page.route("**/api/review/items", _long_badge)
+    page.route("**/api/review/items/summary", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
     assert page.locator("nav.wb-rail").bounding_box()["height"] == 56
     assert page.get_by_role("button", name="Search").bounding_box()["height"] >= 44
@@ -159,16 +159,14 @@ def test_overview_has_no_crumb_or_screens(page, path):
 
 
 
-def _long_badge(route):  # 100 Inbox rows: sector-code items of one run
-    items = [{"item_key": f"k{n}", "kind": "sector_code", "run_id": "r1", "run_type": "extraction", "payload": {"name": f"C{n}"},
-              "state": "pending", "escalated": False, "high_risk": False, "decision": None} for n in range(100)]
-    route.fulfill(json={"items": items})
+def _long_badge(route):  # 100 Inbox rows: the summary counts 100 sector-code items, each one row
+    route.fulfill(json={"total": 100, "by_kind": {"sector_code": 100}, "value_runs": []})
 
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
     # Review fix of the top bar, now for the 196 px labeled rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
-    page.route("**/api/review/items", _long_badge)
+    page.route("**/api/review/items/summary", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
     assert rail["width"] == 196 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1

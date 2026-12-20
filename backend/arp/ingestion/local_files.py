@@ -664,7 +664,7 @@ def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) 
         return path.read_text(errors="ignore"), [], []
     if suffix in _XLSX_SUFFIXES:
         text = _extract_xlsx_text(path)
-        return text, [], extract_markdown_table_spans(text, min_xlsx_pipes=2)
+        return text, [], extract_markdown_table_spans(text)
     if suffix in _DOCX_SUFFIXES:
         text, spans = _extract_docx_text(path)
         return text, [], spans
@@ -728,6 +728,24 @@ class _ParsedAsPlain(Exception):
         self.result = result
 
 
+def cached_parse(content_store: DocumentContentStore, path: Path, parse, settings: Settings | None = None):
+    """The content store's parse of `path`, cached under the parser version that produced it: a docling run that failed
+    during `parse` left pypdf text, which is stored under the pypdf version and never under docling's."""
+    version = parser_version(settings)
+
+    def run(p: Path) -> tuple:
+        out = parse(p)
+        if parser_version(settings) != version:
+            raise _ParsedAsPlain(out)
+        return out
+
+    try:
+        return content_store.get_or_parse(path, parser_version=version, parse=run)
+    except _ParsedAsPlain as plain:
+        return content_store.get_or_parse(
+            path, parser_version=parser_version(settings), parse=lambda _path, result=plain.result: result)
+
+
 class LocalFileDocumentSource(DocumentSource):
     """Reads documents from `documents_dir/<company_id>/<doc_type>/*`.
 
@@ -770,19 +788,8 @@ class LocalFileDocumentSource(DocumentSource):
         own random default -- exactly today's behavior.
         """
         if self._content_store is not None:
-            version = parser_version(self._settings)
-
-            def parse(path: Path) -> tuple:
-                out = parse_file_with_report(path, settings=self._settings)
-                if parser_version(self._settings) != version:  # docling failed during this parse: store it under the pypdf version
-                    raise _ParsedAsPlain(out)
-                return out
-
-            try:
-                parsed = self._content_store.get_or_parse(file_path, parser_version=version, parse=parse)
-            except _ParsedAsPlain as plain:
-                parsed = self._content_store.get_or_parse(
-                    file_path, parser_version=parser_version(self._settings), parse=lambda _path, result=plain.result: result)
+            parsed = cached_parse(
+                self._content_store, file_path, lambda path: parse_file_with_report(path, settings=self._settings), self._settings)
             doc_id = derive_doc_id(company_id, doc_type.value, parsed.content_key)
             doc_id = self._content_store.register_document(
                 doc_id=doc_id,
