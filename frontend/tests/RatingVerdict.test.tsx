@@ -187,7 +187,7 @@ describe("Approve screen", () => {
     const table = await screen.findByRole("table", { name: "Overrides" });
     expect(within(table).getByText("capex plan")).toBeTruthy();
     fireEvent.click(within(table).getByRole("button", { name: "Approve override for Xavier AG" }));
-    await waitFor(() => expect(approve).toHaveBeenCalledWith("rt_1", 1, "x"));
+    await waitFor(() => expect(approve).toHaveBeenCalledWith("rt_1", 1, "x", "A"));
     fireEvent.click(within(table).getByRole("button", { name: "Reject override for Xavier AG" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("rt_1", 1, "x"));
   });

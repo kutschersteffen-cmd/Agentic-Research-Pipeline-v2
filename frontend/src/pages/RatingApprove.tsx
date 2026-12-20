@@ -71,7 +71,7 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
                       <td className="mono" data-label="Calculated">{c.calc_letter ?? "–"}</td><td className="mono" data-label="Override">{o.letter}</td><td data-label="Reason">{o.reason}</td><td data-label="Proposed by">{o.proposed_by}</td><td data-label="Status">{o.status}</td>
                       <td>{mayDecide && (
                         <>
-                          {o.status === "proposed" && <button type="button" disabled={busy} aria-label={`Approve override for ${companyName(c)}`} onClick={() => void act(() => api.approveOverride(id, v, c.issuer_ref))}>Approve</button>}
+                          {o.status === "proposed" && <button type="button" disabled={busy} aria-label={`Approve override for ${companyName(c)}`} onClick={() => void act(() => api.approveOverride(id, v, c.issuer_ref, o.letter))}>Approve</button>}
                           <button type="button" className="secondary" disabled={busy} aria-label={`${undo} override for ${companyName(c)}`} onClick={() => void act(() => api.removeOverride(id, v, c.issuer_ref))}>{undo}</button>
                         </>
                       )}</td>

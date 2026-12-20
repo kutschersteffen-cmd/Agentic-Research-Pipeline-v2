@@ -41,7 +41,7 @@ def _database_at(rev: str):
         admin.dispose()
 
 
-HEAD_REV = "0028_vds_voting_analytics"  # upgrade runs to the head, which is later than the backbone revision
+HEAD_REV = "0030_plan_run_unique"  # upgrade runs to the head, which is later than the backbone revision
 
 
 def test_ac1_upgrading_twice_reaches_the_backbone_revision_and_creates_both_tables(monkeypatch):

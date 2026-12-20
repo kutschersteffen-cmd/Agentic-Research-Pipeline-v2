@@ -369,6 +369,17 @@ class PostgresPortfolioStore(PortfolioRecords):
             rows = session.scalars(select(HoldingModel).join(latest, on_clause)).all()
             return [_holding_from_row(r) for r in rows]
 
+    def market_value_by_security(self, as_of_date: str) -> dict[str, float]:
+        """The file store's `market_value_by_security`, summed in SQL (no Holding object per row)."""
+        from sqlalchemy import func, select
+
+        from arp.db.postgres_models import HoldingModel
+
+        latest, on_clause = self._holdings_as_of_join(as_of_date, None)
+        stmt = select(HoldingModel.security_id, func.sum(HoldingModel.market_value_eur)).join(latest, on_clause).group_by(HoldingModel.security_id)
+        with self._session() as session:
+            return {sid: float(total or 0.0) for sid, total in session.execute(stmt).all()}
+
     # --- the payoff: a real relational join, not available cheaply over the file store ---
 
     def _dimension_column(self, dimension: str):

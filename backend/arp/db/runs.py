@@ -14,7 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, literal, select, union_all, update
+from sqlalchemy import case, delete, func, literal, literal_column, select, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,7 @@ from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.core.safe_path import safe_id
 from arp.db import observations as observations_db
 from arp.db.companies import resolve_universe
+from arp.db.company_merge import merged_into
 from arp.db.models import (
     Company,
     DecisionKind,
@@ -312,20 +313,35 @@ class RunStore:
             if decision is not None and apply_facts:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
 
-    def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
+    def read_review_rows(
+        self, run_ids: list[str], *, results_for: frozenset[str] = frozenset(), slim: bool = False,
+    ) -> dict[str, ReviewRows]:
         """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` and `read_restatements` for `results_for`)
-        of many runs in four statements at most, however many runs there are. Reads in its own transaction."""
+        of many runs in four statements at most, however many runs there are. Reads in its own transaction.
+        A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
+        fields. `slim`: a queue row is cut to what decides an item's kind, state and risk (`item_key`, `kind`, `field_id`
+        and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them): a count needs no payloads."""
         out = {r: ReviewRows([], [], [], [], []) for r in run_ids}
         if not run_ids:
             return out
-        wanted = [(ReviewItem, ReviewItem.payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
+        payload = ReviewItem.payload
+        if slim:
+            flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
+            payload = func.jsonb_strip_nulls(func.jsonb_build_object(
+                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], *[x for f in flags for x in f],
+            ))
+        wanted = [(ReviewItem, payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
                   (ReviewCosign, ReviewCosign.row, "cosigns")]
         with transaction(self.dsn) as s:
             for table, column, name in wanted:
                 for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
                     getattr(out[run_id], name).append(value)
             if results_for:  # one statement for both, so the review list stays at a fixed number of statements
-                results = select(RunResult.run_id, literal("results").label("kind"), RunResult.result, RunResult.id)
+                row = RunResult.result
+                cut = func.jsonb_strip_nulls(func.jsonb_build_object(
+                    "company_id", row["company_id"], "name", row["name"], "issuer_key", row["issuer_key"], "held_documents", row["held_documents"],
+                ))
+                results = select(RunResult.run_id, literal("results").label("kind"), cut, RunResult.id)
                 restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
                 both = union_all(results.where(RunResult.run_id.in_(results_for)),
                                  restatements.where(RunLog.run_id.in_(results_for))).subquery()
@@ -440,7 +456,9 @@ class RunStore:
             s.execute(delete(RunCompany).where(RunCompany.run_id == run_id))
             for c in companies:
                 c = CompanyRef.model_validate(_jsonb_safe(c.model_dump(mode="json")))  # NUL-free before the registry sees it
-                if c.entity_id is None:
+                if c.entity_id is not None:  # an id merged away since the universe was exported names its survivor
+                    c = c.model_copy(update={"entity_id": merged_into(s, c.entity_id) or c.entity_id})
+                else:
                     resolved, conflicts = resolve_universe([c], s)
                     for conflict in conflicts:
                         s.execute(insert(RunError).values(run_id=run_id, error=conflict))

@@ -292,6 +292,14 @@ class PortfolioStore:
             holdings.extend(self.load_snapshot(pid, candidate_dates[-1]))
         return holdings
 
+    def market_value_by_security(self, as_of_date: str) -> dict[str, float]:
+        """security_id -> market value in EUR over all portfolios' snapshots on or before `as_of_date`, as
+        `load_holdings_as_of` picks them, without building a Holding per row."""
+        out: dict[str, float] = {}
+        for h in self.load_holdings_as_of(as_of_date):
+            out[h.security_id] = out.get(h.security_id, 0.0) + (h.market_value_eur or 0.0)
+        return out
+
     # --- holdings revisions, holder registry, audit (E77) ---
 
     def revision_path(self, kind: HoldingKind, holder_id: str, as_of_date: str, revision: int) -> Path:

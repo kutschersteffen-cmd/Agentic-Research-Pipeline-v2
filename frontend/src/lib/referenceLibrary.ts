@@ -7,8 +7,6 @@ export type ReferenceIndicator = components["schemas"]["ReferenceIndicator"];
 export type StandardGuide = components["schemas"]["StandardGuide"];
 export type EuTaxonomyActivity = components["schemas"]["EuTaxonomyActivity"];
 export type EuTaxonomySchemaDraftResponse = components["schemas"]["EuTaxonomySchemaDraftResponse"];
-type CustomIndicatorCreate = components["schemas"]["CustomIndicatorCreate"];
-type CanvasGraph = components["schemas"]["CanvasGraph"];
 
 export const referenceLibraryApi = {
   getLibrary: async (params?: { framework?: string; domain?: string; q?: string }) =>
@@ -34,35 +32,8 @@ export const referenceLibraryApi = {
       }),
     ),
 
-  addCustomIndicator: async (body: CustomIndicatorCreate) =>
-    unwrap(await typedApi.POST("/api/design-studio/reference-library/custom-indicators", { body })),
-
   listCanvasTemplates: async () =>
     unwrap(await typedApi.GET("/api/design-studio/canvas-templates")),
-
-  validateCanvas: async (frameworkId: string, version: number, graph: CanvasGraph) =>
-    unwrap(
-      await typedApi.POST("/api/design-studio/frameworks/{framework_id}/versions/{version}/canvas/validate", {
-        params: { path: { framework_id: frameworkId, version } },
-        body: { graph },
-      }),
-    ),
-
-  compareParadigms: async (frameworkId: string, version: number, componentScores: Record<string, number>, powerMeanP?: number) =>
-    unwrap(
-      await typedApi.POST("/api/design-studio/frameworks/{framework_id}/versions/{version}/compare-paradigms", {
-        params: { path: { framework_id: frameworkId, version } },
-        body: { component_scores: componentScores, power_mean_p: powerMeanP ?? null },
-      }),
-    ),
-
-  whatIf: async (frameworkId: string, ref: string, overrides: Record<string, unknown>, scoring?: components["schemas"]["FrameworkScoring"]) =>
-    unwrap(
-      await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/what-if", {
-        params: { path: { framework_id: frameworkId, ref } },
-        body: { overrides, scoring: scoring ?? null },
-      }),
-    ),
 
   specMdUrl: (frameworkId: string, version?: number) => {
     const q = version ? `?version=${version}` : "";

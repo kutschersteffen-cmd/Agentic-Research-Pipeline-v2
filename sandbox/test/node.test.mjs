@@ -77,7 +77,8 @@ describe("node proxy", { skip }, () => {
       });
     });
     await new Promise((r) => api.listen(0, "127.0.0.1", r));
-    proxy = startProxy({ ARP_API_URL: `http://127.0.0.1:${api.address().port}` });
+    // 1536 MB, not the default 1024: importing scipy and statsmodels peaks near the default on a loaded runner (B6-09)
+    proxy = startProxy({ ARP_API_URL: `http://127.0.0.1:${api.address().port}`, ARP_SANDBOX_PY_MEMORY_MB: "1536" });
     await waitFor(() => {
       const { err } = proxy.output();
       if (/^tier python off:/m.test(err)) throw new Error(err);

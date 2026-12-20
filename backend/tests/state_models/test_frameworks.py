@@ -1,4 +1,4 @@
-"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW5): the real FrameworkStore on Postgres, one
+"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW5; design-studio-one-engine FW6): the real FrameworkStore on Postgres, one
 framework per run, created, edited, submitted, returned, ratified, versioned and deleted by four people."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, pr
 
 from arp.core.auth import Principal
 from arp.domains.transition.framework_store import FrameworkStore
-from arp.domains.transition.frameworks import EDITABLE
+from arp.domains.transition.frameworks import EDITABLE, default_scoring, unscored_settings
 from arp.domains.transition.store import WorkbenchError
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -22,7 +22,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py")
-SYNC = "baec3c42"
+SYNC = "6d0765e"
 
 PEOPLE = {name: Principal(user_id=name, name=name, role=role) for name, role in
           (("analyst1", "analyst"), ("analyst2", "analyst"), ("approver1", "approver"), ("approver2", "approver"))}
@@ -93,6 +93,10 @@ class FrameworkMachine(RuleBasedStateMachine):
     def author_edits_newest(self, unit):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"unit": unit}, who, _anyone_known))
 
+    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "architecture": "flat"}]))
+    def author_saves_scoring_on_newest(self, scoring):
+        self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
+
     @rule()
     def author_submits_newest(self):
         self.on_newest(None, lambda fid, version, who: self.store.submit(fid, version, who, SCHEMAS))
@@ -129,6 +133,12 @@ class FrameworkMachine(RuleBasedStateMachine):
     def fw4_nobody_ratifies_their_own(self):
         for v in self.versions():
             assert v["ratified_by"] != v["author"] or "FW4" in KNOWN_BROKEN, f"FW4: {v['author']} ratified version {v['version']}"
+
+    @invariant()
+    def fw6_nothing_unscored_is_submitted_or_live(self):
+        for v in self.versions():
+            assert v["status"] in ("draft", "retired") or not unscored_settings(v["scoring"]) or "FW6" in KNOWN_BROKEN, \
+                f"FW6: version {v['version']} ({v['status']}) has settings the engine does not score"
 
     @invariant()
     def fw5_one_project_for_all_versions(self):

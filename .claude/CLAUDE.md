@@ -11,6 +11,8 @@ green, the `evaluator` skill checks the spec's `evaluator` rows in the running a
 Hidden acceptance tests live in the private `holdout` repo, written by the `test-writer` skill in a
 session that never works on the implementation; the Holdout acceptance job runs them on PRs that say
 `Spec: <slug>` and prints only `AC-n pass|fail` (docs-only PRs skip it). Never attach `holdout` to an implementing session.
+A full Holdout run (nightly, or `Holdout: full`) is a ratchet: it fails only on a failing row that is not in
+`.github/holdout_known_failures.txt`; a row you fix comes off that list (the run prints `listed row no longer fails: <row>`).
 If CI goes red on `main` after a merge, the Main guard workflow opens a `Revert <sha>` PR (or an issue);
 merge it, or close it when a fix is already on the way.
 To run a feature through all of this, start a cloud session and type `/factory <feature>`: the
@@ -20,6 +22,16 @@ Factory model rule: the implement stage `claude-sonnet-5-5`, reviewers and the e
 `claude-opus-5-5`, both at effort high.
 Every Monday a scheduled task runs the `retro` skill: it logs the week's failures in
 `docs/FACTORY_RETRO_LOG.md` and opens a `Factory retro <date>` PR with at most three rule changes.
+
+Merge queue: `ci.yml` and `holdout.yml` also run on `merge_group`, so the four required checks report for a queued PR.
+A queue run uses the entry's own commit; `Changed areas` diffs from the group's base sha (this PR plus every entry ahead,
+any merge method), skips diff coverage and the secret scan, and `Holdout acceptance` passes at once (the PR already ran
+its rows; the nightly full run covers the combination). Guards that read PR labels or the PR body (`pr-guards.yml`, golden
+set, architecture) stay PR-only and are not required checks, so the queue does not wait for them. While the `Main` ruleset
+has a `merge_queue` rule (see `gh api repos/{owner}/{repo}/rules/branches/main`), a direct merge is refused: arm auto-merge
+(`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=squash`) only once **every** check on the
+current head is green, not only the required ones, and disarm it or re-read the gates after any push. This changes how a
+PR merges, not who may merge it.
 
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
@@ -104,7 +116,8 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
 - Spec PR: the owner's `Approve` on a spec, tapped in the session that wrote it on a question that shows
   the spec and the PR's head SHA and whose `Approve` description says it also merges the PR, merges that
   PR if its diff is exactly that one spec file. Once the checks on its head are green and it is mergeable,
-  that session merges it (`merge_method: merge`, `expectedHeadSha` the current head) without a second
+  that session merges it (`merge_method: merge`, `expectedHeadSha` the current head; with a queue rule on `main`,
+  by arming auto-merge once every check on that head is green, see the merge queue note above) without a second
   question, if the spec file differs from the asked SHA at most in its `Status:` line; else it asks again.
   Being behind `main` does not matter; if GitHub refuses the merge as out of date, merge `origin/main` in
   and merge once green. Keep one `send_later` check-in until it merges. A decision relayed by another
@@ -151,8 +164,8 @@ Rules:
   a request is a row in the `jobs` table: `enqueue`/`enqueue_run` (`arp/job_runtime/jobs.py`), its handler registered
   in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
   the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call (there are
-  none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill), `orchestration/plan_worker.py`
-  (one per plan) and `job_runtime/jobs.py`; they are debt, not a pattern to copy. A run's input and side files
+  none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill) and `job_runtime/jobs.py` (the heartbeat);
+  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`). A run's input and side files
   (`runs/<run_id>/step_settings.json`, `inputs.json`, ...) are still files, so the API and the worker need the same disk.
 - **Database.** Postgres is the system of record and startup requires a DSN, but it is not yet the only store: StewardIQ
   policy and draft stores, reports, run input files, saved universes and some state directories are still files, and a
