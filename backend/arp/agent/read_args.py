@@ -160,7 +160,7 @@ def stored_portfolios() -> list[tuple[str, str]]:
     """`(id, name)` of the stored portfolios, sorted by id, at most 50; empty when they cannot be read."""
     try:
         with transaction() as session:
-            rows = sorted(session.execute(select(PortfolioModel.portfolio_id, PortfolioModel.name)).tuples().all())
+            rows = sorted((pid, name) for pid, name in session.execute(select(PortfolioModel.portfolio_id, PortfolioModel.name)))
     except Exception:  # noqa: BLE001 - the prompt goes on without the line
         return []
     return rows[:PROMPT_NAMES_LIMIT]
