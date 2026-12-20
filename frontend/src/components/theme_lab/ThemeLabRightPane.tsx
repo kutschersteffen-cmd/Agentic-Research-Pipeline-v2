@@ -28,7 +28,6 @@ export interface ThemeLabRightPaneProps {
   mcapMax: string;
   graphReady: boolean;
   selectedNode: ProposalDGraphNode | null;
-  onApproveNode: (nodeId: string) => void;
   selectedAuthority: AuthoritySourceItem | null;
   selectedActivityRule: ActivityScopeRule | null;
   selectedSourceCitation: { title: string; passage: string } | null;
@@ -57,7 +56,6 @@ export function ThemeLabRightPane({
   mcapMax,
   graphReady,
   selectedNode,
-  onApproveNode,
   selectedAuthority,
   selectedActivityRule,
   selectedSourceCitation,
@@ -278,8 +276,8 @@ export function ThemeLabRightPane({
                   <button
                     type="button"
                     className="tl-pd-btn pri"
-                    disabled={readOnly || selectedNode.status === "Approved"}
-                    onClick={() => onApproveNode(selectedNode.id)}
+                    disabled
+                    title="Not connected yet: this only changed the screen and was never saved."
                   >
                     {selectedNode.status === "Approved" ? "Approved" : "Approve Node"}
                   </button>
