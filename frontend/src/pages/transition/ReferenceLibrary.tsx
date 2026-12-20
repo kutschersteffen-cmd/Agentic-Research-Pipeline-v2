@@ -89,14 +89,20 @@ function EuTaxInspector({
   draft,
   draftPending,
   draftError,
+  installPending,
+  installedSchemaId,
   onBuildDraft,
+  onInstallSchema,
   onOpenGuide,
 }: {
   activity: EuTaxonomyActivity | null;
   draft: EuTaxonomySchemaDraftResponse | null;
   draftPending: boolean;
   draftError: string | null;
+  installPending: boolean;
+  installedSchemaId: string | null;
   onBuildDraft: (id: number) => void;
+  onInstallSchema: (id: number) => void;
   onOpenGuide: () => void;
 }) {
   if (!activity) {
@@ -128,8 +134,16 @@ function EuTaxInspector({
         <button type="button" disabled={draftPending} onClick={() => onBuildDraft(activity.id)}>
           {draftPending ? "Drafting schema…" : "Generate Schema Draft →"}
         </button>
+        <button type="button" disabled={installPending} onClick={() => onInstallSchema(activity.id)}>
+          {installPending ? "Installing…" : "Install in Schema Workbench"}
+        </button>
         <a href="#/definitions/extraction" style={{ alignSelf: "center", fontSize: 12 }}>Open Schema Workbench</a>
       </div>
+      {installedSchemaId && (
+        <p className="muted" role="status" style={{ margin: 0, fontSize: 12 }}>
+          Installed <code>{installedSchemaId}</code> in <a href="#/definitions/extraction">Schema Workbench →</a>
+        </p>
+      )}
       {draftError && <p className="error-text" role="alert">{draftError}</p>}
       {draft && draft.activity_id === activity.id && (
         <div className="rl-draft-box">
@@ -299,6 +313,10 @@ export function ReferenceLibrary() {
     mutationFn: (activityId: number) => referenceLibraryApi.buildEuTaxSchemaDraft(activityId),
   });
 
+  const installMutation = useMutation({
+    mutationFn: (activityId: number) => referenceLibraryApi.installEuTaxSchema(activityId),
+  });
+
   const activities = euQuery.data?.activities ?? [];
   const selectedEu = activities.find((a) => a.id === selectedEuId) ?? activities[0] ?? null;
 
@@ -397,8 +415,17 @@ export function ReferenceLibrary() {
                 activity={selectedEu}
                 draft={draftMutation.data ?? null}
                 draftPending={draftMutation.isPending}
-                draftError={draftMutation.isError ? (draftMutation.error as Error).message : null}
+                draftError={
+                  draftMutation.isError
+                    ? (draftMutation.error as Error).message
+                    : installMutation.isError
+                      ? (installMutation.error as Error).message
+                      : null
+                }
+                installPending={installMutation.isPending}
+                installedSchemaId={installMutation.data?.schema_id ?? null}
                 onBuildDraft={(id) => draftMutation.mutate(id)}
+                onInstallSchema={(id) => installMutation.mutate(id)}
                 onOpenGuide={() => setGuideOpen("EU_TAX")}
               />
             </div>
