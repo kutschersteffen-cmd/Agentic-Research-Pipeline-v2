@@ -1,7 +1,7 @@
 """Architecture & import-graph guard for backend/arp/.
 
-Enforces two invariants with a shrinking allowlist (.github/arch_allowlist.json)
-that reaches zero by PR 5 of the modular-monolith refactoring:
+Enforces these invariants. The layer/cycle allowlist (.github/arch_allowlist.json) is empty, so
+any new layer violation or cycle fails; the baselines named below only shrink:
 
 1. Strict layer DAG & domain isolation:
    - Entrypoints (api, cli, worker, __main__) -> anything, except worker -> api
@@ -29,6 +29,18 @@ that reaches zero by PR 5 of the modular-monolith refactoring:
      (arp, tests, scripts, migrations) that imports the shim, or names it in a string
      such as a mock.patch target, fails. This baseline applies in --strict too; it
      only shrinks, and --strict also fails on entries that no longer import the shim.
+     (No shim is baselined today, so the rule is idle until one is added.)
+
+5. No new top-level packages under backend/arp/:
+   - The packages that exist today are frozen in .github/arch_frozen.json. A new package or
+     module next to them fails: new code goes under arp/domains/<x>/ (or arp/platform, arp/core
+     for infrastructure). Adding a line to the JSON is not the answer; the diff of that file is
+     what a reviewer looks at. A package that is moved or deleted must leave the list.
+
+6. No new ad-hoc LLM clients:
+   - Only the modules listed under llm_client_modules in the same file may call
+     build_llm_client or build_verifier_llm_client. A new caller takes the client as an argument
+     (built once in an entrypoint or wire()); a module that stops calling it leaves the list.
 
 Any violation already present in the allowlist is permitted temporarily so the
 guard can land immediately; ANY new violation fails CI. Deleting or fixing
@@ -58,6 +70,9 @@ DEFAULT_PACKAGE_ROOT = REPO_ROOT / "backend" / "arp"
 DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
 DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
 DEFAULT_SHIM_DIR = REPO_ROOT / ".github" / "arch_shims"
+DEFAULT_FROZEN = REPO_ROOT / ".github" / "arch_frozen.json"
+LLM_CLIENT_BUILDERS = frozenset({"build_llm_client", "build_verifier_llm_client"})
+LLM_FACTORY_MODULE = "arp.llm.factory"
 SHIM_SCAN_DIRS = ("arp", "tests", "scripts", "migrations")
 
 ENTRYPOINT_SUBPACKAGES = frozenset({"api", "cli", "worker", "__main__"})
@@ -72,10 +87,13 @@ LEGACY_DOMAINS: dict[str, str] = {
     "argus_bench": "argus",
     "checks": "argus",
     "extraction": "argus",
+    "golden_set": "argus",
+    "orchestration": "argus",
     "planning": "argus",
     "presets": "argus",
     "review": "argus",
     "run_review": "argus",
+    "scale": "argus",
     "universe_workbench": "argus",
     "walkthrough": "argus",
     "xbrl_pipeline": "argus",
@@ -114,11 +132,8 @@ LEGACY_DOMAINS: dict[str, str] = {
     "compute": SHARED,
     "compute_client": SHARED,
     "config": SHARED,
-    "data": SHARED,
     "db": SHARED,
     "discovery": SHARED,
-    "errors": SHARED,
-    "golden_set": SHARED,
     "grounding": SHARED,
     "ingestion": SHARED,
     "job_runtime": SHARED,
@@ -126,12 +141,10 @@ LEGACY_DOMAINS: dict[str, str] = {
     "models": SHARED,
     "net_safety": SHARED,
     "normalise": SHARED,
-    "orchestration": SHARED,
     "preflight": SHARED,
     "reporting": SHARED,
     "retention": SHARED,
     "retrieval": SHARED,
-    "scale": SHARED,
     "schemas": SHARED,
     "standins": SHARED,
     "storage": SHARED,
@@ -612,6 +625,73 @@ def prune_shim_baselines(backend_root: Path, shim_dir: Path) -> int:
     return pruned
 
 
+def load_frozen(path: Path) -> dict[str, list[str]]:
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {key: list(data.get(key, [])) for key in ("top_level_packages", "llm_client_modules")}
+
+
+def write_frozen(path: Path, frozen: dict[str, list[str]]) -> None:
+    payload = {
+        "_comment": (
+            "Two ratchets in .github/scripts/arch_guard.py, rules 5 and 6. top_level_packages: the modules and "
+            "packages directly under backend/arp/ (no new ones; new code goes under arp/domains/<x>/). "
+            "llm_client_modules: the modules that call build_llm_client or build_verifier_llm_client "
+            "(a new caller takes the client as an argument). Entries only leave this file."
+        ),
+        "top_level_packages": sorted(frozen["top_level_packages"]),
+        "llm_client_modules": sorted(frozen["llm_client_modules"]),
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def top_level_packages(package_root: Path) -> set[str]:
+    """Names directly under arp/ that are not a layer (api, core, domains, platform, runtime, ...)."""
+    return {mod.split(".")[1] for mod in discover_modules(package_root) if layer_of(mod)[0] == "legacy"}
+
+
+def llm_client_modules(package_root: Path) -> set[str]:
+    """Modules that name an LLM client builder, other than the factory that defines them."""
+    found: set[str] = set()
+    for mod, (path, _) in discover_modules(package_root).items():
+        if mod == LLM_FACTORY_MODULE:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+            name = getattr(node, "id", None) or getattr(node, "attr", None) or getattr(node, "name", None)
+            if name in LLM_CLIENT_BUILDERS:
+                found.add(mod)
+                break
+    return found
+
+
+def report_frozen(package_root: Path, frozen: dict[str, list[str]]) -> bool:
+    """Print the rule 5 and 6 findings; True if any of them fails the guard."""
+    rules = (
+        (
+            "top_level_packages",
+            top_level_packages(package_root),
+            "new top-level package(s) under arp/. Put the code under arp/domains/<x>/ "
+            "(or arp/platform, arp/core for infrastructure)",
+            "package(s) no longer exist under arp/. Remove them from top_level_packages in .github/arch_frozen.json",
+        ),
+        (
+            "llm_client_modules",
+            llm_client_modules(package_root),
+            "module(s) that build an LLM client themselves. Take the client as an argument instead",
+            "module(s) no longer build an LLM client. Remove them from llm_client_modules in .github/arch_frozen.json",
+        ),
+    )
+    failed = False
+    for key, current, new_msg, stale_msg in rules:
+        allowed = set(frozen[key])
+        for items, msg in ((sorted(current - allowed), new_msg), (sorted(allowed - current), stale_msg)):
+            if items:
+                failed = True
+                print(f"\nFAIL: {len(items)} {msg}:")
+                for item in items:
+                    print(f"  {item}")
+    return failed
+
+
 def _write_tree(base: Path, files: dict[str, str]) -> Path:
     for rel, content in files.items():
         p = base / rel
@@ -781,9 +861,15 @@ def selftest() -> None:
         (root / "reader" / "__init__.py").unlink()
         (root / "reader").rmdir()
         (root / "extraction" / "pipeline.py").write_text("f = 1\n", encoding="utf-8")
+        frozen_path = base / "frozen.json"
+        write_frozen(
+            frozen_path,
+            {"top_level_packages": sorted(top_level_packages(root)), "llm_client_modules": []},
+        )
         args = [
             "--root", str(root), "--domain-baseline", str(baseline_path),
             "--allowlist", str(base / "none.json"), "--shims", str(base / "no_shims"),
+            "--frozen", str(frozen_path),
         ]
         assert main([*args, "--prune-domain-baseline"]) == 0
         assert load_domain_baseline(baseline_path) == res.cross_domain_edges[:2]
@@ -828,6 +914,40 @@ def selftest() -> None:
         _, stale2 = check_shims(base, shim_dir)
         assert stale2[-1] == "arp.errors: shim module is gone, delete shims/arp.errors.txt", stale2
 
+    # 6. Frozen top-level packages and LLM client builders: new ones fail, stale entries fail.
+    with tempfile.TemporaryDirectory() as d:
+        base = Path(d)
+        root = _write_tree(
+            base,
+            {
+                "arp/__init__.py": "",
+                "arp/db/__init__.py": "",
+                "arp/llm/__init__.py": "",
+                "arp/llm/factory.py": "def build_llm_client(): ...\n",
+                "arp/old_user.py": "from arp.llm.factory import build_llm_client\n",
+                "arp/domains/__init__.py": "",
+                "arp/domains/alpha/__init__.py": "",
+            },
+        )
+        frozen_path = base / "frozen.json"
+        frozen = {"top_level_packages": ["db", "llm", "old_user"], "llm_client_modules": ["arp.old_user"]}
+        write_frozen(frozen_path, frozen)
+        assert load_frozen(frozen_path) == frozen
+        assert not report_frozen(root, frozen)
+        (root / "newpkg").mkdir()
+        (root / "newpkg" / "__init__.py").write_text("", encoding="utf-8")
+        (root / "domains" / "alpha" / "svc.py").write_text(
+            "from arp.llm import factory\nclient = factory.build_verifier_llm_client()\n", encoding="utf-8"
+        )
+        assert report_frozen(root, frozen)
+        assert top_level_packages(root) - set(frozen["top_level_packages"]) == {"newpkg"}
+        assert llm_client_modules(root) - set(frozen["llm_client_modules"]) == {"arp.domains.alpha.svc"}
+        (root / "newpkg" / "__init__.py").unlink()
+        (root / "newpkg").rmdir()
+        (root / "domains" / "alpha" / "svc.py").unlink()
+        (root / "old_user.py").write_text("x = 1\n", encoding="utf-8")
+        assert report_frozen(root, frozen)  # stale: old_user no longer builds a client
+
     print("arch_guard selftest ok")
 
 
@@ -871,6 +991,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=DEFAULT_PACKAGE_ROOT, help="Path to backend/arp")
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST, help="Path to arch_allowlist.json")
     parser.add_argument("--shims", type=Path, default=DEFAULT_SHIM_DIR, help="Directory of <shim>.txt baselines")
+    parser.add_argument("--frozen", type=Path, default=DEFAULT_FROZEN, help="Path to arch_frozen.json")
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
     parser.add_argument("--selftest", action="store_true", help="Run built-in self-tests and exit")
@@ -940,6 +1061,7 @@ def main(argv: list[str] | None = None) -> int:
             new_bad["stale_shim_baseline"] = shim_stale
 
     domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
+    domain_failed |= report_frozen(args.root, load_frozen(args.frozen))
 
     total_new = sum(len(v) for v in new_bad.values())
     if total_new:
