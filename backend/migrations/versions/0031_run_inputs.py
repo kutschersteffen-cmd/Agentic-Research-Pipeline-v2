@@ -3,7 +3,7 @@
 Spec: docs/superpowers/specs/2026-12-20-run-inputs-in-postgres.md. Idempotent (a table or index that exists is left
 alone, the stream constraint is dropped and re-made). Imports nothing from `arp`.
 
-Revision ID: 0030_run_inputs
+Revision ID: 0031_run_inputs
 Revises: 0028_vds_voting_analytics
 Create Date: 2026-12-20
 """
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0030_run_inputs"
+revision: str = "0031_run_inputs"
 down_revision: str | Sequence[str] | None = "0028_vds_voting_analytics"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
