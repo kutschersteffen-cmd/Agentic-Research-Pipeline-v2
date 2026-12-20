@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 from arp.core.auth import ROLE_RANK, Principal
 from arp.domains.transition.projects import FLAGSHIP
@@ -20,7 +20,7 @@ from arp.transition_barrier.dataset import load_criteria
 PILLARS = ("regulation", "technology", "demand", "economics")
 BARRIER_VALUES = ("supports", "partly", "blocks")
 EDITABLE = ("name", "theme", "description", "standards", "sectors", "regions", "unit", "schema_id", "pillar_map",
-            "scoring", "rule_ids")
+            "scoring", "rule_ids", "indicators", "esma_disclosures")
 CLIMATE_ID = "fw_climate_transition"
 FEASIBILITY_FIELDS = ("score", "blocked_share_pct")
 _PAST = {"edit": "edited", "submit": "submitted", "delete": "deleted"}
@@ -51,27 +51,156 @@ class ScoringComponent(BaseModel):
     inputs: list[str] = Field(default_factory=list)
 
 
-class ScoringRule(BaseModel):
-    """One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts
-    on the score or grade."""
-
+class RuleCondition(BaseModel):
     reads: Literal["indicator", "metric", "barrier", "feasibility"]
     field: str
     comparator: Literal["gt", "gte", "lt", "lte", "eq", "missing", "present"]
     value: str | float | None = None
+
+
+class ScoringRule(BaseModel):
+    """One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts
+    on the score or grade. Optional `conditions` + `logic` enable compound AND/OR rules."""
+
+    reads: Literal["indicator", "metric", "barrier", "feasibility"]
+    field: str
+    comparator: Literal["gt", "gte", "lt", "lte", "eq", "missing", "present"]
+    value: str | int | float | None = None
     action: Literal["cap", "floor", "add", "subtract", "set_grade"]
-    amount: float | str
+    amount: int | float | str
+    logic: Literal["AND", "OR"] | None = None
+    conditions: list[RuleCondition] | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in ("logic", "conditions"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 class ScoringGrade(BaseModel):
     grade: str
-    min: float
+    min: int | float
+    code: str | None = None
+    color: str | None = None
+    description: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in ("code", "color", "description"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
+
+
+class ScaleConfig(BaseModel):
+    min: float = 0.0
+    max: float = 100.0
+    unit: str = "%"
+
+
+class FlatConfig(BaseModel):
+    mode: Literal["1pt", "100pt", "pct"] = "pct"
+    mandatory_policy: Literal["flag", "cap", "override"] = "flag"
+    mandatory_cap: float = 45.0
+    mandatory_override_grade: str | None = None
+
+
+class StagedConfig(BaseModel):
+    stages: int = 4
+    unlock_pct: float = 75.0
+    require_mandatory_per_stage: bool = True
+
+
+class CanvasNode(BaseModel):
+    id: str
+    kind: Literal["indicator", "group", "logic", "rule", "bucket"]
+    label: str
+    x: float = 0.0
+    y: float = 0.0
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+class CanvasEdge(BaseModel):
+    id: str = ""
+    source: str
+    target: str
+    port: Literal["main", "cond"] = "main"
+    weight: float = 1.0
+
+
+class CanvasGraph(BaseModel):
+    nodes: list[CanvasNode] = Field(default_factory=list)
+    edges: list[CanvasEdge] = Field(default_factory=list)
+
+
+class EsmaDisclosures(BaseModel):
+    objective: str = ""
+    methodology_version: str = ""
+    data_sources: str = ""
+    limitations: str = ""
+    update_frequency: str = ""
+    conflict_statement: str = ""
+
+
+class FrameworkIndicator(BaseModel):
+    key: str
+    code: str = ""
+    name: str
+    type: Literal["boolean", "number", "enum", "percentage", "string"] = "boolean"
+    unit: str = ""
+    pass_op: str = "=="
+    pass_value: Any = True
+    mandatory: bool = False
+    pillar_id: str | None = None
+    stage: int = 1
+    weight: float = 1.0
+    min_val: float | None = None
+    max_val: float | None = None
+    best: float | None = None
+    worst: float | None = None
+    direction: Literal["higher", "lower"] = "higher"
+    enum_values: list[str] | None = None
+    enum_scores: dict[str, float] | None = None
+    source_fw: str = ""
 
 
 class FrameworkScoring(BaseModel):
     components: list[ScoringComponent]
     rules: list[ScoringRule]
     grades: list[ScoringGrade]
+    architecture: Literal["pillar", "flat", "staged", "canvas"] | None = None
+    paradigm: Literal["weighted", "powermean", "matrix", "notching", "ladder"] | None = None
+    scale_config: ScaleConfig | None = None
+    flat_config: FlatConfig | None = None
+    staged_config: StagedConfig | None = None
+    power_mean_p: float | None = None
+    matrix_config: dict[str, Any] | None = None
+    notching_config: dict[str, Any] | None = None
+    ladder_config: dict[str, Any] | None = None
+    canvas_graph: CanvasGraph | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in (
+            "architecture",
+            "paradigm",
+            "scale_config",
+            "flat_config",
+            "staged_config",
+            "power_mean_p",
+            "matrix_config",
+            "notching_config",
+            "ladder_config",
+            "canvas_graph",
+        ):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 class FrameworkEdit(BaseModel):
@@ -89,6 +218,8 @@ class FrameworkEdit(BaseModel):
     pillar_map: dict[str, str] | None = None
     scoring: FrameworkScoring | None = None
     rule_ids: list[str] | None = None
+    indicators: list[FrameworkIndicator] | None = None
+    esma_disclosures: EsmaDisclosures | None = None
 
     @field_validator("name")
     @classmethod
@@ -121,6 +252,8 @@ class FrameworkVersion(BaseModel):
     pillar_map: dict[str, str] = Field(default_factory=dict)
     scoring: FrameworkScoring
     rule_ids: list[str]
+    indicators: list[FrameworkIndicator] = Field(default_factory=list)
+    esma_disclosures: EsmaDisclosures = Field(default_factory=EsmaDisclosures)
     project_id: str
     status: Literal["draft", "to_ratify", "live", "retired"]
     author: str
@@ -162,7 +295,8 @@ def version_key(framework_id: str, version: int) -> str:
 def blank_fields() -> dict:
     return {"name": "", "theme": {"source": "blank"}, "description": "", "standards": [], "sectors": [], "regions": [],
             "unit": "", "schema_id": None, "pillars": FrameworkPillars().model_dump(), "pillar_map": {},
-            "scoring": default_scoring(), "rule_ids": []}
+            "scoring": default_scoring(), "rule_ids": [], "indicators": [],
+            "esma_disclosures": EsmaDisclosures().model_dump()}
 
 
 def _document(fields: dict, framework_id: str, version: int, author: str, project_id: str | None) -> dict:
@@ -180,13 +314,18 @@ def seed_document() -> dict:
 
 
 def check_scoring(scoring: dict) -> None:
-    """The rules the types cannot state: barrier values, grade letters, and grades that step down to 0."""
+    """The rules the types cannot state: scale bounds, barrier values, grade letters, and grades stepping down to floor."""
+    scale = scoring.get("scale_config") or {"min": 0.0, "max": 100.0}
+    s_min = float(scale.get("min", 0.0))
+    s_max = float(scale.get("max", 100.0))
+    if s_max <= s_min:
+        raise Invalid("Rating scale max must be greater than min.")
     letters = {g["grade"] for g in scoring["grades"]}
     for rule in scoring["rules"]:
         _check_rule(rule, letters)
     mins = [g["min"] for g in scoring["grades"]]
-    if not mins or mins[-1] != 0 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
-        raise Invalid("Grades must step down to 0.")
+    if not mins or abs(mins[-1] - s_min) > 1e-6 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
+        raise Invalid(f"Grades must step down to {s_min:g}.")
 
 
 def _check_rule(rule: dict, letters: set[str]) -> None:
@@ -235,8 +374,13 @@ def start(sent: dict, user: Principal, copied: dict | None) -> dict:
     _no_pillars(sent)
     framework_id = f"fw_{uuid.uuid4().hex[:12]}"
     check_pillar_map(framework_id, sent.get("pillar_map", {}))
-    taken = {k: copy.deepcopy(copied[k]) for k in EDITABLE if k not in ("name", "theme", "pillar_map")} if copied else {}
-    fields = {**blank_fields(), **taken, **sent}
+    defaults = blank_fields()
+    taken = (
+        {k: copy.deepcopy(copied.get(k, defaults[k])) for k in EDITABLE if k not in ("name", "theme", "pillar_map")}
+        if copied
+        else {}
+    )
+    fields = {**defaults, **taken, **sent}
     check_scoring(fields["scoring"])
     return _document(fields, framework_id, 1, user.user_id, None)
 
@@ -244,7 +388,8 @@ def start(sent: dict, user: Principal, copied: dict | None) -> dict:
 def next_version(newest: dict, user: Principal) -> dict:
     if newest["status"] in ("draft", "to_ratify"):
         raise Conflict("This framework already has an open version.")
-    fields = {k: copy.deepcopy(newest[k]) for k in EDITABLE}
+    defaults = blank_fields()
+    fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}
     return _document(fields, newest["framework_id"], newest["version"] + 1, user.user_id, newest["project_id"])
 
 

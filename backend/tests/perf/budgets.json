@@ -108,6 +108,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/design-studio/canvas-templates": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/design-studio/framework-templates": {
     "flat": true,
     "max_sql": 0
@@ -115,6 +119,18 @@
   "GET /api/design-studio/frameworks": {
     "flat": true,
     "max_sql": 3
+  },
+  "GET /api/design-studio/reference-library": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/design-studio/reference-library/crosswalk": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/design-studio/reference-library/eu-taxonomy": {
+    "flat": true,
+    "max_sql": 0
   },
   "GET /api/design-studio/screen-rules": {
     "flat": true,

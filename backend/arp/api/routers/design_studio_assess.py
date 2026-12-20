@@ -34,6 +34,12 @@ from arp.domains.transition.framework_engine import FrameworkCompanyDetail, Fram
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.framework_templates import TEMPLATES, FrameworkTemplateList
 from arp.domains.transition.frameworks import FrameworkScoring, check_scoring
+from arp.domains.transition.scoring_architectures import (
+    ArchitectureEvalResponse,
+    WhatIfRequest,
+    evaluate_architecture,
+    render_company_report_md,
+)
 from arp.domains.transition.store import NotFound
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -137,3 +143,34 @@ def framework_barriers(framework_id: str, store: FrameworkStore = Depends(framew
 def add_barrier_criterion(framework_id: str, req: NewFrameworkCriterion, store: FrameworkStore = Depends(frameworks_dep),
                           user: Principal = Depends(current_user)) -> dict:
     return add_criterion(store.live_or_latest(framework_id), req, user.user_id)
+
+
+@router.post(F + "/companies/{ref}/what-if", response_model=ArchitectureEvalResponse)
+def what_if_company(
+    framework_id: str,
+    ref: str,
+    req: WhatIfRequest,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> ArchitectureEvalResponse:
+    """Ephemeral what-if evaluation across all 4 architectures without mutating stored facts."""
+    _ = ref
+    fw = store.live_or_latest(framework_id)
+    scoring = req.scoring.model_dump() if req.scoring is not None else fw["scoring"]
+    check_scoring(scoring)
+    return evaluate_architecture(scoring, fw.get("indicators", []), req.overrides)
+
+
+@router.get(F + "/companies/{ref}/report.md")
+def export_company_report_md(
+    framework_id: str,
+    ref: str,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> Response:
+    fw = store.live(framework_id)
+    text = render_company_report_md(fw, _detail(fw, ref))
+    return Response(
+        content=text,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f'attachment; filename="{framework_id}-{ref}-report.md"'},
+    )
+

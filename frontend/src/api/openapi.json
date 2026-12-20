@@ -2610,6 +2610,129 @@
     "title": "ArbitrationResult",
     "type": "object"
    },
+   "ArchitectureEvalResponse": {
+    "properties": {
+     "architecture": {
+      "title": "Architecture",
+      "type": "string"
+     },
+     "final_score": {
+      "title": "Final Score",
+      "type": "number"
+     },
+     "flat_matrix": {
+      "items": {
+       "$ref": "#/components/schemas/FlatCriterionResult"
+      },
+      "title": "Flat Matrix",
+      "type": "array"
+     },
+     "glass_box_trace": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Glass Box Trace",
+      "type": "array"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "mandatory_breaches": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Mandatory Breaches",
+      "type": "array"
+     },
+     "next_band_gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Band Gap"
+     },
+     "paradigm": {
+      "title": "Paradigm",
+      "type": "string"
+     },
+     "paradigm_comparison": {
+      "items": {
+       "$ref": "#/components/schemas/ParadigmResult"
+      },
+      "title": "Paradigm Comparison",
+      "type": "array"
+     },
+     "scale_max": {
+      "title": "Scale Max",
+      "type": "number"
+     },
+     "scale_min": {
+      "title": "Scale Min",
+      "type": "number"
+     },
+     "scale_unit": {
+      "title": "Scale Unit",
+      "type": "string"
+     },
+     "staged_staircase": {
+      "items": {
+       "$ref": "#/components/schemas/StageResult"
+      },
+      "title": "Staged Staircase",
+      "type": "array"
+     }
+    },
+    "required": [
+     "architecture",
+     "paradigm",
+     "final_score",
+     "grade",
+     "scale_min",
+     "scale_max",
+     "scale_unit"
+    ],
+    "title": "ArchitectureEvalResponse",
+    "type": "object"
+   },
+   "ArchitectureValidationResponse": {
+    "properties": {
+     "architecture": {
+      "title": "Architecture",
+      "type": "string"
+     },
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "valid",
+     "architecture",
+     "errors",
+     "warnings"
+    ],
+    "title": "ArchitectureValidationResponse",
+    "type": "object"
+   },
    "ArgusFlow": {
     "properties": {
      "benchmark": {
@@ -6907,6 +7030,263 @@
      "from_library"
     ],
     "title": "Candidate",
+    "type": "object"
+   },
+   "CanvasEdge": {
+    "properties": {
+     "id": {
+      "default": "",
+      "title": "Id",
+      "type": "string"
+     },
+     "port": {
+      "default": "main",
+      "enum": [
+       "main",
+       "cond"
+      ],
+      "title": "Port",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "target": {
+      "title": "Target",
+      "type": "string"
+     },
+     "weight": {
+      "default": 1.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "source",
+     "target"
+    ],
+    "title": "CanvasEdge",
+    "type": "object"
+   },
+   "CanvasEvaluateRequest": {
+    "properties": {
+     "graph": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CanvasGraph"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "values": {
+      "additionalProperties": true,
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "title": "CanvasEvaluateRequest",
+    "type": "object"
+   },
+   "CanvasEvaluateResponse": {
+    "properties": {
+     "final_score": {
+      "title": "Final Score",
+      "type": "number"
+     },
+     "fired_edges": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fired Edges",
+      "type": "array"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "node_scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Node Scores",
+      "type": "object"
+     },
+     "trace": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Trace",
+      "type": "array"
+     }
+    },
+    "required": [
+     "node_scores",
+     "fired_edges",
+     "final_score",
+     "grade",
+     "trace"
+    ],
+    "title": "CanvasEvaluateResponse",
+    "type": "object"
+   },
+   "CanvasGraph": {
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/CanvasEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/CanvasNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     }
+    },
+    "title": "CanvasGraph",
+    "type": "object"
+   },
+   "CanvasNode": {
+    "properties": {
+     "config": {
+      "additionalProperties": true,
+      "title": "Config",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "indicator",
+       "group",
+       "logic",
+       "rule",
+       "bucket"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "x": {
+      "default": 0.0,
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "label"
+    ],
+    "title": "CanvasNode",
+    "type": "object"
+   },
+   "CanvasTemplate": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "graph": {
+      "$ref": "#/components/schemas/CanvasGraph"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "description",
+     "graph"
+    ],
+    "title": "CanvasTemplate",
+    "type": "object"
+   },
+   "CanvasTemplateList": {
+    "properties": {
+     "templates": {
+      "items": {
+       "$ref": "#/components/schemas/CanvasTemplate"
+      },
+      "title": "Templates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "templates"
+    ],
+    "title": "CanvasTemplateList",
+    "type": "object"
+   },
+   "CanvasValidateRequest": {
+    "properties": {
+     "graph": {
+      "$ref": "#/components/schemas/CanvasGraph"
+     }
+    },
+    "required": [
+     "graph"
+    ],
+    "title": "CanvasValidateRequest",
+    "type": "object"
+   },
+   "CanvasValidateResponse": {
+    "properties": {
+     "cycle_nodes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Cycle Nodes",
+      "type": "array"
+     },
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "order": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Order",
+      "type": "array"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "valid",
+     "order",
+     "cycle_nodes",
+     "errors"
+    ],
+    "title": "CanvasValidateResponse",
     "type": "object"
    },
    "CapabilityOut": {
@@ -11788,6 +12168,158 @@
      "name"
     ],
     "title": "CreateTaxonomyRequest",
+    "type": "object"
+   },
+   "CrosswalkEdge": {
+    "properties": {
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "pillar": {
+      "title": "Pillar",
+      "type": "string"
+     },
+     "source_code": {
+      "title": "Source Code",
+      "type": "string"
+     },
+     "source_fw": {
+      "title": "Source Fw",
+      "type": "string"
+     },
+     "source_name": {
+      "title": "Source Name",
+      "type": "string"
+     },
+     "target_ref": {
+      "title": "Target Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_code",
+     "source_fw",
+     "source_name",
+     "target_ref",
+     "pillar",
+     "domain"
+    ],
+    "title": "CrosswalkEdge",
+    "type": "object"
+   },
+   "CrosswalkResponse": {
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/CrosswalkEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "edges",
+     "total"
+    ],
+    "title": "CrosswalkResponse",
+    "type": "object"
+   },
+   "CustomIndicatorCreate": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "domain": {
+      "default": "Climate",
+      "title": "Domain",
+      "type": "string"
+     },
+     "formula": {
+      "default": "",
+      "title": "Formula",
+      "type": "string"
+     },
+     "fw": {
+      "default": "CUSTOM",
+      "title": "Fw",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mandatory": {
+      "default": false,
+      "title": "Mandatory",
+      "type": "boolean"
+     },
+     "mapsTo": {
+      "default": "",
+      "title": "Mapsto",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passOp": {
+      "default": "==",
+      "title": "Passop",
+      "type": "string"
+     },
+     "passValue": {
+      "default": true,
+      "title": "Passvalue"
+     },
+     "pillar": {
+      "default": "Custom",
+      "title": "Pillar",
+      "type": "string"
+     },
+     "type": {
+      "default": "boolean",
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "key",
+     "name"
+    ],
+    "title": "CustomIndicatorCreate",
+    "type": "object"
+   },
+   "CustomIndicatorList": {
+    "properties": {
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceIndicator"
+      },
+      "title": "Indicators",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "indicators",
+     "total"
+    ],
+    "title": "CustomIndicatorList",
     "type": "object"
    },
    "DashboardIn": {
@@ -16715,6 +17247,210 @@
     "title": "EscalationStage",
     "type": "string"
    },
+   "EsmaDisclosures": {
+    "properties": {
+     "conflict_statement": {
+      "default": "",
+      "title": "Conflict Statement",
+      "type": "string"
+     },
+     "data_sources": {
+      "default": "",
+      "title": "Data Sources",
+      "type": "string"
+     },
+     "limitations": {
+      "default": "",
+      "title": "Limitations",
+      "type": "string"
+     },
+     "methodology_version": {
+      "default": "",
+      "title": "Methodology Version",
+      "type": "string"
+     },
+     "objective": {
+      "default": "",
+      "title": "Objective",
+      "type": "string"
+     },
+     "update_frequency": {
+      "default": "",
+      "title": "Update Frequency",
+      "type": "string"
+     }
+    },
+    "title": "EsmaDisclosures",
+    "type": "object"
+   },
+   "EuTaxonomyActivity": {
+    "properties": {
+     "actId": {
+      "title": "Actid",
+      "type": "integer"
+     },
+     "actType": {
+      "default": "",
+      "title": "Acttype",
+      "type": "string"
+     },
+     "desc": {
+      "default": "",
+      "title": "Desc",
+      "type": "string"
+     },
+     "dnsh": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Dnsh",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "nace": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "obj": {
+      "title": "Obj",
+      "type": "string"
+     },
+     "objName": {
+      "title": "Objname",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "tsc": {
+      "default": "",
+      "title": "Tsc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "actId",
+     "name",
+     "sector",
+     "obj",
+     "objName"
+    ],
+    "title": "EuTaxonomyActivity",
+    "type": "object"
+   },
+   "EuTaxonomyListResponse": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/EuTaxonomyActivity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "objectives": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "activities",
+     "total",
+     "objectives",
+     "sectors"
+    ],
+    "title": "EuTaxonomyListResponse",
+    "type": "object"
+   },
+   "EuTaxonomySchemaDraftResponse": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaDraftField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "nace_codes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace Codes",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "objective": {
+      "title": "Objective",
+      "type": "string"
+     },
+     "release_flag": {
+      "default": "draft",
+      "title": "Release Flag",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "schema_id",
+     "name",
+     "description",
+     "activity_id",
+     "objective",
+     "sector",
+     "nace_codes",
+     "fields"
+    ],
+    "title": "EuTaxonomySchemaDraftResponse",
+    "type": "object"
+   },
    "EvaluateResult": {
     "properties": {
      "evaluated": {
@@ -19162,6 +19898,79 @@
     "title": "FlagOut",
     "type": "object"
    },
+   "FlatConfig": {
+    "properties": {
+     "mandatory_cap": {
+      "default": 45.0,
+      "title": "Mandatory Cap",
+      "type": "number"
+     },
+     "mandatory_override_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mandatory Override Grade"
+     },
+     "mandatory_policy": {
+      "default": "flag",
+      "enum": [
+       "flag",
+       "cap",
+       "override"
+      ],
+      "title": "Mandatory Policy",
+      "type": "string"
+     },
+     "mode": {
+      "default": "pct",
+      "enum": [
+       "1pt",
+       "100pt",
+       "pct"
+      ],
+      "title": "Mode",
+      "type": "string"
+     }
+    },
+    "title": "FlatConfig",
+    "type": "object"
+   },
+   "FlatCriterionResult": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mandatory": {
+      "title": "Mandatory",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passed": {
+      "title": "Passed",
+      "type": "boolean"
+     },
+     "value": {
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "passed",
+     "mandatory"
+    ],
+    "title": "FlatCriterionResult",
+    "type": "object"
+   },
    "FlowFile": {
     "properties": {
      "check": {
@@ -20475,6 +21284,30 @@
       ],
       "title": "Description"
      },
+     "esma_disclosures": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EsmaDisclosures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "indicators": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FrameworkIndicator"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Indicators"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -20675,6 +21508,30 @@
       ],
       "title": "Description"
      },
+     "esma_disclosures": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EsmaDisclosures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "indicators": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/FrameworkIndicator"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Indicators"
+     },
      "name": {
       "anyOf": [
        {
@@ -20859,6 +21716,167 @@
      "skipped"
     ],
     "title": "FrameworkHandoffResult",
+    "type": "object"
+   },
+   "FrameworkIndicator": {
+    "properties": {
+     "best": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Best"
+     },
+     "code": {
+      "default": "",
+      "title": "Code",
+      "type": "string"
+     },
+     "direction": {
+      "default": "higher",
+      "enum": [
+       "higher",
+       "lower"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "enum_scores": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enum Scores"
+     },
+     "enum_values": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enum Values"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mandatory": {
+      "default": false,
+      "title": "Mandatory",
+      "type": "boolean"
+     },
+     "max_val": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Val"
+     },
+     "min_val": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Val"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pass_op": {
+      "default": "==",
+      "title": "Pass Op",
+      "type": "string"
+     },
+     "pass_value": {
+      "default": true,
+      "title": "Pass Value"
+     },
+     "pillar_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar Id"
+     },
+     "source_fw": {
+      "default": "",
+      "title": "Source Fw",
+      "type": "string"
+     },
+     "stage": {
+      "default": 1,
+      "title": "Stage",
+      "type": "integer"
+     },
+     "type": {
+      "default": "boolean",
+      "enum": [
+       "boolean",
+       "number",
+       "enum",
+       "percentage",
+       "string"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "weight": {
+      "default": 1.0,
+      "title": "Weight",
+      "type": "number"
+     },
+     "worst": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst"
+     }
+    },
+    "required": [
+     "key",
+     "name"
+    ],
+    "title": "FrameworkIndicator",
     "type": "object"
    },
    "FrameworkList": {
@@ -21055,12 +22073,49 @@
    },
    "FrameworkScoring": {
     "properties": {
+     "architecture": {
+      "anyOf": [
+       {
+        "enum": [
+         "pillar",
+         "flat",
+         "staged",
+         "canvas"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Architecture"
+     },
+     "canvas_graph": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CanvasGraph"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "components": {
       "items": {
        "$ref": "#/components/schemas/ScoringComponent"
       },
       "title": "Components",
       "type": "array"
+     },
+     "flat_config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FlatConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "grades": {
       "items": {
@@ -21069,12 +22124,97 @@
       "title": "Grades",
       "type": "array"
      },
+     "ladder_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ladder Config"
+     },
+     "matrix_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matrix Config"
+     },
+     "notching_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notching Config"
+     },
+     "paradigm": {
+      "anyOf": [
+       {
+        "enum": [
+         "weighted",
+         "powermean",
+         "matrix",
+         "notching",
+         "ladder"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paradigm"
+     },
+     "power_mean_p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Power Mean P"
+     },
      "rules": {
       "items": {
        "$ref": "#/components/schemas/ScoringRule"
       },
       "title": "Rules",
       "type": "array"
+     },
+     "scale_config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScaleConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "staged_config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StagedConfig"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -21117,9 +22257,19 @@
       "title": "Description",
       "type": "string"
      },
+     "esma_disclosures": {
+      "$ref": "#/components/schemas/EsmaDisclosures"
+     },
      "framework_id": {
       "title": "Framework Id",
       "type": "string"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkIndicator"
+      },
+      "title": "Indicators",
+      "type": "array"
      },
      "live_version": {
       "anyOf": [
@@ -21418,9 +22568,19 @@
       "title": "Description",
       "type": "string"
      },
+     "esma_disclosures": {
+      "$ref": "#/components/schemas/EsmaDisclosures"
+     },
      "framework_id": {
       "title": "Framework Id",
       "type": "string"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkIndicator"
+      },
+      "title": "Indicators",
+      "type": "array"
      },
      "name": {
       "title": "Name",
@@ -23406,6 +24566,19 @@
      }
     },
     "title": "IdentityRunRequest",
+    "type": "object"
+   },
+   "ImportIndicatorsRequest": {
+    "properties": {
+     "indicator_keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Indicator Keys",
+      "type": "array"
+     }
+    },
+    "title": "ImportIndicatorsRequest",
     "type": "object"
    },
    "InboxRow": {
@@ -29162,6 +30335,85 @@
     "title": "OverviewOut",
     "type": "object"
    },
+   "ParadigmCompareRequest": {
+    "properties": {
+     "component_scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Component Scores",
+      "type": "object"
+     },
+     "power_mean_p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Power Mean P"
+     }
+    },
+    "title": "ParadigmCompareRequest",
+    "type": "object"
+   },
+   "ParadigmCompareResponse": {
+    "properties": {
+     "power_mean_curve": {
+      "items": {
+       "additionalProperties": {
+        "type": "number"
+       },
+       "type": "object"
+      },
+      "title": "Power Mean Curve",
+      "type": "array"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/ParadigmResult"
+      },
+      "title": "Results",
+      "type": "array"
+     }
+    },
+    "required": [
+     "results",
+     "power_mean_curve"
+    ],
+    "title": "ParadigmCompareResponse",
+    "type": "object"
+   },
+   "ParadigmResult": {
+    "properties": {
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "paradigm": {
+      "title": "Paradigm",
+      "type": "string"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     }
+    },
+    "required": [
+     "paradigm",
+     "score",
+     "grade",
+     "note"
+    ],
+    "title": "ParadigmResult",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -29379,6 +30631,66 @@
      }
     },
     "title": "PathwayProposal",
+    "type": "object"
+   },
+   "PayloadFieldError": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "code",
+     "message"
+    ],
+    "title": "PayloadFieldError",
+    "type": "object"
+   },
+   "PayloadValidateRequest": {
+    "properties": {
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     }
+    },
+    "title": "PayloadValidateRequest",
+    "type": "object"
+   },
+   "PayloadValidateResponse": {
+    "properties": {
+     "checked_fields": {
+      "title": "Checked Fields",
+      "type": "integer"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/PayloadFieldError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "valid",
+     "errors",
+     "checked_fields"
+    ],
+    "title": "PayloadValidateResponse",
     "type": "object"
    },
    "PhaseoutOut": {
@@ -35397,6 +36709,323 @@
     "title": "ReferenceCaseRequest",
     "type": "object"
    },
+   "ReferenceFramework": {
+    "properties": {
+     "aggregationRule": {
+      "default": "",
+      "title": "Aggregationrule",
+      "type": "string"
+     },
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "crosswalks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Crosswalks",
+      "type": "array"
+     },
+     "docTitle": {
+      "default": "",
+      "title": "Doctitle",
+      "type": "string"
+     },
+     "docUrl": {
+      "default": "",
+      "title": "Docurl",
+      "type": "string"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "evidencePolicy": {
+      "default": "",
+      "title": "Evidencepolicy",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "jurisdiction": {
+      "title": "Jurisdiction",
+      "type": "string"
+     },
+     "methodologySummary": {
+      "default": "",
+      "title": "Methodologysummary",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "short": {
+      "title": "Short",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "structure": {
+      "default": "",
+      "title": "Structure",
+      "type": "string"
+     },
+     "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "short",
+     "body",
+     "jurisdiction",
+     "status",
+     "domain",
+     "version"
+    ],
+    "title": "ReferenceFramework",
+    "type": "object"
+   },
+   "ReferenceIndicator": {
+    "properties": {
+     "assessmentQuestion": {
+      "default": "",
+      "title": "Assessmentquestion",
+      "type": "string"
+     },
+     "best": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Best"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "edgeCases": {
+      "default": "",
+      "title": "Edgecases",
+      "type": "string"
+     },
+     "enumScores": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enumscores"
+     },
+     "enumValues": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enumvalues"
+     },
+     "evidenceSources": {
+      "default": "",
+      "title": "Evidencesources",
+      "type": "string"
+     },
+     "formula": {
+      "default": "",
+      "title": "Formula",
+      "type": "string"
+     },
+     "fw": {
+      "title": "Fw",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "levelGate": {
+      "default": "",
+      "title": "Levelgate",
+      "type": "string"
+     },
+     "mandatory": {
+      "default": false,
+      "title": "Mandatory",
+      "type": "boolean"
+     },
+     "mapsTo": {
+      "default": "",
+      "title": "Mapsto",
+      "type": "string"
+     },
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passOp": {
+      "default": "==",
+      "title": "Passop",
+      "type": "string"
+     },
+     "passValue": {
+      "default": true,
+      "title": "Passvalue"
+     },
+     "pillar": {
+      "title": "Pillar",
+      "type": "string"
+     },
+     "regulatoryRefs": {
+      "default": "",
+      "title": "Regulatoryrefs",
+      "type": "string"
+     },
+     "scoringCriteria": {
+      "default": "",
+      "title": "Scoringcriteria",
+      "type": "string"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "worst": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst"
+     }
+    },
+    "required": [
+     "code",
+     "fw",
+     "domain",
+     "pillar",
+     "key",
+     "name",
+     "type"
+    ],
+    "title": "ReferenceIndicator",
+    "type": "object"
+   },
+   "ReferenceLibraryResponse": {
+    "properties": {
+     "frameworks": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceFramework"
+      },
+      "title": "Frameworks",
+      "type": "array"
+     },
+     "guides": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/StandardGuide"
+      },
+      "title": "Guides",
+      "type": "object"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceIndicator"
+      },
+      "title": "Indicators",
+      "type": "array"
+     },
+     "total_frameworks": {
+      "title": "Total Frameworks",
+      "type": "integer"
+     },
+     "total_indicators": {
+      "title": "Total Indicators",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "frameworks",
+     "indicators",
+     "guides",
+     "total_frameworks",
+     "total_indicators"
+    ],
+    "title": "ReferenceLibraryResponse",
+    "type": "object"
+   },
    "RefineDocument": {
     "properties": {
      "doc_id": {
@@ -38729,6 +40358,58 @@
     "title": "RuleCheck",
     "type": "object"
    },
+   "RuleCondition": {
+    "properties": {
+     "comparator": {
+      "enum": [
+       "gt",
+       "gte",
+       "lt",
+       "lte",
+       "eq",
+       "missing",
+       "present"
+      ],
+      "title": "Comparator",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "reads": {
+      "enum": [
+       "indicator",
+       "metric",
+       "barrier",
+       "feasibility"
+      ],
+      "title": "Reads",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "reads",
+     "field",
+     "comparator"
+    ],
+    "title": "RuleCondition",
+    "type": "object"
+   },
    "RuleSuggestion": {
     "properties": {
      "field_id": {
@@ -39953,6 +41634,27 @@
     "title": "SaveRunRequest",
     "type": "object"
    },
+   "ScaleConfig": {
+    "properties": {
+     "max": {
+      "default": 100.0,
+      "title": "Max",
+      "type": "number"
+     },
+     "min": {
+      "default": 0.0,
+      "title": "Min",
+      "type": "number"
+     },
+     "unit": {
+      "default": "%",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "title": "ScaleConfig",
+    "type": "object"
+   },
    "ScenarioGroupOut": {
     "properties": {
      "citation": {
@@ -40225,6 +41927,81 @@
     "title": "SchemaChoice",
     "type": "object"
    },
+   "SchemaDraftField": {
+    "properties": {
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "derived_rule": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Derived Rule"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "esrs_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
+     "extraction_instructions": {
+      "default": "",
+      "title": "Extraction Instructions",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "seed_keywords": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Seed Keywords",
+      "type": "array"
+     },
+     "status": {
+      "default": "draft",
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "description",
+     "data_type"
+    ],
+    "title": "SchemaDraftField",
+    "type": "object"
+   },
    "SchemaPreview": {
     "description": "What the approved graph would give an extraction schema. Nothing is saved.",
     "properties": {
@@ -40378,13 +42155,53 @@
    },
    "ScoringGrade": {
     "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
      "grade": {
       "title": "Grade",
       "type": "string"
      },
      "min": {
-      "title": "Min",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Min"
      }
     },
     "required": [
@@ -40395,7 +42212,7 @@
     "type": "object"
    },
    "ScoringRule": {
-    "description": "One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts\non the score or grade.",
+    "description": "One when-then rule: reads an indicator, a catalog metric, a barrier pillar or the feasibility figures, then acts\non the score or grade. Optional `conditions` + `logic` enable compound AND/OR rules.",
     "properties": {
      "action": {
       "enum": [
@@ -40410,6 +42227,9 @@
      },
      "amount": {
       "anyOf": [
+       {
+        "type": "integer"
+       },
        {
         "type": "number"
        },
@@ -40432,9 +42252,38 @@
       "title": "Comparator",
       "type": "string"
      },
+     "conditions": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RuleCondition"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conditions"
+     },
      "field": {
       "title": "Field",
       "type": "string"
+     },
+     "logic": {
+      "anyOf": [
+       {
+        "enum": [
+         "AND",
+         "OR"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logic"
      },
      "reads": {
       "enum": [
@@ -40450,6 +42299,9 @@
       "anyOf": [
        {
         "type": "string"
+       },
+       {
+        "type": "integer"
        },
        {
         "type": "number"
@@ -43690,6 +45542,68 @@
     "title": "StageCostRow",
     "type": "object"
    },
+   "StageResult": {
+    "properties": {
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+     },
+     "passed": {
+      "title": "Passed",
+      "type": "integer"
+     },
+     "pct": {
+      "title": "Pct",
+      "type": "number"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "unlocked": {
+      "title": "Unlocked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "stage",
+     "passed",
+     "total",
+     "pct",
+     "unlocked",
+     "blockers"
+    ],
+    "title": "StageResult",
+    "type": "object"
+   },
+   "StagedConfig": {
+    "properties": {
+     "require_mandatory_per_stage": {
+      "default": true,
+      "title": "Require Mandatory Per Stage",
+      "type": "boolean"
+     },
+     "stages": {
+      "default": 4,
+      "title": "Stages",
+      "type": "integer"
+     },
+     "unlock_pct": {
+      "default": 75.0,
+      "title": "Unlock Pct",
+      "type": "number"
+     }
+    },
+    "title": "StagedConfig",
+    "type": "object"
+   },
    "StalenessReport": {
     "properties": {
      "as_of": {
@@ -43747,6 +45661,63 @@
      "code"
     ],
     "title": "StandardCodeMatch",
+    "type": "object"
+   },
+   "StandardGuide": {
+    "properties": {
+     "anchor": {
+      "title": "Anchor",
+      "type": "string"
+     },
+     "concepts": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Concepts",
+      "type": "array"
+     },
+     "overview": {
+      "title": "Overview",
+      "type": "string"
+     },
+     "pitfalls": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Pitfalls",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "workflow": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Workflow",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "anchor",
+     "overview",
+     "concepts",
+     "workflow",
+     "pitfalls"
+    ],
+    "title": "StandardGuide",
     "type": "object"
    },
    "StartRequest": {
@@ -51748,6 +53719,27 @@
     "title": "WeightsVersion",
     "type": "object"
    },
+   "WhatIfRequest": {
+    "properties": {
+     "overrides": {
+      "additionalProperties": true,
+      "title": "Overrides",
+      "type": "object"
+     },
+     "scoring": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FrameworkScoring"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "WhatIfRequest",
+    "type": "object"
+   },
    "WidgetColumnOut": {
     "properties": {
      "key": {
@@ -58264,6 +60256,27 @@
     ]
    }
   },
+  "/api/design-studio/canvas-templates": {
+   "get": {
+    "operationId": "list_canvas_templates_api_design_studio_canvas_templates_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CanvasTemplateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Canvas Templates",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/framework-templates": {
    "get": {
     "operationId": "framework_templates_api_design_studio_framework_templates_get",
@@ -58833,6 +60846,55 @@
     ]
    }
   },
+  "/api/design-studio/frameworks/{framework_id}/companies/{ref}/report.md": {
+   "get": {
+    "operationId": "export_company_report_md_api_design_studio_frameworks__framework_id__companies__ref__report_md_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Company Report Md",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/frameworks/{framework_id}/companies/{ref}/try": {
    "post": {
     "description": "The company's detail under `scoring` instead of the live one. Nothing is stored.",
@@ -58895,6 +60957,68 @@
     ]
    }
   },
+  "/api/design-studio/frameworks/{framework_id}/companies/{ref}/what-if": {
+   "post": {
+    "description": "Ephemeral what-if evaluation across all 4 architectures without mutating stored facts.",
+    "operationId": "what_if_company_api_design_studio_frameworks__framework_id__companies__ref__what_if_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArchitectureEvalResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "What If Company",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/frameworks/{framework_id}/company-refs": {
    "get": {
     "description": "Which issuers the framework has, for a page that only wants to know whether to link to it.",
@@ -58933,6 +61057,190 @@
      }
     },
     "summary": "List Company Refs",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/schema.json": {
+   "get": {
+    "operationId": "export_framework_json_schema_api_design_studio_frameworks__framework_id__schema_json_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Export Framework Json Schema Api Design Studio Frameworks  Framework Id  Schema Json Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Framework Json Schema",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/spec.md": {
+   "get": {
+    "operationId": "export_framework_spec_md_api_design_studio_frameworks__framework_id__spec_md_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Framework Spec Md",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/validate-payload": {
+   "post": {
+    "operationId": "validate_framework_payload_route_api_design_studio_frameworks__framework_id__validate_payload_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PayloadValidateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PayloadValidateResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Validate Framework Payload Route",
     "tags": [
      "design-studio"
     ]
@@ -59078,6 +61386,250 @@
      }
     },
     "summary": "Edit Framework",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/canvas/evaluate": {
+   "post": {
+    "operationId": "evaluate_framework_canvas_api_design_studio_frameworks__framework_id__versions__version__canvas_evaluate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CanvasEvaluateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CanvasEvaluateResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evaluate Framework Canvas",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/canvas/validate": {
+   "post": {
+    "operationId": "validate_framework_canvas_api_design_studio_frameworks__framework_id__versions__version__canvas_validate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CanvasValidateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CanvasValidateResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Validate Framework Canvas",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/compare-paradigms": {
+   "post": {
+    "operationId": "compare_framework_paradigms_api_design_studio_frameworks__framework_id__versions__version__compare_paradigms_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParadigmCompareRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ParadigmCompareResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare Framework Paradigms",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/import-indicators": {
+   "post": {
+    "operationId": "import_framework_indicators_api_design_studio_frameworks__framework_id__versions__version__import_indicators_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ImportIndicatorsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Framework Indicators",
     "tags": [
      "design-studio"
     ]
@@ -59236,6 +61788,57 @@
     ]
    }
   },
+  "/api/design-studio/frameworks/{framework_id}/versions/{version}/validate-architecture": {
+   "post": {
+    "operationId": "validate_framework_architecture_api_design_studio_frameworks__framework_id__versions__version__validate_architecture_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArchitectureValidationResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Validate Framework Architecture",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/handoff": {
    "post": {
     "operationId": "propose_to_programme_api_design_studio_handoff_post",
@@ -59272,6 +61875,400 @@
      }
     },
     "summary": "Propose To Programme",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library": {
+   "get": {
+    "operationId": "design_studio_reference_library_api_design_studio_reference_library_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "framework",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Framework"
+      }
+     },
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReferenceLibraryResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Reference Library",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/crosswalk": {
+   "get": {
+    "operationId": "design_studio_reference_crosswalk_api_design_studio_reference_library_crosswalk_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "framework",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Framework"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CrosswalkResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Reference Crosswalk",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/custom-indicators": {
+   "post": {
+    "operationId": "add_custom_reference_indicator_api_design_studio_reference_library_custom_indicators_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomIndicatorCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomIndicatorList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Custom Reference Indicator",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/custom-indicators/{key}": {
+   "delete": {
+    "operationId": "delete_custom_reference_indicator_api_design_studio_reference_library_custom_indicators__key__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomIndicatorList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Custom Reference Indicator",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/eu-taxonomy": {
+   "get": {
+    "operationId": "design_studio_eu_taxonomy_api_design_studio_reference_library_eu_taxonomy_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "objective",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Objective"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "nace",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nace"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EuTaxonomyListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Eu Taxonomy",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/eu-taxonomy/{activity_id}/install-schema": {
+   "post": {
+    "operationId": "install_eu_taxonomy_schema_api_design_studio_reference_library_eu_taxonomy__activity_id__install_schema_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "activity_id",
+      "required": true,
+      "schema": {
+       "title": "Activity Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Install Eu Taxonomy Schema",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/eu-taxonomy/{activity_id}/schema-draft": {
+   "post": {
+    "operationId": "design_studio_eu_taxonomy_schema_draft_api_design_studio_reference_library_eu_taxonomy__activity_id__schema_draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "activity_id",
+      "required": true,
+      "schema": {
+       "title": "Activity Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EuTaxonomySchemaDraftResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Design Studio Eu Taxonomy Schema Draft",
     "tags": [
      "design-studio"
     ]

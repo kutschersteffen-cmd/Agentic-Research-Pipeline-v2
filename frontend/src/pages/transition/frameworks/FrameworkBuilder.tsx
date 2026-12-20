@@ -160,7 +160,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
             {step === 3 && <ScoringStep {...stepProps} frameworkId={version?.framework_id} />}
             {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (
-              <RatifyStep fields={fields} version={version} me={me} busy={busy} error={error}
+              <RatifyStep fields={fields} version={version} me={me} busy={busy} error={error} set={set} locked={locked}
                 schemaName={choices?.find((c) => c.id === fields.schema_id)?.name ?? fields.schema_id ?? undefined} act={act} />
             )}
             {step !== 5 && error && <p className="error-text" role="alert">{error}</p>}
