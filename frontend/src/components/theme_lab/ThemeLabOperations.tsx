@@ -513,12 +513,10 @@ export interface ActiveRunBanner {
 export interface ThemeLabGlasboxPaneProps {
   issuers: ScopeIssuerRow[];
   activeRun: ActiveRunBanner | null;
-  onStepStage: () => void;
-  onRetryIssuer: (issuerId: string) => void;
 }
 
 /** Interactive 6-stage Glasbox Batch execution monitor with live backend run status, Step Stage, and Retry Failed controls. */
-export function ThemeLabGlasboxPane({ issuers, activeRun, onStepStage, onRetryIssuer }: ThemeLabGlasboxPaneProps) {
+export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneProps) {
   const completedCount = issuers.filter((c) => !c.failed && c.gbStage >= 6).length;
   const failedCount = issuers.filter((c) => c.failed).length;
   const activeStage = Math.min(
@@ -556,7 +554,7 @@ export function ThemeLabGlasboxPane({ issuers, activeRun, onStepStage, onRetryIs
           <h3>6-Stage Glasbox Pipeline ({completedCount}/{issuers.length} verified · {failedCount} failed)</h3>
           <p className="tl-pd-sec-sub">Inspect per-stage execution progress, advance queued issuers, or retry failed filings.</p>
         </div>
-        <button type="button" className="tl-pd-btn pri" onClick={onStepStage}>
+        <button type="button" className="tl-pd-btn pri" disabled title="Not connected yet: this only changed the screen and was never saved.">
           Advance Stage →
         </button>
       </div>
@@ -611,7 +609,7 @@ export function ThemeLabGlasboxPane({ issuers, activeRun, onStepStage, onRetryIs
               </td>
               <td>
                 {co.failed ? (
-                  <button type="button" className="tl-pd-btn" onClick={() => onRetryIssuer(co.id)}>
+                  <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
                     Retry Issuer
                   </button>
                 ) : (

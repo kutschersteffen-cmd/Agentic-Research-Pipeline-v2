@@ -121,6 +121,18 @@ beforeEach(() => {
         taxonomy_version: 1,
         reuse_cached_filings: true,
         thesis_text: "Green hydrogen thesis.",
+        authority_sources: [
+          {
+            id: "auth_eu_tax",
+            title: "EU Taxonomy Delegated Act",
+            authority: "European Commission",
+            selected: true,
+            sections: [
+              { heading: "3.2", text: "Hydrogen equipment." },
+              { heading: "3.10", text: "Hydrogen production." },
+            ],
+          },
+        ],
       },
     };
   });
@@ -279,7 +291,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
     expect(screen.getByRole("tab", { name: "Node" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Approve Node" }));
+    expect((screen.getByRole("button", { name: "Approve Node" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
@@ -308,30 +320,20 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
     expect(screen.getByText("Schema: Released")).toBeTruthy();
 
-    // Step 3: Issuer Scope & Filings (override + undo, crawl, bulk import, MNPI toggle, launch Delta -> Glasbox)
+    // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "In Scope" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bulk Import" }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Attach PDF" }));
-    fireEvent.click(screen.getByRole("button", { name: "Crawl Missing Filings" }));
-    fireEvent.click(screen.getByRole("button", { name: "MNPI" }));
+    expect(screen.queryByRole("button", { name: "In Scope" })).toBeNull();
+    expect(screen.queryByText(/Nel ASA/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
     await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
     // Back to Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
     fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Nel ASA/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Source" })[0]);
-    expect(screen.getByText("FILING EVIDENCE PASSAGE")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Override" })[0]);
-    const rationaleInputs = screen.getAllByLabelText("Override rationale");
-    fireEvent.change(rationaleInputs[rationaleInputs.length - 1], { target: { value: "Verified 96% pure play." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Audited Override" }));
-    expect(screen.getByText("Verified 96% pure play.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Pure Play" }));
+    expect(screen.queryByText(/Nel ASA/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
 
     // Research 5-step workflow
@@ -352,7 +354,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
     expect(screen.getByText("450 kg")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Inspect Source" })[0]);
+    expect(screen.queryByRole("button", { name: "Inspect Source" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
     expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
@@ -367,14 +369,13 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Done \(/ }));
     fireEvent.click(screen.getByRole("tab", { name: "Waterfall" }));
-    fireEvent.click(screen.getByRole("button", { name: "Advance Stage →" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry Issuer" }));
+    expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
-    // Review & Overrides
+    // Review & Overrides: no sample queue, so nothing to approve
     fireEvent.click(screen.getByRole("button", { name: "Review & Overrides" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open in Reader →" }));
-    fireEvent.change(screen.getByLabelText("Review rationale"), { target: { value: "Confirmed catalyst share." } });
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByText(/Heraeus/)).toBeNull();
 
     // Portfolios & Export
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
@@ -391,6 +392,27 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    expect(await screen.findByText(/EU Taxonomy Delegated Act/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    const body = mockPut.mock.calls[0][1].body;
+    expect(body.authority_sources.map((a: { title: string }) => a.title)).toEqual(["EU Taxonomy Delegated Act"]);
+  });
+
+  it("says so when a save, a graph synthesis or a run fails", async () => {
+    mockPut.mockRejectedValue(new Error("version conflict"));
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
+    expect(screen.getByRole("status").textContent).not.toContain("saved locally");
+  });
 
   it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and opens Active Research Theme in Builder", async () => {
     renderWorkbench();

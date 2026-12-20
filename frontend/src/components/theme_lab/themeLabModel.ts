@@ -195,43 +195,7 @@ export const ADDON_PRESETS: Array<{ id: string; name: string; fieldCount: number
   { id: "supply_conc", name: "Supply Chain Geographic Concentration", fieldCount: 4, note: "Facility country exposure and trade-tariff sensitivity." },
 ];
 
-export const DEFAULT_AUTHORITY_SOURCES: AuthoritySourceItem[] = [
-  {
-    id: "auth_eu_tax",
-    title: "EU Taxonomy Delegated Act — Manufacture of Hydrogen & Equipment",
-    authority: "European Commission (Art. 9)",
-    url: "https://ec.europa.eu/sustainable-finance-taxonomy",
-    selected: true,
-    sections: [
-      {
-        heading: "3.2 Manufacture of equipment for the production and use of hydrogen",
-        text: "Economic activities manufacturing PEM, alkaline, and solid-oxide electrolysers and dedicated hydrogen compression/storage hardware qualify as enabling activities when lifecycle GHG savings exceed 73.4%.",
-      },
-      {
-        heading: "3.10 Manufacture of hydrogen — Technical Screening Criteria",
-        text: "Lifecycle GHG emissions of hydrogen production must be below 3 tCO2e/tH2. Grey hydrogen via unabated steam methane reforming (SMR) is explicitly out of scope.",
-      },
-    ],
-  },
-  {
-    id: "auth_iea_h2",
-    title: "IEA Global Hydrogen Review — Value-Chain & BoM Benchmarks",
-    authority: "International Energy Agency",
-    url: "https://www.iea.org/reports/global-hydrogen-review",
-    selected: true,
-    sections: [
-      {
-        heading: "Electrolyser Stack Bill of Materials (PGM Loading)",
-        text: "Current PEM electrolysers require ~0.45 kg Platinum and ~0.12 kg Iridium per MW of installed capacity, creating upstream PGM refining bottlenecks at GW deployment scale.",
-      },
-      {
-        heading: "Industrial Offtake & Ammonia Synthesis",
-        text: "Refining and green ammonia synthesis account for over 65% of bankable FID offtake agreements through 2030.",
-      },
-    ],
-  },
-];
-
+/** Sample rows for tests only. The page starts with no issuers until the API provides them. */
 export const DEFAULT_SCOPE_ISSUERS: ScopeIssuerRow[] = [
   {
     id: "co_nel",
@@ -358,31 +322,6 @@ export const DEFAULT_SCOPE_ISSUERS: ScopeIssuerRow[] = [
     evidencePassage: "Accelera zero-emissions segment scaling 500 MW PEM electrolyser manufacturing in Guadalajara and Fridley.",
     gbStage: 2,
     failed: true,
-  },
-];
-
-export const DEFAULT_REVIEW_QUEUE: ReviewQueueItem[] = [
-  {
-    id: "rq_1",
-    issuerId: "co_heraeus",
-    issuerName: "Heraeus Precious Metals",
-    claim: "Upstream PGM Catalyst Enabler — 24% Theme-Aligned Revenue",
-    extractedValue: "24% Rev · 0.12 kg Ir/MW",
-    confidence: 0.86,
-    sourceDoc: "Heraeus_Catalyst_Brief.pdf (MNPI)",
-    passage: "Proprietary low-iridium PEM anode catalyst coating cuts iridium loading by 65% per MW across Tier-1 European electrolyser OEMs.",
-    status: "Pending",
-  },
-  {
-    id: "rq_2",
-    issuerId: "co_cummins",
-    issuerName: "Cummins Inc. (Accelera)",
-    claim: "Transition Bucket — 6% Accelera Electrolyser Revenue Share",
-    extractedValue: "6% Rev · 500 MW Capacity",
-    confidence: 0.78,
-    sourceDoc: "Cummins_10K_2025.pdf",
-    passage: "Accelera segment booked $410M in electrolyser and fuel-cell orders; core diesel engine business remains 91% of revenue.",
-    status: "Pending",
   },
 ];
 
