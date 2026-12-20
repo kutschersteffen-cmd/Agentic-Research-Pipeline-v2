@@ -12,6 +12,7 @@ from typing import Any, Literal
 from sqlalchemy import Numeric, cast, func, select, text
 from sqlalchemy.dialects.postgresql import REGCONFIG
 
+from arp.db.index_state import current_parser
 from arp.db.models import RfpLibraryEntry
 from arp.db.postgres_models import (
     DocumentChunkModel,
@@ -626,6 +627,7 @@ def _search_policy_passages(s, query: str, limit: int) -> list[dict[str, Any]]:
         .join(DocumentSectionModel, DocumentSectionModel.section_id == DocumentChunkModel.section_id)
         .where(
             DocumentChunkModel.tsv.op("@@")(tsq),
+            current_parser(),
             ~DocumentChunkModel.company_id.startswith(_CHAT_ONLY_PREFIX, autoescape=True),
         )
         .order_by(rank.desc(), DocumentChunkModel.chunk_id)

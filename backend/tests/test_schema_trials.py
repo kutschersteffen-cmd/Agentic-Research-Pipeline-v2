@@ -41,7 +41,7 @@ def _seed(dsn: str, name: str, sector: str | None, *doc_types: str) -> str:
         s.flush()
         for doc_type in doc_types:
             key = f"{company.id}-{doc_type}"
-            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", ordinal=0, heading="h",
+            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", chunker_version="2", ordinal=0, heading="h",
                                        heading_path=[], role="body", level=1, kind="text", char_start=0, char_end=5,
                                        page_start=1, page_end=1))
             s.flush()

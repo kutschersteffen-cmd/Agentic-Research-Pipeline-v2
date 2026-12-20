@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0032_vds_neutral_vote_column"
+HEAD_REV = "0033_vds_neutral_vote_column"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0031_run_inputs"
+    assert head_script.down_revision == "0032_evidence_reindex"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
@@ -292,6 +292,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
                 "saved_company_id",
                 "saved_doc_type",
                 "saved_at",
+                "parser_version",
                 "created_at",
             }
             assert upload_cols["id"].get("identity") is not None
@@ -587,8 +588,8 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
         rebuild_database(pg)
 
 
-def test_0032_vds_vote_column_renamed_and_roundtrips_with_data(pg):
-    """0032 renames vds_ballot_items.dws_vote to house_vote (index follows), drops the 4585 default, and is re-runnable."""
+def test_0033_vds_vote_column_renamed_and_roundtrips_with_data(pg):
+    """0033 renames vds_ballot_items.dws_vote to house_vote (index follows), drops the 4585 default, and is re-runnable."""
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -597,7 +598,7 @@ def test_0032_vds_vote_column_renamed_and_roundtrips_with_data(pg):
 
         assert "house_vote" in cols("vds_ballot_items") and "dws_vote" not in cols("vds_ballot_items")
         assert cols("vds_funds")["customer_id"]["default"] is None
-        command.downgrade(cfg, "0031_run_inputs")
+        command.downgrade(cfg, "0032_evidence_reindex")
         assert "dws_vote" in cols("vds_ballot_items") and "house_vote" not in cols("vds_ballot_items")
         assert "4585" in cols("vds_meetings")["customer_id"]["default"]
         with engine.begin() as conn:

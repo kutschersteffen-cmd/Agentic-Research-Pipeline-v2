@@ -191,7 +191,7 @@ def test_old_calls_and_their_chunks_are_deleted_by_retention(run_store):  # AC-9
 
 def _seed_chunks(chunk_ids: list[str]) -> None:
     with transaction() as s:
-        s.add(DocumentSectionModel(section_id="sec", content_key="ck", parser_version="p", ordinal=0, heading="h",
+        s.add(DocumentSectionModel(section_id="sec", content_key="ck", parser_version="p", chunker_version="2", ordinal=0, heading="h",
                                    heading_path=[], role="body", level=1, kind="text", char_start=0, char_end=9,
                                    page_start=1, page_end=1))
         s.flush()
