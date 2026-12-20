@@ -28,7 +28,10 @@ intensity, is this metric on the carbon intensity field), "count".
 security_filter is a dict of dimension_name -> exact value to filter
 holdings to, e.g. {{"company_id": "isin_DE0005190003", "asset_class": "equity"}}.
 portfolio_filter is a list of portfolio_ids from the supplied portfolio
-directory to restrict to; empty means all portfolios.
+directory to restrict to; empty means all portfolios. A name from the
+portfolio directory (such as "DAX") goes in portfolio_filter, never in
+security_filter. A country or sector filter uses one of the listed values
+exactly (e.g. "Germany", not "DE").
 scale is "units" (plain EUR, the default) or "millions": choose "millions"
 only when the question asks for figures in EUR million.
 
@@ -131,7 +134,7 @@ async def answer_question(
         match = next((v for v in known if v.lower() == given.strip().lower()), None)
         if match is None:
             return QAAnswer(question=question, resolvable=False,
-                            clarification_needed=f"No holding has {dim} '{given}'. Known: {', '.join(known)}."), usage
+                            clarification_needed=f"No holding has {dim} '{given}'. Known: {', '.join(known) or 'none'}."), usage
         parsed.security_filter[dim] = match
     # A built-in data point named by its label gets its field id; any other id is taken as given (custom fields).
     field_ids = {f.name.lower(): f.field_id for f in build_climate_schema().fields}
