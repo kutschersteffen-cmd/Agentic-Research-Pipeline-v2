@@ -285,7 +285,7 @@ def test_a_reparsed_document_is_searched_in_the_version_in_hand_only(settings):
     ask = dict(doc_ids=["d1"], query="gas stations", profile="fulltext", section_map=False, k=20)
     every = find_evidence(EvidenceRequest(**ask), settings)
     current = find_evidence(EvidenceRequest(**ask, parser_versions={"d1": "pv2"}), settings)
-    assert {p.chunk_id.split("_")[2] for p in every.passages} == {"pv1", "pv2"}
+    assert {p.chunk_id.split("_")[2] for p in every.passages} == {"pv2"}  # unpinned: the version indexed last (spec evidence-reindex, D2)
     assert [p.text for p in current.passages] == ["# Business\nGas stations of the new parser.\n"]
     assert [p.chunk_id.split("_")[2] for p in first_passages({"d1": "pv2"}, 5, settings)] == ["pv2"]
 
