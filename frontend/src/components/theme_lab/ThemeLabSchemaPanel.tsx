@@ -183,7 +183,7 @@ export function ThemeLabSchemaPanel({
                 const items = config.stdFields.filter((f) => f.group === grp.id);
                 const allOn = items.every((f) => f.enabled);
                 return [
-                  <tr key={`grp-${grp.id}`} style={{ background: "var(--pd-surface-muted)" }}>
+                  <tr key={`grp-${grp.id}`} style={{ background: "var(--arp-band)" }}>
                     <td>
                       <input
                         type="checkbox"
@@ -205,7 +205,7 @@ export function ThemeLabSchemaPanel({
                       key={f.id}
                       style={{
                         opacity: f.enabled ? 1 : 0.5,
-                        background: selectedFieldId === f.id ? "var(--pd-accent-soft)" : undefined,
+                        background: selectedFieldId === f.id ? "var(--arp-run-wash)" : undefined,
                       }}
                       onClick={() => onSelectField(f.id)}
                     >
@@ -413,8 +413,8 @@ export function ThemeLabSchemaPanel({
                   alignItems: "flex-start",
                   gap: 10,
                   cursor: readOnly ? "default" : "pointer",
-                  borderColor: on ? "var(--pd-accent)" : undefined,
-                  background: on ? "var(--pd-accent-soft)" : undefined,
+                  borderColor: on ? "var(--arp-run)" : undefined,
+                  background: on ? "var(--arp-run-wash)" : undefined,
                 }}
               >
                 <div>

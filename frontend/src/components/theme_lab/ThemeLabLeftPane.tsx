@@ -208,10 +208,10 @@ export function ThemeLabLeftPane({
       </nav>
 
       <div className="tl-pd-legend" aria-label="Status indicator key">
-        <span><i style={{ background: "var(--pd-green)" }} />Done</span>
-        <span><i style={{ background: "var(--pd-steel-700)" }} />Running</span>
-        <span><i style={{ background: "var(--pd-amber-fill)" }} />Review</span>
-        <span><i style={{ background: "var(--pd-red-fill)" }} />Issue</span>
+        <span><i style={{ background: "var(--arp-green)" }} />Done</span>
+        <span><i style={{ background: "var(--arp-run)" }} />Running</span>
+        <span><i style={{ background: "var(--arp-amberDot)" }} />Review</span>
+        <span><i style={{ background: "var(--arp-red)" }} />Issue</span>
       </div>
     </aside>
   );

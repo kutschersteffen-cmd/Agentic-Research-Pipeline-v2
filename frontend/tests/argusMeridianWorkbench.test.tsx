@@ -193,7 +193,7 @@ describe("ArgusMeridianShell", () => {
 
     expect(screen.getByTestId("argus-meridian-workbench")).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Live context inspector" })).toBeTruthy();
-    expect(screen.getAllByRole("separator").length).toBe(2);
+    expect(screen.getAllByRole("separator").length).toBe(1); // the evidence pane's grip; the left pane has a fixed width (spec workbench-shell 3.3)
 
     const select = await screen.findByLabelText("Switch active Argus study or run");
     await waitFor(() => expect(select.textContent).toContain("ext-run-1"));
@@ -298,7 +298,7 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
     expect(window.location.hash).toBe("#/argus/inspector");
   });
 
-  it("supports dragging left and right vertical hairline resizers in ArgusMeridianShell", () => {
+  it("sets the evidence pane's width with the grip's keys (spec workbench-shell, AC-7, AC-12)", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "analyst" }), { status: 200 }));
@@ -318,29 +318,15 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
     );
 
     const shell = screen.getByTestId("argus-meridian-workbench");
-    vi.spyOn(shell, "getBoundingClientRect").mockReturnValue({
-      left: 0,
-      right: 1200,
-      top: 0,
-      bottom: 800,
-      width: 1200,
-      height: 800,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-
-    const leftResizer = screen.getByRole("separator", { name: "Resize process pane" });
-    fireEvent.mouseDown(leftResizer, { clientX: 228 });
-    fireEvent.mouseMove(window, { clientX: 280 });
-    fireEvent.mouseUp(window);
-    expect(shell.style.getPropertyValue("--ag-left-w")).toBe("280px");
-
-    const rightResizer = screen.getByRole("separator", { name: "Resize evidence pane" });
-    fireEvent.mouseDown(rightResizer, { clientX: 860 });
-    fireEvent.mouseMove(window, { clientX: 800 });
-    fireEvent.mouseUp(window);
-    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("400px");
+    expect(screen.queryByRole("separator", { name: "Resize process pane" })).toBeNull();
+    const grip = screen.getByRole("separator", { name: "Resize evidence pane" });
+    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("340px");
+    fireEvent.keyDown(grip, { key: "ArrowLeft" });
+    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("356px");
+    fireEvent.keyDown(grip, { key: "End" });
+    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("560px");
+    fireEvent.keyDown(grip, { key: "Home" });
+    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("280px");
   });
 
   it("keeps MiniOrb still when idle and starts moving the moment a question is sent", async () => {

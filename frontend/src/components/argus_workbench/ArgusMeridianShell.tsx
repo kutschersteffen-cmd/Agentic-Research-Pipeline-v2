@@ -1,11 +1,13 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useMe } from "../../lib/reviewer";
 import { isActive, newestFirst } from "../../lib/runTrace";
+import { PANE_MAX, PANE_MIN, usePaneWidth } from "../../lib/paneWidth";
 import { runListQuery } from "../../lib/sharedQueries";
 import { ARGUS_SCREENS } from "../../lib/sidebar";
 import { computeStatusDots } from "../../lib/workbenchGuidance";
+import { PaneGrip } from "../workbench/PaneGrip";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import { ArgusMeridianRightPane } from "./ArgusMeridianRightPane";
 import "../../styles/argusMeridian.css";
@@ -21,15 +23,8 @@ interface Props {
   children: ReactNode;
 }
 
-const DEFAULT_LEFT_W = 228;
-const DEFAULT_RIGHT_W = 340;
-const MIN_LEFT_W = 188;
-const MAX_LEFT_W = 360;
-const MIN_RIGHT_W = 260;
-const MAX_RIGHT_W = 520;
-
 /** Full-height 3-Pane Hairline Workbench shell implementing Reference Prototype B (arpv2_workbench_v2.html).
- * Left Process Pane (228px default, resizable) | Center Main Canvas (1fr) | Right Evidence/Context Pane (340px default, resizable).
+ * Left Process Pane (228px) | Center Main Canvas (1fr) | Right Evidence/Context Pane (340px default, 280 to 560 px by drag or keyboard).
  * No redundant top bar: ACTIVE STUDY selector and workflow tree live inside the Left Process Pane. */
 export function ArgusMeridianShell({
   hash,
@@ -41,10 +36,7 @@ export function ArgusMeridianShell({
   children,
 }: Props) {
   const [rightOpen, setRightOpen] = useState(true);
-  const [leftW, setLeftW] = useState(DEFAULT_LEFT_W);
-  const [rightW, setRightW] = useState(DEFAULT_RIGHT_W);
-  const [resizing, setResizing] = useState<"left" | "right" | null>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
+  const rightPane = usePaneWidth("argus");
   const role = useMe()?.role ?? "analyst";
 
   const runsQuery = useQuery(runListQuery);
@@ -104,38 +96,9 @@ export function ArgusMeridianShell({
   const selectValue = flowRouteId && drafts.some((d) => d.flow_id === flowRouteId) ? `flow:${flowRouteId}`
     : activeRun ? `run:${activeRun.run_id}` : drafts[0] ? `flow:${drafts[0].flow_id}` : "";
 
-  useEffect(() => {
-    if (!resizing) return;
-    const onMove = (e: MouseEvent) => {
-      const box = shellRef.current?.getBoundingClientRect();
-      if (!box) return;
-      if (resizing === "left") {
-        setLeftW(Math.max(MIN_LEFT_W, Math.min(MAX_LEFT_W, Math.round(e.clientX - box.left))));
-      } else {
-        setRightW(Math.max(MIN_RIGHT_W, Math.min(MAX_RIGHT_W, Math.round(box.right - e.clientX))));
-      }
-    };
-    const onUp = () => setResizing(null);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-  }, [resizing]);
-
   return (
-    <div
-      ref={shellRef}
-      className={`ag-pd${resizing ? " resizing" : ""}`}
-      data-testid="argus-meridian-workbench"
-      style={{
-        ["--ag-left-w" as string]: `${leftW}px`,
-        ["--ag-right-w" as string]: `${rightW}px`,
-      }}
-    >
+    <div className="ag-pd" data-testid="argus-meridian-workbench" style={{ ["--ag-right-w" as string]: `${rightPane.width}px` }}>
       {!leftHidden && (
-        <>
           <ArgusMeridianLeftPane
             hash={hash}
             search={search}
@@ -148,17 +111,6 @@ export function ArgusMeridianShell({
             statusDots={statusDots}
             onPick={onPick}
           />
-          <div
-            className={`ag-resizer${resizing === "left" ? " drag" : ""}`}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize process pane"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              setResizing("left");
-            }}
-          />
-        </>
       )}
 
       <div className="ag-pd-main">
@@ -171,27 +123,16 @@ export function ArgusMeridianShell({
       </div>
 
       {showRight && (
-        <>
-          <div
-            className={`ag-resizer${resizing === "right" ? " drag" : ""}`}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize evidence pane"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              setResizing("right");
-            }}
-          />
-          <ArgusMeridianRightPane
-            hash={hash}
-            runs={runs}
-            drafts={drafts}
-            activeRun={activeRun}
-            inboxCount={inboxCount}
-            role={role}
-            onClose={() => setRightOpen(false)}
-          />
-        </>
+        <ArgusMeridianRightPane
+          hash={hash}
+          runs={runs}
+          drafts={drafts}
+          activeRun={activeRun}
+          inboxCount={inboxCount}
+          role={role}
+          onClose={() => setRightOpen(false)}
+          grip={<PaneGrip label="Resize evidence pane" side="left" value={rightPane.width} min={PANE_MIN} max={PANE_MAX} onChange={rightPane.setWidth} onReset={rightPane.reset} />}
+        />
       )}
     </div>
   );

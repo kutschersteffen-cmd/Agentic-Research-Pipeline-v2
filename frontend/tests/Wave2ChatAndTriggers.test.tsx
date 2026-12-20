@@ -63,7 +63,7 @@ afterEach(() => {
 });
 
 describe("Wave 2 — Chat window positioning, width toggle, Rail Ask trigger, and contextual skill handoff", () => {
-  it("toggles ContextPanel between compact (440 px) and expanded (720 px) widths and exposes Full screen link", async () => {
+  it("toggles ContextPanel between compact (340 px) and expanded (560 px) widths and exposes Full screen link", async () => {
     const qc = createQueryClient();
     render(
       <QueryClientProvider client={qc}>

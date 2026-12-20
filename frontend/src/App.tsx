@@ -24,6 +24,7 @@ import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
+import { PaneGrip } from "./components/workbench/PaneGrip";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
@@ -235,7 +236,7 @@ function App() {
   const me = useMe();
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
-  const panel = useContextPanel();
+  const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
@@ -363,7 +364,7 @@ function App() {
           compact={compactNow}
           onToggleCompact={toggleCompact}
         />
-        {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} />}
+        {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
       {listShown && (
         <div className="wb-list-wrap">
@@ -377,7 +378,7 @@ function App() {
           {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
           {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
           {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} />
+          <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} onReset={() => updateListW(228)} />
         </div>
       )}
       {paletteOpen && (
@@ -474,37 +475,6 @@ function App() {
     </PanelShowContext.Provider>
     </PanelSelectionContext.Provider>
     </AskPanelContext.Provider>
-  );
-}
-
-/** Vertical 1px hairline drag grip on the right edge of the Nav Rail or Left Panel. */
-function PaneGrip({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (next: number) => void }) {
-  const start = useRef<{ x: number; w: number } | null>(null);
-  return (
-    <div
-      className="wb-pane-grip"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      tabIndex={0}
-      aria-valuenow={value}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        start.current = { x: e.clientX, w: value };
-      }}
-      onPointerMove={(e) => {
-        if (start.current) onChange(start.current.w + (e.clientX - start.current.x));
-      }}
-      onPointerUp={() => { start.current = null; }}
-      onPointerCancel={() => { start.current = null; }}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") { e.preventDefault(); onChange(value + 16); }
-        else if (e.key === "ArrowLeft") { e.preventDefault(); onChange(value - 16); }
-      }}
-    />
   );
 }
 
