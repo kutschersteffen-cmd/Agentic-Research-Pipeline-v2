@@ -1,25 +1,39 @@
 # Journey catalog
 
 The user paths the `verify` skill walks. Each row: where the user starts, what they do, what must hold
-after a reload. Add a row in the same PR that adds a user path; a spec's journey rows add theirs.
-Hash routes as `App.tsx` parses them; demo-pack data unless the row says otherwise. Test paths are under
-`backend/tests/`.
+after a reload. Add a row in the same PR that adds a user path, and its test under `backend/tests/e2e/journeys/`;
+a spec's journey rows add theirs. Hash routes as `App.tsx` parses them; demo-pack data unless the row says otherwise.
+Test paths are under `backend/tests/`.
 
-**State on main 6d0765e (audit 2026-12-20):** the "Browser test" column names tests that mostly answer the API with canned
-JSON on an empty database, so a green row there does not prove the journey works on real data. A "journeys on the demo pack"
-CI job is planned (hardening bundle H14); until it exists, walk the rows yourself with the demo pack. Rows marked
-*broken on 6d0765e* failed in the audit walk at the step named; when your PR fixes one, remove the "broken" note in the same PR; never delete the row.
+The first eight rows are a CI job, **Journeys (demo pack)** (marker `journey`): the real demo pack, a real browser at
+1440 and 390 px, the model stand-ins (`e2e/journeys/standins/`, no key), no `page.route`. After every step it checks for the
+"This screen stopped working" screen (or the root "The app stopped working"), a panel guard message of the render-loop kind, a page error, an API answer >= 500 and `[object Object]` / `NaN` in the text; after
+every save it reloads and reads the stored state from the API. It runs on a PR that touches `frontend/src`, the frontend build files, the API routers, the backend packages named in the
+"Area" column or the journey tests, nightly on main, and by hand (Actions -> CI -> Run workflow). A failed step does not stop the journey:
+the CI job summary lists each journey and width as `walked` or the steps that failed; the artifact `journeys` holds the
+screenshots and `journeys.jsonl`. It is not a required check yet; a red there is yours only when your diff touched that screen.
+
+Run it by hand: import the pack (`.claude/skills/verify/SKILL.md`, step 1), start the stack with the stand-ins
+(`mkdir /tmp/arp-standins && cp -r backend/tests/e2e/journeys/standins/. /tmp/arp-standins/ &&
+ARP_AUTH_MODE=local ARP_STANDINS_DIR=/tmp/arp-standins bash backend/scripts/e2e_stack.sh up`), then
+`cd backend && ARP_JOURNEY_URL=http://localhost:5173 pytest -q -m journey tests/e2e/journeys` (`-k themelab` for one;
+`ARP_JOURNEY_OUT` is where the screenshots go).
+
+Rows 1-8 and the last two test rows below are checked by that job on real data; the other rows' browser tests mostly answer the API with
+canned JSON on an empty database, so walk those rows yourself with the demo pack. A journey step that fails on main today is a
+known audit finding (hardening bundles H1, H5, H6, H7, H13); when your PR fixes one, the job turns green for that step.
 
 | Journey | Area (paths that trigger it) | Start | Steps | After reload | Browser test |
 |---|---|---|---|---|---|
-| argus-new-run | Argus run, `frontend/src/features/argus/`, `arp/argus/` | `#/argus/new` | add a company by ISIN, upload and keep an annual report, profile, check, Start | the run shows in `#/argus/runs` and opens at `#/argus/run/<id>` with its company count (the old `#/argus/monitor` is gone) | `e2e/test_argus_start.py`, `test_argus_step1..3.py` (mocked API) |
-| argus-results-review | Run results, `frontend/src/features/argus/` | `#/argus/run/<id>` | click a value cell, follow it to the review queue and its source | the value's state is the same; *broken on 6d0765e: a cell click crashes (step 2)* | none on real data |
-| argus-review | Review queue, `arp/review/`, `arp/core/review_state.py` | `#/argus/review` | open an item, approve as the first reviewer, then with a second reviewer token | item state `final` after the second approval. After one approval the "needs you" count does not drop (the item still waits for the second reviewer) | `e2e/test_review_queue_one_list.py`, `test_waiting_count.py` |
-| glasbox | Glasbox pipeline view | `#/argus/glasbox/<run>` | deep link; then from the run page "Open Glasbox Pipeline"; compare stage counts with the run | stage counts match the run. *broken on 6d0765e: the deep link crashes; in-app it shows 0 done* | `e2e/test_app_smoke.py` (no runs) |
-| ledger-rwe | Company ledger, `arp/company_data/`, ledger pages | `#/argus/ledger/RWE` | open each tab; follow one fact to its source | same values and units; the source link opens the passage. *broken on 6d0765e: Value column off screen, KPI strip empty (step 6)* | `e2e/test_argus_ledger.py` |
+| argus-results-review | Argus run page, Review queue, `frontend/src/pages/ArgusRunPage.tsx`, `arp/review/`, `arp/core/review_state.py` | `#/argus/run/extraction_ab475b6f3b99` | click a value cell; open the Review queue, pick an item, open its source, Approve | the decision is stored (one more item awaits the second reviewer) and "Needs you" dropped for this approver | `e2e/journeys/test_journeys.py::test_argus_results_review` |
+| glasbox | Glasbox, `frontend/src/pages/ArgusGlasbox.tsx`, `arp/job_runtime/run_progress.py` | `#/argus/glasbox/<run>` as a fresh load, then in-app from the run page | open the Matrix view and a company row | no crash screen; "<n> companies · <m> done" equals the run's completed count | `e2e/journeys/test_journeys.py::test_glasbox` |
+| portfolios | Portfolios, `frontend/src/pages/portfolios/` | `#/portfolios` | click a portfolio row (phone: open the list first); open a portfolio by its link; click a holding | the holding opens its company page | `e2e/journeys/test_journeys.py::test_portfolios` |
+| themelab | Theme Lab, `frontend/src/pages/ThemeLab.tsx`, `arp/api/routers/rd_lab.py` | `#/rdLab` | switch the active theme; upload an authority file, Save Draft; Save Draft again; approve a review row | the issuers follow the theme; the saved upload and the decision are still there, in the page and in `GET /api/rd-lab/workspaces/<id>` | `e2e/journeys/test_journeys.py::test_themelab` |
+| design-studio-whatif | Design Studio, `frontend/src/pages/transition/`, `arp/api/routers/design_studio.py` | `#/transition/scorecard`, then `#/transition/reference` | try on a company, Glass-Box What-If, Export Report (.md); add a custom indicator | the report file has content; the custom indicator is stored | `e2e/journeys/test_journeys.py::test_design_studio_whatif` |
+| argus-new-run | Argus New extraction, `frontend/src/features/argus/`, `arp/argus/`, `arp/extraction/` (model stand-ins) | `#/argus/new` | add RWE by ISIN; upload the annual report and keep it; reload; profile (saved schema); check; Start from the panel | the run completes; it is in Run history; Glasbox shows 1/1 on every stage | `e2e/journeys/test_journeys.py::test_argus_new_run` |
+| ledger-rwe | Company ledger, `arp/company_data/`, ledger pages | `#/argus/ledger/RWE` | open each of the four page tabs; ledger Transition; click a value | the Value column is on screen (not drawn past the right edge) and a value opens its source | `e2e/journeys/test_journeys.py::test_ledger_rwe` |
+| ask-turn | Ask ARP, `arp/api/routers/agent.py`, `frontend/src/features/agent/` (router stand-in) | `#/home`, Ask ARP in the rail | ask "Which Data Hub issues are open?" | the answer shows; the chat is listed | `e2e/journeys/test_journeys.py::test_ask_turn` |
+| ask-no-model | `arp/api/routers/agent.py`, `arp/agent/` | a second API process with no stand-ins and no key | `POST /api/agent/turns` "Show engagements" | answers 200 from the fast route, not 503 | `e2e/journeys/test_ask_without_model.py` |
+| all-routes | any route, `frontend/src/App.tsx` | the 99 routes of the audit | open each | no crash screen, no page error, no API >= 500 | `e2e/journeys/test_routes.py` |
 | theme-graph-approve | R&D Lab graph, `frontend/src/features/rd_lab/` | `#/taxonomy/graph/<taxonomy>/<version>` | select a node, reject with a reason, select the next node | the first node shows rejected with its reason; the next node's reason box is empty (PR #387) | holdout `theme-graph-view` |
-| themelab | Theme Lab, `frontend/src/features/rd_lab/` | `#/rdLab` (`#/theme/<id>` redirects to `#/rdLab/match/<id>/review`) | switch theme, upload an authority file and Save Draft, approve in Review & Overrides | issuers follow the theme, the saved upload and the approval are still there. *broken on 6d0765e: issuers do not follow, saved upload and approval are lost (steps 3, 6, 8)* | `e2e/test_showcase_themes_screens.py` (mocked) |
-| design-studio-whatif | Design Studio, `arp/domains/transition/`, `frontend/src/features/transition/` | `#/transition/scorecard`, `#/transition/reference` | score a company, open Glass-Box What-If, export the report, add a custom indicator | the export downloads. *broken on 6d0765e: export 401, custom indicator API 500 (steps 4, 5)* | none on real data |
-| portfolios | Portfolios | `#/portfolios` | click a row, open a holding, follow it to the company | the portfolio page opens by link. *broken on 6d0765e: a row click crashes (step 2)* | none |
-| ask-turn | Ask ARP, `arp/agent/`, `frontend/src/features/agent/` | `#/home`, rail "Ask ARP" | ask a question, read the table answer, export CSV | the turn is in the chat list after reload. Needs a model key or the test stand-ins (`ARP_STANDINS_DIR`); without a model every turn is a 503 | `e2e/test_app_smoke.py` |
 | home-to-workspace | Shell, sidebar, `frontend/src/components/` | `#/home` | open each workspace from the sidebar at 1440 and 390 | no overflow; the sidebar marks the active workspace | `e2e/test_workspace_layout.py`, `test_app_smoke.py` |

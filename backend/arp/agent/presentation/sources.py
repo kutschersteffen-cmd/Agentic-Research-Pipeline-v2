@@ -33,16 +33,16 @@ class Source:
     blocks: list[dict] = field(default_factory=list)  # the exploration's or plan's Board blocks, in position order
 
 
-def _ask(dsn: str, thread_id: str) -> Source:
+def _ask(dsn: str, thread_id: str, owner: str | None) -> Source:
     store = AskStore(dsn)
     answered = [a for a in store.thread(thread_id) if a["error"] is None and a["response"]] \
-        if store.is_thread(thread_id) else []
+        if store.is_thread(thread_id, owner) else []  # someone else's thread reads as unknown
     if not answered:  # oldest first, so the last one is the newest
         raise SourceNotFound(thread_id)
     return Source("ask", thread_id, answer=str(answered[-1]["response"].get("answer_text") or ""))
 
 
-def _exploration(dsn: str, exploration_id: str) -> Source:
+def _exploration(dsn: str, exploration_id: str, owner: str | None) -> Source:
     e = ExplorationStore(dsn).get(exploration_id)  # a non-UUID id reads as unknown
     if e is None:
         raise SourceNotFound(exploration_id)
@@ -51,7 +51,7 @@ def _exploration(dsn: str, exploration_id: str) -> Source:
     return Source("exploration", exploration_id, result=e["result"], blocks=BoardStore(dsn).blocks("exploration", exploration_id))
 
 
-def _plan(dsn: str, plan_id: str) -> Source:
+def _plan(dsn: str, plan_id: str, owner: str | None) -> Source:
     store = PlanStore(dsn)
     try:
         store.get(plan_id)
@@ -62,6 +62,6 @@ def _plan(dsn: str, plan_id: str) -> Source:
                   blocks=BoardStore(dsn).blocks("plan", plan_id))
 
 
-def load_source(kind: SourceKind, source_id: str, dsn: str) -> Source:
-    """Raises SourceNotFound or SourceNotAccepted."""
-    return {"ask": _ask, "exploration": _exploration, "plan": _plan}[kind](dsn, source_id)
+def load_source(kind: SourceKind, source_id: str, dsn: str, owner: str | None = None) -> Source:
+    """Raises SourceNotFound or SourceNotAccepted. `owner` is the user building the report: an ask thread is its starter's."""
+    return {"ask": _ask, "exploration": _exploration, "plan": _plan}[kind](dsn, source_id, owner)

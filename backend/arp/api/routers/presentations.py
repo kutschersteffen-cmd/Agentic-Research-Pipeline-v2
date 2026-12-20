@@ -72,7 +72,7 @@ async def create_presentation(body: PresentationIn, user: Principal = Depends(_e
     and end in `storyline_ready`, or `failed` with `error` set."""
     if body.source is not None:  # the job loads it again; this is the 404/422 before a report exists
         try:
-            await run_in_threadpool(load_source, body.source.kind, body.source.id, require_dsn(settings))
+            await run_in_threadpool(load_source, body.source.kind, body.source.id, require_dsn(settings), user.user_id)
         except SourceNotFound:
             raise HTTPException(404, NOT_FOUND) from None
         except SourceNotAccepted:
