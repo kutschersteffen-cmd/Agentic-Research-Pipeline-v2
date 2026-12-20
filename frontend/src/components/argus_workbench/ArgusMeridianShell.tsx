@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useMe } from "../../lib/reviewer";
@@ -40,8 +40,13 @@ export function ArgusMeridianShell({
   const flowsQuery = useQuery({
     queryKey: ["argus", "flows"],
     queryFn: () => api.listArgusFlows(),
+    staleTime: 0,
     retry: false,
   });
+  const refetchFlows = flowsQuery.refetch;
+  useEffect(() => {
+    void refetchFlows();
+  }, [hash, refetchFlows]);
 
   const runs = useMemo(
     () => [...(runsQuery.data ?? [])].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)),
@@ -168,6 +173,7 @@ export function ArgusMeridianShell({
             search={search}
             runs={runs}
             drafts={drafts}
+            flowsFetching={flowsQuery.isFetching}
             statusDots={statusDots}
             onPick={onPick}
           />

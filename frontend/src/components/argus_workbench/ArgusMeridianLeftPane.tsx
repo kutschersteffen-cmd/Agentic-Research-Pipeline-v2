@@ -31,12 +31,13 @@ interface Props {
   search: string;
   runs: RunManifest[];
   drafts: ArgusDraft[];
+  flowsFetching?: boolean;
   statusDots: Record<string, ScreenDotState>;
   onPick: () => void;
 }
 
 /** Zone 1 — 1:1 Meridian × Argus Left Panel (228px, `.wb-list` compatible for all E2E & unit tests). */
-export function ArgusMeridianLeftPane({ hash, search, runs, drafts, statusDots, onPick }: Props) {
+export function ArgusMeridianLeftPane({ hash, search, runs, drafts, flowsFetching = false, statusDots, onPick }: Props) {
   const [extractionOpen, setExtractionOpen] = useState(true);
   const [runsOpen, setRunsOpen] = useState(true);
 
@@ -160,7 +161,7 @@ export function ArgusMeridianLeftPane({ hash, search, runs, drafts, statusDots, 
           </div>
         )}
 
-        {isOverview && drafts.length > 0 && (
+        {isOverview && drafts.length > 0 && !flowsFetching && (
           <div className="ag-pd-nav-sec">
             <div className="ag-pd-nav-lbl">In setup</div>
             <ul>
