@@ -64,3 +64,9 @@ def test_report_md_needs_a_token_in_local_mode(tmp_path) -> None:  # AC-3b
     finally:
         app.dependency_overrides.clear()
     assert r.status_code == 401
+
+
+def test_spec_md_prints_no_paradigm() -> None:
+    fw = {**seed_document(), "scoring": {**seed_document()["scoring"], "paradigm": "powermean"}}
+    md = render_framework_spec_md(fw)
+    assert "Paradigm" not in md and "powermean" not in md

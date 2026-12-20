@@ -326,7 +326,8 @@ def _check_canvas(graph: dict) -> None:
         for source, target in edges:
             if source == done and target in waiting:
                 waiting[target] -= 1
-                ready += [target] * (waiting[target] == 0)
+                if waiting[target] == 0:
+                    ready.append(target)
     if waiting:
         raise Invalid(f"Cycle in the canvas: {', '.join(sorted(waiting))}.")
 
