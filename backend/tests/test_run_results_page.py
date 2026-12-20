@@ -1,0 +1,104 @@
+"""H12 B5-01: a run's results are paged and counted in SQL, a slim page leaves out what a list does not show, and the
+run's totals come from one SQL count (no result row is read for them)."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from arp.api.main import app
+from arp.schemas.common import RunManifest
+
+RUN = "ext_page"
+BIG = "x" * 5000
+
+
+def _field(fid: str, value, **extra) -> dict:
+    return {
+        "field_id": fid, "field_name": f"Field {fid}", "value": value, "value_state": "found" if value is not None else "not_found",
+        "unit": "t", "confidence": 0.9, "grounded": True, "conflicting_sources": False,
+        "checks": [{"name": "range", "ok": True, "detail": BIG}], "alternatives": [{"value": 1, "citations": []}],
+        "citations": [{"doc_id": "d1", "page": 3, "quote": "q1", "grounded": False}, {"doc_id": "d2", "page": 7, "quote": "q2", "grounded": True}],
+        **extra,
+    }
+
+
+def _seed(run_store, n: int = 5) -> None:
+    run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
+    for i in range(n):
+        # company 0 has no value for f2; company 1 is flagged for review; company 2 has f2 only as an absent value key
+        f2 = _field("f2", None) if i == 0 else _field("f2", 10 + i)
+        if i == 2:
+            f2.pop("value")
+        run_store.append_result(RUN, {
+            "_key": f"c{i}", "company_id": f"c{i}", "name": f"Company {i}", "run_id": RUN, "needs_review": i == 1,
+            "fields": [_field("f1", 100 + i), f2],
+        })
+
+
+def _get(path: str, **params):
+    return TestClient(app).get(f"/api/extraction/runs/{RUN}/{path}", params=params)
+
+
+def test_a_page_is_cut_in_sql_and_total_counts_every_row(run_store):
+    _seed(run_store)
+    body = _get("results", offset=1, limit=2).json()
+    assert body["total"] == 5
+    assert [r["company_id"] for r in body["results"]] == ["c1", "c2"]
+    assert _get("results", offset=4, limit=10).json()["results"][0]["company_id"] == "c4"
+    assert _get("results", offset=9).json()["results"] == []
+
+
+def test_a_slim_page_keeps_the_values_and_the_best_citation_only(run_store):
+    _seed(run_store)
+    full = _get("results").json()["results"][0]["fields"][0]
+    assert "checks" in full and len(full["citations"]) == 2
+    slim = _get("results", slim=True).json()["results"][0]["fields"][0]
+    assert slim["value"] == 100 and slim["field_name"] == "Field f1" and slim["corrections"] == []
+    assert "checks" not in slim and "alternatives" not in slim
+    assert slim["citations"] == [{"doc_id": "d2", "page": 7, "quote": "q2", "grounded": True}]  # the grounded one, not the first
+    assert len(_get("results", slim=True).text) < len(_get("results").text) / 5
+
+
+def test_a_slim_page_of_a_row_without_fields_is_the_row(run_store):
+    run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
+    run_store.append_result(RUN, {"_key": "h", "company_id": "h", "name": "Held", "held_documents": [{"doc_id": "d"}]})
+    assert _get("results", slim=True).json()["results"] == [{"_key": "h", "company_id": "h", "name": "Held", "held_documents": [{"doc_id": "d"}]}]
+
+
+def test_filters_narrow_the_rows_and_the_total(run_store):
+    _seed(run_store)
+    review = _get("results", needs_review=True).json()
+    assert (review["total"], [r["company_id"] for r in review["results"]]) == (1, ["c1"])
+    missing = _get("results", missing=True).json()  # c0 holds a null value, c2 has no value key at all
+    assert [r["company_id"] for r in missing["results"]] == ["c0", "c2"]
+    some = _get("results", company_id=["c3", "c4", "zz"]).json()
+    assert (some["total"], [r["company_id"] for r in some["results"]]) == (2, ["c3", "c4"])
+    both = _get("results", company_id=["c0", "c1"], needs_review=True).json()
+    assert [r["company_id"] for r in both["results"]] == ["c1"]
+
+
+def test_the_summary_counts_the_companies_that_hold_a_value_per_field_in_first_seen_order(run_store):
+    _seed(run_store)
+    run_store.append_result(RUN, {"_key": "late", "company_id": "late", "name": "Late", "fields": [_field("f0", 1), _field("f1", None)]})
+    assert _get("results/summary").json() == {
+        "companies": 6,
+        "fields": [
+            {"field_id": "f1", "field_name": "Field f1", "found": 5},
+            {"field_id": "f2", "field_name": "Field f2", "found": 3},  # c0 null, c2 absent
+            {"field_id": "f0", "field_name": "Field f0", "found": 1},
+        ],
+    }
+
+
+def test_the_summary_of_an_unknown_run_is_404_and_of_a_run_without_results_is_empty(run_store):
+    assert _get("results/summary").status_code == 404
+    run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
+    assert _get("results/summary").json() == {"companies": 0, "fields": []}
+
+
+def test_the_other_run_types_page_in_sql_too(run_store):
+    run_store.save_manifest(RunManifest(run_id="idn1", run_type="identity"))
+    for i in range(3):
+        run_store.append_result("idn1", {"_key": f"k{i}", "name": f"n{i}"})
+    body = TestClient(app).get("/api/identity/runs/idn1/results", params={"offset": 1, "limit": 1}).json()
+    assert body["total"] == 3 and [r["name"] for r in body["results"]] == ["n1"]

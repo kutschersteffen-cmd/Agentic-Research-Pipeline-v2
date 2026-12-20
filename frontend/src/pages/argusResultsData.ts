@@ -4,7 +4,7 @@ import { keptRuns, readEach, resultRows, type ResultRow } from "../lib/argusFlow
 import { errorDetail } from "../lib/barrier";
 import type { ArgusFlow as Flow, ExtractionRecord, ReviewDecision, ReviewItem } from "../types";
 
-const PAGE = 500;
+const PAGE = 100; // a result row is hundreds of kB: a request stays small enough for the server and the browser
 
 /** A result row and the run it is reviewed in; `kept` is the date of the earlier run a skipped company's values come from. */
 export type Row = ResultRow & { runId: string; kept?: string };

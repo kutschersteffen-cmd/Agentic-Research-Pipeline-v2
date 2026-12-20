@@ -475,18 +475,46 @@ async def restart_run(
     return await _dispatch(original.model_copy(update={"companies": companies}), run_settings, run_store, principal, files)
 
 
+SLIM_FIELD_KEYS = (
+    "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "basis", "confidence", "grounded",
+    "conflicting_sources", "route", "corrections",
+)  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
+
+
+def _slim(row: dict) -> dict:
+    """The row with each field cut to `SLIM_FIELD_KEYS` and its best citation (the first grounded one, else the first)."""
+    fields = [
+        {k: f[k] for k in SLIM_FIELD_KEYS if k in f}
+        | {"citations": [c for c in [next((c for c in f.get("citations", []) if c.get("grounded")), None) or next(iter(f.get("citations", [])), None)] if c]}
+        for f in row["fields"]
+    ]
+    return row | {"fields": fields}
+
+
 @router.get("/runs/{run_id}/results")
 def get_extraction_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: int = 0, limit: int = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
+    company_id: Annotated[list[str] | None, Query()] = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
-    rows = run_store.read_results(run_id)
+    """One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
+    (a page is then a few kB per company, not hundreds); `needs_review`, `missing` (a field holds no value) and
+    `company_id` (repeatable) narrow the rows, and `total` counts the rows that match."""
+    total, rows = run_store.read_results_page(run_id, offset, limit, needs_review=needs_review, missing=missing, company_ids=company_id)
     names = run_field_names(run_store, run_id)
-    for r in rows[offset : offset + limit]:
+    for r in rows:
         for f in r.get("fields", []):
             f.setdefault("corrections", [])  # rows stored before auto-corrections
         if names:
             r["field_names"] = names  # a planned_move correction names a field the row may not hold
-    return {"total": len(rows), "results": rows[offset : offset + limit]}
+    return {"total": total, "results": [_slim(r) if slim and isinstance(r.get("fields"), list) else r for r in rows]}
+
+
+@router.get("/runs/{run_id}/results/summary")
+def get_extraction_results_summary(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
+    """How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
+    a run page needs no result rows to show its totals."""
+    _manifest_or_404(run_store, run_id)
+    return run_store.results_summary(run_id)
 
 
 @router.get("/runs/{run_id}/green-summary")

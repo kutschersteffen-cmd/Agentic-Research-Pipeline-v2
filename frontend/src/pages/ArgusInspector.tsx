@@ -2,7 +2,6 @@ import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { allResults } from "./argusResultsData";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
 import { queryKeys } from "../lib/queryClient";
@@ -39,8 +38,9 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const every = live ? POLL_MS : false;
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: every });
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: every });
-  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: every });
-  const fieldNames = new Map((results.data ?? []).flatMap((r) => (Array.isArray(r.fields) ? r.fields : []).map((f) => [f.field_id, f.field_name] as const)));
+  // The field names only: a few slim rows hold them all, so a live run is not read in full every few seconds.
+  const results = useQuery({ queryKey: ["run", runId, "field-names"], queryFn: () => api.getExtractionResultsPage(runId, { limit: 20, slim: true }), staleTime: Infinity });
+  const fieldNames = new Map((results.data?.results ?? []).flatMap((r) => (Array.isArray(r.fields) ? r.fields : []).map((f) => [f.field_id, f.field_name] as const)));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");

@@ -13,8 +13,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, literal, select, union_all, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import cast, column, delete, func, literal, select, union_all, update
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
 from arp.core.jsonl_io import append_jsonl, read_jsonl
@@ -162,6 +162,48 @@ class RunStore:
     def read_results(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
+
+    def read_results_page(
+        self, run_id: str, offset: int = 0, limit: int = 200, *, needs_review: bool = False, missing: bool = False,
+        company_ids: list[str] | None = None,
+    ) -> tuple[int, list[dict]]:
+        """`(total, rows)`: the rows `offset` to `offset + limit` of `read_results`, cut in SQL, and how many rows match.
+        `needs_review`: only rows flagged for review; `missing`: only rows with a field that holds no value;
+        `company_ids`: only these companies' rows. The filters are ANDed; none: every row."""
+        where = [RunResult.run_id == run_id]
+        if needs_review:
+            where.append(RunResult.result["needs_review"].as_boolean().is_(True))
+        if missing:
+            where.append(func.jsonb_path_exists(RunResult.result, cast("$.fields[*] ? (@.value == null || !exists(@.value))", JSONPATH)))
+        if company_ids is not None:
+            where.append(RunResult.result["company_id"].astext.in_(company_ids))
+        with self._tx(run_id) as s:
+            total = s.scalar(select(func.count()).select_from(RunResult).where(*where)) or 0
+            rows = list(s.scalars(select(RunResult.result).where(*where).order_by(RunResult.id).offset(offset).limit(limit)))
+        return total, rows
+
+    def results_summary(self, run_id: str) -> dict:
+        """What the run has found, counted in SQL: `{"companies", "fields": [{"field_id", "field_name", "found"}]}`, where
+        `found` is the number of companies with a value for the field, in the order the fields first appear."""
+        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
+        where = (RunResult.run_id == run_id, func.jsonb_typeof(RunResult.result["fields"]) == "array")
+        position = RunResult.id * 100_000 + field.c.ord  # a field's first place: the first row that holds it, then its place in that row
+        name = field.c.value["field_name"].astext
+        fid = field.c.value["field_id"].astext.label("field_id")
+        with self._tx(run_id) as s:
+            companies = s.scalar(select(func.count()).select_from(RunResult).where(RunResult.run_id == run_id)) or 0
+            found = (
+                select(
+                    fid,
+                    func.array_agg(aggregate_order_by(name, position)).label("names"),
+                    func.count(func.distinct(RunResult.id)).filter(func.jsonb_typeof(field.c.value["value"]) != "null").label("found"),
+                    func.min(position).label("first"),
+                )
+                .select_from(RunResult).join(field, literal(True)).where(*where)
+                .group_by("field_id").order_by("first")
+            )
+            fields = [{"field_id": r.field_id, "field_name": r.names[0], "found": r.found} for r in s.execute(found)]
+        return {"companies": companies, "fields": fields}
 
     def append_result(self, run_id: str, row: dict) -> None:
         """Re-appending a `_key` already stored is a no-op. A row without `_key` (replication
