@@ -502,14 +502,23 @@ export function ThemeLabResearchPane({
   );
 }
 
+export interface ActiveRunBanner {
+  runId: string;
+  mode: "delta" | "full" | "risk";
+  status: string;
+  companyCount?: number;
+  error?: string | null;
+}
+
 export interface ThemeLabGlasboxPaneProps {
   issuers: ScopeIssuerRow[];
+  activeRun: ActiveRunBanner | null;
   onStepStage: () => void;
   onRetryIssuer: (issuerId: string) => void;
 }
 
-/** Interactive 6-stage Glasbox Batch execution monitor with Step Stage and Retry Failed controls. */
-export function ThemeLabGlasboxPane({ issuers, onStepStage, onRetryIssuer }: ThemeLabGlasboxPaneProps) {
+/** Interactive 6-stage Glasbox Batch execution monitor with live backend run status, Step Stage, and Retry Failed controls. */
+export function ThemeLabGlasboxPane({ issuers, activeRun, onStepStage, onRetryIssuer }: ThemeLabGlasboxPaneProps) {
   const completedCount = issuers.filter((c) => !c.failed && c.gbStage >= 6).length;
   const failedCount = issuers.filter((c) => c.failed).length;
   const activeStage = Math.min(
@@ -519,6 +528,29 @@ export function ThemeLabGlasboxPane({ issuers, onStepStage, onRetryIssuer }: The
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {activeRun && (
+        <div
+          className="tl-pd-card"
+          role="status"
+          aria-label="Live backend run status"
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+        >
+          <div>
+            <strong style={{ fontSize: 12.5 }}>
+              Live {activeRun.mode === "risk" ? "Risk" : activeRun.mode === "delta" ? "Delta" : "Full"} Run:{" "}
+              <code>{activeRun.runId}</code>
+            </strong>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              {activeRun.companyCount != null ? `${activeRun.companyCount} issuers queued · ` : ""}
+              {activeRun.error ? activeRun.error : "Streaming status from /api/runs"}
+            </div>
+          </div>
+          <span className={`tl-pd-pill ${activeRun.status === "completed" ? "ok" : activeRun.status === "failed" ? "warn" : ""}`}>
+            {activeRun.status}
+          </span>
+        </div>
+      )}
+
       <div className="tl-pd-sec-head">
         <div>
           <h3>6-Stage Glasbox Pipeline ({completedCount}/{issuers.length} verified · {failedCount} failed)</h3>
@@ -722,6 +754,17 @@ export interface ThemeLabPortfoliosPaneProps {
 export function ThemeLabPortfoliosPane({ activeTheme }: ThemeLabPortfoliosPaneProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="tl-pd-sec-head">
+        <div>
+          <h3>Cross-Theme Portfolio Concentration &amp; Downstream Handoffs</h3>
+          <p className="tl-pd-sec-sub">
+            Deduplicate overlapping exposures across themes, verify MNPI redaction, and export to StewardIQ or Drivers.
+          </p>
+        </div>
+        <a href="#/valueChain" className="tl-pd-btn">
+          Cross-Theme Value Chain &amp; Shocks →
+        </a>
+      </div>
       <ThemeConcentrationPanel />
       {activeTheme && (
         <DownstreamHandoffPanel taxonomyId={activeTheme.taxonomy_id} taxonomyVersion={activeTheme.version} />

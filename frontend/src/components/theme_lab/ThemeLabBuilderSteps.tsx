@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { components } from "../../api/schema.gen";
 import { PreFlightCheck } from "../PreFlightCheck";
 import { GovernanceControls } from "../GovernanceControls";
@@ -29,6 +29,8 @@ export interface ThemeLabBuilderStepsProps {
   activeTheme: Taxonomy | null;
   workspace: ThemeWorkspace | null;
   readOnly: boolean;
+  scopeLens: "activity" | "risk";
+  onChangeScopeLens: (lens: "activity" | "risk") => void;
   // Step 1
   universeSources: UniverseSourceOption[];
   selectedUniverseId: string;
@@ -56,6 +58,8 @@ export interface ThemeLabBuilderStepsProps {
   onToggleAuthority: (id: string) => void;
   onInspectAuthority: (src: AuthoritySourceItem) => void;
   onAddAuthority: (title: string, authority: string) => void;
+  onUploadAuthorityPdf: (file: File) => void;
+  uploadingPdf: boolean;
   onDiscoverSources: () => void;
   discovering: boolean;
   thesis: string;
@@ -92,6 +96,7 @@ export interface ThemeLabBuilderStepsProps {
   onAttachPdf: (issuerId: string) => void;
   onToggleDocClass: (issuerId: string) => void;
   onLaunchBatch: (mode: "delta" | "full") => void;
+  launchingBatch: boolean;
   onSelectIssuerForOverride: (issuer: ScopeIssuerRow) => void;
   onInspectCitation: (title: string, passage: string) => void;
 }
@@ -103,6 +108,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     activeTheme,
     workspace,
     readOnly,
+    scopeLens,
+    onChangeScopeLens,
     universeSources,
     selectedUniverseId,
     onSelectUniverseId,
@@ -129,6 +136,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onToggleAuthority,
     onInspectAuthority,
     onAddAuthority,
+    onUploadAuthorityPdf,
+    uploadingPdf,
     onDiscoverSources,
     discovering,
     thesis,
@@ -163,12 +172,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onAttachPdf,
     onToggleDocClass,
     onLaunchBatch,
+    launchingBatch,
     onSelectIssuerForOverride,
     onInspectCitation,
   } = props;
 
   // Step 1 local form states
-  const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const [newRuleField, setNewRuleField] = useState(STANDARDIZED_FIELDS[0].label);
   const [newRuleOp, setNewRuleOp] = useState<StandardizedDataRule["op"]>(">=");
   const [newRuleVal, setNewRuleVal] = useState("100");
@@ -230,7 +240,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 role="tab"
                 aria-selected={scopeLens === "activity"}
                 className={scopeLens === "activity" ? "on" : ""}
-                onClick={() => setScopeLens("activity")}
+                onClick={() => onChangeScopeLens("activity")}
               >
                 Activity
               </button>
@@ -239,7 +249,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 role="tab"
                 aria-selected={scopeLens === "risk"}
                 className={scopeLens === "risk" ? "on" : ""}
-                onClick={() => setScopeLens("risk")}
+                onClick={() => onChangeScopeLens("risk")}
               >
                 Risk
               </button>
@@ -516,7 +526,27 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           <div style={{ marginBottom: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span className="tl-pd-field-label">Authoritative Sources</span>
-              <div style={{ display: "flex", gap: 6 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  aria-label="Upload authority PDF"
+                  accept=".pdf,.txt,.md,.html"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) onUploadAuthorityPdf(f);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  className="tl-pd-btn"
+                  disabled={readOnly || uploadingPdf}
+                  onClick={() => pdfInputRef.current?.click()}
+                >
+                  {uploadingPdf ? "Uploading…" : "Upload PDF"}
+                </button>
                 <button
                   type="button"
                   className="tl-pd-btn"
@@ -833,6 +863,14 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 >
                   {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
                 </button>
+                {activeTheme && (
+                  <a
+                    href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
+                    className="tl-pd-btn"
+                  >
+                    Advanced Graph &amp; NACE Coder →
+                  </a>
+                )}
               </>
             ) : (
               <>
@@ -907,10 +945,24 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={onBulkImport}>
               Bulk Import
             </button>
-            <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={() => onLaunchBatch("delta")}>
-              Run Delta Only ({netNewCount}) →
+            <button
+              type="button"
+              className="tl-pd-btn pri"
+              disabled={readOnly || launchingBatch}
+              onClick={() => onLaunchBatch("delta")}
+            >
+              {launchingBatch
+                ? "Launching…"
+                : scopeLens === "risk"
+                  ? `Run Risk Analysis (${netNewCount}) →`
+                  : `Run Delta Only (${netNewCount}) →`}
             </button>
-            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={() => onLaunchBatch("full")}>
+            <button
+              type="button"
+              className="tl-pd-btn"
+              disabled={readOnly || launchingBatch}
+              onClick={() => onLaunchBatch("full")}
+            >
               Run Full Re-Extract
             </button>
           </div>

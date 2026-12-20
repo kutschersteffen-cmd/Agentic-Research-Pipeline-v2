@@ -27,6 +27,7 @@ import {
   ThemeLabPortfoliosPane,
   ThemeLabResearchPane,
   ThemeLabReviewQueuePane,
+  type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
   DEFAULT_AUTHORITY_SOURCES,
@@ -117,7 +118,23 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [researchOpen, setResearchOpen] = useState(false);
   const [rightTab, setRightTab] = useState<RightTab>("summary");
   const [role, setRole] = useState<RoleMode>("analyst");
+  const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
+  const [activeRunMeta, setActiveRunMeta] = useState<{
+    runId: string;
+    mode: "delta" | "full" | "risk";
+    companyCount?: number;
+  } | null>(null);
   const readOnly = role === "viewer";
+
+  const activeRunQ = useQuery({
+    queryKey: ["rd-lab-live-run", activeRunMeta?.runId],
+    queryFn: () => api.getRun(activeRunMeta!.runId),
+    enabled: Boolean(activeRunMeta?.runId),
+    refetchInterval: (q) => {
+      const st = (q.state.data as { status?: string } | undefined)?.status;
+      return st === "completed" || st === "failed" || st === "cancelled" ? false : 3000;
+    },
+  });
 
   // Command Palette & Undo Toast
   const [cmdkOpen, setCmdkOpen] = useState(false);
@@ -314,6 +331,104 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     },
     onError: () => showToast("Graph synthesis queued locally."),
   });
+
+  const uploadPdfMut = useMutation({
+    mutationFn: async (file: File) => {
+      const { path } = await api.uploadAuthorityDocument(file);
+      return { name: file.name, path };
+    },
+    onSuccess: ({ name, path }) => {
+      const item: AuthoritySourceItem = {
+        id: `pdf_${Date.now()}`,
+        title: name,
+        authority: "Uploaded PDF",
+        url: path,
+        selected: true,
+        sections: [{ heading: "Uploaded Document", text: `Stored at ${path}. Ready for Step 2 ThemeGraph synthesis.` }],
+      };
+      setAuthoritySources((prev) => [item, ...prev]);
+      showToast(`Uploaded authority document "${name}".`);
+    },
+    onError: (err) => showToast(`PDF upload failed: ${errorDetail(err)}`),
+  });
+
+  const launchBatchMut = useMutation({
+    mutationFn: async (mode: "delta" | "full") => {
+      const inScope = issuers.filter((c) => cascade.inScopeIds.has(c.id));
+      if (scopeLens === "risk") {
+        const res = unwrap(
+          await typedApi.POST("/api/themes/risk-runs", {
+            body: {
+              batch: false,
+              topic: activeTheme?.name ?? "Clean Hydrogen Economy",
+              search_terms: activityRules.filter((r) => r.kind === "include").map((r) => r.label),
+            },
+          }),
+        );
+        return { runId: res.run_id, mode: "risk" as const, companyCount: res.company_count };
+      }
+      const res = await api.startThemeRun({
+        taxonomy_id: activeTheme?.taxonomy_id,
+        companies: inScope.map((c) => ({ name: c.name, ticker: c.ticker })),
+        reuse_cached: mode === "delta",
+      });
+      return { runId: res.run_id, mode, companyCount: res.company_count };
+    },
+    onSuccess: (res) => {
+      setActiveRunMeta(res);
+      setScreen("glasbox");
+      showToast(`Started live ${res.mode} run (${res.runId}).`);
+    },
+    onError: (err, mode) => {
+      setScreen("glasbox");
+      showToast(`Opened Glasbox (${mode} mode; backend run unavailable: ${errorDetail(err)}).`);
+    },
+  });
+
+  const radarScanMut = useMutation({
+    mutationFn: async () => api.startEmergingThemesRun({}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["emerging-themes-radar"] });
+      showToast("Started Emerging Themes Radar scan.");
+    },
+    onError: (err) => showToast(`Could not start radar scan: ${errorDetail(err)}`),
+  });
+
+  const promoteMut = useMutation({
+    mutationFn: async (cand: { run_id: string; theme_id: string; label: string }) =>
+      api.promoteEmergingThemeCandidate(
+        cand.run_id,
+        cand.theme_id,
+        "Promoted from Theme Lab Radar",
+        activeTheme?.taxonomy_id ?? null,
+      ),
+    onSuccess: (_res, cand) => {
+      void qc.invalidateQueries({ queryKey: ["emerging-themes-radar"] });
+      void qc.invalidateQueries({ queryKey: ["taxonomies"] });
+      showToast(`Promoted "${cand.label}" to Theme Lab.`);
+    },
+    onError: (err) => showToast(`Promote failed: ${errorDetail(err)}`),
+  });
+
+  const rejectMut = useMutation({
+    mutationFn: async (cand: { run_id: string; theme_id: string; label: string }) =>
+      api.rejectEmergingThemeCandidate(cand.run_id, cand.theme_id, "Rejected from Theme Lab Radar"),
+    onSuccess: (_res, cand) => {
+      void qc.invalidateQueries({ queryKey: ["emerging-themes-radar"] });
+      showToast(`Rejected candidate "${cand.label}".`);
+    },
+    onError: (err) => showToast(`Reject failed: ${errorDetail(err)}`),
+  });
+
+  const activeRunBanner: ActiveRunBanner | null = activeRunMeta
+    ? {
+        runId: activeRunMeta.runId,
+        mode: activeRunMeta.mode,
+        status: ((activeRunQ.data as { status?: string } | undefined)?.status ?? "running"),
+        companyCount: activeRunMeta.companyCount,
+        error: activeRunQ.isError ? errorDetail(activeRunQ.error) : null,
+      }
+    : null;
 
   // Radar candidates table
   const location = useLocation();
@@ -564,8 +679,24 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   <div>
                     <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>Tracked Themes &amp; Radar Candidates</h2>
                     <p className="tl-pd-sec-sub">
-                      Monitor live theme candidates, inspect signal trajectories, or open any theme in the 4-step Builder.
+                      Monitor live theme candidates, run radar scans, promote/reject candidates, or open any theme in the 4-step Builder.
                     </p>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="tl-pd-btn pri"
+                      disabled={readOnly || radarScanMut.isPending}
+                      onClick={() => radarScanMut.mutate()}
+                    >
+                      {radarScanMut.isPending ? "Scanning…" : "Run Radar Scan"}
+                    </button>
+                    <a href="#/taxonomy" className="tl-pd-btn">
+                      Library &amp; Compare →
+                    </a>
+                    <a href="#/emergingThemes" className="tl-pd-btn">
+                      Schedules &amp; Signal Health →
+                    </a>
                   </div>
                 </div>
                 {radarQ.isError && (
@@ -608,17 +739,53 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                             <span className="tl-pd-pill">{statusLabel(t.status)}</span>
                           </td>
                           <td>
-                            <button
-                              type="button"
-                              className="tl-pd-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setScreen("builder");
-                                setBuilderStep(1);
-                              }}
-                            >
-                              Open in Builder
-                            </button>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              {t.candidate && !readOnly && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="tl-pd-btn pri"
+                                    disabled={promoteMut.isPending}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      promoteMut.mutate({
+                                        run_id: t.candidate!.run_id,
+                                        theme_id: t.candidate!.theme_id,
+                                        label: t.label,
+                                      });
+                                    }}
+                                  >
+                                    Promote
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="tl-pd-btn"
+                                    disabled={rejectMut.isPending}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      rejectMut.mutate({
+                                        run_id: t.candidate!.run_id,
+                                        theme_id: t.candidate!.theme_id,
+                                        label: t.label,
+                                      });
+                                    }}
+                                  >
+                                    Reject
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                className="tl-pd-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setScreen("builder");
+                                  setBuilderStep(1);
+                                }}
+                              >
+                                Open in Builder
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -634,6 +801,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 activeTheme={activeTheme}
                 workspace={workspaceQ.data ?? null}
                 readOnly={readOnly}
+                scopeLens={scopeLens}
+                onChangeScopeLens={setScopeLens}
                 universeSources={universeList}
                 selectedUniverseId={selectedUniverseId}
                 onSelectUniverseId={setSelectedUniverseId}
@@ -711,6 +880,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   setAuthoritySources((prev) => [item, ...prev]);
                   showToast(`Added authoritative source "${title}".`);
                 }}
+                onUploadAuthorityPdf={(file) => uploadPdfMut.mutate(file)}
+                uploadingPdf={uploadPdfMut.isPending}
                 onDiscoverSources={() => discoverMut.mutate()}
                 discovering={discoverMut.isPending}
                 thesis={thesis}
@@ -835,14 +1006,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     ),
                   )
                 }
-                onLaunchBatch={(mode) => {
-                  setScreen("glasbox");
-                  showToast(
-                    mode === "delta"
-                      ? "Launched Delta-Only Glasbox batch."
-                      : "Launched Full Re-Extract Glasbox batch.",
-                  );
-                }}
+                onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
+                launchingBatch={launchBatchMut.isPending}
                 onSelectIssuerForOverride={(co) => {
                   setSelectedIssuerForOverride(co);
                   setRightTab("audit");
@@ -876,6 +1041,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             {screen === "glasbox" && (
               <ThemeLabGlasboxPane
                 issuers={issuers}
+                activeRun={activeRunBanner}
                 onStepStage={() => {
                   setIssuers((prev) =>
                     prev.map((c) => (c.failed ? c : { ...c, gbStage: Math.min(6, c.gbStage + 1) })),

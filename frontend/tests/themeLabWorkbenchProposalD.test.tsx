@@ -36,9 +36,25 @@ vi.mock("../src/api/client", () => ({
     }),
     getEmergingThemesRadar: vi.fn().mockResolvedValue({
       themes: [
-        { radar_id: "r1", label: "Solid-state batteries", flag: "accelerating", burst: 3.1, company_count: 14, status: "candidate", labels: ["Battery"], counts: [] },
+        {
+          radar_id: "r1",
+          label: "Solid-state batteries",
+          flag: "accelerating",
+          burst: 3.1,
+          company_count: 14,
+          status: "candidate",
+          candidate: { run_id: "run_radar_1", theme_id: "th_ssb" },
+          labels: ["Battery"],
+          counts: [],
+        },
       ],
     }),
+    startEmergingThemesRun: vi.fn().mockResolvedValue({ run_id: "run_scan_1" }),
+    promoteEmergingThemeCandidate: vi.fn().mockResolvedValue({ taxonomy_id: "tax_ssb" }),
+    rejectEmergingThemeCandidate: vi.fn().mockResolvedValue({ ok: true }),
+    uploadAuthorityDocument: vi.fn().mockResolvedValue({ path: "/uploads/eu_h2_act.pdf" }),
+    startThemeRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", company_count: 6 }),
+    getRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", status: "completed" }),
     getThemeGraph: vi.fn().mockResolvedValue({
       nodes: [
         { node_id: "act_pgm", preferred_label: "PGM Catalyst Coating", kind: "Upstream", status: "Proposed" },
@@ -119,6 +135,9 @@ beforeEach(() => {
         },
       };
     }
+    if (path.includes("risk-runs")) {
+      return { data: { run_id: "run_risk_99", company_count: 6 } };
+    }
     return { data: {} };
   });
 });
@@ -170,10 +189,15 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
   it("exercises full Proposal D workflow: Radar, Step 1–4, Schema, Value-Chain SVG, Research 1–5, Glasbox, Review, Portfolios, Cmd+K, Role, and Undo", async () => {
     renderWorkbench();
 
-    // Overview (Themes & Radar)
+    // Overview (Themes & Radar) + Phase 1 Radar actions & deep-links
     expect(await screen.findByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Library & Compare →" }).getAttribute("href")).toBe("#/taxonomy");
+    expect(screen.getByRole("link", { name: "Schedules & Signal Health →" }).getAttribute("href")).toBe("#/emergingThemes");
+    fireEvent.click(screen.getByRole("button", { name: "Run Radar Scan" }));
     const candCell = await screen.findByText("Solid-state batteries");
     expect(candCell).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Promote" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     fireEvent.click(candCell);
     expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true");
 
@@ -230,6 +254,11 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "✦ Discover Sources" }));
     await waitFor(() => expect(screen.getByText("EU Taxonomy §3.10")).toBeTruthy());
+
+    // Step 1B Upload PDF
+    const pdfFile = new File(["%PDF-1.4"], "eu_h2_act.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Upload authority PDF"), { target: { files: [pdfFile] } });
+    await waitFor(() => expect(screen.getByText("eu_h2_act.pdf")).toBeTruthy());
 
     // Step 1C: Activity Rules (add + inspect + remove + undo)
     fireEvent.change(screen.getByLabelText("Activity rule label"), { target: { value: "Solid Oxide Stacks" } });
@@ -288,9 +317,11 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Attach PDF" }));
     fireEvent.click(screen.getByRole("button", { name: "Crawl Missing Filings" }));
     fireEvent.click(screen.getByRole("button", { name: "MNPI" }));
+    fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
+    await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
-    // Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
-    fireEvent.click(screen.getByRole("button", { name: "Next: Analytics & Ratify →" }));
+    // Back to Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
+    fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Nel ASA/ }));
     fireEvent.click(screen.getAllByRole("button", { name: "Source" })[0]);
