@@ -1,0 +1,243 @@
+"""Answer export (spec answer-export, slice 1): the answer model, the four files and the `%` rule of the narrative check."""
+from __future__ import annotations
+
+import io
+import sys
+import uuid
+
+import pytest
+from docx import Document
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from pptx import Presentation
+from pypdf import PdfReader
+
+from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value
+from arp.agent.narrative_check import unverified_numbers
+from arp.api.auth import current_user
+from arp.api.routers import agent_export
+from arp.core.auth import Principal
+from arp.core.errors import NotConfigured
+
+HSBC = "a93ff1d7-94cd-4aa1-abf6-f74a4361ce76"
+DAX = {
+    "question": "Top 10 holdings of the DAX", "route": "code", "narrative": "SAP is the largest holding at 11.77%.",
+    "result": {"top10": [{"name": "SAP", "rank": 1, "company_id": "f71d8024-e24e-4e9b-907f-db474168f458",
+                          "weight_pct": 11.765069175883152}],
+               "portfolio": "DAX", "portfolio_id": "portfolio_dax", "combined_weight_pct": 64.95},
+}
+QUANT = {"question": "Largest holding per sector", "route": "code", "result": [
+    {"sector": "Financials", "largest_holding_company_id": HSBC, "largest_holding_share_of_sector": 0.0894479562067889,
+     "sector_weight_pct": 24.090954602182702}]}
+THEME = {"question": "Electrolyser makers", "route": "read", "capability": "query_themes", "result": {
+    "taxonomy": {"taxonomy_id": "t"}, "activities": [{"activity_id": "a1", "name": "Electrolyser making"}],
+    "exposures": [{"company_id": "7c3df530-407b-468c-9459-b0957ddeb6c8", "company_name": "RWE AG", "share": 0.5},
+                  {"company_id": "00000000-0000-4000-8000-000000000001", "company_name": "X", "share": 0.25}]}}
+BLOCKED = {**DAX, "narrative": "Our engagement caused the company to adopt targets."}
+
+
+@pytest.fixture
+def client(pg):
+    app = FastAPI()
+    app.include_router(agent_export.router)
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="Approver", role="approver")
+    return TestClient(app)
+
+
+def _export(client, fmt, body):
+    return client.post(f"/api/agent/turns/export/{fmt}", json=body)
+
+
+@pytest.mark.parametrize(("key", "value", "text"), [
+    ("weight_pct", 11.765069175883152, "11.77 %"), ("value", 53242042.0, "53,242,042"),
+    ("share", 0.0894479562067889, "0.08945"), ("year", 2024, "2024"), ("count", 141008450, "141,008,450"),
+    ("x", None, "—"), ("x", True, "Yes"), ("x", False, "No"), ("x", 0.0, "0"), ("share", 0.5, "0.5"),
+    ("weight_pct", None, "—"), ("x", {"a": 1}, "…"), ("x", "text", "text"), ("x", -1234.5, "-1,234"),
+])
+def test_format_value(key, value, text):
+    assert format_value(key, value) == text
+
+
+def test_figures_are_the_summary_or_the_results_own_scalars():
+    assert answer_figures(DAX["result"]) == [("portfolio", "Portfolio", "DAX"), ("combined_weight_pct", "Combined Weight Pct", 64.95)]
+    assert answer_figures({"summary": {"n": 3, "nested": {}, "gone": None}, "answer_text": "t"}) == [("n", "N", 3)]
+    assert answer_figures([{"a": 1}]) == []
+
+
+def test_figures_stop_at_eight():
+    figures = answer_figures({f"k{i}": i for i in range(10)})
+    assert [(k, label) for k, label, _ in figures] == [(f"k{i}", f"K{i}") for i in range(8)]
+
+
+def test_every_list_of_rows_is_a_table():
+    tables = answer_tables(THEME["result"], {})
+    assert [t for t, _ in tables] == ["Activities", "Exposures"]
+    assert list(tables[1][1][0]) == ["company_name", "share"]
+
+
+def test_company_ids_become_names_and_unknown_ids_stay():
+    [(title, rows)] = answer_tables(QUANT["result"], {HSBC: "HSBC HOLDINGS PLC"})
+    assert title == "Result"
+    assert list(rows[0]) == ["sector", "largest_holding_company", "largest_holding_share_of_sector", "sector_weight_pct"]
+    assert rows[0]["largest_holding_company"] == "HSBC HOLDINGS PLC"
+    unknown = "00000000-0000-4000-8000-000000000002"
+    [(_, rows)] = answer_tables([{"company_id": unknown, "x": 1}], {})
+    assert rows == [{"company": unknown, "x": 1}]
+
+
+def test_a_ticker_in_a_company_column_is_not_looked_up():
+    result = [{"company_id": "NUE", "x": 1}]
+    assert company_names(result) == {}  # no UUID, so no database is opened
+    assert answer_tables(result, {})[0][1][0]["company"] == "NUE"
+
+
+@pytest.mark.parametrize(("narrative", "payload", "expected"), [
+    ("In Financials the largest holding is 8.94% of the sector.", [{"share": 0.0894479562067889}], []),
+    ("It is 8.94 of the sector.", [{"share": 0.0894479562067889}], [8.94]),
+    ("SAP is 11.77%.", {"weight_pct": 11.765069175883152}, []),
+    ("It is 8.94 % of it.", [{"share": 0.0894479562067889}], []),
+    ("It is 9.5% of it.", [{"share": 0.0894479562067889}], [9.5]),
+])
+def test_narrative_check_percent_rule(narrative, payload, expected):
+    assert unverified_numbers(narrative, payload) == expected
+
+
+def test_xlsx_holds_figures_narrative_and_every_table(client):
+    res = _export(client, "xlsx", DAX)
+    assert res.status_code == 200 and 'filename="arp-answer.xlsx"' in res.headers["content-disposition"]
+    wb = load_workbook(io.BytesIO(res.content))
+    assert wb.sheetnames == ["Answer", "Top10"]
+    answer, top = wb["Answer"], wb["Top10"]
+    assert answer["A1"].value == "Top 10 holdings of the DAX" and answer["A2"].value.startswith("Exported 20")
+    assert (answer["A4"].value, answer["A5"].value, answer["B5"].value) == ("Portfolio", "Combined Weight Pct", 64.95)
+    assert [c.value for c in top[1]] == ["name", "rank", "weight_pct"] and top["A1"].font.bold and top.freeze_panes == "A2"
+    assert [c.value for c in top[2]][:2] == ["SAP", 1] and top["C2"].number_format == "#,##0.00"
+    assert top["C2"].value == pytest.approx(11.765069175883152, rel=1e-15)  # openpyxl writes 16 significant digits
+
+
+def test_xlsx_keeps_strings_text_and_sheet_names_unique(client):
+    body = {"question": "q", "result": {f"t{i}": [{"x": "=1+1" if i == 1 else {"a": 1}}] for i in (1, 2)}
+            | {"t1x": [{"y": 1}], "t1 x": [{"y": 2}]}}
+    wb = load_workbook(io.BytesIO(_export(client, "xlsx", body).content))
+    assert wb["T1"]["A2"].value == "=1+1" and wb["T1"]["A2"].data_type == "s" and wb["T2"]["A2"].value == "…"
+    assert len(set(wb.sheetnames)) == len(wb.sheetnames) == 5
+
+
+def test_xlsx_theme_has_a_sheet_per_table(client):
+    wb = load_workbook(io.BytesIO(_export(client, "xlsx", THEME).content))
+    assert wb.sheetnames == ["Answer", "Activities", "Exposures"] and wb["Exposures"]["A3"].value == "X"
+
+
+def test_pptx_has_title_figures_and_a_table_slide(client):
+    res = _export(client, "pptx", DAX)
+    assert res.status_code == 200
+    prs = Presentation(io.BytesIO(res.content))
+    assert (prs.slide_width, prs.slide_height) == (12192000, 6858000)
+    first, figures, table = prs.slides
+    assert first.shapes.title.text == "Top 10 holdings of the DAX" and first.placeholders[1].text.startswith("ARP answer · 20")
+    text = "\n".join(s.text_frame.text for s in figures.shapes if s.has_text_frame)
+    assert figures.shapes.title.text == "Key figures" and "Combined Weight Pct: 64.95 %" in text
+    assert "SAP is the largest holding at 11.77%." in text
+    grid = next(s.table for s in table.shapes if s.has_table)
+    assert table.shapes.title.text == "Top10"
+    assert [c.text for c in grid.rows[0].cells] == ["name", "rank", "weight_pct"]
+    assert [c.text for c in grid.rows[1].cells] == ["SAP", "1", "11.77 %"]
+
+
+def test_pptx_shows_twelve_rows_and_says_so(client):
+    rows = [{"name": f"n{i}", "rank": i} for i in range(15)]
+    prs = Presentation(io.BytesIO(_export(client, "pptx", {"question": "q", "result": {"top10": rows}}).content))
+    assert len(prs.slides) == 2  # no figures and no narrative, so no `Key figures`
+    grid = next(s.table for s in prs.slides[1].shapes if s.has_table)
+    assert len(grid.rows) == 13
+    assert any(s.has_text_frame and s.text_frame.text == "Showing first 12 of 15 rows." for s in prs.slides[1].shapes)
+
+
+def test_tables_are_capped_at_five_in_word_and_deck_not_in_excel(client):
+    body = {"question": "q", "result": {f"t{i}": [{"x": i}] for i in range(1, 7)}}
+    assert len(Document(io.BytesIO(_export(client, "docx", body).content)).tables) == 5
+    assert len(Presentation(io.BytesIO(_export(client, "pptx", body).content)).slides) == 6
+    assert len(load_workbook(io.BytesIO(_export(client, "xlsx", body).content)).sheetnames) == 7
+
+
+def test_docx_formats_figures_and_tables(client):
+    doc = Document(io.BytesIO(_export(client, "docx", DAX).content))
+    strip, data = doc.tables
+    assert [c.text for c in strip.rows[0].cells] == ["Portfolio", "Combined Weight Pct"]
+    assert [c.text for c in strip.rows[1].cells] == ["DAX", "64.95 %"]
+    assert [c.text for c in data.rows[0].cells] == ["Name", "Rank", "Weight Pct"]
+    assert [c.text for c in data.rows[1].cells] == ["SAP", "1", "11.77 %"]
+
+
+def test_docx_lists_each_table_under_its_title(client):
+    doc = Document(io.BytesIO(_export(client, "docx", THEME).content))
+    assert len(doc.tables) == 2
+    body = doc.element.body
+    before_second = doc.tables[1]._tbl.getprevious()
+    assert before_second.xpath("string(.)") == "Exposures" and body is not None
+
+
+def test_docx_route_of_the_old_path_still_works(client):
+    from arp.api.routers import agent
+
+    app = FastAPI()
+    app.include_router(agent.router)
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="A", role="approver")
+    res = TestClient(app).post("/api/agent/turns/export-docx", json=DAX)
+    assert res.status_code == 200 and Document(io.BytesIO(res.content)).tables[1].rows[1].cells[2].text == "11.77 %"
+
+
+@pytest.mark.parametrize("fmt", ["xlsx", "pptx", "pdf", "docx"])
+def test_disclosure_guard_blocks_every_format(client, fmt):
+    res = _export(client, fmt, BLOCKED)
+    assert res.status_code == 422 and res.json()["detail"]["message"].startswith("Public disclosure language guard blocked export:")
+
+
+def test_unknown_format_is_rejected(client):
+    assert _export(client, "csv", DAX).status_code == 422
+
+
+def test_pptx_without_the_reporting_extra_says_so(client, monkeypatch):
+    monkeypatch.setitem(sys.modules, "pptx", None)
+    with pytest.raises(NotConfigured, match="PowerPoint export needs the reporting extra: pip install 'arp\\[reporting\\]'"):
+        _export(client, "pptx", DAX)
+
+
+def test_pdf_without_chromium_raises_not_configured(client, monkeypatch):
+    from arp.reporting import browser
+
+    def unavailable(html):
+        raise browser.BrowserUnavailable("x")
+
+    monkeypatch.setattr(browser, "print_a4_pdf", unavailable)
+    with pytest.raises(browser.BrowserUnavailable, match="x"):
+        _export(client, "pdf", DAX)
+
+
+def _page_text(pdf: bytes) -> tuple[PdfReader, str]:
+    reader = PdfReader(io.BytesIO(pdf))
+    return reader, " ".join(" ".join(p.extract_text().split()) for p in reader.pages)
+
+
+def test_pdf_is_a_selectable_a4_page(client):
+    res = _export(client, "pdf", DAX)
+    assert res.status_code == 200 and res.headers["content-type"] == "application/pdf"
+    reader, text = _page_text(res.content)
+    assert [round(float(x)) for x in reader.pages[0].mediabox[2:]] == [595, 842]
+    for wanted in ("Top 10 holdings of the DAX", "Combined Weight Pct", "64.95 %", "SAP", "11.77 %"):
+        assert wanted in text.replace("\xa0", " ")
+
+
+def test_company_names_come_from_the_database(client, pg):
+    from arp.db.models import Company
+    from arp.db.session import transaction
+
+    with transaction() as session:
+        session.add(Company(id=uuid.UUID(HSBC), name="HSBC HOLDINGS PLC"))
+    assert company_names(QUANT["result"]) == {HSBC: "HSBC HOLDINGS PLC"}
+    sheet = load_workbook(io.BytesIO(_export(client, "xlsx", QUANT).content))["Result"]
+    assert [c.value for c in sheet[2]][:2] == ["Financials", "HSBC HOLDINGS PLC"]
+    doc = Document(io.BytesIO(_export(client, "docx", QUANT).content))
+    assert [c.text for c in doc.tables[0].rows[1].cells][1:3] == ["HSBC HOLDINGS PLC", "0.08945"]
+    assert "HSBC HOLDINGS PLC" in _page_text(_export(client, "pdf", QUANT).content)[1]
