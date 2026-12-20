@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 from arp.core.auth import ROLE_RANK, Principal
 from arp.domains.transition.projects import FLAGSHIP
@@ -71,6 +71,14 @@ class ScoringRule(BaseModel):
     logic: Literal["AND", "OR"] | None = None
     conditions: list[RuleCondition] | None = None
 
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in ("logic", "conditions"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
+
 
 class ScoringGrade(BaseModel):
     grade: str
@@ -78,6 +86,14 @@ class ScoringGrade(BaseModel):
     code: str | None = None
     color: str | None = None
     description: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in ("code", "color", "description"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 class ScaleConfig(BaseModel):
@@ -166,6 +182,25 @@ class FrameworkScoring(BaseModel):
     notching_config: dict[str, Any] | None = None
     ladder_config: dict[str, Any] | None = None
     canvas_graph: CanvasGraph | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        for k in (
+            "architecture",
+            "paradigm",
+            "scale_config",
+            "flat_config",
+            "staged_config",
+            "power_mean_p",
+            "matrix_config",
+            "notching_config",
+            "ladder_config",
+            "canvas_graph",
+        ):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 class FrameworkEdit(BaseModel):
