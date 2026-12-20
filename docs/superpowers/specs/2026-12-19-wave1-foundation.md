@@ -1,6 +1,6 @@
 # Wave 1 foundation: GPU model tier, fundamentals from tags, point-in-time feed, quarterly filings
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-2 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
 Slug: `wave1-foundation`
 Risk: slice 1 `risk:normal` (new LLM client behind an opt-in setting), slice 2 `risk:normal` (new preset, no DDL),
 slice 3 `risk:high` (publish read path and export used by downstream consumers), slice 4 `risk:normal`
@@ -86,7 +86,11 @@ Four pieces every replacement product needs before it can run at portfolio scale
    `valid_from` when both are given. A fact whose document has no `published_at` is not visible under `known_at`, and neither is a fact whose
    citation `doc_id` has no `documents` row (inner join). A fact whose release is withdrawn (`releases.withdrawn_at`
    set) is not visible under `known_at`, even though `valid_to` is otherwise not applied. Without `known_at` nothing
-   changes.
+   changes. **Publication date of a fact** = its citation's `filed_at` when set, else the cited document's
+   `documents.published_at`. `Citation` gains `filed_at: str | None` (ISO date); `XbrlFact.as_citation`
+   (`arp/ingestion/xbrl_models.py`) sets it from the fact's own `filed`, so a fact citing the SEC companyfacts
+   document (one document for all years) is dated by its own filing, not by that document. Such a fact needs no
+   `documents` row match. Other citations keep `filed_at` null.
 8. **Identifiers on facts.** Each fact in `GET /api/publish/facts` gains `identifiers: {"ISIN": …, "LEI": …, "CIK": …}`
    (only schemes the company has, current rows), read at request time; `issuer_key` stays. When a company has several
    current rows for one scheme, `identifiers` holds the lowest `value` in string order. A fact with no linked company
@@ -95,7 +99,7 @@ Four pieces every replacement product needs before it can run at portfolio scale
    lei, cik, field_id, period_end, basis, value, unit, canonical_value, canonical_unit, state, version, valid_from,
    doc_id, page, published_at`. Empty cells for missing values. Header row always present. RFC 4180 quoting, `\n`
    line ends, UTF-8, `Content-Type: text/csv; charset=utf-8`. `published_at` is written as `YYYY-MM-DD`. `value` and
-   `canonical_value`: integers without a decimal part (`100`, not `100.0`), other numbers as Python `repr` (`39.5`),
+   `canonical_value`: whole numbers (an int, or a float whose `is_integer()` is true) without a decimal part (`100`, also for a stored `100.0`), other numbers as Python `repr` (`39.5`),
    booleans `true`/`false`, strings as stored, `null` as an empty cell.
 10. **10-Q and 8-K** map to new `DocType` values `QUARTERLY_10Q = "10-Q"` and `CURRENT_8K = "8-K"`; they are fetched
     only when asked for by form (`EdgarDocumentSource.fetch` gains `forms: list[str] | None = None`); default fetching
@@ -116,8 +120,13 @@ Four pieces every replacement product needs before it can run at portfolio scale
     default `12-31`) is added to `planned_periods`, so `_try_tagged` can serve tagged fields. Fields without a tagged
     fact are then `not_found`, with no LLM call.
 13. **Ticker resolution for `fetch-edgar`.** `--ticker TST` resolves to the registry company with a current `TICKER`
-    identifier `TST`; none → exit 2, stderr `unknown ticker: TST`. The CIK comes from `company_tickers.json`. Each
-    stored filing is a `documents` row registered through the document content store, as the annual path does today.
+    identifier `TST`; none → exit 2, stderr `unknown ticker: TST`. The CIK comes from `company_tickers.json`. The CLI uses that company's current `UNIVERSE`
+    identifier as `CompanyRef.company_id` (the id `register_document` and `GET /api/documents/{company_id}` key on);
+    none → exit 2, stderr `no universe id for ticker: TST`. Each stored filing is a `documents` row registered
+    through the content store with `documents.published_at` = the submissions `filingDate`: `register_document`
+    (`arp/db/documents.py`) gains an optional `published_at: date | None` argument, which `EdgarDocumentSource` now
+    passes for every form (annual ones included, from the date part of `acceptanceDateTime`, so the existing
+    `SourceDocument.published_at` string is unchanged).
 
 ## Slice 1: GPU model tier
 
@@ -143,7 +152,7 @@ Four pieces every replacement product needs before it can run at portfolio scale
 | cash_from_operations | currency_amount | us-gaap:NetCashProvidedByUsedInOperatingActivities | ifrs-full:CashFlowsFromUsedInOperatingActivities |
 | capex | currency_amount | us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities |
 | rnd_expense | currency_amount | us-gaap:ResearchAndDevelopmentExpense | ifrs-full:ResearchAndDevelopmentExpense |
-| shares_outstanding | number (unit `shares`) | dei:EntityCommonStockSharesOutstanding | ifrs-full:NumberOfSharesOutstanding |
+| shares_outstanding | number (unit `shares`) | us-gaap:CommonStockSharesOutstanding, dei:EntityCommonStockSharesOutstanding | ifrs-full:NumberOfSharesOutstanding |
 | employees | number (unit `employees`) | dei:EntityNumberOfEmployees | (none) |
 
 Schema id `sch_fundamentals_core`, name `Fundamentals (core)`, registered in `PRESETS` under that id (the `PRESETS`
@@ -205,7 +214,7 @@ clock plays no part. Each test deletes its own rows afterwards.
 | AC-23 | same data as AC-16 and AC-22 | `GET /api/publish/facts.csv?issuer_key=I&known_at=2026-03-31` | `200`, `Content-Type` starts with `text/csv`; header line exactly the decision 9 columns; one data row with `isin` `US0000000001`, `lei` empty, `version` `1`, `published_at` `2026-03-01` | holdout |
 | AC-24 | no published facts | `GET /api/publish/facts.csv` | `200`; body is the header line only | holdout |
 | AC-25 | `ARP_EDGAR_STANDINS_DIR` with `company_tickers.json` mapping `TST` and `submissions/<CIK10>.json` listing a 10-Q with `filingDate` 2026-11-05 and an 8-K with `filingDate` 2026-12-01, each with its body under `archives/`; a registry company with `TICKER` `TST` | `arp documents fetch-edgar --forms 10-Q,8-K --ticker TST` | two documents stored: `doc_type` `10-Q` with `published_at` 2026-11-05, `doc_type` `8-K` with `published_at` 2026-12-01; exit code 0 | unit |
-| AC-26 | must not change: same stand-in, also listing a 10-K and a DEF 14A | `EdgarDocumentSource.fetch(...)` with no `forms` | stored `doc_type`s are a subset of {`10-K`, `DEF-14A`}; no `10-Q` or `8-K` document; the stored 10-K's `published_at` is the stand-in's `acceptanceDateTime` | unit |
+| AC-26 | must not change: same stand-in, also listing a 10-K and a DEF 14A | `EdgarDocumentSource.fetch(...)` with no `forms` | stored `doc_type`s are a subset of {`10-K`, `DEF-14A`}; no `10-Q` or `8-K` document; the returned 10-K `SourceDocument.published_at` equals the stand-in's `acceptanceDateTime` string | unit |
 | AC-27 | same stand-in | `arp documents fetch-edgar --forms 10-X --ticker TST` | exit code 2; stderr contains exactly `unknown form: 10-X (use 10-K, 20-F, 40-F, 10-Q, 8-K, DEF14A)` | unit |
 | AC-28 | — | `model_family("vllm:qwen-llama-distill")` and `model_family("gpt-4o")` | `qwen` and `other:gpt-4o` | unit |
 | AC-29 | `ComputedRule` `balance_identity` with `tolerance_pct=1`; `total_assets` 100, `total_liabilities` 60, `total_equity` 39.5 | layer-3 checks run | `rule.balance_identity` outcome `pass` | unit |
@@ -214,7 +223,7 @@ clock plays no part. Each test deletes its own rows afterwards.
 | AC-32 | `standins_dir` unset; `ARP_VLLM_BASE_URL` = fake server; `llm_verifier_model=vllm:Qwen2.5-72B` | `build_verifier_llm_client(settings)` then one call | the call reaches the fake server and reports `usage.model == "vllm:Qwen2.5-72B"` | unit |
 | AC-33 | company of issuer I has current ISINs `US0000000002` and `US0000000001` | `GET /api/publish/facts?issuer_key=I` | each fact has `identifiers.ISIN == "US0000000001"` | holdout |
 | AC-34 | a published fact whose `value` is `a,b "c"` | `GET /api/publish/facts.csv` | that row's `value` cell is `"a,b ""c"""` (RFC 4180) | holdout |
-| AC-35 | same stand-in as AC-25, after `arp documents fetch-edgar --forms 10-Q --ticker TST` | `GET /api/documents/{company_id}` for TST's company | `registered` holds one document with `doc_type` `10-Q`, `published_at` starting `2026-11-05` | unit |
+| AC-35 | same stand-in as AC-25, after `arp documents fetch-edgar --forms 10-Q --ticker TST` | `GET /api/documents/<TST's UNIVERSE id>` | `registered` holds one document with `doc_type` `10-Q`, `published_at` starting `2026-11-05` | unit |
 | AC-36 | (Test setup) one published fact, version 1, citing a document with `published_at` 2026-03-01, in a release whose `withdrawn_at` is set; no restored copy | `GET /api/publish/facts?issuer_key=I&known_at=2026-12-31` | `facts` is `[]` | holdout |
 | AC-37 | (Test setup) a published fact whose citation `doc_id` has no `documents` row | `GET /api/publish/facts?known_at=2026-12-31` | that fact is not in `facts` | holdout |
 | AC-38 | (Test setup) a published fact with `company_id` null | `GET /api/publish/facts?issuer_key=<its key>` | the fact has `identifiers == {}` | holdout |
@@ -225,6 +234,12 @@ clock plays no part. Each test deletes its own rows afterwards.
 | AC-43 | same stand-in as AC-25, also listing a DEF 14A with its body | `arp documents fetch-edgar --forms DEF14A --ticker TST` | exit 0; one stored document with `doc_type` `DEF-14A` | unit |
 | AC-44 | `ARP_EDGAR_STANDINS_DIR` as in AC-25, no registry company with `TICKER` `UNK` | `arp documents fetch-edgar --forms 10-Q --ticker UNK` | exit 2; stderr contains exactly `unknown ticker: UNK` | unit |
 | AC-45 | stand-in submissions listing a 10-K and a 20-F | `EdgarDocumentSource.fetch(..., forms=["20-F"])` | exactly one stored document, from the 20-F filing | unit |
+| AC-46 | (Test setup) a published fact for FY2024 whose citation is an `XbrlFact.as_citation` with `filed` 2025-02-20 (`filed_at` 2025-02-20), cited document = the companyfacts document with `published_at` null | `GET /api/publish/facts?known_at=2025-03-01` | the fact is in `facts` | holdout |
+| AC-47 | same fact | `GET /api/publish/facts?known_at=2025-02-19` | the fact is not in `facts` | holdout |
+| AC-48 | same stand-in as AC-26 | `EdgarDocumentSource.fetch(...)` with no `forms` | the 10-K's `documents` row has `published_at` = the date part of its `acceptanceDateTime` | unit |
+| AC-49 | registry company with `TICKER` `TST` but no `UNIVERSE` identifier | `arp documents fetch-edgar --forms 10-Q --ticker TST` | exit 2; stderr `no universe id for ticker: TST`; no `documents` row | unit |
+| AC-50 | stand-in companyfacts with `us-gaap:CommonStockSharesOutstanding` 1,000 at 2025-12-31 and `dei:EntityCommonStockSharesOutstanding` 990 at 2026-02-10 | extraction of `shares_outstanding`, FY2025 | value 1000 | unit |
+| AC-51 | (Test setup) published fact with `value` stored as JSON `100.0` | `GET /api/publish/facts.csv` | its `value` cell is `100` | holdout |
 
 Must not change: AC-9, AC-11, AC-21, AC-26, AC-30. `fetch-edgar` is a CLI-only path with no screen, so its end-to-end
 row AC-35 is `unit`: the holdout app (`e2e_stack.sh up`) cannot be pointed at the EDGAR stand-ins after start.

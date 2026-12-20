@@ -1,6 +1,6 @@
 # Green bonds: bond register, framework and impact report extraction, assessment, portfolio impact report
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-2 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
 Slug: `green-bonds`
 Risk: slice 1 `risk:high` (new tables, Alembic), slices 2–4 `risk:normal`
 Size: `L`, four slices, one PR each, in order 1 → 2 → 3 → 4. PRs say `Spec: green-bonds` and list `Rows: AC-…`.
@@ -46,8 +46,8 @@ shows an issuer's bonds; `GET /api/bonds/impact` and its CSV feed the portfolio 
    `SECOND_PARTY_OPINION = "second_party_opinion"`, `ALLOCATION_REPORT = "allocation_report"`,
    `IMPACT_REPORT = "impact_report"`. Documents link to bonds through table `bond_documents` (`isin`, `doc_id`,
    `doc_type`, unique `(isin, doc_id)`), set by `POST /api/bonds/{isin}/documents {"doc_id": …}` (analyst role;
-   viewer → `403`). `doc_id` is a `documents.doc_id` of a document uploaded through the existing
-   `POST /api/documents/upload` (form fields `company_id`, `doc_type`, `file`). Answers: unknown `isin` or `doc_id` →
+   viewer → `403`). `doc_id` is a `documents.doc_id` (a registered document row; the existing
+   `POST /api/documents/upload` only writes a file and registers no row, and this spec does not change it). Answers: unknown `isin` or `doc_id` →
    `404`; a document whose `doc_type` is not one of the four bond types → `422`, detail `not a bond document:
    <doc_type>`; a new link → `201` `{"isin", "doc_id", "doc_type"}`; the same link again → `200`, still one row.
    Linking a `green_bond_framework` document also sets `bonds.framework_doc_id`; other types leave it unchanged.
@@ -75,7 +75,8 @@ shows an issuer's bonds; `GET /api/bonds/impact` and its CSV feed the portfolio 
    **Latest impact report** of a bond = the linked document with `doc_type = impact_report` whose rows have the
    greatest `reporting_period_end`; allocation reports never count. An indicator missing from that report counts 0;
    there is no fallback to older reports.
-5. **Assessment** applies to `label = green` only. `POST /api/bonds/{isin}/assess` (analyst role) runs one LLM call
+5. **Assessment** applies to `label = green` only. A label other than `green` → `409`, detail `assessment covers
+   green bonds only`, checked before the framework check; nothing enqueued. `POST /api/bonds/{isin}/assess` (analyst role) runs one LLM call
    per ICMA pillar, so it enqueues job kind `bond_assess` with params `{isin}` and answers `202` `{"job_id": <int>}`.
    No linked `green_bond_framework` → `409`, detail `no framework linked` (nothing enqueued). The job runs one LLM call
    per pillar (`use_of_proceeds`, `evaluation_and_selection`, `management_of_proceeds`, `reporting`) over the linked
@@ -95,14 +96,17 @@ shows an issuer's bonds; `GET /api/bonds/impact` and its CSV feed the portfolio 
    same number in JSON and CSV). Per indicator (the four number fields of decision 4): Σ (`share` × indicator of the
    bond's latest impact report). Response `{"as_of_date", "indicators": {<field_id>: float},
    "bonds": [{"isin", "holding_value_eur", "share", "grade"}], "missing": [<isin>, …]}`; a held bond with no impact
-   report is in `missing` and adds 0. Unknown portfolio → `404`.
+   report is in `missing` and adds 0. Unknown portfolio = no `portfolios` row with that `portfolio_id` → `404`; a
+   known portfolio with no bond holdings → `200`, every indicator `0.0`, `bonds` `[]`, `missing` `[]`, `as_of_date` null.
 7. **Impact export** `GET /api/bonds/impact.csv?portfolio=<id>`: `text/csv`, header exactly
    `isin,holding_value_eur,share,ghg_avoided_tco2e,renewable_capacity_mw,renewable_generation_mwh,energy_saved_mwh,grade,missing`,
    one row per held bond (`share` = holding value / bond amount, 6 dp; indicators are the attributed values;
-   `missing` = `true` | `false`).
+   `missing` = `true` | `false`). Indicators and `holding_value_eur` are written as Python `str(float)` (e.g. `1000.0`);
+   for a `missing` bond the indicators are `0.0` and `grade` is the bond's grade.
 8. **Report status** per bond in `GET /api/bonds?issuer=<company ref>` (`[{isin, label, amount, currency, grade,
    report_status}]`): `report overdue` when the latest impact report's `reporting_period_end` is more than 15 months
-   before today; `ok` when 15 months or fewer; `no report` when the bond has no impact report.
+   before today; `ok` when 15 months or fewer; `no report` when the bond has no impact report, or when none of its impact reports has a
+   `reporting_period_end`.
 9. **Company page**: the Overview tab gains a "Bonds" section, shown only when the company has bonds (no "Bonds"
    heading otherwise), with columns ISIN, Label, Amount, Grade, Report. Amount reads `<amount with thousands
    separators> <currency>`, e.g. `500,000,000 EUR`.
@@ -111,8 +115,9 @@ shows an issuer's bonds; `GET /api/bonds/impact` and its CSV feed the portfolio 
 
 Holdout rows seed state the same way every time: through `ARP_POSTGRES_DSN` of the e2e stack, a test inserts rows
 straight into `companies`, `company_identifiers`, `bonds`, `bond_documents`, `bond_impact`, `bond_assessments` and
-`holdings` (fixed ISINs and dates; "today" is the date the test runs, dates in Givens are relative to it), and documents
-are uploaded with `POST /api/documents/upload`. Jobs are not run by holdout rows; rows that need a job outcome are
+`portfolios`, `securities` and `holdings` (each holding gets a `securities` row with the same `isin`, because
+`holdings.security_id` is a foreign key to `securities`), and `documents` (`doc_id`, `company_id`, `doc_type`); fixed
+ISINs and dates; "today" is the date the test runs, dates in Givens are relative to it. Jobs are not run by holdout rows; rows that need a job outcome are
 `unit` with a stand-in model.
 
 ## Slices
@@ -155,10 +160,10 @@ Must not change: the nine existing `DocType` values and `sch_green_lowcarbon` (r
 | AC-13 | bond B with only 3 stored verdicts | same | `grade == "–"` | holdout |
 | AC-14 | bond S with label `sustainability_linked` | `POST /api/bonds/S/assess` | `409`, detail `assessment covers green bonds only` | holdout |
 | AC-14b | bond S with label `sustainability_linked` | `GET /api/bonds/S/assessment` | `grade == "–"` | holdout |
-| AC-15 | bond B, framework, SPO and impact report linked; stand-in model answers a verdict per pillar | the `bond_assess` job for B runs, then `GET /api/bonds/B/assessment` | 4 pillars, each with a non-empty `reason` and a `citation` with `doc_id` and `page` | unit |
+| AC-15 | bond B (label `green`), framework, SPO and impact report linked; stand-in model answers a verdict per pillar | the `bond_assess` job for B runs, then `GET /api/bonds/B/assessment` | 4 pillars, each with a non-empty `reason` and a `citation` with `doc_id` and `page` | unit |
 | AC-16 | the golden set for the impact fields (10 hand-checked impact reports with answers, written by the slice 2 builder from public reports and checked by an analyst) | `arp golden-set precision --schema sch_green_bond_impact --cases tests/golden/green_bonds/cases.json --documents-dir tests/golden/green_bonds/docs --min-precision 0.9` | exit 0 | golden |
-| AC-17 | a document `D` stored with `doc_type` `green_bond_framework` | `POST /api/bonds/B/documents {"doc_id": "D"}` | `201`; `bonds.framework_doc_id` of B = `D` | holdout |
-| AC-17b | 4 documents uploaded via `POST /api/documents/upload` for company `<id>`, one per new `doc_type` | `GET /api/documents/<id>` | the four entries' `doc_type` values are exactly `green_bond_framework`, `second_party_opinion`, `allocation_report`, `impact_report` | holdout |
+| AC-17 | a seeded `documents` row `D` with `doc_type` `green_bond_framework` | `POST /api/bonds/B/documents {"doc_id": "D"}` | `201`; `bonds.framework_doc_id` of B = `D` | holdout |
+| AC-17b | 4 `documents` rows seeded for company `<id>`, one per new `doc_type` | `GET /api/documents/<id>` | the four entries' `doc_type` values are exactly `green_bond_framework`, `second_party_opinion`, `allocation_report`, `impact_report` | holdout |
 | AC-18 | as AC-8 | `GET /api/bonds/impact.csv?portfolio=P` | `200`; `Content-Type` starts with `text/csv`; first line exactly the decision 7 header; row for B with `share` `0.020000`, `ghg_avoided_tco2e` `1000.0`, `missing` `false`; row for C with `missing` `true` | holdout |
 | AC-19 | latest impact report `reporting_period_end` = today − 14 months | `GET /api/bonds?issuer=<ref>` | `report_status == "ok"` | holdout |
 | AC-19b | bond without impact report | same | `report_status == "no report"` | holdout |
@@ -171,11 +176,11 @@ Must not change: the nine existing `DocType` values and `sch_green_lowcarbon` (r
 | AC-26 | holding of USD bond U with `currency` `EUR` (differs from the bond) | same | `U` in `missing`; it adds 0 | holdout |
 | AC-27 | two holding rows of bond B on the latest date, `market_value_eur` 4,000,000 and 6,000,000; B as AC-7 | same | `indicators.ghg_avoided_tco2e == 1000.0`; `bonds` lists B once with `holding_value_eur == 10000000.0` | holdout |
 | AC-28 | bond B (green) with no linked framework | `POST /api/bonds/B/assess` | `409`, detail `no framework linked` | holdout |
-| AC-29 | bond B with a linked framework | `POST /api/bonds/B/assess` (analyst) | `202`; body has an integer `job_id`; a `jobs` row of kind `bond_assess` exists | holdout |
-| AC-30 | bond B with 4 stored verdicts `not_aligned`; stand-in model answers `aligned` for every pillar | the `bond_assess` job for B runs, then `GET /api/bonds/B/assessment` | `grade == "A"`; exactly 4 pillars | unit |
+| AC-29 | bond B (label `green`) with a linked framework | `POST /api/bonds/B/assess` (analyst) | `202`; body has an integer `job_id`; a `jobs` row of kind `bond_assess` exists | holdout |
+| AC-30 | bond B (label `green`) with 4 stored verdicts `not_aligned`; stand-in model answers `aligned` for every pillar | the `bond_assess` job for B runs, then `GET /api/bonds/B/assessment` | `grade == "A"`; exactly 4 pillars | unit |
 | AC-31 | as AC-30, but the stand-in model raises on the third pillar | the job runs | the job fails; `GET /api/bonds/B/assessment` still shows the 4 `not_aligned` verdicts, `grade == "C"` | unit |
-| AC-32 | an uploaded `impact_report` document D | `POST /api/bonds/B/documents {"doc_id": "D"}` | `201`; a `bond_documents` row with `doc_type` `impact_report`; `bonds.framework_doc_id` unchanged; a `jobs` row of kind `bond_extract` | holdout |
-| AC-33 | an uploaded `sustainability_report` document | `POST /api/bonds/B/documents` with its id | `422`, detail `not a bond document: sustainability_report` | holdout |
+| AC-32 | a seeded `documents` row D with `doc_type` `impact_report` | `POST /api/bonds/B/documents {"doc_id": "D"}` | `201`; a `bond_documents` row with `doc_type` `impact_report`; `bonds.framework_doc_id` unchanged; a `jobs` row of kind `bond_extract` | holdout |
+| AC-33 | a seeded `documents` row with `doc_type` `sustainability_report` | `POST /api/bonds/B/documents` with its id | `422`, detail `not a bond document: sustainability_report` | holdout |
 | AC-34 | `doc_id` `nope` | `POST /api/bonds/B/documents {"doc_id": "nope"}` | `404` | holdout |
 | AC-35 | link of AC-17 already present | the same `POST` again | `200`; one `bond_documents` row for `(B, D)` | holdout |
 | AC-36 | viewer role | `POST /api/bonds/B/documents` | `403` | holdout |
@@ -183,3 +188,7 @@ Must not change: the nine existing `DocType` values and `sch_green_lowcarbon` (r
 | AC-38 | B's latest impact report has no `energy_saved_mwh` row; an older one has 9000 | same | `indicators.energy_saved_mwh == 0.0` | holdout |
 | AC-39 | company with no bonds, `#/companies/<ref>` | open the Overview tab | no "Bonds" heading | holdout |
 | AC-40 | as AC-1, bond amount 500000000, currency EUR | open the Overview tab | the bond's Amount cell reads `500,000,000 EUR` | holdout |
+| AC-41 | bond S (label `sustainability_linked`) with a linked `green_bond_framework` | `POST /api/bonds/S/assess` | `409`, detail `assessment covers green bonds only`; no `jobs` row added | holdout |
+| AC-42 | a `portfolios` row Q with no holdings | `GET /api/bonds/impact?portfolio=Q` | `200`; `bonds == []`, `missing == []`, `as_of_date` null, every indicator `0.0` | holdout |
+| AC-43 | bond B with one linked impact report whose `bond_impact` rows have `reporting_period_end` null | `GET /api/bonds?issuer=<ref>` | B's `report_status == "no report"` | holdout |
+| AC-44 | as AC-8, held bond C in `missing` | `GET /api/bonds/impact.csv?portfolio=P` | C's row has `ghg_avoided_tco2e` `0.0` and `grade` equal to C's grade from `GET /api/bonds/C/assessment` | holdout |

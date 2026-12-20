@@ -1,6 +1,6 @@
 # Theme products: slim index construction in Theme Lab with point-in-time backtest, methodology, export
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-2 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
 Slug: `theme-products`
 Risk: slices 1–2 `risk:normal`, slice 3 `risk:high` (stored products, Alembic), slice 4 `risk:normal`
 Size: `L`, four slices, one PR each, in order 1 → 2 → 3 → 4. PRs say `Spec: theme-products` and list `Rows: AC-…`.
@@ -47,7 +47,8 @@ look-ahead, documented by a generated methodology page and exported as CSV for t
    `build(spec: ConstructionSpec, universe: list[IndexCandidate], as_of: date) -> Basket`. `Basket` is a Pydantic model
    with `as_of: date`, `weights: dict[str, float]` (company_id → weight, rounded to 4 dp, sum exactly 1.0000: the
    rounding residual goes to the largest weight), `excluded: dict[str, str]` (company_id → rule label or rule type that
-   removed it). Supported: the three screens, `SelectAll`, `TopN`, the four base weighting schemes, `single_name_cap`,
+   removed it). `build()` itself raises `ValueError("not supported in theme products: review_frequency")` when
+   `spec.calendar.review_frequency` is not `quarterly`, so preview (slice 1) and backtest refuse it alike. Supported: the three screens, `SelectAll`, `TopN`, the four base weighting schemes, `single_name_cap`,
    `group_caps`. Tilts, `BestInClassCoverage`, `AbsoluteThreshold`, the solver and the trajectory are refused with
    `ValueError("not supported in theme products: <type>")`.
 2. **Universe as known at a date `d`.** Companies with `verdict = include` in the newest `completed` or
@@ -101,7 +102,10 @@ look-ahead, documented by a generated methodology page and exported as CSV for t
    name, weighting default `equal`, cap default 10), "Run backtest" (chart of `levels` with a marker on each rebalance date + holdings table of the latest
    basket), "Export CSV", "Methodology". "Run backtest" uses the window of the four quarterly rebalance dates ending at
    the latest rebalance date `<=` today (start = the day after the fifth-latest one). No edit button in this spec
-   (editing is API only).
+   (editing is API only). When a rebalance date has an empty universe or its capping cannot be met, the backtest
+   answers `422` with the engine's detail prefixed by the date (`2026-03-20: no candidates` or
+   `2026-03-20: capping did not converge`); the tab shows that detail in an error line above the chart and draws no
+   chart or holdings table. An empty universe raises `ValueError("no candidates")` before capping.
 
 ## Test setup
 
@@ -109,7 +113,10 @@ Preview rows (AC-1 to AC-5, AC-14, AC-15) send their candidates in the request b
 `holdout` rows seed the e2e database through `ARP_POSTGRES_DSN` before the call, with the repo's own writers: ORM
 inserts for `companies`, `company_identifiers`, `runs` (fixed `created_at`, status `completed`),
 `theme_graph_nodes` and `company_theme_exposures`; `PostgresPortfolioStore.save_snapshot` for holdings; products via
-`POST /api/theme-products`. Fixtures use fixed dates, so no row depends on the clock except where a row says "today".
+`POST /api/theme-products`. The demo pack has no company exposure run for "Electrification value chain" (only
+`tax_electrolyser_makers` has `company_theme_exposures`), so the journey rows (AC-10, AC-10b, AC-10c, AC-23, AC-23b) first seed, on that theme's taxonomy, one `runs` row (status `completed`, `created_at` 2025-01-02) with 12
+`include` exposures for 12 seeded companies, each with a `portfolio`-kind holding (price and shares) dated 2025-01-02.
+Fixtures use fixed dates, so no row depends on the clock except where a row says "today".
 
 ## Slices
 
@@ -134,7 +141,7 @@ licensing third-party index names, product versioning.
 | AC-7 | a stored product | `POST …/backtest {"start":"2025-01-01","end":"2025-12-31"}` | `rebalance_dates == ["2025-03-21","2025-06-20","2025-09-19","2025-12-19"]` | holdout |
 | AC-8 | a stored product on a seeded theme | `GET …/export.csv?date=2025-12-19` | `200`; first line exactly `date,isin,name,weight,theme_score` | holdout |
 | AC-9 | a stored product | `GET …/methodology.html` | `200`, `Content-Type` starts with `text/html`; seven `<h2>` in order Universe, Screens, Selection, Weighting, Capping, Rebalancing, Data sources | holdout |
-| AC-10 | demo pack, `#/rdLab/products` | click "New product", pick theme "Electrification value chain", name "Grid test", keep weighting `equal` and cap 10, save, click "Run backtest" | the chart marks exactly 4 rebalance dates (one marker each; month-end points are not markers) | holdout |
+| AC-10 | demo pack plus the Test setup journey seed, `#/rdLab/products` | click "New product", pick theme "Electrification value chain", name "Grid test", keep weighting `equal` and cap 10, save, click "Run backtest" | the chart marks exactly 4 rebalance dates (one marker each; month-end points are not markers) | holdout |
 | AC-10b | same steps as AC-10 | after "Run backtest" | no weight in the holdings table is above 10.00 % | holdout |
 | AC-10c | same steps as AC-10 | reload the page | "Grid test" is in the product list | holdout |
 | AC-11 | must not change | `python3 .github/scripts/arch_guard.py --strict` | 0 violations; no new top-level package under `backend/arp/` | unit |
@@ -143,7 +150,7 @@ licensing third-party index names, product versioning.
 | AC-14 | 5 equal-weight candidates in input order X1, X2 (sector X), Y, Z, W (one sector each); `single_name_cap=None`; `GroupCap(dimension="sector", max_weight=0.30)` | preview | X1 0.1500, X2 0.1500, Y 0.2334 (rounding residual to the largest, ties to the first in input order), Z 0.2333, W 0.2333 | holdout |
 | AC-15 | spec with a `MetricTilt` | preview | `422`, detail `not supported in theme products: metric_tilt` | holdout |
 | AC-16 | demo theme run with 5 `include` and 2 `exclude` verdicts (fixture) | `POST …/backtest` for a product on that theme | each basket's `weights` and `excluded` together hold exactly the 5 included company_ids | holdout |
-| AC-17 | a candidate with no `index`-kind holding, `scheme="free_float_mcap"` | backtest | it is in `excluded` with reason `no market data` | holdout |
+| AC-17 | a seeded company on the theme with no holding of any kind (or none with `price` and `shares`) on or before the rebalance date, `scheme="free_float_mcap"` | backtest | it is in `excluded` with reason `no market data` | holdout |
 | AC-18 | product with `single_name_cap=0.10` | `GET …/methodology.html` | the Capping section contains `10 %` | holdout |
 | AC-19 | backtest `{"start":"2010-01-01","end":"2025-12-31"}` | the call | `400`, detail starts `backtest too large: 16 years` | holdout |
 | AC-20 | must not change | `ConstructionSpec()` | `constraints.max_iterations == 200`, `constraints.single_name_cap is None` | unit |
@@ -157,3 +164,5 @@ licensing third-party index names, product versioning.
 | AC-27 | a stored product | `GET …/export.csv?date=2099-03-20` | `400`, detail `bad date: 2099-03-20` | holdout |
 | AC-28 | candidate with no market data, `scheme="metric"` on `theme_score` | preview | the candidate is in `weights` (not in `excluded`) | holdout |
 | AC-29 | 4 equal candidates, sectors X, X, Y, Y; `GroupCap(dimension="sector", max_weight=0.40)` | preview | `422`, detail `capping did not converge` (0.40 + 0.40 < 1) | holdout |
+| AC-30 | a product on a theme whose only exposure run has `created_at` 2026-06-01 | backtest 2026-01-01..2026-03-31 | `422`, detail `2026-03-20: no candidates` | holdout |
+| AC-31 | `#/rdLab/products`, the product of AC-30, today 2026-12-20 (default window starts after 2025-12-19, first rebalance 2026-03-20) | click "Run backtest" | an error line reads `2026-03-20: no candidates`; no chart and no holdings table are shown | holdout |
