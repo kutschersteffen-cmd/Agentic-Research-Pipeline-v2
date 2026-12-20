@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ScreenHead } from "../../../components/ScreenHead";
+import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
 import { useMe } from "../../../lib/reviewer";
 import { withParameters } from "./guidelines";
 import { errorDetail, voteKeys, votesApi, type Guidelines } from "./votes";
+import "../../../styles/argusScreens.css";
+import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
 
 type Slider = { label: string; issue: string; parameter: string; min: number; max: number; step: number };
@@ -25,8 +27,8 @@ const activeValue = (g: Guidelines, s: Slider): number | null => {
   return typeof v === "number" ? v : null;
 };
 
-/** `#/whatif`: move a threshold and see which recommendations would flip. Nothing is saved. */
-export function WhatIf() {
+/** Interactive threshold simulator body (shared by `#/whatif` and Policy & Backtest's What-If sub-view). */
+export function WhatIfBody() {
   const me = useMe();
   const canSimulate = me != null && me.role !== "viewer";
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
@@ -47,14 +49,7 @@ export function WhatIf() {
 
   const result = preview.data;
   return (
-    <div className="page scr-page pb-page">
-      <ScreenHead
-        workspace={["StewardIQ", "#/stewardiq"]}
-        crumbs={[["What-If Simulator"]]}
-        title="What-If Simulator"
-        lead="Move a threshold and see which recommendations would flip, before anyone saves a guideline version."
-        aside={<><SignedInAs compact /> <a className="button-link secondary" href="#/proxybeacon/policy">Policy and backtest</a></>}
-      />
+    <>
       {policy.isError && <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p>}
       {!canSimulate && me != null && <p className="muted">Simulation needs role analyst</p>}
       {active && (
@@ -99,6 +94,19 @@ export function WhatIf() {
           )}
         </div>
       )}
-    </div>
+    </>
+  );
+}
+
+/** `#/whatif`: move a threshold and see which recommendations would flip. Nothing is saved. */
+export function WhatIf() {
+  return (
+    <section className="page scr scr-page pb-page st-meridian pb-argus">
+      <ArgusScreenHead screen="ProxyDesk" crumbs="What-If Simulator">
+        <SignedInAs compact />
+        <a className="st-ghost" href="#/proxybeacon/policy">Policy and backtest</a>
+      </ArgusScreenHead>
+      <WhatIfBody />
+    </section>
   );
 }

@@ -1,6 +1,8 @@
+import "../styles/argusScreens.css";
+import "../styles/stewardMeridian.css";
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
-import { StewardHead } from "../components/StewardHead";
+import { ScreenHead as ArgusScreenHead } from "../components/argus/ScreenHead";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
@@ -28,11 +30,11 @@ function useHouseUniverse(onChanged: () => void) {
     }
   }
   const buttons = info && (
-    <div className="toolbar">
-      <span className="muted">Companies covered:</span>
+    <div className="st-seg" role="group" aria-label="Companies covered" style={{ margin: 0 }}>
       {(["sample", "portfolio"] as const).map((s) => (
         <button
           key={s}
+          type="button"
           className={info.source === s ? "nav-tab active" : "nav-tab"}
           aria-pressed={info.source === s}
           disabled={!reviewer.trim() && info.source !== s}
@@ -69,15 +71,13 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
   if (tab === "review") return <StewardReviewQueue />; // its own head, none of this page's
 
   return (
-    <div className="steward-page page scr-page scr-flat">
-      <StewardHead
-        title={TITLES[tab]}
-        lead="Draft outreach to companies and review it with four-eyes approval."
-        aside={universe.buttons}
-      />
+    <section className="steward-page page scr scr-page scr-flat st-meridian">
+      <ArgusScreenHead screen="StewardIQ" crumbs={TITLES[tab]}>
+        {universe.buttons}
+      </ArgusScreenHead>
       {universe.note}
       {tab === "drafting" && <DraftingStudio key={reloadKey} />}
       {tab === "reporting" && <StewardReporting />}
-    </div>
+    </section>
   );
 }

@@ -1,9 +1,9 @@
 import "../../../styles/argusScreens.css";
+import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { ScreenHead } from "../../../components/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
 import { Ballots } from "./Ballots";
 import { KpiStrip } from "./KpiStrip";
@@ -24,13 +24,14 @@ const TABS = [
 export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: string }) {
   const navigate = useNavigate();
   const [activeDashName, setActiveDashName] = useState("Overview");
-  const tab = TABS.find((t) => t.id === sub)?.id ?? "ballots";
+  const activeTab = TABS.find((t) => t.id === sub) ?? TABS[0];
+  const tab = activeTab.id;
   const meeting = new URLSearchParams(search).get("meeting");
   const query = meeting ? `?meeting=${encodeURIComponent(meeting)}` : "";
 
   if (tab === "analytics") {
     return (
-      <section className="page scr scr-page pb-page pb-argus">
+      <section className="page scr scr-page pb-page st-meridian pb-argus">
         <ArgusScreenHead screen="ProxyDesk" crumbs={activeDashName}>
           <SignedInAs compact />
           <a className="vs-ghost" href="#/whatif">What-If Simulator</a>
@@ -41,16 +42,13 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   }
 
   return (
-    <div className="page scr-page pb-page">
-      <ScreenHead
-        workspace={["StewardIQ", "#/stewardiq"]}
-        crumbs={[["ProxyBeacon"]]}
-        title="ProxyBeacon"
-        lead="Proxy statements checked against the house voting guidelines, with the evidence behind every recommendation. Nothing is sent to a voting platform."
-        aside={<><SignedInAs compact /> <a className="button-link secondary" href="#/whatif">What-If Simulator</a></>}
-      />
+    <section className="page scr scr-page pb-page st-meridian pb-argus">
+      <ArgusScreenHead screen="ProxyDesk" crumbs={activeTab.label}>
+        <SignedInAs compact />
+        <a className="st-ghost" href="#/whatif">What-If Simulator</a>
+      </ArgusScreenHead>
       <KpiStrip />
-      <nav className="pb-tabs" aria-label="ProxyBeacon">
+      <nav className="pb-tabs st-seg" aria-label="ProxyBeacon">
         {TABS.map((t) => (
           <a key={t.id} href={`#/proxybeacon${t.path}${query}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
         ))}
@@ -59,6 +57,6 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
       {tab === "lab" && <SecLab key={meeting ?? ""} meetingId={meeting} onPick={(id) => navigate(`/proxybeacon/lab?meeting=${encodeURIComponent(id)}`)} />}
       {tab === "policy" && <Policy meetingParam={meeting} />}
       {tab === "shadow" && <Shadow key={meeting ?? ""} meeting={meeting} />}
-    </div>
+    </section>
   );
 }

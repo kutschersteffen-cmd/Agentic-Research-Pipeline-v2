@@ -4,12 +4,14 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, NUMERIC, withParameters } from "./guidelines";
 import { Mandates } from "./Mandates";
+import { WhatIfBody } from "./WhatIf";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
 
-/** `#/proxybeacon/policy`: the house voting guidelines as a table. A row opens its guideline, the live check and the versions in the panel's Position tab. */
+/** `#/proxybeacon/policy`: the house voting guidelines as a table, plus embedded What-If Simulator sub-view. */
 export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const me = useMe();
   const qc = useQueryClient();
+  const [subView, setSubView] = useState<"guidelines" | "whatif">("guidelines");
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
   const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: votesApi.catalogue });
   const [changes, setChanges] = useState<Record<string, Record<string, unknown>>>({});
@@ -34,7 +36,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
-    if (!p) return null;
+    if (!p || subView === "whatif") return null;
     const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
     const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
@@ -44,8 +46,19 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       />
     );
     return { title, detail: position ? position.issue_id : `Version ${p.active_version}`, panes: [{ id: "position", label: "Position", content }], tabs: {} };
-  }, [p, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
+  }, [p, subView, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
   useContextSelection(selection);
+  if (subView === "whatif") {
+    return (
+      <div className="pb-policy">
+        <div className="st-seg" role="group" aria-label="Policy view">
+          <button type="button" aria-pressed={false} onClick={() => setSubView("guidelines")}>Guidelines &amp; backtest</button>
+          <button type="button" aria-pressed={true} onClick={() => setSubView("whatif")}>What-If Simulator</button>
+        </div>
+        <WhatIfBody />
+      </div>
+    );
+  }
   if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted">Loading the guidelines…</p>;
 
   const last = p.activations.at(-1);
@@ -55,6 +68,10 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
 
   return (
     <div className="pb-policy">
+      <div className="st-seg" role="group" aria-label="Policy view">
+        <button type="button" aria-pressed={true} onClick={() => setSubView("guidelines")}>Guidelines &amp; backtest</button>
+        <button type="button" aria-pressed={false} onClick={() => setSubView("whatif")}>What-If Simulator</button>
+      </div>
       <p>{subline}</p>
       <div className="pb-bar2">
         <button type="button" className="secondary" disabled={!canWrite || preview.isPending} onClick={() => preview.mutate(draft)}>Preview</button>
