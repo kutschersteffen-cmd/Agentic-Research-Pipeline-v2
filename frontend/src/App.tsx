@@ -296,8 +296,9 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
+  const proposalDWorkbench = active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
-  const listShown = !!list && !leftHidden && !autoHideLeft;
+  const listShown = !!list && !leftHidden && !autoHideLeft && !proposalDWorkbench;
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
@@ -308,7 +309,7 @@ function App() {
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
       className={`app-shell app-shell-linear${compact ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
-      data-phone={showList ? "list" : "page"}
+      data-phone={showList && !proposalDWorkbench ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compact ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of

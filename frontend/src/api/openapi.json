@@ -46332,6 +46332,14 @@
    "ThemeWorkspace": {
     "description": "Persisted workspace state for one taxonomy.",
     "properties": {
+     "authority_sources": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Authority Sources",
+      "type": "array"
+     },
      "data_rules": {
       "items": {
        "additionalProperties": true,
@@ -46447,12 +46455,34 @@
       "title": "Regions Excluded",
       "type": "array"
      },
+     "research_state": {
+      "additionalProperties": true,
+      "title": "Research State",
+      "type": "object"
+     },
+     "reuse_cached_filings": {
+      "default": true,
+      "title": "Reuse Cached Filings",
+      "type": "boolean"
+     },
      "roles": {
       "items": {
        "type": "string"
       },
       "title": "Roles",
       "type": "array"
+     },
+     "schema_config": {
+      "additionalProperties": true,
+      "title": "Schema Config",
+      "type": "object"
+     },
+     "scope_overrides": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Scope Overrides",
+      "type": "object"
      },
      "sectors_excluded": {
       "items": {
@@ -46488,6 +46518,11 @@
       "minimum": 1.0,
       "title": "Taxonomy Version",
       "type": "integer"
+     },
+     "thesis_text": {
+      "default": "",
+      "title": "Thesis Text",
+      "type": "string"
      },
      "universe_source_id": {
       "anyOf": [
@@ -46539,6 +46574,14 @@
    "ThemeWorkspaceUpdate": {
     "description": "Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.",
     "properties": {
+     "authority_sources": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Authority Sources",
+      "type": "array"
+     },
      "data_rules": {
       "items": {
        "additionalProperties": true,
@@ -46659,12 +46702,34 @@
       "title": "Regions Excluded",
       "type": "array"
      },
+     "research_state": {
+      "additionalProperties": true,
+      "title": "Research State",
+      "type": "object"
+     },
+     "reuse_cached_filings": {
+      "default": true,
+      "title": "Reuse Cached Filings",
+      "type": "boolean"
+     },
      "roles": {
       "items": {
        "type": "string"
       },
       "title": "Roles",
       "type": "array"
+     },
+     "schema_config": {
+      "additionalProperties": true,
+      "title": "Schema Config",
+      "type": "object"
+     },
+     "scope_overrides": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Scope Overrides",
+      "type": "object"
      },
      "sectors_excluded": {
       "items": {
@@ -46696,6 +46761,11 @@
       "minimum": 1.0,
       "title": "Taxonomy Version",
       "type": "integer"
+     },
+     "thesis_text": {
+      "default": "",
+      "title": "Thesis Text",
+      "type": "string"
      },
      "universe_source_id": {
       "anyOf": [
