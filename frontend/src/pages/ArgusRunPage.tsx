@@ -126,7 +126,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   // Totals: the run's, from the summary; until it answers, the page's own.
   const runWide = summary.data && Array.isArray(summary.data.fields) && summary.data.fields.length > 0 ? summary.data : null;
   const companies = runWide ? runWide.companies : records.length;
-  const total = Math.max(companies + pending.length, progress.data?.companies.length ?? 0) * fields.length; // every company the run covers, stored or not
+  const total = Math.max(companies + pending.length, progress.data?.companies?.length ?? 0) * fields.length; // every company the run covers, stored or not
   const done = runWide ? runWide.fields.reduce((n, f) => n + f.found, 0) : records.reduce((n, r) => n + fields.filter(([id]) => hasValue(cell(r, id))).length, 0);
   const percent = total ? Math.floor((100 * done) / total) : 0;
   const matching = results.data?.total ?? 0;
