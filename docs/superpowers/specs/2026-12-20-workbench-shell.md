@@ -55,7 +55,7 @@ All rows run against the app started by `backend/scripts/e2e_stack.sh up` with t
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
 | AC-1 | dark; `#/argus`, `#/rdLab`, `#/transitionIntel` | `background-color` of `.app-shell`'s left pane element and of `main` is read in each | the left-pane value is identical in the three workspaces and the `main` value is identical in the three | holdout |
-| AC-2 | the built CSS | rules whose selector starts with `.ag-pd` or `.tl-pd` are scanned | none declares `color`, `background`, `background-color`, `border-radius`, `font`, `font-family`, `--arp-*` or `--pd-*` | unit |
+| AC-2 | `argusMeridian.css` and `themeLabProposalD.css` | every rule of both is scanned | none declares an `--arp-*` or `--pd-*` token, and none names a colour literal (hex, `rgb()`, `hsl()`), a px `border-radius` or a font family (colours, radii and fonts come from the shared tokens) | unit |
 | AC-3 | dark and light | computed `color` of body text and of `.muted` text is compared to the `background-color` of `main` on `#/argus`, `#/rdLab`, `#/transitionIntel` | WCAG contrast ≥ 4.5 in every one of the 12 combinations | holdout |
 | AC-4 | `#/argus`, `#/rdLab`, `#/transitionIntel` | `border-radius` of every visible `button, input, select, textarea` is read | 4 px | holdout |
 | AC-5 | the three workspaces | the width of the left pane element is measured | 228 px ±1 in each | holdout |
