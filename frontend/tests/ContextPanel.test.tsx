@@ -31,6 +31,7 @@ function stub(o: { role?: "analyst" | "viewer"; fail?: boolean } = {}) {
     if (url.pathname === "/api/review/items") return json({ items: [] });
     if (url.pathname === "/api/stewardship/drafts") return json({ drafts: [] });
     if (url.pathname === "/api/feeds") return json({ feeds: [] });
+    if (/\/calls$/.test(url.pathname)) return json([]); // a run page's Log pane reads the model calls as a list
     return json({});
   }));
   vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u1", name: "Alice", role: o.role ?? "analyst" });

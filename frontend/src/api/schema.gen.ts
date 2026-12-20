@@ -3921,8 +3921,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Extraction Results */
+        /**
+         * Get Extraction Results
+         * @description One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
+         *     (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
+         *     `company_id` (repeatable) narrow the rows, and `total` counts the rows that match.
+         */
         get: operations["get_extraction_results_api_extraction_runs__run_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/runs/{run_id}/results/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Extraction Results Summary
+         * @description How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
+         *     a run page needs no result rows to show its totals.
+         */
+        get: operations["get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38992,7 +39018,44 @@ export interface operations {
             query?: {
                 offset?: number;
                 limit?: number;
+                slim?: boolean;
+                needs_review?: boolean;
+                missing?: boolean;
+                company_id?: string[] | null;
             };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 run_id: string;
