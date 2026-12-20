@@ -42370,7 +42370,7 @@
       "type": "integer"
      },
      "query": {
-      "description": "Web-search syntax: quotes, OR, -word.",
+      "description": "Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.",
       "maxLength": 200,
       "minLength": 1,
       "title": "Query",
@@ -42392,6 +42392,16 @@
       "title": "Hits",
       "type": "array"
      },
+     "match": {
+      "description": "`all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.",
+      "enum": [
+       "all",
+       "any",
+       "syntax"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
      "unmapped_ids": {
       "description": "Requested company ids that name no company; they match nothing.",
       "items": {
@@ -42403,7 +42413,8 @@
     },
     "required": [
      "hits",
-     "unmapped_ids"
+     "unmapped_ids",
+     "match"
     ],
     "title": "SearchSectionsResponse",
     "type": "object"

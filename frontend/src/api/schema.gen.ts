@@ -27125,7 +27125,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Web-search syntax: quotes, OR, -word.
+             * @description Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.
              */
             query: string;
         };
@@ -27133,6 +27133,12 @@ export interface components {
         SearchSectionsResponse: {
             /** Hits */
             hits: components["schemas"]["SectionHit"][];
+            /**
+             * Match
+             * @description `all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.
+             * @enum {string}
+             */
+            match: "all" | "any" | "syntax";
             /**
              * Unmapped Ids
              * @description Requested company ids that name no company; they match nothing.

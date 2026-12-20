@@ -102,7 +102,7 @@ def test_search_resolves_company_ids_and_reports_unmapped_ones(client, docs):  #
     assert _ids(client.post(SEARCH, json={"query": "electrolyser", "company_ids": ["ISIN:DE000B00001"]})) == ["c3"]
     for unknown in ("ISIN:XX0000000000", "00000000-0000-0000-0000-000000000001"):
         resp = client.post(SEARCH, json={"query": "electrolyser", "company_ids": [unknown]})
-        assert (resp.status_code, resp.json()) == (200, {"hits": [], "unmapped_ids": [unknown]})
+        assert (resp.status_code, resp.json()) == (200, {"hits": [], "unmapped_ids": [unknown], "match": "syntax"})
 
 
 def test_search_refuses_bad_requests(client, docs):  # AC-11, AC-13, AC-28, AC-29, AC-38
