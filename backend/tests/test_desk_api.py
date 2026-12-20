@@ -227,6 +227,12 @@ def test_a_staged_review_correction_reaches_the_desk_with_its_value_and_unit(env
     assert saved["text"] == "beta · capex_total · 2025-12-31 · 1250 EUR bn · reviewed value, run r1"
 
 
+def test_a_corrected_period_end_reaches_the_desk(env):  # B2-B02, review of #711
+    _review("r1", "beta", "capex_total", 6400, ("correct", None, {"corrected_value": {"value": "1250", "period_end": "2024-12-31"}}))
+    [saved] = _saved(env.wait(env.ask(env.chat(), "capex_total")))
+    assert (saved["period_end"], saved["unit"]) == ("2024-12-31", "EUR m")
+
+
 def test_a_10k_repeating_three_years_gives_each_fact_its_period_end_year(env):  # B2-B01
     from arp.storage.xbrl_models import FactRow
     from arp.storage.xbrl_store import XbrlStore

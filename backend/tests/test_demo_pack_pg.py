@@ -160,7 +160,7 @@ def test_an_esef_package_missing_from_the_cache_is_restored_from_the_blob_store(
 
     key = "ab" + "0" * 62
     with _database("head") as dsn:
-        settings = _settings(dsn, tmp_path)
+        settings = _settings(dsn, tmp_path).model_copy(update={"cache_dir": tmp_path / "cache"})
         (tmp_path / "blob_store_dir" / key[:2]).mkdir(parents=True)
         (tmp_path / "blob_store_dir" / key[:2] / key).write_bytes(b"zip bytes")
         with transaction(dsn) as s:

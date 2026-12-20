@@ -118,7 +118,8 @@ def review_values(allowed: dict[str, set[str] | None] | None) -> list[dict]:
         value = field.get("value") if decision == "approve" else edit.get("value") if isinstance(edit, dict) else edit
         unit = (edit.get("unit") if isinstance(edit, dict) else None) or field.get("unit")
         out.append({"company_id": p["company_id"], "run_id": run_id, "item_key": item_key, "field_id": p.get("field_id"),
-                    "period_end": p.get("period_end"), "value": value, "unit": unit,
+                    "period_end": (edit.get("period_end") if isinstance(edit, dict) else None) or p.get("period_end"),
+                    "value": value, "unit": unit,
                     "decision": str(decision)})
     return out
 
@@ -287,7 +288,7 @@ def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
     for key, doc_type, path in files:
         parsed = cached_parse(store, path, parse_file_to_text_with_pages)
         # an HTML report has no pages: numbered text pages stand in, as in the document index
-        page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if path.suffix.lower() in (".htm", ".html") else [])
+        page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if path.suffix.lower() in (".htm", ".html", ".xhtml") else [])
         doc = SourceDocument(
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
             title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=page_breaks,
