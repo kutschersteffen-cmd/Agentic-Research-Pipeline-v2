@@ -50,7 +50,7 @@ def _check_issues(run_store: RunStore) -> list[dict]:
     out = []
     for m in runs:
         decisions = effective_decisions(run_store, m.run_id)
-        for row in run_store.read_results(m.run_id):
+        for row in run_store.read_check_rows(m.run_id):
             for f in row.get("fields", []):
                 key = field_item_key(row.get("issuer_key", ""), f["field_id"], period_key(f))
                 if key in seen:
