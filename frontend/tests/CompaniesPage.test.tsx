@@ -124,6 +124,12 @@ describe("the company list (AC-21..24)", () => {
     expect(rowsOf()[0].querySelector("a")!.getAttribute("href")).toBe("#/companies/h-1");
   });
 
+  it("Held says so when the user has no holdings grant, instead of an empty table", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "Requires role 'holdings_reader'" }, 403)));
+    renderPage("/companies?scope=held");
+    expect((await screen.findByRole("alert")).textContent).toContain("no access to holdings");
+  });
+
   it("shows the API error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "boom" }, 500)));
     renderPage();

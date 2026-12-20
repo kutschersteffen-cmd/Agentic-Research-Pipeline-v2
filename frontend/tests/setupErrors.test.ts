@@ -17,6 +17,14 @@ test("a service that is not set up is said in plain words, without setting names
   for (const [raw, plain] of cases) assert.equal(plainDetail(raw), plain);
 });
 
+test("a missing holdings grant is said in plain words, without the grant name", () => {
+  // B3-02: the worklist, the monitor, the holders and the like answer 403 to a user without `holdings_reader`
+  assert.equal(
+    plainDetail("Requires role 'holdings_reader'"),
+    "Your user has no access to holdings, so these figures are not shown. Ask your administrator.",
+  );
+});
+
 test("any other message is left as it is", () => {
   assert.equal(plainDetail("Keep at least one file in step 2."), "Keep at least one file in step 2.");
   assert.equal(plainDetail("ARP_STANDINS_DIR is set together with a model API key"), "ARP_STANDINS_DIR is set together with a model API key");

@@ -11,7 +11,7 @@ from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES
 
 wire()  # the capability catalog is empty until wire() ran
 
-PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
+PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver", roles=["holdings_reader"])  # as the dev sign-in: REST holdings routes need the grant
 
 
 _SHARD_WEIGHTS = os.path.join(os.path.dirname(__file__), "shard_weights.json")
@@ -112,6 +112,15 @@ def _offline_evidence_models(monkeypatch):
 
     monkeypatch.setattr(document_sections, "_tokenizer", lambda: WordTokenizer())
     monkeypatch.setattr(embeddings, "_get_model", lambda: BagOfWordsEmbedder())
+
+
+@pytest.fixture(autouse=True)
+def _fresh_evidence_caches():
+    """The evidence service keeps token data and query vectors per process; many tests replace the embedder with their
+    own vectors, so an entry of one test must never reach the next."""
+    from arp.retrieval import evidence
+
+    evidence.clear_caches()
 
 
 @pytest.fixture(autouse=True)

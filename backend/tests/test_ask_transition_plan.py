@@ -237,3 +237,12 @@ def test_a_run_that_cannot_be_read_is_skipped(run_store, monkeypatch):  # review
     called: list[int] = []
     monkeypatch.setattr(arp.ask, "_row_from_legacy_record", flaky)
     assert ask(run_store, "BASF")[0].run_id == "tp_old"
+
+
+def test_an_exact_name_in_an_older_run_beats_a_partial_name_in_a_newer_one(run_store):  # B2-C06
+    old_run(run_store, "tp_old", "2026-06-01T09:00:00+00:00", ["Eni"])
+    old_run(run_store, "tp_new", "2026-12-01T09:00:00+00:00", ["ENI Energia Iberica SA"])
+    card, _ = ask(run_store, "Eni")
+    assert (card.company, card.run_id) == ("Eni", "tp_old")
+    card, _ = ask(run_store, "Iberica")  # no exact name anywhere: the partial match still answers
+    assert card.company == "ENI Energia Iberica SA"

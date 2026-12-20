@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import json
+
+from fastapi.testclient import TestClient
+
+from arp.api.deps import settings_dep
+from arp.api.main import app
+from arp.config import Settings
 from arp.domains.transition.frameworks import seed_document
 from arp.domains.transition.scoring_architectures import (
     render_company_report_md,
@@ -45,3 +52,15 @@ def test_render_company_report_md_includes_components_and_trace() -> None:
     assert "# Executive Assessment Report — RWE AG" in md
     assert "| Ambition | 25 | 82.0 |" in md
     assert "[FIRED] Any pillar = partly -> Cap at 70" in md
+
+
+def test_report_md_needs_a_token_in_local_mode(tmp_path) -> None:  # AC-3b
+    users = tmp_path / "users.json"
+    users.write_text(json.dumps({"users": [{"token": "ta", "user_id": "u", "name": "A", "role": "analyst"}]}))
+    app.dependency_overrides.clear()  # an autouse fixture signs everyone in
+    app.dependency_overrides[settings_dep] = lambda: Settings(users_file=users, auth_mode="local")
+    try:
+        r = TestClient(app).get("/api/design-studio/frameworks/fw_climate_transition/companies/x/report.md")
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 401

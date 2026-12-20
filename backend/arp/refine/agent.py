@@ -31,6 +31,7 @@ from arp.storage.reporting_store import ReportingStore
 log = logging.getLogger(__name__)
 
 STORYLINE_CHANGED = "The storyline changed while this turn ran; nothing was saved."
+DECK_CHANGED = "The deck changed while this turn ran; nothing was saved."
 TOO_MANY_QUESTIONS = f"This RFP has more than {REFINE_MAX_QUESTIONS} questions. Name a section or question numbers."
 
 _SYSTEM = {
@@ -198,6 +199,9 @@ def _apply_deck(turn_id: int, doc_id: str, deck, document: dict, ops: list[dict]
                           before=before if edited else None, after=after if edited else None)
     if edited and saved:
         try:
+            current = store.load_deck(doc_id)  # a slide approved or edited while the model answered must not be undone
+            if current is None or current.model_dump(mode="json") != document:
+                raise ValueError(DECK_CHANGED)
             store.save_deck(doc_id, new)
             if request is not None and request_settings(request) != settings:
                 store.save_request(doc_id, request)

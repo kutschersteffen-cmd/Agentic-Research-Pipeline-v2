@@ -208,6 +208,33 @@ describe("DeskChat", () => {
     expect(reads).toBe(2);
   });
 
+  it("reads the turn again when the event stream closes without its end event", async () => {  // F1-13
+    let reads = 0;
+    routeFetch({
+      "GET /api/desk/chats/7": () => chat([{ id: 2, question: doneTurn.question }]),
+      "GET /api/desk/turns/2": () => (reads++ === 0
+        ? { ...doneTurn, status: "running", answer: null, stages: [stage("search", "running"), stage("write", "pending")] }
+        : doneTurn),
+      "GET /api/desk/turns/2/events": () => stream(`event: stage\ndata: ${JSON.stringify(stage("search", "done", 900))}\n\n`),
+    });
+    render(<DeskChat chatId="7" />);
+    expect(await screen.findByRole("heading", { name: "Acme's margin was 12%." })).toBeTruthy();
+    expect(reads).toBe(2);
+  });
+
+  it("follows the stream again when it closed while the turn still runs", async () => {  // F1-13
+    let reads = 0;
+    const running = { ...doneTurn, status: "running", answer: null, stages: [stage("search", "running"), stage("write", "pending")] };
+    routeFetch({
+      "GET /api/desk/chats/7": () => chat([{ id: 2, question: doneTurn.question }]),
+      "GET /api/desk/turns/2": () => (reads++ < 2 ? running : doneTurn),
+      "GET /api/desk/turns/2/events": () => stream(`event: stage\ndata: ${JSON.stringify(stage("search", "done", 900))}\n\n`),
+    });
+    render(<DeskChat chatId="7" />);
+    expect(await screen.findByRole("heading", { name: "Acme's margin was 12%." }, { timeout: 6000 })).toBeTruthy();
+    expect(reads).toBe(3);
+  }, 10000);
+
   it("asks a follow-up, saving a changed scope first", async () => {
     let turns = [{ id: 2, question: doneTurn.question }];
     const calls = routeFetch({
