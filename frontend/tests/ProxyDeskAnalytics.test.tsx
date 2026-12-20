@@ -929,15 +929,18 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     );
     expect(screen.queryByText("Dashboards")).toBeNull();
     expect(screen.queryByText("Fund Groups")).toBeNull();
-    expect(screen.getByText("ProxyDesk · Analytics")).toBeTruthy();
-    fireEvent.click(screen.getByText("ProxyDesk · Analytics"));
+    expect(screen.getByText("Voting Analytics")).toBeTruthy();
+    fireEvent.click(screen.getByText("Voting Analytics"));
     expect(onPick).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
+    expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
 
     rerenderList(
       <QueryClientProvider client={createQueryClient()}>
         <StewardIQList hash="#/proxybeacon" search="" onPick={onPick} />
       </QueryClientProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Expand ProxyDesk views" }));
     expect(screen.getByText("Ballots & grounding")).toBeTruthy();
   });
 });

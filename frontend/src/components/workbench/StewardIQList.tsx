@@ -6,14 +6,14 @@ import { screenMeta, WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/
 
 const PROXYBEACON_SUBS = [
   { href: "#/proxybeacon", label: "Ballots & grounding" },
-  { href: "#/proxybeacon/analytics", label: "ProxyDesk · Analytics" },
+  { href: "#/proxybeacon/analytics", label: "Voting Analytics" },
   { href: "#/proxybeacon/lab", label: "SEC lab" },
   { href: "#/proxybeacon/policy", label: "Policy & backtest" },
   { href: "#/proxybeacon/shadow", label: "Shadow & audit" },
 ] as const;
 
 /** StewardIQ's left navigation panel (Meridian × Argus Flow):
- * locked 44px head with steel square, workspace screens with live status dots & collapsible ProxyBeacon/ProxyDesk sub-tree,
+ * locked 44px head with steel square, workspace screens with live status dots & collapsible ProxyDesk sub-tree,
  * and pinned Done-when footer. */
 export function StewardIQList({ hash, onPick, statusDots }: { hash: string; search?: string; onPick: () => void; statusDots?: Record<string, ScreenDotState> }) {
   const [pbOpen, setPbOpen] = useState(true);
@@ -56,7 +56,7 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
                         <button
                           type="button"
                           className="wb-tree-toggle"
-                          aria-label={pbOpen ? "Collapse ProxyBeacon views" : "Expand ProxyBeacon views"}
+                          aria-label={pbOpen ? "Collapse ProxyDesk views" : "Expand ProxyDesk views"}
                           aria-expanded={pbOpen}
                           onClick={() => setPbOpen((v) => !v)}
                         >
@@ -65,7 +65,7 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
                       )}
                     </div>
                     {isPbLink && pbOpen && (
-                      <ol className="wb-step-tree" aria-label="ProxyBeacon views">
+                      <ol className="wb-step-tree" aria-label="ProxyDesk views">
                         {PROXYBEACON_SUBS.map((sub) => {
                           const subActive = hash === sub.href || (sub.href === "#/proxybeacon" && isProxyBeacon && hash === "#/proxybeacon/");
                           return (

@@ -14,7 +14,7 @@ import { VotingAnalytics } from "./VotingAnalytics";
 
 const TABS = [
   { id: "ballots", label: "Ballots and grounding", path: "" },
-  { id: "analytics", label: "Analytics & Studio", path: "/analytics" },
+  { id: "analytics", label: "Voting Analytics", path: "/analytics" },
   { id: "lab", label: "SEC lab", path: "/lab" },
   { id: "policy", label: "Policy and backtest", path: "/policy" },
   { id: "shadow", label: "Shadow and audit", path: "/shadow" },
@@ -48,7 +48,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
         <a className="st-ghost" href="#/whatif">What-If Simulator</a>
       </ArgusScreenHead>
       <KpiStrip />
-      <nav className="pb-tabs st-seg" aria-label="ProxyBeacon">
+      <nav className="pb-tabs st-seg" aria-label="ProxyDesk">
         {TABS.map((t) => (
           <a key={t.id} href={`#/proxybeacon${t.path}${query}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
         ))}

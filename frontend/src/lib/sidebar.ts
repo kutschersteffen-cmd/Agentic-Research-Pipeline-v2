@@ -109,7 +109,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     title: "StewardIQ",
     links: [
       ["#/engagements", "Engagements"],
-      ["#/proxybeacon", "ProxyBeacon"],
+      ["#/proxybeacon", "ProxyDesk"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
     ],
