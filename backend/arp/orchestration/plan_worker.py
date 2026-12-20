@@ -10,7 +10,10 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from sqlalchemy import text
+
 from arp.config import Settings, get_settings
+from arp.db.engine import get_engine
 from arp.db.session import require_dsn
 from arp.job_runtime.jobs import RunBusy, enqueue, has_active_job
 from arp.orchestration import plan_spec
@@ -24,6 +27,14 @@ _running: set[asyncio.Task] = set()  # strong refs: the plan worker's task is ne
 def enqueue_plan(store: PlanStore, plan_id: str) -> int:
     """Queues the plan's `plan_run` job. Raises RunBusy when the plan already has an active one."""
     return enqueue(store.dsn, "plan_run", {"plan_id": plan_id})
+
+
+def active_plan_jobs(store: PlanStore, plan_id: str) -> list[int]:
+    """The ids of the plan's `queued` or `running` `plan_run` job (at most one)."""
+    with get_engine(store.dsn).connect() as conn:
+        return [r[0] for r in conn.execute(text(
+            "SELECT id FROM jobs WHERE kind = 'plan_run' AND status IN ('queued', 'running') AND params->>'plan_id' = :id"),
+            {"id": plan_id})]
 
 
 def scan(store: PlanStore, reviewed: ReviewedFn) -> list[str]:

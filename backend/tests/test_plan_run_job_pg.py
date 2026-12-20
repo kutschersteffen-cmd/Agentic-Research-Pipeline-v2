@@ -191,3 +191,24 @@ def test_the_cli_run_and_the_scan_start_each_step_once(store, pg, monkeypatch):
     thread.join(20)
     assert result[0].stdout.strip() == "done"
     assert dict(stubs.starts) == {1: 1, 2: 1, 3: 1}
+
+
+def test_the_cli_waits_for_a_job_the_scan_queued_first(store, monkeypatch):
+    from typer.testing import CliRunner
+
+    from arp.cli import plan as plan_cli
+
+    plan_id = _approved(store)
+    stubs = P3Stubs()
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda _settings: (stubs.steps(), lambda c: True))
+    monkeypatch.setattr(plan_cli, "_runtime", lambda: (stubs.steps(), lambda c: True))
+    queue = plan_worker.enqueue_plan
+
+    def scan_was_first(store, plan_id):
+        queue(store, plan_id)  # the leader's scan queued the job between the CLI's claim and its own enqueue
+        raise RunBusy(plan_id)
+
+    monkeypatch.setattr(plan_worker, "enqueue_plan", scan_was_first)
+    result = CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])
+    assert (result.exit_code, result.stdout.strip()) == (0, "done")
+    assert dict(stubs.starts) == {1: 1, 2: 1, 3: 1}
