@@ -71,7 +71,10 @@
 .wb-proc-step:hover { background: var(--arp-hover); }
 .wb-proc-step[data-active="true"] { background: var(--arp-sel); }
 .wb-proc-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--arp-ghostEdge); }
-.wb-proc-dot[data-state="active"] { background: var(--arp-run); }
+.wb-proc-dot[data-state="active"], .wb-proc-dot[data-state="run"] { background: var(--arp-run); }
+.wb-proc-dot[data-state="done"] { background: var(--arp-green); }
+.wb-proc-dot[data-state="warn"] { background: var(--arp-amber); }
+.wb-proc-dot[data-state="fail"] { background: var(--arp-red); }
 .wb-proc-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .wb-list li a.wb-proc-link { display: block; min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-list li a.wb-proc-link:hover, .wb-list li a.wb-proc-link[aria-current="page"] { background: none; }
@@ -87,6 +90,7 @@
 .wb-step-dot { position: absolute; left: -20px; display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--arp-ghostEdge); background: var(--arp-rail); font: 700 8px/1 var(--font-mono); color: var(--arp-ground); }
 .wb-step-tree li[data-state="done"] .wb-step-dot { border-color: var(--arp-green); background: var(--arp-green); }
 .wb-step-tree li[data-state="now"] .wb-step-dot { border-color: var(--arp-run); background: var(--arp-run); }
+.wb-flow-nest { margin: 6px 0 8px 14px; padding-left: 12px; border-left: 1px solid var(--arp-line); }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
