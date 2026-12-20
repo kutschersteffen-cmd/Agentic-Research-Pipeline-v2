@@ -644,7 +644,7 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 
 
 /* ---- Left pane (in the shell's left column, .wb-list) and the inspector panes (in the context panel) ---- */
-.tl-pd-left.wb-list { min-height: 0; padding: 0; overflow: hidden; color: var(--arp-ink); font: 400 12.5px/1.5 var(--font-sans); }
+.tl-pd-left.wb-list { padding: 0; overflow: hidden; color: var(--arp-ink); font: 400 12.5px/1.5 var(--font-sans); }
 .tl-pd-left.wb-list .tl-pd-pane-head h2 { padding: 0; }
 .tl-pd-pane { color: var(--arp-ink); font: 400 12.5px/1.5 var(--font-sans); }
 .tl-pd-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }

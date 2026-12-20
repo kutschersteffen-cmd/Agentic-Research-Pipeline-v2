@@ -448,7 +448,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   // The inspector's panes keep their state here, so the selection holds only stable hosts (see PanelHost) and repeats nothing.
   const inGlasbox = screen === "glasbox";
   const contextSelection = useMemo<PanelSelection>(() => ({
-    title: selectedCandidate?.label ?? "Theme Lab",
+    title: selectedCandidate?.label ?? "Inspector",
     detail: selectedCandidate ? flagLine(selectedCandidate) : undefined,
     tabs: {},
     panes: [
