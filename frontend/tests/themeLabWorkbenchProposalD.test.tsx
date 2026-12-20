@@ -335,27 +335,38 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
 
     // Research 5-step workflow
-    fireEvent.click(screen.getByRole("button", { name: "Research" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Research →" }));
+    expect(screen.getByRole("heading", { name: "1. Select Questions", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Core IC Thesis" }));
     fireEvent.change(screen.getByLabelText("Custom research question"), { target: { value: "Ir supply shock?" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add Question" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Design & Method →" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Next: Design & Method →" })[0]);
+    expect(screen.getByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Next: Design & Method →" })[0]);
     fireEvent.change(screen.getByLabelText("Target MW scale"), { target: { value: "1000" } });
     fireEvent.click(screen.getByRole("button", { name: "Reset Formula" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Execute Research →" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Next: Execute Research →" })[0]);
+    expect(screen.getByRole("heading", { name: "3. Execute Research", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Execute Research Plan ($0)" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Findings & Evidence →" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
+    expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
     expect(screen.getByText("450 kg")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Inspect Source" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Next: Memo & Hypothesis →" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
+    expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
     fireEvent.click(screen.getByRole("button", { name: "Save Memo" }));
     fireEvent.click(screen.getByRole("button", { name: "Load" }));
     fireEvent.click(screen.getByRole("button", { name: "Export Markdown" }));
     expect(screen.getByText(/# Research Memo/)).toBeTruthy();
 
-    // Glasbox Batch
+    // Glasbox Batch + Pipeline Waterfall & Done Right Pane tabs
     fireEvent.click(screen.getByRole("button", { name: "Glasbox Batch" }));
+    expect(screen.getByText("PIPELINE")).toBeTruthy();
+    expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Done \(/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Waterfall" }));
     fireEvent.click(screen.getByRole("button", { name: "Advance Stage →" }));
     fireEvent.click(screen.getByRole("button", { name: "Retry Issuer" }));
 
@@ -369,17 +380,25 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
-    // Role switch cycle
+    // Role switch cycle + Publish Theme + Builder ← Back + Brand mark return to Overview
+    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
+    expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
     expect(screen.getByRole("button", { name: "Switch role" }).textContent).toContain("Approver");
-  });
+    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
+    fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
+    expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
+  }, 15_000);
 
-  it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and handles backend errors gracefully", async () => {
+  it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and opens Active Research Theme in Builder", async () => {
     renderWorkbench();
 
-    // Open in Builder from Radar row + switch back to Activity lens + click Upload PDF button
-    expect(await screen.findByText("Solid-state batteries")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open in Builder" }));
+    // Active Research Themes table row + Builder → button
+    expect(await screen.findByRole("table", { name: "Active Research Themes" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    expect(screen.getByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Risk" }));
     fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
     fireEvent.click(screen.getByRole("button", { name: "Upload PDF" }));

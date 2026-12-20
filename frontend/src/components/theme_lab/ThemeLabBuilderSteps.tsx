@@ -782,112 +782,117 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
+            flexDirection: "column",
             gap: 8,
             paddingBottom: 10,
             borderBottom: "1px solid var(--pd-line)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="tl-pd-seg" role="tablist" aria-label="Step 2 view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={step2Tab === "graph"}
-                className={step2Tab === "graph" ? "on" : ""}
-                onClick={() => setStep2Tab("graph")}
-              >
-                Graph ({graphNodes.length} acts)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={step2Tab === "schema"}
-                className={step2Tab === "schema" ? "on" : ""}
-                onClick={() => setStep2Tab("schema")}
-              >
-                Schema ({schemaStats.fieldCount} fields)
-              </button>
-            </div>
-            <span className={`tl-pd-pill ${schemaConfig.status === "Released" ? "ok" : "warn"}`}>
-              Schema: {schemaConfig.status}
-            </span>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {step2Tab === "graph" ? (
-              <>
-                <div className="tl-pd-seg" aria-label="Connected issuers mode">
-                  {(["all", "selected", "off"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      className={graphCompanyMode === m ? "on" : ""}
-                      onClick={() => setGraphCompanyMode(m)}
-                    >
-                      {m === "all" ? "Issuers: All" : m === "selected" ? "Sel" : "Off"}
-                    </button>
-                  ))}
-                </div>
-                <div className="tl-pd-seg" aria-label="Direction filter">
-                  {(["Upstream", "Both", "Downstream"] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      className={graphDirection === d ? "on" : ""}
-                      onClick={() => setGraphDirection(d)}
-                    >
-                      {d === "Upstream" ? "Up" : d === "Downstream" ? "Down" : "Both"}
-                    </button>
-                  ))}
-                </div>
-                <div className="tl-pd-seg" aria-label="Status filter">
-                  {(["All", "Approved", "Proposed"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      className={graphStatusFilter === s ? "on" : ""}
-                      onClick={() => setGraphStatusFilter(s)}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="tl-pd-seg" role="tablist" aria-label="Step 2 view">
                 <button
                   type="button"
-                  className="tl-pd-btn pri"
-                  disabled={readOnly || synthesizing}
-                  onClick={onSynthesizeGraph}
+                  role="tab"
+                  aria-selected={step2Tab === "graph"}
+                  className={step2Tab === "graph" ? "on" : ""}
+                  onClick={() => setStep2Tab("graph")}
                 >
-                  {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
+                  Graph ({graphNodes.length} acts)
                 </button>
-                {activeTheme && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={step2Tab === "schema"}
+                  className={step2Tab === "schema" ? "on" : ""}
+                  onClick={() => setStep2Tab("schema")}
+                >
+                  Schema ({schemaStats.fieldCount} fields)
+                </button>
+              </div>
+              <span className={`tl-pd-pill ${schemaConfig.status === "Released" ? "ok" : "warn"}`}>
+                Schema: {schemaConfig.status}
+              </span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {step2Tab === "graph" ? (
+                <>
+                  <button
+                    type="button"
+                    className="tl-pd-btn pri"
+                    disabled={readOnly || synthesizing}
+                    onClick={onSynthesizeGraph}
+                  >
+                    {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
+                  </button>
+                  {activeTheme && (
+                    <a
+                      href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
+                      className="tl-pd-btn"
+                    >
+                      Advanced Graph &amp; NACE Coder →
+                    </a>
+                  )}
+                </>
+              ) : (
+                <>
+                  {schemaConfig.status !== "Released" && (
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
+                      Release Schema
+                    </button>
+                  )}
                   <a
-                    href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
+                    href={activeTheme ? `#/taxonomy/theme/${encodeURIComponent(activeTheme.taxonomy_id)}/schema` : "#/taxonomy"}
                     className="tl-pd-btn"
                   >
-                    Advanced Graph &amp; NACE Coder →
+                    Open in Schema Workbench →
                   </a>
-                )}
-              </>
-            ) : (
-              <>
-                {schemaConfig.status !== "Released" && (
-                  <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
-                    Release Schema
-                  </button>
-                )}
-                <a
-                  href={activeTheme ? `#/taxonomy/theme/${encodeURIComponent(activeTheme.taxonomy_id)}/schema` : "#/taxonomy"}
-                  className="tl-pd-btn"
-                >
-                  Open in Schema Workbench →
-                </a>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
+
+          {step2Tab === "graph" && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <div className="tl-pd-seg" aria-label="Connected issuers mode">
+                {(["all", "selected", "off"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={graphCompanyMode === m ? "on" : ""}
+                    onClick={() => setGraphCompanyMode(m)}
+                  >
+                    {m === "all" ? "Issuers: All" : m === "selected" ? "Sel" : "Off"}
+                  </button>
+                ))}
+              </div>
+              <div className="tl-pd-seg" aria-label="Direction filter">
+                {(["Upstream", "Both", "Downstream"] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={graphDirection === d ? "on" : ""}
+                    onClick={() => setGraphDirection(d)}
+                  >
+                    {d === "Upstream" ? "Up" : d === "Downstream" ? "Down" : "Both"}
+                  </button>
+                ))}
+              </div>
+              <div className="tl-pd-seg" aria-label="Status filter">
+                {(["All", "Approved", "Proposed"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={graphStatusFilter === s ? "on" : ""}
+                    onClick={() => setGraphStatusFilter(s)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {step2Tab === "graph" ? (
@@ -1136,7 +1141,16 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   <td>
                     <button
                       type="button"
-                      style={{ background: "none", border: "none", padding: 0, fontWeight: 600, cursor: "pointer" }}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        textAlign: "left",
+                        cursor: "pointer",
+                        color: "var(--pd-ink)",
+                      }}
                       onClick={() => toggleExpandCompany(co.id)}
                     >
                       {expanded ? "▾ " : "▸ "}
