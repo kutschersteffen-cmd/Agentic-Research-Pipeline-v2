@@ -6,8 +6,6 @@
   --ag-r-sheet: 4px;
   --ag-left-w: 228px;
   --ag-right-w: 340px;
-  --pad-x: 22px;
-  --pad-y: 16px;
 
   display: flex;
   flex-direction: column;
