@@ -13,7 +13,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import cast, column as sql_column, delete, func, literal, select, union_all, update
+from sqlalchemy import cast, delete, func, literal, select, union_all, update
+from sqlalchemy import column as sql_column
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
