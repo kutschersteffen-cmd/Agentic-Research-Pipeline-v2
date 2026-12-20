@@ -22,9 +22,10 @@ API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's 
 OUT = Path(os.environ.get("ARP_JOURNEY_OUT") or Path(tempfile.gettempdir()) / "arp-journeys")
 TOKEN = "t_approver1"  # config/users.e2e.json
 RUN = "extraction_ab475b6f3b99"  # a completed showcase run of the demo pack: 9 companies, 648 values, review items
-CRASH = "This screen stopped working"
+CRASH = re.compile(r"(This screen|The app) stopped working")  # the page boundary, and the root one of PR #717
 BAD_TEXT = re.compile(r"\[object Object\]|Traceback \(most recent|Internal Server Error|\bNaN\b")
-REACT_LOOP = re.compile(r"Minified React error|Maximum update depth|The above error occurred")
+# the last one is the panel-selection guard of PR #717: a page that publishes its panel on every render (a render loop that no longer crashes)
+REACT_LOOP = re.compile(r"Minified React error|Maximum update depth|The above error occurred|Context panel: .* is published on every render")
 
 
 def api(path: str, token: str = TOKEN):
@@ -79,9 +80,9 @@ class Walker:
                 res, note = "FAIL", str(e).split("\n")[0][:300]
             self.page.wait_for_timeout(600)
             problems = self.events[before:]
-            if self.page.locator(f"text={CRASH}").count():
+            if self.page.get_by_text(CRASH).count():
                 self.crashed, res = True, "FAIL"
-                problems = [CRASH, *problems]
+                problems = ["crash screen: the screen stopped working", *problems]
             text = self.page.evaluate("document.body.innerText")
             if bad := BAD_TEXT.search(text):
                 problems = [f"text on screen: {bad.group(0)}", *problems]

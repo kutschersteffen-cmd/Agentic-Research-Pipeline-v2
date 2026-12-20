@@ -7,7 +7,7 @@ Test paths are under `backend/tests/`.
 
 The first eight rows are a CI job, **Journeys (demo pack)** (marker `journey`): the real demo pack, a real browser at
 1440 and 390 px, the model stand-ins (`e2e/journeys/standins/`, no key), no `page.route`. After every step it checks for the
-"This screen stopped working" screen, a page error, an API answer >= 500 and `[object Object]` / `NaN` in the text; after
+"This screen stopped working" screen (or the root "The app stopped working"), a panel guard message of the render-loop kind, a page error, an API answer >= 500 and `[object Object]` / `NaN` in the text; after
 every save it reloads and reads the stored state from the API. It runs on a PR that touches `frontend/src`, the API routers
 or the journey tests, nightly on main, and by hand (Actions -> CI -> Run workflow). A failed step does not stop the journey:
 the CI job summary lists each journey and width as `walked` or the steps that failed; the artifact `journeys` holds the
