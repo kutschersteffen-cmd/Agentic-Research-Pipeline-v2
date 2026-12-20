@@ -476,9 +476,10 @@ async def restart_run(
 
 
 SLIM_FIELD_KEYS = (
-    "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "basis", "confidence", "grounded",
+    "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
     "conflicting_sources", "route", "corrections",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
+SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 
 
 def _slim(row: dict) -> dict:
@@ -486,7 +487,8 @@ def _slim(row: dict) -> dict:
     fields = []
     for f in row["fields"]:
         cites = f.get("citations", [])
-        fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [c for c in cites if c.get("grounded")][:1] or cites[:1]})
+        best = [c for c in cites if c.get("grounded")][:1] or cites[:1]
+        fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
     return row | {"fields": fields}
 
 
@@ -496,7 +498,7 @@ def get_extraction_results(
     company_id: Annotated[list[str] | None, Query()] = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
-    (a page is then a few kB per company, not hundreds); `needs_review`, `missing` (a field holds no value) and
+    (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
     `company_id` (repeatable) narrow the rows, and `total` counts the rows that match."""
     total, rows = run_store.read_results_page(run_id, offset, limit, needs_review=needs_review, missing=missing, company_ids=company_id)
     names = run_field_names(run_store, run_id)

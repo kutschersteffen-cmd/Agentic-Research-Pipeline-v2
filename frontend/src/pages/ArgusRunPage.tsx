@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
@@ -97,8 +97,11 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     refetchInterval: live ? POLL_MS : false,
     placeholderData: keepPreviousData,
   });
-  // The run's totals are counted in SQL: once when the page opens, again when the run stops being live.
-  const summary = useQuery({ queryKey: ["run", runId, "results-summary", live], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
+  // The run's totals are counted in SQL: when the page opens, and again whenever a company is stored or the run stops being live
+  // (one at a time: a refresh asked while one is running joins it).
+  const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
+  const finished = (progress.data?.companies ?? []).filter((c) => companyStatus(c) === "completed").length;
+  useEffect(() => { void queryClient.refetchQueries({ queryKey: ["run", runId, "results-summary"] }, { cancelRefetch: false }); }, [queryClient, runId, live, finished]);
 
   // The page's records with fields, the field columns (the run's, else the page's), each company's best cell per field.
   const grid = useMemo(() => {
@@ -123,7 +126,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   // Totals: the run's, from the summary; until it answers, the page's own.
   const runWide = summary.data && Array.isArray(summary.data.fields) && summary.data.fields.length > 0 ? summary.data : null;
   const companies = runWide ? runWide.companies : records.length;
-  const total = (companies + pending.length) * fields.length;
+  const total = Math.max(companies + pending.length, progress.data?.companies.length ?? 0) * fields.length; // every company the run covers, stored or not
   const done = runWide ? runWide.fields.reduce((n, f) => n + f.found, 0) : records.reduce((n, r) => n + fields.filter(([id]) => hasValue(cell(r, id))).length, 0);
   const percent = total ? Math.floor((100 * done) / total) : 0;
   const matching = results.data?.total ?? 0;
@@ -134,7 +137,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f) => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
   const at = picked ?? firstCited;
   const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
-  // The page's rows are slim; the picked value's panel shows how it is stored, so that one company is read in full.
+  // The page's rows are slim (no quotes, checks or notes); the picked value's panel shows how it is stored, so that one company is read in full.
   const fullRecord = useQuery({
     queryKey: ["run", runId, "result", at?.company],
     queryFn: () => api.getExtractionResultsPage(runId, { limit: 1, company_id: [at?.company ?? ""] }),
@@ -142,7 +145,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     staleTime: Infinity, // a stored company's row does not change
     select: (d) => d.results[0],
   }).data;
-  const pickedField = pickedRecord && at ? (fullRecord?.fields.find((f) => f.field_id === at.field) ?? cell(pickedRecord, at.field)) : undefined;
+  const pickedField = pickedRecord && at ? fullRecord?.fields.find((f) => f.field_id === at.field) : undefined;
   useOpenPanel(!!pickedField); // below 1600 px too: the value and its document are what this page is for; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };

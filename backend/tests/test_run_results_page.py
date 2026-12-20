@@ -55,7 +55,7 @@ def test_a_slim_page_keeps_the_values_and_the_best_citation_only(run_store):
     slim = _get("results", slim=True).json()["results"][0]["fields"][0]
     assert slim["value"] == 100 and slim["field_name"] == "Field f1" and slim["corrections"] == []
     assert "checks" not in slim and "alternatives" not in slim
-    assert slim["citations"] == [{"doc_id": "d2", "page": 7, "quote": "q2", "grounded": True}]  # the grounded one, not the first
+    assert slim["citations"] == [{"doc_id": "d2", "page": 7, "grounded": True}]  # the grounded one, not the first, without its quote
     assert len(_get("results", slim=True).text) < len(_get("results").text) / 5
 
 

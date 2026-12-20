@@ -170,14 +170,15 @@ class RunStore:
     ) -> tuple[int, list[dict]]:
         """`(total, rows)`: the rows `offset` to `offset + limit` of `read_results`, cut in SQL, and how many rows match.
         `needs_review`: only rows flagged for review; `missing`: only rows with a field that holds no value;
-        `company_ids`: only these companies' rows. The filters are ANDed; none: every row."""
+        `company_ids`: only these companies' rows (an extraction row's `result_key` is its company, so the large result is not read).
+        The filters are ANDed; none: every row."""
         where = [RunResult.run_id == run_id]
         if needs_review:
             where.append(RunResult.result["needs_review"].as_boolean().is_(True))
         if missing:
             where.append(func.jsonb_path_exists(RunResult.result, cast("$.fields[*] ? (@.value == null || !exists(@.value))", JSONPATH)))
         if company_ids is not None:
-            where.append(RunResult.result["company_id"].astext.in_(company_ids))
+            where.append(RunResult.result_key.in_(company_ids))
         with self._tx(run_id) as s:
             total = s.scalar(select(func.count()).select_from(RunResult).where(*where)) or 0
             rows = list(s.scalars(select(RunResult.result).where(*where).order_by(RunResult.id).offset(offset).limit(limit)))
