@@ -574,6 +574,12 @@ def _name_scope(name: str, meetings: list[VoteMeetingModel], names: dict[str, st
     return {"query": name, "matched_issuers": sorted(issuers)[:10], "meetings": len(meetings)}
 
 
+def _is_override(r: dict[str, Any]) -> bool:
+    return bool(r.get("override_reason") or (
+        r.get("policy_direction") and r.get("final_direction") and r["policy_direction"] != r["final_direction"]
+    ))
+
+
 def _pct(part: int, whole: int) -> float:
     return round(part / whole * 100, 2) if whole else 0.0
 
@@ -637,7 +643,8 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "against_management_by_category": dict(Counter(c for r in against for c in (r.get("categories") or [])).most_common(10)),
         "notable": [
             {"issuer": r.get("issuer_name"), "meeting_date": r.get("meeting_date"), "description": _clip(r.get("description"), 200),
-             "vote": r.get("vote"), "management_recommendation": r.get("management_recommendation"), "categories": r.get("categories")}
+             "vote": r.get("vote"), "management_recommendation": r.get("management_recommendation"), "categories": r.get("categories"),
+             "override": _is_override(r)}
             for r in notable
         ],
         "total_items": len(rows),
@@ -646,9 +653,7 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "against_count": vote_counts.get("AGAINST", 0),
         "abstain_count": vote_counts.get("ABSTAIN", 0),
         "against_management_count": sum(1 for r in rows if r.get("against_management")),
-        "override_count": sum(1 for r in rows if r.get("override_reason") or (
-            r.get("policy_direction") and r.get("final_direction") and r["policy_direction"] != r["final_direction"]
-        )),
+        "override_count": sum(1 for r in rows if _is_override(r)),
         "linked_to_engagement_count": sum(1 for r in rows if r.get("linked_objectives")),
         "by_company": dict(by_company.most_common(25)),
         "by_category": dict(by_category.most_common(25)),
