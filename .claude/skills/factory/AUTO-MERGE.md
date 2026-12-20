@@ -24,6 +24,9 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
    (evaluator)` with an `Evidence review (factory)` that says `Verdict: pass`;
 5. GitHub shows it mergeable, with no conflict; if it refuses the merge as out of date, the dispatcher
    asks the builder to merge `origin/main` in and reads the gates again once green.
+   A PR that adds or changes an Alembic revision must contain `origin/main`: `Backend (lint + tests)` (gate 2) fails
+   it otherwise. If `main` moved since that check ran, the dispatcher has the builder merge `origin/main` in and
+   waits for a fresh green run before merging.
 
 It then tells the owner one line: PR, title, risk label, short SHA, plus `main has failing hidden tests:
 issue #<n>` while a `Nightly Holdout failed` issue is open. If `main` goes red afterwards, the Main guard

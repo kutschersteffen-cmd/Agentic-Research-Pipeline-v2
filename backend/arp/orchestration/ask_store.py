@@ -22,11 +22,11 @@ class AskStore:
 
         self.engine = get_engine(dsn)
 
-    def is_thread(self, thread_id: str) -> bool:
-        """True when `thread_id` is a thread's first ask; a follow-up's id is not a thread."""
+    def is_thread(self, thread_id: str, owner: str | None = None) -> bool:
+        """True when `thread_id` is a thread's first ask (a follow-up's id is not a thread), and, given `owner`, theirs."""
         with Session(self.engine) as s:
             ask = s.get(AgentAsk, thread_id)
-            return ask is not None and ask.thread_id == ask.id
+            return ask is not None and ask.thread_id == ask.id and (owner is None or ask.asked_by == owner)
 
     def exists(self, ask_id: str) -> bool:
         with Session(self.engine) as s:
@@ -71,11 +71,12 @@ class AskStore:
             return [{**{c.name: getattr(rows[i], c.name) for c in AgentAsk.__table__.columns},
                      "plans": plans.get(i, []), "explorations": explorations.get(i, [])} for i in ids]
 
-    def threads(self) -> list[dict[str, Any]]:
-        """One row per thread, newest first by its first ask's `created_at`."""
+    def threads(self, owner: str | None = None) -> list[dict[str, Any]]:
+        """One row per thread, newest first by its first ask's `created_at`; given `owner`, only the threads they started."""
         with Session(self.engine) as s:
             asks = s.scalars(select(AgentAsk).order_by(AgentAsk.created_at)).all()
         counts = Counter(a.thread_id for a in asks)
         newest = {a.thread_id: a for a in asks}  # oldest first, so the last one written is the thread's newest
         return [{"thread_id": a.id, "title": a.question[:60], "status": "answered" if newest[a.id].error is None else "failed",
-                 "created_at": a.created_at, "asks": counts[a.id]} for a in reversed(asks) if a.thread_id == a.id]
+                 "created_at": a.created_at, "asks": counts[a.id]}
+                for a in reversed(asks) if a.thread_id == a.id and (owner is None or a.asked_by == owner)]

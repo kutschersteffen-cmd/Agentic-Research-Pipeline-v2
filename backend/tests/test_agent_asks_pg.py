@@ -12,6 +12,7 @@ from arp.db.plan_models import AgentAsk
 from arp.db.postgres import get_engine
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_store import PlanStore
+from tests.conftest import PRINCIPAL
 from tests.plan_fixtures import planned, universe
 from tests.test_api_ask import ERROR_DETAIL, audit, env, routing, script  # noqa: F401  (env is a fixture)
 
@@ -129,6 +130,20 @@ def test_portfolio_ask_without_the_grant_is_stored_with_that_reason(env, pg):  #
     assert (body["tool"], body["response"], body["error"]) == (None, None, "Requires role 'holdings_reader'")
 
 
+def test_ask_threads_belong_to_the_user_who_started_them(env, pg):  # noqa: F811 - B3 hand-off: threads were everyone's
+    script(env, AskRouting=[routing("none"), routing("none")])
+    mine = post(env, "my question").json()["thread_id"]
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u_other", name="Other", role="analyst")
+    assert env["client"].get("/api/agent/ask-threads").json() == []
+    assert env["client"].get("/api/agent/asks", params={"thread_id": mine}).status_code == 404
+    assert post(env, "chime in", mine).status_code == 404  # no follow-up into someone else's thread
+    theirs = post(env, "their question").json()["thread_id"]
+    assert [t["thread_id"] for t in env["client"].get("/api/agent/ask-threads").json()] == [theirs]
+    app.dependency_overrides[current_user] = lambda: PRINCIPAL
+    assert [t["thread_id"] for t in env["client"].get("/api/agent/ask-threads").json()] == [mine]
+    assert [a["question"] for a in env["client"].get("/api/agent/asks", params={"thread_id": mine}).json()] == ["my question"]
+
+
 def test_refused_requests_leave_no_audit_row(env):  # noqa: F811 - AC-71f
     script(env, AskRouting=[routing("none")])
     assert post(env, "x", ZERO).status_code == 404
@@ -141,7 +156,7 @@ def test_refused_requests_leave_no_audit_row(env):  # noqa: F811 - AC-71f
 
 def test_history_text_is_cut_to_1000_characters(env, pg):  # noqa: F811 - AC-71g
     long = "".join(chr(ord("a") + i % 26) for i in range(1200))
-    AskStore(pg).add(thread_id=None, question="q", asked_by="dev", tool="none", standalone_question=long)
+    AskStore(pg).add(thread_id=None, question="q", asked_by=PRINCIPAL.user_id, tool="none", standalone_question=long)
     t = AskStore(pg).threads()[0]["thread_id"]
     script(env, AskRouting=[routing("none")])
     r = post(env, "follow", t)
