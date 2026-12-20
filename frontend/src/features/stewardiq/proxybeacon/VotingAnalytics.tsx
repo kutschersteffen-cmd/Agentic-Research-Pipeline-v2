@@ -1095,10 +1095,10 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     <span
                       className="vs-mono"
                       style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "3px 10px",
-                        borderRadius: 999,
+                        fontSize: 10.5,
+                        fontWeight: 600,
+                        padding: "2px 7px",
+                        borderRadius: 2,
                         border: `1px solid ${persistenceColor}`,
                         color: persistenceColor,
                         background: `color-mix(in srgb, ${persistenceColor} 8%, transparent)`,
