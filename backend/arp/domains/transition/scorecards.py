@@ -8,7 +8,7 @@ import uuid
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from arp.db.postgres_models import ScorecardModel
 from arp.domains.transition.audit import company_audit
@@ -116,6 +116,7 @@ def new_version(project_id: str, scorecard_id: str, body: dict | None, by: str, 
     if columns is None and body:
         columns = _columns(parse_definition(_definition_of(body), for_save=True))
     with tx() as session:
+        _lock(session, scorecard_id)
         rows = _rows(session, project_id, scorecard_id)
         latest = rows[-1]
         columns = columns or _copy_of(latest)
@@ -126,7 +127,14 @@ def new_version(project_id: str, scorecard_id: str, body: dict | None, by: str, 
         return _version(row)
 
 
+def _lock(session, scorecard_id: str) -> None:
+    """One writer per scorecard until the transaction ends: an edit and a ratify, or two new versions, cannot both read
+    the same draft (READ COMMITTED would let each write its own columns, or both pick `latest + 1`)."""
+    session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"scorecard:{scorecard_id}"))))
+
+
 def _one(session, project_id: str, scorecard_id: str, version: int) -> ScorecardModel:
+    _lock(session, scorecard_id)
     row = next((r for r in _rows(session, project_id, scorecard_id) if r.version == version), None)
     if row is None:
         raise NotFound(f"scorecard {scorecard_id} has no version {version}")

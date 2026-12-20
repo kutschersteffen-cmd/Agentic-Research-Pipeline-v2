@@ -20,7 +20,7 @@ from arp.core.csv_safe import csv_text
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
-from arp.domains.transition.argus_values import COUNTED, argus_companies, citations
+from arp.domains.transition.argus_values import COUNTED, argus_companies, citations, refs_of
 from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.ratings_engine import Definition2, evaluate, metrics_of, sorted_bands
 from arp.domains.transition.scorecard.definition import IndicatorSpec, ScorecardDefinition, scale_of
@@ -34,7 +34,7 @@ from arp.domains.transition.scorecards import (
 )
 from arp.domains.transition.scorecards import new_version as new_scorecard_version
 from arp.domains.transition.scorecards import update_version as update_scorecard_version
-from arp.domains.transition.store import Forbidden, Invalid, NotFound, tx
+from arp.domains.transition.store import Conflict, Forbidden, Invalid, NotFound, tx
 
 RATINGS = "ratings"  # project_id of the rows kept in `scorecards`: not a Transition project, so no project check
 _METRIC_TYPES = ("number", "currency_amount", "percentage", "boolean", "enum")
@@ -269,7 +269,7 @@ def _rows2(definition: Definition2, covered: dict[str, dict], with_citations: bo
     for ref, company in covered.items():
         r = results[ref]
         coverage = _coverage(r["sourced"], total)
-        override = overrides.get(ref)
+        override = next((overrides[k] for k in (ref, *company.get("aliases", [])) if k in overrides), None)
         approved = override is not None and override["status"] == "approved"
         rows.append({
             "issuer_ref": ref, "company": company["company"], "score": r["score"],
@@ -409,13 +409,14 @@ def diff(rating_id: str, version: int, against: int) -> dict:
 def by_company(issuer_ref: str) -> list[dict]:
     """The latest ratified version of every rating that covers the company, by rating name."""
     out = []
+    refs = refs_of(issuer_ref)  # the company under any of its keys
     for rating in list_scorecards(RATINGS):
         ratified = [v for v in rating["versions"] if v["status"] == "ratified"]
         if not ratified:
             continue
         latest = max(ratified, key=lambda v: v["version"])
         rows = _envelope(_parsed(latest["definition"]), rating["id"], latest["version"], with_citations=False)["companies"]
-        if row := next((r for r in rows if r["issuer_ref"] == issuer_ref), None):
+        if row := next((r for r in rows if r["issuer_ref"] in refs), None):
             out.append({"rating_id": rating["id"], "name": rating["name"], "version": latest["version"],
                         "letter": row["letter"], "score": row["score"], "provisional": row["provisional"]})
     return sorted(out, key=lambda e: e["name"])
@@ -434,6 +435,14 @@ def _overrides(rating_id: str, version: int) -> dict[str, dict]:
     return _docs().get(_doc_key(rating_id, version)) or {}
 
 
+def _stored_key(doc: dict | None, issuer_ref: str) -> str:
+    """The key `issuer_ref`'s company is stored under in `doc`: the ref itself, else another key of the same company
+    (an override saved before the company gained an ISIN), else the ref."""
+    if issuer_ref in (doc or {}):
+        return issuer_ref
+    return next((k for k in refs_of(issuer_ref) if k in (doc or {})), issuer_ref)
+
+
 def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
     """Records (or replaces) the company's override as `proposed`; it counts once another user approves it."""
     ref, letter, reason = body.get("issuer_ref"), body.get("letter"), body.get("reason")
@@ -448,33 +457,40 @@ def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
         raise Invalid(f"letter {letter} is not on this rating's scale")
     override = {"letter": letter, "reason": reason.strip(), "proposed_by": by, "status": "proposed",
                 "approved_by": None}
-    _docs().update(_doc_key(rating_id, version), lambda doc: {**(doc or {}), ref: override})
+    _docs().update(_doc_key(rating_id, version), lambda doc: {**(doc or {}), _stored_key(doc, ref): override})
     return override
 
 
-def approve_override(rating_id: str, version: int, issuer_ref: str, by: str) -> dict:
+def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, letter: str | None = None) -> dict:
+    """Approves the proposed override. With `letter`, only if it is still the letter the approver looked at: a
+    re-proposal in between is a Conflict, never approved unseen."""
     _stored(rating_id, version)
+    approved: dict[str, str] = {}
 
     def approve(doc: dict | None) -> dict:
-        override = (doc or {}).get(issuer_ref)
+        key = approved["key"] = _stored_key(doc, issuer_ref)
+        override = (doc or {}).get(key)
         if override is None:
             raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
         if override["proposed_by"] == by:
             raise Forbidden("the proposer cannot approve their own override")
+        if letter is not None and override["letter"] != letter:
+            raise Conflict(f"the proposed letter is now {override['letter']}, not {letter}; review it again")
         if override["status"] == "approved":
             return doc
-        return {**doc, issuer_ref: {**override, "status": "approved", "approved_by": by}}
+        return {**doc, key: {**override, "status": "approved", "approved_by": by}}
 
-    return _docs().update(_doc_key(rating_id, version), approve)[issuer_ref]
+    return _docs().update(_doc_key(rating_id, version), approve)[approved["key"]]
 
 
 def remove_override(rating_id: str, version: int, issuer_ref: str) -> None:
     _stored(rating_id, version)
 
     def remove(doc: dict | None) -> dict:
-        if issuer_ref not in (doc or {}):
+        key = _stored_key(doc, issuer_ref)
+        if key not in (doc or {}):
             raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
-        return {k: v for k, v in doc.items() if k != issuer_ref}
+        return {k: v for k, v in doc.items() if k != key}
 
     _docs().update(_doc_key(rating_id, version), remove)
 
