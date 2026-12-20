@@ -4096,7 +4096,7 @@ export interface paths {
         /**
          * Get Extraction Results
          * @description One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
-         *     (a page is then a few kB per company, not hundreds); `needs_review`, `missing` (a field holds no value) and
+         *     (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
          *     `company_id` (repeatable) narrow the rows, and `total` counts the rows that match.
          */
         get: operations["get_extraction_results_api_extraction_runs__run_id__results_get"];
