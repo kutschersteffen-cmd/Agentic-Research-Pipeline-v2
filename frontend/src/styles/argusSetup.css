@@ -79,6 +79,17 @@
 .stp-docs .argus-ask-row .muted { margin: 0; }
 .stp-docs .argus-state { font: 500 12px var(--font-mono); }
 .stp-docs .argus-state-kept { color: var(--arp-green); }
+.stp-rail .argus-study-loader { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.stp-rail .argus-study-loader select { width: 100%; }
+.stp-docs .argus-cov-wrap { display: grid; gap: 6px; padding-top: 4px; }
+.stp-docs .argus-cov-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stp-docs .argus-cov-head h3 { margin: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.stp-docs .argus-cov-head .mono { font-size: 12px; }
+.stp-docs .argus-cov-ok { color: var(--arp-green); }
+.stp-docs .argus-cov-miss { color: var(--arp-amber); }
+.stp-docs .argus-drop-zone { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px dashed var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; }
+.stp-docs [data-drop-active="true"] { background: var(--arp-sel); }
+.stp-docs .argus-drop-zone[data-drop-active="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
 
 /* Below the board's 1440 px the right column goes under the table, its parts side by side: next to it the
    eight-column companies table would scroll sideways. */

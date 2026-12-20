@@ -1,9 +1,10 @@
+import "../../../styles/argusScreens.css";
+import "../../../styles/stewardMeridian.css";
 import "../../../styles/reviewQueue.css";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ScreenHead } from "../../../components/ScreenHead";
+import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { SignedInAs } from "../../../components/SignedInAs";
-import { WorkspaceDrawing } from "../../../components/WorkspaceDrawing";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { useMe } from "../../../lib/reviewer";
@@ -75,15 +76,10 @@ export function StewardReviewQueue() {
   }, [item, me, busy, errors]);
   useContextSelection(selection);
   return (
-    <div className="page scr-page rq">
-      <ScreenHead
-        workspace={["StewardIQ", "#/stewardiq"]}
-        crumbs={[["Review Queue"]]}
-        title="Review Queue"
-        lead="Outreach drafts, vote overrides, guideline versions and client exceptions wait here for a second person."
-        icon={<span className="scr-drawing"><WorkspaceDrawing id="stewardiq" accent={null} known fit /></span>}
-        aside={<SignedInAs compact />}
-      />
+    <section className="page scr scr-page rq st-meridian">
+      <ArgusScreenHead screen="StewardIQ" crumbs="Review Queue">
+        <SignedInAs compact />
+      </ArgusScreenHead>
       {q.isError && <p className="error-text" role="alert">{errorDetail(q.error)}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (
@@ -116,6 +112,6 @@ export function StewardReviewQueue() {
           </p>
         </>
       )}
-    </div>
+    </section>
   );
 }

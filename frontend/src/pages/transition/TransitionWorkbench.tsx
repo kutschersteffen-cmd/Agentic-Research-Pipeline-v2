@@ -8,6 +8,7 @@ import { PolicyPathways } from "./PolicyPathways";
 import { Assessments } from "./Assessments";
 import { SchemaStudio } from "./SchemaStudio";
 import { Rules } from "./rules/Rules";
+import { ReferenceLibrary } from "./ReferenceLibrary";
 import { ScoringScreen } from "./Scoring";
 
 /** The Transition Intel workbench (`#/transition/<screen>/...`, spec transition-intel-workbench §1). */
@@ -23,6 +24,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "schemas") return <SchemaStudio />;
   if (screen === "frameworks") return <Frameworks params={rest} />;
   if (screen === "rules") return <Rules />;
+  if (screen === "reference") return <ReferenceLibrary />;
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle crumbs={[["Not found"]]} title="Not found" />

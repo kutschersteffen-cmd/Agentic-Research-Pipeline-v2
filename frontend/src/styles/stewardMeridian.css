@@ -1,0 +1,315 @@
+/* Shared StewardIQ Meridian × Argus Flow foundation (strict 2px corners, locked 44px heads, flush 1px hairlines).
+ * Scoped strictly to .scr-page.st-meridian and .wb-list.st-nav so non-StewardIQ pages are untouched.
+ * Colours flow exclusively through --arp-* tokens (Schneeweiß Light + Marine Dark). */
+
+/* ---------- 1. StewardIQ Left Navigation Pane (.wb-list.st-nav) ---------- */
+.wb-list.st-nav {
+  --st-r: var(--r-xs, 2px);
+  padding: 0;
+  overflow: hidden;
+  font-size: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--arp-segEdge) transparent;
+}
+.wb-list.st-nav .st-nav-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--arp-line);
+  background: var(--arp-ground);
+}
+.wb-list.st-nav .st-nav-sq {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--st-r);
+  background: var(--accent, var(--arp-run));
+  flex: none;
+}
+.wb-list.st-nav .st-nav-head h2 {
+  margin: 0;
+  padding: 0;
+  font: 600 10.5px/1 var(--font-display, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--arp-ink);
+}
+.wb-list.st-nav .st-nav-head h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.wb-list.st-nav .st-nav-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 8px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--arp-segEdge) transparent;
+}
+.wb-list.st-nav h3 {
+  margin: 12px 0 4px;
+  padding: 0 6px;
+  font: 600 9.5px/1.2 var(--font-display, inherit);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--arp-ink3);
+}
+.wb-list.st-nav .wb-list-row h3 {
+  margin: 12px 0 4px;
+  flex: 1 1 auto;
+}
+.wb-list.st-nav li a {
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: var(--st-r);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--arp-ink2);
+  transition: background 100ms ease, color 100ms ease;
+}
+.wb-list.st-nav li a:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+.wb-list.st-nav li a[aria-current="page"],
+.wb-list.st-nav li a[aria-current="true"] {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 600;
+}
+.wb-list.st-nav .wb-tree-toggle {
+  border-radius: var(--st-r);
+  width: 22px;
+  height: 22px;
+}
+.wb-list.st-nav .wb-step-tree {
+  margin: 2px 0 6px 14px;
+  padding: 2px 0 2px 10px;
+  border-left: 1px solid var(--arp-line);
+  gap: 2px;
+}
+.wb-list.st-nav .wb-step-tree li {
+  min-height: 24px;
+  font-size: 11.5px;
+}
+.wb-list.st-nav .wb-step-tree li a {
+  min-height: 24px;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.wb-list.st-nav .wb-step-tree li[data-state="now"] a {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
+  font-weight: 600;
+}
+.wb-list.st-nav .wb-step-dot {
+  left: -13.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--st-r);
+  border-width: 1px;
+}
+.wb-list.st-nav ::-webkit-scrollbar { width: 6px; height: 6px; }
+.wb-list.st-nav ::-webkit-scrollbar-track { background: transparent; }
+.wb-list.st-nav ::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 2px; }
+.wb-list.st-nav ::-webkit-scrollbar-thumb:hover { background: var(--arp-ink3); }
+
+/* ---------- 2. Shared StewardIQ Meridian Page Shell (.scr-page.st-meridian) ---------- */
+.scr-page.st-meridian {
+  --st-r: var(--r-xs, 2px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--arp-segEdge) transparent;
+}
+.scr-page.st-meridian * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--arp-segEdge) transparent;
+}
+.scr-page.st-meridian ::-webkit-scrollbar { width: 6px; height: 6px; }
+.scr-page.st-meridian ::-webkit-scrollbar-track { background: transparent; }
+.scr-page.st-meridian ::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 2px; }
+.scr-page.st-meridian ::-webkit-scrollbar-thumb:hover { background: var(--arp-ink3); }
+
+/* Locked 44px single-row screen header (matching ProxyDesk & Meridian .screen-head) */
+.scr-page.st-meridian > .scr-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--pad-y, 0px)) calc(-1 * var(--pad-x, 0px)) 12px;
+  padding: 0 var(--pad-x, 0px);
+  border-bottom: 1px solid var(--arp-line);
+}
+.scr-page.st-meridian > .scr-head h1.scr-crumb {
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--arp-ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Strict 2px corners, keyboard focus rings, tactile press */
+.scr-page.st-meridian :is(button, input, select, textarea, a.button-link) {
+  border-radius: var(--st-r);
+}
+.scr-page.st-meridian :is(button, input, select, textarea, a.button-link):focus-visible {
+  outline: 2px solid var(--accent, var(--arp-run));
+  outline-offset: 1px;
+}
+.scr-page.st-meridian button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+.scr-page.st-meridian :is(select, input[type="text"], input[type="search"]) {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  margin: 0;
+  font-size: 12px;
+  border: 1px solid var(--arp-ghostEdge);
+  background: var(--arp-ground);
+  color: var(--arp-ink);
+}
+.scr-page.st-meridian input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--arp-ghostEdge);
+  border-radius: var(--st-r);
+  background: var(--arp-ground);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+.scr-page.st-meridian input[type="checkbox"]:checked {
+  background: var(--arp-btn);
+  border-color: var(--arp-btn);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2L4.1 7.3L8.2 2.8' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Meridian segmented control (.st-seg) */
+.scr-page.st-meridian .st-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 2px;
+  margin: 0 0 12px;
+  border: 1px solid var(--arp-line);
+  border-radius: var(--st-r);
+  background: var(--arp-band, var(--arp-wash, var(--arp-ground)));
+  width: fit-content;
+}
+.scr-page.st-meridian .st-seg :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 9px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--st-r);
+  background: transparent;
+  color: var(--arp-ink2);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 110ms cubic-bezier(0.2, 0.8, 0.2, 1), color 110ms ease;
+}
+.scr-page.st-meridian .st-seg :is(a, button):hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+.scr-page.st-meridian .st-seg :is(a[aria-current="page"], button[aria-pressed="true"], button.active) {
+  background: var(--arp-ground);
+  color: var(--arp-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 1px rgba(24, 24, 27, 0.06);
+}
+
+/* Ghost toolbar actions */
+.scr-page.st-meridian :is(button.st-ghost, a.st-ghost) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--st-r);
+  background: transparent;
+  color: var(--arp-ink2);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scr-page.st-meridian :is(button.st-ghost, a.st-ghost):hover:not(:disabled) {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+
+/* Meridian section headings & airy sticky tables */
+.scr-page.st-meridian h2 {
+  margin: 14px 0 8px;
+  font: 600 11.5px/1.3 var(--font-display, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--arp-ink);
+}
+.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--arp-wash, var(--arp-band, var(--arp-ground)));
+  padding: 8px 12px;
+  border-top: 1px solid var(--arp-line);
+  border-bottom: 1px solid var(--arp-line);
+  font: 600 10px var(--font-display, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--arp-ink2);
+  text-align: left;
+  white-space: nowrap;
+}
+.scr-page.st-meridian :is(table.data-table, table.st-table, table.rq-table, table.pb-rows, table.pb-positions, table.pb-table) td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--arp-line);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scr-page.st-meridian *,
+  .wb-list.st-nav * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

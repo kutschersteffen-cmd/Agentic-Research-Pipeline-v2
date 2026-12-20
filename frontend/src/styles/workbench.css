@@ -53,26 +53,44 @@
 .wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
-/* The list pane: the area's name, its screens, and collapsible linked step trees. */
-.wb-list { position: relative; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+/* The list pane: the area's name, its screens, collapsible linked step trees, and a pinned Done-when footer. */
+.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
+.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
 .wb-list h2 { margin: 0 0 12px; padding: 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-list h3 { margin: 16px 0 4px; padding: 0 8px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
-.wb-list-row > a { flex: 1 1 auto; min-width: 0; }
+.wb-list-row > :is(a, .wb-proc-step) { flex: 1 1 auto; min-width: 0; }
 .wb-tree-toggle { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--arp-ink3); font-size: 12px; cursor: pointer; }
 .wb-tree-toggle:hover { background: var(--arp-hover); color: var(--arp-ink); }
-.wb-list li a { display: flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 5px; color: var(--arp-ink2); text-decoration: none; }
+.wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: 4px; color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a[aria-current="page"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
+.wb-proc-step { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--arp-line); border-radius: 4px; }
+.wb-proc-step:hover { background: var(--arp-hover); }
+.wb-proc-step[data-active="true"] { background: var(--arp-sel); }
+.wb-proc-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--arp-ghostEdge); }
+.wb-proc-dot[data-state="active"], .wb-proc-dot[data-state="run"] { background: var(--arp-run); }
+.wb-proc-dot[data-state="done"] { background: var(--arp-green); }
+.wb-proc-dot[data-state="warn"] { background: var(--arp-amber); }
+.wb-proc-dot[data-state="fail"] { background: var(--arp-red); }
+.wb-proc-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.wb-list li a.wb-proc-link { display: block; min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-list li a.wb-proc-link:hover, .wb-list li a.wb-proc-link[aria-current="page"] { background: none; }
+.wb-list li a.wb-proc-link::after { content: ""; position: absolute; inset: 0; }
+.wb-proc-meta { margin-top: 1px; color: var(--arp-ink3); font: 400 10.5px/1.3 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-done-when { flex: none; margin-top: auto; padding: 10px 14px; border-top: 1px solid var(--arp-line); background: var(--arp-ground); color: var(--arp-ink2); font-size: 11.5px; line-height: 1.4; }
+.wb-done-when strong { display: block; margin-bottom: 2px; color: var(--arp-ink3); font: 500 10px/1.2 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
 .wb-step-tree { position: relative; margin: 4px 0 8px 18px; padding: 0 0 0 14px; list-style: none; border-left: 1px solid var(--arp-line); display: grid; gap: 4px; }
 .wb-step-tree li { position: relative; display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--arp-ink3); font-size: 12.5px; }
 .wb-step-tree li[data-state="now"] { color: var(--arp-ink); font-weight: 500; }
 .wb-step-tree li[data-state="done"] { color: var(--arp-ink2); }
-.wb-step-tree li a { height: 24px; padding: 0 4px; color: inherit; font-size: inherit; }
+.wb-step-tree li a { height: 24px; min-height: 0; padding: 0 4px; color: inherit; font-size: inherit; }
 .wb-step-dot { position: absolute; left: -20px; display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--arp-ghostEdge); background: var(--arp-rail); font: 700 8px/1 var(--font-mono); color: var(--arp-ground); }
 .wb-step-tree li[data-state="done"] .wb-step-dot { border-color: var(--arp-green); background: var(--arp-green); }
 .wb-step-tree li[data-state="now"] .wb-step-dot { border-color: var(--arp-run); background: var(--arp-run); }
+.wb-flow-nest { margin: 6px 0 8px 14px; padding-left: 12px; border-left: 1px solid var(--arp-line); }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }

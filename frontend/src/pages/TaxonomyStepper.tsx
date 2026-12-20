@@ -80,11 +80,12 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
             synced={setup.synced}
             conflict={setup.conflict}
             onReload={setup.reload}
+            hasGraph={Boolean(graph.data)}
           />
         ),
       },
     ],
-  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change, setup.version, setup.synced, setup.conflict, setup.reload]);
+  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change, setup.version, setup.synced, setup.conflict, setup.reload, graph.data]);
   useContextSelection(panel);
   useShowPanelOnMount();
 
@@ -146,11 +147,11 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
       {shown === "ratify" && (
         <>
           <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />
-          <details>
+          <details className="tl-disclosure">
             <summary>Pre-flight batch check</summary>
             <PreFlightCheck taxonomyId={taxonomyId} activityCount={activities.length} companies={[]} />
           </details>
-          <details>
+          <details className="tl-disclosure">
             <summary>Governance & MNPI controls</summary>
             <GovernanceControls
               taxonomyId={taxonomyId}
@@ -171,6 +172,8 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
                 exclusion_rules: [],
                 universe_source_id: setup.values.universe_source_id,
                 data_rules: setup.values.data_rules,
+                reuse_cached_filings: true,
+                thesis_text: "",
                 lifecycle_state: latest.status === "ratified" ? "ratified" : "draft",
                 taxonomy_version: latest.version,
                 submitted_by: null,
@@ -183,7 +186,7 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
               }}
             />
           </details>
-          <details>
+          <details className="tl-disclosure">
             <summary>Downstream handoffs & StewardIQ</summary>
             <DownstreamHandoffPanel taxonomyId={taxonomyId} taxonomyVersion={latest.version} />
           </details>

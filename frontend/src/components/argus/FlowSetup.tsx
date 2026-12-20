@@ -58,6 +58,16 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
         <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings profile found."}</p>
       ) : (
         <>
+          <div className="ag-paper ag-trial-preview" aria-label="Live trial preview">
+            <div className="ag-paper-meta">
+              <span>Live Trial Preview</span>
+              <span>{picked.name} · {now.mode}</span>
+            </div>
+            <span>
+              Ready to run <mark>{now.parser ?? "default parser"}</mark> · {now.search ?? "hybrid"} search · cap{" "}
+              <mark>${now.cost_limit_usd}</mark> across {flow.companies.length} {flow.companies.length === 1 ? "company" : "companies"}.
+            </span>
+          </div>
           <h3>Scope</h3>
           <Row id="fs-profile" label="Profile">
             <select id="fs-profile" value={picked.name} disabled={busy} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>

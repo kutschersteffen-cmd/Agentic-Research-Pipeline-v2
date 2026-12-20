@@ -5,7 +5,7 @@ import { itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { ReviewControls } from "../components/ReviewControls";
 import { announce } from "../lib/announce";
-import { age, type InboxKind, type InboxRow } from "../lib/inbox";
+import { age, inPanel, type InboxKind, type InboxRow } from "../lib/inbox";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { plainKey } from "../lib/keys";
 import { decisionChoices } from "../lib/reviewKeys";
@@ -16,9 +16,9 @@ import { useNarrow } from "../lib/useNarrow";
 import type { ItemContext, ItemDecisionBody } from "../types";
 import "../styles/inbox.css";
 
-const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating", "Action"];
+const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating", "Action", "Fields", "Runs", "Stewardship"];
 
-/** The row `?item=<run>/<key>`, `?rating=<id>/<version>` or `?action=<id>` names, as its key. */
+/** The row `?item=<run>/<key>` or `?rating=<id>/<version>` names, as its key. */
 function keyFromSearch(search: string): string | null {
   const q = new URLSearchParams(search);
   const rating = q.get("rating");
@@ -58,7 +58,7 @@ function RatingSource({ id, version }: { id: string; version: number }) {
   );
 }
 
-/** The decisions of one row in the panel: Approve, Override and Reject for a review item, Ratify for a rating, Approve/Reject for an ontology action. */
+/** The decisions of one row in the panel: Approve, Override and Reject for a review item (the ones its kind allows), Ratify for a rating. */
 function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   const queryClient = useQueryClient();
   const me = useMe();
@@ -140,7 +140,8 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   );
 }
 
-/** `#/inbox`: the classification, document, rating and ontology action decisions that belong to no workspace page. */
+/** `#/inbox`: everything that waits for a person, one table. A classification, document or rating row is chosen into the panel and
+ * decided there (Action rows are pending ontology action proposals); a Fields, Runs or Stewardship row opens the page that decides it. */
 export function Inbox({ search }: { search: string }) {
   const { rows: all, loaded, failed } = useInboxRows();
   const phone = useNarrow("(max-width: 759px)");
@@ -150,9 +151,11 @@ export function Inbox({ search }: { search: string }) {
   const table = useRef<HTMLTableElement>(null);
   const open = useMemo(() => all.filter((r) => !done.has(r.key)), [all, done]);
   const rows = useMemo(() => (chip === "All" ? open : open.filter((r) => r.kind === chip)), [open, chip]);
-  // The first row is chosen on open from 760 px; a phone starts on the list.
-  const chosen = rows.find((r) => r.key === picked) ?? (phone ? null : rows[0] ?? null);
-  const at = chosen ? rows.indexOf(chosen) : -1;
+  // The rows the panel decides; J and K and the first choice stay among them.
+  const deciding = useMemo(() => rows.filter(inPanel), [rows]);
+  // The first one is chosen on open from 760 px; a phone starts on the list.
+  const chosen = deciding.find((r) => r.key === picked) ?? (phone ? null : deciding[0] ?? null);
+  const at = chosen ? deciding.indexOf(chosen) : -1;
   const now = new Date();
 
   const item = chosen?.review ?? null;
@@ -165,7 +168,7 @@ export function Inbox({ search }: { search: string }) {
 
   function finish() {
     if (!chosen) return;
-    const next = neighbour(rows, at);
+    const next = neighbour(deciding, at);
     setDone((d) => new Set(d).add(chosen.key));
     setPicked(next?.key ?? null);
   }
@@ -198,8 +201,12 @@ export function Inbox({ search }: { search: string }) {
     opened.current = true;
     showRef.current();
   }, [chosen, phone]);
-  const pick = (key: string) => {
-    setPicked(key);
+  const pick = (row: InboxRow) => {
+    if (!inPanel(row)) {
+      window.location.hash = row.href.slice(1);
+      return;
+    }
+    setPicked(row.key);
     showRef.current();
   };
 
@@ -209,9 +216,9 @@ export function Inbox({ search }: { search: string }) {
       if (!plainKey(e)) return;
       const k = e.key.toLowerCase();
       if (k === "j" || k === "k") {
-        const next = rows[Math.min(Math.max(at + (k === "j" ? 1 : -1), 0), rows.length - 1)];
+        const next = deciding[Math.min(Math.max(at + (k === "j" ? 1 : -1), 0), deciding.length - 1)];
         if (next) {
-          pick(next.key);
+          pick(next);
           table.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(next.key)}"]`)?.scrollIntoView?.({ block: "nearest" });
         }
       } else if (k === "a" || k === "o" || k === "r") {
@@ -246,9 +253,11 @@ export function Inbox({ search }: { search: string }) {
         <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} data-row={r.key} aria-selected={r.key === chosen?.key} onClick={() => pick(r.key)}>
+            <tr key={r.key} data-row={r.key} aria-selected={r.key === chosen?.key} onClick={() => pick(r)}>
               <td><span className="inbox-kind">{r.kind}</span></td>
-              <td><button type="button" className="inbox-pick" onClick={() => pick(r.key)}>{r.item}</button></td>
+              <td>{inPanel(r)
+                ? <button type="button" className="inbox-pick" onClick={() => pick(r)}>{r.item}</button>
+                : <a className="inbox-pick" href={r.href}>{r.item}</a>}</td>
               <td>{r.subject}</td>
               <td>{r.why}</td>
               <td>{age(r.since, now)}</td>

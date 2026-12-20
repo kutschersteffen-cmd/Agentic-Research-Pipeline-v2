@@ -17,10 +17,11 @@ afterEach(() => {
 });
 
 describe("Design Studio sidebar", () => {
-  it("shows the four consolidated Design Studio workbench links", () => {
+  it("shows the consolidated Design Studio workbench links", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
+      "#/transition/reference → Reference Library",
       "#/transition/frameworks → Frameworks",
       "#/definitions/extraction → Schemas & Indicators",
       "#/transition/plans → Plans & Barriers",

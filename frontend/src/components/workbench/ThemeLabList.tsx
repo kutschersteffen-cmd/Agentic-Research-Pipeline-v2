@@ -8,6 +8,7 @@ import { flaggedFirst, latestThemes } from "../../lib/themeLab";
 import { taxonomySchemaQuery } from "../../lib/taxonomySchemaQuery";
 import { useRadar } from "../../lib/useRadar";
 import { useThemeGraph } from "../../lib/useThemeGraph";
+import { screenMeta, WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
 import type { Taxonomy } from "../../types";
 import { DotStepper } from "./DotStepper";
 
@@ -28,11 +29,17 @@ export function ThemeLabList({ hash, search, onPick }: { hash: string; search: s
   const flow = flowOf(hash);
   return (
     <aside className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Theme Lab</h2>
-      {flow?.kind === "describe" && <DotStepper steps={describeSteps()} />}
-      {flow?.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
-      {flow?.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
-      {!flow && <Lists hash={hash} search={search} />}
+      <div className="wb-list-body">
+        <h2>Theme Lab</h2>
+        {flow?.kind === "describe" && <DotStepper steps={describeSteps()} />}
+        {flow?.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
+        {flow?.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
+        {!flow && <Lists hash={hash} search={search} />}
+      </div>
+      <div className="wb-done-when">
+        <strong>Done when</strong>
+        {WORKSPACE_DONE_WHEN.rdLab}
+      </div>
     </aside>
   );
 }
@@ -76,9 +83,21 @@ function Lists({ hash, search }: { hash: string; search: string }) {
         <div key={g.title}>
           {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
           <ul>
-            {g.links.map(([href, label]) => (
-              <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>
-            ))}
+            {g.links.map(([href, label]) => {
+              const active = here === href;
+              const meta = screenMeta(href);
+              return (
+                <li key={href}>
+                  <div className="wb-proc-step" data-active={active ? "true" : undefined}>
+                    <span className="wb-proc-dot" data-state={active ? "active" : "idle"} aria-hidden="true" />
+                    <div className="wb-proc-main">
+                      <a className="wb-proc-link" href={href} aria-current={active ? "page" : undefined}>{label}</a>
+                      {meta && <span className="wb-proc-meta">{meta}</span>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

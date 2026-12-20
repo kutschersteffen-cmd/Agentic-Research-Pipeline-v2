@@ -1,0 +1,65 @@
+/* Rating Architect, Custom Scale, Blueprint & Visual Canvas DAG — Meridian × Argus Flow tokens */
+.ra-header-grid {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 360px); gap: 18px;
+  padding-bottom: 18px; border-bottom: 1px solid var(--arp-line); align-items: start;
+}
+.ra-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ra-pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ra-pill {
+  height: 28px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 2px;
+  background: transparent; color: var(--arp-ink2); font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.ra-pill:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.ra-pill[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-run); color: var(--arp-ink); font-weight: 600; }
+.ra-inline-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+
+.ra-blueprint {
+  background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 2px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.ra-bp-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.ra-sq { width: 7px; height: 7px; border-radius: 2px; background: var(--arp-run); display: inline-block; flex: none; }
+.ra-bp-svg { background: var(--arp-ground); border: 1px solid var(--arp-line); border-radius: 2px; }
+.ra-svg-node { fill: var(--arp-ground); stroke: var(--arp-ghostEdge); stroke-width: 1.2; }
+.ra-svg-accent { fill: var(--arp-sel); stroke: var(--arp-run); stroke-width: 1.4; }
+.ra-svg-txt { fill: var(--arp-ink); font-size: 10px; font-weight: 600; font-family: var(--font-mono, monospace); }
+.ra-svg-sub { fill: var(--arp-ink3); font-size: 9px; font-family: var(--font-mono, monospace); }
+.ra-svg-edge { stroke: var(--arp-run); stroke-width: 1.5; }
+.ra-svg-edge-cond { stroke: var(--arp-amber); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ra-bp-meta { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
+
+.ra-scale-sec { display: flex; flex-direction: column; gap: 10px; }
+.ra-scale-bounds { display: grid; grid-template-columns: repeat(3, minmax(0, 140px)); gap: 10px; }
+.ra-scale-bar {
+  display: flex; height: 24px; border-radius: 2px; overflow: hidden; border: 1px solid var(--arp-line);
+}
+.ra-scale-seg {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono, monospace); font-size: 10.5px; font-weight: 600; color: #FFFFFF;
+  border-right: 1px solid rgba(255, 255, 255, 0.25); overflow: hidden; white-space: nowrap;
+}
+
+.ra-canvas-wrap { display: flex; flex-direction: column; gap: 10px; }
+.ra-canvas-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ra-canvas-grid { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 0; border: 1px solid var(--arp-line); border-radius: 2px; overflow: hidden; }
+.ra-canvas-stage {
+  position: relative; min-height: 420px; background: var(--arp-wash);
+  background-image: radial-gradient(var(--arp-line) 1px, transparent 1px); background-size: 20px 20px;
+  overflow: auto;
+}
+.ra-canvas-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ra-cnode {
+  position: absolute; width: 168px; min-height: 52px; padding: 6px 8px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  background: var(--arp-ground); border: 1px solid var(--arp-ghostEdge); border-radius: 2px;
+  text-align: left; cursor: pointer;
+}
+.ra-cnode.sel { border-color: var(--arp-run); background: var(--arp-sel); }
+.ra-cnode-kind { font-family: var(--font-mono, monospace); font-size: 9.5px; text-transform: uppercase; color: var(--arp-ink3); }
+.ra-cnode-lbl { font-size: 11.5px; font-weight: 600; color: var(--arp-ink); }
+.ra-canvas-inspector { background: var(--arp-rail); border-left: 1px solid var(--arp-line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+@media (max-width: 1024px) {
+  .ra-header-grid, .ra-canvas-grid { grid-template-columns: 1fr; }
+  .ra-canvas-inspector { border-left: 0; border-top: 1px solid var(--arp-line); }
+}

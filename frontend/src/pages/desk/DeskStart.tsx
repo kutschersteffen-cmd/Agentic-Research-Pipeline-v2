@@ -3,7 +3,6 @@ import { useLocation } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
 import { MAX_SCOPE, flowScope, runScope } from "../../lib/deskOrigin";
-import { RdLabHead } from "../../components/RdLabHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { UniverseSelect } from "../../components/UniverseSelect";
@@ -123,49 +122,51 @@ export function DeskStart() {
 
   return (
     <div className="page desk-page scr-page">
-      <RdLabHead workspace={["Argus View", "#/argus"]} title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
-      <div className="desk-shell">
+      <header className="scr-head">
+        <h1 className="scr-crumb">Research Desk</h1>
+      </header>
       <DeskChatNav />
-      <div className="desk-content">
-      {banner && <section className="banner" aria-label="From an extraction"><p>{banner}</p></section>}
-      {originError && <p className="error-text" role="alert">{originError}</p>}
-      <OrbChat context="Research Desk" phase="READY" placeholder="Ask anything about the companies you pick" ready={scope.length > 0} onAction={ask} prefill={prefill}>
-        <div className="desk-try">
-          <span className="desk-cap">Try</span>
-          {TRY.map((t) => <button key={t} type="button" className="secondary desk-try-chip" onClick={() => setPrefill({ text: t })}>{t}</button>)}
-        </div>
-        <div className="desk-controls">
-          <div className="desk-scope-row">
-            <ScopeChips scope={scope} onChange={setScope} />
-            <UniverseSelect scope={scope} onChange={setScope} />
-          </div>
-          <ModeToggle mode={mode} onChange={setMode} />
-        </div>
-      </OrbChat>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <FileDropZone onFiles={dropFiles} uploading={sending} />
-      <section className="desk-saved" aria-labelledby="desk-saved-h">
-        <h2 id="desk-saved-h">Saved company data</h2>
-        {withRisks.length > 0 && <button type="button" className="secondary" onClick={addAllWithRisks}>Add all {withRisks.length} companies with 10-K risks</button>}
-        <input type="search" aria-label="Find a company" placeholder="Find a company" value={q} onChange={(e) => setQ(e.target.value)} />
-        {companiesFailed && <p className="muted">Saved company data could not load.</p>}
-        {companies === null && !companiesFailed && <p className="muted" role="status">Loading…</p>}
-        {companies?.length === 0 && <p className="muted">No saved company matches.</p>}
-        <ul>
-          {companies?.map((c) => (
-            <li key={c.company_id}>
-              <label>
-                <input type="checkbox" checked={picked(c.company_id)} onChange={() => toggle(c)} />
-                {c.name}
-              </label>
-              <span className="muted desk-saved-counts">
-                {c.reports} reports · {c.reviewed_values} reviewed values{c.risk_factors > 0 && ` · ${c.risk_factors} 10-K risks`}{c.xbrl_first_year !== null && ` · XBRL facts ${c.xbrl_first_year}–${c.xbrl_last_year}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="desk-scroll-area">
+        {banner && <section className="banner" aria-label="From an extraction"><p>{banner}</p></section>}
+        {originError && <p className="error-text" role="alert">{originError}</p>}
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <section className="desk-saved" aria-labelledby="desk-saved-h">
+          <h2 id="desk-saved-h">Saved company data</h2>
+          {withRisks.length > 0 && <button type="button" className="secondary" onClick={addAllWithRisks}>Add all {withRisks.length} companies with 10-K risks</button>}
+          <input type="search" aria-label="Find a company" placeholder="Find a company" value={q} onChange={(e) => setQ(e.target.value)} />
+          {companiesFailed && <p className="muted">Saved company data could not load.</p>}
+          {companies === null && !companiesFailed && <p className="muted" role="status">Loading…</p>}
+          {companies?.length === 0 && <p className="muted">No saved company matches.</p>}
+          <ul>
+            {companies?.map((c) => (
+              <li key={c.company_id}>
+                <label>
+                  <input type="checkbox" checked={picked(c.company_id)} onChange={() => toggle(c)} />
+                  {c.name}
+                </label>
+                <span className="muted desk-saved-counts">
+                  {c.reports} reports · {c.reviewed_values} reviewed values{c.risk_factors > 0 && ` · ${c.risk_factors} 10-K risks`}{c.xbrl_first_year !== null && ` · XBRL facts ${c.xbrl_first_year}–${c.xbrl_last_year}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+      <div className="desk-composer">
+        <OrbChat context="Research Desk" phase="READY" placeholder="Ask anything about the companies you pick" ready={scope.length > 0} onAction={ask} prefill={prefill}>
+          <div className="desk-try">
+            <span className="desk-cap">Try</span>
+            {TRY.map((t) => <button key={t} type="button" className="secondary desk-try-chip" onClick={() => setPrefill({ text: t })}>{t}</button>)}
+          </div>
+          <div className="desk-controls">
+            <div className="desk-scope-row">
+              <ScopeChips scope={scope} onChange={setScope} />
+              <UniverseSelect scope={scope} onChange={setScope} />
+            </div>
+            <ModeToggle mode={mode} onChange={setMode} />
+          </div>
+          <FileDropZone compact onFiles={dropFiles} uploading={sending} />
+        </OrbChat>
       </div>
     </div>
   );

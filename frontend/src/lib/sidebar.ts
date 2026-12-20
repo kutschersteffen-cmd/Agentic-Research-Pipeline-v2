@@ -83,6 +83,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
     links: [
+      ["#/transition/reference", "Reference Library"],
       ["#/transition/frameworks", "Frameworks"],
       ["#/definitions/extraction", "Schemas & Indicators"],
       ["#/transition/plans", "Plans & Barriers"],
@@ -109,7 +110,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     title: "StewardIQ",
     links: [
       ["#/engagements", "Engagements"],
-      ["#/proxybeacon", "ProxyBeacon"],
+      ["#/proxybeacon", "ProxyDesk"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
     ],

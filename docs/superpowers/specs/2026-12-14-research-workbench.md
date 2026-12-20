@@ -220,28 +220,20 @@ first. Until the slice in the last column is on `main`, the entry goes to the "U
 
 ### Slice 2: Home and Inbox
 
-- **Home** (`#/home`, no list pane), top to bottom, nothing else (proto `#home`):
-  1. `h1` "Good morning" (local hour < 12), "Good afternoon" (< 18) or "Good evening".
-  2. `h2` **Needs your decision** with its count in a `span`. A table with the columns Kind, Item, Company or theme, Why
-     it waits, Age. Its rows, in this order:
-     - every Inbox row (slice 2 below), Kind as in the Inbox;
-     - one row Kind `Values`, Item "Argus Review: <n> extracted values", when `GET /api/review/items` has <n> > 0 open
-       items of kind `value` or `conflict` (link `#/argus/review`);
-     - one row Kind `Stewardship`, Item "StewardIQ Review: <n> items for a second person", when
-       `GET /api/stewardship/review-queue` has <n> > 0 items (link `#/stewardship/review`);
-     - one row Kind `Failed run` per run of `GET /api/runs` with status `failed` and a start in the last 7 days (link
-       `#/argus/monitor/<run>` for extraction runs, else `#/history/<run>`; slice 5's redirects send them on).
+- **Home** (`#/home`, no list pane), top to bottom, nothing else (proto `#home`; Steffen 2026-12-15 16:34Z: "The home page should only
+  hold the workspace cards and information which is running and a running panel below the cards. All else goes."):
+  1. `h1` "Home".
+  2. The five workspace cards in rail order in a `.hubs` container. Each card is one `a` with the drawing, the name, the
+     workspace's `purpose` from `lib/processes.ts` and, when runs of that workspace have status `running`, a line
+     "<n> running" (`.hubs-running`). No buttons, caption label or other status line.
+  3. `h2` **Running now** with its count: a table with Run, Progress (percentage text), Now (current stage text) for every
+     run of `GET /api/runs` with status `running`, a row click to the run (`#/argus/run/<run>` for extraction runs, else
+     `#/argus/runs?run=<run>`). When nothing runs: "Nothing running." and no table.
 
-     A row click opens the item in the Inbox (`#/inbox?item=<run>/<key>` or `?rating=<id>/<v>`), the review page or
-     the run. When there are no rows: "Nothing needs you."
-  3. `h2` **Workspaces**: five cards in rail order in a `.hubs` container. Each card is one `a` with the drawing, the
-     name and the workspace's `purpose` from `lib/processes.ts`. No buttons, caption label or status line.
-  4. `h2` **Running now** with its count: a table with Run, Progress (percentage text), Now (current stage text) for every
-     run of `GET /api/runs` with status `running`, a row click to the run (links as for failed runs). When nothing runs: "Nothing running." and no
-     table.
-
-  No "My coverage", "Themes I follow", "My portfolios", intro paragraph, start buttons or status line.
-- **Inbox** (`#/inbox`, no list pane; proto `#inbox`). The decisions that belong to no workspace page:
+  No greeting, no decision table, "My coverage", "Themes I follow", "My portfolios", intro paragraph, start buttons or status
+  line. Everything that waits for a person is in the Inbox.
+- **Inbox** (`#/inbox`, no list pane; proto `#inbox`). Everything that waits for a person, one table. The first three kinds are
+  decided in the panel:
 
   | Kind (chip) | Rows from | Decide with |
   |---|---|---|
@@ -249,9 +241,16 @@ first. Until the slice in the last column is on `main`, the entry goes to the "U
   | Document | the same, kinds `quarantined_document`, `discovered_document`, `no_documents`, `restatement_candidate` | the same |
   | Rating | `GET /api/ratings`: every version whose `status` is `draft` | `POST /api/ratings/<id>/versions/<v>/ratify` |
 
-  Items of kind `value` and `conflict` are not here (Argus Review); StewardIQ items are not here (Review Queue).
-  - Chips All / Classification / Document / Rating over one table (Kind, Item, Company or theme, Why it waits, Age).
-  - The first row is selected (`aria-selected="true"`) on open from 760 px.
+  Three more kinds open the page that decides them (a row click or its link follows the address; the panel and the keys skip them):
+
+  | Kind (chip) | Rows from | Opens |
+  |---|---|---|
+  | Fields | one row per run with open items of kind `value` or `conflict` in `GET /api/review/items`: Item "<n> extracted values", Company or theme the run's title | `#/argus/review/<run>` |
+  | Runs | every run of `GET /api/runs` with status `failed` and a start in the last 7 days, Why it waits the run's error | the run (as Home's Running now) |
+  | Stewardship | one row "StewardIQ Review: <n> items for a second person" when `GET /api/stewardship/review-queue` has <n> > 0 items | `#/stewardship/review` |
+
+  - Chips All / Classification / Document / Rating / Fields / Runs / Stewardship over one table (Kind, Item, Company or theme, Why it waits, Age).
+  - The first row the panel decides is selected (`aria-selected="true"`) on open from 760 px.
   - The panel shows the selected row: head kind and age; `Source` tab (quote and source page, from today's item
     context/source endpoints; for a rating, its results); `Checks` tab where the item has checks; a
     `data-box="decision"` with, for a review item, only the decisions `main` allows for its kind (`ALLOWED` in
@@ -522,17 +521,17 @@ Viewport 1680 × 900 (the panel docked), Marine, unless a row says otherwise. "e
 | AC-7 | 1 | e2e stack | Press Ctrl K, type each old name of the Old-names table | The first page result is that entry; its link is the table's "Goes to" when the row's slice is on `main` (or `—`), else its "Until then" | holdout |
 | AC-8 | 1 | e2e stack, Schneeweiß | Read `getComputedStyle(document.documentElement)` on `#/home` | `--arp-line` is `#e6e8eb`, `--arp-rail` is `#fbfbfc`, `--arp-sel` is `#edf1f6` (case-insensitive, trimmed) | holdout |
 | AC-9 | 1 | e2e stack, Schneeweiß | Open `#/home` | The rail's first link contains one `svg` of 40 × 12 px (±1) with a `rect` whose computed `fill` is `rgb(232, 145, 74)` | holdout |
-| AC-10 | 2 | e2e stack, clock fixed; `GET /api/review/items` → 2 `sector_code` items and 1 `value` item; `GET /api/ratings` → 1 draft version; `GET /api/stewardship/review-queue` → 0 items; `GET /api/runs` → 1 failed run started yesterday, 2 running | Open `#/home` | `main#main` has `h1` `Good evening` and exactly the `h2`s `Needs your decision`, `Workspaces`, `Running now` in order; the decision table has 5 body rows (2 Classification, 1 Rating, 1 Values, 1 Failed run); the Running now table has 2 body rows | holdout |
+| AC-10 | 2 | e2e stack, clock fixed; `GET /api/review/items` → 2 `sector_code` items and 1 `value` item; `GET /api/ratings` → 1 draft version; `GET /api/stewardship/review-queue` → 0 items; `GET /api/runs` → 1 failed run started yesterday, 2 running | Open `#/home` | `main#main` has `h1` `Home` and exactly one `h2`, `Running now`, right after `.hubs`; no text `Needs your decision`; the Running now table has 2 body rows and is the only `table`; one card reads `2 running` | holdout |
 | AC-11 | 2 | Same as AC-10 | Read `main#main` | No element with text `My coverage`, `Themes I follow` or `My portfolios`; no `.welcome`; `.hubs` contains no `button` and 5 `a`; each of `Argus View`, `Theme Lab`, `StewardIQ`, `Design Studio`, `Data Hub` occurs exactly once in `main#main` outside `table` elements | holdout |
 | AC-12 | 2 | Same as AC-10 | Click the card `Design Studio` | The address is `#/transitionIntel` | holdout |
 | AC-13 | 2 | e2e stack, `GET /api/runs` → no running run | Open `#/home` | Under `Running now` the text `Nothing running.` shows and no `table` | holdout |
-| AC-14 | 2 | e2e stack; review items → 2 `sector_code`, 1 `quarantined_document`, 1 `value`; ratings → 1 draft version | Open `#/inbox` | The table has 4 body rows (the `value` item is absent); row 1 has `aria-selected="true"`; `aside.ctx-panel` has a `[data-box="decision"]` with buttons `Approve`, `Override`, `Reject` | holdout |
+| AC-14 | 2 | e2e stack; review items → 2 `sector_code`, 1 `quarantined_document`, 1 `value`; ratings → 1 draft version | Open `#/inbox` | The table has 5 body rows (2 Classification, 1 Document, 1 Rating, 1 Fields for the `value` item); row 1 has `aria-selected="true"`; `aside.ctx-panel` has a `[data-box="decision"]` with buttons `Approve`, `Override`, `Reject` | holdout |
 | AC-15 | 2 | Same as AC-14 | Click chip `Rating` | 1 body row, Kind `Rating`; the panel's decision box has a button `Ratify` | holdout |
 | AC-16 | 2 | Same as AC-14 | Press `J` | Row 2 has `aria-selected="true"`, row 1 has not | holdout |
 | AC-17 | 2 | Same as AC-14, decision endpoint intercepted | Select row 1 (`sector_code`), press `A` | Exactly one `POST /api/review/runs/<run>/items/<key>/decision` for that item, body `decision` = `approve`, `reason_code` = `confirmed` | holdout |
-| AC-18 | 2 | Same as AC-17; after the POST `GET /api/review/items` answers without that item | After the `A` of AC-17, then reload | Before reload: 3 body rows, the next row has `aria-selected="true"`; after reload: 3 body rows | holdout |
+| AC-18 | 2 | Same as AC-17; after the POST `GET /api/review/items` answers without that item | After the `A` of AC-17, then reload | Before reload: 4 body rows, the next row has `aria-selected="true"`; after reload: 4 body rows | holdout |
 | AC-19 | 2 | e2e stack | Open `#/review`, `#/review/extraction/r1`, `#/review/identity/r2`, `#/tape` | They become `#/inbox`, `#/argus/review/r1`, `#/inbox`, `#/inbox` | holdout |
-| AC-20 | 2 | Same as AC-14 | Read the rail link `Inbox` | Its count reads `4` | holdout |
+| AC-20 | 2 | Same as AC-14 | Read the rail link `Inbox` | Its count reads `5` | holdout |
 | AC-21 | 3 | e2e stack; `GET /api/company-list` intercepted: `total` 250, 100 rows per call; `q=RWE` → 3 rows; group `My coverage` absent | Open `#/companies`, type `RWE` in "Search companies", wait 1 s | Exactly one request with `q=RWE`; the table has 3 body rows | holdout |
 | AC-22 | 3 | Same, no query | Scroll the table to its end | One request with `offset=100`; the table has 200 body rows | holdout |
 | AC-23 | 3 | Same; `nace=D` → 12 rows | Press `Filter`, choose `D` (Electricity, gas, steam and air conditioning supply) in Sector | One request with `nace=D`; one chip starting `Sector:`; 12 body rows; pressing its `×` removes the chip and shows 100 body rows | holdout |

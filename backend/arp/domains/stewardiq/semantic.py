@@ -441,6 +441,86 @@ class PostgresStewardshipSource:
                 counts[by_key[key]] += 1
         return dict(counts)
 
+    def vds_voting(
+        self,
+        *,
+        view: str = "overview",
+        filters: dict[str, Any] | None = None,
+        dimension: str = "year",
+        metric: str = "dissent_rate",
+        metrics: list[str] | None = None,
+        limit: int = 50,
+        offset: int = 0,
+        sort_dir: str = "desc",
+    ) -> dict[str, Any]:
+        """ProxyDesk ISS VDS voting analytics: overview, multi-column widget aggregations, proposal drill-down,
+        repeat offenders & remediation rate, and cross-entity split-vote detection."""
+        import arp.domains.stewardiq.vds_analytics as va
+
+        flt = va.VotingFilter.from_dict(filters or {})
+        with transaction(self.dsn) as s:
+            if view == "widget":
+                res = va.query_widget(
+                    s,
+                    flt,
+                    dimension=dimension,  # type: ignore[arg-type]
+                    metric=metric,  # type: ignore[arg-type]
+                    limit=limit,
+                    sort_dir=sort_dir,
+                    metrics=metrics or [metric],  # type: ignore[arg-type]
+                )
+            elif view == "proposals":
+                res = va.query_proposals(s, flt, limit=limit, offset=offset)
+            elif view == "repeat_offenders":
+                res = va.query_repeat_offenders(s, flt, limit=limit)
+            elif view == "split_votes":
+                res = va.query_split_votes(s, flt, limit=limit)
+            else:
+                res = {
+                    "overview": va.get_overview(s, flt),
+                    "filter_options": {
+                        "years": va.get_filter_options(s).get("years", []),
+                        "company_baskets": list(va.COMPANY_BASKETS.keys()),
+                    },
+                }
+        return {"view": view, "filters": filters or {}, "data": res}
+
+    def vds_benchmarks(
+        self,
+        *,
+        view: str = "company_timeline",
+        filters: dict[str, Any] | None = None,
+        company_name: str | None = None,
+        focus: str = "Europe (ex-UK)",
+        benchmark: str = "all_other",
+        sector: str | None = None,
+        region: str | None = None,
+        limit: int = 12,
+    ) -> dict[str, Any]:
+        """ProxyDesk ISS VDS benchmarks: single-company multi-year timeline + DWS equity holdings,
+        sector/region peer benchmark (best & worst performers), and regional/sector divergence + emerging topics."""
+        import arp.domains.stewardiq.vds_analytics as va
+
+        raw = dict(filters or {})
+        if company_name and not raw.get("companies"):
+            raw["companies"] = [company_name]
+        flt = va.VotingFilter.from_dict(raw)
+        with transaction(self.dsn) as s:
+            if view == "company_peers":
+                res = va.query_company_peer_benchmark(
+                    s,
+                    company_name=company_name,
+                    sector=sector,
+                    region=region,
+                    flt=flt,
+                    limit=limit,
+                )
+            elif view == "regional_benchmark":
+                res = va.query_regional_benchmark(s, focus=focus, benchmark=benchmark, sector=sector, flt=flt)
+            else:
+                res = va.query_company_timeline(s, flt)
+        return {"view": view, "filters": raw, "data": res}
+
 
 def _empty_votes_result() -> dict[str, Any]:
     return {

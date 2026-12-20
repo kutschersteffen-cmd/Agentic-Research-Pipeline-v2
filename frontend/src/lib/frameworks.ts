@@ -14,7 +14,10 @@ export type FrameworkTemplate = Served<S["FrameworkTemplate"]>;
 
 /** The fields a person edits in the builder; the rest of a version is set by the server. `pillars` is read-only: it lists
  * the criteria of the framework's project, which are edited on the Barriers page. */
-export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & { theme: S["FrameworkTheme"] };
+export type Fields = Pick<Framework, "name" | "description" | "standards" | "sectors" | "regions" | "unit" | "schema_id" | "scoring" | "rule_ids" | "pillar_map"> & {
+  theme: S["FrameworkTheme"];
+  esma_disclosures?: Framework["esma_disclosures"];
+};
 
 export const PILLARS: [keyof Pillars, string][] = [["regulation", "Regulation"], ["technology", "Technology"], ["demand", "Demand"], ["economics", "Economics"]];
 export const STATUS_LABEL: Record<Framework["status"], string> = { draft: "Draft", to_ratify: "To ratify", live: "Live", retired: "Retired" };
@@ -51,13 +54,20 @@ export const templateCriteria = (t: FrameworkTemplate) =>
  * answers with the default scoring. */
 export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
-  scoring: { components: [], rules: [], grades: [] },
+  scoring: {
+    components: [], rules: [], grades: [],
+    architecture: "pillar", paradigm: "weighted",
+    scale_config: { min: 0, max: 100, unit: "%" },
+    flat_config: { mode: "pct", mandatory_policy: "flag", mandatory_cap: 45, mandatory_override_grade: null },
+    staged_config: { stages: 4, unlock_pct: 75, require_mandatory_per_stage: true },
+    power_mean_p: 1, matrix_config: {}, notching_config: {}, ladder_config: {}, canvas_graph: null,
+  },
   rule_ids: [], pillar_map: {},
 };
 
 export function fieldsOf(f: Fields): Fields {
-  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map } = f;
-  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map };
+  const { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map, esma_disclosures } = f;
+  return { name, theme, description, standards, sectors, regions, unit, schema_id, scoring, rule_ids, pillar_map, ...(esma_disclosures ? { esma_disclosures } : {}) };
 }
 
 export interface SchemaChoice {
