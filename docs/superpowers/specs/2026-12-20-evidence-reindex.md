@@ -21,15 +21,16 @@ Four faults make the document index (`document_sections`, `document_chunks`, `ch
 - **D2b.** `learn_sections` (`section_hits`) only matches sections of the current chunker, so a new hit never takes the section of an older cut.
 - **D3 (B07).** `desk_uploads.parser_version` (nullable text) stores the label an upload was read with; `_source_doc` uses it and, when null (rows from before), the current label, which it then stores on the row.
 - **D4 (B09).** The funnel's chunk id is `chk_<doc_id>_<parser_version>_<chunker_version>_f<start>_<end>`, plus `#s<n>` for its 3-sentence windows as today; a document without a parser version uses `none`. Vectors stored under the old ids stay unused.
-- **D5 (migration `0029_evidence_reindex`, linear after `0028_vds_voting_analytics`, idempotent).** Steps in this order:
+- **D5 (migration `<next>_evidence_reindex`, idempotent).** `<next>` is the next free revision on `main` when the builder starts (0029 to 0031 are taken by open PRs on 2026-12-20; there must stay one head); the spec's rows say "the migration" and its output line starts `evidence_reindex:`. Steps in this order:
   1. add `document_sections.chunker_version` (nullable); set it to the lowest `chunker_version` among the chunks that reference the section;
   2. delete the chunks that reference a section whose `chunker_version` differs from their own (the wrong attachments of B03); `chunk_embeddings` rows are kept, so re-indexing reuses the vectors;
   3. delete sections that no chunk and no `section_hits` row references; set `chunker_version` to `"1"` on the remaining ones that have no chunk;
   4. make the column not null and swap the unique key;
   5. create `document_index_state`; insert a row (`indexed_at` = `now()`) for every document whose chunks have exactly one parser version;
   6. add `desk_uploads.parser_version`;
-  7. `print` one line: `0029_evidence_reindex: deleted <n> chunks, <m> documents without index state`, where `<m>` is the number of documents that have chunks and no `document_index_state` row after step 5.
+  7. `print` one line: `evidence_reindex: deleted <n> chunks, <m> documents without index state`, where `<m>` is the number of documents that have chunks and no `document_index_state` row after step 5.
   Downgrade deletes the sections with the new id format and the chunks that reference them, restores the old unique key, drops the column, the table and `desk_uploads.parser_version`.
+- **D5b (dry run, owner sees it first).** The migration deletes stored rows, so it is a data change that Steffen sees before it is applied anywhere but a test database. `python scripts/evidence_reindex_dryrun.py` (read-only, runs at the revision before the migration and after it) prints, per company, the number of chunks the migration would delete and the number of documents that would get no state row, and a total line `total: <n> chunks, <m> documents`. The builder PR runs it on the demo pack and puts the output in its description; the PR is not merged before Steffen has answered a decision card with that output.
 - **D6.** `arp documents index --stale` lists a registry document that has chunks but none of the current chunker (as today), **and** one without a state row that has chunks of more than one parser version. Indexing reads the document under the content store's latest parse (as `index` does today, `_load`); if that parse already has current-chunker chunks the document is skipped as indexed, which writes its state row (D2).
 
 ## Out of scope
@@ -46,20 +47,22 @@ Rows marked `unit` build their Given by indexing with a patched `CHUNKER_VERSION
 | AC-2 | the document of AC-1 | the stored rows are read | the chunker-"1" section and its 2 chunks are still there, unchanged | unit |
 | AC-3 | the document of AC-1 | `find_evidence` for "steel business" returns a passage | its `role` and `heading_path` equal those of the chunker-"2" section that holds the passage | unit |
 | AC-4 | the document of AC-1 | `find_evidence` returns a passage with `context_chars=30` | `context_char_start <= char_start` and `char_end <= context_char_end` of that passage | unit |
-| AC-5 | a database at 0028 with document D (one parser version P), section X, chunker-"1" chunk a and chunker-"2" chunk b both referencing X, and `chunk_embeddings` rows for a and b | `arp db upgrade` | X has `chunker_version` "1" | unit |
+| AC-5 | a database at the revision before the migration with document D (one parser version P), section X, chunker-"1" chunk a and chunker-"2" chunk b both referencing X, and `chunk_embeddings` rows for a and b | `arp db upgrade` | X has `chunker_version` "1" | unit |
 | AC-6 | the database of AC-5 | `arp db upgrade` | chunk b is deleted and chunk a is still there | unit |
 | AC-7 | the database of AC-5 | `arp db upgrade` | `chunk_embeddings` still holds 2 rows | unit |
-| AC-8 | the database of AC-5 | `arp db upgrade` | its output contains the line `0029_evidence_reindex: deleted 1 chunks, 0 documents without index state` | unit |
-| AC-9 | the database of AC-5 after the upgrade, its revision set back with alembic `command.stamp(cfg, "0028_vds_voting_analytics")` | `arp db upgrade` | its output contains `deleted 0 chunks` and `select count(*) from document_chunks` is unchanged | unit |
-| AC-10 | a section with no chunk and no `section_hits` row at 0028 | `arp db upgrade` | the section row is gone | unit |
-| AC-11 | a section with a `section_hits` row and no chunk at 0028 | `arp db upgrade` | the section row is kept with `chunker_version` "1" | unit |
-| AC-12 | a `section_hits` row at 0028 | `arp db upgrade` | its `section_id` is unchanged and still joins to its section | unit |
-| AC-13 | a document with one parser version and one chunker version at 0028 | `arp db upgrade` | none of its chunks or sections is deleted | unit |
+| AC-8 | the database of AC-5 | `arp db upgrade` | its output contains the line `evidence_reindex: deleted 1 chunks, 0 documents without index state` | unit |
+| AC-9 | the database of AC-5 after the upgrade, its revision set back with alembic `command.stamp(cfg, <revision before the migration>)` | `arp db upgrade` | its output contains `deleted 0 chunks` and `select count(*) from document_chunks` is unchanged | unit |
+| AC-10 | a section with no chunk and no `section_hits` row at the revision before the migration | `arp db upgrade` | the section row is gone | unit |
+| AC-11 | a section with a `section_hits` row and no chunk at the revision before the migration | `arp db upgrade` | the section row is kept with `chunker_version` "1" | unit |
+| AC-12 | a `section_hits` row at the revision before the migration | `arp db upgrade` | its `section_id` is unchanged and still joins to its section | unit |
+| AC-13 | a document with one parser version and one chunker version at the revision before the migration | `arp db upgrade` | none of its chunks or sections is deleted | unit |
 | AC-14 | the document of AC-13 | `arp db upgrade` | `document_index_state` has exactly one row for it, naming that parser version | unit |
-| AC-15 | the database of AC-5 upgraded, plus a chunker-"2" section `sec_<content_key>_P_2_0` with one chunk, then alembic `command.downgrade(cfg, "0028_vds_voting_analytics")` | the rows are read | that section and its chunk are gone; section X and chunk a remain and every remaining `section_id` is `sec_<content_key>_<parser_version>_<ordinal>` | unit |
+| AC-15 | the database of AC-5 upgraded, plus a chunker-"2" section `sec_<content_key>_P_2_0` with one chunk, then alembic `command.downgrade(cfg, <revision before the migration>)` | the rows are read | that section and its chunk are gone; section X and chunk a remain and every remaining `section_id` is `sec_<content_key>_<parser_version>_<ordinal>` | unit |
 | AC-15b | the database after the downgrade of AC-15 | the schema is read | there is no `document_index_state` table, no `desk_uploads.parser_version` column, no `document_sections.chunker_version` column, and `uq_document_sections_ordinal` is `(content_key, parser_version, ordinal)` | unit |
-| AC-41 | the 0028 database with document D holding chunks of parser versions A and B | `arp db upgrade` | `document_index_state` has no row for D | unit |
-| AC-41b | the database of AC-41 | `arp db upgrade` | its output contains `0029_evidence_reindex: deleted 0 chunks, 1 documents without index state` | unit |
+| AC-41 | the database at the revision before the migration with document D holding chunks of parser versions A and B | `arp db upgrade` | `document_index_state` has no row for D | unit |
+| AC-42 | the database of AC-5 and a second company with 3 mis-attached chunks | `python scripts/evidence_reindex_dryrun.py` | it prints one line per company with its chunk count (`1` and `3`) and the line `total: 4 chunks, 0 documents` | unit |
+| AC-43 | the database of AC-42 | the dry run runs | `select count(*) from document_chunks` is unchanged | unit |
+| AC-41b | the database of AC-41 | `arp db upgrade` | its output contains `evidence_reindex: deleted 0 chunks, 1 documents without index state` | unit |
 | AC-16 | a registry document with chunks of parser versions A and B (chunker "2"), no state row, content-store latest parse = B | `arp documents index --stale` | stdout is `indexed 0 documents, 0 sections, 0 chunks (1 unchanged, 0 unreadable)` | unit |
 | AC-16b | the document of AC-16 after the command | the rows are read | `count(document_chunks)` is unchanged and `document_index_state.parser_version` is B | unit |
 | AC-17 | the document of AC-16 after AC-16 | `POST /api/semantic/query/search-sections` for the passage text | the passage is returned once, from B | unit |
@@ -81,7 +84,7 @@ Rows marked `unit` build their Given by indexing with a patched `CHUNKER_VERSION
 | AC-32 | the upload of AC-31, the label now "pypdf" | a second turn asks about the upload | `count(document_chunks)` for the upload is unchanged | unit |
 | AC-33 | the upload of AC-32 | the chunks of the upload are read | all have `parser_version` "docling=2.1" | unit |
 | AC-34 | the upload of AC-31 containing a table | the second turn of AC-32 | the chunk holding the table is in a section of `kind` "table" | unit |
-| AC-35 | a `desk_uploads` row at 0028 (null label), the current label "pypdf" | a turn asks about it | the row's `parser_version` becomes "pypdf" | unit |
+| AC-35 | a `desk_uploads` row at the revision before the migration (null label), the current label "pypdf" | a turn asks about it | the row's `parser_version` becomes "pypdf" | unit |
 | AC-36 | the upload of AC-31 | it is deleted (`_delete_upload`) | no `document_index_state` row for its doc id remains | unit |
 | AC-37 | a funnel document `d`, parser "pv", chunker "2", one chunk of chars 12 to 90 with at most 3 sentences | `chunks_for([d])` runs | the chunk id is `chk_d_pv_2_f12_90` | unit |
 | AC-38 | the chunk of AC-37 with 4 sentences | `chunks_for([d])` runs | the chunk ids are `chk_d_pv_2_f12_90#s0` and `chk_d_pv_2_f12_90#s1` | unit |
