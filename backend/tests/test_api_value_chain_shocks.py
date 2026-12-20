@@ -74,6 +74,19 @@ def shocked(body):
     return [(s["node_id"], r4(s["base_meur"]), r4(s["shock_meur"])) for s in body["shocked"]]
 
 
+def test_portfolio_lens_needs_the_holdings_grant(client):  # B3-02: the lens is built from the portfolio's weights
+    from arp.api.auth import Principal, current_user
+
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u_a", name="A", role="analyst")
+    try:
+        for path, params in ((Q, {"model": "demand", "region": "DE", "change": -10}), (P, {"carbon_eur_per_t": 50})):
+            assert client.get(path, params=params).status_code == 200  # the shock itself needs no grant
+            r = client.get(path, params={**params, "portfolio": "p1"})
+            assert (r.status_code, r.json()) == (403, {"detail": "Requires role 'holdings_reader'"})
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+
+
 def test_demand_region(client):  # AC-1 to AC-4, AC-11
     body = get(client, Q, model="demand", region="DE", change=-10, unit="pct")
     assert body["change_pct"] == -10 and body["skipped"] == []

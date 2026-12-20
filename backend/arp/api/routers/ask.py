@@ -88,6 +88,8 @@ async def answer(req: ask.AskRequest, d: AskDeps) -> ask.AskResponse:
         tool = routing.tool
         out = {"tool": tool, "question": req.question, "standalone_question": routing.standalone_question}
         if tool == "portfolio":
+            if "holdings_reader" not in d.principal.roles:  # the answer is exposures and weights
+                raise HTTPException(403, "Requires role 'holdings_reader'")
             securities, companies = await run_in_threadpool(portfolio_directories, d.store)
             qa, _usage = await qa_agent.answer_question(routing.standalone_question, d.llm, d.store, securities, companies)
             out |= {"portfolio": qa, "answer_text": qa.answer_text if qa.resolvable else qa.clarification_needed}
@@ -119,5 +121,7 @@ async def answer(req: ask.AskRequest, d: AskDeps) -> ask.AskResponse:
 async def post_ask(req: ask.AskRequest, d: AskDeps = Depends(ask_deps)) -> ask.AskResponse:
     try:
         return await answer(req, d)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(502, ERROR_DETAIL) from exc
