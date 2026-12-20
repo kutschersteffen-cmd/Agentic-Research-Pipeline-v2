@@ -408,25 +408,7 @@
 }
 
 /* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
-.ag-done-when {
-  flex: none;
-  margin-top: auto;
-  padding: 10px 14px;
-  border-top: 1px solid var(--arp-line);
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--arp-ink2);
-  background: var(--arp-ground);
-}
 
-.ag-done-when strong {
-  display: block;
-  margin-bottom: 3px;
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
-}
 
 /* ---- Zone 2: Center Main Canvas (1fr, crisp Prototype B hairline density) ---- */
 .ag-pd-main {
@@ -1135,7 +1117,6 @@
   grid-column: 1 / -1;
 }
 
-/* Review Docked Amber Decision Box */
 
 /* Extraction FlowSetup Live Trial Preview & hairline form polish */
 .ag-trial-preview {

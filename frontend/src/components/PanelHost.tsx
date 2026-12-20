@@ -8,13 +8,13 @@ const hosts = new Map<string, HTMLElement>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-export function PanelHost({ id }: { id: string }) {
+export function PanelHost({ id, className }: { id: string; className?: string }) {
   const ref = useCallback((el: HTMLDivElement | null) => {
     if (el) hosts.set(id, el);
     else hosts.delete(id);
     notify();
   }, [id]);
-  return <div className="panel-host" ref={ref} />;
+  return <div className={className} ref={ref} />;
 }
 
 function useHost(id: string) {

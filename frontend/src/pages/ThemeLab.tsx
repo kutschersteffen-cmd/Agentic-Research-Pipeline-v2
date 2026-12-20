@@ -466,14 +466,14 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         : []),
       ...(inGlasbox
         ? [
-            { id: "tl-waterfall", label: "Waterfall", content: <PanelHost id="tl-waterfall" /> },
-            { id: "tl-done", label: "Done", content: <PanelHost id="tl-done" /> },
+            { id: "tl-waterfall", label: "Waterfall", content: <PanelHost id="tl-waterfall" className="tl-pd-pane" /> },
+            { id: "tl-done", label: "Done", content: <PanelHost id="tl-done" className="tl-pd-pane" /> },
           ]
         : [
-            { id: "tl-summary", label: "Summary", content: <PanelHost id="tl-summary" /> },
-            { id: "tl-node", label: "Node", content: <PanelHost id="tl-node" /> },
-            { id: "tl-source", label: "Source", content: <PanelHost id="tl-source" /> },
-            { id: "tl-audit", label: "Audit", content: <PanelHost id="tl-audit" /> },
+            { id: "tl-summary", label: "Summary", content: <PanelHost id="tl-summary" className="tl-pd-pane" /> },
+            { id: "tl-node", label: "Node", content: <PanelHost id="tl-node" className="tl-pd-pane" /> },
+            { id: "tl-source", label: "Source", content: <PanelHost id="tl-source" className="tl-pd-pane" /> },
+            { id: "tl-audit", label: "Audit", content: <PanelHost id="tl-audit" className="tl-pd-pane" /> },
           ]),
     ],
   }), [selectedCandidate, inGlasbox]);
