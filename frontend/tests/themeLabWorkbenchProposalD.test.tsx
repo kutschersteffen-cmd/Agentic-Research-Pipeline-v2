@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../src/api/client";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import {
   DEFAULT_SCOPE_ISSUERS,
@@ -412,6 +413,37 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
+  });
+
+  it("names the failure when discovery, graph synthesis or a run start is refused", async () => {
+    mockPost.mockRejectedValue(new Error("gateway down"));
+    vi.mocked(api.startThemeRun).mockRejectedValueOnce(new Error("no workers"));
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not reach discovery service"));
+    fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run not started: no workers"));
+    expect(screen.queryByLabelText("Live backend run status")).toBeNull();
+  });
+
+  it("reads a graph node without a status and a malformed stored schema without crashing", async () => {
+    const { api: a } = await import("../src/api/client");
+    vi.mocked(a.getThemeGraph).mockResolvedValue({ nodes: [{ node_id: "n1", preferred_label: "Bare node", kind: "Core" }], edges: [] });
+    mockGet.mockImplementation(async (path: string) =>
+      path.includes("/api/theme-graph/")
+        ? { data: { nodes: [{ node_id: "n1", preferred_label: "Bare node", kind: "Core" }], edges: [] } }
+        : { data: { taxonomy_id: "tax_h2", version: 1, sources: [], graph_enabled: true, roles: [], depth: 2, descoped_activity_ids: [], regions_excluded: [], sectors_excluded: [], data_rules: [], lifecycle_state: "draft", taxonomy_version: 1, reuse_cached_filings: true, thesis_text: "t", schema_config: { broken: true } } },
+    );
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Activity node Bare node" }));
+    expect(screen.getAllByRole("button", { name: "Approved" }).some((b) => (b as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and opens Active Research Theme in Builder", async () => {
