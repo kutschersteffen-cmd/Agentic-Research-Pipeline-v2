@@ -461,7 +461,7 @@ function App() {
         </Suspense>
         </ErrorBoundary>
       </main>
-      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} />}
+      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
     </div>
     </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>
