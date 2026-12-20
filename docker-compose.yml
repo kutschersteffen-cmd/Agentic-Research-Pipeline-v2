@@ -78,6 +78,12 @@ services:
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
+      - arp_desk_uploads:/app/data/desk_uploads
+      - arp_xbrl:/app/data/xbrl
+      - arp_review_quality:/app/data/review_quality
+      - arp_review_analytics:/app/data/review_analytics
+      - arp_value_chain_recipes:/app/data/value_chain_recipes
+      - arp_scorecards:/app/scorecards
       - arp_stewardship_streams:/app/stewardship_streams
       - arp_reports:/app/reports
       - arp_report_templates:/app/report_templates
@@ -122,6 +128,12 @@ services:
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
+      - arp_desk_uploads:/app/data/desk_uploads
+      - arp_xbrl:/app/data/xbrl
+      - arp_review_quality:/app/data/review_quality
+      - arp_review_analytics:/app/data/review_analytics
+      - arp_value_chain_recipes:/app/data/value_chain_recipes
+      - arp_scorecards:/app/scorecards
       - arp_stewardship_streams:/app/stewardship_streams
       - arp_reports:/app/reports
       - arp_report_templates:/app/report_templates
@@ -220,6 +232,12 @@ volumes:
   arp_cache:
   arp_discovery_state:
   arp_document_store:
+  arp_desk_uploads:
+  arp_xbrl:
+  arp_review_quality:
+  arp_review_analytics:
+  arp_value_chain_recipes:
+  arp_scorecards:
   arp_stewardship_streams:
   arp_reports:
   arp_report_templates:

@@ -93,6 +93,8 @@ RUN mkdir -p /app/runs /app/schemas /app/taxonomies /app/portfolios /app/data/do
         /app/backend/.cache \
         /app/backend/.discovery_state /app/backend/.document_store \
         /app/stewardship_streams /app/reports /app/report_templates /app/report_images /app/data/publish \
+        /app/data/desk_uploads /app/data/xbrl /app/data/review_quality /app/data/review_analytics \
+        /app/data/value_chain_recipes /app/scorecards \
         /app/backend/.event_refresh_state /app/backend/.emerging_themes_state \
         /app/backend/.taxonomy_researcher_state /app/backend/.calibration_state \
         /app/backend/.portfolio_monitoring_state /app/backend/.review_analytics_state \
