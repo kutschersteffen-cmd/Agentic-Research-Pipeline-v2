@@ -240,6 +240,7 @@ def _import_rows(
             Holding(
                 portfolio_id=portfolio_id,
                 security_id=isin,
+                isin=isin,
                 as_of_date=as_of,
                 quantity=mv,
                 price=1.0,

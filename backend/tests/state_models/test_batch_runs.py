@@ -110,6 +110,21 @@ class BatchMachine(RuleBasedStateMachine):
         self.runner.finish(self.job_of(run.run_id), "done", None)  # the worker ends the job; the next one may be claimed
         self.after_step()
 
+    @precondition(lambda self: any(m.cancel_requested for m in self.running()))
+    @rule(done=st.integers(0, 2))
+    def finish_cancelled_sub_run(self, done):
+        """A stopped run that has done less than all its items ends `cancelled`, not completed or partial (B6). The
+        rule above reaches this only by chance; this one starts from a run that was asked to stop."""
+        run = next(m for m in self.running() if m.cancel_requested)
+        done = min(done, run.company_count - 1)
+        self.jobs.record_progress(run.run_id, completed_delta=done)
+        finished = self.jobs.finish_run(run.run_id)
+        assert finished.status == JobStatus.CANCELLED or "B6" in KNOWN_BROKEN, (
+            f"B6: sub-run {run.run_id} was stopped with {done} of {run.company_count} items done but ended {finished.status}"
+        )
+        self.runner.finish(self.job_of(run.run_id), "done", None)
+        self.after_step()
+
     def note_cancel(self, run_ids) -> None:
         """Called before a cancel: B2 follows the sub-runs that were still pending when it reached them."""
         self.cancelled_while_pending |= {m.run_id for m in self.pending() if m.run_id in run_ids}
@@ -139,12 +154,26 @@ class BatchMachine(RuleBasedStateMachine):
             f"B4: sub-run {run_id} went from {before} to {after} on cancel_if_pending"
         )
 
+    @precondition(lambda self: any(m.status != JobStatus.PENDING for m in self.runs))
+    @rule(which=st.integers(0, 3))
+    def cancel_if_pending_on_a_started_run(self, which):
+        """B4 from the other side: the rule above picks any sub-run, so it reaches a started one only by chance."""
+        started = [m for m in self.runs if m.status != JobStatus.PENDING]
+        run = started[which % len(started)]
+        self.jobs.cancel_if_pending(run.run_id)
+        self.after_step()
+        after = next(m.status for m in self.runs if m.run_id == run.run_id)
+        assert after == run.status or "B4" in KNOWN_BROKEN, f"B4: sub-run {run.run_id} went from {run.status} to {after} on cancel_if_pending"
+
     @precondition(lambda self: self.pending() or self.running())
     @rule()
     def cancel_batch(self):
         self.note_cancel(set(self.run_ids))
+        pending_before = {m.run_id for m in self.pending()}
         batches.cancel_batch(self.store, self.batch_id)
         self.after_step()
+        left = sorted(m.run_id for m in self.pending() if m.run_id in pending_before)
+        assert not left or "B2" in KNOWN_BROKEN, f"B2: sub-runs {left} are still pending after cancel_batch"
 
     @invariant()
     def rules_hold(self):

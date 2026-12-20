@@ -111,6 +111,14 @@ def _value_by_company(holdings, companies: dict[str, str]) -> dict[str, float]:
     return out
 
 
+def _value_by_security_company(by_security: dict[str, float], companies: dict[str, str]) -> dict[str, float]:
+    out: dict[str, float] = defaultdict(float)
+    for security_id, value in by_security.items():
+        if cid := companies.get(security_id):
+            out[cid] += value
+    return out
+
+
 def fill_observation_cache(store: PortfolioStore) -> None:
     """Warms the observations. File store: the per-file cache, from `observations_latest.json` first, then every
     entry is checked against its file and the changed ones read; if any file had to be read, the compact file is
@@ -162,11 +170,16 @@ def latest_observations(store: PortfolioStore, as_of: str | None = None) -> dict
 
 
 def from_portfolio(
-    store: PortfolioStore, as_of: str | None = None, observations: dict | None = None, held_isins_out: dict | None = None
+    store: PortfolioStore,
+    as_of: str | None = None,
+    observations: dict | None = None,
+    held_isins_out: dict | None = None,
+    holdings_out: list | None = None,
 ) -> dict:
     """The held companies in the shape of the synthetic sample. `as_of` dates the observation lookups (default: the
     latest holdings snapshot); `observations`: `latest_observations(store, as_of)` when the caller already read them;
-    `held_isins_out`: filled with `held_isins(store)`, from the reads made here (the vote ledger needs it too)."""
+    `held_isins_out`: filled with `held_isins(store)`, from the reads made here (the vote ledger needs it too);
+    `holdings_out`: filled with the latest snapshot's holdings, so the caller need not read them again."""
     dates = store.all_snapshot_dates()
     if not dates:
         return {"source": "portfolio", "note": "No portfolio holdings loaded.", "issuers": [], "engagements": [], "meetings": []}
@@ -175,8 +188,10 @@ def from_portfolio(
     resolutions = store.list_resolutions()
     held = company_by_security(store, securities.values(), resolutions)
     latest = store.load_holdings_as_of(as_of)
+    if holdings_out is not None:
+        holdings_out.extend(latest)
     now = _value_by_company(latest, held)
-    before = _value_by_company(store.load_holdings_as_of(dates[-2]), held) if len(dates) > 1 else {}
+    before = _value_by_security_company(store.market_value_by_security(dates[-2]), held) if len(dates) > 1 else {}
     if held_isins_out is not None:
         held_isins_out.update(held_isins(store, latest, securities, resolutions))
     total = sum(now.values())

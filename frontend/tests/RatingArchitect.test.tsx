@@ -53,7 +53,7 @@ function Harness() {
 }
 
 describe("Rating Architect, Custom Rating Scale & Visual Canvas DAG", () => {
-  it("switches architectures, tunes Power Mean p, edits custom rating scale, and wires DAG nodes with cycle guard", async () => {
+  it("switches architectures, edits custom rating scale, and wires DAG nodes with cycle guard", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -61,14 +61,15 @@ describe("Rating Architect, Custom Rating Scale & Visual Canvas DAG", () => {
       </QueryClientProvider>,
     );
 
-    // 1. Multi-Pillar paradigms + Power Mean slider
-    fireEvent.click(screen.getByRole("button", { name: /Power Mean/i }));
-    const slider = screen.getByRole("slider", { name: /Power Mean p/i });
-    expect(slider).toBeTruthy();
-    fireEvent.change(slider, { target: { value: "0" } });
+    // 1. No synthesis paradigm is offered; Multi-Pillar shows no "not scored" note
+    expect(screen.queryByText(/Synthesis Paradigm/i)).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
 
-    // 2. Flat Checklist + mandatory policy cap
+    // 2. Flat Checklist says it cannot be submitted, + mandatory policy cap
     fireEvent.click(screen.getByRole("button", { name: /Flat Checklist/i }));
+    expect(screen.getByRole("status").textContent).toBe(
+      "Not scored yet: architecture flat. You can save this draft; it cannot be submitted until the live engine supports it.",
+    );
     fireEvent.change(screen.getByLabelText(/Mandatory breach policy/i), { target: { value: "cap" } });
     fireEvent.change(screen.getByLabelText(/Mandatory cap/i), { target: { value: "40" } });
 

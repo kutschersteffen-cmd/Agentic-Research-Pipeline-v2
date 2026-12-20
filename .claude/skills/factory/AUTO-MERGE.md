@@ -28,3 +28,13 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
 It then tells the owner one line: PR, title, risk label, short SHA, plus `main has failing hidden tests:
 issue #<n>` while a `Nightly Holdout failed` issue is open. If `main` goes red afterwards, the Main guard
 opens a revert PR.
+
+## While `main` requires the merge queue
+
+Check `gh api repos/{owner}/{repo}/rules/branches/main` for a `merge_queue` rule. If there is one, GitHub refuses
+`merge_pull_request` outside the queue. The gates above are unchanged, and so is who may merge. Instead of merging, the
+dispatcher arms auto-merge (`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=squash`) only
+once every gate holds on the current head and every check on that head is green, not only the required ones (the
+architecture, no-tests-removed, golden-set and secret-scan checks are not queue conditions). Auto-merge does not pin a
+head: after any push to the PR, disarm it (`DELETE` on the same path) and read the gates again before arming it. It then
+tells the owner the same one line.
