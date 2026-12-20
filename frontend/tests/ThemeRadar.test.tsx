@@ -95,7 +95,7 @@ describe("Theme Radar page", () => {
   it("draws a dot per theme and a tail where there are two scans with mentions", async () => {  // AC-37
     setup();
     await screen.findByText("Sodium-ion batteries", { selector: "td" });
-    expect(screen.getByRole("img", { name: "Theme Radar chart" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Theme Radar chart" })).toBeTruthy();
     expect(dotIds()).toHaveLength(5);
     // The list is ordered strongest first, so its first dot is painted last and wins a click where dots overlap (AC-83).
     expect(dotIds()).toEqual(rowIds().reverse());

@@ -11,6 +11,7 @@ import { correctionLine, recordFieldNames } from "../lib/corrections";
 import { failedChecks, routeLabel, valueLabel, withEditedValue } from "../lib/fieldValue";
 import { TRIAL_TITLE } from "../lib/runs";
 import { activatable } from "../lib/activatable";
+import { RowToggle } from "./RowToggle";
 import { notesInWords } from "../lib/routeReasons";
 import { ProposedTag } from "./ProposedTag";
 import { WalkthroughLink } from "./WalkthroughLink";
@@ -120,8 +121,8 @@ export function ExtractionResultsTable({
             const names = recordFieldNames(r);
             return (
             <Fragment key={r.company_id}>
-              <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id), expanded === r.company_id)}>
-                <td><CompanyLink companyId={r.company_id} entityId={central[r.company_id]}>{r.name}</CompanyLink> {r.ticker && <span className="muted">({r.ticker})</span>}</td>
+              <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id))} tabIndex={-1}>
+                <td><RowToggle open={expanded === r.company_id} name={r.name} /><CompanyLink companyId={r.company_id} entityId={central[r.company_id]}>{r.name}</CompanyLink> {r.ticker && <span className="muted">({r.ticker})</span>}</td>
                 <td>{r.fields.map((f) => `${f.field_name}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
                 <td><ConfidenceBadge value={r.overall_confidence} /></td>
                 <td>{r.needs_review ? <ProposedTag /> : ""}</td>
