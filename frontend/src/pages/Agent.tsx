@@ -1,9 +1,9 @@
 import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { PanelHideContext, PanelShowContext, PANEL_DOCKED, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
-import { useNeedsYouCount } from "../lib/useInbox";
+import { waitingQuery } from "../lib/sharedQueries";
 import { AgentBoard } from "../components/AgentBoard";
 import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
@@ -86,7 +86,8 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const [askThreads, setAskThreads] = useState<AskThread[]>([]);
   const [inbox, setInbox] = useState<InboxRow[]>([]);
   const queryClient = useQueryClient();
-  const waiting = useNeedsYouCount(); // the Inbox's own count, the one the rail badge and Landing show
+  const waitingState = useQuery(waitingQuery);
+  const waiting = waitingState.isError ? null : (waitingState.data?.total ?? null); // no count rather than a wrong one
   const inboxLoaded = useRef(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [asks, setAsks] = useState<AgentAsk[]>([]);
@@ -151,7 +152,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const loadInbox = useCallback(() => {
     api.getAgentInbox().then(setInbox).catch((e: Error) => setError(`The inbox could not be loaded: ${e.message}.`));
     // The first read of the screen uses the count the page holds; every later one refreshes it.
-    if (inboxLoaded.current) void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+    if (inboxLoaded.current) void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     inboxLoaded.current = true;
   }, [queryClient]);
   const loadList = useCallback(() => {

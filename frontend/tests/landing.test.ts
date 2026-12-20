@@ -102,7 +102,7 @@ test("landing_ac23_hub_data_moved", async () => {
   assert.doesNotMatch(await landingTsx(), /from "\.\/ProcessHub"/);
   const hub = await read("../src/lib/hubData.ts");
   assert.match(hub, /export function useRuns/);
-  assert.doesNotMatch(hub, /useWaitingTotal/); // the count is the Inbox's (`useNeedsYouCount`), the one the rail badge shows
+  assert.match(hub, /export function useWaitingTotal/);
   assert.doesNotMatch(await read("../src/pages/ProcessHub.tsx"), /export function (useRuns|useWaitingTotal)/);
 });
 test("landing_ground_from_token", () => {

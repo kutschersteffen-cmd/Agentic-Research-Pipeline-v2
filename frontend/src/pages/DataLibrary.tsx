@@ -19,6 +19,7 @@ import type {
 } from "../types";
 import { recordFieldNames } from "../lib/corrections";
 import { activatable } from "../lib/activatable";
+import { RowToggle } from "../components/RowToggle";
 import { useMe } from "../lib/reviewer";
 import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
@@ -361,8 +362,8 @@ function ParsedDocumentsView() {
             <tbody>
               {rows.map((row) => (
                 <Fragment key={row.id}>
-                  <tr className="clickable-row" {...activatable(() => toggleExpand(row))}>
-                    <td>{row.company_id ?? <span className="muted">unregistered</span>}</td>
+                  <tr className="clickable-row" {...activatable(() => toggleExpand(row))} tabIndex={-1}>
+                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ?? <span className="muted">unregistered</span>}</td>
                     <td>{row.doc_type ?? "—"}</td>
                     <td>{row.title ?? "—"}</td>
                     <td>{row.char_len.toLocaleString()} chars</td>

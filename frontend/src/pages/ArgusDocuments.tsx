@@ -195,7 +195,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               <h3>Coverage by company</h3>
               <span className="mono muted">Drop a PDF on any company row to attach ({docTypeLabel(docType)})</span>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Document coverage, scrolls sideways">
               <table className="data-table argus-cov-table" aria-label="Document coverage by company">
                 <thead>
                   <tr>
@@ -294,7 +294,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             </button>
           </div>
         )}
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Files, scrolls sideways">
           <table className="data-table stack-on-phone" aria-label="Files">
             <thead>
               <tr>

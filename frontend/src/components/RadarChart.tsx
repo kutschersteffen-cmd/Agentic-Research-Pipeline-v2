@@ -19,7 +19,7 @@ export function RadarChart({
   const layout = useMemo(() => layoutRadar(themes, height), [themes, height]);
   const { plot, width } = layout;
   return (
-    <svg className="radar-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Theme Radar chart">
+    <svg className="radar-chart" viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Theme Radar chart">
       {layout.xTicks.map((t) => (
         <g key={`x${t.v}`}>
           <line className="radar-grid" x1={t.x} y1={plot.top} x2={t.x} y2={plot.bottom} />
