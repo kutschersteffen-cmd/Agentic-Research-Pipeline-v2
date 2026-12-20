@@ -211,7 +211,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
                 assert page.locator("main#main table tbody tr").count() == reviews, run_type
             else:
                 page.wait_for_url("**/#/inbox")
-                page.get_by_role("heading", name="Inbox").wait_for()
+                page.get_by_role("heading", name="Inbox", level=1).wait_for()  # the open context panel has its own h2 "Inbox"
     assert page.console_errors == []
 
 

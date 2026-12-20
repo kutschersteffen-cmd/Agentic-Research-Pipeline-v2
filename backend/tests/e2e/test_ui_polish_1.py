@@ -83,7 +83,7 @@ def test_reviewer_field_returns_after_sign_out(page):
 def test_ac8_badge_padding(page):
     from tests.e2e.test_app_smoke import _long_badge
 
-    page.route("**/api/review/items", _long_badge)
+    page.route("**/api/review/items/summary", _long_badge)
     _open(page, "/#/stewardiq")
     badge = page.locator("nav.wb-rail .wb-count").first
     assert badge.inner_text() == "100"  # the Inbox count is the number of Inbox rows

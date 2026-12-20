@@ -19,7 +19,8 @@ from arp.db import models as m
 from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
 from arp.db.session import require_dsn, transaction
-from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, parser_version
+from arp.ingestion.outline import text_page_breaks
 from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
@@ -101,19 +102,24 @@ def review_values(allowed: dict[str, set[str] | None] | None) -> list[dict]:
     q = q.where(cid.is_not(None)) if allowed is None else q.where(func.upper(cid).in_(list(allowed)))
     with transaction() as s:
         items = s.execute(q).all()
-        latest = {i: (d, v) for i, d, v in s.execute(  # ordered by id: the last decision of an item wins
-            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.edited_value)
+        latest = {i: (d, r, v) for i, d, r, v in s.execute(  # ordered by id: the last decision of an item wins
+            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.row,
+                   m.ReviewDecision.edited_value)
             .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id))}
     out = []
     for item_id, run_id, item_key, p in items:
         runs = None if allowed is None else allowed[p["company_id"].upper()]
-        decision, edited = latest.get(item_id, (None, None))
+        decision, decided, edited = latest.get(item_id, (None, {}, None))
         if (runs is not None and run_id not in runs) or decision not in APPROVED:
             continue
         field = p.get("field") or {}
-        value = field.get("value") if decision == "approve" else edited.get("value") if isinstance(edited, dict) else edited
+        # a staged-review correction sits in the decision row's `corrected_value`, an edit in `edited_value`
+        edit = decided.get("corrected_value") or edited
+        value = field.get("value") if decision == "approve" else edit.get("value") if isinstance(edit, dict) else edit
+        unit = (edit.get("unit") if isinstance(edit, dict) else None) or field.get("unit")
         out.append({"company_id": p["company_id"], "run_id": run_id, "item_key": item_key, "field_id": p.get("field_id"),
-                    "period_end": p.get("period_end"), "value": value, "unit": field.get("unit"),
+                    "period_end": (edit.get("period_end") if isinstance(edit, dict) else None) or p.get("period_end"),
+                    "value": value, "unit": unit,
                     "decision": str(decision)})
     return out
 
@@ -166,7 +172,8 @@ def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[d
         rows.append({"kind": "review_value", **v, "company_name": name, "text": text, "used": False})
     for ids, facts in xbrl_facts(set(allowed)):
         for f in facts:
-            text = _line((f.label or f.concept,), (f"FY{f.fiscal_year}" if f.fiscal_year else None, f.fiscal_period),
+            # the filing's own `fiscal_year` is the same for the three years a 10-K reports: the year comes from the period end
+            text = _line((f.label or f.concept,), (f"FY{f.period_end[:4]}" if f.period_end else None, f.fiscal_period),
                          (f.value, f.unit), (f"XBRL fact, {f.form}", f"filed {f.filed}" if f.filed else None))
             rows.append({"kind": "xbrl_fact", "company_id": ids[0], "cik": f.cik, "concept": f.concept, "label": f.label,
                          "fiscal_year": f.fiscal_year, "fiscal_period": f.fiscal_period, "period_end": f.period_end,
@@ -279,10 +286,12 @@ def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
                    reverse=True)[:MAX_FILES]
     docs = {}
     for key, doc_type, path in files:
-        parsed = store.get_or_parse(path, parser_version=parser_version(), parse=parse_file_to_text_with_pages)
+        parsed = cached_parse(store, path, parse_file_to_text_with_pages)
+        # an HTML report has no pages: numbered text pages stand in, as in the document index
+        page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if path.suffix.lower() in (".htm", ".html", ".xhtml") else [])
         doc = SourceDocument(
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
-            title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=parsed.page_breaks,
+            title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=page_breaks,
             table_spans=parsed.table_spans, content_key=parsed.content_key,
             parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
         docs[doc.doc_id] = doc
