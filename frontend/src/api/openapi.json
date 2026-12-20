@@ -51530,9 +51530,9 @@
    "ValueState": {
     "enum": [
      "found",
-     "zero",
      "not_found",
-     "not_applicable"
+     "not_applicable",
+     "zero"
     ],
     "title": "ValueState",
     "type": "string"
