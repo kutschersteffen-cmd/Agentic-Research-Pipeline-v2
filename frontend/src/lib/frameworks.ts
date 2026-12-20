@@ -51,7 +51,14 @@ export const templateCriteria = (t: FrameworkTemplate) =>
  * answers with the default scoring. */
 export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
-  scoring: { components: [], rules: [], grades: [] },
+  scoring: {
+    components: [], rules: [], grades: [],
+    architecture: "pillar", paradigm: "weighted",
+    scale_config: { min: 0, max: 100, unit: "%" },
+    flat_config: { mode: "pct", mandatory_policy: "flag", mandatory_cap: 45, mandatory_override_grade: null },
+    staged_config: { stages: 4, unlock_pct: 75, require_mandatory_per_stage: true },
+    power_mean_p: 1, matrix_config: {}, notching_config: {}, ladder_config: {}, canvas_graph: null,
+  },
   rule_ids: [], pillar_map: {},
 };
 

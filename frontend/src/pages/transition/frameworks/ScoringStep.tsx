@@ -49,6 +49,7 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
     onAdd({
       reads, field: chosen, comparator, value: needsValue ? typed : null, action,
       amount: action === "set_grade" ? amount || grades[0] : Number(amount),
+      logic: "AND", conditions: [],
     });
     setValue("");
     setAmount("");

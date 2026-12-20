@@ -27,9 +27,34 @@ from arp.domains.transition.reference_library import (
     get_reference_library,
     list_eu_taxonomy_activities,
 )
+from arp.domains.transition.scoring_architectures import (
+    CANVAS_TEMPLATES,
+    ArchitectureValidationResponse,
+    CanvasEvaluateRequest,
+    CanvasEvaluateResponse,
+    CanvasTemplateList,
+    CanvasValidateRequest,
+    CanvasValidateResponse,
+    CustomIndicatorCreate,
+    CustomIndicatorList,
+    CustomIndicatorStore,
+    ImportIndicatorsRequest,
+    ParadigmCompareRequest,
+    ParadigmCompareResponse,
+    PayloadValidateRequest,
+    PayloadValidateResponse,
+    build_framework_json_schema,
+    compare_paradigms,
+    evaluate_canvas_graph,
+    reference_indicator_to_framework_indicator,
+    validate_architecture,
+    validate_canvas_graph,
+    validate_framework_payload,
+)
 from arp.domains.transition.screen_rule_store import ScreenRuleStore
 from arp.domains.transition.screen_rules import ScreenRule, ScreenRuleCreate, ScreenRuleList
 from arp.domains.transition.store import Invalid
+from arp.schemas.datapoints import DataPointSchema, DerivedRule, FieldDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -162,4 +187,169 @@ def design_studio_eu_taxonomy(
 )
 def design_studio_eu_taxonomy_schema_draft(activity_id: int) -> EuTaxonomySchemaDraftResponse:
     return build_eu_taxonomy_schema_draft(activity_id)
+
+
+def custom_indicators_dep(settings: Settings = Depends(settings_dep)) -> CustomIndicatorStore:
+    return CustomIndicatorStore(settings.postgres_dsn)
+
+
+@router.post("/reference-library/custom-indicators", status_code=201, response_model=CustomIndicatorList)
+def add_custom_reference_indicator(
+    req: CustomIndicatorCreate,
+    store: CustomIndicatorStore = Depends(custom_indicators_dep),
+) -> CustomIndicatorList:
+    items = store.add(req)
+    return CustomIndicatorList(indicators=items, total=len(items))
+
+
+@router.delete("/reference-library/custom-indicators/{key}", response_model=CustomIndicatorList)
+def delete_custom_reference_indicator(
+    key: str,
+    store: CustomIndicatorStore = Depends(custom_indicators_dep),
+) -> CustomIndicatorList:
+    items = store.delete(key)
+    return CustomIndicatorList(indicators=items, total=len(items))
+
+
+@router.post(
+    "/reference-library/eu-taxonomy/{activity_id}/install-schema",
+    status_code=201,
+    response_model=DataPointSchema,
+)
+def install_eu_taxonomy_schema(
+    activity_id: int,
+    settings: Settings = Depends(settings_dep),
+) -> DataPointSchema:
+    draft = build_eu_taxonomy_schema_draft(activity_id)
+    fields = [
+        FieldDefinition(
+            field_id=f.field_id,
+            name=f.name,
+            description=f.description,
+            data_type=f.data_type,  # type: ignore[arg-type]
+            unit=f.unit,
+            extraction_instructions=f.extraction_instructions,
+            seed_keywords=f.seed_keywords,
+            esrs_refs=f.esrs_refs,
+            derived_rule=DerivedRule.model_validate(f.derived_rule) if f.derived_rule else None,
+        )
+        for f in draft.fields
+    ]
+    schema = DataPointSchema(schema_id=draft.schema_id, name=draft.name, description=draft.description, fields=fields)
+    return SchemaRegistry(settings.postgres_dsn).save(schema)
+
+
+@router.post("/frameworks/{framework_id}/versions/{version}/import-indicators", response_model=FrameworkVersion)
+def import_framework_indicators(
+    framework_id: str,
+    version: int,
+    req: ImportIndicatorsRequest,
+    store: FrameworkStore = Depends(frameworks_dep),
+    custom_store: CustomIndicatorStore = Depends(custom_indicators_dep),
+    user: Principal = Depends(current_user),
+    taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
+    screen_rules: ScreenRuleStore = Depends(screen_rules_dep),
+) -> dict:
+    doc = store.get(framework_id, version)
+    catalog = {ind.key: ind for ind in get_reference_library().indicators}
+    for c_ind in custom_store.list_all():
+        catalog[c_ind.key] = c_ind
+    existing = list(doc.get("indicators", []))
+    seen = {item["key"] for item in existing}
+    for key in req.indicator_keys:
+        if key not in catalog:
+            raise Invalid(f"Unknown reference indicator key: {key}")
+        if key not in seen:
+            existing.append(reference_indicator_to_framework_indicator(catalog[key]).model_dump())
+            seen.add(key)
+    return store.edit(
+        framework_id,
+        version,
+        {"indicators": existing},
+        user,
+        lambda tid, ver: taxonomies.get(tid, ver) is not None,
+        screen_rules.known,
+    )
+
+
+@router.get("/frameworks/{framework_id}/schema.json")
+def export_framework_json_schema(
+    framework_id: str,
+    version: int | None = None,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> dict:
+    return build_framework_json_schema(store.get(framework_id, version))
+
+
+@router.post("/frameworks/{framework_id}/validate-payload", response_model=PayloadValidateResponse)
+def validate_framework_payload_route(
+    framework_id: str,
+    req: PayloadValidateRequest,
+    version: int | None = None,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> PayloadValidateResponse:
+    return validate_framework_payload(store.get(framework_id, version), req.payload)
+
+
+@router.post(
+    "/frameworks/{framework_id}/versions/{version}/validate-architecture",
+    response_model=ArchitectureValidationResponse,
+)
+def validate_framework_architecture(
+    framework_id: str,
+    version: int,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> ArchitectureValidationResponse:
+    return validate_architecture(store.get(framework_id, version)["scoring"])
+
+
+@router.post(
+    "/frameworks/{framework_id}/versions/{version}/compare-paradigms",
+    response_model=ParadigmCompareResponse,
+)
+def compare_framework_paradigms(
+    framework_id: str,
+    version: int,
+    req: ParadigmCompareRequest,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> ParadigmCompareResponse:
+    doc = store.get(framework_id, version)
+    return compare_paradigms(doc["scoring"], req.component_scores, req.power_mean_p)
+
+
+@router.get("/canvas-templates", response_model=CanvasTemplateList)
+def list_canvas_templates() -> CanvasTemplateList:
+    return CanvasTemplateList(templates=CANVAS_TEMPLATES)
+
+
+@router.post(
+    "/frameworks/{framework_id}/versions/{version}/canvas/validate",
+    response_model=CanvasValidateResponse,
+)
+def validate_framework_canvas(
+    framework_id: str,
+    version: int,
+    req: CanvasValidateRequest,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> CanvasValidateResponse:
+    store.get(framework_id, version)
+    return validate_canvas_graph(req.graph)
+
+
+@router.post(
+    "/frameworks/{framework_id}/versions/{version}/canvas/evaluate",
+    response_model=CanvasEvaluateResponse,
+)
+def evaluate_framework_canvas(
+    framework_id: str,
+    version: int,
+    req: CanvasEvaluateRequest,
+    store: FrameworkStore = Depends(frameworks_dep),
+) -> CanvasEvaluateResponse:
+    doc = store.get(framework_id, version)
+    graph = req.graph or (doc["scoring"].get("canvas_graph") and CanvasValidateRequest.model_validate({"graph": doc["scoring"]["canvas_graph"]}).graph)
+    if graph is None:
+        raise Invalid("No canvas graph supplied or saved on this framework version.")
+    return evaluate_canvas_graph(graph, doc["scoring"], doc.get("indicators", []), req.values)
+
 
