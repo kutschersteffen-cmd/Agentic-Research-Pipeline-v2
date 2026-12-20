@@ -36,6 +36,12 @@ PR merges, not who may merge it.
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
 
+A PR does not have to be up to date with `main` to merge, except one that adds or changes a file under
+`backend/migrations/versions/`: the `Backend (lint + tests)` check fails it (step "Migration PRs contain main",
+`.github/scripts/migration_sync.py`) while `origin/main` is not in its history, so two migrations never land side by
+side as two Alembic heads. The result is as of the run: after `main` moves, merge `origin/main` into the branch, or
+re-run the job, and read it again before merging. The `Main` ruleset's "Require branches to be up to date" stays off.
+
 ## Plugins
 
 `.claude/settings.json` enables seven plugins: ponytail, ui-ux-pro-max, impeccable, i-have-adhd,

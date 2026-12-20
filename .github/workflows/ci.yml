@@ -163,6 +163,18 @@ jobs:
         with:
           fetch-depth: 0  # diff-cover compares with the base branch
 
+      # `main` need not be merged into a PR, except one that adds or changes an Alembic revision: two of those merged side
+      # by side make two heads. Checked against main as it is now; after main moves, re-run this job or merge main in.
+      # PR run only: a queue entry is built on main already.
+      - name: Migration PRs contain main
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/migration_sync.py" --selftest
+          git fetch --no-tags origin main
+          python3 "$GITHUB_WORKSPACE/.github/scripts/migration_sync.py" origin/main "$HEAD_SHA"
+
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
