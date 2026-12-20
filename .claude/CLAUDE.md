@@ -21,6 +21,13 @@ Factory model rule: the implement stage `claude-sonnet-5-5`, reviewers and the e
 Every Monday a scheduled task runs the `retro` skill: it logs the week's failures in
 `docs/FACTORY_RETRO_LOG.md` and opens a `Factory retro <date>` PR with at most three rule changes.
 
+Merge queue: `ci.yml` and `holdout.yml` also run on `merge_group`, so the four required checks report for a queued PR.
+A queue run uses the PR's own commit (`Changed areas` skips jobs as on a PR), skips diff coverage and the secret scan, and
+passes `Holdout acceptance` at once (the PR already ran its rows; the nightly full run covers the combination). Guards
+that read PR labels or the PR body (`pr-guards.yml`) stay PR-only and must not become required checks without a
+`merge_group` path. Once the `Main` ruleset requires the queue, enable auto-merge on a green PR
+(`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=squash`) instead of merging directly.
+
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
 
