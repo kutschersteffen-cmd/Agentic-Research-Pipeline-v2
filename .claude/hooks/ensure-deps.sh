@@ -17,7 +17,7 @@ backend() {
   # Cloud sessions' proxy blocks download.pytorch.org; then let docling pull torch from PyPI.
   pip install -q torch --index-url https://download.pytorch.org/whl/cpu ||
     echo "CPU torch index unreachable; installing torch from PyPI instead." >&2
-  pip install -q -e "backend[dev]"
+  pip install -q -e "backend[all,dev,postgres,emerging_themes]"  # the extras CI installs: docling, feedparser, playwright
 }
 
 frontend() {

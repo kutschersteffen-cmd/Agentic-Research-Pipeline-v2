@@ -209,6 +209,9 @@ def pg(_pg_schema, monkeypatch, tmp_path):
     monkeypatch.setenv("ARP_BLOB_STORE_DIR", str(tmp_path / "blobs"))  # provider payloads, never the repo's data/
     get_settings.cache_clear()
     yield _pg_schema
+    from arp.job_runtime.jobs import join_in_process_jobs
+
+    join_in_process_jobs()  # a job thread of this test must not query the tables the next test truncates
     get_settings.cache_clear()
 
 

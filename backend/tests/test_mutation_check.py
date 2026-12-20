@@ -24,6 +24,14 @@ def test_tests_for_finds_dotted_and_from_imports_only(backend_dir):
     assert mutation_check.tests_for("arp/net_safety.py") == ["tests/test_dotted.py", "tests/test_from.py"]
 
 
+def test_tests_for_adds_the_tests_that_ran_the_module_from_the_test_map(backend_dir, monkeypatch):
+    (Path("tests") / "test_via_router.py").write_text("from arp.api.main import app\n")
+    monkeypatch.setattr(mutation_check, "TEST_MAP", {"arp/net_safety.py": ["tests/test_via_router.py", "tests/test_gone.py"]})
+    # a test the map names but that no longer exists is dropped; an import-only test stays
+    assert mutation_check.tests_for("arp/net_safety.py") == ["tests/test_dotted.py", "tests/test_from.py", "tests/test_via_router.py"]
+    assert mutation_check.tests_for("arp/unmapped.py") == []  # not in the map: imports only
+
+
 def test_tests_for_a_package_init_uses_the_package_name(backend_dir):
     (Path("tests") / "test_pkg.py").write_text("from arp.portfolio import news\n")
     assert mutation_check.tests_for("arp/portfolio/__init__.py") == ["tests/test_pkg.py"]

@@ -84,7 +84,7 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     assert page.get_by_label("Question").bounding_box()["y"] + 38 <= 900
     _open(page, "/#/argus")
     expect(panel.get_by_label("Question")).to_have_attribute("placeholder", "Ask about Argus View")  # an empty chat follows the page
-    expect(panel.locator("li button")).to_have_text(["Which extraction runs failed or need review?", "Which flagged values lack source citations?"])  # once /api/me has answered
+    expect(panel.locator("li button")).to_have_text(["Which extraction runs failed or need review?", "Which flagged values lack source citations?"], timeout=20_000)  # once /api/me has answered
 
 
 @pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy/library", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])

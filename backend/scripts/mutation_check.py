@@ -2,16 +2,17 @@
 """Mutation testing (mutmut) on changed backend modules, to check that the tests would catch a bug.
 
 For each changed `arp/**/*.py` file, mutmut makes small deliberate bugs in it and runs only the tests
-that import that module. A mutant the tests don't catch ("survived") marks a spot where the tests are
+that run it (or import it). A mutant the tests don't catch ("survived") marks a spot where the tests are
 weak; the script reports a score per file (killed / (killed + survived)) and shows the survivors.
 
 Usage (from backend/):
     python scripts/mutation_check.py --base origin/main        files this branch changed
     python scripts/mutation_check.py --since "24 hours"        files main changed recently (nightly)
-    options: --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE (markdown)
+    options: --test-map FILE (tests per module from coverage contexts, built by scripts/mutation_test_map.py), --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE (markdown)
 """
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -45,12 +46,17 @@ def changed_files(base: str | None, since: str | None) -> list[str]:
     return sorted(f for f in files if f.endswith(".py") and Path(f).exists())
 
 
+TEST_MAP: dict[str, list[str]] = {}  # `--test-map`: module -> the test files that ran its lines (mutation_test_map.py)
+
+
 def tests_for(path: str) -> list[str]:
-    """Test files that import the module, as `arp.x.y` or `from arp.x import y`."""
+    """Test files that ran a line of the module (when `--test-map` is given) plus the ones that import it, as
+    `arp.x.y` or `from arp.x import y`. Importing alone misses a module reached through a router, a facade or the app."""
     module = path[:-3].replace("/", ".").removesuffix(".__init__")
     package, _, name = module.rpartition(".")
     pattern = re.compile(rf"\b{re.escape(module)}\b|from {re.escape(package)} import [^\n]*\b{re.escape(name)}\b")
-    return sorted(str(t) for t in Path("tests").rglob("test_*.py") if pattern.search(t.read_text(errors="ignore")))
+    importing = {str(t) for t in Path("tests").rglob("test_*.py") if pattern.search(t.read_text(errors="ignore"))}
+    return sorted(importing | {t for t in TEST_MAP.get(path, []) if Path(t).exists()})
 
 
 def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
@@ -108,7 +114,10 @@ def main() -> int:
     src.add_argument("--since")
     ap.add_argument("--min-score", type=float, default=0)
     ap.add_argument("--summary")
+    ap.add_argument("--test-map", help="JSON from mutation_test_map.py: pick each module's tests from coverage, not only from imports")
     args = ap.parse_args()
+    if args.test_map:
+        TEST_MAP.update(json.loads(Path(args.test_map).read_text()))
 
     files = changed_files(args.base, args.since)
     lines = ["## Mutation check", ""]

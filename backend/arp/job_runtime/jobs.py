@@ -119,6 +119,7 @@ def collect_jobs() -> Iterator[list[int]]:
 
 
 _in_process_tasks: set[asyncio.Task] = set()  # strong refs: a running task is never garbage-collected
+_in_process_threads: set[threading.Thread] = set()  # jobs started off the event loop (`join_in_process_jobs` waits for them)
 
 
 def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, batch_id: str | None = None,
@@ -193,11 +194,29 @@ def _maybe_run_in_process(job_id: int) -> None:
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
-        threading.Thread(target=lambda: asyncio.run(run_now(settings, [job_id])), daemon=True).start()
+        thread = threading.Thread(target=lambda: _run_in_thread(settings, job_id), daemon=True)
+        _in_process_threads.add(thread)
+        thread.start()
         return
     task = loop.create_task(run_now(settings, [job_id]))
     _in_process_tasks.add(task)
     task.add_done_callback(_in_process_tasks.discard)
+
+
+def _run_in_thread(settings: Settings, job_id: int) -> None:
+    try:
+        asyncio.run(run_now(settings, [job_id]))
+    finally:
+        _in_process_threads.discard(threading.current_thread())
+
+
+def join_in_process_jobs(timeout: float = 60.0) -> None:
+    """Tests only: waits for the jobs `ARP_JOBS_IN_PROCESS` started in threads, so none outlives its test and
+    queries the next test's tables."""
+    for thread in list(_in_process_threads):
+        thread.join(timeout)
+        if thread.is_alive():
+            raise RuntimeError(f"An in-process job thread was still running after {timeout:.0f} s: {thread.name}")
 
 
 def cancel_queued(dsn: str, run_id: str) -> bool:

@@ -11,6 +11,8 @@ green, the `evaluator` skill checks the spec's `evaluator` rows in the running a
 Hidden acceptance tests live in the private `holdout` repo, written by the `test-writer` skill in a
 session that never works on the implementation; the Holdout acceptance job runs them on PRs that say
 `Spec: <slug>` and prints only `AC-n pass|fail` (docs-only PRs skip it). Never attach `holdout` to an implementing session.
+A full Holdout run (nightly, or `Holdout: full`) is a ratchet: it fails only on a failing row that is not in
+`.github/holdout_known_failures.txt`; a row you fix comes off that list (the run prints `listed row passes: <row>`).
 If CI goes red on `main` after a merge, the Main guard workflow opens a `Revert <sha>` PR (or an issue);
 merge it, or close it when a fix is already on the way.
 To run a feature through all of this, start a cloud session and type `/factory <feature>`: the

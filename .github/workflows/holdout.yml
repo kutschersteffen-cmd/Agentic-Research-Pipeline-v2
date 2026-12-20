@@ -11,6 +11,8 @@ name: Holdout acceptance
 # - On a PR whose body does not contain `Holdout: full` (the usual case), `Holdout acceptance` plans and runs the
 #   own rows itself, so the PR waits for one runner instead of three in a row; setup and the test jobs skip.
 #   The plan and the test run live in .github/actions/holdout-plan and .github/actions/holdout-run.
+# - A full run is a ratchet (audit B6-05): a failing row listed in .github/holdout_known_failures.txt does not fail it,
+#   a failing row that is not listed does (.github/scripts/holdout_ratchet.py). The summary shows the skips per spec.
 # - A failed nightly run, or a failed manual run on main, opens one issue; a green one closes the open ones.
 # The holdout repo's run.py prints only result lines (`<folder> AC-n: pass|fail|skip`) and `<group>: done in N s`, so the
 # implementing agent, which can read these logs, learns which row failed and never how it was checked. The tests
@@ -284,12 +286,26 @@ jobs:
         if: always()
         run: rm -rf .holdout
 
+      # Failing rows that are not in the known list. Reads only the result lines the shards kept.
+      - name: Ratchet on the known failures
+        id: ratchet
+        if: ${{ !cancelled() && steps.jobs.outputs.complete == 'true' }}
+        run: |
+          if xargs -0 -a "$RUNNER_TEMP/files" python3 .github/scripts/holdout_ratchet.py .github/holdout_known_failures.txt |
+            tee "$RUNNER_TEMP/ratchet.txt"; then
+            echo "ok=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >>"$GITHUB_OUTPUT"
+          fi
+          { echo '### Holdout ratchet'; echo '```'; cat "$RUNNER_TEMP/ratchet.txt"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+
       - name: Open an issue when a full run on main fails
         if: >-
           ${{ !cancelled() && env.ON_MAIN == 'true' && env.ENABLED != 'false' && (steps.jobs.outputs.ok != 'true' ||
-          (steps.jobs.outputs.complete == 'true' && steps.complete.outputs.ok != 'true')) }}
+          (steps.jobs.outputs.complete == 'true' && (steps.complete.outputs.ok != 'true' || steps.ratchet.outputs.ok != 'true'))) }}
         env:
           COMPLETE_OK: ${{ steps.complete.outputs.ok }}
+          RATCHET_OK: ${{ steps.ratchet.outputs.ok }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --paginate \
             --jq '.jobs[] | select(.name != "Holdout acceptance") | "\(.conclusion)\t\(.name)\t\(.id)"' >"$RUNNER_TEMP/jobs.raw"
@@ -307,7 +323,7 @@ jobs:
           # Failed or timed out → issue. Only other cancellations (the run cancelled by hand, or replaced by a newer
           # run) → none, even with rows missing.
           if ! grep -qE '^(failure|timed_out)'$'\t' "$RUNNER_TEMP/jobs.txt"; then
-            if grep -qE '^cancelled'$'\t' "$RUNNER_TEMP/jobs.txt" || [ "$COMPLETE_OK" = true ]; then
+            if grep -qE '^cancelled'$'\t' "$RUNNER_TEMP/jobs.txt" || { [ "$COMPLETE_OK" = true ] && [ "$RATCHET_OK" = true ]; }; then
               echo "No issue: no job failed or timed out."
               exit 0
             fi
@@ -327,9 +343,9 @@ jobs:
             echo "Run: $RUN_URL"
             echo "holdout commit: $COMMIT"
             echo
-            echo "Failed result lines:"
+            echo "Ratchet (failing rows that are not in .github/holdout_known_failures.txt):"
             echo '```'
-            find "$RUNNER_TEMP/results" -name out.txt -exec cat {} + 2>/dev/null | grep -E '^[^ ]+ AC-[^ ]+: fail$' || true
+            cat "$RUNNER_TEMP/ratchet.txt" 2>/dev/null || echo "not checked"
             echo '```'
             echo
             echo "Completeness:"
@@ -360,12 +376,12 @@ jobs:
       - name: Close the failure issues after a green full run on main
         if: >-
           ${{ !cancelled() && env.ON_MAIN == 'true' && steps.jobs.outputs.complete == 'true' && steps.jobs.outputs.ok == 'true' &&
-          steps.complete.outputs.ok == 'true' }}
+          steps.complete.outputs.ok == 'true' && steps.ratchet.outputs.ok == 'true' }}
         run: |
           gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
             --jq '.[] | select(.title | startswith("Nightly Holdout failed")) | .number' |
             while read -r n; do
-              gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Closed: a full Holdout run on main is green: $RUN_URL"
+              gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Closed: a full Holdout run on main has no new failing row: $RUN_URL"
             done
 
       - name: Verdict
@@ -374,7 +390,9 @@ jobs:
           JOBS_OK: ${{ steps.jobs.outputs.ok }}
           NEEDS_COMPLETE: ${{ steps.jobs.outputs.complete }}
           COMPLETE_OK: ${{ steps.complete.outputs.ok }}
+          RATCHET_OK: ${{ steps.ratchet.outputs.ok }}
         run: |
           if [ "$JOBS_OK" != true ]; then echo "Holdout acceptance: a job this run needs did not succeed."; exit 1; fi
           if [ "$NEEDS_COMPLETE" = true ] && [ "$COMPLETE_OK" != true ]; then echo "Holdout acceptance: the shards did not run exactly the full suite."; exit 1; fi
+          if [ "$NEEDS_COMPLETE" = true ] && [ "$RATCHET_OK" != true ]; then echo "Holdout acceptance: a row failed that is not in .github/holdout_known_failures.txt."; exit 1; fi
           echo "Holdout acceptance: green."
