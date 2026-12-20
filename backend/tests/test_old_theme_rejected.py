@@ -26,6 +26,13 @@ OLD_ACTIVITY = {"name": "n", "in_scope_description": "i", "out_of_scope_descript
 OLD_THEME = {"name": "T", "description": "", "activities": [OLD_ACTIVITY]}
 
 
+def _oldify_input(store, run_id, name) -> None:
+    """`_oldify` for a run input."""
+    text = json.dumps(store.get_input(run_id, name)).replace('"core_sectors": []', '"core_isic_codes": ["B07"]')
+    assert "core_isic_codes" in text
+    store.put_input(run_id, name, json.loads(text))
+
+
 def _oldify(path) -> None:
     """Rewrites a stored theme/taxonomy JSON so its activity carries core_isic_codes instead of core_sectors."""
     path.write_text(path.read_text().replace('"core_sectors": []', '"core_isic_codes": ["B07"]'))
@@ -151,7 +158,7 @@ def test_resume_rejects(tmp_path, pg, monkeypatch):  # AC-62
         ThemeDefinition(name="E", description="", activities=[activity]), [CompanyRef(company_id="c1", name="Co 1")],
         settings, store, extraction_schema=registered_schema(activity),
     )
-    _oldify(store.run_dir(run_id) / "theme.json")
+    _oldify_input(store, run_id, "theme")
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
     monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")  # keys are never stored in a job: the worker uses its own

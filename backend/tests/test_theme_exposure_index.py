@@ -24,7 +24,7 @@ def _fixture(directory, n):
     results = [_result(c.company_id) for c in companies]
     return SimpleNamespace(
         load_manifest=lambda _: SimpleNamespace(run_type="theme"), run_dir=lambda _: directory,
-        read_results=lambda _: results, load_companies=lambda _: companies,
+        read_results=lambda _: results, load_companies=lambda _: companies, get_input=lambda *_: None,
     )
 
 

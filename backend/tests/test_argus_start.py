@@ -14,6 +14,7 @@ from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.extraction.steps import StepSettings
 from arp.ingestion.registry import KeptDocuments
 from arp.schemas.common import CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
@@ -122,9 +123,9 @@ def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_s
     flow = r.json()
     assert (flow["run_id"], flow["step"]) == ("extraction_custom1", 4)
     run_dir = run_store.run_dir("extraction_custom1")
-    keys = json.loads((run_dir / "only_documents.json").read_text())  # the files the run's job reads, written before it is queued
+    keys = run_store.get_input("extraction_custom1", "only_documents")  # the files the run's job reads, written before it is queued
     assert set(keys) == {"aapl", "msft"} and all(len(v) == 1 for v in keys.values())
-    assert json.loads((run_dir / "step_settings.json").read_text())["evidence_max_chunks"] == 3  # AC-28
+    assert calls[0][2]["settings"].evidence_max_chunks == 3  # AC-28: the settings the run is created with (it stores them as `step_settings`)
     names = json.loads((run_dir / "kept_names.json").read_text())  # the run's "No text could be read from <file>"
     assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"]
 
@@ -231,7 +232,8 @@ def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
 
     run_store.save_manifest(RunManifest(run_id="extraction_r", run_type="extraction", company_count=1, status="failed"))
     run_store.save_companies("extraction_r", [CompanyRef(company_id="aapl", name="Apple")])
-    (run_store.run_dir("extraction_r") / ONLY_DOCUMENTS).write_text(json.dumps({"aapl": ["a"]}))
+    run_store.put_input("extraction_r", ONLY_DOCUMENTS, {"aapl": ["a"]})
+    run_store.put_input("extraction_r", "step_settings", StepSettings.effective(Settings()).model_dump(mode="json"))
     seen = {}
 
     async def fake(run_id, manifest, companies, *, registry, **kw):
@@ -273,14 +275,10 @@ def test_a_fresh_start_flag_still_blocks_start(client, fid, calls, settings):  #
 def test_a_kept_file_record_that_fails_leaves_no_job_and_a_failed_run(client, fid, calls, monkeypatch, settings, run_store, pg):  # replaces AC-44/154: enqueue last
     from sqlalchemy import create_engine, text
 
-    create = extraction._create_run
+    def blocked(run_id, name, body):
+        raise OSError("the record cannot be written")
 
-    def blocked(req, settings, run_store, principal):
-        run_id, companies = create(req, settings, run_store, principal)
-        (run_store.run_dir(run_id) / "only_documents.json").mkdir()  # the record cannot be written
-        return run_id, companies
-
-    monkeypatch.setattr(extraction, "_create_run", blocked)
+    monkeypatch.setattr(run_store, "put_input", blocked)
     _choose(client, fid, _schema(settings, released=True))
     with pytest.raises(OSError):
         client.post(f"/api/argus/flows/{fid}/start")

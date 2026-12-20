@@ -111,7 +111,7 @@ def test_final_items_not_listed_first_done_listed(five_kinds):
 def test_blind_item_hides_decision_in_list(five_kinds):
     schema = DataPointSchema(name="s", fields=[FieldDefinition(
         field_id="f1", name="Scope 1", description="d", data_type="number", extraction_instructions="x", high_risk=True)])
-    (five_kinds.run_dir("ext1") / "schema.json").write_text(schema.model_dump_json())
+    five_kinds.put_input("ext1", "schema", schema.model_dump(mode="json"))
     _decide(five_kinds, "ext1", VALUE_KEY, ALICE, "correct", "wrong_value", second_required=True, value=11)
 
     def value_item(who):

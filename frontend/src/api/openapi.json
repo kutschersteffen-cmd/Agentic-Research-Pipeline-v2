@@ -73954,6 +73954,16 @@
        "title": "Run Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "use_current_settings",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Use Current Settings",
+       "type": "boolean"
+      }
      }
     ],
     "responses": {

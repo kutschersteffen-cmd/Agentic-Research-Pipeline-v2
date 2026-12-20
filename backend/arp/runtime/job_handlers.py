@@ -34,6 +34,7 @@ from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.orchestration.resume import NotResumable
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.refine.agent import run_turn
@@ -89,8 +90,8 @@ def registry_for(settings: Settings):
 
 def mark_run_failed(run_store: RunStore, run_id: str, exc: BaseException) -> None:
     """A crash before the run finished would leave it "running" forever: the run fails, with its traceback as an event."""
-    try:
-        JobManager(run_store).finish_run(run_id, error=f"{type(exc).__name__}: {exc}")
+    try:  # a refused resume says why in its own words (arp.orchestration.resume)
+        JobManager(run_store).finish_run(run_id, error=str(exc) if isinstance(exc, NotResumable) else f"{type(exc).__name__}: {exc}")
     except Exception:  # noqa: BLE001 - the run's own error is the one to raise
         logger.exception("could not mark run %s failed", run_id)
     try:
@@ -127,7 +128,10 @@ async def _taxonomy_research(params: dict, settings: Settings, run_store: RunSto
 async def _risk_theme(params: dict, settings: Settings, run_store: RunStore) -> None:
     """Kind `risk_theme_run`: not resumable (`create_risk_theme_run` stores no extraction schema), so one attempt."""
     run_id = params["_run_id"]
-    theme = ThemeDefinition.model_validate_json((run_store.run_dir(run_id) / "theme.json").read_text())
+    stored_theme = run_store.get_input(run_id, "theme")
+    if stored_theme is None:
+        raise LookupError(f"Run {run_id} has no stored theme; start a new run.")
+    theme = ThemeDefinition.model_validate(stored_theme)
     await execute_theme_run(
         run_id, theme, run_store.load_companies(run_id), llm=build_llm_client(settings),
         verifier_llm=build_verifier_llm_client(settings), registry=registry_for(settings), settings=settings,

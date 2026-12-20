@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
@@ -32,8 +31,14 @@ def _reached_every_company(run_store: RunStore, manifest: RunManifest) -> bool:
     return {c.company_id for c in companies} <= done
 
 
-def check_resumable(run_store: RunStore, run_id: str) -> RunManifest:
-    """The run's manifest, or NotResumable saying why it can't be resumed."""
+def no_stored_settings(run_id: str) -> str:
+    return (f"Run {run_id} did not store the settings it started with. "
+            "Resume with use_current_settings=true, or start the run again.")
+
+
+def check_resumable(run_store: RunStore, run_id: str, *, use_current_settings: bool = False) -> RunManifest:
+    """The run's manifest, or NotResumable saying why it can't be resumed. An extraction run that stored no
+    `step_settings` would continue with today's settings: that needs `use_current_settings`."""
     manifest = run_store.load_manifest(run_id)
     if manifest is None:
         raise NotResumable("Unknown run_id")
@@ -50,6 +55,8 @@ def check_resumable(run_store: RunStore, run_id: str) -> RunManifest:
         manifest.run_type == "theme" and manifest.params.get("universe_path")
     ):
         raise NotResumable("run has no stored inputs")
+    if manifest.run_type == "extraction" and not use_current_settings and run_store.get_input(run_id, "step_settings") is None:
+        raise NotResumable(no_stored_settings(run_id))
     return manifest
 
 
@@ -74,9 +81,8 @@ def restart_run(run_store: RunStore, run_id: str, failed_count: int = 0) -> None
 def _run_clients(settings: Settings, manifest: RunManifest, run_store: RunStore, llm, verifier_llm):
     """The settings the run executes with (it keeps the settings it started with, its profile's PDF reader among
     them, and the models it started on) and its two LLM clients."""
-    started_with = run_store.run_dir(manifest.run_id) / "step_settings.json"
-    if started_with.is_file():  # `StepSettings.effective(...)`: each key names a setting
-        saved = json.loads(started_with.read_text())
+    saved = run_store.get_input(manifest.run_id, "step_settings")
+    if saved is not None:  # `StepSettings.effective(...)`: each key names a setting
         settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
     run_settings = settings.model_copy(update=manifest.model_settings())
     run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
@@ -93,7 +99,7 @@ async def _execute(run_id, manifest, companies, run_settings, run_store, registr
     from arp.ingestion.registry import for_run
 
     common = {"settings": run_settings, "run_store": run_store}
-    llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry_for_run(registry, run_settings), run_store.run_dir(run_id))}
+    llms = {"llm": llm, "verifier_llm": verifier_llm, "registry": for_run(registry_for_run(registry, run_settings), run_store, run_id)}
     return await _RESUME[manifest.run_type](run_id, manifest, companies, **common, **llms)
 
 
@@ -119,13 +125,14 @@ async def resume_run(
     llm: LLMClient | None = None,
     verifier_llm: LLMClient | None = None,
     company_ids: list[str] | None = None,
+    use_current_settings: bool = False,
 ) -> str:
     """Continues a run that was killed, failed, partly failed or cancelled,
     from what its creator stored (manifest params, companies.json). Items
     already in results.jsonl, or stopped for review, are not run again;
     plain failures are retried. The caller is the run's job (one worker per run).
     `company_ids`: only these companies; the run's other failures stay failed."""
-    manifest = check_resumable(run_store, run_id)
+    manifest = check_resumable(run_store, run_id, use_current_settings=use_current_settings)
     companies = run_store.load_companies(run_id)
     still_failed = 0
     if company_ids is not None:

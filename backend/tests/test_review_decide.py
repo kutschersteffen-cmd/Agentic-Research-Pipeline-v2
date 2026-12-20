@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 from typer.testing import CliRunner
 
 from arp.api.auth import Principal, current_user
@@ -11,6 +12,8 @@ from arp.api.review_endpoints import submit_review
 from arp.cli.identity import identity_app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.session import transaction
+from arp.db.trace_models import RunInput
 from arp.job_runtime.history import PriorValue, RunHistory
 from arp.job_runtime.review_queue import effective_decisions, item_state
 from arp.review.context import build_context
@@ -46,7 +49,7 @@ def env(tmp_path, pg):
     released = reg.release(reg.save(_schema()).schema_id, 1)
     reg.record_first_audit("f1", 1, "auditor")
     rs.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))
-    (rs.run_dir("ext1") / "schema.json").write_text(released.model_dump_json())
+    rs.put_input("ext1", "schema", released.model_dump(mode="json"))
     rs.append_review_item("ext1", {
         "item_key": KEY, "issuer_key": "ISS1", "company_id": "C1", "name": "Acme", "field_id": "f1",
         "period_end": "2024-12-31", "field": FIELD, "route_reasons": FIELD["route_reasons"],
@@ -388,7 +391,8 @@ def test_correction_grounded_with_settings_fuzzy_threshold(env):
 
 
 def test_number_checked_without_field_definition(env):
-    (env[0].run_dir("ext1") / "schema.json").unlink()
+    with transaction(env[0].dsn) as s:
+        s.execute(delete(RunInput).where(RunInput.run_id == "ext1", RunInput.name == "schema"))
     r = decide(ALICE, {**CORRECT, "corrected_value": {"value": 1300}})
     assert r.status_code == 422 and "corrected number" in r.text
 

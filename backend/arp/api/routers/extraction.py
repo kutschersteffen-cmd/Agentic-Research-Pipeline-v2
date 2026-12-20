@@ -22,6 +22,7 @@ from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.session import transaction
+from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput
@@ -326,16 +327,19 @@ async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(g
     return cancel_batch(run_store, batch_id)
 
 
-def _write_run_files(run_dir, req: StartRequest, companies: list[CompanyRef], settings: Settings, files: dict[str, str] | None) -> None:
-    # What the run used, overrides or not, for its step view; and what it
-    # was started with, companies resolved, so it can be restarted.
-    (run_dir / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
+def _write_run_files(run_store: RunStore, run_id: str, req: StartRequest, companies: list[CompanyRef], settings: Settings,
+                     files: dict[str, str | dict] | None) -> None:
+    # What it was started with, companies resolved, so it can be restarted (the step settings it used, overrides or
+    # not, are stored when the run is created). `files`: an input name (`only_documents`) or a file for the run's folder.
     saved = req.model_copy(update={"companies": companies, "universe_path": None, "step_settings": StepSettings.effective(settings)})
-    (run_dir / "start_request.json").write_text(saved.model_dump_json())
+    run_store.put_input(run_id, "start_request", saved.model_dump(mode="json"))
     if req.universe_path:  # the saved universe it read: the output catalog's "used by" link
-        (run_dir / "inputs.json").write_text(json.dumps({"universe_path": req.universe_path}))
-    for name, text in (files or {}).items():
-        (run_dir / name).write_text(text)
+        run_store.put_input(run_id, "inputs", {"universe_path": req.universe_path})
+    for name, text in (files or {}).items():  # text: a file's text, or the body of a run input
+        if name in RUN_INPUT_NAMES:
+            run_store.put_input(run_id, name, text)
+        else:
+            (run_store.run_dir(run_id) / name).write_text(text)
 
 
 async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None = None) -> dict:
@@ -354,7 +358,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
                    outputs=req.outputs, companies=companies, batch=req.batch),
         settings, run_store, principal)
     try:  # what the handler reads goes in before the job: if a file cannot be written no job will ever end the run
-        _write_run_files(run_store.run_dir(run_id), req, companies, settings, files)
+        _write_run_files(run_store, run_id, req, companies, settings, files)
     except Exception as exc:
         JobManager(run_store).finish_run(run_id, error=f"Could not start the run: {exc}")
         raise
@@ -377,6 +381,7 @@ def _manifest_or_404(run_store: RunStore, run_id: str):
 
 
 def _saved(run_store: RunStore, run_id: str, name: str) -> str | None:
+    """A file `restart_run` wrote into the run's folder, or None."""
     path = run_store.run_dir(run_id) / name
     return path.read_text() if path.exists() else None
 
@@ -389,14 +394,14 @@ def get_run_steps(run_id: str, company_id: str | None = None, run_store: RunStor
     node editor, or not through /start); and the run it restarted, if any."""
     _manifest_or_404(run_store, run_id)
     view, live = step_counts(run_store, run_id, company_id)
-    settings = _saved(run_store, run_id, "step_settings.json")
+    settings = run_store.get_input(run_id, "step_settings")
     restarted = _saved(run_store, run_id, "restarted_from.json")
     return {
         **view,
         "live": live,
-        "settings": StepSettings.model_validate_json(settings) if settings else None,
+        "settings": StepSettings.model_validate(settings) if settings else None,
         "restarted_from": json.loads(restarted) if restarted else None,
-        "restartable": _saved(run_store, run_id, "start_request.json") is not None,
+        "restartable": run_store.get_input(run_id, "start_request") is not None,
     }
 
 
@@ -411,12 +416,12 @@ def get_run_companies(run_id: str, run_store: RunStore = Depends(get_run_store))
 
 def run_companies(run_store: RunStore, run_id: str, results: list[dict], errors: list[dict]) -> list[dict]:
     """`get_run_companies`' rows from results and errors the caller already read."""
-    saved = _saved(run_store, run_id, "start_request.json")
+    saved = run_store.get_input(run_id, "start_request")
     done = {r.get("company_id") for r in results}
     review = {r.get("key") for r in errors if r.get("review")} - done
     failed = {r.get("key") for r in errors} - done - review
     if saved:
-        companies = StartRequest.model_validate_json(saved).companies or []
+        companies = StartRequest.model_validate(saved).companies or []
         # entity_id: the central id the company was matched to, so its company link opens that record
         rows = [{"company_id": c.company_id, "name": c.name, "entity_id": str(c.entity_id) if c.entity_id else None} for c in companies]
     else:  # a run started before /start saved its companies: only those with an outcome
@@ -450,10 +455,10 @@ async def restart_run(
         raise HTTPException(400, "Transition-plan runs can no longer be restarted: start a new transition-plan assessment.")
     if manifest.status in ("running", "pending"):
         raise HTTPException(409, "Stop the run first, or wait for it to finish.")
-    saved = _saved(run_store, run_id, "start_request.json")
+    saved = run_store.get_input(run_id, "start_request")
     if saved is None:
         raise HTTPException(400, "This run was not started from the Extraction screen, so there is nothing to restart it from.")
-    original = StartRequest.model_validate_json(saved)
+    original = StartRequest.model_validate(saved)
     if "trial" not in original.model_fields_set:  # saved before the release gate existed: it ran ungated
         original = original.model_copy(update={"trial": True})
     if req.from_step not in {n["id"] for n in pipeline_shape(original.profile, settings)["nodes"]}:
@@ -469,9 +474,10 @@ async def restart_run(
     run_settings = (original.step_settings or StepSettings()).apply(settings).model_copy(update=overrides)
     old_dir = run_store.run_dir(run_id)
     files = {"restarted_from.json": json.dumps({"run_id": run_id, "step": req.from_step, "company_count": len(companies)})}
-    for kept in (ONLY_DOCUMENTS, KEPT_NAMES):  # an Argus run's kept files (and their names) carry over to the restarted run
-        if (old_dir / kept).is_file():
-            files[kept] = (old_dir / kept).read_text()
+    if (only := run_store.get_input(run_id, ONLY_DOCUMENTS)) is not None:  # an Argus run's kept files (and their names) carry over
+        files[ONLY_DOCUMENTS] = only
+    if (old_dir / KEPT_NAMES).is_file():
+        files[KEPT_NAMES] = (old_dir / KEPT_NAMES).read_text()
     return await _dispatch(original.model_copy(update={"companies": companies}), run_settings, run_store, principal, files)
 
 

@@ -75,7 +75,7 @@ def dedup(docs: list[SourceDocument]) -> list[SourceDocument]:
     return out
 
 
-ONLY_DOCUMENTS = "only_documents.json"  # in a run's folder: company id -> the content keys it may read (Argus step 2)
+ONLY_DOCUMENTS = "only_documents"  # a run input: company id -> the content keys it may read (Argus step 2)
 
 
 class UnreadableDocument(Exception):
@@ -136,9 +136,9 @@ _IMAGE = re.compile(r"<!--\s*image\s*-->")  # Docling's markdown for a picture: 
 KEPT_NAMES = "kept_names.json"  # in a run's folder: content key -> file name of the kept files
 
 
-def read_only_documents(run_dir: Path) -> dict[str, set[str]] | None:
-    path = run_dir / ONLY_DOCUMENTS
-    return {k: set(v) for k, v in json.loads(path.read_text()).items()} if path.is_file() else None
+def read_only_documents(run_store, run_id: str) -> dict[str, set[str]] | None:
+    body = run_store.get_input(run_id, ONLY_DOCUMENTS)
+    return {k: set(v) for k, v in body.items()} if body is not None else None
 
 
 def read_kept_names(run_dir: Path) -> dict[str, str]:
@@ -146,7 +146,7 @@ def read_kept_names(run_dir: Path) -> dict[str, str]:
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
-def for_run(registry, run_dir: Path):
+def for_run(registry, run_store, run_id: str):
     """The registry a run reads through: limited to its kept documents when it was started from Argus."""
-    only = read_only_documents(run_dir)
-    return registry if only is None else KeptDocuments(registry, only, read_kept_names(run_dir))
+    only = read_only_documents(run_store, run_id)
+    return registry if only is None else KeptDocuments(registry, only, read_kept_names(run_store.run_dir(run_id)))

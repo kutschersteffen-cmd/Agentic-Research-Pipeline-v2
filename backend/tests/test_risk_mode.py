@@ -188,7 +188,7 @@ def test_risk_run_row(standins, run_store):
     settings, _ = _run_settings(standins)
     x = CompanyRef(company_id="x", name="X Co")
     run_id = create_risk_theme_run("Water scarcity", ["water scarcity", "drought"], [x], settings, run_store)
-    theme = ThemeDefinition.model_validate_json((run_store.run_dir(run_id) / "theme.json").read_text())
+    theme = ThemeDefinition.model_validate(run_store.get_input(run_id, "theme"))
     llm = build_llm_client(settings)
     asyncio.run(execute_theme_run(run_id, theme, [x], llm=llm, verifier_llm=llm, registry=_Registry(),
                                   settings=settings, run_store=run_store))
