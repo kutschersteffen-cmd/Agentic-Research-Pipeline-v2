@@ -452,29 +452,31 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      {currentRunId && (
-        <section className="gb-stream" aria-label="Engine stream">
-          <button type="button" className="gb-stream-toggle" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
-            <span>Engine stream</span>
-            <span className="mono muted">{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
-          </button>
-          {streamOpen && (
-            <ul className="gb-stream-list mono">
-              {streamEntries.length === 0 ? (
-                <li className="muted">Waiting for pipeline events…</li>
-              ) : (
-                streamEntries.map((ev) => (
-                  <li key={ev.key} className={`gb-st-${ev.status}`}>
-                    <span className="gb-stream-stage">{STAGE_LABEL[ev.stage]}</span>
-                    <span className="gb-stream-co">{ev.company}</span>
-                    <span className="gb-stream-detail">{ev.detail}</span>
-                  </li>
-                ))
-              )}
-            </ul>
-          )}
-        </section>
-      )}
+      <section className="gb-stream ag-eng-drawer" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
+        <button type="button" className="gb-stream-toggle ag-eng-head" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
+          <span>ENGINE ROOM LOG</span>
+          <span className="mono muted">{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
+        </button>
+        {streamOpen && (
+          <ul className="gb-stream-list ag-eng-log mono">
+            {streamEntries.length === 0 ? (
+              <li className="muted">
+                {currentRunId
+                  ? "Waiting for pipeline events…"
+                  : "Ready — launch an extraction to stream parser, retrieval, model, and verifier events."}
+              </li>
+            ) : (
+              streamEntries.map((ev) => (
+                <li key={ev.key} className={`gb-st-${ev.status}`}>
+                  <span className="gb-stream-stage">{STAGE_LABEL[ev.stage]}</span>
+                  <span className="gb-stream-co">{ev.company}</span>
+                  <span className="gb-stream-detail">{ev.detail}</span>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }

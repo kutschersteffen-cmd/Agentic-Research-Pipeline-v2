@@ -370,4 +370,64 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
     resolveAsk(true);
     await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("false"));
   });
+
+  it("renders Glasbox Engine Room drawer, live Stage Timing Waterfall, and Review docked Evidence & Decision box", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
+    vi.spyOn(api, "getRunProgress").mockResolvedValue({
+      companies: [
+        {
+          company_id: "c1",
+          name: "Enel SpA",
+          percent: 100,
+          stages: {
+            read: { status: "done", started_at: "2026-12-20T08:00:00Z", ended_at: "2026-12-20T08:00:02Z" },
+            find: { status: "done", started_at: "2026-12-20T08:00:02Z", ended_at: "2026-12-20T08:00:03Z" },
+            extract: { status: "done", started_at: "2026-12-20T08:00:03Z", ended_at: "2026-12-20T08:00:06Z" },
+            check: { status: "done", started_at: "2026-12-20T08:00:06Z", ended_at: "2026-12-20T08:00:08Z" },
+            combine: { status: "done", started_at: "2026-12-20T08:00:08Z", ended_at: "2026-12-20T08:00:09Z" },
+          },
+        },
+      ],
+    } as never);
+
+    // 1. Glasbox Engine Room drawer renders & collapses cleanly
+    wrap(<ArgusGlasbox runId={null} />);
+    const drawer = await screen.findByTestId("glasbox-engine-drawer");
+    expect(drawer.textContent).toContain("ENGINE ROOM LOG");
+    fireEvent.click(within(drawer).getByRole("button"));
+    expect(drawer.textContent).not.toContain("launch an extraction");
+    cleanup();
+
+    // 2. Right Pane on #/argus/glasbox shows Stage Timing Waterfall + Completed company
+    wrap(
+      <ArgusMeridianRightPane
+        hash="#/argus/glasbox"
+        runs={sampleRuns}
+        drafts={sampleDrafts}
+        activeRun={sampleRuns[0]}
+        inboxCount={3}
+        role="analyst"
+      />,
+    );
+    const wf = await screen.findByTestId("glasbox-waterfall");
+    expect(wf.textContent).toContain("Read");
+    await waitFor(() => expect(screen.getByText("Enel SpA")).toBeTruthy());
+    expect(screen.getByText("Open completed in Review →")).toBeTruthy();
+    cleanup();
+
+    // 3. Right Pane on #/argus/review shows docked Evidence & Decision box
+    wrap(
+      <ArgusMeridianRightPane
+        hash="#/argus/review"
+        runs={sampleRuns}
+        drafts={sampleDrafts}
+        activeRun={sampleRuns[0]}
+        inboxCount={3}
+        role="analyst"
+      />,
+    );
+    const box = screen.getByTestId("review-decision-box");
+    expect(box.textContent).toContain("3 items awaiting decision");
+    expect(box.textContent).toContain("Approve");
+  });
 });

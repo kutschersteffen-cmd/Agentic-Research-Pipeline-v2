@@ -1,11 +1,15 @@
-import { useState } from "react";
-import { isActive, runPercent } from "../../lib/runTrace";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { queryKeys } from "../../lib/queryClient";
+import { isActive, runPercent, STAGES, type RunProgress, type Stage } from "../../lib/runTrace";
 import { runTypeLabel, when } from "../../lib/runs";
 import type { ArgusDraft, RunManifest } from "../../types";
 
 type RightTab = "summary" | "pipeline" | "audit";
 
 interface Props {
+  hash?: string;
   runs: RunManifest[];
   drafts: ArgusDraft[];
   activeRun: RunManifest | null;
@@ -14,27 +18,87 @@ interface Props {
   onClose?: () => void;
 }
 
-const PIPELINE_STAGES: [string, string, string][] = [
-  ["01", "Read", "Docling · Hybrid OCR"],
-  ["02", "Find", "Vector + BM25 → Rerank"],
-  ["03", "Extract", "Gemini · Claude"],
-  ["04", "Check", "Cross-Model Verify"],
-  ["05", "Combine", "Adjudicate & Commit"],
+const PIPELINE_STAGES: [Stage, string, string, string][] = [
+  ["read", "01", "Read", "Docling · Hybrid OCR"],
+  ["find", "02", "Find", "Vector + BM25 → Rerank"],
+  ["extract", "03", "Extract", "Gemini · Claude"],
+  ["check", "04", "Check", "Cross-Model Verify"],
+  ["combine", "05", "Combine", "Adjudicate & Commit"],
 ];
 
-/** Zone 3 — Reference Prototype B (arpv2_workbench_v2.html) Right Evidence / Context Pane (340px default, resizable). */
-export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, role, onClose }: Props) {
-  const [tab, setTab] = useState<RightTab>("summary");
+function avgStageSec(progress: RunProgress | undefined, stage: Stage): number | null {
+  const durations: number[] = [];
+  for (const c of progress?.companies ?? []) {
+    const sp = c.stages[stage];
+    if (!sp?.started_at) continue;
+    const s = new Date(sp.started_at).getTime();
+    const e = sp.ended_at ? new Date(sp.ended_at).getTime() : Date.now();
+    if (!Number.isNaN(s) && !Number.isNaN(e) && e >= s) durations.push((e - s) / 1000);
+  }
+  if (durations.length === 0) return null;
+  return durations.reduce((a, b) => a + b, 0) / durations.length;
+}
+
+/** Zone 3 — Reference Prototype B (arpv2_workbench_v2.html) Right Evidence / Context Pane (340px default, resizable).
+ * Adapts contextually: Glasbox displays live Stage Timing Waterfall + Completed landing list;
+ * Review displays docked Evidence & Decision box + source viewer guide. */
+export function ArgusMeridianRightPane({ hash = "", runs, drafts, activeRun, inboxCount, role, onClose }: Props) {
+  const isGlasbox = /^#\/argus\/glasbox/.test(hash);
+  const isReview = /^#\/argus\/review/.test(hash);
+  const [tab, setTab] = useState<RightTab>(isGlasbox ? "pipeline" : "summary");
+
+  useEffect(() => {
+    if (isGlasbox) setTab("pipeline");
+    else if (isReview) setTab("summary");
+  }, [isGlasbox, isReview]);
+
+  const progressQuery = useQuery({
+    queryKey: activeRun ? queryKeys.runProgress(activeRun.run_id) : ["runProgress", "none"],
+    queryFn: () => api.getRunProgress(activeRun!.run_id) as Promise<RunProgress>,
+    enabled: Boolean(activeRun) && (tab === "pipeline" || isGlasbox),
+    retry: false,
+  });
+
+  const companies = progressQuery.data?.companies ?? [];
+  const completedCompanies = useMemo(
+    () => companies.filter((c) => STAGES.every((s) => c.stages[s]?.status === "done" || c.stages[s]?.status === "skipped")),
+    [companies],
+  );
+
+  const stageMetrics = useMemo(() => {
+    const raw = PIPELINE_STAGES.map(([stage, num, title, tech]) => {
+      const statuses = companies.map((c) => c.stages[stage]?.status ?? "not_reached");
+      const done = statuses.filter((s) => s === "done" || s === "skipped").length;
+      const failed = statuses.filter((s) => s === "failed").length;
+      const running = statuses.filter((s) => s === "running").length;
+      const tone = failed > 0 ? "fail" : running > 0 ? "run" : companies.length > 0 && done === companies.length ? "done" : "idle";
+      const sec = avgStageSec(progressQuery.data, stage);
+      return { stage, num, title, tech, done, total: companies.length, failed, running, tone, sec };
+    });
+    const maxSec = Math.max(1, ...raw.map((r) => r.sec ?? 0));
+    return raw.map((r) => ({
+      ...r,
+      pct: r.sec != null ? Math.max(8, Math.round((r.sec / maxSec) * 100)) : r.total > 0 ? Math.round((r.done / r.total) * 100) : 0,
+    }));
+  }, [companies, progressQuery.data]);
 
   const activeRuns = runs.filter((r) => isActive(r)).length;
   const completedRuns = runs.filter((r) => r.status === "completed").length;
   const failedRuns = runs.filter((r) => r.status === "failed").length;
   const pct = activeRun ? runPercent(activeRun) : 0;
 
+  const heading = tab === "pipeline"
+    ? (isGlasbox ? "Stage waterfall" : "Pipeline")
+    : tab === "audit"
+      ? "Audit"
+      : isReview
+        ? "Evidence & decision"
+        : "Live context";
+
   return (
     <aside className="ag-pd-right" aria-label="Live context inspector">
       <div className="ag-pd-right-head">
-        <h3>{tab === "summary" ? "Live context" : tab === "pipeline" ? "Pipeline" : "Audit"}</h3>
+        <h3>{heading}</h3>
         <div className="ag-pd-rtabs" role="tablist" aria-label="Inspector view">
           {(["summary", "pipeline", "audit"] as RightTab[]).map((id) => (
             <button
@@ -63,7 +127,51 @@ export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, ro
       </div>
 
       <div className="ag-pd-right-body">
-        {tab === "summary" && (
+        {tab === "summary" && isReview && (
+          <>
+            <div className={`ag-decision-box${inboxCount === 0 ? " decided" : ""}`} data-testid="review-decision-box">
+              <h3>{inboxCount > 0 ? `${inboxCount} item${inboxCount === 1 ? "" : "s"} awaiting decision` : "Queue clear"}</h3>
+              <p>
+                {inboxCount > 0
+                  ? "Select any row in the Review table to inspect its highlighted source excerpt and approve, override, or reject."
+                  : "All extracted items for the active filter have been reviewed."}
+              </p>
+              <div className="ag-key-hints mono">
+                <span><b>A</b> Approve</span>
+                <span><b>E</b> Override</span>
+                <span><b>R</b> Reject</span>
+                <span><b>↑↓</b> Move</span>
+              </div>
+            </div>
+
+            <div className="ag-paper">
+              <div className="ag-paper-meta">
+                <span>Source Document Viewer</span>
+                <span>Zoom · Full PDF · ↗</span>
+              </div>
+              <span>
+                Click any extracted value to open its <mark>highlighted filing passage</mark>, step between cited pages, zoom in/out, or open the full PDF in a new window.
+              </span>
+            </div>
+
+            <div className="ag-kv">
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Open Review</span>
+                <span className="ag-kv-v mono">{inboxCount}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Active Run</span>
+                <span className="ag-kv-v mono">{activeRun ? activeRun.run_id : "All runs"}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Reviewer Role</span>
+                <span className="ag-kv-v mono">{role}</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === "summary" && !isReview && (
           <>
             <div className="ag-paper">
               <div className="ag-paper-meta">
@@ -143,28 +251,55 @@ export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, ro
 
         {tab === "pipeline" && (
           <div className="ag-pd-right-pad">
-            <div className="ag-pd-sec-lbl">5-stage extraction engine</div>
-            <ul className="ag-pd-stage-list">
-              {PIPELINE_STAGES.map(([num, title, tech]) => {
-                const st = !activeRun
-                  ? "idle"
-                  : activeRun.status === "completed"
-                    ? "done"
-                    : activeRun.status === "failed"
-                      ? "fail"
-                      : "run";
-                return (
-                  <li key={num} className="ag-pd-stage-row">
+            <div className="ag-pd-sec-lbl">5-stage extraction engine · timing waterfall</div>
+            <ul className="ag-wf-list" data-testid="glasbox-waterfall">
+              {stageMetrics.map((m) => (
+                <li key={m.num} className="ag-wf-row">
+                  <div className="ag-wf-top">
                     <span className="name">
-                      <span className={`ag-step-dot ${st}`} aria-hidden="true" />
-                      <span className="mono dim">{num}</span>
-                      <span>{title}</span>
+                      <span className={`ag-step-dot ${m.tone}`} aria-hidden="true" />
+                      <span className="mono dim">{m.num}</span>
+                      <span>{m.title}</span>
                     </span>
-                    <span className="mono dim">{tech}</span>
-                  </li>
-                );
-              })}
+                    <span className="mono dim">
+                      {m.sec != null ? `${m.sec.toFixed(1)}s` : `${m.done}/${m.total}`}
+                    </span>
+                  </div>
+                  <div className="ag-wf-bar-bg">
+                    <div className={`ag-wf-bar ${m.tone}`} style={{ width: `${m.pct}%` }} />
+                  </div>
+                  <div className="ag-wf-sub mono">
+                    <span>{m.tech}</span>
+                    <span>{m.failed > 0 ? `${m.failed} failed` : m.running > 0 ? `${m.running} active` : `${m.done}/${m.total} done`}</span>
+                  </div>
+                </li>
+              ))}
             </ul>
+
+            <div className="ag-pd-sec-lbl" style={{ marginTop: 14 }}>
+              Completed companies ({completedCompanies.length})
+            </div>
+            {completedCompanies.length === 0 ? (
+              <p className="dim" style={{ margin: "0 0 10px", fontSize: 12 }}>
+                Companies that finish all 5 stages land here ready for Review.
+              </p>
+            ) : (
+              <ul className="ag-done-list">
+                {completedCompanies.slice(0, 8).map((c) => (
+                  <li key={c.company_id}>
+                    <span className="ag-step-dot done" aria-hidden="true" />
+                    <span>{c.name}</span>
+                    <span className="mono dim">done</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a
+              className="ag-pd-cta"
+              href={activeRun ? `#/argus/review/${encodeURIComponent(activeRun.run_id)}` : "#/argus/review"}
+            >
+              Open completed in Review →
+            </a>
           </div>
         )}
 

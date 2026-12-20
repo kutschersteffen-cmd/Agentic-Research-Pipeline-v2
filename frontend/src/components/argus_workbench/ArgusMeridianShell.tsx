@@ -171,6 +171,7 @@ export function ArgusMeridianShell({
             }}
           />
           <ArgusMeridianRightPane
+            hash={hash}
             runs={runs}
             drafts={drafts}
             activeRun={activeRun}
