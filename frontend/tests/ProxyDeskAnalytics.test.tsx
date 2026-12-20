@@ -929,8 +929,8 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     );
     expect(screen.queryByText("Dashboards")).toBeNull();
     expect(screen.queryByText("Fund Groups")).toBeNull();
-    expect(screen.getByText("ProxyDesk · Analytics")).toBeTruthy();
-    fireEvent.click(screen.getByText("ProxyDesk · Analytics"));
+    expect(screen.getByText("Voting Analytics")).toBeTruthy();
+    fireEvent.click(screen.getByText("Voting Analytics"));
     expect(onPick).toHaveBeenCalled();
 
     rerenderList(
