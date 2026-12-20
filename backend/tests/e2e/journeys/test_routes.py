@@ -24,9 +24,12 @@ ROUTES = (
     f"review review/extraction/{RUN} review/theme/{THEME} search securityMaster smartSearch stewardiq stewardship "
     "stewardship/reporting stewardship/review taxonomy taxonomy/catalog taxonomy/new theme themes transition "
     "transition/company/isin_DE0007037129 transition/frameworks transition/frameworks/fw_climate_transition transition/plans "
-    "transition/rules transition/scorecard transitionBarrier transitionIntel valueChain whatif welcome "
+    "transition/rules transition/scorecard transitionBarrier transitionIntel whatif welcome "
     "taxonomy/graph/tax_electrolyser_makers/1 taxonomy/theme/tax_8456b34426f3"
 ).split()
+
+
+# #/valueChain is left out: it answers 503 "not built" by design until value-chain data exists in the pack.
 
 
 def test_every_route_opens(walk):

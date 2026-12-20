@@ -162,7 +162,7 @@ def test_themelab(walk, tmp_path):
     page = w.page
     note = tmp_path / "authority-note.txt"
     note.write_text("Journey test authority note.\n")
-    state = {"a": "", "b": ""}
+    state = {"a": "", "b": "", "pending": 0}
 
     def issuers() -> str:
         found = re.findall(r"(?:[A-Z][A-Za-z&.]+ ){1,3}(?:AG|SA|ASA|plc|Inc\.?|Corp\.?|SE|NV)\b", w.text())
@@ -237,6 +237,7 @@ def test_themelab(walk, tmp_path):
         page.get_by_role("button", name=re.compile("Review & Overrides")).first.click(force=True)
         page.wait_for_timeout(1500)
         card = (re.search(r"([A-Z][A-Za-z ]+) Pending", w.text()) or ["", ""])[1].strip()
+        state["pending"] = int((re.search(r"Review Queue \((\d+) pending\)", w.text()) or [0, 0])[1])
         page.get_by_placeholder(re.compile("Explain approval")).fill("Journey test: approve as cited.")
         page.locator("main#main").get_by_role("button", name="Approve", exact=True).first.click()
         page.wait_for_timeout(1500)
@@ -249,7 +250,7 @@ def test_themelab(walk, tmp_path):
         page.wait_for_timeout(1500)
         text = w.text()
         queue = re.search(r"Review Queue \((\d+) pending\)", text)
-        assert not (queue and int(queue[1]) >= 2), f'the queue is back to "{queue[0]}" after the reload: the approval was client-only'
+        assert queue and int(queue[1]) < state["pending"], f'the queue is back to "{queue and queue[0]}" (was {state["pending"]} pending) after the reload: the approval was client-only'
         return queue[0] if queue else text[:120]
 
     w.finish()

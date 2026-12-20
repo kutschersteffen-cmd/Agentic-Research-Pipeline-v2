@@ -30,8 +30,11 @@ def walk(width):
         browser.close()
 
 
+# Without a stack the journeys are not collected at all (the backend shards run this folder too).
+collect_ignore_glob = [] if URL else ["test_*.py"]
+
+
 def pytest_collection_modifyitems(items):
     for item in items:
         if item.fspath.dirname.endswith("journeys"):
             item.add_marker(pytest.mark.journey)
-            item.add_marker(pytest.mark.skipif(not URL, reason="ARP_JOURNEY_URL not set -- see .claude/skills/verify/features/README.md"))

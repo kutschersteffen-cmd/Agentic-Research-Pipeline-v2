@@ -44,6 +44,9 @@ IMAGE_FILES = (
 JOURNEY_FILES = (
     "frontend/src/*", "backend/arp/api/routers/*", "backend/tests/e2e/journeys/*", "backend/scripts/demo_pack.py",
     "backend/scripts/e2e_stack.sh", ".github/workflows/ci.yml",
+    # the backend packages behind the journeys' screens (the "Area" column of the journey catalog)
+    "backend/arp/review/*", "backend/arp/core/review_state.py", "backend/arp/job_runtime/*", "backend/arp/company_data/*",
+    "backend/arp/argus/*", "backend/arp/extraction/*", "backend/arp/agent/*", "backend/arp/rd_lab/*",
 )
 
 
@@ -79,7 +82,7 @@ CASES = [  # (name, changed files, jobs that run)
     ("PRODUCT.md", ["PRODUCT.md"], "backend frontend app"),
     ("API contract", ["frontend/src/api/openapi.json"], "backend frontend app journeys"),
     ("review.py", ["backend/arp/schemas/review.py"], "backend frontend app"),
-    ("routing.py", ["backend/arp/extraction/routing.py"], "backend frontend app"),
+    ("routing.py", ["backend/arp/extraction/routing.py"], "backend frontend app journeys"),
     ("rule_sentences.json", ["backend/tests/fixtures/rule_sentences.json"], "backend frontend app"),
     ("docs/transition_barrier", ["docs/transition_barrier/RULE_BOOK.md"], "backend app"),
     ("docs/INSTALLATION.md", ["docs/INSTALLATION.md"], "backend app"),

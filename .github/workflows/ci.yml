@@ -462,8 +462,8 @@ jobs:
         run: pytest -q -m journey tests/e2e/journeys -p no:cacheprovider
 
       - name: What failed (job summary)
-        if: ${{ !cancelled() && hashFiles('/tmp/arp-journeys/journeys.jsonl') != '' }}
-        run: python3 backend/tests/e2e/journeys/summary.py "$ARP_JOURNEY_OUT/journeys.jsonl" >>"$GITHUB_STEP_SUMMARY"
+        if: ${{ !cancelled() }}
+        run: test -f "$ARP_JOURNEY_OUT/journeys.jsonl" && python3 backend/tests/e2e/journeys/summary.py "$ARP_JOURNEY_OUT/journeys.jsonl" >>"$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload screenshots and step log
         if: ${{ !cancelled() }}
