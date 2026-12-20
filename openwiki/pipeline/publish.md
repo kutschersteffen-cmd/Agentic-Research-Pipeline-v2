@@ -3,9 +3,6 @@ type: pipeline subsystem
 title: Publishing facts
 description: How backend/arp/publish turns a finished extraction run into versioned, effective-dated published facts. Covers candidate selection from routes and final review decisions, the lineage gate on archived originals, one release per document, the version plan (insert, reconfirm, older), the outbox of fact events, withdrawal that restores earlier values, as-of reads, the internal_only licence refusal, the daily re-grounding job, and the API and CLI.
 tags: [publish, facts, releases, versioning, lineage, outbox, withdrawal, as-of]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-18T15:42:30.245Z
 sources:
   - id: openwiki-source-0a0878f7a78cfb8cf6cb9434
     resource: repo://backend/arp/api/routers/publish.py
@@ -13,6 +10,10 @@ sources:
     resource: repo://backend/arp/cli/publish.py
   - id: openwiki-source-07e1021d4b7b6b7207c06144
     resource: repo://backend/arp/config.py
+  - id: openwiki-source-dca2d26db852d011233258b7
+    resource: repo://backend/arp/db/postgres_models.py
+  - id: openwiki-source-abf3e35ece2e1acbf6ecf837
+    resource: repo://backend/arp/orchestration/publishing_scheduler.py
   - id: openwiki-source-c59382b84325fa1bdf1cbe11
     resource: repo://backend/arp/publish/candidates.py
   - id: openwiki-source-9c6b3dea4901bc39f8dd32fa
@@ -23,18 +24,18 @@ sources:
     resource: repo://backend/arp/publish/reader.py
   - id: openwiki-source-3bd6a8ce5544c04314769d06
     resource: repo://backend/arp/publish/release.py
-  - id: openwiki-source-f464a1d0f6d1706855c4c2a0
-    resource: repo://backend/arp/publish/scheduler.py
-  - id: openwiki-source-b0892b4370c49b041fcdd02c
-    resource: repo://backend/arp/storage/postgres_models.py
-generated: { by: "claude-code", at: "2026-10-18T15:42:30.245Z" }
+  - id: openwiki-source-775b8d1c9aa91d65eb8e5e52
+    resource: repo://backend/arp/worker/main.py
+generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-12-20T17:32:31.802Z
 ---
 
 # Publishing facts
 
 Extraction and review produce **current facts** for analysts (`company_facts`, see
-<!-- openwiki: broken internal link [/openwiki/operations/runs-and-review.md] link "/openwiki/operations/runs-and-review.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Runs, persistence and review](/openwiki/operations/runs-and-review.md)). **Publishing** is a separate, explicit act. It
+[Runs, persistence and review](../operations/runs-and-review.md)). **Publishing** is a separate, explicit act. It
 copies the final values of one extraction run into an append-only, versioned table (`published_facts`) that downstream
 consumers read as of a point in time. Each published value is tied to an archived original document whose hash still
 matches. The code lives in `backend/arp/publish/`, and the docstrings cite spec items E72 to E77.
@@ -67,7 +68,7 @@ matches. The code lives in `backend/arp/publish/`, and the docstrings cite spec 
 | No value or no period | skip `no_value` / `no_period` |
 
 "Final" means the item state from `effective_decisions` and `item_states` in
-`backend/arp/orchestration/review_queue.py`, so a first decision that still needs a second reviewer does not publish.
+`backend/arp/job_runtime/review_queue.py`, so a first decision that still needs a second reviewer does not publish.
 
 ## Step 2: the gate (`backend/arp/publish/gate.py`, `backend/arp/publish/release.py`)
 
@@ -135,25 +136,24 @@ timestamps are fixed-width UTC strings, so comparing them as strings orders them
 | `GET /api/publish/events?after_id=&limit=` | the outbox, by `event_id` cursor |
 
 Published values also feed back into extraction as one of the cross-source references in the record checks
-(`_published_values` in `backend/arp/extraction/pipeline.py`). Monthly holdings snapshots read them through
-`facts_as_of` (`backend/arp/snapshots/build.py`). `PublishStore.referenced` lists the runs and content keys that
+(`_published_values` in `backend/arp/extraction/pipeline.py`). Other domains read them through
+`facts_as_of`, which `backend/arp/domains/data_hub/public.py` re-exports. `PublishStore.referenced` lists the runs and content keys that
 the retention command (`backend/arp/cli/retention.py`) must never delete.
 
-## The daily publishing job (`backend/arp/publish/scheduler.py`)
+## The daily publishing job (`backend/arp/orchestration/publishing_scheduler.py`)
 
-`PublishingScheduler` is started with the API (`backend/arp/api/main.py`). It is off unless
+`PublishingScheduler` is an `IntervalScheduler` that the leader `arp worker run` process starts, not the API (see
+[Runtime, worker and the job engine](../architecture/runtime-and-jobs.md)). It is off unless
 `publishing_schedule_enabled` is set. On each tick it:
 
 - runs `reground_if_parser_changed` (`backend/arp/orchestration/reground.py`), which re-grounds stored citations after a
   parser upgrade and does nothing otherwise;
 - once a day, re-grounds a deterministic, date-seeded sample (`reground_sample_size`) of current published facts with
-<!-- openwiki: broken internal link [/openwiki/pipeline/grounding.md] link "/openwiki/pipeline/grounding.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  `reground` (see [Citation grounding](/openwiki/pipeline/grounding.md)), logs any outcome other than `ok` as drift,
-  and appends every result to `reground.jsonl`;
-- pulls due holdings from the holdings API, freezes the previous month's snapshot after the configured business day,
-  and builds corrections for the last 24 frozen months from fact events.
+  `reground` (see [Citation grounding](grounding.md)), logs any outcome other than `ok` as drift, and appends every
+  result to `reground.jsonl` in `publish_state_dir`.
 
-A failure in one job never stops the others.
+The holdings pull, monthly snapshot and correction jobs of v1 are gone with the snapshots feature. A failure in one job
+never stops the other.
 
 ## Tests
 

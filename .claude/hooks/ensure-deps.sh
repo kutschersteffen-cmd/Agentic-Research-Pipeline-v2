@@ -11,13 +11,15 @@ PY=python3
 for v in "$PWD/backend/.venv/bin/python" "$PWD/backend/.venv/Scripts/python.exe"; do [ -x "$v" ] && { PY=$v; break; }; done
 
 backend() {
-  "$PY" -c 'import fastapi, pytest, ruff, feedparser, playwright' 2>/dev/null && return 0  # feedparser and playwright: the extras an old [dev]-only install lacks
+  # find_spec, not import: importing docling takes seconds, and this check must stay at about 1 s.
+  "$PY" -c 'import fastapi, pytest, ruff, importlib.util as u; assert u.find_spec("docling") and u.find_spec("feedparser")' 2>/dev/null && return 0
   echo "Installing backend dependencies (~3 min)..." >&2
   # CPU-only torch first: docling would otherwise pull ~4 GB of CUDA libraries.
   # Cloud sessions' proxy blocks download.pytorch.org; then let docling pull torch from PyPI.
   pip install -q torch --index-url https://download.pytorch.org/whl/cpu ||
     echo "CPU torch index unreachable; installing torch from PyPI instead." >&2
-  pip install -q -e "backend[all,dev,postgres,emerging_themes]"  # the extras CI installs: docling, feedparser, playwright
+  # The extras CI installs (.github/actions/backend-env), so tests that need docling or feedparser run instead of failing.
+  pip install -q -e "backend[all,dev,emerging_themes]"
 }
 
 frontend() {

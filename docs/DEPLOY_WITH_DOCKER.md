@@ -34,6 +34,25 @@ first `up`, and again after each upgrade. Open `http://localhost:5173/` on the s
 [Reaching ARP from another machine](#reaching-arp-from-another-machine)). `docker compose up` uses the pulled
 images and builds nothing. Upgrade with the same four commands.
 
+### Upgrading from a version without the state volumes
+
+Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts), `reports/`,
+`report_templates/`, `report_images/`, `data/publish/`, `data/desk_uploads/`, `data/xbrl/`,
+`data/review_quality/`, `data/review_analytics/`, `data/value_chain_recipes/`, `scorecards/` and the
+`backend/.*_state` directories inside the container. The first `up` with the new file recreates `backend` and
+`worker` with empty named volumes there. Before it, copy what you want to keep out of the running container, and
+copy it back afterwards:
+
+```bash
+docker compose cp backend:/app/stewardship_streams ./backup/stewardship_streams
+docker compose cp backend:/app/reports ./backup/reports
+# after the upgrade, into the new volume:
+docker compose cp ./backup/stewardship_streams/. backend:/app/stewardship_streams
+docker compose cp ./backup/reports/. backend:/app/reports
+```
+
+Repeat for any other directory above that holds data you need.
+
 ## Choosing a tag
 
 Compose pulls the tag in `ARP_IMAGE_TAG` (default `latest`), for example
