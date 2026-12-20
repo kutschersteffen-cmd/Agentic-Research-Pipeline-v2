@@ -41,7 +41,7 @@ export function Portfolios({ group }: { group: string | null }) {
   const scoped = all.filter((p) => !inScope || inScope.has(p.portfolio_id));
   const rows = matchName(applyFilters(scoped, filters), search);
   const matches = matchName(all, search);
-  const live = liveAlertCounts(alerts.data ?? []);
+  const live = useMemo(() => liveAlertCounts(alerts.data ?? []), [alerts.data]);
   const byId = new Map(all.map((p) => [p.portfolio_id, p]));
   const selected = selectedId ? byId.get(selectedId) ?? null : null;
 
@@ -143,13 +143,13 @@ export function Portfolios({ group }: { group: string | null }) {
         </label>
       </header>
       <nav className="co-tabs" aria-label="Portfolio tools">
-        <a href="#/portfolios" aria-selected="true">All portfolios</a>
-        <a href="#/portfolio-monitoring/holdings" aria-selected="false">Holdings Intake</a>
-        <a href="#/portfolio-monitoring/analytics" aria-selected="false">Analytics</a>
-        <a href="#/portfolio-monitoring/emissions" aria-selected="false">Financed Emissions</a>
-        <a href="#/portfolio-monitoring/profiles" aria-selected="false">Company Profiles</a>
-        <a href="#/portfolio-monitoring/monitoring" aria-selected="false">Alerts &amp; Rules</a>
-        <a href="#/portfolio-monitoring/ask" aria-selected="false">Ask Portfolio</a>
+        <a href="#/portfolios" aria-current="page">All portfolios</a>
+        <a href="#/portfolio-monitoring/holdings">Holdings Intake</a>
+        <a href="#/portfolio-monitoring/analytics">Analytics</a>
+        <a href="#/portfolio-monitoring/emissions">Financed Emissions</a>
+        <a href="#/portfolio-monitoring/profiles">Company Profiles</a>
+        <a href="#/portfolio-monitoring/monitoring">Alerts &amp; Rules</a>
+        <a href="#/portfolio-monitoring/ask">Ask Portfolio</a>
       </nav>
       {open && <p className="muted">Group {open.name}: {open.members?.length ?? 0} portfolios. <a href="#/portfolios">All portfolios</a></p>}
 

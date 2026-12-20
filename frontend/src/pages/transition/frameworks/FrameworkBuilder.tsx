@@ -51,7 +51,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     let current = true;
     frameworksApi.get(frameworkId).then((doc) => current && (adopt(doc), setLoadError(null)), (err) => current && setLoadError(message(err)));
     return () => { current = false; };
-  }, [frameworkId]);
+  }, [frameworkId]); // eslint-disable-line react-hooks/exhaustive-deps -- loads once per framework id
 
   const canEdit = !!me && me.role !== "viewer" && (!version || (version.status === "draft" && version.author === me.user_id));
   const locked = !canEdit;

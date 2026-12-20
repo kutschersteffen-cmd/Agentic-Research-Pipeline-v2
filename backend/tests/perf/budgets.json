@@ -428,11 +428,15 @@
   },
   "GET /api/stewardship/mandates": {
     "flat": true,
-    "max_sql": 8
+    "max_sql": 2
+  },
+  "GET /api/stewardship/mandates/clients": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/stewardship/mandates/{mandate_id}/overlay": {
     "flat": true,
-    "max_sql": 10,
+    "max_sql": 4,
     "params": {
       "mandate_id": "perf-a"
     }
@@ -681,7 +685,7 @@
       "trust_floor": "include_simulated"
     },
     "flat": true,
-    "max_sql": 12
+    "max_sql": 10
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

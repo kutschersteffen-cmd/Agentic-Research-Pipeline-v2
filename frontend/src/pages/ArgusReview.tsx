@@ -113,7 +113,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
-  const showPanel = useOpenPanel(!!chosen); // below 1600 px the decision box is in the panel: it opens with the first row and on every pick
+  const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
@@ -156,7 +156,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     closeOverride: () => setOverriding(false),
     note: (text: string) => { note.current = text; },
     toggleQuick: () => setQuickOnly((q) => !q),
-  }), []);
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps -- `note` is a ref
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {
@@ -193,7 +193,8 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   }
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
-  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).length;
+  // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
+  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i)).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
   const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
   const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];

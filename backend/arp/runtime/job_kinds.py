@@ -84,6 +84,9 @@ async def _run_job(params: dict) -> None:
             if company_ids:
                 run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
             await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), company_ids=company_ids)
+            # a run stopped again before the company started (its cost limit is still reached) leaves it neither done
+            # nor failed: it reads Failed again, so Retry stays possible
+            _restore_errors(run_store, run_id, params.get("restore_errors"))
         else:
             if run_store.load_manifest(run_id).params.get("batch_id") and not JobManager(run_store).start_if_pending(run_id):
                 return  # a batch's sub-run that was cancelled before its turn: nothing to run
@@ -109,6 +112,9 @@ def _run_job_gave_up(params: dict, error: str) -> None:
     except Exception:  # noqa: BLE001 - only the database and the run folder are needed to end the run
         settings = get_settings()
     run_id, run_store = params["_run_id"], _run_store(settings)
+    manifest = run_store.load_manifest(run_id)
+    if manifest is not None and manifest.status == JobStatus.COMPLETED:
+        return  # the handler finished the run, then the worker died before it marked the job done: the run stays completed
     _restore_errors(run_store, run_id, params.get("restore_errors"))
     JobManager(run_store).finish_run(run_id, error=error)
     run_store.append_event(run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(),

@@ -91,9 +91,6 @@ export interface ThemeLabBuilderStepsProps {
   inScopeIds: Set<string>;
   excludedReasons: Record<string, string>;
   onToggleScopeOverride: (issuerId: string, currentlyIn: boolean) => void;
-  onCrawlMissing: () => void;
-  onBulkImport: () => void;
-  onAttachPdf: (issuerId: string) => void;
   onToggleDocClass: (issuerId: string) => void;
   onLaunchBatch: (mode: "delta" | "full") => void;
   launchingBatch: boolean;
@@ -167,9 +164,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     inScopeIds,
     excludedReasons,
     onToggleScopeOverride,
-    onCrawlMissing,
-    onBulkImport,
-    onAttachPdf,
     onToggleDocClass,
     onLaunchBatch,
     launchingBatch,
@@ -944,10 +938,10 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={onCrawlMissing}>
+            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
               Crawl Missing Filings
             </button>
-            <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={onBulkImport}>
+            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
               Bulk Import
             </button>
             <button
@@ -1033,8 +1027,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                       <button
                         type="button"
                         className="tl-pd-btn"
-                        disabled={readOnly}
-                        onClick={() => onAttachPdf(co.id)}
+                        disabled
+                        title="Not connected yet: this only changed the screen and was never saved."
                       >
                         + Attach PDF
                       </button>

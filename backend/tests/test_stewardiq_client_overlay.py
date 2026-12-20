@@ -125,7 +125,7 @@ def _fixture(dsn: str, **extra) -> None:
 def _as(user: str) -> TestClient:
     """Sign in as `user` through the real router-level `authorize` (the autouse fixture overrides it)."""
     app.dependency_overrides.pop(authorize, None)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user])
+    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user], roles=["holdings_reader"])
     return TestClient(app)
 
 
@@ -151,6 +151,13 @@ def test_ac1_mandates(db):
         {"mandate_id": "nordic", "kind": "client", "label": "Nordic Sovereign",
          "portfolio_ids": ["p_nordic_eq", "p_nordic_fi"], "aum_eur": 1000.0, "company_count": 2},
     ]  # fmt: skip
+
+
+def test_client_mandates_are_listed_without_the_house_or_any_holdings(db):
+    _fixture(db)
+    r = _as("viewer1").get(f"{BASE}/clients")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"mandates": [{"mandate_id": "nordic", "label": "Nordic Sovereign"}]}
 
 
 def test_ac2_ac3_ac5_ac6_label_case_house_tag_and_empty(db):

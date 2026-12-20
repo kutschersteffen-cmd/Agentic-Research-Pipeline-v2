@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_holdings_reader
 from arp.api.deps import get_engagement_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
@@ -33,6 +33,15 @@ class Mandate(BaseModel):
 
 class MandateList(BaseModel):
     mandates: list[Mandate]
+
+
+class ClientMandate(BaseModel):
+    mandate_id: str
+    label: str
+
+
+class ClientMandateList(BaseModel):
+    mandates: list[ClientMandate]
 
 
 class ClientException(BaseModel):
@@ -89,13 +98,19 @@ def _unknown(mandate_id: str) -> HTTPException:
     return HTTPException(404, f"Unknown mandate {mandate_id}")
 
 
-@router.get("/mandates", response_model=MandateList)
+@router.get("/mandates", response_model=MandateList, dependencies=[Depends(require_holdings_reader)])  # AUM per mandate
 def get_mandates(settings: Settings = Depends(settings_dep)) -> dict:
     """The house first, then every client mandate (portfolios tagged `client:<id>`), in EUR."""
     return {"mandates": overlay.list_mandates(build_portfolio_store(settings))}
 
 
-@router.get("/mandates/{mandate_id}/overlay", response_model=Overlay)
+@router.get("/mandates/clients", response_model=ClientMandateList)
+def get_client_mandates(settings: Settings = Depends(settings_dep)) -> dict:
+    """The client mandates' ids and labels only: no holdings, no house build, so it answers at once after a data change."""
+    return {"mandates": overlay.client_mandates(build_portfolio_store(settings))}
+
+
+@router.get("/mandates/{mandate_id}/overlay", response_model=Overlay, dependencies=[Depends(require_holdings_reader)])
 def get_overlay(
     mandate_id: str,
     settings: Settings = Depends(settings_dep),

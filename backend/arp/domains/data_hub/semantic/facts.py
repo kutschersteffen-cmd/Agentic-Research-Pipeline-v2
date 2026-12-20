@@ -180,10 +180,12 @@ class PostgresFactSource:
         """One PortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
         `compute_waci` uses), never a copy of it. One read per field, however many companies there are."""
         store = self.store
-        if keys is None:  # every company: walk the stored data point keys back to companies
-            keys = self._all_keys(field_ids)
-        names = sorted({k for cid, legacy in keys.items() for k in legacy | {cid}})
-        history = {fid: store.load_field_observations(names, fid) for fid in field_ids}
+        if keys is None:  # every company: read every stored row of the fields, then walk their keys back to companies
+            history = {fid: store.load_field_observations(None, fid) for fid in field_ids}
+            keys = self._company_keys({k for by_key in history.values() for k in by_key})
+        else:
+            names = sorted({k for cid, legacy in keys.items() for k in legacy | {cid}})
+            history = {fid: store.load_field_observations(names, fid) for fid in field_ids}
         out = []
         for cid, legacy in sorted(keys.items()):
             for key in sorted(legacy | {cid}):
@@ -197,8 +199,8 @@ class PostgresFactSource:
                     ))
         return out
 
-    def _all_keys(self, field_ids: list[str]) -> dict[str, set[str]]:
-        stored = {k for k, _f in self.store.list_observation_keys(field_ids)}
+    def _company_keys(self, stored: set[str]) -> dict[str, set[str]]:
+        """company UUID -> the stored data point keys that name it (a UUID, or a legacy universe id)."""
         company_of: dict[str, UUID] = {}
         legacy = []
         for key in stored:

@@ -62,6 +62,10 @@
 .rv-source-doc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-source-bar button { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); cursor: pointer; }
 .rv-source-bar button:disabled { opacity: 0.4; cursor: default; }
+/* The view switch has words, not a glyph: wide enough for them, so Passage and Full PDF do not print over each other (F2-15). */
+.rv-source-mode { display: inline-flex; gap: 4px; }
+.rv-source-bar .rv-source-mode button { width: auto; padding: 0 8px; white-space: nowrap; }
+.rv-source-bar .rv-source-mode button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 .rv-page { position: relative; height: clamp(300px, 46vh, 560px); border: 1px solid var(--arp-cardEdge); overflow-y: auto; padding: 20px 24px; border-radius: 4px; background: var(--paper); color: var(--ink); font-family: Georgia, serif; line-height: 1.55; }
 .rv-page p { margin: 0; white-space: pre-wrap; }
 .rv-page .rv-empty { color: var(--ink); }

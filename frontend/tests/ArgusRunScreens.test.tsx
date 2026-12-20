@@ -87,12 +87,13 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     await waitFor(() => expect(posts).toEqual(["POST /api/runs/rS/resume"]));
   });
 
-  it("below 1600 px the panel opens once, with the page, on the Run tab", async () => {
+  it("the panel stays closed until a run is picked, then opens (Steffen 2026-12-15)", async () => {
     stub(runs);
     const show = vi.fn();
-    const { rerender } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="" /></PanelHost></MemoryRouter></QueryClientProvider>);
-    await waitFor(() => expect(show).toHaveBeenCalledWith("run"));
-    rerender(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="?run=rB" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
+    expect(show).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("row").at(-1)!);
     expect(show).toHaveBeenCalledTimes(1);
   });
 
@@ -262,7 +263,7 @@ describe("the run page (AC-41, AC-42)", () => {
 });
 
 describe("Run History (AC-44)", () => {
-  it("below 1600 px the panel opens with a run in the address", async () => {
+  it("the panel opens with a run in the address", async () => {
     stub([run("rA")]);
     const show = vi.fn();
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><RunHistory search="?run=rA" /></PanelHost></MemoryRouter></QueryClientProvider>);

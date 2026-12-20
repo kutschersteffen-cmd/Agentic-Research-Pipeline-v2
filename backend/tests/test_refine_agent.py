@@ -217,3 +217,23 @@ def test_reaped_deck_turn_writes_no_deck(pg, llm, report):
 
     tid = deck_turn(store, rid, ReapsDuringCall())
     assert store.load_deck(rid) == deck_before and row(tid)["status"] == "failed"
+
+
+def test_deck_turn_does_not_undo_a_slide_approved_while_the_model_answered(pg, llm, report):  # B2-C11
+    store, rid = report
+    deck = store.load_deck(rid)
+    deck.slides[0].needs_review = True
+    store.save_deck(rid, deck)
+    stand_in(llm, {"output": {"reply": "Done.", "ops": [{"op": "set_text", "slide": 2, "slot": "text", "text": "New"}]}})
+
+    class ApprovesDuringCall:  # POST /api/reporting/{id}/slides/1/approve
+        async def complete_structured(self, **kw):
+            deck = store.load_deck(rid)
+            deck.slides[0].needs_review = False
+            store.save_deck(rid, deck)
+            return await llm.complete_structured(**kw)
+
+    tid = deck_turn(store, rid, ApprovesDuringCall())
+    deck = store.load_deck(rid)
+    assert deck.slides[0].needs_review is False and deck.slides[1].slots["text"] == "old"
+    assert row(tid)["status"] == "failed" and "changed while this turn ran" in row(tid)["error"]

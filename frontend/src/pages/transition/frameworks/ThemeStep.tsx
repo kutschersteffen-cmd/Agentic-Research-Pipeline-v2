@@ -15,7 +15,7 @@ export function ListField({ label, value, locked, onList, bare }: { label: strin
   const [text, setText] = useState(value.join(", "));
   useEffect(() => {
     if (parseList(text).join("|") !== value.join("|")) setText(value.join(", "));
-  }, [value]); // only an outside change (a copy) rewrites what is typed
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps -- only an outside change (a copy) rewrites what is typed
   const input = <input aria-label={label} value={text} disabled={locked} onChange={(e) => { setText(e.target.value); onList(parseList(e.target.value)); }} />;
   return bare ? input : <label className="field-label">{label}{input}</label>;
 }

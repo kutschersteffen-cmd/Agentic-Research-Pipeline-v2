@@ -1,6 +1,7 @@
 """Postgres-backed RunStore: a run's manifest, companies, results, errors and review rows live in
-the run/review tables. Side artifacts with no table (snapshots, events, restatement candidates,
-schema.json, regrounds.jsonl, ...) stay files under `runs_dir/<run_id>/`, reached via `run_dir`."""
+the run/review tables, and so do the run log (events), snapshots and traces. Side artifacts with no table
+(restatement candidates, schema.json, step_settings.json, regrounds.jsonl, ...) stay files under
+`runs_dir/<run_id>/`, reached via `run_dir`; the API and the worker must see the same disk."""
 
 from __future__ import annotations
 

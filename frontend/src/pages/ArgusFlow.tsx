@@ -74,7 +74,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const role = useMe()?.role;
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
-  useOpenPanel(step !== null, "setup"); // below 1600 px the panel starts closed, and its Setup tab holds the only Start
+  useOpenPanel(step !== null, "setup"); // below 1101 px the panel starts closed, and its Setup tab holds the only Start
   // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
   const sourceHash = param === "5" && view === "source" && !!itemKey;
   const showSource = sourceHash && !!flow?.run_id;
@@ -233,7 +233,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
         {step === 1 && (
           <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
-        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
+        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0 || !canStart(flow.repeat_rows, flow.repeat)} title={canStart(flow.repeat_rows, flow.repeat) ? undefined : "Choose Skip or Run again for every company extracted before"} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (

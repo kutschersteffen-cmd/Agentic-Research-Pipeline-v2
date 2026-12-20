@@ -30,10 +30,7 @@ import {
   type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
-  DEFAULT_AUTHORITY_SOURCES,
   DEFAULT_FUNNEL_PARAMS,
-  DEFAULT_REVIEW_QUEUE,
-  DEFAULT_SCOPE_ISSUERS,
   DEFAULT_STD_FIELDS,
   computeSequentialCascade,
   type ActivityScopeRule,
@@ -69,12 +66,13 @@ const DEFAULT_ACTIVITY_RULES: ActivityScopeRule[] = [
   { id: "act_ex_2", label: "Coal Gasification", kind: "exclude", rationale: "High lifecycle GHG intensity; out of scope." },
 ];
 
-const FALLBACK_GRAPH_NODES: ProposalDGraphNode[] = [
-  { id: "act_pgm", label: "PGM Catalyst Coating", role: "Upstream", node_type: "activity", status: "Approved" },
-  { id: "act_electrolyser", label: "PEM & Alkaline Electrolysers", role: "Core", node_type: "activity", status: "Approved" },
-  { id: "act_storage", label: "H2 Liquefaction & Pipelines", role: "Core", node_type: "activity", status: "Approved" },
-  { id: "act_offtake", label: "Green Ammonia & Refining", role: "Downstream", node_type: "activity", status: "Proposed" },
-];
+const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
+  funnelParams: DEFAULT_FUNNEL_PARAMS,
+  stdFields: DEFAULT_STD_FIELDS,
+  customKpis: [],
+  addonPresets: ["eu_tax_dnsh", "crit_minerals"],
+  status: "Draft",
+};
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
 export function ThemeLab({ canAsk }: { canAsk: boolean }) {
@@ -167,28 +165,21 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [mcapMax, setMcapMax] = useState("");
   const [dataRules, setDataRules] = useState<StandardizedDataRule[]>([]);
   const [granularGraphRuleActive, setGranularGraphRuleActive] = useState(true);
-  const [authoritySources, setAuthoritySources] = useState<AuthoritySourceItem[]>(DEFAULT_AUTHORITY_SOURCES);
+  const [authoritySources, setAuthoritySources] = useState<AuthoritySourceItem[]>([]);
   const [thesis, setThesis] = useState(
     "Focus on commercial-scale green hydrogen electrolyser OEMs, critical PGM catalyst enablers, and dedicated liquefaction/pipeline infrastructure.",
   );
   const [activityRules, setActivityRules] = useState<ActivityScopeRule[]>(DEFAULT_ACTIVITY_RULES);
 
   // Step 2 graph & schema state
-  const [localNodeOverrides, setLocalNodeOverrides] = useState<Record<string, string>>({});
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [schemaConfig, setSchemaConfig] = useState<Step2SchemaConfig>({
-    funnelParams: DEFAULT_FUNNEL_PARAMS,
-    stdFields: DEFAULT_STD_FIELDS,
-    customKpis: [],
-    addonPresets: ["eu_tax_dnsh", "crit_minerals"],
-    status: "Draft",
-  });
+  const [schemaConfig, setSchemaConfig] = useState<Step2SchemaConfig>(DEFAULT_SCHEMA_CONFIG);
   const [selectedSchemaFieldId, setSelectedSchemaFieldId] = useState<string | null>(null);
 
   // Step 3, 4, Glasbox & Review state
-  const [issuers, setIssuers] = useState<ScopeIssuerRow[]>(DEFAULT_SCOPE_ISSUERS);
+  const [issuers, setIssuers] = useState<ScopeIssuerRow[]>([]);
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
-  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>(DEFAULT_REVIEW_QUEUE);
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
 
   // Right panel inspection targets
@@ -211,6 +202,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     if (ws.scope_overrides && typeof ws.scope_overrides === "object") {
       setScopeOverrides(ws.scope_overrides as Record<string, "in" | "out">);
     }
+    // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
+    setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
+    const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
+    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? sc : DEFAULT_SCHEMA_CONFIG);
   }, [workspaceQ.data]);
 
   const rawGraphNodes: ProposalDGraphNode[] =
@@ -225,11 +220,11 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             status: n.status,
           };
         })
-      : FALLBACK_GRAPH_NODES;
+      : [];
 
   const graphNodes: ProposalDGraphNode[] = rawGraphNodes.map((n) => ({
     ...n,
-    status: localNodeOverrides[n.id] ?? n.status ?? "Approved",
+    status: n.status ?? "Approved",
   }));
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
@@ -288,7 +283,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       void qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
       showToast("Saved draft workspace to Postgres.");
     },
-    onError: () => showToast("Draft saved locally (backend offline or version conflict)."),
+    onError: (err) => showToast(`Draft not saved: ${errorDetail(err)}`),
   });
 
   const discoverMut = useMutation({
@@ -312,7 +307,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         showToast(`Discovered ${added.length} authoritative source(s).`);
       }
     },
-    onError: () => showToast("Could not reach discovery service; using cached authorities."),
+    onError: (err) => showToast(`Could not reach discovery service: ${errorDetail(err)}`),
   });
 
   const synthMut = useMutation({
@@ -329,7 +324,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       void qc.invalidateQueries({ queryKey: ["theme-graph", activeTheme?.taxonomy_id, activeTheme?.version] });
       showToast("Synthesized ThemeGraph from Step 1 scope & authorities.");
     },
-    onError: () => showToast("Graph synthesis queued locally."),
+    onError: (err) => showToast(`Graph synthesis failed: ${errorDetail(err)}`),
   });
 
   const uploadPdfMut = useMutation({
@@ -379,10 +374,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       setScreen("glasbox");
       showToast(`Started live ${res.mode} run (${res.runId}).`);
     },
-    onError: (err, mode) => {
-      setScreen("glasbox");
-      showToast(`Opened Glasbox (${mode} mode; backend run unavailable: ${errorDetail(err)}).`);
-    },
+    onError: (err) => showToast(`Run not started: ${errorDetail(err)}`),
   });
 
   const radarScanMut = useMutation({
@@ -588,7 +580,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           <button
             type="button"
             className="tl-pd-btn"
-            aria-label="Open command palette"
+            title="Open command palette"
             onClick={() => setCmdkOpen(true)}
           >
             Jump to… ⌘K
@@ -596,7 +588,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           <button
             type="button"
             className="tl-pd-btn"
-            aria-label="Switch role"
+            title="Switch role"
             onClick={() => {
               const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
               setRole(next);
@@ -626,7 +618,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           <button
             type="button"
             className="tl-pd-btn"
-            disabled={readOnly || saveMut.isPending}
+            disabled={readOnly || saveMut.isPending || workspaceQ.isPending}
             onClick={() => saveMut.mutate()}
           >
             {saveMut.isPending ? "Saving…" : "Save Draft"}
@@ -1151,7 +1143,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   }
                   onReleaseSchema={() => {
                     setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
-                    showToast("Extraction schema released for Funnel execution.");
+                    showToast("Schema marked Released in this draft. Save Draft to keep it.");
                   }}
                   issuers={issuers}
                   inScopeIds={cascade.inScopeIds}
@@ -1163,23 +1155,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       currentlyIn ? "Manually excluded issuer from scope." : "Manually included issuer in scope.",
                       () => setScopeOverrides(prev),
                     );
-                  }}
-                  onCrawlMissing={() => {
-                    setIssuers((prev) =>
-                      prev.map((c) =>
-                        c.doc === "—" ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_AR_2025.pdf` } : c,
-                      ),
-                    );
-                    showToast("Crawled missing annual filings for in-scope issuers.");
-                  }}
-                  onBulkImport={() => showToast("Bulk filing import ready — attach PDFs or crawl missing issuers.")}
-                  onAttachPdf={(issuerId) => {
-                    setIssuers((prev) =>
-                      prev.map((c) =>
-                        c.id === issuerId ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_Uploaded.pdf` } : c,
-                      ),
-                    );
-                    showToast("Attached filing PDF.");
                   }}
                   onToggleDocClass={(issuerId) =>
                     setIssuers((prev) =>
@@ -1228,18 +1203,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <ThemeLabGlasboxPane
                   issuers={issuers}
                   activeRun={activeRunBanner}
-                  onStepStage={() => {
-                    setIssuers((prev) =>
-                      prev.map((c) => (c.failed ? c : { ...c, gbStage: Math.min(6, c.gbStage + 1) })),
-                    );
-                    showToast("Advanced active issuers to next Glasbox stage.");
-                  }}
-                  onRetryIssuer={(issuerId) => {
-                    setIssuers((prev) =>
-                      prev.map((c) => (c.id === issuerId ? { ...c, failed: false, gbStage: 3 } : c)),
-                    );
-                    showToast("Re-queued failed issuer into Parse stage.");
-                  }}
                 />
               </div>
             )}
@@ -1249,6 +1212,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <ThemeLabReviewQueuePane
                   items={reviewQueue}
                   readOnly={readOnly}
+                  // Local only: replace with the review API when the queue is loaded from it (spec theme-lab-real-data).
                   onDecide={(id, decision, rationale) => {
                     const item = reviewQueue.find((r) => r.id === id);
                     setReviewQueue((prev) =>
@@ -1303,10 +1267,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           mcapMax={mcapMax}
           graphReady={graphReady}
           selectedNode={selectedNode}
-          onApproveNode={(nodeId) => {
-            setLocalNodeOverrides((prev) => ({ ...prev, [nodeId]: "Approved" }));
-            showToast("Approved ThemeGraph activity node.");
-          }}
           selectedAuthority={selectedAuthority}
           selectedActivityRule={selectedActivityRule}
           selectedSourceCitation={selectedSourceCitation}
@@ -1314,6 +1274,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           selectedCandidateTheme={selectedCandidate ?? undefined}
           selectedIssuerForOverride={selectedIssuerForOverride}
           readOnly={readOnly}
+          // Local only: replace with POST .../override when issuers come from the API (spec theme-lab-real-data).
           onSaveOverride={(issuerId, bucket, rationale) => {
             const co = issuers.find((c) => c.id === issuerId);
             setIssuers((prev) =>

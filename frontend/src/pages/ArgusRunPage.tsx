@@ -146,7 +146,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     select: (d) => d.results[0],
   }).data;
   const pickedField = pickedRecord && at ? fullRecord?.fields.find((f) => f.field_id === at.field) : undefined;
-  useOpenPanel(!!pickedField); // below 1600 px too: the value and its document are what this page is for; no tab, so an open Ask stays open
+  useOpenPanel(!!pickedField, undefined, true); // from 1101 px the value and its document open with the first cited value, below it on a click; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
     return {

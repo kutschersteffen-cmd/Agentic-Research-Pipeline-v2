@@ -3,10 +3,11 @@ import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
 import { useNarrow } from "./useNarrow";
 
-/** The context panel on the right of every app page (spec context-panel). From 1600 px it is a column of the page grid and
- * its open state is remembered; below that it lies over the page, starts closed and `Escape` closes it.
+/** The context panel on the right of every app page (spec context-panel). From 1101 px it is a column of the page grid that pushes
+ * the page; below that it lies over the page and `Escape` closes it. It starts closed: a pick (or the person) opens it, and an open
+ * the person did not ask for ends with the route (Steffen 2026-12-15: "closed until a pick, pushes the page, no overlay").
  */
-const DOCKED = "(min-width: 1600px)";
+export const PANEL_DOCKED = "(min-width: 1101px)";
 export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
 const PANEL_KEY = "arp.ctxPanel";
@@ -74,16 +75,18 @@ export type ContextPanelState = ReturnType<typeof useContextPanel>;
 
 /** The panel's width, open state, tab and selection, kept in the app shell so they survive page changes. */
 export function useContextPanel() {
-  const docked = useNarrow(DOCKED);
+  const docked = useNarrow(PANEL_DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
-  const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
+  const [overlay, setOverlay] = useState(false); // below 1101 px: open now, never remembered
+  const [byPage, setByPage] = useState(false); // docked: a pick opened it; it lasts until the route changes, never remembered
   const [chosen, setChosen] = useState<string | null>(null);
   const [selection, setSelection] = useState<PanelSelection | null>(null);
-  const shown = docked ? prefs.open : overlay;
+  const shown = docked ? prefs.open || byPage : overlay;
   // A new selection with named tabs opens on its first one, whatever tab the last selection had open.
   const paneKey = selection?.panes?.length ? selection.title : null;
   useEffect(() => { if (paneKey !== null) setChosen(null); }, [paneKey]);
   const returnTo = useRef<HTMLElement | null>(null);
+  const pageOpened = useRef(false); // the overlay was opened by a page's pick, not by a person
 
   const update = useCallback((next: Partial<Prefs>) => {
     setPrefs((p) => {
@@ -92,15 +95,26 @@ export function useContextPanel() {
       return merged;
     });
   }, []);
-  const setOpen = useCallback((open: boolean) => (docked ? update({ open }) : setOverlay(open)), [docked, update]);
+  const setOpen = useCallback((open: boolean, byPerson = true) => {
+    if (!docked) { setOverlay(open); pageOpened.current = open && !byPerson; }
+    else if (byPerson || !open) { update({ open }); setByPage(false); }
+    else setByPage(true);
+  }, [docked, update]);
 
-  const show = useCallback((tab?: string) => {
+  /** `byPerson`: the rail button, the key or an Ask button (remembered while docked). A page's pick opens it for the route only. */
+  const show = useCallback((tab?: string, byPerson = true) => {
     if (tab) setChosen(tab);
     if (shown) return;
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setOpen(true);
+    setOpen(true, byPerson);
     focusIfLost('.ctx-tabs [aria-selected="true"]');
   }, [shown, setOpen]);
+  const showForPage = useCallback((tab?: string) => show(tab, false), [show]);
+  /** A route change ends an open no person asked for. */
+  const closeForRoute = useCallback(() => {
+    setByPage(false);
+    if (pageOpened.current) { setOverlay(false); pageOpened.current = false; }
+  }, []);
   const hide = useCallback(() => {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
@@ -153,7 +167,7 @@ export function useContextPanel() {
 
   return {
     docked, shown, width: prefs.width, chosen, selection,
-    show, hide, setSelection,
+    show, showForPage, hide, closeForRoute, setSelection,
     setTab: setChosen,
     setWidth: (px: number) => update({ width: clampWidth(px) }),
   };
@@ -165,11 +179,6 @@ export const PanelSelectionContext = createContext<(selection: PanelSelection | 
 /** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
 export const PanelShowContext = createContext<(tab?: string) => void>(() => undefined);
 
-/** Retained for callers; the context panel now stays closed on mount until a user picks an item or opens it explicitly. */
-export function useShowPanelOnMount() {
-  // Intentionally no-op: avoids obscuring main content with a 440 px panel on page load.
-}
-
 /** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
 export const PanelHideContext = createContext<() => void>(() => undefined);
 
@@ -177,13 +186,25 @@ export const PanelHideContext = createContext<() => void>(() => undefined);
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {
   const publish = useContext(PanelSelectionContext);
+  const burst = useRef(0);
   // A layout effect, so the shell shows the selection in the same frame as the click that made it: an `Escape` pressed right after
   // the click would otherwise close the panel before the selection arrived, and the page would keep its selection.
   useLayoutEffect(() => {
+    // The shell renders the page inline, so each publish re-renders it. A memo with a new array, Map or object among its inputs
+    // then publishes again and again, all within one task, until React stops the screen ("Maximum update depth", audit F1-01 to
+    // F1-03). A person changes a selection a few times per task at most: past PUBLISH_BURST_LIMIT the page has a loop, so stop
+    // publishing (the panel shows nothing for this page) and say which page it was, instead of crashing the screen.
+    if (selection && burst.current++ === 0) setTimeout(() => { burst.current = 0; }, 0);
+    if (selection && burst.current > PUBLISH_BURST_LIMIT) {
+      if (burst.current === PUBLISH_BURST_LIMIT + 1) console.error(`Context panel: "${selection.title}" is published on every render; a memo it depends on has an unstable input. Not publishing it.`);
+      return () => publish(null);
+    }
     publish(selection);
     return () => publish(null);
   }, [publish, selection]);
 }
+
+const PUBLISH_BURST_LIMIT = 15;
 
 /** Whether the panel is open now (a page that toggles its selection must reopen a closed panel instead). */
 export const PanelShownContext = createContext(true);
@@ -206,7 +227,7 @@ export function useShowPanel() {
   return useCallback(() => latest.current(), []);
 }
 
-/** A table row's click for a page whose picked row opens in the panel: the pick opens the panel (below 1600 px it starts closed),
+/** A table row's click for a page whose picked row opens in the panel: the pick opens the panel (it starts closed),
  * and a click on the picked row clears it, unless the panel is closed: then it opens again on that row. */
 export function useRowPick() {
   const show = useShowPanel();

@@ -153,8 +153,26 @@ class IntervalScheduler:
         if self._loop is not None and self._ready(config):
             self._task = self._loop.create_task(self._tick(self._interval(config)))
 
+    def _last_run_key(self) -> str:
+        return f"{self.job_id}.last_run"
+
+    def _wait_for_interval(self, seconds: float) -> float:
+        """How long the first run waits: the rest of the interval since the last run, which any worker (a restart too)
+        recorded; at least 5 s. A config save or a restart must not run it again at once."""
+        found = self._store.get_with_version(self._last_run_key())
+        try:
+            elapsed = (datetime.now(UTC) - datetime.fromisoformat(found[0]["at"])).total_seconds() if found else seconds
+        except (KeyError, TypeError, ValueError):
+            elapsed = seconds
+        return max(5.0, seconds - elapsed)
+
     async def _tick(self, seconds: float) -> None:
-        await asyncio.sleep(5)
+        try:
+            first = await asyncio.to_thread(self._wait_for_interval, seconds)
+        except Exception:  # noqa: BLE001 - a database blip: run as before
+            logger.exception("Reading the last %s run failed", self.job_id)
+            first = 5.0
+        await asyncio.sleep(first)
         while True:
             # Shielded and reused while still running: rescheduling mid-run
             # neither kills the run in progress nor starts an overlapping one.
@@ -193,3 +211,7 @@ class IntervalScheduler:
             self._record_outcome(config, {k: v for k, v in config.model_dump().items() if before.get(k) != v})
         except Exception:  # noqa: BLE001 - a scheduled run failing must not kill the scheduler
             logger.exception("Scheduled %s run failed", self.job_id)
+        try:  # also after a failed run: it is tried again in a full interval, not at the next restart
+            self._store.put(self._last_run_key(), {"at": datetime.now(UTC).isoformat()})
+        except Exception:  # noqa: BLE001 - a database blip must not end the scheduler
+            logger.exception("Recording the %s run failed", self.job_id)

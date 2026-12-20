@@ -107,6 +107,10 @@ async def run_batch(
             try:
                 result = await worker(item)
             except Exception as exc:  # noqa: BLE001 - isolate failures per item
+                if isinstance(exc, BatchRequestFailed) and exc.result_type == "canceled" and cancel_check and cancel_check():
+                    if on_error:  # stopped by the cancel, not failed: no error row, so no Retry button
+                        await asyncio.to_thread(on_error, item, exc)
+                    return
                 logger.exception("Batch item %s failed", key)
                 row = {"key": key, "error": str(exc) or type(exc).__name__}  # httpx timeouts have an empty message
                 if getattr(exc, "document_problem", False):  # a file the user can replace (Argus step 4)

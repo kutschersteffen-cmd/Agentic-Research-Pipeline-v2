@@ -11,6 +11,7 @@ import './styles/argusScreens.css'
 import './styles/reviewScreen.css'
 import './styles/portfolioAnalytics.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 
 // A tab left open across a deploy still points at old hashed page chunks, which
 // 404 and would blank the app. Reload to pick up the new build (at most once per 10s, so a truly missing chunk cannot loop).
@@ -30,6 +31,8 @@ window.addEventListener('vite:preloadError', (e) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary root>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

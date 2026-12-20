@@ -293,32 +293,35 @@ export const api = {
     const decoder = new TextDecoder();
     let buffer = "";
     let doneTurn: AgentTurn | null = null;
+    const handleFrame = (frame: string) => {
+      let evName = "message";
+      const dataLines: string[] = [];
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event:")) evName = line.slice(6).trim();
+        else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+      }
+      if (!dataLines.length) return;
+      const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+      if (evName === "status") {
+        handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+      } else if (evName === "delta" && typeof payload.text === "string") {
+        handlers?.onDelta?.(payload.text);
+      } else if (evName === "error") {
+        throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
+      } else if (evName === "done") {
+        doneTurn = payload as unknown as AgentTurn;
+      }
+    };
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const frames = buffer.split("\n\n");
       buffer = frames.pop() ?? "";
-      for (const frame of frames) {
-        let evName = "message";
-        const dataLines: string[] = [];
-        for (const line of frame.split("\n")) {
-          if (line.startsWith("event:")) evName = line.slice(6).trim();
-          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
-        }
-        if (!dataLines.length) continue;
-        const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
-        if (evName === "status") {
-          handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
-        } else if (evName === "delta" && typeof payload.text === "string") {
-          handlers?.onDelta?.(payload.text);
-        } else if (evName === "error") {
-          throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
-        } else if (evName === "done") {
-          doneTurn = payload as unknown as AgentTurn;
-        }
-      }
+      frames.forEach(handleFrame);
     }
+    buffer += decoder.decode(); // a last frame the server closed the stream on, without its blank line
+    if (buffer.trim()) handleFrame(buffer);
     if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
     return doneTurn;
   },

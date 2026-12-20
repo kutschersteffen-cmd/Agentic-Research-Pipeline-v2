@@ -79,6 +79,19 @@ def _place_period(tv: TypedValue, unresolved: bool) -> TypedValue:
     return tv
 
 
+SCALE_JUMP = 100  # an adjudicated figure this many times the extractor's (or its hundredth) reads as a scale mix-up
+
+
+def _flag_scale_jump(settled: TypedValue, extracted: TypedValue) -> TypedValue:
+    """The adjudicator's number is read like a printed figure; if the model gave it already scaled, the scale is applied
+    twice and the converted value is 10^3 or more off. A settled value far from what the extractor read is held for review."""
+    new, old = settled.canonical_value, extracted.canonical_value
+    if not new or not old or not (new / old >= SCALE_JUMP or new / old <= 1 / SCALE_JUMP):
+        return settled
+    return replace(settled, reasons=[*settled.reasons, ReasonCode.CHECK_FAILED],
+                   notes=[*settled.notes, f"adjudicated value is {new / old:g} times the extractor's: scale applied twice?"])
+
+
 def _resolve_period_value(
     pv: PeriodValue,
     tv: TypedValue,
@@ -126,7 +139,7 @@ def _resolve_period_value(
             "value": adj.value, "state": ValueState.NOT_FOUND if adj.value is None else ValueState.FOUND,
             "raw_value_text": adj.raw_value_text, "unit_text": adj.unit_text, "citations": final_citations,
         })
-        tv = _place_period(type_fn(pv), unresolved)
+        tv = _flag_scale_jump(_place_period(type_fn(pv), unresolved), tv)
     elif cited_correction:
         # pv.citations supported the value the verifier just rejected, so
         # the verifier's own grounded citations back the correction.

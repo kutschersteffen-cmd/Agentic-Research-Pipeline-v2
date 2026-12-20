@@ -379,7 +379,7 @@ async def run_loop(settings: Settings, question: str, principal: Principal, eid:
     for index in range(max_turns):
         try:
             action, model, cost = await next_action(settings, build_prompt(question, turns, max_turns), llm, skill=skill)
-        except RuntimeError as exc:
+        except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
             if not turns:
                 raise  # nothing ran yet: the route answers 502 as on the single-turn path
             end = _stopped(("failed", f"model call for turn {index + 1} failed: {exc}", None), turns, artifacts, outputs)

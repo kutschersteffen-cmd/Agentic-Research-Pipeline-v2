@@ -140,6 +140,10 @@ def require_grant(*names: str) -> Callable:
     return dependency
 
 
+# Holdings weights and amounts (spec agent-semantic-layer-ontology D15): the semantic layer checks the same grant, so a
+# screen and the agent answer to one rule. B3-02 of the 2026-12-20 audit.
+require_holdings_reader = require_grant("holdings_reader")
+
 _viewer, _analyst = require_role("viewer"), require_role("analyst")
 
 
