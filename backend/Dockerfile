@@ -92,6 +92,10 @@ COPY --from=builder /app/backend ./backend
 RUN mkdir -p /app/runs /app/schemas /app/taxonomies /app/portfolios /app/data/documents /app/data/blobs \
         /app/backend/.cache \
         /app/backend/.discovery_state /app/backend/.document_store \
+        /app/stewardship_streams /app/reports /app/report_templates /app/report_images /app/data/publish \
+        /app/backend/.event_refresh_state /app/backend/.emerging_themes_state \
+        /app/backend/.taxonomy_researcher_state /app/backend/.calibration_state \
+        /app/backend/.portfolio_monitoring_state /app/backend/.review_analytics_state \
     && chown -R arp:arp /app
 
 USER arp

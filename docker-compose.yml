@@ -78,6 +78,17 @@ services:
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
+      - arp_stewardship_streams:/app/stewardship_streams
+      - arp_reports:/app/reports
+      - arp_report_templates:/app/report_templates
+      - arp_report_images:/app/report_images
+      - arp_publish:/app/data/publish
+      - arp_event_refresh_state:/app/backend/.event_refresh_state
+      - arp_emerging_themes_state:/app/backend/.emerging_themes_state
+      - arp_taxonomy_researcher_state:/app/backend/.taxonomy_researcher_state
+      - arp_calibration_state:/app/backend/.calibration_state
+      - arp_portfolio_monitoring_state:/app/backend/.portfolio_monitoring_state
+      - arp_review_analytics_state:/app/backend/.review_analytics_state
       # Sign-in users for local mode (README "Sign-in"): config/users.json,
       # created from config/users.example.json. Not needed in dev mode. The
       # whole directory is mounted so a missing users.json is not turned into
@@ -111,6 +122,17 @@ services:
       - arp_cache:/app/backend/.cache
       - arp_discovery_state:/app/backend/.discovery_state
       - arp_document_store:/app/backend/.document_store
+      - arp_stewardship_streams:/app/stewardship_streams
+      - arp_reports:/app/reports
+      - arp_report_templates:/app/report_templates
+      - arp_report_images:/app/report_images
+      - arp_publish:/app/data/publish
+      - arp_event_refresh_state:/app/backend/.event_refresh_state
+      - arp_emerging_themes_state:/app/backend/.emerging_themes_state
+      - arp_taxonomy_researcher_state:/app/backend/.taxonomy_researcher_state
+      - arp_calibration_state:/app/backend/.calibration_state
+      - arp_portfolio_monitoring_state:/app/backend/.portfolio_monitoring_state
+      - arp_review_analytics_state:/app/backend/.review_analytics_state
       - ./config:/app/config:ro
 
   frontend:
@@ -198,4 +220,15 @@ volumes:
   arp_cache:
   arp_discovery_state:
   arp_document_store:
+  arp_stewardship_streams:
+  arp_reports:
+  arp_report_templates:
+  arp_report_images:
+  arp_publish:
+  arp_event_refresh_state:
+  arp_emerging_themes_state:
+  arp_taxonomy_researcher_state:
+  arp_calibration_state:
+  arp_portfolio_monitoring_state:
+  arp_review_analytics_state:
   arp_postgres_data:
