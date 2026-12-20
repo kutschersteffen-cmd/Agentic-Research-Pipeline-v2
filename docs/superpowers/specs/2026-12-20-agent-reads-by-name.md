@@ -74,6 +74,14 @@ and Present turns an exploration's table into a dataset the deck can chart.
    The voice and policy fast paths stay as they are; the vote and composite-brief fast paths are left to spec
    `ask-voting-answers` (which removes them) and this spec does not change them.
 
+8. **The holdout run can import the demo pack.** The holdout rows below need the demo pack's data, but
+   `.github/actions/holdout-run/action.yml` starts the app on `arp portfolio seed-demo` only. When the checked-out
+   holdout repo holds a file `specs/<slug>/needs-demo-pack` for a spec under test (or any such file on a full run), the
+   action fetches `kutschersteffen-cmd/arp-demo-data` with its `token` input, runs `reassemble.py` and
+   `scripts/demo_pack.py import` (as the `Journeys (demo pack)` job in `ci.yml` does) before
+   `backend/scripts/e2e_stack.sh up`. Without that file the action runs as today. Slice 1's PR makes this change; the
+   holdout PR for this spec adds `specs/agent-reads-by-name/needs-demo-pack`.
+
 ### Slice 2 (Present)
 
 5. **Present reads resolve names too.** `presentation.gather._read` calls `resolve_read_args` before
@@ -146,8 +154,8 @@ The context `portfolio_id` the fast paths copy is not tested: `TurnContext` does
 
 ## Acceptance
 
-Demo pack = `arp-demo-data` imported into an empty database (`scripts/demo_pack.py import`), app started by
-`backend/scripts/e2e_stack.sh up`. Model answers come from stand-ins (`ARP_STANDINS_DIR`: `model/TurnRouting.json`,
+Demo pack = `arp-demo-data` imported into an empty database (`scripts/demo_pack.py import`, item 8 in the holdout
+run), app started by `backend/scripts/e2e_stack.sh up`. Model answers come from stand-ins (`ARP_STANDINS_DIR`: `model/TurnRouting.json`,
 `model/GatherPlan.json`, `model/Storyline.json`, `explore.json`); "routing {…}" below is the stand-in `TurnRouting`
 answer. Turns use the request default `trust_floor` `accepted`. RWE = company `7c3df530-407b-468c-9459-b0957ddeb6c8`.
 "Poll" = `GET /api/agent/presentations` until the row with the returned `report_id` has `status` `storyline_ready` or
@@ -196,6 +204,8 @@ a count).
 | AC-38 | Demo pack; stand-in `GatherPlan` `{reads: []}`; stand-in `model/Storyline.json` is a list of 2 entries `{"output": <storyline>}`, each storyline with a title of at most 10 words, every subheading at most 16 words, every slide with a `visual`, and a `closing` of 1 entry | `POST /api/agent/presentations` `{prompt: "x"}`, then poll | `status` `storyline_ready` (rule: a storyline that breaks only its limits never ends `failed`) | holdout |
 | AC-39 | as AC-38 | as AC-38 | the lines of `$state/worker.log` (`e2e_stack.sh`) added during this request include exactly one containing `Storyline limits not met: closing: 2 to 5 next actions` | holdout |
 | AC-40 | Demo pack; stand-in `GatherPlan` with `company_ids: ["Zzyzx Nonexistent"]`, `field_ids: ["tp_h_scope1_emissions"]` | as AC-31 | `notes` contains `(read not run: No company matches "Zzyzx Nonexistent".)` | holdout |
+| AC-40a | The holdout repo has `specs/agent-reads-by-name/needs-demo-pack` | the Holdout acceptance job runs on a PR with `Spec: agent-reads-by-name` | its log has a line starting `ok restore: database at revision` (printed by `demo_pack.py import`) before the line of `e2e_stack.sh up` | evaluator |
+| AC-40b | No spec under test has a `needs-demo-pack` file | the Holdout acceptance job runs | no demo-pack step runs (regression: other specs' runs are unchanged) | evaluator |
 | AC-41 | Demo pack; `e2e_stack.sh up` with `ARP_STANDINS_DIR` unset and a model API key set (router model = setting `agent_router_model`) | the Ask panel questions below, each in a new thread | at least 3 of the 4 turns end `done` with the listed value: (1) "What were RWE's Scope 1 emissions in 2024?", context `{workspace: "argus", company_id: "RWE"}` → a `result.rows` entry with `period_end` `2024-12-31` and `value` `53242042.0`; (2) "What is our exposure to Germany in the DAX portfolio?", `{workspace: "home"}` → a result group with key `Germany`; (3) "Which companies are most exposed to the Electrolyser makers theme?", `{workspace: "home"}` → `result.taxonomy.taxonomy_id` `tax_electrolyser_makers`; (4) "Show our engagements with RWE", `{workspace: "stewardiq"}` → `result.rows` all `company_name` `RWE AG` | evaluator |
 | AC-42 | Demo pack; routing `{route: read, capability: query_stewardship, args: {portfolio_id: "DAX"}}` | `POST /api/agent/turns` `{question: "Engagement coverage of the DAX?", context: {workspace: "home"}}` | `status` `done`; `result.portfolio_coverage.portfolio_id` = `portfolio_dax` and `total_company_count` = `40` | holdout |
 | AC-43 | as AC-31 but the `GatherPlan` read is `{capability_id: "aggregate_holdings", args: {portfolio_ids: ["DAX"], metric_id: "portfolio_weight_pct", group_by: "country"}}` | as AC-31 | the last `GatherPlan` system prompt contains `"portfolio_ids": ["<portfolio id or name>", ...] \| null`; `notes` contains neither `read failed` nor `read not run` | holdout |
