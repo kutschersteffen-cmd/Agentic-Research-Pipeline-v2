@@ -48,13 +48,15 @@ def world():
 
 @pytest.fixture
 def client(store, world, monkeypatch):
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "1")  # no `arp worker run` here: the jobs the API and the scan queue run in this process
+    get_settings.cache_clear()
     monkeypatch.setattr(plan_worker, "build_runtime", lambda settings: (world.steps(), lambda c: world.reviewed))
     app = FastAPI()
     app.include_router(plans.router)
     app.dependency_overrides[plans.plan_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="approver")
     with TestClient(app) as c:
-        # POST /run only claims a plan: the plan worker the API lifespan starts runs it (agent-panel-code-mode D1)
+        # POST /run claims a plan and queues its job; the plan worker's scan queues what is left (agent-panel-code-mode D1)
         worker = c.portal.start_task_soon(
             plan_worker.plan_worker, get_settings().model_copy(update={"plan_worker_seconds": 0.05}))
         yield c
