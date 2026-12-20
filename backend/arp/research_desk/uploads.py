@@ -254,10 +254,12 @@ def _key_by_name(head: str) -> str | None:
     A tie goes to the longer name; two companies still tied give None."""
     lowered = head.lower()
     owners: dict[str, set[str]] = {}  # name -> keys of the companies with that name
-    for key, name in registry_keys().values():
+    entities = registry_entities().values()
+    key_of = {cid: key for cid, key, _ in entities}  # a company with several UNIVERSE ids counts once, under its earliest
+    for cid, name in {cid: name for cid, _, name in entities}.items():
         n = name.lower()
         if len(n) >= MIN_NAME_CHARS and n in lowered:  # a cheap filter before the regex
-            owners.setdefault(n, set()).add(key)
+            owners.setdefault(n, set()).add(key_of[cid])
     covered: list[tuple[int, int]] = []
     score: dict[str, tuple[int, int]] = {}  # key -> (matches, name length)
     for n in sorted(owners, key=len, reverse=True):
