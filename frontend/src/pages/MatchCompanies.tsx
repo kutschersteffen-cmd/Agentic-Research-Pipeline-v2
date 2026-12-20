@@ -8,7 +8,8 @@ import { RdLabHead } from "../components/RdLabHead";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
 import { ThemeLayersTable } from "../components/ThemeLayersTable";
 import { activatable } from "../lib/activatable";
-import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
+import { SetupButton } from "../components/workbench/SetupButton";
+import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { FUNNEL_STAGES, funnelCounts, matchKey } from "../lib/matchFunnel";
 import {
   activityCoverage,
@@ -58,7 +59,6 @@ export function MatchRun({ runId }: { runId: string }) {
     panes: [{ id: "setup", label: "Setup", content: <section aria-label="Exposure"><h3>Exposure</h3><ThemeLayersTable runId={runId} results={results.data} /></section> }],
   }), [runId, results.data]);
   useContextSelection(panel);
-  useShowPanelOnMount();
 
   async function onCancel() {
     setActionError(null);
@@ -82,7 +82,7 @@ export function MatchRun({ runId }: { runId: string }) {
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} workspace={["Theme Lab", "#/rdLab"]} />
+      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} workspace={["Theme Lab", "#/rdLab"]} actions={<SetupButton />} />
       {manifest.data && <p className="muted" role="status">{manifest.data.status}{running(manifest.data) ? `: ${manifest.data.completed_count} of ${manifest.data.company_count} read` : ""}</p>}
       <div className="toolbar">
         {running(manifest.data) && <button type="button" className="danger-outline" onClick={() => void onCancel()}>Cancel run</button>}

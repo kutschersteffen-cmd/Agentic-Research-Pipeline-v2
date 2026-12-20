@@ -336,7 +336,7 @@ def _monitor_client(dsn, tmp_path, *, auth_mode="dev"):
     from arp.config import Settings
 
     users = tmp_path / "users.json"
-    users.write_text(json.dumps({"users": [{"token": "ta", "user_id": "u", "name": "A", "role": "analyst"}]}))
+    users.write_text(json.dumps({"users": [{"token": "ta", "user_id": "u", "name": "A", "role": "analyst", "roles": ["holdings_reader"]}]}))
     app = FastAPI()
     app.include_router(portfolio.router)
     app.dependency_overrides[deps.settings_dep] = lambda: Settings(postgres_dsn=dsn, auth_mode=auth_mode, users_file=users)
@@ -400,7 +400,7 @@ def _ask_client(tmp_path, *outputs):
     app.dependency_overrides[deps.get_portfolio_store] = lambda: store
     app.dependency_overrides[deps.get_llm_client] = lambda: _LLM(*outputs)
     app.dependency_overrides[deps.settings_dep] = lambda: settings
-    app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="analyst")
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="analyst", roles=["holdings_reader"])
     return TestClient(app), store, settings
 
 

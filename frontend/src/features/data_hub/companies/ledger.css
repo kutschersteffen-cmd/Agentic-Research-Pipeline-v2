@@ -11,6 +11,9 @@
 .ledger .step-tabs .nav-tab { white-space: nowrap; }
 .ledger-panel { min-width: 0; overflow-wrap: anywhere; }
 .ledger-section h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+/* An indicator is a whole question: it wraps, so Period and Value stay on screen (F4-11). */
+.ledger-transition td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 12rem; }
+.ledger-transition th:not(:first-child), .ledger-transition td:not(:first-child) { white-space: nowrap; }
 .ledger-exposures .data-table { min-width: 640px; }
 .ledger-exposures :is(th, td) { white-space: nowrap; }
 .ledger-list { margin: 0; padding-left: var(--s-4); }

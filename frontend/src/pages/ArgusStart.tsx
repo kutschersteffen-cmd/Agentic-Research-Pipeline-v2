@@ -42,7 +42,16 @@ export function ArgusNew({ preset }: { preset: string | null }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    openNewFlow({ preset }).catch((err) => setError(errorDetail(err as Error)));
+    // A visit with no preset opens the draft nobody has touched yet instead of making another one (F2-05).
+    const open = async () => {
+      if (!preset) {
+        const { flows } = await api.listArgusFlows().catch(() => ({ flows: [] as Awaited<ReturnType<typeof api.listArgusFlows>>["flows"] }));
+        const empty = flows.find((f) => !f.run_id && !f.companies.length && !f.schema_choice && !f.desk_chat && !f.benchmark && !f.discovery_run_id && !f.identity_run_id);
+        if (empty) { window.location.replace(flowHref(empty.flow_id, 1)); return; }
+      }
+      await openNewFlow({ preset });
+    };
+    open().catch((err) => setError(errorDetail(err as Error)));
   }, [preset]);
   return (
     <div className="page">

@@ -58,6 +58,7 @@ export function ArgusMeridianLeftPane({
   onPick,
 }: Props) {
   const [extractionOpen, setExtractionOpen] = useState(true);
+  const studies = runs.filter((r) => r.run_type === "extraction"); // a study is an extraction run, not a theme or RFP run
   const [glasboxOpen, setGlasboxOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
 
@@ -181,10 +182,11 @@ export function ArgusMeridianLeftPane({
           value={selectValue}
           onChange={(e) => onSelectContext(e.target.value)}
         >
-          {runs.length === 0 && drafts.length === 0 && <option value="">No active study</option>}
-          {runs.length > 0 && (
-            <optgroup label="Extraction & Argus Runs">
-              {runs.slice(0, 20).map((r) => (
+          {studies.length === 0 && drafts.length === 0 && <option value="">No active study</option>}
+          {studies.length > 0 && (
+            <optgroup label="Extraction runs">
+              {/* the newest 20, and the one the address names even when it is older */}
+              {studies.filter((r, i) => i < 20 || selectValue === `run:${r.run_id}`).map((r) => (
                 <option key={r.run_id} value={`run:${r.run_id}`}>
                   {r.run_id} ({r.status.replace(/_/g, " ")})
                 </option>

@@ -208,7 +208,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByRole("dialog", { name: "Theme Lab Command Palette" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Ask about Theme Lab" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open command palette" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Jump to/ }));
     fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: "Builder Step 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Builder Step 1: Define & Pre-Screen" }));
     expect(screen.getByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
@@ -376,8 +376,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Back" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
-    expect(screen.getByRole("button", { name: "Switch role" }).textContent).toContain("Approver");
+    fireEvent.click(screen.getByRole("button", { name: /^Role:/ }));
+    expect(screen.getByRole("button", { name: /^Role:/ }).textContent).toContain("Approver");
     fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
     fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();

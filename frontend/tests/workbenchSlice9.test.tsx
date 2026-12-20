@@ -15,7 +15,7 @@ const field = { field_id: "capex", name: "Capex", description: "", data_type: "n
 beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal("scrollTo", vi.fn());
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 1600px)" || q === "(min-width: 1280px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 1101px)" || q === "(min-width: 1280px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/waiting") return json({ total: 0, review: 0, decisions: 0, ballots: 0 });
@@ -61,7 +61,7 @@ describe("the workspace Left Panel navigation (AC-66)", () => {
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([name, ...links]);
     expect(within(pane).queryByRole("link", { name: "Overview" })).toBeNull();
     // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
-    const leftToggle = screen.getByRole("button", { name: "Left pane" });
+    const leftToggle = screen.getByRole("button", { name: "Workspace pane" });
     fireEvent.click(leftToggle);
     expect(screen.queryByRole("complementary", { name })).toBeNull();
     fireEvent.click(leftToggle);

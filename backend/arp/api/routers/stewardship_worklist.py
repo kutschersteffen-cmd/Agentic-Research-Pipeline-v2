@@ -9,7 +9,7 @@ import pydantic_core
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_holdings_reader
 from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
@@ -76,7 +76,7 @@ def _in_scope(key: str, sample: dict, settings: Settings) -> set[str]:
     return {i["issuer_id"] for i in worklist.scope_issuers(sample, _scope(key, sample, store), funds)}
 
 
-@router.get("/worklist", response_model=Worklist)
+@router.get("/worklist", response_model=Worklist, dependencies=[Depends(require_holdings_reader)])  # weights and EUR held
 def get_worklist(
     scope: str = "house",
     settings: Settings = Depends(settings_dep),

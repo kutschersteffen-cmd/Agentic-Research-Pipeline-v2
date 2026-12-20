@@ -277,3 +277,33 @@ def test_the_quant_system_prompt_carries_the_sdk_rules(fake_llm):  # AC-11
     for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}', "severity", "ambiguous",
                  "- holding_count: Holding count, aggregation count", "- market_value_eur: Market value (EUR), aggregation sum"]:
         assert want in system and want in PYTHON_SYSTEM
+
+
+def test_a_model_error_on_a_later_turn_keeps_the_turns_that_ran(monkeypatch):  # B2-C04
+    import asyncio
+
+    from pydantic import BaseModel
+
+    from arp.platform.llm.base import LLMUsage
+
+    class Strict(BaseModel):
+        x: int
+
+    class LLM:
+        n = 0
+
+        async def complete_structured(self, **_kw):
+            self.n += 1
+            if self.n == 1:
+                return quant_loop.QuantTurnAction(action="run_code", code="RESULT=[{'a':1}]"), LLMUsage(model="m", input_tokens=1000, output_tokens=1000)
+            Strict.model_validate({"x": "nope"})  # the ValidationError both LLM clients raise after their retries
+
+    async def fake_execute(code, principal, settings, **kw):
+        return {"status": "done", "result": [{"a": 1}], "error": None, "tool_calls": [], "warnings": [], "breach": None}
+
+    monkeypatch.setattr(quant_loop.sandbox, "execute", fake_execute)
+    monkeypatch.setattr(quant_loop.sandbox, "exploration_call_count", lambda eid: 0)
+    out = asyncio.run(quant_loop.run_loop(Settings(standins_dir=None), "q", Principal(user_id="u", name="u", role="analyst"),
+                                          uuid.uuid4(), 3, LLM()))
+    assert out["status"] == "failed" and "model call for turn 2 failed" in out["error"]
+    assert len(out["turns"]) == 1 and out["cost_usd"] > 0

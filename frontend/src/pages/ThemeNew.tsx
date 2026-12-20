@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { RdLabHead } from "../components/RdLabHead";
-import { useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
+import { SetupButton } from "../components/workbench/SetupButton";
+import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { flowHref } from "../lib/themeFlow";
 import { latestThemes } from "../lib/themeLab";
 import { useThemeSetup } from "../lib/themeSetup";
@@ -48,7 +49,6 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
 
   const panel = useMemo<PanelSelection>(() => ({ title: "New theme", detail: "Setup", tabs: {}, panes: [{ id: "setup", label: "Setup", content: <ThemeSetup values={setup.values} onChange={setup.change} /> }] }), [setup.values, setup.change]);
   useContextSelection(panel);
-  useShowPanelOnMount();
 
   const ready = busy ? false : start === "new" ? !!name.trim() : start === "promote" ? !!picked && !!reason.trim() : !!copied && !!name.trim();
 
@@ -77,7 +77,7 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="New theme" purpose="Describe the theme, then draft its activities and value chain." />
+      <RdLabHead title="New theme" purpose="Describe the theme, then draft its activities and value chain." actions={<SetupButton />} />
       <form className="tl-flow" onSubmit={(e) => { e.preventDefault(); if (ready) void create(); }}>
         <fieldset className="tl-options">
           <legend>Start from</legend>

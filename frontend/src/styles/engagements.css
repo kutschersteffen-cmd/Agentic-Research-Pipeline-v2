@@ -47,6 +47,6 @@
 .eng-table td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: anywhere; }
 .eng-table tr[data-row] { cursor: pointer; }
 .eng-table tr[aria-selected="true"] td { font-weight: 500; }
-.eng-table tr[aria-selected="true"] td:first-child { border-left: 2px solid var(--arp-run); }
+.eng-table tr[aria-selected="true"] td { background: var(--arp-sel); }
 .eng-page .eng-table button.eng-issue { display: inline; width: auto; padding: 0; background: transparent; font: inherit; }
 .eng-page .eng-table button.eng-issue:hover:not(:disabled), .eng-page .eng-table button.eng-issue[aria-expanded="true"] { background: transparent; }

@@ -82,7 +82,7 @@ export function CompaniesPage() {
     ["held", `Held${held.data ? ` · ${heldRows.length}` : ""}`],
     ["all", `All companies${total != null ? ` · ${total}` : ""}`],
   ];
-  const error = onServer ? list.error : null;
+  const error = onServer ? list.error : shown === "held" ? held.error : null;
 
   return (
     <div className="page wb-page">
