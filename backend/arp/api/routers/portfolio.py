@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
@@ -193,7 +193,7 @@ class AskAnswer(qa_agent.QAAnswer):
     chart_spec: PortfolioChartSpec | None = None
 
 
-@router.post("/ask", response_model=AskAnswer)
+@router.post("/ask", response_model=AskAnswer, dependencies=[Depends(require_holdings_reader)])  # answers are exposures and weights
 async def ask(
     req: AskRequest,
     store: PortfolioStore = Depends(get_portfolio_store),
@@ -350,7 +350,7 @@ def post_monthly_run(
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.get("/monitor", response_model=MonitorResponse)
+@router.get("/monitor", response_model=MonitorResponse, dependencies=[Depends(require_holdings_reader)])
 def portfolio_monitor(
     portfolio_id: str | None = None,
     asset_class: str | None = None,

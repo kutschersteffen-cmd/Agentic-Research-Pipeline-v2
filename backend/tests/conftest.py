@@ -11,7 +11,7 @@ from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES
 
 wire()  # the capability catalog is empty until wire() ran
 
-PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver")
+PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver", roles=["holdings_reader"])  # as the dev sign-in: REST holdings routes need the grant
 
 
 _SHARD_WEIGHTS = os.path.join(os.path.dirname(__file__), "shard_weights.json")

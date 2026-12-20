@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import get_identifier_map, get_portfolio_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import safe_id
@@ -84,7 +84,7 @@ def download_template(kind: Kind = "portfolio", fmt: Literal["csv", "xlsx"] = Qu
                     headers={"Content-Disposition": f'attachment; filename="holdings-template-{kind}.{fmt}"'})
 
 
-@router.get("/holders")
+@router.get("/holders", dependencies=[Depends(require_holdings_reader)])
 def holders(store=Depends(get_portfolio_store)) -> dict:
     """Holder records, plus every portfolio that has none (seeded or imported data): listed read-only, nothing stored."""
     today = date.today()

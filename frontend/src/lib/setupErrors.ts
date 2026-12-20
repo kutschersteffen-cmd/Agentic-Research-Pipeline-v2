@@ -10,7 +10,11 @@ const NOT_SET_UP: [RegExp, string][] = [
   [/ARP_TRANSITION_BARRIER_REFRESH_ENABLED/, `Re-checking sources is switched off on this server. ${ASK}`],
 ];
 
+// Holdings weights and amounts need the `holdings_reader` grant on the user (B3-02): the 403 names the grant, the user needs the sentence.
+const NEEDS_HOLDINGS = `Your user has no access to holdings, so these figures are not shown. ${ASK}`;
+
 /** An API error's detail as a user reads it: setup messages lose their setting names; everything else is unchanged. */
 export function plainDetail(detail: string): string {
+  if (/Requires role 'holdings_reader'/.test(detail)) return NEEDS_HOLDINGS;
   return NOT_SET_UP.find(([names]) => names.test(detail))?.[1] ?? detail;
 }

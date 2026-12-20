@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_holdings_reader
 from arp.api.deps import get_portfolio_store, get_taxonomy_store, resolve
 from arp.config import Settings
 from arp.research.indirect_exposure.factory import sectors
@@ -214,8 +214,9 @@ def shock_quantity(
     portfolio: Annotated[str | None, Query(description="Adds the portfolio's holding-weighted output change.")] = None,
     as_of: Annotated[str | None, Query(description="The portfolio's snapshot on or before this date; default latest.")] = None,
     vc: ValueChain = Depends(_chain),
+    user: Principal = Depends(current_user),
 ) -> ValueChainQuantityShock:
-    store, snapshot = _lens_snapshot(request, portfolio, as_of)
+    store, snapshot = _lens_snapshot(request, portfolio, as_of, user)
     with _shock_errors_are_422():
         s = vc.shock_quantity(model, change, unit, node, region, sector, top, focus)
     lens = _lens(vc, store, portfolio, snapshot, "change_pct", dx=s.dx) if snapshot else None
@@ -243,8 +244,9 @@ def shock_price(
     portfolio: Annotated[str | None, Query(description="Adds the portfolio's holding-weighted price change.")] = None,
     as_of: Annotated[str | None, Query(description="The portfolio's snapshot on or before this date; default latest.")] = None,
     vc: ValueChain = Depends(_chain),
+    user: Principal = Depends(current_user),
 ) -> ValueChainPriceShock:
-    store, snapshot = _lens_snapshot(request, portfolio, as_of)
+    store, snapshot = _lens_snapshot(request, portfolio, as_of, user)
     with _shock_errors_are_422():
         s = vc.shock_price(carbon_eur_per_t, region, top, focus)
     lens = _lens(vc, store, portfolio, snapshot, "dp_pct", dp_pct=s.dp_pct) if snapshot else None
@@ -278,13 +280,17 @@ def _snapshot(store, portfolio_id: str, as_of: str | None) -> tuple[str, list]:
     return dates[-1], store.load_holdings_as_of(dates[-1], [portfolio_id])
 
 
-def _lens_snapshot(request: Request, portfolio: str | None, as_of: str | None) -> tuple[object | None, tuple[str, list] | None]:
+def _lens_snapshot(
+    request: Request, portfolio: str | None, as_of: str | None, user: Principal,
+) -> tuple[object | None, tuple[str, list] | None]:
     """(store, snapshot) for the shocks' portfolio lens (links spec Scope 8), checked before the shock runs;
     (None, None) without ?portfolio=, so a plain shock builds no store and needs no database."""
     if as_of is not None and portfolio is None:
         raise HTTPException(422, "as_of needs portfolio")
     if portfolio is None:
         return None, None
+    if "holdings_reader" not in user.roles:  # the lens is built from the portfolio's holding weights
+        raise HTTPException(403, "Requires role 'holdings_reader'")
     store = resolve(request, get_portfolio_store)
     return store, _snapshot(store, portfolio, as_of)
 
@@ -384,7 +390,7 @@ def delete_activity_links(
     return Response(status_code=204)
 
 
-@router.get("/portfolio/{portfolio_id}")
+@router.get("/portfolio/{portfolio_id}", dependencies=[Depends(require_holdings_reader)])
 def portfolio_overlay(
     portfolio_id: str,
     as_of: Annotated[str | None, Query(description="Latest snapshot on or before this date; default the latest.")] = None,

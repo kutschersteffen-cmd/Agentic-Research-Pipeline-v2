@@ -140,6 +140,8 @@ async def post_agent_ask(req: AgentAskRequest, asks: AskStore = Depends(ask_stor
         response = await answer(ask.AskRequest(question=req.question, history=history), d)
         stored = {"tool": response.tool, "standalone_question": response.standalone_question,
                   "response": response.model_dump(mode="json")}
+    except HTTPException as exc:  # a refusal (no holdings grant) says so
+        stored = {"error": str(exc.detail)}
     except Exception:  # noqa: BLE001 - answer() logged it in the audit store; the thread keeps the turn
         stored = {"error": ERROR_DETAIL}
     return await run_in_threadpool(lambda: asks.add(thread_id=req.thread_id, question=req.question,

@@ -12,8 +12,8 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.portfolio_store import PortfolioStore
 
-APPROVER = Principal(user_id="u_secret", name="Ann", role="approver")
-ANALYST = Principal(user_id="u_an", name="Al", role="analyst")
+APPROVER = Principal(user_id="u_secret", name="Ann", role="approver", roles=["holdings_reader"])
+ANALYST = Principal(user_id="u_an", name="Al", role="analyst", roles=["holdings_reader"])
 RESOLVABLE = _ParsedQuestion(resolvable=True, security_filter={"company_id": "bmw"})
 
 

@@ -125,7 +125,7 @@ def _fixture(dsn: str, **extra) -> None:
 def _as(user: str) -> TestClient:
     """Sign in as `user` through the real router-level `authorize` (the autouse fixture overrides it)."""
     app.dependency_overrides.pop(authorize, None)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user])
+    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user], roles=["holdings_reader"])
     return TestClient(app)
 
 
