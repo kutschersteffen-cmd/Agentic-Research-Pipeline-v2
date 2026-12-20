@@ -213,8 +213,10 @@ def _holders(store, company_id: UUID, identifiers: list[IdentifierOut], today: d
                     return True
             elif (scheme, normalise_identifier(scheme, h.issuer_key)) in by_scheme:
                 return True
-        sec = store.get_security(h.security_id)
+        sec = securities.get(h.security_id) if universe else None
         return bool(sec and sec.company_id and normalise_identifier("UNIVERSE", sec.company_id) in universe)
+
+    securities = {s.security_id: s for s in store.list_securities()} if universe else {}
 
     out: list[HolderOut] = []
     holders = [(h.holder_id, h.kind) for h in store.list_holders()]  # plus portfolios without a holder record (ETF imports)

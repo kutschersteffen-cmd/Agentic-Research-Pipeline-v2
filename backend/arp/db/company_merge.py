@@ -162,6 +162,7 @@ def repair(session: Session, *, apply: bool) -> tuple[Counter, list[UUID]]:
         if drop == keep:
             self_merged.append(keep)
         else:
+            keep = merged_into(session, drop) or keep  # an earlier pass may have moved this alias on to a later survivor
             counts.update(move_rows(session, keep, drop))
     savepoint.commit() if apply else savepoint.rollback()
     return counts, self_merged

@@ -268,8 +268,8 @@ class _Store:
     def load_snapshot(self, holder_id, as_of, kind="portfolio"):
         return [SimpleNamespace(isin=i, weight_pct=w, issuer_key=None, security_id=i) for i, w in self.positions[as_of]]
 
-    def get_security(self, security_id):
-        return None
+    def list_securities(self):
+        return []
 
 
 def _holder_weights(positions, today=date(2026, 12, 20)):
@@ -371,6 +371,19 @@ def test_repair_merged_dry_run_then_apply(db):  # AC-22, AC-22b, AC-22c, AC-23, 
     assert out.exit_code == 0 and out.stdout.splitlines()[-1] == "repaired 5 rows"
     assert _scalar(db, "SELECT count(*) FROM run_companies WHERE company_id = :b", b=b) == 0
     assert _scalar(db, "SELECT count(*) FROM document_chunks WHERE company_id = :b", b=str(b)) == 0
+    assert _cli("repair-merged").stdout == "nothing to repair\n"
+
+
+def test_repair_follows_a_chain_to_the_final_survivor(db):  # AC-22d
+    y, x = _two(db)
+    with transaction(db) as s:
+        z = _company(s, "zz-merge-z", "DE000Z000004")
+        # the old code let Z be merged into X after X had been merged into Y
+        s.add_all([m.CompanyIdentifier(company_id=y, scheme=str(m.IdScheme.MERGED_INTO), value=str(x).upper()),
+                   m.CompanyIdentifier(company_id=x, scheme=str(m.IdScheme.MERGED_INTO), value=str(z).upper())])
+    _sql(db, "INSERT INTO portfolio_events (stream, company_id, payload) VALUES ('news', :z, '{}')", z=str(z))
+    assert _cli("repair-merged", "--apply").exit_code == 0
+    assert _scalar(db, "SELECT count(*) FROM portfolio_events WHERE company_id = :y", y=str(y)) == 1
     assert _cli("repair-merged").stdout == "nothing to repair\n"
 
 

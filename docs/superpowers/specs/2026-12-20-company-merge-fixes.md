@@ -99,6 +99,7 @@ mapping, and adds a dry-run-first command that repairs databases already merged.
 | AC-22 | a database where B was merged into A before this change: chunks and a `portfolio_events` text id still on B, a run company filed on B after the merge (via `entity_id = B` on the old code path), and A and B both in `run_companies` of a second run | `arp db companies repair-merged` | exit 0 | holdout |
 | AC-22b | the same | the same | stdout has the lines `document_chunks.company_id <n>`, `portfolio_events.company_id <n>`, `run_companies.company_id <n>` with the counts of the fixture and the last line `dry run: nothing written` | holdout |
 | AC-22c | the same | the same, then count rows per table | row counts of every table equal those before the run | holdout |
+| AC-22d | Y has an alias for X, and X (merged into Y) has an alias for Z (the old code allowed merging into a dead company); a `portfolio_events` text id names Z | `arp db companies repair-merged --apply` | the row holds Y's UUID (the final survivor), and a second run prints `nothing to repair` | unit |
 | AC-23 | the same | `arp db companies repair-merged --apply` | exit 0; last line `repaired <n> rows`; no row of any table names B | holdout |
 | AC-23b | the same, after AC-23 | `arp db companies repair-merged` | stdout is exactly `nothing to repair` | holdout |
 | AC-24 | an alias `MERGED_INTO` that names its own company X, X's facts closed by it | `arp db companies repair-merged` | stdout has the line `self-merged: <X>`; X's closed facts stay closed | unit |
