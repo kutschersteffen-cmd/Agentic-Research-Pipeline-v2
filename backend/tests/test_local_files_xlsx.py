@@ -36,3 +36,18 @@ def test_parse_xlsx_drops_trailing_empty_cells(tmp_path):
     text = parse_file_to_text(path)
     assert "A | B" in text
     assert "A | B | |" not in text
+
+
+def test_a_two_column_sheet_gets_a_table_span(tmp_path):  # B2-B10
+    from arp.ingestion.local_files import parse_file_to_text_with_pages
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Targets"
+    ws.append(["KPI", "2030 target"])
+    ws.append(["Scope 1", "-40%"])
+    path = tmp_path / "targets.xlsx"
+    wb.save(path)
+
+    _, _, spans = parse_file_to_text_with_pages(path)
+    assert [(s.caption, len(s.cells) > 0) for s in spans] == [("Targets", True)]

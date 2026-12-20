@@ -247,3 +247,9 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
     assert seen[-1][0] == "vds_benchmarks"
 
 
+
+
+def test_milestone_or_engaged_alone_is_not_a_stewardship_question() -> None:  # B2-C07
+    assert try_fast_route("What milestone did Shell set for its 2030 net zero target?", {}, None, []) is None
+    assert try_fast_route("How engaged is the board of Siemens on climate oversight?", {}, None, []) is None
+    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []).capability == "query_stewardship"

@@ -12,7 +12,7 @@ from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.schemas.common import now_iso
 
 logger = logging.getLogger(__name__)
-_lock = threading.Lock()  # ponytail: one process-wide lock, enough for a single API process
+_lock = threading.Lock()  # ponytail: one per-process lock; across API processes the append mode keeps rows at the end; read_jsonl skips a torn line
 
 
 def _path(settings: Settings):

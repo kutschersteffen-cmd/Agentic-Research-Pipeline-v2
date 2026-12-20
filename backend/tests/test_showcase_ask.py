@@ -55,7 +55,7 @@ def client(tmp_path):
     app.dependency_overrides[deps.get_portfolio_store] = lambda: store
     app.dependency_overrides[deps.get_llm_client] = lambda: llm
     app.dependency_overrides[deps.settings_dep] = lambda: settings
-    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="Ann", role="approver")
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="Ann", role="approver", roles=["holdings_reader"])
 
     def ask(parse=SEC, **fields):
         llm._script["_ParsedQuestion"] = [_ParsedQuestion(**parse)]

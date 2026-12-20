@@ -35,7 +35,7 @@ start_api() {  # from backend/, with the environment exported above plus the san
   if [ -z "${ARP_SANDBOX_SHARED_SECRET:-}" ] && [ -f "$state/sandbox_secret" ]; then
     export ARP_SANDBOX_SHARED_SECRET=$(cat "$state/sandbox_secret")
   fi
-  nohup uvicorn arp.api.main:app --host 127.0.0.1 --port 8000 >"$state/api.log" 2>&1 &
+  nohup uvicorn arp.api.main:app --host 127.0.0.1 --port 8000 --workers "${ARP_API_WORKERS:-1}" >"$state/api.log" 2>&1 &
   echo $! >"$state/api.pid"
 }
 

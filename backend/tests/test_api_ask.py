@@ -16,7 +16,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.smart_search import SearchFilter
 from arp.storage.portfolio_store import PortfolioStore
-from tests.conftest import FakeLLMClient
+from tests.conftest import PRINCIPAL, FakeLLMClient
 from tests.test_ask_transition_plan import old_run
 
 BMW_Q = "What is the exposure to BMW in our portfolio?"
@@ -83,6 +83,15 @@ def test_portfolio_question_matches_ask_the_portfolio(env):  # AC-1
     assert body["tool"] == "portfolio" and body["portfolio"] == expected
     assert [row["market_value_eur"] for row in body["portfolio"]["result"]["rows"] if row["group_value"] == "bmw"] == [1234567.0]
     assert body["answer_text"] == expected["answer_text"]
+
+
+def test_portfolio_question_needs_the_holdings_grant(env):  # B3-02: the answer is exposures and weights
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u_a", name="A", role="analyst")
+    script(env, AskRouting=[routing("portfolio", BMW_Q)])
+    r = ask(env, BMW_Q, [])
+    assert (r.status_code, r.json()) == (403, {"detail": "Requires role 'holdings_reader'"})
+    app.dependency_overrides[current_user] = lambda: PRINCIPAL  # the audit log is an approver's
+    assert [a["endpoint"] for a in audit(env)] == ["ask.portfolio"] and "holdings_reader" in audit(env)[0]["error"]
 
 
 def test_smart_search_question_matches_smart_search(env):  # AC-2
