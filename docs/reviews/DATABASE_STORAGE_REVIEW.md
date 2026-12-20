@@ -1,3 +1,9 @@
+> **Historical (v1).** This review covers v1 commit `e3b6df0`, when JSON files were authoritative, Postgres was opt-in and
+> OpenSearch and S3 existed. In v2, Postgres is required; nine of the files it cites are gone (`storage/postgres_schema.py`,
+> `storage/atomic_io.py`, `storage/jsonl_io.py`, `postgres_checkpoints.py` and five tests). For the current state see
+> `.claude/CLAUDE.md` ("Database") and the audit of 2026-12-20. Two of its themes came back in v2: lost updates in file
+> stores and "immutable" versions being overwritten (StewardIQ policy store).
+
 # Review: database & storage approach
 
 A review of how this system persists state, as of `main`

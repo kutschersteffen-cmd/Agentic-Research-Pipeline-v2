@@ -26,7 +26,7 @@ The API and stored data keep the old workspace values (`Argus`, `R&D Lab`, `Tran
 
 **Run**:
 One execution of a pipeline over its inputs, usually a list of companies, with a status, progress counts and the results it produced.
-_Avoid_: job, batch
+_Avoid_: batch. A run is not a job: a **job** is the unit of background work that executes a run (or another task).
 
 **Run type**:
 Which pipeline a run executes: extraction, financials, theme, xbrl_fetch and so on.
@@ -35,9 +35,19 @@ Which pipeline a run executes: extraction, financials, theme, xbrl_fetch and so 
 Continuing a run that crashed, failed, was cancelled or did not reach every company, from what its creator stored; companies already done or stopped for review are not run again.
 _Avoid_: retry, restart, re-run
 
+**Job**:
+One row of the `jobs` table: a unit of background work written by the API and claimed and run by `arp worker run`. Work that outlives a request is a job; at most one active job per run.
+_Avoid_: task, thread
+
 **Lease**:
-The claim that one worker holds on a run while it executes; a second worker on the same run is refused.
+The claim that one worker holds on a job while it runs (`jobs.lease_owner`, renewed by a heartbeat); after it expires another worker takes the job over. A second worker on the same run is refused because only one job per run is active.
 _Avoid_: lock (that is the short read-modify-write on a run's record)
+
+**Company**:
+One row of `companies`, with its identifiers (ISIN, CIK, ticker, ...) in `company_identifiers`. `CompanyRef` is the small reference passed between packages. Merging two companies keeps one and re-points everything that referred to the other.
+
+**Document chunk**:
+A passage of a parsed document stored in `document_chunks` (the document's sections are in `document_sections`); what retrieval searches and what a citation points back to.
 
 ### From run to fact
 
