@@ -166,9 +166,10 @@ def get_run_failure(run_id: str, run_store: RunStore = Depends(get_run_store)) -
         raise HTTPException(404, "Run not found")
     # Review rows are not failures; a dict keeps the first-seen position of a key and the last row's value.
     latest = {}
+    succeeded = run_store.done_keys(run_id)  # a company that failed once and then succeeded (a resume) is no failure
     for row in run_store.read_errors(run_id):
         # Derived rows (invalid_value, unregistered_citation, identity_conflict) carry no key.
-        if "key" in row and not row.get("review"):
+        if "key" in row and not row.get("review") and row["key"] not in succeeded:
             latest[row["key"]] = row
     traceback = None
     for event in run_store.read_events(run_id):

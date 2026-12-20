@@ -113,7 +113,31 @@ async def run_worker(
         logger.info("arp worker stopped cleanly")
 
 
+LEADER_CHECK_SECONDS = 10  # how often the leader checks that its lock connection is still alive
+
+
 async def _run_leader(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds: float) -> None:
+    """Leads while it can: a leader that loses its lock connection (network blip, failover) stops its schedulers at
+    once and goes back to waiting for the lock, since another worker may hold it by then."""
+    while not stop.is_set():
+        await _lead_once(cfg, dsn, stop, retry_seconds)
+
+
+async def _lock_lost(conn, stop: asyncio.Event) -> bool:
+    """Waits until `stop` is set (False) or the lock connection no longer answers (True): a session lock goes with it."""
+    while True:
+        with suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=LEADER_CHECK_SECONDS)
+        if stop.is_set():
+            return False
+        try:
+            conn.execute(text("SELECT 1"))
+        except Exception:  # noqa: BLE001 - any failure of the lock connection ends the leadership
+            logger.warning("The leader lock connection is gone; stopping the schedulers", exc_info=True)
+            return True
+
+
+async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds: float) -> None:
     # AUTOCOMMIT + NullPool avoids idle-in-transaction sessions and ensures connection close frees the lock.
     with _leader_engine(dsn).connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         acquired = False
@@ -140,7 +164,7 @@ async def _run_leader(cfg: Settings, dsn: str, stop: asyncio.Event, retry_second
                 started.append(sched)
             if cfg.plan_worker_seconds > 0:
                 plan_worker = start_plan_worker(cfg)
-            await stop.wait()
+            await _lock_lost(conn, stop)
         finally:
             for task in (plan_worker, retention, attempt_check, scheduled):
                 if task is not None:

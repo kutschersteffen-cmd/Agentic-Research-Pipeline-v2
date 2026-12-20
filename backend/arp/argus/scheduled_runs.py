@@ -9,13 +9,14 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
+
 from arp.argus.start_request import StartRequest
 from arp.db import schedule_store
 from arp.db.session import transaction
 from arp.db.trace_models import ScheduledRun
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, run_lease
-from arp.schemas.common import JobStatus
+from arp.job_runtime.jobs import job_alive
 from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
@@ -60,38 +61,51 @@ def next_slot(schedule: str, after: datetime) -> datetime:
 
 
 def _still_going(run_store: RunStore, run_id: str | None) -> bool:
-    """The run is pending or running and a worker holds its lease: a run left "running" by a crashed worker is not going."""
-    last = run_store.load_manifest(run_id) if run_id else None
-    if last is None or last.status not in (JobStatus.PENDING, JobStatus.RUNNING):
-        return False
-    try:
-        with run_lease(run_store, run_id):
-            return False
-    except RunBusy:
-        return True
+    """The run has a queued job or a running one with a live lease: a run left "running" by a crashed worker is not going."""
+    return job_alive(run_store.dsn, run_id)
 
 
 Starter = Callable[[StartRequest, ScheduledRun], str]
 
 
-def run_due(run_store: RunStore, start: Starter, now: datetime | None = None) -> list[str]:
-    """Starts every due schedule and returns the new run ids. A schedule whose last run is still going (its lease is held) skips the slot
-    (counted on that run as `params.skipped_slots`); missed slots are not run: `next_run_at` becomes the first slot after now."""
-    now = now or datetime.now(UTC)
-    started: list[str] = []
+def _claim_slot(now: datetime, schedule_id: str) -> tuple[dict, str | None] | None:
+    """Moves the schedule to its next slot and commits at once (a crash while its run starts must not fire the slot again).
+    Returns the saved request (JSON) and the last run id, or None when another tick took the schedule or it is no longer due."""
     with transaction() as s:
-        for row in schedule_store.due_schedules(s, now):
-            try:
-                if _still_going(run_store, row.last_run_id):
-                    JobManager(run_store).add_skipped_slot(row.last_run_id)
-                else:
-                    row.last_run_id = start(StartRequest.model_validate(row.start_request), row)
-                    started.append(row.last_run_id)
-            except Exception:  # noqa: BLE001 - one broken schedule must not stop the others
-                logger.exception("Scheduled run %s failed to start", row.schedule_id)
-            try:
-                row.next_run_at = next_slot(row.schedule, now)
-            except ValueError:  # a schedule string that never passed the check
-                logger.error("Scheduled run %s has no valid schedule; disabled", row.schedule_id)
-                row.enabled = False
+        row = s.scalars(select(ScheduledRun).where(
+            ScheduledRun.schedule_id == schedule_id, ScheduledRun.enabled, ScheduledRun.next_run_at <= now,
+        ).with_for_update(skip_locked=True)).first()
+        if row is None:
+            return None
+        try:
+            row.next_run_at = next_slot(row.schedule, now)
+        except ValueError:  # a schedule string that never passed the check
+            logger.error("Scheduled run %s has no valid schedule; disabled", row.schedule_id)
+            row.enabled = False
+        return row.start_request, row.last_run_id
+
+
+def run_due(run_store: RunStore, start: Starter, now: datetime | None = None) -> list[str]:
+    """Starts every due schedule and returns the new run ids. A schedule whose last run is still going (a job is queued or
+    holds a lease) skips the slot (counted on that run as `params.skipped_slots`); missed slots are not run: `next_run_at`
+    becomes the first slot after now, saved before the run starts."""
+    now = now or datetime.now(UTC)
+    with transaction() as s:
+        due_ids = [row.schedule_id for row in schedule_store.due_schedules(s, now)]
+    started: list[str] = []
+    for schedule_id in due_ids:
+        try:
+            claimed = _claim_slot(now, schedule_id)
+            if claimed is None:
+                continue
+            saved_request, last_run_id = claimed
+            if _still_going(run_store, last_run_id):
+                JobManager(run_store).add_skipped_slot(last_run_id)
+                continue
+            with transaction() as s:
+                row = s.get(ScheduledRun, schedule_id)
+                row.last_run_id = start(StartRequest.model_validate(saved_request), row)
+                started.append(row.last_run_id)
+        except Exception:  # noqa: BLE001 - one broken schedule must not stop the others
+            logger.exception("Scheduled run %s failed to start", schedule_id)
     return started
