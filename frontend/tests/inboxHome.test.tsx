@@ -131,16 +131,16 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Override", "Reject"]);
   });
 
-  it("opens the panel when a row is chosen, so the decision keys work below 1600 px (AC-14)", async () => {
+  it("opens the panel when a row is chosen, so the decision keys work (AC-14)", async () => {
     stub();
     const show = vi.fn();
     render(<Harness onShow={show} />);
     await waitFor(() => expect(bodyRows()).toHaveLength(5));
-    expect(show).toHaveBeenCalledTimes(1); // once on load, for the row chosen for the person
+    expect(show).not.toHaveBeenCalled(); // closed on load: the row chosen for the person does not open it
     fireEvent.click(bodyRows()[2]);
-    expect(show).toHaveBeenCalledTimes(2);
+    expect(show).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: "k" });
-    expect(show).toHaveBeenCalledTimes(3);
+    expect(show).toHaveBeenCalledTimes(2);
   });
 
   it("filters by chip and Ratify is the decision of a rating (AC-15)", async () => {

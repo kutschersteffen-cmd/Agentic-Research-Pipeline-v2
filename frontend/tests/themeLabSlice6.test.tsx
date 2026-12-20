@@ -13,6 +13,8 @@ import { MatchReview, MatchRun } from "../src/pages/MatchCompanies";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import { ThemeNew } from "../src/pages/ThemeNew";
 import { ActivityTable } from "../src/components/ActivityTable";
+import { PanelShowContext } from "../src/lib/contextPanel";
+import { SetupButton } from "../src/components/workbench/SetupButton";
 import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { PanelHost } from "./PanelHost";
 import type { CompanyMatch, RadarResponse, RadarTheme, Taxonomy } from "../src/types";
@@ -175,15 +177,25 @@ describe("the activity table (AC-51)", () => {
   });
 });
 
-describe("Theme Lab's list pane (AC-49)", () => {
-  const pane = (hash: string, search = "") => wrap(<ThemeLabList hash={hash} search={search} onPick={vi.fn()} />);
-  it("lists the themes and the candidates, and marks the selected one", async () => {
-    pane("#/rdLab", "?candidate=r2");
-    expect((await screen.findByRole("link", { name: "Fast one" })).getAttribute("aria-current")).toBe("true");
-    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/rdLab?theme=t1");
-    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("aria-current")).toBeNull();
+describe("Setup button", () => {
+  it("opens the panel on its Setup tab", () => {
+    const show = vi.fn();
+    render(<PanelShowContext.Provider value={show}><SetupButton /></PanelShowContext.Provider>);
+    fireEvent.click(screen.getByRole("button", { name: "Setup" }));
+    expect(show).toHaveBeenCalledWith("setup");
   });
-  it("shows the steps of Describe, of a draft and of a match run instead of the lists", async () => {
+});
+
+describe("Theme Lab's list pane (AC-49)", () => {
+  const pane = (hash: string) => wrap(<ThemeLabList hash={hash} onPick={vi.fn()} />);
+  it("lists the screens only: no theme and no candidate (Steffen 2026-12-15)", async () => {
+    pane("#/rdLab");
+    expect(await screen.findByRole("link", { name: "Themes & Radar" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Alpha" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Fast one" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Candidates" })).toBeNull();
+  });
+  it("shows the steps of Describe, of a draft and of a match run instead of the screens", async () => {
     const { unmount } = pane("#/rdLab/new");
     expect(screen.queryByRole("heading", { name: "Themes" })).toBeNull();
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(expect.arrayContaining(["Describe"]));

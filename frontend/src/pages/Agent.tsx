@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { PanelHideContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelHideContext, PanelShowContext, PANEL_DOCKED, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
 import { waitingQuery } from "../lib/sharedQueries";
 import { AgentBoard } from "../components/AgentBoard";
@@ -26,7 +26,6 @@ import { when } from "../lib/runs";
 import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationIn } from "../types";
 
 const POLL_MS = 3000;
-const DOCKED = "(min-width: 1600px)"; // the context panel is a page column from here
 
 type StageTab = "board" | "steps" | "diff" | "audit" | "miniapp";
 const STAGE_TABS: { id: StageTab; label: string }[] = [
@@ -118,7 +117,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   /** A question from the stage (an Ask chip, a fix): into the composer. Over the page the panel covers the composer, so it closes. */
   const toComposer = (q: string) => {
     setText(q);
-    if (!window.matchMedia(DOCKED).matches) hidePanel();
+    if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel();
     input.current?.focus();
   };
   // The thread open now, for a request that answers after it changed. It follows the address, and our own `select`

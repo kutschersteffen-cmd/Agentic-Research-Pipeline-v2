@@ -50,6 +50,7 @@
 
 /* Exact Reference Prototype B — ARP Schneeweiß Light Mode (arpv2_workbench_v2.html) */
 html[data-theme="light"] .ag-pd {
+  --arp-ink3: #526577; /* the shared Schneeweiß value: the Marine one above would give 3.3:1 here */
   --arp-primary: #071426;
   --arp-btn: #071426;
   --arp-onBtn: #ffffff;
@@ -62,7 +63,6 @@ html[data-theme="light"] .ag-pd {
   --arp-line: #dce3eb;
   --arp-ink: #071426;
   --arp-ink2: #455b6e;
-  --arp-ink3: #64768a;
   --arp-ghostEdge: #c1d1de;
   --arp-segEdge: #c1d1de;
   --arp-teal: #1c5e63;
@@ -1621,3 +1621,6 @@ html[data-theme="light"] .ag-pd {
     border-bottom: 1px solid var(--arp-line);
   }
 }
+
+/* The way back to the Glasbox pane after its × (F1-11). */
+.ag-pd-reopen { display: block; margin: 0 0 var(--s-2) auto; padding: 0 10px; height: 28px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); font: inherit; font-size: 12px; cursor: pointer; }
