@@ -20,6 +20,7 @@ import {
   type ExposureBuckets,
 } from "../lib/themeAnalytics";
 import { errorDetail, todayUtc } from "../lib/themeLayers";
+import { useStableCallback } from "../lib/useStableCallback";
 import type { CompanyMatch, RunManifest } from "../types";
 
 const EXPOSURE: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
@@ -133,7 +134,7 @@ export function MatchReview({ runId }: { runId: string }) {
   const selected = rows.find((m) => matchKey(m) === selectedKey);
   const coverage = useMemo(() => activityCoverage(rows, buckets), [rows, buckets]);
 
-  async function decide(m: CompanyMatch, decision: "approve" | "reject") {
+  const decide = useStableCallback(async (m: CompanyMatch, decision: "approve" | "reject") => {
     setError(null);
     try {
       await api.submitThemeReview(runId, { item_key: matchKey(m), decision });
@@ -142,7 +143,7 @@ export function MatchReview({ runId }: { runId: string }) {
     } catch (err) {
       setError(errorDetail(err));
     }
-  }
+  });
 
   const panel = useMemo<PanelSelection | null>(() => selected ? {
     title: `${selected.name}${selected.ticker ? ` (${selected.ticker})` : ""}`,
@@ -161,8 +162,7 @@ export function MatchReview({ runId }: { runId: string }) {
       checks: <Checks m={selected} />,
     },
     panes: [{ id: "result", label: "Result", content: <StageResult m={selected} /> }],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  } : null, [selected, source, decided, error]);
+  } : null, [selected, source, decided, error, decide]);
   useContextSelection(panel);
 
   return (

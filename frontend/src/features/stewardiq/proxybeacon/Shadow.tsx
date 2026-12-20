@@ -78,7 +78,7 @@ function Section({ title, source, check, column, picked, onPick, note }: { title
       <p className="muted">{CLASSES.map(([k, label]) => `${label} ${b[k] ?? 0}`).join(" · ")} · Open {b.open ?? 0}</p>
       {note && <p className="muted">{note}</p>}
       {check.disagreements.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Disagreements, scrolls sideways">
           <table className="pb-table">
             <thead><tr><th>Company</th><th>Item</th><th>{column}</th><th>Policy</th><th>Positions</th><th>Class</th></tr></thead>
             <tbody>
@@ -177,7 +177,7 @@ function Audit() {
   return (
     <section aria-label="Audit trail">
       <h2>Audit trail, hash-chained</h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Audit events, scrolls sideways">
         <table className="pb-table">
           <thead><tr><th>Event</th><th>Action</th><th>Actor</th><th>At</th><th>SHA-256</th></tr></thead>
           <tbody>

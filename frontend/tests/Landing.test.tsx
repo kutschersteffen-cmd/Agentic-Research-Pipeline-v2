@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { RunManifest } from "../src/types";
 
 const hub = vi.hoisted(() => ({ runs: null as RunManifest[] | null, waiting: null as number | null, me: null as { name: string } | null }));
-vi.mock("../src/lib/hubData", () => ({ useRuns: () => ({ runs: hub.runs }), useWaitingTotal: () => hub.waiting }));
+vi.mock("../src/lib/hubData", () => ({ useRuns: () => ({ runs: hub.runs }) }));
+vi.mock("../src/lib/useInbox", () => ({ useNeedsYouCount: () => hub.waiting })); // the Inbox's count, the one the rail shows
 vi.mock("../src/lib/reviewer", () => ({ useMe: () => hub.me }));
 vi.mock("../src/components/Orb", () => ({ Orb: ({ speaking }: { speaking?: boolean }) => <div data-testid="orb" data-speaking={String(!!speaking)} /> }));
 import { Landing } from "../src/pages/Landing";

@@ -5,7 +5,9 @@ import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
+import { PaneGrip } from "../components/workbench/PaneGrip";
 import { SignalChart } from "../components/workbench/SignalChart";
+import { PANE_MAX, PANE_MIN, usePaneWidth } from "../lib/paneWidth";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -77,10 +79,19 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
+/** The right pane's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
+ * the review queue about the audit trail; every other screen about its scope. */
+function rightTabFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): RightTab {
+  if (screen === "builder") return builderStep === 2 ? "node" : builderStep === 4 ? "source" : "summary";
+  if (screen === "research") return researchStep === 4 ? "source" : "summary";
+  return screen === "review" ? "audit" : "summary";
+}
+
 export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
   const showPanel = useContext(PanelShowContext);
   const qc = useQueryClient();
+  const rightPane = usePaneWidth("rdLab");
 
   // Live backend queries
   const taxonomiesQ = useQuery({
@@ -117,6 +128,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
   const [rightTab, setRightTab] = useState<RightTab>("summary");
+  // The right pane shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
+  useEffect(() => { setRightTab(rightTabFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep]);
   const [role, setRole] = useState<RoleMode>("analyst");
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
   const [activeRunMeta, setActiveRunMeta] = useState<{
@@ -530,7 +543,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   };
 
   return (
-    <div className="tl-pd" data-role={role}>
+    <div className="tl-pd" data-role={role} style={{ ["--tl-right-w" as string]: `${rightPane.width}px` }}>
       {/* Calm 52px Meridian Topbar */}
       <header className="tl-pd-topbar">
         <div className="tl-pd-brand">
@@ -672,7 +685,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           portfolioDot="done"
         />
 
-        <main className="tl-pd-center" aria-label="Theme Lab workspace">
+        <section className="tl-pd-center" aria-label="Theme Lab workspace">
           <div className="tl-pd-screen-head">
             <div className="tl-pd-head-l">
               <h1>{screenTitle}</h1>
@@ -1242,7 +1255,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               </div>
             )}
           </div>
-        </main>
+        </section>
 
         <ThemeLabRightPane
           tab={rightTab}
@@ -1262,6 +1275,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           selectedAuthority={selectedAuthority}
           selectedActivityRule={selectedActivityRule}
           selectedSourceCitation={selectedSourceCitation}
+          grip={<PaneGrip label="Resize inspector panel" side="left" value={rightPane.width} min={PANE_MIN} max={PANE_MAX} onChange={rightPane.setWidth} onReset={rightPane.reset} />}
           selectedCandidateLabel={selectedCandidate?.label ?? null}
           selectedCandidateTheme={selectedCandidate ?? undefined}
           selectedIssuerForOverride={null}

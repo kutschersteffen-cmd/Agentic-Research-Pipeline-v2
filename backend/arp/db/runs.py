@@ -14,7 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import case, delete, func, literal, literal_column, select, union_all, update
+from sqlalchemy import case, delete, func, literal, literal_column, select, text, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -74,6 +74,38 @@ def _row_ts(row: dict, key: str):
 
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
+
+
+_CHECK_ROWS_SQL = """
+SELECT jsonb_build_object(
+  'issuer_key', coalesce(r.result -> 'issuer_key', '""'::jsonb), 'name', r.result -> 'name', 'company_id', r.result -> 'company_id',
+  'fields', coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'field_id', f -> 'field_id', 'period_end', f -> 'period_end', 'basis', f -> 'basis',
+      'checks', coalesce(jsonb_path_query_array(f -> 'checks', '$[*] ? (@.outcome == "fail")'), '[]'::jsonb),
+      'provenance', jsonb_build_object(
+        'field_version', f #> '{provenance,field_version}', 'extractor_model', f #> '{provenance,extractor_model}'),
+      'citations', CASE WHEN jsonb_typeof(f #> '{citations,0}') = 'object'
+        THEN jsonb_build_array(jsonb_build_object('doc_type', f #> '{citations,0,doc_type}')) ELSE '[]'::jsonb END
+    ) ORDER BY o)
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.result -> 'fields') = 'array' THEN r.result -> 'fields' ELSE '[]'::jsonb END)
+      WITH ORDINALITY AS t(f, o)
+  ), '[]'::jsonb))
+FROM run_results r WHERE r.run_id = :run_id ORDER BY r.id
+"""
+
+
+# (dsn, run_id) -> ((result row count, newest result id), `read_check_rows` of that run), per process, oldest first out.
+# Capped by rows, not runs: the readers walk every run in a fixed order, so a cap below the number of runs would evict
+# exactly the run needed next and never hit. A reduced row is about 2 kB, so 50,000 rows are about 100 MB per process.
+_CHECK_ROWS_KEPT: dict[tuple[str, str], tuple[tuple[int, int | None], list[dict]]] = {}
+_CHECK_ROWS_KEPT_ROWS = 50_000
+_CHECK_ROWS_LOCK = threading.Lock()
+
+
+def clear_check_rows_kept() -> None:
+    with _CHECK_ROWS_LOCK:
+        _CHECK_ROWS_KEPT.clear()
 
 
 class ReviewRows(NamedTuple):
@@ -185,6 +217,29 @@ class RunStore:
     def read_errors(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunError.error).where(RunError.run_id == run_id).order_by(RunError.id)))
+
+    def read_check_rows(self, run_id: str) -> list[dict]:
+        """The result rows reduced to what the check readers (check effectiveness, open issues, error analytics) use:
+        `issuer_key`, `name`, `company_id` and per field its id, period, basis, its failed checks only (as stored),
+        `provenance` (field_version, extractor_model) and the first citation's `doc_type`. Built in SQL: a full
+        results row carries every passed check and citation (hundreds of kB), and these readers walk all runs.
+        The list is shared: callers must not change it."""
+        with self._tx(run_id) as s:
+            # Result rows are only inserted (a key already stored is skipped) or deleted with the run, and ids only grow,
+            # so (row count, newest id) identifies the rows: the reduced copy is kept per process while it is unchanged.
+            count, newest = s.execute(select(func.count(), func.max(RunResult.id)).where(RunResult.run_id == run_id)).one()
+            with _CHECK_ROWS_LOCK:
+                kept = _CHECK_ROWS_KEPT.get((self.dsn, run_id))
+            if kept is not None and kept[0] == (count, newest):
+                return kept[1]
+            rows = list(s.scalars(text(_CHECK_ROWS_SQL), {"run_id": run_id}))
+        with _CHECK_ROWS_LOCK:
+            _CHECK_ROWS_KEPT.pop((self.dsn, run_id), None)
+            while _CHECK_ROWS_KEPT and sum(len(v[1]) for v in _CHECK_ROWS_KEPT.values()) + len(rows) > _CHECK_ROWS_KEPT_ROWS:
+                del _CHECK_ROWS_KEPT[next(iter(_CHECK_ROWS_KEPT))]
+            if len(rows) <= _CHECK_ROWS_KEPT_ROWS:
+                _CHECK_ROWS_KEPT[(self.dsn, run_id)] = ((count, newest), rows)
+        return rows
 
     def append_error(self, run_id: str, row: dict) -> None:
         row = _jsonb_safe(row)

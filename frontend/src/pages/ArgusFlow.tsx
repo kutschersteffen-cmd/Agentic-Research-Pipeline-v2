@@ -10,6 +10,7 @@ import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
+import { useStableCallback } from "../lib/useStableCallback";
 import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
 import { ArgusDocuments } from "./ArgusDocuments";
@@ -175,7 +176,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   }, [step, identityRuns, refresh]);
 
   /** Starts the run and opens its page. */
-  const start = () => {
+  const start = useStableCallback(() => {
     if (starting.current || !flow) return;
     starting.current = true;
     void act(async () => {
@@ -187,17 +188,16 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
         starting.current = false;
       }
     });
-  };
+  });
   const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params?.schema_id === choiceId)) : null;
-  const plan = flow ? runPlan(flow, schema, role === "approver", lastRun) : null;
+  const canRelease = role === "approver";
+  const plan = useMemo(() => (flow ? runPlan(flow, schema, canRelease, lastRun) : null), [flow, schema, canRelease, lastRun]);
   const selection = useMemo<PanelSelection | null>(() => flow && plan ? {
     title: "Setup",
     detail: flow.flow_id,
     tabs: {},
     panes: [{ id: "setup", label: "Setup", content: <FlowSetup flow={flow} busy={busy} ready={!!flow.schema_choice} act={act} summary={plan.lines} error={error} onStart={start} /> }],
-  // `start` reads the flow and `act` is stable: the panel is published again when what it shows changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  } : null, [flow, busy, act, error, schema, role, lastRun]);
+  } : null, [flow, plan, busy, act, error, start]);
   useContextSelection(selection);
 
   if (missing)

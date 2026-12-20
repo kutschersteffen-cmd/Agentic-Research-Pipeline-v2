@@ -29,5 +29,12 @@ export function useInboxCount() {
     () => (summary.data?.by_kind ? inboxCount(summary.data, Array.isArray(ratings.data) ? ratings.data : [], runs ?? [], Array.isArray(actions.data) ? actions.data : [], second) : 0),
     [summary.data, ratings.data, runs, second, actions.data],
   );
-  return { count, failed: summary.isError || ratings.isError };
+  return { count, loaded: !summary.isPending && !ratings.isPending && !queue.isPending, failed: summary.isError || ratings.isError };
+}
+
+/** The one Needs you number for every screen that is not the rail (Landing, Agent): the Inbox's own count, the rail badge's.
+ * `null` until all of it answered, or when it failed: no count rather than a wrong one. */
+export function useNeedsYouCount(): number | null {
+  const { count, loaded, failed } = useInboxCount();
+  return loaded && !failed ? count : null;
 }

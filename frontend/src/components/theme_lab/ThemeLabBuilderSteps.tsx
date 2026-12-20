@@ -601,7 +601,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     justifyContent: "space-between",
                     gap: 8,
                     padding: "6px 8px",
-                    borderBottom: "1px solid var(--pd-line)",
+                    borderBottom: "1px solid var(--arp-line)",
                     cursor: "pointer",
                   }}
                   onClick={() => onInspectAuthority(src)}
@@ -777,7 +777,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             flexDirection: "column",
             gap: 8,
             paddingBottom: 10,
-            borderBottom: "1px solid var(--pd-line)",
+            borderBottom: "1px solid var(--arp-line)",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -1133,7 +1133,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                         fontWeight: 600,
                         textAlign: "left",
                         cursor: "pointer",
-                        color: "var(--pd-ink)",
+                        color: "var(--arp-ink)",
                       }}
                       onClick={() => toggleExpandCompany(co.key)}
                     >
@@ -1168,7 +1168,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   </td>
                 </tr>,
                 expanded ? (
-                  <tr key={`${co.key}-exp`} style={{ background: "var(--pd-surface-muted)" }}>
+                  <tr key={`${co.key}-exp`} style={{ background: "var(--arp-band)" }}>
                     <td colSpan={5} style={{ fontSize: 12, padding: "8px 12px" }}>
                       <strong>Rationale:</strong> {co.rationale || "No run has assessed this issuer yet."}
                     </td>

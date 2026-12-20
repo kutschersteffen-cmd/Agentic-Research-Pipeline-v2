@@ -3,7 +3,7 @@
 .wsp > :not(.wk-head) { margin-inline: calc(var(--inset) - var(--pad-x)); }
 
 /* Head buttons */
-.wsp-btn { display: inline-flex; align-items: center; height: 36px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px/1 inherit; text-decoration: none; cursor: pointer; }
+.wsp-btn { display: inline-flex; align-items: center; height: 36px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px/1 inherit; text-decoration: none; cursor: pointer; }
 .wsp-btn:hover:not(:disabled) { filter: brightness(1.08); }
 .wsp-ghost, .wsp-ghost:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .wsp-ghost:hover:not(:disabled) { background: var(--arp-hover); }
@@ -38,7 +38,7 @@
 .wsp-band { padding: 20px 22px 22px; border-radius: 12px; background: var(--arp-wash); }
 .wsp-band-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .wsp-band-head .hub-run { margin: 0 0 0 auto; }
-.wsp-band-head .hub-run a, .wsp-band-head .hub-run button { min-height: 0; padding: 7px 18px; border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); }
+.wsp-band-head .hub-run a, .wsp-band-head .hub-run button { min-height: 0; padding: 7px 18px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); }
 .wsp-done { margin: 10px 0 16px; color: var(--arp-ink2); }
 .wsp-done strong { color: var(--arp-ink); font-weight: 500; }
 .wsp-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

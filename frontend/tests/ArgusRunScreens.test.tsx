@@ -275,7 +275,7 @@ describe("the list panes (AC-39)", () => {
 
   it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
     const before = flowSteps("F1", "3", null);
-    expect(before.map((s) => s.state)).toEqual(["done", "now", "wait", "wait", "wait", "wait"]);
+    expect(before.map((s) => s.state)).toEqual(["done", "now", "idle", "idle", "idle", "idle"]);
     expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
     const after = flowSteps("F1", "check", "rA");
     expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
