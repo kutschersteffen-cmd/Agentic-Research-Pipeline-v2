@@ -68,7 +68,7 @@ dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:6px 10px;margin:0;
 .steps{list-style:none;margin:6px 12px 0;padding:0}
 .steps li{display:flex;gap:10px;padding:7px 8px;font-size:14px;cursor:pointer;border-radius:5px}
 .steps li i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink3);margin-top:6px;flex:none}
-.steps li.done i{background:var(--fill);border-color:var(--fill)}.steps li.on{background:var(--chip)}.steps li.on i{border-color:var(--navy);background:var(--navy)}
+.steps li.past i{background:var(--fill);border-color:var(--fill)}.steps li.on{background:var(--chip)}.steps li.on i{border-color:var(--navy);background:var(--navy)}
 .opts{border-top:1px solid var(--line)}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .opt input{margin-top:4px;width:16px;height:16px;accent-color:var(--fill)}
@@ -264,12 +264,12 @@ function panel(){const P_=$('#panel');let h='';const tabs=t=>`<div class="tabs">
  P_.innerHTML=h||'<div class="tabs"><button class="on">Details</button></div><p class="empty">Pick a row to see its details here.</p>';$('#app').classList.toggle('panel',!!h)}
 function nav(){const tot=P.reduce((a,p)=>a+open(p.k),0),fo=['foundation','glasbox','models','feed'].includes(st.v),qr=st.pk==='adhoc',nq=open('adhoc');
  let h=`<a href="#p/adhoc/extract" class="top${qr?' cur':''}${st.v==='p_extract'?' on':''}">Extract${nq?`<em>${nq}</em>`:''}<small>4 steps, outside a project</small></a>`;
- for(const x of pviews(AD)){if(x[0]!=='extract')h+=`<a href="#p/adhoc/${x[0]}" class="sub2 lvl1${st.v==='p_'+x[0]?' on':''}">${x[1]}<small>${x[2]}</small></a>`;if(x[0]==='extract'){const inF=st.v==='p_extract';h+=`<ul class="steps nest lvl1">${[['Companies','universe · lists'],['Documents','found · fetch · upload'],['What to extract','profile · schema'],['Settings','calibration · tiers']].map((y,i)=>`<li data-qgoto="${i}" class="${inF&&i<st.q.step?'done':inF&&i===st.q.step?'on':''}"><i></i><span>${y[0]}<small>${y[1]}</small></span></li>`).join('')}</ul>`}}
+ for(const x of pviews(AD)){if(x[0]!=='extract')h+=`<a href="#p/adhoc/${x[0]}" class="sub2 lvl1${st.v==='p_'+x[0]?' on':''}">${x[1]}<small>${x[2]}</small></a>`;if(x[0]==='extract'){const inF=st.v==='p_extract';h+=`<ul class="steps nest lvl1">${[['Companies','universe · lists'],['Documents','found · fetch · upload'],['What to extract','profile · schema'],['Settings','calibration · tiers']].map((y,i)=>`<li data-qgoto="${i}" class="${inF&&i<st.q.step?'past':inF&&i===st.q.step?'on':''}"><i></i><span>${y[0]}<small>${y[1]}</small></span></li>`).join('')}</ul>`}}
  h+=`<a href="#overview" class="top${st.v==='overview'?' on':''}">Projects${tot?`<em>${tot}</em>`:''}<small>${P.length} running projects</small></a>`;
  for(const p of P){const on=st.pk===p.k,n=open(p.k);h+=`<a href="#p/${p.k}/overview" class="proj${on?' cur':''}"><span class="dot ${runs.some(r=>r.p===p.k&&r.status==='running')?'run':'ok'}"></span>${p.n}${n?`<em>${n}</em>`:''}<small>${p.team}</small></a>`;
   if(on)for(const x of pviews(p))h+=`<a href="#p/${p.k}/${x[0]}" class="sub2${st.v==='p_'+x[0]?' on':''}">${x[1]}<small>${x[2]}</small></a>`}
  h+=`<a href="#new" class="proj addp${st.v==='new'?' on':''}">+ New project<small>from a template or blank</small></a>`;
- if(st.v==='new')h+=`<ul class="steps nest">${['Start from','Universe','Documents','Schedule and team'].map((x,i)=>`<li data-ngoto="${i}" class="${i<st.nw.step?'done':i===st.nw.step?'on':''}"><i></i>${x}</li>`).join('')}</ul>`;
+ if(st.v==='new')h+=`<ul class="steps nest">${['Start from','Universe','Documents','Schedule and team'].map((x,i)=>`<li data-ngoto="${i}" class="${i<st.nw.step?'past':i===st.nw.step?'on':''}"><i></i>${x}</li>`).join('')}</ul>`;
  h+=`<div class="sep top"></div><a href="#foundation" class="top${fo?' cur':''}">Engine<small>shared by every project</small></a>`;
  h+=[['foundation','Documents','variants · queue'],['glasbox','Glasbox','live, by stage'],['models','Models','roles · GPU tier'],['feed','Feed','point in time']].map(x=>`<a href="#${x[0]}" class="sub2 lvl1${st.v===x[0]?' on':''}">${x[1]}<small>${x[2]}</small></a>`).join('')+[['Run history','all runs · manifests'],['Inspector','calls · prompts']].map(x=>`<a href="#foundation" class="sub2 lvl1">${x[0]}<small>${x[1]}</small></a>`).join('');
  $('#wsnav').innerHTML=h}
