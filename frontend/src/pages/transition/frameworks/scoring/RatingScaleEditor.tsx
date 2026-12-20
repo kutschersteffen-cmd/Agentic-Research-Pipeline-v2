@@ -15,7 +15,7 @@ export function RatingScaleEditor({
   const sMin = Number(scale.min ?? 0);
   const sMax = Number(scale.max ?? 100);
   const span = Math.max(1e-6, sMax - sMin);
-  const grades = [...scoring.grades].sort((a, b) => b.min - a.min);
+  const grades = scoring.grades; // as stored (the API keeps them high to low): sorting while typing moves rows under the cursor
 
   const updateScale = (patch: Partial<typeof scale>) => {
     const next = { ...scale, ...patch };
@@ -66,7 +66,7 @@ export function RatingScaleEditor({
   };
 
   // Proportional scale segments from low -> high
-  const asc = [...grades].reverse();
+  const asc = [...grades].sort((a, b) => a.min - b.min); // the bar reads low to high even while a minimum is mid-edit
   const segments = asc.map((g, idx) => {
     const upper = idx < asc.length - 1 ? asc[idx + 1].min : sMax;
     const widthPct = Math.max(0, ((upper - g.min) / span) * 100);
