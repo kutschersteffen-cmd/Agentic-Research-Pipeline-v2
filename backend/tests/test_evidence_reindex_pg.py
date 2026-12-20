@@ -37,7 +37,7 @@ from tests.test_document_sections import WordTokenizer
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import evidence_reindex_dryrun  # noqa: E402
 
-BEFORE = "0028_vds_voting_analytics"  # the revision before the migration
+BEFORE = "0030_plan_run_unique"  # the revision before the migration
 TEXT = "Cover.\n# Item 1. Business\nWe make steel. We sell steel in Europe.\n# Item 7A. Market risk\nPrices may fall.\n"
 
 

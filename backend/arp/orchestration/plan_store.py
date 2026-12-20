@@ -69,7 +69,7 @@ class PlanStore:
     def __init__(self, dsn: str):
         from arp.db.postgres import get_engine
 
-        self.dsn = dsn  # run_lease takes its advisory lock on this
+        self.dsn = dsn  # the plan_run job queries use it
         self.engine = get_engine(dsn)
 
     def create(self, brief: str, script: str, previous_scripts: list[dict] | None = None,

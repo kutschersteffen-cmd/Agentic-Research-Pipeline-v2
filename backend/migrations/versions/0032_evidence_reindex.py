@@ -5,7 +5,7 @@ Spec: docs/superpowers/specs/2026-12-20-evidence-reindex.md (D1, D2, D3, D5). Th
 Idempotent, also as offline SQL (offline, the steps run but the count line is not printed). Imports nothing from `arp`.
 
 Revision ID: 0032_evidence_reindex
-Revises: 0028_vds_voting_analytics
+Revises: 0030_plan_run_unique
 Create Date: 2026-12-20
 """
 
@@ -17,7 +17,7 @@ from alembic import context, op
 from sqlalchemy import text
 
 revision: str = "0032_evidence_reindex"
-down_revision: str | Sequence[str] | None = "0028_vds_voting_analytics"
+down_revision: str | Sequence[str] | None = "0030_plan_run_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

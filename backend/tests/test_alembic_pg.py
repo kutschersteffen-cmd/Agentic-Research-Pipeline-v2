@@ -69,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0028_vds_voting_analytics"
+    assert head_script.down_revision == "0030_plan_run_unique"
+    assert script.get_revision("0030_plan_run_unique").down_revision == "0028_vds_voting_analytics"
     assert script.get_revision("0028_vds_voting_analytics").down_revision == "0027_ontology_action_logs"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV

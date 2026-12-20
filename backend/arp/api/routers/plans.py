@@ -4,18 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import math
+from contextlib import suppress
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.config import get_settings
+from arp.job_runtime.jobs import RunBusy
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
 from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
 from arp.orchestration.plan_spec import RetiredPlanFormat
 from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
-from arp.orchestration.plan_worker import plan_store
+from arp.orchestration.plan_worker import enqueue_plan, plan_store
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
 templates_router = APIRouter(prefix="/api/plan-templates", tags=["plans"])
@@ -147,12 +149,14 @@ async def replan(plan_id: str, store: PlanStore = Depends(plan_store),
 
 @router.post("/{plan_id}/run", status_code=202)
 async def start_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
-    """Claims the plan; the plan worker runs it on its next scan."""
+    """Claims the plan and queues its job; `arp worker run` runs it."""
     _current(store, plan_id)
     try:
         await asyncio.to_thread(claim_plan, store, plan_id, take_over=False)  # the worker takes over orphans
     except PlanNotRunnable as exc:
         raise HTTPException(409, str(exc)) from exc
+    with suppress(RunBusy):  # the plan worker's scan queued it between the claim and here
+        await asyncio.to_thread(enqueue_plan, store, plan_id)
     return {"plan_id": plan_id, "status": "running"}
 
 

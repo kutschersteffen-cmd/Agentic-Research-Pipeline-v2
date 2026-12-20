@@ -1,16 +1,25 @@
-"""Plan steps with a review gate (spec state-model-tests P1..P6): the real run_plan, claim_plan, cancel_plan and
-PlanStore on Postgres. The three steps are stubs the model controls and counts; the second one waits for review."""
+"""Plan steps with a review gate (specs state-model-tests P1..P6, job-engine-completion P7): the real `plan_run` job
+(claimed from `jobs` and run by the engine), scan, claim_plan, cancel_plan and PlanStore on Postgres. The three steps are
+stubs the model controls and counts; the second one waits for review."""
 
 from __future__ import annotations
 
-from contextlib import suppress
+import asyncio
+from unittest.mock import patch
 
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
-from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, claim_plan, run_plan
+from arp.config import get_settings
+from arp.db.engine import get_engine
+from arp.job_runtime.jobs import RunBusy, run_now
+from arp.orchestration import plan_worker
+from arp.orchestration.plan_executor import PlanNotRunnable, Step, cancel_plan, claim_plan
 from arp.orchestration.plan_store import PlanStore
+from arp.runtime.job_kinds import register_job_kinds
 from tests.test_plan_executor_pg import CHAIN
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -19,8 +28,8 @@ KNOWN_BROKEN: dict[str, str] = {}
 # The production files this model checks (from backend/) and the commit they were last read against.
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
-COVERS = ("arp/orchestration/plan_executor.py", "arp/orchestration/plan_store.py")
-SYNC = "c1b79eb"
+COVERS = ("arp/orchestration/plan_executor.py", "arp/orchestration/plan_store.py", "arp/orchestration/plan_worker.py")
+SYNC = "b68dc10"
 
 KINDS = {1: "universe_build", 2: "extraction", 3: "report_render"}
 GATED_SEQ = 2
@@ -60,6 +69,11 @@ class PlanMachine(RuleBasedStateMachine):
     def __init__(self, dsn) -> None:
         super().__init__()
         self.store = PlanStore(dsn)
+        register_job_kinds()
+        with get_engine(dsn).begin() as conn:  # the jobs and plans of earlier examples
+            conn.execute(text("DELETE FROM jobs"))
+        for old_id, _status in self.store.active():
+            self.store.set_status(old_id, "failed")
         self.plan_id = self.store.create("brief", CHAIN)
         self.store.approve(self.plan_id, "alice")
         self.stubs = Stubs()
@@ -87,10 +101,52 @@ class PlanMachine(RuleBasedStateMachine):
         assert self.awaiting_starts in (None, starts) or "P3" in KNOWN_BROKEN, f"P3: step {GATED_SEQ} was started again while it waited for review"
         self.awaiting_starts = starts
 
+    def active_jobs(self) -> int:
+        with get_engine(self.store.dsn).connect() as conn:
+            return conn.scalar(text("SELECT count(*) FROM jobs WHERE kind = 'plan_run' AND status IN ('queued', 'running') "
+                                    "AND params->>'plan_id' = :id"), {"id": self.plan_id})
+
+    @rule()
+    def start(self):
+        """POST /api/plans/{id}/run: claim the plan, queue its job."""
+        try:
+            claim_plan(self.store, self.plan_id, take_over=False)
+        except PlanNotRunnable:
+            return  # not approved or already running
+        self.queue()  # the plan worker's scan may have queued it first
+
+    @rule()
+    def queue_again(self):
+        """Two scans (or a scan and the API) at once: the index lets one job in."""
+        self.queue()
+
+    def queue(self) -> None:
+        try:
+            plan_worker.enqueue_plan(self.store, self.plan_id)
+        except RunBusy:
+            pass  # the plan has its job
+        except IntegrityError as exc:
+            raise AssertionError("P7: a second plan_run job was refused with a database error, not RunBusy") from exc
+
+    @rule()
+    def scan(self):
+        plan_worker.scan(self.store, lambda _call: self.reviewed)
+        self.after_step()
+
     @rule()
     def run(self):
-        with suppress(PlanNotRunnable):  # a plan that is done, cancelled or not approved is not run again
-            run_plan(self.plan_id, self.store, self.steps, lambda _call: self.reviewed, return_at_gate=True)
+        """A job for the plan runs whatever its status: a retry after a worker was lost (also at the review gate)."""
+        self.queue()
+        self.work()
+
+    @rule()
+    def work(self):
+        """A worker runs every queued job of the plan. A plan that is done, cancelled or not approved is not run."""
+        with get_engine(self.store.dsn).connect() as conn:
+            ids = [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE kind = 'plan_run' AND status = 'queued' "
+                                                   "AND params->>'plan_id' = :id"), {"id": self.plan_id})]
+        with patch.object(plan_worker, "build_runtime", lambda _settings: (self.steps, lambda _call: self.reviewed)):
+            asyncio.run(run_now(get_settings(), ids))
         self.after_step()
 
     @rule()
@@ -110,16 +166,14 @@ class PlanMachine(RuleBasedStateMachine):
         self.started_when_cancelled = dict(self.stubs.starts)
         self.after_step()
 
-    @rule()
-    def claim(self):
-        with suppress(PlanNotRunnable):
-            claim_plan(self.store, self.plan_id)
-        self.after_step()
-
     @invariant()
     def p1_status_is_known(self):
         status = self.store.get(self.plan_id)["status"]
         assert status in STATUSES or "P1" in KNOWN_BROKEN, f"P1: status {status}"
+
+    @invariant()
+    def p7_at_most_one_active_job(self):
+        assert self.active_jobs() <= 1 or "P7" in KNOWN_BROKEN, "P7: a plan has at most one active plan_run job"
 
     @invariant()
     def p4_nothing_new_starts_after_cancel(self):

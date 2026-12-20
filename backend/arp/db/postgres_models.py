@@ -1877,7 +1877,7 @@ class SectionHitModel(Base):
 
 class Job(Base):
     """One unit of background work (spec postgres-job-engine): written by the API, claimed and run by `arp worker run`
-    (arp/job_runtime/jobs.py). `run_id` is set for kinds that work on a run; at most one active job per run."""
+    (arp/job_runtime/jobs.py). `run_id` is set for kinds that work on a run; at most one active job per run, and one `plan_run` per plan."""
 
     __tablename__ = "jobs"
     __table_args__ = (
@@ -1887,6 +1887,8 @@ class Job(Base):
         Index("ix_jobs_batch", "batch_id", "batch_index", postgresql_where=sql_text("batch_id IS NOT NULL")),
         Index("uq_jobs_active_run", "run_id", unique=True,
               postgresql_where=sql_text("status IN ('queued', 'running') AND run_id IS NOT NULL")),
+        Index("uq_jobs_active_plan", sql_text("(params->>'plan_id')"), unique=True,
+              postgresql_where=sql_text("kind = 'plan_run' AND status IN ('queued', 'running')")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
