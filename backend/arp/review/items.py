@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
@@ -58,7 +59,7 @@ def _items(
     if run_type == "extraction":
         for r in results:
             extra = {"company_id": r.get("company_id"), "name": r.get("name"), "issuer_key": r.get("issuer_key")}
-            rows += [(held_item_key(r["company_id"], d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
+            rows += [(held_item_key(r.get("company_id"), d["doc_id"]), ReviewItemKind.QUARANTINED_DOCUMENT, {**d, **extra})
                      for d in r.get("held_documents", [])]
         rows += [(c["candidate_id"], ReviewItemKind.RESTATEMENT_CANDIDATE, c)
                  for c in restatements]
@@ -80,12 +81,15 @@ def _items(
     return items
 
 
-def list_open_items(run_store: RunStore, principal: Principal, *, run_id: str | None = None) -> list[ReviewItem]:
-    """Open items of every reviewable run (or of `run_id`), reading all runs' rows in a fixed number of statements."""
+def list_open_items(
+    run_store: RunStore, principal: Principal, *, run_id: str | None = None, slim: bool = False,
+) -> list[ReviewItem]:
+    """Open items of every reviewable run (or of `run_id`), reading all runs' rows in a fixed number of statements.
+    `slim`: for counting, each item's payload holds only what decides its kind and state (see `read_review_rows`)."""
     manifests = [run_store.load_manifest(run_id)] if run_id else run_store.list_runs()
     manifests = [m for m in manifests if m is not None and m.run_type in REVIEWABLE_RUN_TYPES]
     rows = run_store.read_review_rows(
-        [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"),
+        [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"), slim=slim,
     )
     return [
         i for m in manifests
@@ -96,6 +100,15 @@ def list_open_items(run_store: RunStore, principal: Principal, *, run_id: str | 
         )
         if i.state not in FINAL_STATES
     ]
+
+
+def open_item_summary(run_store: RunStore, principal: Principal) -> dict:
+    """What the Inbox count needs of the open items, without their payloads: `by_kind` (item kind -> open items) and
+    `value_runs` (the runs with an open value or conflict, which the Inbox shows as one row each)."""
+    items = list_open_items(run_store, principal, slim=True)
+    value_runs = {i.run_id for i in items if i.kind in (ReviewItemKind.VALUE, ReviewItemKind.CONFLICT)}
+    by_kind = Counter(i.kind.value for i in items)
+    return {"total": len(items), "by_kind": dict(by_kind), "value_runs": sorted(value_runs)}
 
 
 def get_item(run_store: RunStore, run_id: str, item_key: str, principal: Principal) -> ReviewItem | None:

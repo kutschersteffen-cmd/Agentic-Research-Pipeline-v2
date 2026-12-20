@@ -329,7 +329,7 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: 
     for key, n in risk_counts().items():
         company(key)["risk_factors"] = n
     for ids, facts in xbrl_facts(None):
-        years = [f.fiscal_year for f in facts if f.fiscal_year is not None]
+        years = [int(f.period_end[:4]) for f in facts if f.period_end]
         for c in map(company, ids if years else ()):
             c["xbrl_first_year"] = min(years + [c["xbrl_first_year"] or min(years)])
             c["xbrl_last_year"] = max(years + [c["xbrl_last_year"] or max(years)])

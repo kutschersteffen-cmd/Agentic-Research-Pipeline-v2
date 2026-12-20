@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:  # the merge queue: each queued PR is tested on top of main plus the PRs ahead of it
   schedule:
     - cron: "47 4 * * *"  # nightly full run on main, the only main run of Python 3.12/3.14
   workflow_dispatch:  # a full run by hand, e.g. Retrieval recall on main as a spec's merge-base comparison
@@ -12,20 +13,24 @@ on:
 # A push to a PR cancels that PR's older CI run. On main the running run always finishes (Main guard needs it),
 # but only the newest waiting push queues behind it: older waiting main runs are dropped, so a burst of merges
 # does not fill the runner queue. A red main run can then cover several merges.
+# Each merge-queue entry has its own group (its gh-readonly-queue ref) and is never cancelled by this setting: the queue
+# starts and drops its runs itself, and a shared group would let the main group below replace a waiting entry.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'merge_group' && format('mq-{0}', github.ref) || github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  # On a PR, the jobs below skip when the PR changes nothing they read (rules: .github/scripts/ci_changes.py).
-  # A skipped job reports success under its own name, so required checks pass. Push to main runs everything.
+  # On a PR and in a merge-queue run, the jobs below skip when the change reads nothing they need (rules:
+  # .github/scripts/ci_changes.py; in the queue the diff runs from the group's base sha, so it covers this PR and every
+  # entry ahead of it). A skipped job reports success under its own name, so required
+  # checks pass. Push to main runs everything.
   # If this job is skipped or fails, its outputs are empty (not 'false'), so every job runs.
   changes:
     name: Changed areas
-    if: github.event_name == 'pull_request'  # skipped on push: empty outputs, so every job runs
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'  # skipped on push: empty outputs, so every job runs
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -38,13 +43,23 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 2  # a PR checks out its merge commit; parent 1 is the base
+          fetch-depth: 2  # a PR checks out its merge commit; parent 1 is the base (a queue entry fetches the group's base sha below)
 
       - name: Self-test the path rules
         run: python3 .github/scripts/ci_changes.py --selftest
 
+      # A queue entry builds on main plus the entries ahead of it. Diffing from the group's base sha covers all of them,
+      # so the result does not depend on the queue's merge method (rebase would hide earlier commits from HEAD^1).
+      - name: Fetch the merge group's base
+        if: github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
       - name: Pick the jobs
         id: areas
+        env:
+          CI_DIFF_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
           python3 .github/scripts/ci_changes.py >>"$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
@@ -184,7 +199,8 @@ jobs:
           coverage combine "$RUNNER_TEMP"/shards/*/coverage.db
           coverage xml -o coverage.xml
 
-      # Lines this PR adds or changes must be >= 80% covered; untouched code doesn't count.
+      # Lines this PR adds or changes must be >= 80% covered; untouched code doesn't count. PR run only: a queue run
+      # has no base_ref, and the PR run already checked the same lines.
       - name: Diff coverage (changed lines >= 80%)
         if: github.event_name == 'pull_request'
         run: diff-cover coverage.xml --compare-branch=origin/${{ github.base_ref }} --fail-under=80
@@ -538,6 +554,7 @@ jobs:
 
   secret-scan:
     name: Secret scan (gitleaks)
+    if: github.event_name != 'merge_group'  # the action has no merge_group mode; the PR run scanned the same diff
     runs-on: ubuntu-latest
     permissions:
       contents: read

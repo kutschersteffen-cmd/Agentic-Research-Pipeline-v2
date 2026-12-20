@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
@@ -400,6 +401,23 @@ def test_downloaded_reports_are_registered_under_the_ledger_company_and_indexed(
     assert indexed.indexed == 2  # Alpha and the ingested Gamma report
     with transaction(settings.postgres_dsn) as s:
         assert coverage(s, "msci_world", AS_OF).indexed == 2
+
+
+def test_a_second_report_with_the_same_file_name_does_not_overwrite_the_first(settings, store, ledger, tmp_path):  # B2-B04
+    from arp.retrieval.local_ingest import ingest_local_reports
+
+    manifest = tmp_path / "manifest.csv"
+    registry = local_registry(tmp_path / "docs", store)
+    for year in (2024, 2025):
+        files = tmp_path / f"dl{year}"
+        files.mkdir()
+        (files / "report.txt").write_text(TEXT + f"gamma annual report {year}")
+        write_manifest(manifest, [("XS0000000002", "report.txt", f"{year + 1}-03-01", f"Gamma AR {year}", "")])
+        assert ingest_local_reports(settings.postgres_dsn, registry, tmp_path / "docs", manifest, files).registered == 1
+    with transaction(settings.postgres_dsn) as s:
+        docs = s.scalars(select(m.Document).where(m.Document.company_id == ledger["Gamma"]).order_by(m.Document.published_at)).all()
+        assert [(d.published_at.year, d.published_at.year - 1 == int(Path(d.local_path).read_text()[-4:])) for d in docs] == [
+            (2025, True), (2026, True)]  # each document's file is the report it was registered for
 
 
 def test_a_report_of_a_company_without_isin_is_registered_by_its_company_id(settings, store, ledger, tmp_path):

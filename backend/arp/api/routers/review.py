@@ -13,7 +13,7 @@ from arp.core.safe_path import UnsafeIdentifierError
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
 from arp.review.context import build_context, item_source, read_snapshot
 from arp.review.decide import DecisionError, decide
-from arp.review.items import list_open_items
+from arp.review.items import list_open_items, open_item_summary
 from arp.review.quality import reviewer_stats
 from arp.schemas.review import ItemDecisionRequest
 from arp.storage.document_store import DocumentContentStore
@@ -27,6 +27,12 @@ def list_review_items(
     run_id: str | None = None, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
 ) -> dict:
     return {"items": list_open_items(run_store, principal, run_id=run_id)}
+
+
+@router.get("/items/summary")
+def review_items_summary(run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user)) -> dict:
+    """The open items counted by kind, and the runs with open values, without the items: what the Inbox badge needs."""
+    return open_item_summary(run_store, principal)
 
 
 @router.get("/check-effectiveness", dependencies=[Depends(require_role("approver"))])

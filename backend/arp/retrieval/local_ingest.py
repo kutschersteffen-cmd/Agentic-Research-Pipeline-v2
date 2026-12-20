@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import filecmp
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
@@ -83,9 +84,14 @@ def _ingest_row(dsn: str, registry, documents_dir: Path, files: Path, row: dict)
         return "company not in the ledger"
     target = documents_dir / ref.company_id / DocType.ANNUAL_REPORT_10K.value
     target.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, target / source.name)
+    name = source.name
+    if (target / name).exists() and not filecmp.cmp(source, target / name, shallow=False):
+        name = f"{source.stem}-{published.isoformat()}{source.suffix}"  # another report of this name is filed: keep both
+        if (target / name).exists() and not filecmp.cmp(source, target / name, shallow=False):
+            return f"a different file named {name} is already filed for this company"
+    shutil.copy2(source, target / name)
     docs, _ = asyncio.run(registry.fetch_each(ref, [DocType.ANNUAL_REPORT_10K]))
-    doc = next((d for d in docs if d.local_path and Path(d.local_path).name == source.name), None)
+    doc = next((d for d in docs if d.local_path and Path(d.local_path).name == name), None)
     if doc is None:
         return "the file could not be parsed"
     with transaction(dsn) as session:

@@ -128,7 +128,7 @@ def test_ac9b_phone_rail_opaque(page):
 
 @pytest.mark.parametrize("scheme", ["dark"])  # the light case went with the light theme (expressive-ui-orb)
 def test_ac9c_badge_solid(page, scheme):
-    page.route("**/api/review/items", _long_badge)
+    page.route("**/api/review/items/summary", _long_badge)
     _open(page, "/#/stewardiq", scheme=scheme)
     badge = page.locator("nav.wb-rail .wb-count").first
     bg = _style(badge, "backgroundColor")  # the count is a small solid chip on the rail

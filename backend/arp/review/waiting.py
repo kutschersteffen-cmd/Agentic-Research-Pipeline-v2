@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from arp.core.auth import Principal
 from arp.db.runs import RunStore
-from arp.review.items import list_open_items
+from arp.review.items import open_item_summary
 
 
 class WaitingCounts(BaseModel):
@@ -17,5 +17,5 @@ class WaitingCounts(BaseModel):
 
 
 def waiting_counts(run_store: RunStore, principal: Principal, pending_drafts: int = 0, ballots: int = 0) -> WaitingCounts:
-    review = len(list_open_items(run_store, principal))
+    review = open_item_summary(run_store, principal)["total"]
     return WaitingCounts(review=review, decisions=pending_drafts, ballots=ballots, total=review + pending_drafts + ballots)

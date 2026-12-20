@@ -7,7 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
 import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
-import { age, inboxRows } from "../src/lib/inbox";
+import { age, inboxCount, inboxRows } from "../src/lib/inbox";
 import { redirectHash } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { RatingSummary } from "../src/lib/ratingBoard";
@@ -131,16 +131,16 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Override", "Reject"]);
   });
 
-  it("opens the panel when a row is chosen, so the decision keys work below 1600 px (AC-14)", async () => {
+  it("opens the panel when a row is chosen, so the decision keys work (AC-14)", async () => {
     stub();
     const show = vi.fn();
     render(<Harness onShow={show} />);
     await waitFor(() => expect(bodyRows()).toHaveLength(5));
-    expect(show).toHaveBeenCalledTimes(1); // once on load, for the row chosen for the person
+    expect(show).not.toHaveBeenCalled(); // closed on load: the row chosen for the person does not open it
     fireEvent.click(bodyRows()[2]);
-    expect(show).toHaveBeenCalledTimes(2);
+    expect(show).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: "k" });
-    expect(show).toHaveBeenCalledTimes(3);
+    expect(show).toHaveBeenCalledTimes(2);
   });
 
   it("filters by chip and Ratify is the decision of a rating (AC-15)", async () => {
@@ -251,5 +251,21 @@ describe("the review addresses (AC-19)", () => {
   it("sends #/review and its sub-paths to the Inbox or the run's review", () => {
     expect(["#/review", "#/review/extraction/r1", "#/review/identity/r2", "#/tape", "#/review/theme/r3", "#/review/transition_plan/r4"].map(redirectHash))
       .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
+  });
+});
+
+// The rail badge counts from the review summary, not from the item list; both must give the same number.
+describe("inboxCount", () => {
+  it("equals the number of inboxRows for the same items", () => {
+    const items = [...ITEMS, item(4, { kind: "conflict", run_id: "R2", payload: { name: "Co 4" } }), item(5, { kind: "value", run_id: "R2", payload: { name: "Co 5" } }),
+      item(6, { kind: "quarantined_document", run_id: "R2" }), item(7, { kind: "identity" })];
+    const by_kind: Record<string, number> = {};
+    for (const i of items) by_kind[i.kind] = (by_kind[i.kind] ?? 0) + 1;
+    const value_runs = [...new Set(items.filter((i) => i.kind === "value" || i.kind === "conflict").map((i) => i.run_id))];
+    const now = new Date("2026-12-15T00:00:00Z").getTime();
+    for (const second of [0, 3]) {
+      const rows = inboxRows(items, [rating(true)], RUNS, [], second, now);
+      expect(inboxCount({ by_kind, value_runs }, [rating(true)], RUNS, [], second, now)).toBe(rows.length);
+    }
   });
 });
