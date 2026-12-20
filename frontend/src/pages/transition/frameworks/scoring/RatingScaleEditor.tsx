@@ -66,7 +66,7 @@ export function RatingScaleEditor({
   };
 
   // Proportional scale segments from low -> high
-  const asc = [...grades].reverse();
+  const asc = [...grades].sort((a, b) => a.min - b.min); // the bar reads low to high even while a minimum is mid-edit
   const segments = asc.map((g, idx) => {
     const upper = idx < asc.length - 1 ? asc[idx + 1].min : sMax;
     const widthPct = Math.max(0, ((upper - g.min) / span) * 100);

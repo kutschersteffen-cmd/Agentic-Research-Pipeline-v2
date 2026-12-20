@@ -52,7 +52,7 @@ export function TryOnCompany({ frameworkId, scoring }: { frameworkId: string; sc
             <button type="button" className="secondary" onClick={() => setWhatIfOpen((v) => !v)}>
               {whatIfOpen ? "Hide What-If" : "Glass-Box What-If"}
             </button>
-            <FileLink className="button-link" url={referenceLibraryApi.reportMdUrl(frameworkId, ref)} name={`${frameworkId}-${ref}-report.md`}>
+            <FileLink className="button-link secondary" url={referenceLibraryApi.reportMdUrl(frameworkId, ref)} name={`${frameworkId}-${ref}-report.md`}>
               Export Report (.md)
             </FileLink>
             <button type="button" className="secondary" onClick={() => window.print()}>Print / PDF</button>

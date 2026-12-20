@@ -54,7 +54,7 @@ export function RatifyStep({ fields, version, me, schemaName, busy, error, act, 
           {status === "live" && version && <p>Live since {version.ratified_at?.slice(0, 10)}, ratified by {version.ratified_by}.</p>}
           {status === "retired" && <p className="muted">This version is retired; a newer one is live.</p>}
           {version && (
-            <FileLink className="button-link" url={referenceLibraryApi.specMdUrl(version.framework_id, version.version)} name={`${version.framework_id}-spec.md`}>
+            <FileLink className="button-link secondary" url={referenceLibraryApi.specMdUrl(version.framework_id, version.version)} name={`${version.framework_id}-spec.md`}>
               Export Spec (.md)
             </FileLink>
           )}
