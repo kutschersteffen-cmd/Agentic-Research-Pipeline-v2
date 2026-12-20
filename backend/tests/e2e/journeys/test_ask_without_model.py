@@ -37,7 +37,8 @@ def api_without_model():
                 if httpx.get(f"http://127.0.0.1:{PORT}/api/health", timeout=2).status_code == 200:
                     break
             except httpx.HTTPError:
-                time.sleep(1)
+                pass
+            time.sleep(1)
         else:
             pytest.fail("the API without a model did not start")
         yield f"http://127.0.0.1:{PORT}"

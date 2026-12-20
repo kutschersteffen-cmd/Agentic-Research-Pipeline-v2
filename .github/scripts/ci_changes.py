@@ -42,7 +42,7 @@ IMAGE_FILES = (
 
 # What the user journeys walk: the screens, the routers behind them, the tests and the data and stack they run on.
 JOURNEY_FILES = (
-    "frontend/src/*", "backend/arp/api/routers/*", "backend/tests/e2e/journeys/*", "backend/scripts/demo_pack.py",
+    "frontend/src/*", "frontend/package*.json", "frontend/index.html", "frontend/vite.config.*", "backend/arp/api/routers/*", "backend/tests/e2e/journeys/*", "backend/scripts/demo_pack.py",
     "backend/scripts/e2e_stack.sh", ".github/workflows/ci.yml",
     # the backend packages behind the journeys' screens (the "Area" column of the journey catalog)
     "backend/arp/review/*", "backend/arp/core/review_state.py", "backend/arp/job_runtime/*", "backend/arp/company_data/*",
@@ -92,7 +92,7 @@ CASES = [  # (name, changed files, jobs that run)
     ("backend Dockerfile", ["backend/Dockerfile"], "backend app images"),
     ("backend dependencies", ["backend/pyproject.toml"], "backend app images pyversions"),
     ("ci.yml", [".github/workflows/ci.yml"], "backend frontend app images pyversions journeys"),
-    ("frontend lockfile", ["frontend/package-lock.json"], "frontend app images"),
+    ("frontend lockfile", ["frontend/package-lock.json"], "frontend app images journeys"),
     ("trivy allow-list", [".github/allowlists/trivy.ignore"], "backend frontend app images"),
     ("empty list", [], "backend frontend app images pyversions journeys"),
     ("sandbox", ["sandbox/py/runner.mjs"], "backend frontend app sandbox_node"),

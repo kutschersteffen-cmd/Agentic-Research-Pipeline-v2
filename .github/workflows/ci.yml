@@ -366,7 +366,7 @@ jobs:
   # The user journeys of the audit (F4) on the real demo pack, in a real browser at 1440 and 390 px, with the model stand-ins
   # (no key) and no mocked API: run results -> review, Glasbox, Portfolios, Theme Lab, Design Studio, a new Argus run, the
   # RWE ledger, Ask. After every save it reloads and reads the stored state. Not a required check yet: it is red until the
-  # crash and data fixes of audit bundles H1, H5 and H6 land. After a week green it goes into main's required checks.
+  # crash and data fixes of audit bundles H1, H5, H6, H7 and H13 land. After a week green it goes into main's required checks.
   # On a PR that touches the screens, the routers or these tests; nightly on main; by hand (Actions -> CI -> Run workflow).
   # The pack is the private repo arp-demo-data: the secret DEMO_DATA_TOKEN (read access to that repo) fetches it.
   journeys:
@@ -406,6 +406,7 @@ jobs:
           repository: kutschersteffen-cmd/arp-demo-data
           token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
           persist-credentials: false
+          filter: blob:none
           sparse-checkout: |
             parts
             reassemble.py
