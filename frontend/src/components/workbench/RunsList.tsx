@@ -6,7 +6,7 @@ import { runSteps } from "../../lib/runSteps";
 import { isActive, newestFirst } from "../../lib/runTrace";
 import { runTypeLabel } from "../../lib/runs";
 import { runListQuery } from "../../lib/sharedQueries";
-import { WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/workbenchGuidance";
+import { type ScreenDotState } from "../../lib/workbenchGuidance";
 import type { RunManifest } from "../../types";
 import { DotStepper } from "./DotStepper";
 import { WorkspaceScreenLinks } from "./ListPane";
@@ -60,10 +60,6 @@ export function RunsList({ selected, onPick, statusDots }: { selected: string | 
             </ul>
           </>
         )}
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.argus}
       </div>
     </aside>
   );

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ARGUS_SCREENS, currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { checkHref, flowHref, flowStepOf } from "../../lib/argusFlow";
-import { screenMeta, WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/workbenchGuidance";
+import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
 const EXTRACTION_STEPS = [
   { label: "Universe & Filings", step: 1 },
@@ -127,10 +127,6 @@ export function ListPane({
           underToggleLabel={{ collapse: "Collapse extraction steps", expand: "Expand extraction steps" }}
           underContent={extractionTree}
         />
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN[workspace]}
       </div>
     </aside>
   );
