@@ -87,7 +87,7 @@ def run_plan(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..
     this returns "cancelled" without touching the plan. With `return_at_gate`, a step that waits for review is not waited for: the plan is left
     `awaiting_review` and this returns "awaiting_review"; run it again once the step is reviewed. With `active_only`,
     only a `running` or `awaiting_review` plan runs: a plan that failed meanwhile waits for its resume."""
-    return _run(plan_id, store, steps, reviewed, poll_seconds, return_at_gate, active_only, stop)
+    return _run(plan_id, store, steps, reviewed, poll_seconds, return_at_gate, active_only, stop or threading.Event())
 
 
 def _execute_step(
@@ -146,7 +146,7 @@ def _handle_review_gate(
 
 
 def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., dict[str, Any]]], reviewed: ReviewedFn, poll: float,
-         return_at_gate: bool, active_only: bool, stop: threading.Event | None) -> str:
+         return_at_gate: bool, active_only: bool, stop: threading.Event) -> str:
     # The caller holds the plan's job, so a plan marked running or awaiting review has no other live worker: take it over.
     plan = store.get(plan_id)
     if plan["status"] not in (_ACTIVE if active_only else _STARTABLE | _ACTIVE):
@@ -160,7 +160,7 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
         return store.get(plan_id)["status"]
 
     def call(kind: str, *, seq: int, **params: Any) -> dict[str, Any]:
-        if status() == "cancelled" or (stop is not None and stop.is_set()):
+        if status() == "cancelled" or stop.is_set():
             raise _Cancelled
         old = previous.get(seq)
         same = bool(old and old["kind"] == kind and old["params"] == params)
@@ -186,9 +186,11 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
     except _AwaitingReview:
         return "awaiting_review"
     except Exception as exc:  # noqa: BLE001 - recorded on the plan; the owner resumes it
+        if stop.is_set():  # attempt 2 may be on the plan: it decides how the plan ends
+            return "cancelled"
         store.set_status(plan_id, "failed", error=str(exc))
         return "failed"
-    if status() == "cancelled":  # cancelled during the last step: it finished, nothing else starts
+    if status() == "cancelled" or stop.is_set():  # cancelled during the last step: it finished, nothing else starts
         return "cancelled"
     store.set_status(plan_id, "done")
     return "done"

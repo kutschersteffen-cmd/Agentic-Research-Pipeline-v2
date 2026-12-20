@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 
 import pytest
 from sqlalchemy import text
@@ -124,19 +125,26 @@ def test_a_cancelled_plan_starts_no_step(store, pg):  # AC-10
     assert [j["status"] for j in _jobs(pg, plan_id)] == ["done"]
 
 
-def test_a_job_that_lost_its_lease_starts_no_further_step(store, monkeypatch):
+@pytest.mark.parametrize("blocked_kind, later_starts", [("extraction", 0), ("report_render", 1)])
+def test_a_job_that_lost_its_lease_leaves_the_plan_to_attempt_two(store, monkeypatch, blocked_kind, later_starts):
     plan_id = _running(store)
     stubs = P3Stubs()
     steps = stubs.steps()
-    inner = steps["extraction"]
-    inside, release = threading.Event(), threading.Event()
+    inner = steps[blocked_kind]
+    inside, release, ended = threading.Event(), threading.Event(), threading.Event()
 
     def start(launch_key, **params):
         inside.set()
         release.wait(10)
         return inner.start(launch_key, **params)
 
-    steps["extraction"] = Step(start, inner.finish)
+    def finish(run_id, **params):
+        try:
+            return inner.finish(run_id, **params)
+        finally:
+            ended.set()
+
+    steps[blocked_kind] = Step(start, finish)
     monkeypatch.setattr(plan_worker, "build_runtime", lambda _settings: (steps, lambda c: True))
 
     async def go():
@@ -148,6 +156,38 @@ def test_a_job_that_lost_its_lease_starts_no_further_step(store, monkeypatch):
             await task
 
     asyncio.run(go())
-    assert stubs.starts[1] == 1 and stubs.starts[3] == 0  # the step in progress finished; step 3 never started
-    assert store.get(plan_id)["status"] == "running"  # left for attempt 2
+    assert ended.wait(10)
+    time.sleep(0.3)  # the plan's thread ends on its own
+    assert stubs.starts[3] == later_starts  # the step in progress finished; no step after it started
+    assert store.get(plan_id)["status"] == "running"  # not done, not failed: attempt 2 decides
 
+
+def test_the_cli_run_and_the_scan_start_each_step_once(store, pg, monkeypatch):
+    from typer.testing import CliRunner
+
+    from arp.cli import plan as plan_cli
+
+    plan_id = _approved(store)
+    stubs = P3Stubs()
+    steps = stubs.steps()
+    inner = steps["universe_build"]
+    inside, release = threading.Event(), threading.Event()
+
+    def start(launch_key, **params):
+        inside.set()
+        release.wait(10)
+        return inner.start(launch_key, **params)
+
+    steps["universe_build"] = Step(start, inner.finish)
+    monkeypatch.setattr(plan_worker, "build_runtime", lambda _settings: (steps, lambda c: True))
+    monkeypatch.setattr(plan_cli, "_runtime", lambda: (steps, lambda c: True))
+    result = []
+    thread = threading.Thread(target=lambda: result.append(CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])))
+    thread.start()
+    assert inside.wait(10)
+    assert scan(store, lambda c: True) == []  # the CLI's job is the plan's worker
+    assert CliRunner().invoke(plan_cli.plan_app, ["run", plan_id]).exit_code == 1  # and a second run is refused
+    release.set()
+    thread.join(20)
+    assert result[0].stdout.strip() == "done"
+    assert dict(stubs.starts) == {1: 1, 2: 1, 3: 1}

@@ -141,20 +141,37 @@ def _runtime():
 
 @plan_app.command("run")
 def run(plan_id: str) -> None:
-    """Run an approved plan in the foreground until it ends."""
-    from arp.orchestration.plan_executor import PlanNotRunnable, plan_alive, run_plan
+    """Run an approved plan in the foreground until it ends: queues its job like the API does and runs it here (a worker
+    that claims it first runs it instead). A review gate is waited for. Refused when the plan already has a job."""
+    import time
+
+    from arp.config import get_settings
+    from arp.job_runtime.jobs import RunBusy, run_until_done
+    from arp.orchestration.plan_executor import PlanNotRunnable, claim_plan
+    from arp.orchestration.plan_worker import enqueue_plan
 
     store = _store()
     _current_or_exit(store, plan_id)
-    if plan_alive(store, plan_id):  # a worker has its job: a second run would start every step again
-        typer.echo("plan is already running")
-        raise typer.Exit(1)
-    steps, reviewed = _runtime()
+    _, reviewed = _runtime()
     try:
-        status = run_plan(plan_id, store, steps, reviewed)
+        claim_plan(store, plan_id)
     except PlanNotRunnable as exc:
         typer.echo(str(exc))
         raise typer.Exit(1) from exc
+    while True:
+        try:
+            job_id = enqueue_plan(store, plan_id)
+        except RunBusy as exc:
+            typer.echo("plan is already running")
+            raise typer.Exit(1) from exc
+        asyncio.run(run_until_done(get_settings(), [job_id]))
+        while (status := store.get(plan_id)["status"]) == "awaiting_review":
+            waiting = [c for c in store.calls(plan_id) if c["status"] == "awaiting_review"]
+            if not waiting or reviewed(waiting[0]):
+                break
+            time.sleep(5)
+        if status != "awaiting_review":
+            break
     typer.echo(status)
     if status == "failed":
         typer.echo(store.get(plan_id)["error"] or "")
