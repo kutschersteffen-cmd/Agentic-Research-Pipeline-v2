@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from arp.db.postgres_models import ScorecardModel
+from arp.domains.transition.argus_values import refs_of
 from arp.domains.transition.audit import company_audit
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
 from arp.domains.transition.overlays import barrier_matrix
@@ -178,7 +179,7 @@ def company_values(project_id: str, values: dict[str, dict]) -> dict[str, dict]:
     matrix = None
     companies = {}
     for ref, given in values.items():
-        saved = dict(stored.get(ref, {}))
+        saved = dict(next((stored[k] for k in refs_of(ref) if k in stored), {}))  # saved under the id or the ISIN key
         if saved.get("levers") and "abatement_on_l_or_m_tech_pct" not in given:
             matrix = matrix if matrix is not None else barrier_matrix(project_id)
             saved["abatement_on_l_or_m_tech_pct"] = company_audit(project_id, ref, saved, matrix, [])[

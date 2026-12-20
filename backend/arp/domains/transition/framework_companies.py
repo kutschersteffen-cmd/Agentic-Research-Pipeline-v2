@@ -43,7 +43,7 @@ def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     every = project_companies(project_id, field_ids)
     if framework["framework_id"] != CLIMATE_ID:
         own = stored_inputs(project_id)
-        every = {ref: inputs for ref, inputs in every.items() if ref in own}
+        every = {ref: inputs for ref, inputs in every.items() if ref in own or any(a in own for a in inputs.get("aliases", []))}
     return every
 
 

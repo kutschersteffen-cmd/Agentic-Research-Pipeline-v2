@@ -175,7 +175,8 @@ def project_companies(project_id: str, field_ids: list[str] | None = None) -> di
     each Argus-sourced field's fact status and observation id; a field an analyst entered is dropped from it."""
     merged = argus_companies(field_ids if field_ids is not None else transition_field_ids())
     owner = {alias: ref for ref, entry in merged.items() for alias in entry.get("aliases", [])}  # inputs saved under another key
-    for key, inputs in stored_inputs(project_id).items():
+    # inputs under an alias key first, those under the company's current key last, so the current key wins every field
+    for key, inputs in sorted(stored_inputs(project_id).items(), key=lambda kv: (kv[0] in merged, kv[0])):
         ref = key if key in merged else owner.get(key, key)
         base = merged.get(ref, {"indicators": {}, "levers": [], "aliases": []})
         given = {k: v for k, v in inputs.items() if v is not None and k not in ("indicators", "levers")}

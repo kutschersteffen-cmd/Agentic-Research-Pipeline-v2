@@ -163,6 +163,30 @@ def test_analyst_inputs_follow_the_company_to_its_isin(api, seed_defaults, pg): 
     assert [r["issuer_ref"] for r in rows] == ["isin_DE0007654321"]
 
 
+def test_a_company_with_saved_inputs_keeps_its_framework_and_stored_fields_after_gaining_an_isin(api, seed_defaults, pg):  # AC-20d
+    from arp.domains.transition import framework_companies
+    from arp.domains.transition.argus_values import transition_field_ids as fields
+    ref = str(seed_defaults["C"])
+    assert api.as_(ANALYST).put(f"{TP}/companies/{ref}/inputs", json={"indicators": {"tc_new_unabated_coal": True}, "coverage_pct": 40}).status_code == 200
+    framework = {"project_id": "climate_transition", "framework_id": "not_climate"}
+    assert list(framework_companies._members(framework, fields())) == [ref]
+    with transaction(pg) as s:
+        s.add(m.CompanyIdentifier(company_id=seed_defaults["C"], scheme=m.IdScheme.ISIN, value="DE0007654321"))
+    assert list(framework_companies._members(framework, fields())) == ["isin_DE0007654321"]
+    filled = scorecards.company_values("climate_transition", {"isin_DE0007654321": {}})
+    assert filled["isin_DE0007654321"].get("coverage_pct") == 40
+
+
+def test_inputs_saved_under_the_id_and_the_isin_merge_the_same_way_every_time(api, seed_defaults, pg):  # AC-20e
+    ref = str(seed_defaults["C"])
+    with transaction(pg) as s:
+        s.add(m.CompanyIdentifier(company_id=seed_defaults["C"], scheme=m.IdScheme.ISIN, value="DE0007654321"))
+    for key, pct in ((ref, 10), ("isin_DE0007654321", 20)):
+        assert api.as_(ANALYST).put(f"{TP}/companies/{key}/inputs", json={"coverage_pct": pct}).status_code == 200
+    from arp.domains.transition.argus_values import project_companies
+    assert {project_companies("climate_transition", [])["isin_DE0007654321"]["coverage_pct"] for _ in range(5)} == {20}
+
+
 # --- E04 ------------------------------------------------------------------------------------------------
 def test_list_items_pick_the_lowest_basis_every_time(api, two_companies):  # AC-21, AC-21b, AC-21c
     pg, rs = two_companies

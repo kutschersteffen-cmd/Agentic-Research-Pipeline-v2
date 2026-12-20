@@ -50,10 +50,12 @@ def _ratified_results() -> dict[tuple[str, int], dict[str, tuple]]:
 
 
 def rating_diff() -> list[list]:
-    """The companies whose score or letter differs between scoring the figure as printed (`value`, what ratings did
-    before) and the converted `canonical_value` (what they do now)."""
+    """The companies whose score or letter differs between how ratings read the facts before the audit (the figure as
+    printed, every fact whatever its age) and now (the converted `canonical_value`, facts two or more years behind the
+    company's newest dropped)."""
     now = _ratified_results()
-    with mock.patch.object(argus_values, "_number", lambda r: r.value):
+    with mock.patch.object(argus_values, "_number", lambda r: r.value), \
+            mock.patch.object(argus_values, "_fresh", lambda picked, today: picked):
         before = _ratified_results()
     rows = []
     for (rating_id, version), companies in now.items():

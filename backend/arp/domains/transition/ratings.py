@@ -463,7 +463,7 @@ def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
 
 def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, letter: str | None = None) -> dict:
     """Approves the proposed override. With `letter`, only if it is still the letter the approver looked at: a
-    re-proposal in between is a Conflict, never approved unseen."""
+    re-proposal with another letter in between is a Conflict, never approved unseen."""
     _stored(rating_id, version)
     approved: dict[str, str] = {}
 
