@@ -122,7 +122,7 @@
   },
   "GET /api/design-studio/reference-library": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 0
   },
   "GET /api/design-studio/reference-library/crosswalk": {
     "flat": true,
