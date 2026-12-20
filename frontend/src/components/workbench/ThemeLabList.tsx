@@ -1,12 +1,9 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { WORKSPACES } from "../../lib/processes";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
-import { describeSteps, FLOW_STEPS, flowStepOf, labHref, labSelection, themeFlowSteps, type FlowStep } from "../../lib/themeFlow";
-import { flaggedFirst, latestThemes } from "../../lib/themeLab";
+import { describeSteps, FLOW_STEPS, flowStepOf, themeFlowSteps, type FlowStep } from "../../lib/themeFlow";
 import { taxonomySchemaQuery } from "../../lib/taxonomySchemaQuery";
-import { useRadar } from "../../lib/useRadar";
 import { useThemeGraph } from "../../lib/useThemeGraph";
 import { screenMeta, WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
 import type { Taxonomy } from "../../types";
@@ -23,9 +20,9 @@ function flowOf(hash: string): { kind: "draft"; id: string; step: FlowStep } | {
   return null;
 }
 
-/** Theme Lab's list pane (spec research-workbench, slice 6): the themes and candidates, or, inside New theme or Match companies, the
+/** Theme Lab's list pane (spec research-workbench, slice 6): its screens, never its themes (Steffen 2026-12-15: the Overview's tables list them), or, inside New theme or Match companies, the
  * steps of that flow as a vertical dot stepper. */
-export function ThemeLabList({ hash, search, onPick }: { hash: string; search: string; onPick: () => void }) {
+export function ThemeLabList({ hash, onPick }: { hash: string; onPick: () => void }) {
   const flow = flowOf(hash);
   return (
     <aside className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
@@ -34,7 +31,7 @@ export function ThemeLabList({ hash, search, onPick }: { hash: string; search: s
         {flow?.kind === "describe" && <DotStepper steps={describeSteps()} />}
         {flow?.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
         {flow?.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
-        {!flow && <Lists hash={hash} search={search} />}
+        {!flow && <Lists hash={hash} />}
       </div>
       <div className="wb-done-when">
         <strong>Done when</strong>
@@ -66,17 +63,10 @@ function MatchSteps({ run, review }: { run: string | null; review: boolean }) {
   return <DotStepper steps={RUN_STEPS.map((s, i) => ({ label: s, href: href(s), state: i === at ? "now" : i < at ? "done" : "wait" }))} />;
 }
 
-function Lists({ hash, search }: { hash: string; search: string }) {
-  const [themesOpen, setThemesOpen] = useState(true);
-  const [candidatesOpen, setCandidatesOpen] = useState(true);
-  const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[] });
-  const radar = useRadar();
-  const selected = labSelection(search);
+function Lists({ hash }: { hash: string }) {
   const w = WORKSPACES.find((x) => x.id === "rdLab")!;
   const groups = sidebarGroupsFor(w);
   const here = currentHref(hash, groups.flatMap((g) => g.links.map(([href]) => href)));
-  const themes = latestThemes(taxonomies.data ?? []);
-  const candidates = flaggedFirst(radar.data?.themes ?? []);
   return (
     <>
       {groups.map((g) => (
@@ -101,38 +91,6 @@ function Lists({ hash, search }: { hash: string; search: string }) {
           </ul>
         </div>
       ))}
-      <div className="wb-list-row">
-        <h3>Themes</h3>
-        <button type="button" className="wb-tree-toggle" aria-label={themesOpen ? "Collapse themes" : "Expand themes"} aria-expanded={themesOpen} onClick={() => setThemesOpen((v) => !v)}>
-          {themesOpen ? "▾" : "▸"}
-        </button>
-      </div>
-      {themesOpen && (
-        <ul>
-          {themes.map((t) => (
-            <li key={t.taxonomy_id}>
-              <a href={labHref("theme", t.taxonomy_id)} aria-current={selected?.kind === "theme" && selected.id === t.taxonomy_id ? "true" : undefined}>{t.name}</a>
-            </li>
-          ))}
-          {themes.length === 0 && <li className="wb-list-empty">{taxonomies.isPending ? "Loading…" : "No themes yet"}</li>}
-        </ul>
-      )}
-      <div className="wb-list-row">
-        <h3>Candidates</h3>
-        <button type="button" className="wb-tree-toggle" aria-label={candidatesOpen ? "Collapse candidates" : "Expand candidates"} aria-expanded={candidatesOpen} onClick={() => setCandidatesOpen((v) => !v)}>
-          {candidatesOpen ? "▾" : "▸"}
-        </button>
-      </div>
-      {candidatesOpen && (
-        <ul>
-          {candidates.map((t) => (
-            <li key={t.radar_id}>
-              <a href={labHref("candidate", t.radar_id)} aria-current={selected?.kind === "candidate" && selected.id === t.radar_id ? "true" : undefined}>{t.label}</a>
-            </li>
-          ))}
-          {candidates.length === 0 && <li className="wb-list-empty">{radar.isPending ? "Loading…" : "No candidates yet"}</li>}
-        </ul>
-      )}
     </>
   );
 }

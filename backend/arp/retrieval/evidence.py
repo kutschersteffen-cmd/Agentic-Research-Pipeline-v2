@@ -11,7 +11,7 @@ import math
 import os
 import re
 from bisect import bisect_left
-from collections import Counter
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -24,6 +24,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, select, tuple_
 
 from arp.config import Settings
+from arp.core import model_registry
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings, rerank
@@ -47,6 +48,8 @@ CONTEXT_CHARS = 3500  # width of the text shown around a passage
 # shortcut: only the best-scoring matches are candidates; a query whose words every chunk shares stops at this many
 MAX_CANDIDATES = 1000
 BM25_K1, BM25_B = 1.5, 0.75
+TOKEN_CACHE_CHUNKS = 8192  # chunks whose token data a process keeps: a company's fields all read the same candidates
+QUERY_VECTOR_CACHE = 2048  # query texts whose vector a process keeps: the field questions are the same for every company
 QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a chunk a candidate, but barely ranks it
 FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
 # words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
@@ -338,6 +341,54 @@ def _row_tokens(text: str) -> Counter[str]:
     return Counter(toks)
 
 
+class _Lru:
+    """A least-recently-used dict that several field threads share; a race may compute an entry twice, never read a wrong one."""
+
+    def __init__(self) -> None:
+        self._items: OrderedDict = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, key):
+        with self._lock:
+            value = self._items.get(key)
+            if value is not None:
+                self._items.move_to_end(key)
+            return value
+
+    def put(self, key, value, limit: int) -> None:
+        with self._lock:
+            self._items[key] = value
+            self._items.move_to_end(key)
+            while len(self._items) > limit:
+                self._items.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+
+_TOKENS, _QUERY_VECTORS = _Lru(), _Lru()
+
+
+def clear_caches() -> None:
+    _TOKENS.clear()
+    _QUERY_VECTORS.clear()
+
+
+def _chunk_tokens(chunk_id: str, text: str) -> tuple[_Hits, int]:
+    """A chunk's token lookup and length, computed once per process while the chunk's text stays the same."""
+    cached = _TOKENS.get(chunk_id)
+    if cached is not None and cached[0] == text:
+        return cached[1], cached[2]
+    counts = _row_tokens(text)
+    hits, length = _Hits(counts), sum(counts.values())
+    _TOKENS.put(chunk_id, (text, hits, length), TOKEN_CACHE_CHUNKS)
+    return hits, length
+
+
 class _Hits:
     """A chunk's token counts, read by weight key. `of(keys)` is the count of each key's exact token; a chunk with none of
     them falls back to the tokens starting with a key's stem (a chunk the search fetched only through a stem is no longer
@@ -366,9 +417,7 @@ def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total
     """`rows` (chunks that match) scored by BM25 over financial tokens, best first."""
     if not rows:
         return []
-    counts = [_row_tokens(row.text) for row in rows]
-    hits = [_Hits(count) for count in counts]
-    lengths = [sum(count.values()) for count in counts]
+    hits, lengths = zip(*(_chunk_tokens(row.chunk_id, row.text) for row in rows), strict=True)
     average = sum(lengths) / len(lengths) or 1.0
     idf = {w: math.log(1 + (total - n + 0.5) / (n + 0.5)) for w, n in doc_freq.items()}
     found = []
@@ -461,7 +510,7 @@ def _subquery_fulltext_order(found: list[_Match], query_text: str) -> list[_Matc
         return found
     scored: list[tuple[int, float, _Match]] = []
     for m in found:
-        hit = _Hits(_row_tokens(m.text))
+        hit, _ = _chunk_tokens(m.chunk_id, m.text)
         hits = sum(hit.count_with_stems(t) for t in q_tokens)
         if hits > 0:
             scored.append((hits, m.scores.fulltext or 0.0, m))
@@ -481,11 +530,27 @@ def _apply_esrs_boost(found: list[_Match], esrs_refs: list[str]) -> None:
             m.scores.rrf = (m.scores.rrf or 0.0) + ESRS_RRF_BOOST
 
 
+def _query_vectors(queries: list[str]):
+    """One vector per query text; the texts not seen by this process (with this embed model) are embedded in one call."""
+    model = model_registry.entry("embed")
+    keys = [(q, model.key, model.revision) for q in queries]
+    vectors = [_QUERY_VECTORS.get(k) for k in keys]
+    todo = [i for i, v in enumerate(vectors) if v is None]
+    if todo:
+        fresh = embeddings.embed_texts([queries[i] for i in todo])
+        if len(fresh) == 0:
+            return fresh
+        for i, vector in zip(todo, fresh, strict=True):
+            vectors[i] = vector
+            _QUERY_VECTORS.put(keys[i], vector, QUERY_VECTOR_CACHE)
+    return vectors
+
+
 def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages: list[str], fallbacks: list[str]) -> list[_Match]:
     """The candidates in RRF-fused order across primary + additional queries and optional ESRS boost."""
     queries = _dedup_queries(req)
     try:
-        query_vectors = _call("vector", embeddings.embed_texts, queries)
+        query_vectors = _call("vector", _query_vectors, queries)
     except Exception:  # noqa: BLE001 - a model outage degrades to full-text order, never stops a caller
         query_vectors = None
     if query_vectors is None or len(query_vectors) == 0:

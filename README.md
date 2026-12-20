@@ -148,7 +148,10 @@ the same browser act as the dev approver.
    `viewer` (read), `analyst` (change), `approver` (also approve calibrations
    and co-sign). Tokens and `user_id`s must be unique and non-empty, or the API
    refuses to start. `config/users.json` is gitignored; `ARP_USERS_FILE` points
-   elsewhere.
+   elsewhere. Holdings weights and amounts (the stewardship worklist, the portfolio
+   monitor, mandates, the holders list, the value-chain portfolio views, and the
+   agent's holdings queries) also need the grant `"roles": ["holdings_reader"]` on the
+   user; without it those screens answer 403 and say so. Dev mode users have every grant.
 2. Set `ARP_AUTH_MODE=local` in `backend/.env` (Docker: in the `backend`
    service's `environment:` in `docker-compose.yml`, and remove
    `ARP_DEV_TRUSTED_NETWORKS` there).

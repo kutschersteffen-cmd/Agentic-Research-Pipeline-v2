@@ -4,7 +4,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
 import { ARGUS_RUN_TYPES } from "../lib/argusStart";
 import { listedRuns } from "../components/workbench/RunsList";
-import { useOpenPanel } from "../lib/useOpenPanel";
+import { useShowPanel } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
 import { runTypeLabel, when } from "../lib/runs";
 import { isActive, runPercent } from "../lib/runTrace";
@@ -28,7 +28,7 @@ export function ArgusView({ search }: { search: string }) {
   const wanted = new URLSearchParams(search).get("run");
   const chosen = visible.find((r) => r.run_id === wanted) ?? runs.find((r) => r.run_id === wanted) ?? visible[0] ?? null;
   useRunSelection(chosen);
-  const showPanel = useOpenPanel(!!chosen, "run");
+  const showPanel = useShowPanel(); // closed until a run is picked
 
   return (
     <section className="scr">

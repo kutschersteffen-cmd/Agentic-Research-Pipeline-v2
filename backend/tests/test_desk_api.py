@@ -169,7 +169,7 @@ def test_event_stream_follows_a_running_turn(env):  # slice 2: AC-33
 
 
 def _review(run_id, company, field_id, value, *decisions):
-    """A review item for `company` in run `run_id` with its decisions in order: (decision, edited_value)."""
+    """A review item for `company` in run `run_id` with its decisions in order: (decision, edited_value[, decision row])."""
     with transaction() as s:
         if s.get(m.Run, run_id) is None:
             s.add(m.Run(run_id=run_id, run_type="extraction", status=m.RunStatus.PENDING))
@@ -179,8 +179,8 @@ def _review(run_id, company, field_id, value, *decisions):
             "field": {"field_id": field_id, "value": value, "unit": "EUR m"}})
         s.add(item)
         s.flush()
-        for decision, edited in decisions:
-            s.add(m.ReviewDecision(run_id=run_id, review_item_id=item.id, decision=decision, row={},
+        for decision, edited, *row in decisions:
+            s.add(m.ReviewDecision(run_id=run_id, review_item_id=item.id, decision=decision, row=row[0] if row else {},
                                    edited_value=edited))
 
 
@@ -217,6 +217,47 @@ def test_slice3_reviewed_values_latest_decision_wins(env):  # AC-51, AC-52, AC-5
     [sentence] = out["answer"]["sentences"]
     assert sentence["status"] == "found"
     assert (sentence["citations"][0]["source_kind"], sentence["citations"][0]["grounded"]) == ("review_value", True)
+
+
+def test_a_staged_review_correction_reaches_the_desk_with_its_value_and_unit(env):  # B2-B02
+    _review("r1", "beta", "capex_total", 6400, ("correct", None, {"corrected_value": {"value": "1250", "unit": "EUR bn"}}))
+    out = env.wait(env.ask(env.chat(), "capex_total"))
+    [saved] = _saved(out)
+    assert (saved["value"], saved["unit"], saved["decision"]) == ("1250", "EUR bn", "correct")
+    assert saved["text"] == "beta · capex_total · 2025-12-31 · 1250 EUR bn · reviewed value, run r1"
+
+
+def test_a_corrected_period_end_reaches_the_desk(env):  # B2-B02, review of #711
+    _review("r1", "beta", "capex_total", 6400, ("correct", None, {"corrected_value": {"value": "1250", "period_end": "2024-12-31"}}))
+    [saved] = _saved(env.wait(env.ask(env.chat(), "capex_total")))
+    assert (saved["period_end"], saved["unit"]) == ("2024-12-31", "EUR m")
+
+
+def test_a_10k_repeating_three_years_gives_each_fact_its_period_end_year(env):  # B2-B01
+    from arp.storage.xbrl_models import FactRow
+    from arp.storage.xbrl_store import XbrlStore
+
+    store = XbrlStore(get_settings().xbrl_dir)
+    store.set_meta("0000000001", source_sha="0" * 64, tags=None, company_id="beta", company_name=None, fact_count=3)
+    store.write_facts("0000000001", [FactRow(
+        company_id="beta", cik="0000000001", taxonomy="us-gaap", concept="Revenues", unit="USD", value=float(v),
+        period_start=f"{y}-01-01", period_end=f"{y}-12-31", fiscal_year=2024, fiscal_period="FY",  # the filing's year, thrice
+        form="10-K", filed="2025-02-20", accession=None, source_sha="0" * 64) for y, v in ((2022, 80), (2023, 90), (2024, 100))])
+    out = env.wait(env.ask(env.chat(), "Revenues"))
+    assert sorted(s["text"].split(" · ")[1] for s in out["sources"] if s["kind"] == "xbrl_fact") == [
+        "FY2022 FY", "FY2023 FY", "FY2024 FY"]
+    [beta] = env.client.get("/api/desk/companies", params={"q": "bet"}).json()["items"]
+    assert (beta["xbrl_first_year"], beta["xbrl_last_year"]) == (2022, 2024)
+
+
+def test_an_html_report_gets_numbered_text_pages_in_the_desk(env):  # B2-B11
+    from arp.research_desk.turn import _pick_sources
+
+    folder = get_settings().documents_dir / "beta" / "10-K"
+    folder.mkdir(parents=True)
+    (folder / "beta-2025.html").write_text("<html><body>" + "".join(f"<p>Paragraph {i} of the report.</p>" for i in range(400)) + "</body></html>")
+    [doc] = [d for d in _pick_sources(["beta"]).values() if d.title.endswith(".html")]
+    assert len(doc.page_breaks) > 1
 
 
 def test_slice3_run_scope_keeps_its_runs_values(env, monkeypatch):  # AC-57

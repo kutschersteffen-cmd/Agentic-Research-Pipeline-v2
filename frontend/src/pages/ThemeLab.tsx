@@ -580,7 +580,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           <button
             type="button"
             className="tl-pd-btn"
-            aria-label="Open command palette"
+            title="Open command palette"
             onClick={() => setCmdkOpen(true)}
           >
             Jump to… ⌘K
@@ -588,7 +588,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           <button
             type="button"
             className="tl-pd-btn"
-            aria-label="Switch role"
+            title="Switch role"
             onClick={() => {
               const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
               setRole(next);
