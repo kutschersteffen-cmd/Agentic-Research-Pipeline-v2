@@ -42,7 +42,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
         json.dumps({
             "data": [
                 {"fundID": 101, "fundName": "Alpha Growth", "FundFamilyID": 454, "FundFamilyName": "Alpha Asset Management public funds"},
-                {"fundID": 202, "fundName": "Xtrackers Stoxx Europe 600", "FundFamilyID": 456, "FundFamilyName": "Beta Funds S.A., Lux."},
+                {"fundID": 202, "fundName": "Beta Index Europe 600", "FundFamilyID": 456, "FundFamilyName": "Beta Funds S.A., Lux."},
             ]
         }),
         encoding="utf-8",
@@ -243,7 +243,7 @@ def _seed_multi_year_vds_session(s: Session) -> None:
 
     s.add_all([
         VdsFundModel(fund_id=101, fund_name="Alpha Growth", fund_family_id=454, fund_family_name="Alpha Asset Management", customer_id=1),
-        VdsFundModel(fund_id=202, fund_name="Xtrackers Stoxx 600", fund_family_id=456, fund_family_name="Beta Funds S.A.", customer_id=1),
+        VdsFundModel(fund_id=202, fund_name="Beta Index 600", fund_family_id=456, fund_family_name="Beta Funds S.A.", customer_id=1),
     ])
     meetings = [
         VdsMeetingModel(meeting_id=7001, year=2024, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2024, 4, 12), meeting_type="Annual", voting_policy="House Intl", fund_count=2, customer_id=1),

@@ -103,6 +103,13 @@ def test_split_votes_need_two_real_votes_on_one_item_of_one_meeting(seeded: Sess
     assert out["items"][0]["votes_by_entity"] == {"For": "1 ballot line(s)", "Against": "1 ballot line(s)"}
 
 
+def test_reused_item_number_with_different_proposals_is_not_a_split(seeded: Session) -> None:
+    _item(seeded, 10, 2025, "2", "Elect Alice", "For", False)
+    _item(seeded, 10, 2025, "2", "Elect Bob", "Against", True)  # a contest: two cards, one number
+    seeded.commit()
+    assert va.query_split_votes(seeded, va.VotingFilter())["split_count"] == 0
+
+
 def test_one_votable_definition_for_overview_and_timeline(seeded: Session) -> None:
     flt = va.VotingFilter(companies=("GAMMA SA",))
     ov = va.get_overview(seeded, flt)

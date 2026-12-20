@@ -273,7 +273,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   <dd><strong>#{s.item_number}:</strong> {s.proposal_text}</dd>
                 </div>
                 <div>
-                  <dt>Votes by Legal Entity</dt>
+                  <dt>Votes recorded</dt>
                   <dd>
                     {entries.map(([ent, vote]) => (
                       <div key={ent} className="vs-ctx-box" style={{ marginTop: 6, display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -1603,7 +1603,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
         ))}
       </div>
 
-      {/* Executive Overview: Portfolio-Wide Repeat Offenders & Cross-Entity Split-Vote Detector */}
+      {/* Executive Overview: Portfolio-Wide Repeat Offenders & Split-Vote Detector */}
       {showExecutiveExtras && (
         <div className="vs-grid">
           <RepeatOffendersWidget

@@ -603,13 +603,19 @@ def test_0029_vds_vote_column_renamed_and_roundtrips_with_data(pg):
         with engine.begin() as conn:
             conn.execute(text("INSERT INTO vds_ballot_items (meeting_id, year, proposal_text, dws_vote) VALUES (1, 2025, 'p', 'For')"))
             conn.execute(text(
+                "INSERT INTO app_documents (namespace, doc_key, payload) VALUES "
+                "('stewardiq_voting_dashboards', 'd1', '{\"filters\": {\"dws_votes\": [\"For\"]}, \"dimension\": \"dws_vote\"}')"
+            ))
+            conn.execute(text(
                 "INSERT INTO rfp_library_entries (question, answer, source_file, approved_on, review_by, has_figures) "
                 "VALUES ('q', 'a', 'D' || 'WS Stewardship Statement', now(), now(), false), ('q2', 'a2', 'AM Stewardship Statement', now(), now(), false)"
             ))
         command.upgrade(cfg, "head")
-        command.upgrade(cfg, "head")  # a second run changes nothing
         with engine.connect() as conn:
             assert conn.execute(text("SELECT house_vote FROM vds_ballot_items")).scalar_one() == "For"
+            assert conn.execute(text("SELECT payload FROM app_documents WHERE doc_key = 'd1'")).scalar_one() == {
+                "filters": {"house_votes": ["For"]}, "dimension": "house_vote",
+            }
             assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
     finally:
         engine.dispose()

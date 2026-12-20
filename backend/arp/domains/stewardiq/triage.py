@@ -67,7 +67,7 @@ CATEGORIES: tuple[_Category, ...] = (
     ),
     _Category(
         "broken_commitment", "Broken commitment", "commitment", "broken commitment confirmation", "Broken commitment",
-        "x.commitment_id AS raw_id, x.engagement_id, x.text AS detail, COALESCE(x.validated_by, x.recorded_by) AS proposed_by, "
+        "x.commitment_id AS raw_id, x.engagement_id, x.text AS detail, x.recorded_by AS proposed_by, x.validated_by AS declared_by, "
         "x.verified_by AS ratified_by, x.verified_by IS NULL AS pending, "
         + _ISSUER.format(table="stw_commitments"),
         "x.status IN ('Broken', 'missed')",
@@ -127,7 +127,7 @@ def ratify(session: Session, item_id: str, *, user_id: str, role: str, comment: 
 
     Raises UnknownTriageItem, ApprovalRefused or AlreadyRatified."""
     cat, row = get_item(session, item_id)
-    check_approval(authors=[row["proposed_by"] or ""], approver_id=user_id, approver_role=role, action=cat.action)
+    check_approval(authors=[row["proposed_by"] or "", row.get("declared_by") or ""], approver_id=user_id, approver_role=role, action=cat.action)
     if not row["pending"]:
         raise AlreadyRatified(item_id)
     params = {"raw_id": row["raw_id"], "who": user_id}

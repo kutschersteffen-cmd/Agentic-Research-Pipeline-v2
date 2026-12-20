@@ -253,7 +253,8 @@ def test_broken_commitment_four_eyes_checks_who_declared_it_missed(db):  # audit
     with db.begin() as conn:
         conn.exec_driver_sql("UPDATE stw_commitments SET validated_by = 'approver1' WHERE commitment_id = 'tri_cm1'")
     item = next(i for i in _as("analyst1", "analyst").get("/api/stewardship/triage").json()["items"] if i["id"] == "commitment:tri_cm1")
-    assert item["proposed_by"] == "approver1"
+    assert item["proposed_by"] == "analyst1"  # the spec's field is unchanged: who recorded it
     r = _as("approver1").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""})
     assert (r.status_code, r.json()["detail"]) == (403, "Four-eyes rule: broken commitment confirmation needs an approver who is not an author")
+    assert _as("analyst1", "approver").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""}).status_code == 403  # the recorder is still an author
     assert _as("approver2").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""}).status_code == 200

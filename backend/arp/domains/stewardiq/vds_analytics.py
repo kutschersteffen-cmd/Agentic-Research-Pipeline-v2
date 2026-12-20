@@ -1364,7 +1364,8 @@ def query_split_votes(
     """Find agenda items of one meeting that carry two different real votes.
 
     VDS stores one vote per ballot line, not one per legal entity or fund, so a split only shows when a meeting
-    lists the same item twice with different votes. `votes_by_entity` maps each vote to its number of ballot lines.
+    lists the same item (number and text) twice with different votes. `votes_by_entity` maps each vote to its number
+    of ballot lines.
     """
     rows = session.execute(
         select(
@@ -1382,14 +1383,14 @@ def query_split_votes(
         .where(*_ballot_where(flt), VdsBallotItemModel.house_vote.is_not(None))
     ).all()
 
-    grouped: dict[tuple[int, str], dict[str, Any]] = {}
+    grouped: dict[tuple[int, str, str], dict[str, Any]] = {}
     for mid, cname, country, mdate, item_no, ptext, vote, clause, rationale in rows:
         v_norm = str(vote or "").strip()
         if not _is_votable(v_norm):
             continue
-        item_key = str(item_no or "").strip() or str(ptext or "").strip().lower()
+        # the same number with different proposal text is two resolutions (e.g. a proxy contest's two cards)
         rec = grouped.setdefault(
-            (int(mid), item_key),
+            (int(mid), str(item_no or "").strip(), str(ptext or "").strip().lower()),
             {
                 "company_name": str(cname or ""),
                 "country": str(country or ""),

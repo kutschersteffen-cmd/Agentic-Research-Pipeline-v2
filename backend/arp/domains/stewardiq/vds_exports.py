@@ -216,7 +216,7 @@ def _append_exec_export_widgets(
             for r in split_items
         ]
         resolved_widgets.append({
-            "spec": {"widget_id": "exp-split-votes", "title": "Cross-Entity Split-Vote Summary", "subtitle": f"Cross-entity alignment: {splits.get('alignment_pct')}% ({splits.get('split_count')} split resolutions)", "chart_type": "table"},
+            "spec": {"widget_id": "exp-split-votes", "title": "Split-Vote Summary", "subtitle": f"Alignment: {splits.get('alignment_pct')}% ({splits.get('split_count')} split resolutions)", "chart_type": "table"},
             "data": {"dimension": "resolution", "metric": "entities", "metrics": ["entities"], "columns": [{"key": "entities", "label": "Entity Votes"}], "total": len(s_pts), "points": s_pts},
         })
 

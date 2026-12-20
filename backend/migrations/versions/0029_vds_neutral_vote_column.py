@@ -6,6 +6,8 @@ so the rename moves no data. Three more changes in the same step:
 - the index `ix_vds_ballot_items_vote` follows the column (Postgres keeps it on a renamed column);
 - the 4585 `server_default` on `vds_funds.customer_id` / `vds_meetings.customer_id` goes: the ISS customer id now comes
   from the setting `ARP_VDS_CUSTOMER_ID` and the ingest always writes it;
+- saved ProxyDesk dashboards (`app_documents`, namespace `stewardiq_voting_dashboards`) get the new dimension and
+  filter keys (`dws_vote`, `dws_votes` become `house_vote`, `house_votes`);
 - the seeded RFP library entries of the removed statement text are deleted (the old `source_file` value, split in the code below):
   the library is re-seeded from the neutral AM statement (`POST /api/rfp/library/sync-stewardship`).
 
@@ -54,6 +56,16 @@ def _customer_default(sql: str) -> None:
 def upgrade() -> None:
     _rename_vote_column("dws_vote", "house_vote")
     _customer_default("DROP DEFAULT")
+    op.execute(
+        """
+        DO $$ BEGIN
+            IF to_regclass('app_documents') IS NOT NULL THEN
+                UPDATE app_documents SET payload = replace(payload::text, '"dws_vote', '"house_vote')::jsonb
+                WHERE namespace = 'stewardiq_voting_dashboards' AND payload::text LIKE '%"dws_vote%';
+            END IF;
+        END $$
+        """
+    )
     op.execute(
         f"""
         DO $$ BEGIN

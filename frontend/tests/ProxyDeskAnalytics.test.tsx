@@ -853,7 +853,7 @@ describe("VotingAnalytics & StewardIQList integration", () => {
 
     const splitRow = await screen.findByText("TotalEnergies SE");
     fireEvent.click(splitRow);
-    expect(await screen.findByText(/Votes by Legal Entity/)).toBeTruthy();
+    expect(await screen.findByText(/Votes recorded/)).toBeTruthy();
 
     // Custom Dashboard Studio: New, Add Widget, Edit/Move/Remove Widget, Save, Duplicate
     fireEvent.click(screen.getByRole("button", { name: "+ New Dashboard" }));
