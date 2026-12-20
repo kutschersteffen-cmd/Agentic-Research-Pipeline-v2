@@ -7,16 +7,17 @@ import { AskTab } from "./AskTab";
 const STEP = 16; // px per arrow key on the grip
 
 /** The context panel on the right of every app page (spec context-panel): a head for the page's selection (or the page title),
- * one tab per thing the selection has, and always the Ask tab. `title` is the page's title. */
-export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState; chat: AskChatState; title: string }) {
+ * one tab per thing the selection has, and the Ask tab. With `ask` false (Argus: the panel holds only what belongs to the screen,
+ * Steffen 2026-12-15) Ask shows only once asked for (`/`, the palette). `title` is the page's title. */
+export function ContextPanel({ panel, chat, title, ask = true }: { panel: ContextPanelState; chat: AskChatState; title: string; ask?: boolean }) {
   const { selection } = panel;
   const fixed = PANEL_TAB_ORDER.filter((t) => selection?.tabs[t] != null);
   const tabs: { id: string; label: string }[] = [
     ...(selection?.panes ?? []).map((p) => ({ id: p.id, label: p.label })),
     ...fixed.map((t) => ({ id: t, label: PANEL_TAB_LABEL[t] })),
-    { id: "ask", label: PANEL_TAB_LABEL.ask },
+    ...(ask || panel.chosen === "ask" ? [{ id: "ask", label: PANEL_TAB_LABEL.ask }] : []),
   ];
-  const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0].id;
+  const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0]?.id;
   const pane = selection?.panes?.find((p) => p.id === tab);
   const wide = panel.width >= PANEL_MAX - 24;
   return (
@@ -51,7 +52,8 @@ export function ContextPanel({ panel, chat, title }: { panel: ContextPanelState;
         ))}
       </div>
       <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
+        {!tab ? <p className="muted ctx-empty">Pick something on the page to see its details here.</p>
+          : tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
       </div>
     </aside>
   );

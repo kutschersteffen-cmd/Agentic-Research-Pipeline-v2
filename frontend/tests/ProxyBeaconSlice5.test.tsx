@@ -43,6 +43,9 @@ function mount(sub: string | undefined, as: { user_id: string; name: string; rol
   vi.spyOn(votesApi, "split").mockResolvedValue(MATRIX);
   vi.spyOn(votesApi, "splitSummary").mockResolvedValue({ split_items: 1, mandates: [
     { mandate_id: "ins", label: "Insurance Group", voting_overrides: 0, split_items: 0 }, { mandate_id: "pfn", label: "Pension fund North", voting_overrides: 1, split_items: 1 }] });
+  vi.spyOn(votesApi, "mandates").mockResolvedValue([
+    { mandate_id: "ins", label: "Insurance Group", kind: "client", portfolio_ids: [], aum_eur: 0, company_count: 0 },
+    { mandate_id: "pfn", label: "Pension fund North", kind: "client", portfolio_ids: [], aum_eur: 0, company_count: 0 }]);
   vi.spyOn(votesApi, "votingRules").mockImplementation((id) => Promise.resolve(id === "pfn" ? rules : []));
   vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: { factual_error: 0, policy_difference: 0, timing: 0, judgment: 0, open: 0 } });
   vi.spyOn(votesApi, "significant").mockResolvedValue([]);
@@ -151,11 +154,14 @@ describe("split API calls", () => {
     vi.stubGlobal("fetch", vi.fn(async (req: Request) => {
       seen.push(`${req.method} ${new URL(req.url).pathname}${req.method === "POST" ? ` ${await req.text()}` : ""}`);
       const path = new URL(req.url).pathname;
-      const body = path.endsWith("/exceptions") && req.method === "GET"
-        ? { exceptions: [rule(), rule({ exception_id: "cexc_2", exception_type: "exclusion_list" })] }
-        : rule();
+      const body = path.endsWith("/mandates/clients")
+        ? { mandates: [{ mandate_id: "pfn", label: "Pension fund North" }] }  // the client mandates only: the house and the holdings are not read
+        : path.endsWith("/exceptions") && req.method === "GET"
+          ? { exceptions: [rule(), rule({ exception_id: "cexc_2", exception_type: "exclusion_list" })] }
+          : rule();
       return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     }));
+    expect((await votesApi.mandates()).map((m) => m.mandate_id)).toEqual(["pfn"]);
     expect((await votesApi.votingRules("pfn")).map((e) => e.exception_id)).toEqual(["cexc_1"]);
     await votesApi.addVotingRule("pfn", { theme: "climate.shareholder_proposals", vote_direction: "against", note: "n" });
     await votesApi.decideVotingRule("pfn", "cexc_1", "adopt");

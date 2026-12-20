@@ -32,9 +32,9 @@ class _FakeConn:
         self.isolation_level = isolation_level
         return self
 
-    def execute(self, stmt, params):
+    def execute(self, stmt, params=None):
         sql = str(stmt)
-        self.calls.append((sql, dict(params)))
+        self.calls.append((sql, dict(params or {})))
         if "pg_try_advisory_lock" in sql:
             return _FakeResult(self._lock_results.pop(0) if self._lock_results else False)
         return _FakeResult(True)
@@ -285,3 +285,65 @@ async def test_api_lifespan_is_stateless_and_starts_no_schedulers(tmp_path, monk
 
     async with api_main.lifespan(api_main.app):
         assert (tmp_path / "runs").is_dir()
+
+
+async def test_a_leader_that_lost_its_lock_connection_stops_and_waits_again(pg, monkeypatch):  # B2-D02
+    from sqlalchemy import create_engine, text
+
+    leading, ticks = [], []
+
+    async def loop(*_args, **_kwargs):  # stands for the schedulers: runs while this worker is the leader
+        leading.append(1)
+        try:
+            while True:
+                ticks.append(1)
+                await asyncio.sleep(0.05)
+        finally:
+            leading.pop()
+
+    for name in ("trace_retention", "trace_attempts", "scheduled_runs"):
+        monkeypatch.setattr(worker_main, name, loop)
+    monkeypatch.setattr(worker_main, "_build_schedulers", lambda: [])
+    monkeypatch.setattr(worker_main, "LEADER_CHECK_SECONDS", 0.1)
+    cfg = Settings(anthropic_api_key="unused", postgres_dsn=pg, plan_worker_seconds=0)
+    stop = asyncio.Event()
+    leader = asyncio.create_task(worker_main._run_leader(cfg, pg, stop, 0.1))
+    admin = create_engine(pg, isolation_level="AUTOCOMMIT")
+    try:
+        await asyncio.sleep(0.5)
+        assert leading  # it leads
+        with admin.connect() as c:  # a network blip or failover kills the lock's session
+            pid = c.scalar(text("SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND objid = :k AND granted"),
+                           {"k": worker_main.ADVISORY_LOCK_KEY})
+            c.execute(text("SELECT pg_terminate_backend(:p)"), {"p": pid})
+        await asyncio.sleep(0.6)
+        assert not leader.done()
+        assert len(leading) == 3  # it took the lock again on a new connection and leads again
+        with admin.connect() as c:
+            held = c.scalar(text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = :k AND granted"),
+                            {"k": worker_main.ADVISORY_LOCK_KEY})
+        assert held == 1  # one leader
+    finally:
+        stop.set()
+        await leader
+        admin.dispose()
+
+
+async def test_a_leader_waits_when_postgres_is_down_at_the_reconnect(monkeypatch):  # B2-D02 review: the worker must not exit
+    from sqlalchemy.exc import OperationalError
+
+    attempts = []
+
+    async def lead_once(*_args):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise OperationalError("connect", {}, Exception("connection refused"))
+        await stop.wait()
+
+    stop = asyncio.Event()
+    monkeypatch.setattr(worker_main, "_lead_once", lead_once)
+    leader = asyncio.create_task(worker_main._run_leader(None, "dsn", stop, 0.05))
+    await asyncio.sleep(0.3)
+    assert not leader.done() and len(attempts) == 2  # it tried again instead of ending
+    stop.set()
+    await leader

@@ -65,3 +65,9 @@ def test_secrets_are_masked():
     masked = mask_secrets(text, ["mine-123"])
     assert masked == "key *** and *** and Authorization: *** and ***"
     assert mask_value({"a": ["Bearer xyz", 3]}) == {"a": ["***", 3]}
+
+
+def test_a_completed_run_without_stage_events_shows_its_companies_as_done():
+    progress = run_company_progress("c1", "Acme", [], total_fields=3, run_completed=True)
+    assert {s.status for s in progress.stages.values()} == {"done"} and progress.percent == 100.0
+    assert run_company_progress("c1", "Acme", [], total_fields=3).percent is None

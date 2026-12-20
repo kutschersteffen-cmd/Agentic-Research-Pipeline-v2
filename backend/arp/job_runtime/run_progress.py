@@ -55,13 +55,19 @@ def _field_stage(rows: Sequence[Any], total: int | None, *, company_done: bool, 
         error=failed.error if failed else None)
 
 
-def run_company_progress(company_id: str, name: str, events: Sequence[Any], total_fields: int | None) -> RunCompanyProgress:
+def run_company_progress(
+    company_id: str, name: str, events: Sequence[Any], total_fields: int | None, *, run_completed: bool = False,
+) -> RunCompanyProgress:
     """`events`: the company's stage events of one attempt, oldest first. `total_fields`: fields in the schema, None
-    when unknown (the percentage then stays empty)."""
+    when unknown (the percentage then stays empty). `run_completed`: the run finished but stored no stage events at all
+    (a run from before the trace store, an imported demo run); its companies then show as done, not as not reached."""
     by_stage = {s: [e for e in events if e.stage == s] for s in STAGES}
     def not_reached() -> RunStageProgress:
         return RunStageProgress(status="not_reached", done_fields=0, total_fields=total_fields)
 
+    if not events and run_completed:
+        done = RunStageProgress(status="done", done_fields=total_fields or 0, total_fields=total_fields)
+        return RunCompanyProgress(company_id=company_id, name=name, percent=100.0, stages={s: done for s in STAGES})
     if not events:
         return RunCompanyProgress(company_id=company_id, name=name, percent=None, stages={s: not_reached() for s in STAGES})
     stages: dict[str, RunStageProgress] = {}

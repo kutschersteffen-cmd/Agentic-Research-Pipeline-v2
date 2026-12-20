@@ -65,3 +65,9 @@ def test_legacy_packages_are_mapped_and_cross_domain_edges_only_shrink() -> None
     new_edges, stale_edges = ag.check_domain_baseline(result, ag.load_domain_baseline(ag.DEFAULT_DOMAIN_BASELINE))
     assert new_edges == [], f"New cross-domain imports, use arp.domains.<domain>.public: {new_edges}"
     assert stale_edges == [], f"Fixed edges still in the baseline, run --prune-domain-baseline: {stale_edges}"
+
+
+def test_every_legacy_domain_map_entry_names_an_existing_package() -> None:
+    ag = _load_arch_guard()
+    gone = sorted(name for name in ag.LEGACY_DOMAINS if not ((ARP_ROOT / name).is_dir() or (ARP_ROOT / f"{name}.py").is_file()))
+    assert gone == [], f"Remove these from LEGACY_DOMAINS, no such package: {gone}"

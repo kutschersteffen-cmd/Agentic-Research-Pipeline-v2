@@ -85,6 +85,17 @@ def test_a_lost_one_attempt_job_fails_the_run_as_interrupted(pg, tmp_path, kind,
     assert [e["type"] for e in store.read_events(run_id)] == ["run_failed"]
 
 
+def test_a_job_given_up_after_its_run_completed_leaves_the_run_completed(pg, tmp_path):  # B2-D04
+    store, run_id = _run(pg, tmp_path, "theme")
+    job_id = enqueue_other(store, "risk_theme_run", run_id, _settings(tmp_path))
+    JobManager(store).finish_run(run_id)  # the handler finished the run, then the worker died before it marked the job done
+    _expire(pg, job_id, attempts=1)
+    recover(pg)
+    assert jobs(pg)[0]["status"] == "failed"
+    manifest = store.load_manifest(run_id)
+    assert (manifest.status, manifest.error) == ("completed", None)
+
+
 def test_a_second_job_for_a_run_with_an_active_job_is_refused(pg, tmp_path):
     from arp.job_runtime.jobs import RunBusy
 

@@ -139,8 +139,7 @@ def _handle_review_gate(
             store.claim(plan_id, {"running"}, "awaiting_review")  # atomic: a cancel is never overwritten
             raise _AwaitingReview
         return
-    if store.get(plan_id)["status"] != "cancelled":
-        store.set_status(plan_id, "awaiting_review")
+    store.claim(plan_id, {"running"}, "awaiting_review")  # atomic: a cancel is never overwritten
     while not reviewed(row):
         if store.get(plan_id)["status"] == "cancelled":
             store.update_call(plan_id, seq, status="cancelled")
@@ -159,7 +158,8 @@ def _run(plan_id: str, store: PlanStore, steps: dict[str, Step | Callable[..., d
         raise PlanNotRunnable("plan is not approved")
     stored = store.calls(plan_id)
     previous = {c["seq"]: c for c in stored}
-    store.set_status(plan_id, "running")
+    if not store.claim(plan_id, _STARTABLE | _ACTIVE, "running"):  # atomic: a cancel that landed since the read stays
+        return "cancelled"
 
     def status() -> str:
         return store.get(plan_id)["status"]

@@ -62,7 +62,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
     tabs: {},
     clearOnEscape: () => setSelected(null),
     panes: [{ id: "theme", label: "Theme", content: <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onDecided={() => void refetch()} onNavigate={onNavigate && ((t) => navigateRef.current?.(t))} /> }],
-  }, [selected, universePath, refetch]);
+  }, [selected, universePath, refetch]); // eslint-disable-line react-hooks/exhaustive-deps -- onNavigate goes through navigateRef
   useContextSelection(panel);
 
   // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.

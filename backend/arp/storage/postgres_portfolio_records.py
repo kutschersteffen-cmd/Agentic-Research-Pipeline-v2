@@ -283,15 +283,21 @@ class PortfolioRecords:
         with self._session() as session:
             return [DataPointObservation.model_validate(p) for p in session.scalars(stmt)]
 
-    def load_field_observations(self, company_ids: Collection[str], field_id: str) -> dict[str, list[DataPointObservation]]:
-        """`load_observations` of one field for many companies in one query; a company without any is absent."""
+    def load_field_observations(self, company_ids: Collection[str] | None, field_id: str) -> dict[str, list[DataPointObservation]]:
+        """`load_observations` of one field for many companies in one query; a company without any is absent.
+        `company_ids` None: every company that has any."""
         self._ready()
         M = PortfolioObservationModel
-        stmt = select(M.company_id, M.payload).where(M.field_id == field_id, M.company_id.in_(list(company_ids))).order_by(M.id)
+        # the payload as text, parsed once by pydantic-core, is faster than psycopg's JSON decode plus validation
+        stmt = select(M.company_id, cast(M.payload, Text)).where(M.field_id == field_id).order_by(M.id)
+        if company_ids is not None:
+            stmt = stmt.where(M.company_id.in_(list(company_ids)))
         out: dict[str, list[DataPointObservation]] = {}
         with self._session() as session:
-            for company_id, payload in session.execute(stmt):
-                out.setdefault(company_id, []).append(DataPointObservation.model_validate(payload))
+            rows = session.execute(stmt).all()
+        with _gc_paused():
+            for company_id, payload in rows:
+                out.setdefault(company_id, []).append(DataPointObservation.model_validate_json(payload))
         return out
 
     def list_observation_keys(self, field_ids: Collection[str] | None = None) -> list[tuple[str, str]]:

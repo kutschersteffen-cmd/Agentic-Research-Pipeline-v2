@@ -36,3 +36,12 @@ Run `--prune-domain-baseline` after each; the list shrinks visibly.
 5. **argus → data_hub (3) and rd_lab → data_hub (2).** Go through `data_hub.public`; `portfolio.climate.schemas` and `datapoint_mapping` move into `schemas` in the shared kernel.
 
 `risk_view` (v1 port P2) is mapped to `rd_lab`.
+
+## Update 2026-12-20: frozen package list, LLM client ratchet, feature packages mapped
+
+Audit finding B1-07/08/12/18 (`/mnt/project-files/audit-2026-12-20/B1.md`). Three changes to `arch_guard.py`:
+
+- **No new top-level package.** Mapping a new package in `LEGACY_DOMAINS` was enough to pass, so two packages (`provider_benchmark`, `compliance`) appeared after the rule "new code goes into its domain". The packages that exist are now frozen in `.github/arch_frozen.json` (`top_level_packages`). A new one fails; a moved or deleted one has to leave the list.
+- **No new ad-hoc LLM client.** The 18 modules outside the entrypoints (`api`, `cli`, `worker`) and `arp.runtime` that call `build_llm_client`, `build_verifier_llm_client` or `build_router_llm_client` are listed in the same file (`llm_client_modules`). A new caller takes the client as an argument; a module that stops calling leaves the list.
+- **The baselines only shrink in a PR.** CI runs the guard with `--growth-base origin/main`: an entry added to `arch_frozen.json` or `arch_domain_baseline.json` fails, unless the owner puts the label `arch-baseline-grows` on the PR (dropped again on the next push, like `tests-weakened-ok`).
+- **Feature packages with domain code are mapped.** `orchestration`, `golden_set` and `scale` call argus code (extraction, XBRL, presets) and are now argus, so their edges into argus are no longer "shared kernel → domain" edges: 12 baseline edges went, 2 new ones show `agent.presentation.sources` reading `orchestration.ask_store` and `plan_store`. The map had two dead entries (`errors`, `data`); `test_domain_boundaries` now fails on any map entry without a package. `reporting`, `agent`, `agent_board` and `discovery` stay shared: they are used by several domains.
