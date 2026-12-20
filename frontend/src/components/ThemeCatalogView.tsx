@@ -45,7 +45,7 @@ export function ThemeCatalogView() {
         {tracking.isError && <p className="error-text" role="alert">The theme tracking could not be loaded: {errorDetail(tracking.error)}</p>}
         {candidates.data?.length === 0 && <p className="help-text">No candidates yet. Import some with <code>arp theme-catalog import --seed</code>.</p>}
         {candidates.data && candidates.data.length > 0 && (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Theme catalog, scrolls sideways">
             <table className="data-table stack-on-phone">
               <thead>
                 <tr><th>Name</th><th>Status</th><th>Tracked</th><th>Trend</th><th>Share</th><th>Companies</th><th>Sources</th><th></th></tr>

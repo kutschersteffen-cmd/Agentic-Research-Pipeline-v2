@@ -84,12 +84,9 @@ export function ArgusMeridianLeftPane({
   const selectedRun = new URLSearchParams(search).get("run");
   const sortedRuns = [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)).slice(0, 5);
 
-  const EXT_STEPS: [string, string, string, string][] = [
-    ["1", "1. Universe & Identity", "Companies & indices", "1"],
-    ["2", "2. Filings & XBRL", "Coverage & uploads", "1"],
-    ["3", "3. Profile", "Fields & model rules", "3"],
-    ["4", "4. Launch & Schedule", "Pre-flight check", "check"],
-  ];
+  // One stepper for the extraction, on every Argus route: on a flow it shows where the flow is; elsewhere the steps of the newest draft
+  // (or a first link that starts a new extraction), none of them current.
+  const overviewSteps = flowSteps(latestDraftId, undefined, null).map((st, i) => ({ ...st, state: "idle" as const, href: st.href ?? (i === 0 ? "#/argus/new" : undefined) }));
 
   const rows: {
     href: string;
@@ -107,7 +104,7 @@ export function ArgusMeridianLeftPane({
     {
       href: "#/argus/new",
       label: "Extraction",
-      meta: drafts.length > 0 ? `4 steps · ${drafts.length} draft${drafts.length === 1 ? "" : "s"}` : "4 steps · New study",
+      meta: drafts.length > 0 ? `${drafts.length} draft${drafts.length === 1 ? "" : "s"}` : "New study",
       dot: statusDots["#/argus/new"] ?? (isFlowRoute ? "run" : "idle"),
       expandable: "extraction",
     },
@@ -248,29 +245,7 @@ export function ArgusMeridianLeftPane({
 
                 {row.expandable === "extraction" && open && (
                   <div className="ag-ext-tree">
-                    {isFlowRoute ? (
-                      <DotStepper steps={flowSteps(flowId, third, flowQuery.data?.run_id ?? null)} />
-                    ) : (
-                      EXT_STEPS.map(([num, title, meta, stepSeg]) => (
-                        <button
-                          key={num}
-                          type="button"
-                          className="ag-ext-step"
-                          onClick={() => {
-                            window.location.hash = latestDraftId
-                              ? `#/argus/${encodeURIComponent(latestDraftId)}/${stepSeg}`
-                              : "#/argus/new";
-                            onPick();
-                          }}
-                        >
-                          <span className="ag-ext-node" aria-hidden="true">{num}</span>
-                          <span className="ag-step-main">
-                            <span className="ag-step-title">{title}</span>
-                            <span className="ag-step-meta">{meta}</span>
-                          </span>
-                        </button>
-                      ))
-                    )}
+                    <DotStepper steps={isFlowRoute ? flowSteps(flowId, third, flowQuery.data?.run_id ?? null) : overviewSteps} />
                   </div>
                 )}
 

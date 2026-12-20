@@ -67,7 +67,8 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
-    row = page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/{flow_id}/1"]')
+    # the overview's extraction stepper also links to the newest draft's step 1; the draft's own row is in "In setup"
+    row = page.get_by_role("complementary", name="Argus View").locator(".ag-pd-mini-list").locator(f'a[href="#/argus/{flow_id}/1"]')
     row.wait_for()
     assert row.inner_text() == "Listed Draft Co"
     assert page.console_errors == []

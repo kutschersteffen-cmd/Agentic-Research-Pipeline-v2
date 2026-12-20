@@ -8,7 +8,8 @@ import type { components } from "../api/schema.gen";
 import { LeftPane } from "../components/workbench/WorkbenchShell";
 import { PanelHost, PanelPortal } from "../components/PanelHost";
 import { SignalChart } from "../components/workbench/SignalChart";
-import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShownContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useStableCallback } from "../lib/useStableCallback";
 import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
@@ -22,7 +23,7 @@ import {
   type ResearchStepNum,
   type WorkbenchScreen,
 } from "../components/theme_lab/ThemeLabLeftPane";
-import { AuditPane, GlasboxDonePane, GlasboxWaterfallPane, NodePane, SourcePane, SummaryPane } from "../components/theme_lab/ThemeLabInspector";
+import { AuditPane, GlasboxDonePane, GlasboxWaterfallPane, NodePane, SourcePane, SummaryPane, type InspectorPane } from "../components/theme_lab/ThemeLabInspector";
 import { ThemeLabSaveMenu } from "../components/theme_lab/ThemeLabSaveMenu";
 import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSteps";
 import {
@@ -78,6 +79,14 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
+/** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
+ * the review queue about the audit trail; every other screen about its scope. */
+function inspectorFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): InspectorPane {
+  if (screen === "builder") return builderStep === 2 ? "node" : builderStep === 4 ? "source" : "summary";
+  if (screen === "research") return researchStep === 4 ? "source" : "summary";
+  return screen === "review" ? "audit" : "summary";
+}
+
 export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
   const showPanel = useContext(PanelShowContext);
@@ -117,6 +126,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [researchStep, setResearchStep] = useState<ResearchStepNum>(1);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
+  // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
+  const panelShown = useContext(PanelShownContext);
+  const followScreen = useStableCallback((tab: InspectorPane) => { if (panelShown) showPanel(`tl-${tab}`); });
+  useEffect(() => { if (screen !== "glasbox") followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
   const [role, setRole] = useState<RoleMode>("analyst");
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
   const [activeRunMeta, setActiveRunMeta] = useState<{
@@ -637,7 +650,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           </div>
         </header>
 
-        <div className="tl-pd-center">
+        <section className="tl-pd-center" aria-label="Theme Lab workspace">
           <div className="tl-pd-screen-head">
             <div className="tl-pd-head-l">
               <h1>{screenTitle}</h1>
@@ -1216,7 +1229,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               </div>
             )}
           </div>
-        </div>
+        </section>
 
       </div>
 

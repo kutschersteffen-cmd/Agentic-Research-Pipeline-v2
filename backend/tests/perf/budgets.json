@@ -331,7 +331,7 @@
   },
   "GET /api/review/analytics": {
     "flat": true,
-    "max_sql": 21,
+    "max_sql": 11,
     "query": {
       "month": "2026-09"
     }
