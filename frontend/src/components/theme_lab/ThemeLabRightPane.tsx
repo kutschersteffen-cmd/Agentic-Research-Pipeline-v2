@@ -15,6 +15,8 @@ export type RightTab = "summary" | "node" | "source" | "audit";
 export interface ThemeLabRightPaneProps {
   tab: RightTab;
   onSelectTab: (tab: RightTab) => void;
+  isGlasbox?: boolean;
+  issuers?: ScopeIssuerRow[];
   activeTheme: Taxonomy | null;
   selectedUniverseName: string;
   cascadeSteps: CascadeStepResult[];
@@ -38,10 +40,12 @@ export interface ThemeLabRightPaneProps {
   auditEntries: AuditTrailEntry[];
 }
 
-/** Zone 3 docked 340px Right Panel (Summary | Node | Source | Audit) with full Proposal D parity. */
+/** Zone 3 docked Right Panel (Summary | Node | Source | Audit + Glasbox Pipeline Waterfall) with full Proposal D parity. */
 export function ThemeLabRightPane({
   tab,
   onSelectTab,
+  isGlasbox = false,
+  issuers = [],
   activeTheme,
   selectedUniverseName,
   cascadeSteps,
@@ -67,6 +71,7 @@ export function ThemeLabRightPane({
   const [authSectionIdx, setAuthSectionIdx] = useState(0);
   const [overrideBucket, setOverrideBucket] = useState<ScopeIssuerRow["exposureBucket"]>("Pure Play");
   const [overrideRationale, setOverrideRationale] = useState("");
+  const [gbRightTab, setGbRightTab] = useState<"waterfall" | "done">("waterfall");
 
   function submitOverride(e: React.FormEvent) {
     e.preventDefault();
@@ -75,18 +80,109 @@ export function ThemeLabRightPane({
     setOverrideRationale("");
   }
 
+  if (isGlasbox) {
+    const doneIssuers = issuers.filter((c) => !c.failed && c.gbStage >= 6);
+    const focusCo = issuers.find((c) => c.failed) ?? issuers[0] ?? null;
+    const spans = [
+      { lbl: "01 · Rules & Cheap Filters", left: 0, w: 8, dur: "0.02s", stage: 1 },
+      { lbl: "02 · Read (Docling / Hybrid)", left: 8, w: 16, dur: "0.88s", stage: 2 },
+      { lbl: "03 · Funnel (Embed → Rerank → Role-NLI)", left: 24, w: 16, dur: "0.62s", stage: 3 },
+      { lbl: "04 · Extract (16 std fields / act)", left: 40, w: 30, dur: "2.05s", stage: 4 },
+      { lbl: "05 · Cross-Model Verify", left: 70, w: 22, dur: "1.34s", stage: 5 },
+      { lbl: "06 · Commit (Audit Store)", left: 92, w: 8, dur: "0.05s", stage: 6 },
+    ];
+    return (
+      <aside className="tl-pd-right" aria-label="Theme Lab inspector panel">
+        <div className="tl-pd-right-head">
+          <h3>PIPELINE</h3>
+          <div className="tl-pd-seg" role="tablist" aria-label="Pipeline inspector tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={gbRightTab === "waterfall"}
+              className={gbRightTab === "waterfall" ? "on" : ""}
+              onClick={() => setGbRightTab("waterfall")}
+            >
+              Waterfall
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={gbRightTab === "done"}
+              className={gbRightTab === "done" ? "on" : ""}
+              onClick={() => setGbRightTab("done")}
+            >
+              Done ({doneIssuers.length})
+            </button>
+          </div>
+        </div>
+        <div className="tl-pd-right-body">
+          {gbRightTab === "done" ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {doneIssuers.map((c) => (
+                <div key={c.id} className="tl-pd-card" style={{ padding: 8 }}>
+                  <div style={{ fontWeight: 600, fontSize: 12 }}>{c.name}</div>
+                  <div className="mono muted" style={{ fontSize: 11 }}>
+                    {c.exposureBucket} · {c.revenueSharePct}% rev · {Math.round(c.confidence * 100)}% conf
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {focusCo && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: 12.5 }}>{focusCo.name}</strong>
+                  <span className={`tl-pd-pill ${focusCo.failed ? "warn" : "ok"}`}>
+                    {focusCo.failed ? "FAILED" : `STAGE ${focusCo.gbStage}/6`}
+                  </span>
+                </div>
+              )}
+              <div className="tl-pd-field-label">STAGE WATERFALL</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {spans.map((sp) => {
+                  const st = focusCo
+                    ? focusCo.failed && focusCo.gbStage === sp.stage
+                      ? "fail"
+                      : focusCo.gbStage >= sp.stage
+                        ? "done"
+                        : "idle"
+                    : "done";
+                  return (
+                    <div key={sp.lbl}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+                        <span>{sp.lbl}</span>
+                        <span className="mono muted">{st === "idle" ? "pending" : st === "fail" ? "error" : sp.dur}</span>
+                      </div>
+                      <div className="tl-pd-wf-bg">
+                        <div
+                          className={`tl-pd-wf-bar ${st}`}
+                          style={{ left: `${sp.left}%`, width: st === "idle" ? "0%" : `${sp.w}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="tl-pd-paper" style={{ fontSize: 11.5 }}>
+                <strong>Funnel &amp; Role-NLI Diagnostics</strong>
+                <div style={{ marginTop: 4 }}>
+                  Retrieval Gate: <code>k1=40 → k2=8 (≥1.5) → Role-NLI ≥0.65</code>
+                </div>
+                <div style={{ marginTop: 2 }}>
+                  Role Check: Active Producer <code>0.91</code> vs. User <code>0.06</code> vs. Future JV <code>0.03</code>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
+    );
+  }
+
   return (
     <aside className="tl-pd-right" aria-label="Theme Lab inspector panel">
       <div className="tl-pd-right-head">
-        <h3>
-          {tab === "summary"
-            ? "SUMMARY"
-            : tab === "node"
-              ? "NODE"
-              : tab === "source"
-                ? "SOURCE"
-                : "AUDIT"}
-        </h3>
         <div className="tl-pd-rtabs" role="tablist" aria-label="Inspector tabs">
           {(["summary", "node", "source", "audit"] as RightTab[]).map((t) => (
             <button

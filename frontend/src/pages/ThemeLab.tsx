@@ -473,7 +473,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               ? "3. Issuer Scope & Filings"
               : "4. Analytics & Ratify"
         : screen === "research"
-          ? `Research · Step ${researchStep} of 5`
+          ? researchStep === 1
+            ? "1. Select Questions"
+            : researchStep === 2
+              ? "2. Design & Method"
+              : researchStep === 3
+                ? "3. Execute Research"
+                : researchStep === 4
+                  ? "4. Findings & Evidence"
+                  : "5. Memo & Hypothesis"
           : screen === "glasbox"
             ? "Glasbox Batch"
             : screen === "review"
@@ -484,7 +492,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     screen === "builder"
       ? `Theme Builder · Step ${builderStep} of 4`
       : screen === "research"
-        ? "16-Question Structured Workflow"
+        ? `Research · Step ${researchStep} of 5`
         : screen === "overview"
           ? "Tracked themes & emerging signals"
           : "Operations";
@@ -531,18 +539,35 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       {/* Calm 52px Meridian Topbar */}
       <header className="tl-pd-topbar">
         <div className="tl-pd-brand">
-          <div className="tl-pd-brand-mark" aria-hidden="true">
-            TL
-          </div>
-          <div>
-            <div className="tl-pd-brand-title">THEME LAB</div>
-            <div className="tl-pd-brand-sub">ARP V2 RESEARCH</div>
-          </div>
-          <span className="muted" style={{ margin: "0 4px" }}>/</span>
+          <button
+            type="button"
+            className="tl-pd-brand-mark"
+            onClick={() => setScreen("overview")}
+          >
+            <span className="tl-pd-brand-sq" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+              </svg>
+            </span>
+            <span>
+              <span className="tl-pd-brand-title">THEME LAB</span>
+              <span className="tl-pd-brand-sub">ARP v2 Research</span>
+            </span>
+          </button>
+          <span className="muted" style={{ margin: "0 2px" }}>/</span>
           <select
             aria-label="Active theme"
             className="tl-pd-select"
-            style={{ width: "auto", minWidth: 200 }}
+            style={{ width: "auto", minWidth: 200, maxWidth: 260, fontWeight: 600 }}
             value={activeTheme?.taxonomy_id ?? ""}
             onChange={(e) => setSelectedThemeId(e.target.value)}
           >
@@ -566,7 +591,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             aria-label="Open command palette"
             onClick={() => setCmdkOpen(true)}
           >
-            ⌘K
+            Jump to… ⌘K
           </button>
           <button
             type="button"
@@ -582,7 +607,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           </button>
           <button
             type="button"
-            className="tl-pd-btn pri"
+            className="tl-pd-btn"
             onClick={() => {
               window.location.hash = "#/rdLab/new";
             }}
@@ -605,6 +630,22 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             onClick={() => saveMut.mutate()}
           >
             {saveMut.isPending ? "Saving…" : "Save Draft"}
+          </button>
+          <button
+            type="button"
+            className="tl-pd-btn pri"
+            disabled={readOnly}
+            onClick={() => {
+              setScreen("builder");
+              setBuilderStep(4);
+              showToast(
+                role === "approver"
+                  ? "Ready to ratify and publish theme in Step 4."
+                  : "Opened Step 4 Analytics & Ratify — switch role to Approver to publish.",
+              );
+            }}
+          >
+            Publish Theme
           </button>
         </div>
       </header>
@@ -643,6 +684,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               <span className="muted">{screenSubtitle}</span>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
+              {screen === "builder" && builderStep > 1 && (
+                <button
+                  type="button"
+                  className="tl-pd-btn"
+                  onClick={() => setBuilderStep((builderStep - 1) as 1 | 2 | 3)}
+                >
+                  ← Back
+                </button>
+              )}
               {screen === "builder" && builderStep < 4 && (
                 <button
                   type="button"
@@ -655,6 +705,43 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     : builderStep === 2
                       ? "Issuer Scope →"
                       : "Analytics & Ratify →"}
+                </button>
+              )}
+              {screen === "builder" && builderStep === 4 && (
+                <button
+                  type="button"
+                  className="tl-pd-btn pri"
+                  onClick={() => {
+                    setScreen("research");
+                    setResearchStep(1);
+                  }}
+                >
+                  Open Research →
+                </button>
+              )}
+              {screen === "research" && researchStep > 1 && (
+                <button
+                  type="button"
+                  className="tl-pd-btn"
+                  onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
+                >
+                  ← Back
+                </button>
+              )}
+              {screen === "research" && researchStep < 5 && (
+                <button
+                  type="button"
+                  className="tl-pd-btn pri"
+                  onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
+                >
+                  Next:{" "}
+                  {researchStep === 1
+                    ? "Design & Method →"
+                    : researchStep === 2
+                      ? "Execute Research →"
+                      : researchStep === 3
+                        ? "Findings & Evidence →"
+                        : "Memo & Hypothesis →"}
                 </button>
               )}
               {screen === "overview" && (
@@ -674,423 +761,529 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
           <div className="tl-pd-center-body">
             {screen === "overview" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div className="tl-pd-sec-head">
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>Tracked Themes &amp; Radar Candidates</h2>
-                    <p className="tl-pd-sec-sub">
-                      Monitor live theme candidates, run radar scans, promote/reject candidates, or open any theme in the 4-step Builder.
-                    </p>
+              <div>
+                {/* Section 1: Active Research Themes (1:1 with Prototype) */}
+                <section className="tl-pd-sec">
+                  <div className="tl-pd-sec-head" style={{ alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Active Research Themes</h2>
+                      <span className="tl-pd-pill">{themes.length}</span>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+                      <a href="#/taxonomy" className="tl-pd-btn">
+                        Library &amp; Compare →
+                      </a>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="tl-pd-btn pri"
-                      disabled={readOnly || radarScanMut.isPending}
-                      onClick={() => radarScanMut.mutate()}
-                    >
-                      {radarScanMut.isPending ? "Scanning…" : "Run Radar Scan"}
-                    </button>
-                    <a href="#/taxonomy" className="tl-pd-btn">
-                      Library &amp; Compare →
-                    </a>
-                    <a href="#/emergingThemes" className="tl-pd-btn">
-                      Schedules &amp; Signal Health →
-                    </a>
-                  </div>
-                </div>
-                {radarQ.isError && (
-                  <p role="alert" className="tl-pd-card" style={{ margin: 0 }}>
-                    The radar could not be loaded: {errorDetail(radarQ.error)}
-                  </p>
-                )}
-                <table className="tl-pd-table" aria-label="Candidates">
-                  <thead>
-                    <tr>
-                      <th>Candidate Theme</th>
-                      <th>Momentum</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {radarThemes.length === 0 ? (
+                  <table className="tl-pd-table" aria-label="Active Research Themes">
+                    <thead>
                       <tr>
-                        <td colSpan={4} className="muted" style={{ textAlign: "center", padding: 16 }}>
-                          No radar candidates loaded yet. Open Theme Builder or create a new theme.
-                        </td>
+                        <th>Theme</th>
+                        <th style={{ width: 84 }}>Kind</th>
+                        <th style={{ width: 64 }}>Ver</th>
+                        <th style={{ width: 84 }}>Status</th>
+                        <th style={{ width: 64, textAlign: "right" }}>Acts</th>
+                        <th style={{ width: 88, textAlign: "right" }}>Open</th>
                       </tr>
-                    ) : (
-                      radarThemes.map((t) => (
-                        <tr
-                          key={t.radar_id}
-                          onClick={() => {
-                            window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
-                            setSelectedAuthority(null);
-                            setSelectedActivityRule(null);
-                            setSelectedSourceCitation(null);
-                            setRightTab("source");
-                            showPanel?.();
-                          }}
-                        >
-                          <td>{t.label}</td>
-                          <td style={{ fontVariantNumeric: "tabular-nums" }}>{flagLabel(t.flag)}</td>
-                          <td>
-                            <span className="tl-pd-pill">{statusLabel(t.status)}</span>
-                          </td>
-                          <td>
-                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                              {t.candidate && !readOnly && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="tl-pd-btn pri"
-                                    disabled={promoteMut.isPending}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      promoteMut.mutate({
-                                        run_id: t.candidate!.run_id,
-                                        theme_id: t.candidate!.theme_id,
-                                        label: t.label,
-                                      });
-                                    }}
-                                  >
-                                    Promote
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="tl-pd-btn"
-                                    disabled={rejectMut.isPending}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      rejectMut.mutate({
-                                        run_id: t.candidate!.run_id,
-                                        theme_id: t.candidate!.theme_id,
-                                        label: t.label,
-                                      });
-                                    }}
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              )}
-                              <button
-                                type="button"
-                                className="tl-pd-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setScreen("builder");
-                                  setBuilderStep(1);
-                                }}
-                              >
-                                Open in Builder
-                              </button>
-                            </div>
+                    </thead>
+                    <tbody>
+                      {themes.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                            No active themes yet — click <strong>New theme</strong> to create one.
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                      ) : (
+                        themes.map((t) => {
+                          const isSelected = activeTheme?.taxonomy_id === t.taxonomy_id;
+                          const desc = t.theme?.description ?? "";
+                          const actCount = t.theme?.activities?.length ?? 0;
+                          return (
+                            <tr
+                              key={t.taxonomy_id}
+                              className={`click${isSelected ? " sel" : ""}`}
+                              onClick={() => {
+                                setSelectedThemeId(t.taxonomy_id);
+                                setScreen("builder");
+                                setBuilderStep(1);
+                              }}
+                            >
+                              <td>
+                                <div style={{ fontWeight: 600 }}>{t.name}</div>
+                                {desc && (
+                                  <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+                                    {desc.length > 90 ? `${desc.slice(0, 90)}…` : desc}
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <span className="tl-pd-pill">Activity</span>
+                              </td>
+                              <td className="mono muted">v{t.version}</td>
+                              <td>
+                                <span className={`tl-pd-pill ${t.status === "ratified" ? "ok" : ""}`}>
+                                  {t.status}
+                                </span>
+                              </td>
+                              <td className="mono" style={{ textAlign: "right" }}>{actCount}</td>
+                              <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  className="tl-pd-btn"
+                                  onClick={() => {
+                                    setSelectedThemeId(t.taxonomy_id);
+                                    setScreen("builder");
+                                    setBuilderStep(1);
+                                  }}
+                                >
+                                  Builder →
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </section>
+
+                {/* Section 2: Emerging Radar Signals (1:1 with Prototype) */}
+                <section className="tl-pd-sec" style={{ borderBottom: "none" }}>
+                  <div className="tl-pd-sec-head" style={{ alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Emerging Radar Signals</h3>
+                      <span className="tl-pd-pill">{radarThemes.length}</span>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="tl-pd-btn pri"
+                        disabled={readOnly || radarScanMut.isPending}
+                        onClick={() => radarScanMut.mutate()}
+                      >
+                        {radarScanMut.isPending ? "Scanning…" : "Run Radar Scan"}
+                      </button>
+                      <a href="#/emergingThemes" className="tl-pd-btn">
+                        Schedules &amp; Signal Health →
+                      </a>
+                    </div>
+                  </div>
+                  {radarQ.isError && (
+                    <p role="alert" className="tl-pd-card" style={{ margin: "0 0 8px" }}>
+                      The radar could not be loaded: {errorDetail(radarQ.error)}
+                    </p>
+                  )}
+                  <table className="tl-pd-table" aria-label="Candidates">
+                    <thead>
+                      <tr>
+                        <th>Signal</th>
+                        <th style={{ width: 100 }}>Flag</th>
+                        <th style={{ width: 72, textAlign: "right" }}>Burst</th>
+                        <th style={{ width: 64, textAlign: "right" }}>Issuers</th>
+                        <th style={{ width: 88 }}>Status</th>
+                        <th style={{ textAlign: "right" }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {radarThemes.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                            No radar signals yet — click <strong>Run Radar Scan</strong> to detect emerging themes.
+                          </td>
+                        </tr>
+                      ) : (
+                        radarThemes.map((t) => (
+                          <tr
+                            key={t.radar_id}
+                            className="click"
+                            onClick={() => {
+                              window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
+                              setSelectedAuthority(null);
+                              setSelectedActivityRule(null);
+                              setSelectedSourceCitation(null);
+                              setRightTab("source");
+                              showPanel?.();
+                            }}
+                          >
+                            <td>{t.label}</td>
+                            <td>
+                              <span className="tl-pd-pill">{flagLabel(t.flag)}</span>
+                            </td>
+                            <td className="mono" style={{ textAlign: "right" }}>
+                              {Number.isFinite(t.burst) ? `+${t.burst.toFixed(1)}σ` : "—"}
+                            </td>
+                            <td className="mono" style={{ textAlign: "right" }}>
+                              {t.company_count ?? 0}
+                            </td>
+                            <td>
+                              <span className="tl-pd-pill">{statusLabel(t.status)}</span>
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <div style={{ display: "inline-flex", gap: 6, flexWrap: "nowrap" }}>
+                                {t.candidate && !readOnly && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="tl-pd-btn pri"
+                                      disabled={promoteMut.isPending}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        promoteMut.mutate({
+                                          run_id: t.candidate!.run_id,
+                                          theme_id: t.candidate!.theme_id,
+                                          label: t.label,
+                                        });
+                                      }}
+                                    >
+                                      Promote
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="tl-pd-btn"
+                                      disabled={rejectMut.isPending}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        rejectMut.mutate({
+                                          run_id: t.candidate!.run_id,
+                                          theme_id: t.candidate!.theme_id,
+                                          label: t.label,
+                                        });
+                                      }}
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  className="tl-pd-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setScreen("builder");
+                                    setBuilderStep(1);
+                                  }}
+                                >
+                                  Open in Builder
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </section>
               </div>
             )}
 
             {screen === "builder" && (
-              <ThemeLabBuilderSteps
-                step={builderStep}
-                activeTheme={activeTheme}
-                workspace={workspaceQ.data ?? null}
-                readOnly={readOnly}
-                scopeLens={scopeLens}
-                onChangeScopeLens={setScopeLens}
-                universeSources={universeList}
-                selectedUniverseId={selectedUniverseId}
-                onSelectUniverseId={setSelectedUniverseId}
-                reuseCachedFilings={reuseCachedFilings}
-                onToggleReuseCached={setReuseCachedFilings}
-                excludedRegions={excludedRegions}
-                onToggleRegion={(reg) => {
-                  const prev = excludedRegions;
-                  const next = prev.includes(reg) ? prev.filter((x) => x !== reg) : [...prev, reg];
-                  setExcludedRegions(next);
-                  showToast(
-                    next.includes(reg) ? `Excluded region ${reg} ($0).` : `Restored region ${reg}.`,
-                    () => setExcludedRegions(prev),
-                  );
-                }}
-                excludedSectors={excludedSectors}
-                onToggleSector={(sec) => {
-                  const prev = excludedSectors;
-                  const next = prev.includes(sec) ? prev.filter((x) => x !== sec) : [...prev, sec];
-                  setExcludedSectors(next);
-                  showToast(
-                    next.includes(sec) ? `Excluded sector ${sec} ($0).` : `Restored sector ${sec}.`,
-                    () => setExcludedSectors(prev),
-                  );
-                }}
-                mcapMin={mcapMin}
-                mcapMax={mcapMax}
-                onChangeMcapMin={setMcapMin}
-                onChangeMcapMax={setMcapMax}
-                dataRules={dataRules}
-                onAddDataRule={(rule) => {
-                  setDataRules((prev) => [...prev, { ...rule, id: `rule_${Date.now()}` }]);
-                  showToast(`Added $0 data rule: ${rule.field} ${rule.op} ${rule.value}.`);
-                }}
-                onToggleDataRule={(id) =>
-                  setDataRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)))
-                }
-                onToggleDataRuleMissing={(id) =>
-                  setDataRules((prev) =>
-                    prev.map((r) =>
-                      r.id === id ? { ...r, missingPolicy: r.missingPolicy === "keep" ? "exclude" : "keep" } : r,
-                    ),
-                  )
-                }
-                onRemoveDataRule={(id) => {
-                  const prev = dataRules;
-                  setDataRules(prev.filter((r) => r.id !== id));
-                  showToast("Removed data rule.", () => setDataRules(prev));
-                }}
-                granularGraphRuleActive={granularGraphRuleActive}
-                onToggleGranularGraphRule={() => setGranularGraphRuleActive((v) => !v)}
-                graphReady={graphReady}
-                onEvaluateCascade={() => {
-                  setRightTab("summary");
-                  showToast(`Cascade evaluated: ${cascade.inScopeIds.size}/${issuers.length} issuers in scope ($0).`);
-                }}
-                authoritySources={authoritySources}
-                onToggleAuthority={(id) =>
-                  setAuthoritySources((prev) => prev.map((a) => (a.id === id ? { ...a, selected: !a.selected } : a)))
-                }
-                onInspectAuthority={(src) => {
-                  setSelectedAuthority(src);
-                  setSelectedActivityRule(null);
-                  setSelectedSourceCitation(null);
-                  setRightTab("source");
-                }}
-                onAddAuthority={(title, authority) => {
-                  const item: AuthoritySourceItem = {
-                    id: `auth_${Date.now()}`,
-                    title,
-                    authority,
-                    selected: true,
-                    sections: [{ heading: "Custom Authority", text: `${title} (${authority}) added by analyst.` }],
-                  };
-                  setAuthoritySources((prev) => [item, ...prev]);
-                  showToast(`Added authoritative source "${title}".`);
-                }}
-                onUploadAuthorityPdf={(file) => uploadPdfMut.mutate(file)}
-                uploadingPdf={uploadPdfMut.isPending}
-                onDiscoverSources={() => discoverMut.mutate()}
-                discovering={discoverMut.isPending}
-                thesis={thesis}
-                onChangeThesis={setThesis}
-                activityRules={activityRules}
-                onAddActivityRule={(label, kind, rationale) => {
-                  setActivityRules((prev) => [...prev, { id: `act_${Date.now()}`, label, kind, rationale }]);
-                  showToast(`Added ${kind === "include" ? "in-scope" : "exclusion"} rule "${label}".`);
-                }}
-                onRemoveActivityRule={(id) => {
-                  const prev = activityRules;
-                  setActivityRules(prev.filter((r) => r.id !== id));
-                  showToast("Removed activity rule.", () => setActivityRules(prev));
-                }}
-                onInspectActivityRule={(rule) => {
-                  setSelectedAuthority(null);
-                  setSelectedActivityRule(rule);
-                  setSelectedSourceCitation(null);
-                  setRightTab("source");
-                }}
-                graphNodes={graphNodes}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={(node) => {
-                  setSelectedNodeId(node.id);
-                  setRightTab("node");
-                }}
-                onSynthesizeGraph={() => synthMut.mutate()}
-                synthesizing={synthMut.isPending}
-                schemaConfig={schemaConfig}
-                selectedSchemaFieldId={selectedSchemaFieldId}
-                onSelectSchemaField={(id) => {
-                  setSelectedSchemaFieldId(id);
-                  setRightTab("summary");
-                }}
-                onUpdateFunnelParam={(key: keyof FunnelParams, value) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    funnelParams: { ...prev.funnelParams, [key]: value },
-                  }))
-                }
-                onToggleStdField={(id, enabled) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    stdFields: prev.stdFields.map((f) => (f.id === id ? { ...f, enabled } : f)),
-                  }))
-                }
-                onToggleGroupFields={(group: SchemaFieldDef["group"], enabled: boolean) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    stdFields: prev.stdFields.map((f) => (f.group === group ? { ...f, enabled } : f)),
-                  }))
-                }
-                onUpdateStdField={(id, key, value) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    stdFields: prev.stdFields.map((f) => (f.id === id ? { ...f, [key]: value } : f)),
-                  }))
-                }
-                onAddCustomKpi={(kpi: Omit<CustomKpiDef, "id" | "enabled">) => {
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    customKpis: [...prev.customKpis, { ...kpi, id: `ck_${Date.now()}`, enabled: true }],
-                  }));
-                  showToast(`Added custom KPI "${kpi.name}".`);
-                }}
-                onUpdateCustomKpi={(id, key, value) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    customKpis: prev.customKpis.map((k) => (k.id === id ? { ...k, [key]: value } : k)),
-                  }))
-                }
-                onRemoveCustomKpi={(id) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    customKpis: prev.customKpis.filter((k) => k.id !== id),
-                  }))
-                }
-                onToggleAddonPreset={(presetId) =>
-                  setSchemaConfig((prev) => ({
-                    ...prev,
-                    addonPresets: prev.addonPresets.includes(presetId)
-                      ? prev.addonPresets.filter((x) => x !== presetId)
-                      : [...prev.addonPresets, presetId],
-                  }))
-                }
-                onReleaseSchema={() => {
-                  setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
-                  showToast("Extraction schema released for Funnel execution.");
-                }}
-                issuers={issuers}
-                inScopeIds={cascade.inScopeIds}
-                excludedReasons={cascade.excludedReasons}
-                onToggleScopeOverride={(issuerId, currentlyIn) => {
-                  const prev = scopeOverrides;
-                  setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
-                  showToast(
-                    currentlyIn ? "Manually excluded issuer from scope." : "Manually included issuer in scope.",
-                    () => setScopeOverrides(prev),
-                  );
-                }}
-                onCrawlMissing={() => {
-                  setIssuers((prev) =>
-                    prev.map((c) =>
-                      c.doc === "—" ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_AR_2025.pdf` } : c,
-                    ),
-                  );
-                  showToast("Crawled missing annual filings for in-scope issuers.");
-                }}
-                onBulkImport={() => showToast("Bulk filing import ready — attach PDFs or crawl missing issuers.")}
-                onAttachPdf={(issuerId) => {
-                  setIssuers((prev) =>
-                    prev.map((c) =>
-                      c.id === issuerId ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_Uploaded.pdf` } : c,
-                    ),
-                  );
-                  showToast("Attached filing PDF.");
-                }}
-                onToggleDocClass={(issuerId) =>
-                  setIssuers((prev) =>
-                    prev.map((c) =>
-                      c.id === issuerId ? { ...c, docClass: c.docClass === "MNPI" ? "Public" : "MNPI" } : c,
-                    ),
-                  )
-                }
-                onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
-                launchingBatch={launchBatchMut.isPending}
-                onSelectIssuerForOverride={(co) => {
-                  setSelectedIssuerForOverride(co);
-                  setRightTab("audit");
-                }}
-                onInspectCitation={(title, passage) => {
-                  setSelectedAuthority(null);
-                  setSelectedActivityRule(null);
-                  setSelectedSourceCitation({ title, passage });
-                  setRightTab("source");
-                }}
-              />
+              <div className={builderStep === 1 ? undefined : "tl-pd-pad"}>
+                <ThemeLabBuilderSteps
+                  step={builderStep}
+                  activeTheme={activeTheme}
+                  workspace={workspaceQ.data ?? null}
+                  readOnly={readOnly}
+                  scopeLens={scopeLens}
+                  onChangeScopeLens={setScopeLens}
+                  universeSources={universeList}
+                  selectedUniverseId={selectedUniverseId}
+                  onSelectUniverseId={setSelectedUniverseId}
+                  reuseCachedFilings={reuseCachedFilings}
+                  onToggleReuseCached={setReuseCachedFilings}
+                  excludedRegions={excludedRegions}
+                  onToggleRegion={(reg) => {
+                    const prev = excludedRegions;
+                    const next = prev.includes(reg) ? prev.filter((x) => x !== reg) : [...prev, reg];
+                    setExcludedRegions(next);
+                    showToast(
+                      next.includes(reg) ? `Excluded region ${reg} ($0).` : `Restored region ${reg}.`,
+                      () => setExcludedRegions(prev),
+                    );
+                  }}
+                  excludedSectors={excludedSectors}
+                  onToggleSector={(sec) => {
+                    const prev = excludedSectors;
+                    const next = prev.includes(sec) ? prev.filter((x) => x !== sec) : [...prev, sec];
+                    setExcludedSectors(next);
+                    showToast(
+                      next.includes(sec) ? `Excluded sector ${sec} ($0).` : `Restored sector ${sec}.`,
+                      () => setExcludedSectors(prev),
+                    );
+                  }}
+                  mcapMin={mcapMin}
+                  mcapMax={mcapMax}
+                  onChangeMcapMin={setMcapMin}
+                  onChangeMcapMax={setMcapMax}
+                  dataRules={dataRules}
+                  onAddDataRule={(rule) => {
+                    setDataRules((prev) => [...prev, { ...rule, id: `rule_${Date.now()}` }]);
+                    showToast(`Added $0 data rule: ${rule.field} ${rule.op} ${rule.value}.`);
+                  }}
+                  onToggleDataRule={(id) =>
+                    setDataRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)))
+                  }
+                  onToggleDataRuleMissing={(id) =>
+                    setDataRules((prev) =>
+                      prev.map((r) =>
+                        r.id === id ? { ...r, missingPolicy: r.missingPolicy === "keep" ? "exclude" : "keep" } : r,
+                      ),
+                    )
+                  }
+                  onRemoveDataRule={(id) => {
+                    const prev = dataRules;
+                    setDataRules(prev.filter((r) => r.id !== id));
+                    showToast("Removed data rule.", () => setDataRules(prev));
+                  }}
+                  granularGraphRuleActive={granularGraphRuleActive}
+                  onToggleGranularGraphRule={() => setGranularGraphRuleActive((v) => !v)}
+                  graphReady={graphReady}
+                  onEvaluateCascade={() => {
+                    setRightTab("summary");
+                    showToast(`Cascade evaluated: ${cascade.inScopeIds.size}/${issuers.length} issuers in scope ($0).`);
+                  }}
+                  authoritySources={authoritySources}
+                  onToggleAuthority={(id) =>
+                    setAuthoritySources((prev) => prev.map((a) => (a.id === id ? { ...a, selected: !a.selected } : a)))
+                  }
+                  onInspectAuthority={(src) => {
+                    setSelectedAuthority(src);
+                    setSelectedActivityRule(null);
+                    setSelectedSourceCitation(null);
+                    setRightTab("source");
+                  }}
+                  onAddAuthority={(title, authority) => {
+                    const item: AuthoritySourceItem = {
+                      id: `auth_${Date.now()}`,
+                      title,
+                      authority,
+                      selected: true,
+                      sections: [{ heading: "Custom Authority", text: `${title} (${authority}) added by analyst.` }],
+                    };
+                    setAuthoritySources((prev) => [item, ...prev]);
+                    showToast(`Added authoritative source "${title}".`);
+                  }}
+                  onUploadAuthorityPdf={(file) => uploadPdfMut.mutate(file)}
+                  uploadingPdf={uploadPdfMut.isPending}
+                  onDiscoverSources={() => discoverMut.mutate()}
+                  discovering={discoverMut.isPending}
+                  thesis={thesis}
+                  onChangeThesis={setThesis}
+                  activityRules={activityRules}
+                  onAddActivityRule={(label, kind, rationale) => {
+                    setActivityRules((prev) => [...prev, { id: `act_${Date.now()}`, label, kind, rationale }]);
+                    showToast(`Added ${kind === "include" ? "in-scope" : "exclusion"} rule "${label}".`);
+                  }}
+                  onRemoveActivityRule={(id) => {
+                    const prev = activityRules;
+                    setActivityRules(prev.filter((r) => r.id !== id));
+                    showToast("Removed activity rule.", () => setActivityRules(prev));
+                  }}
+                  onInspectActivityRule={(rule) => {
+                    setSelectedAuthority(null);
+                    setSelectedActivityRule(rule);
+                    setSelectedSourceCitation(null);
+                    setRightTab("source");
+                  }}
+                  graphNodes={graphNodes}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={(node) => {
+                    setSelectedNodeId(node.id);
+                    setRightTab("node");
+                  }}
+                  onSynthesizeGraph={() => synthMut.mutate()}
+                  synthesizing={synthMut.isPending}
+                  schemaConfig={schemaConfig}
+                  selectedSchemaFieldId={selectedSchemaFieldId}
+                  onSelectSchemaField={(id) => {
+                    setSelectedSchemaFieldId(id);
+                    setRightTab("summary");
+                  }}
+                  onUpdateFunnelParam={(key: keyof FunnelParams, value) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      funnelParams: { ...prev.funnelParams, [key]: value },
+                    }))
+                  }
+                  onToggleStdField={(id, enabled) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      stdFields: prev.stdFields.map((f) => (f.id === id ? { ...f, enabled } : f)),
+                    }))
+                  }
+                  onToggleGroupFields={(group: SchemaFieldDef["group"], enabled: boolean) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      stdFields: prev.stdFields.map((f) => (f.group === group ? { ...f, enabled } : f)),
+                    }))
+                  }
+                  onUpdateStdField={(id, key, value) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      stdFields: prev.stdFields.map((f) => (f.id === id ? { ...f, [key]: value } : f)),
+                    }))
+                  }
+                  onAddCustomKpi={(kpi: Omit<CustomKpiDef, "id" | "enabled">) => {
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      customKpis: [...prev.customKpis, { ...kpi, id: `ck_${Date.now()}`, enabled: true }],
+                    }));
+                    showToast(`Added custom KPI "${kpi.name}".`);
+                  }}
+                  onUpdateCustomKpi={(id, key, value) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      customKpis: prev.customKpis.map((k) => (k.id === id ? { ...k, [key]: value } : k)),
+                    }))
+                  }
+                  onRemoveCustomKpi={(id) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      customKpis: prev.customKpis.filter((k) => k.id !== id),
+                    }))
+                  }
+                  onToggleAddonPreset={(presetId) =>
+                    setSchemaConfig((prev) => ({
+                      ...prev,
+                      addonPresets: prev.addonPresets.includes(presetId)
+                        ? prev.addonPresets.filter((x) => x !== presetId)
+                        : [...prev.addonPresets, presetId],
+                    }))
+                  }
+                  onReleaseSchema={() => {
+                    setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
+                    showToast("Extraction schema released for Funnel execution.");
+                  }}
+                  issuers={issuers}
+                  inScopeIds={cascade.inScopeIds}
+                  excludedReasons={cascade.excludedReasons}
+                  onToggleScopeOverride={(issuerId, currentlyIn) => {
+                    const prev = scopeOverrides;
+                    setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
+                    showToast(
+                      currentlyIn ? "Manually excluded issuer from scope." : "Manually included issuer in scope.",
+                      () => setScopeOverrides(prev),
+                    );
+                  }}
+                  onCrawlMissing={() => {
+                    setIssuers((prev) =>
+                      prev.map((c) =>
+                        c.doc === "—" ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_AR_2025.pdf` } : c,
+                      ),
+                    );
+                    showToast("Crawled missing annual filings for in-scope issuers.");
+                  }}
+                  onBulkImport={() => showToast("Bulk filing import ready — attach PDFs or crawl missing issuers.")}
+                  onAttachPdf={(issuerId) => {
+                    setIssuers((prev) =>
+                      prev.map((c) =>
+                        c.id === issuerId ? { ...c, doc: `${c.name.replace(/\s+/g, "_")}_Uploaded.pdf` } : c,
+                      ),
+                    );
+                    showToast("Attached filing PDF.");
+                  }}
+                  onToggleDocClass={(issuerId) =>
+                    setIssuers((prev) =>
+                      prev.map((c) =>
+                        c.id === issuerId ? { ...c, docClass: c.docClass === "MNPI" ? "Public" : "MNPI" } : c,
+                      ),
+                    )
+                  }
+                  onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
+                  launchingBatch={launchBatchMut.isPending}
+                  onSelectIssuerForOverride={(co) => {
+                    setSelectedIssuerForOverride(co);
+                    setRightTab("audit");
+                  }}
+                  onInspectCitation={(title, passage) => {
+                    setSelectedAuthority(null);
+                    setSelectedActivityRule(null);
+                    setSelectedSourceCitation({ title, passage });
+                    setRightTab("source");
+                  }}
+                />
+              </div>
             )}
 
             {screen === "research" && (
-              <ThemeLabResearchPane
-                step={researchStep}
-                onChangeStep={setResearchStep}
-                activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
-                readOnly={readOnly}
-                issuers={issuers}
-                onInspectCitation={(title, passage) => {
-                  setSelectedAuthority(null);
-                  setSelectedActivityRule(null);
-                  setSelectedSourceCitation({ title, passage });
-                  setRightTab("source");
-                }}
-                onNotify={(m) => showToast(m)}
-              />
+              <div className="tl-pd-pad">
+                <ThemeLabResearchPane
+                  step={researchStep}
+                  onChangeStep={setResearchStep}
+                  activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
+                  readOnly={readOnly}
+                  issuers={issuers}
+                  onInspectCitation={(title, passage) => {
+                    setSelectedAuthority(null);
+                    setSelectedActivityRule(null);
+                    setSelectedSourceCitation({ title, passage });
+                    setRightTab("source");
+                  }}
+                  onNotify={(m) => showToast(m)}
+                />
+              </div>
             )}
 
             {screen === "glasbox" && (
-              <ThemeLabGlasboxPane
-                issuers={issuers}
-                activeRun={activeRunBanner}
-                onStepStage={() => {
-                  setIssuers((prev) =>
-                    prev.map((c) => (c.failed ? c : { ...c, gbStage: Math.min(6, c.gbStage + 1) })),
-                  );
-                  showToast("Advanced active issuers to next Glasbox stage.");
-                }}
-                onRetryIssuer={(issuerId) => {
-                  setIssuers((prev) =>
-                    prev.map((c) => (c.id === issuerId ? { ...c, failed: false, gbStage: 3 } : c)),
-                  );
-                  showToast("Re-queued failed issuer into Parse stage.");
-                }}
-              />
+              <div className="tl-pd-pad">
+                <ThemeLabGlasboxPane
+                  issuers={issuers}
+                  activeRun={activeRunBanner}
+                  onStepStage={() => {
+                    setIssuers((prev) =>
+                      prev.map((c) => (c.failed ? c : { ...c, gbStage: Math.min(6, c.gbStage + 1) })),
+                    );
+                    showToast("Advanced active issuers to next Glasbox stage.");
+                  }}
+                  onRetryIssuer={(issuerId) => {
+                    setIssuers((prev) =>
+                      prev.map((c) => (c.id === issuerId ? { ...c, failed: false, gbStage: 3 } : c)),
+                    );
+                    showToast("Re-queued failed issuer into Parse stage.");
+                  }}
+                />
+              </div>
             )}
 
             {screen === "review" && (
-              <ThemeLabReviewQueuePane
-                items={reviewQueue}
-                readOnly={readOnly}
-                onDecide={(id, decision, rationale) => {
-                  const item = reviewQueue.find((r) => r.id === id);
-                  setReviewQueue((prev) =>
-                    prev.map((r) => (r.id === id ? { ...r, status: decision, rationale } : r)),
-                  );
-                  if (item) {
-                    setAuditEntries((prev) => [
-                      {
-                        id: `aud_${Date.now()}`,
-                        timestamp: new Date().toISOString().slice(11, 19),
-                        actor: role,
-                        target: item.issuerName,
-                        action: `Review: ${decision}`,
-                        rationale,
-                      },
-                      ...prev,
-                    ]);
-                  }
-                  showToast(`Recorded ${decision} decision in audit trail.`);
-                }}
-                onInspectSource={(title, passage) => {
-                  setSelectedAuthority(null);
-                  setSelectedActivityRule(null);
-                  setSelectedSourceCitation({ title, passage });
-                  setRightTab("source");
-                }}
-              />
+              <div className="tl-pd-pad">
+                <ThemeLabReviewQueuePane
+                  items={reviewQueue}
+                  readOnly={readOnly}
+                  onDecide={(id, decision, rationale) => {
+                    const item = reviewQueue.find((r) => r.id === id);
+                    setReviewQueue((prev) =>
+                      prev.map((r) => (r.id === id ? { ...r, status: decision, rationale } : r)),
+                    );
+                    if (item) {
+                      setAuditEntries((prev) => [
+                        {
+                          id: `aud_${Date.now()}`,
+                          timestamp: new Date().toISOString().slice(11, 19),
+                          actor: role,
+                          target: item.issuerName,
+                          action: `Review: ${decision}`,
+                          rationale,
+                        },
+                        ...prev,
+                      ]);
+                    }
+                    showToast(`Recorded ${decision} decision in audit trail.`);
+                  }}
+                  onInspectSource={(title, passage) => {
+                    setSelectedAuthority(null);
+                    setSelectedActivityRule(null);
+                    setSelectedSourceCitation({ title, passage });
+                    setRightTab("source");
+                  }}
+                />
+              </div>
             )}
 
-            {screen === "portfolio" && <ThemeLabPortfoliosPane activeTheme={activeTheme} />}
+            {screen === "portfolio" && (
+              <div className="tl-pd-pad">
+                <ThemeLabPortfoliosPane activeTheme={activeTheme} />
+              </div>
+            )}
           </div>
         </main>
 
@@ -1098,6 +1291,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           tab={rightTab}
           onSelectTab={setRightTab}
           activeTheme={activeTheme}
+          isGlasbox={screen === "glasbox"}
+          issuers={issuers}
           selectedUniverseName={selectedUniverseName}
           cascadeSteps={cascade.steps}
           inScopeCount={cascade.inScopeIds.size}
