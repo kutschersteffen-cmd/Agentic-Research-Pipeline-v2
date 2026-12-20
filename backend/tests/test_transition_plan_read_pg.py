@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from types import SimpleNamespace
 
 from arp.core.auth import Principal
 from arp.db.models import Company
@@ -13,9 +14,16 @@ from arp.runtime.platform_capabilities import TransitionPlanQuery
 WHO = Principal(user_id="a", name="a", role="analyst")
 
 
-def _handler(monkeypatch, seen: list[str]):
+def _handler(monkeypatch, seen: list[str], found: str = ""):
+    """The capability's handler with `newest_transition_plan` stubbed: it records each company it is asked for and
+    has a card only for `found`."""
     wire()
-    monkeypatch.setattr("arp.ask.newest_transition_plan", lambda store, who, company: (seen.append(company), (None, "x"))[1])
+
+    def fake(store, who, company):
+        seen.append(company)
+        return (SimpleNamespace(model_dump=lambda mode: {}) if company == found else None), "x"
+
+    monkeypatch.setattr("arp.ask.newest_transition_plan", fake)
     return next(c for c in catalog() if c.id == "query_transition_plan").handler
 
 
@@ -24,8 +32,17 @@ def test_a_company_uuid_is_looked_up_by_its_name(pg, monkeypatch):
     with transaction() as session:
         session.add(Company(id=company_id, name="Acme Steel AG"))
     seen: list[str] = []
-    _handler(monkeypatch, seen)(TransitionPlanQuery(company=str(company_id)), WHO)
+    _handler(monkeypatch, seen, found="Acme Steel AG")(TransitionPlanQuery(company=str(company_id)), WHO)
     assert seen == ["Acme Steel AG"]
+
+
+def test_a_company_uuid_falls_back_to_the_uuid_when_its_name_finds_nothing(pg, monkeypatch):
+    company_id = uuid.uuid4()
+    with transaction() as session:
+        session.add(Company(id=company_id, name="Acme Steel AG"))
+    seen: list[str] = []
+    _handler(monkeypatch, seen)(TransitionPlanQuery(company=str(company_id)), WHO)
+    assert seen == ["Acme Steel AG", str(company_id)]
 
 
 def test_a_name_or_an_unknown_uuid_is_passed_on_as_given(pg, monkeypatch):

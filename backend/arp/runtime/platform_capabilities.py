@@ -67,7 +67,11 @@ def _transition_plan(req: TransitionPlanQuery, who: Principal) -> dict:
     from arp.ask import newest_transition_plan
     from arp.storage import factories
 
-    card, text = newest_transition_plan(factories.get_run_store(), who, _company_name(req.company))
+    store = factories.get_run_store()
+    name = _company_name(req.company)
+    card, text = newest_transition_plan(store, who, name)
+    if card is None and name != req.company:  # a run that stored no name is found by the UUID itself
+        card, text = newest_transition_plan(store, who, req.company)
     return {**(card.model_dump(mode="json") if card else {}), "answer_text": text}
 
 
