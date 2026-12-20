@@ -49,6 +49,15 @@ def reviewed_value(record: dict, f: dict, decided: dict[str, dict], queued: dict
     return None, None, kind
 
 
+def _as_corrected(f: dict, decision: dict | None, status: str) -> dict:
+    """The field with the unit and period a reviewer's correction set next to its value (`CORRECTED_KEYS["value"]`),
+    so an export never shows a corrected number with the replaced unit or year."""
+    if status not in ("correct", "edit") or not decision:
+        return f
+    edit = decision.get("corrected_value") or decision.get("edited_value") or {}
+    return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None}, "canonical_unit": None}
+
+
 def _fields(run_store: RunStore, run_id: str):
     """Every field of the run's results with its value as an export may show it: (record, field, value, canonical, status)."""
     decided = effective_decisions(run_store, run_id)
@@ -56,7 +65,8 @@ def _fields(run_store: RunStore, run_id: str):
     decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
     for record in run_store.read_results(run_id):
         for f in record.get("fields", []):
-            yield (record, f, *reviewed_value(record, f, decided, queued, decided_keys))
+            value, canonical, status = reviewed_value(record, f, decided, queued, decided_keys)
+            yield record, _as_corrected(f, decided.get(results_field_key(record, f)), status), value, canonical, status
 
 
 def csv_rows(run_store: RunStore, run_id: str) -> list[list]:
