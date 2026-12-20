@@ -206,27 +206,78 @@
 .vs-agenda-list { display: flex; flex-direction: column; gap: 6px; }
 .vs-ag-row { position: relative; padding: 8px 10px; border: 1px solid var(--arp-line); border-radius: 5px; background: var(--arp-ground); cursor: pointer; transition: opacity 120ms ease, border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
 .vs-ag-row:hover { background: var(--arp-hover); }
-.vs-ag-row.against { border-color: color-mix(in srgb, #B8434A 48%, transparent); }
+.vs-ag-row.against { border-color: color-mix(in srgb, var(--arp-red) 48%, transparent); }
 .vs-ag-row.repeat-item { border: 1.5px dashed #6D4C9E; }
-.vs-ag-row.same-reason { border: 1.5px solid #B8434A; }
-.vs-ag-row.lit.same-reason { box-shadow: 0 0 0 1.5px color-mix(in srgb, #B8434A 28%, transparent); background: var(--arp-ground); }
+.vs-ag-row.same-reason { border: 1.5px solid var(--arp-red); }
+.vs-ag-row.lit.same-reason { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--arp-red) 28%, transparent); background: var(--arp-ground); }
 .vs-ag-row.lit.repeat-item { box-shadow: 0 0 0 1.5px color-mix(in srgb, #6D4C9E 28%, transparent); background: var(--arp-ground); }
 .vs-ag-row.dim { opacity: 0.3; }
 .vs-ag-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 11.5px; }
 .vs-ag-vote { font-weight: 600; text-transform: uppercase; }
 .vs-ag-title { margin-top: 2px; font-size: 12.5px; color: var(--arp-ink); line-height: 1.35; }
 .vs-ag-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.vs-flag-reason { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; color: #B8434A; border: 1px solid color-mix(in srgb, #B8434A 45%, transparent); }
+.vs-flag-reason { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; color: var(--arp-red); border: 1px solid color-mix(in srgb, var(--arp-red) 45%, transparent); }
 .vs-flag-item { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; color: #6D4C9E; border: 1px solid color-mix(in srgb, #6D4C9E 45%, transparent); }
 .vs-ag-reason { margin-top: 4px; font-size: 11.5px; color: var(--arp-ink2); line-height: 1.35; }
 
+/* Argus View-aligned 48px single-row header & ghost toolbar actions */
+.scr-page.pb-argus > .scr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin: calc(-1 * var(--pad-y, 0px)) calc(-1 * var(--pad-x, 0px)) 4px;
+  padding: 0 var(--pad-x, 0px);
+  border-bottom: 1px solid var(--arp-line);
+}
+.scr-page.pb-argus > .scr-head h1.scr-crumb {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: var(--arp-ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.scr-page button.vs-ghost,
+.scr-page a.vs-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arp-ink2);
+  font-size: 12.5px;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+}
+.scr-page button.vs-ghost:hover:not(:disabled),
+.scr-page a.vs-ghost:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+  border-color: transparent;
+  text-decoration: none;
+}
+.scr-page button.vs-ghost:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--arp-ink3);
+}
 
-
-/* Schneeweiß minimal hairline scrollbars */
+/* Schneeweiß minimal hairline scrollbars (strict --arp-* tokens) */
 .vs-studio,
 .vs-studio * {
   scrollbar-width: thin;
-  scrollbar-color: #d4dce6 transparent;
+  scrollbar-color: var(--arp-segEdge) transparent;
 }
 .vs-studio ::-webkit-scrollbar {
   width: 6px;
@@ -236,11 +287,11 @@
   background: transparent;
 }
 .vs-studio ::-webkit-scrollbar-thumb {
-  background: #d4dce6;
+  background: var(--arp-segEdge);
   border-radius: 999px;
 }
 .vs-studio ::-webkit-scrollbar-thumb:hover {
-  background: #9fb0c4;
+  background: var(--arp-ink3);
 }
 .vs-studio ::-webkit-scrollbar-corner {
   background: transparent;

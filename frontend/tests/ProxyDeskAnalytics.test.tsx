@@ -807,7 +807,7 @@ describe("VotingAnalytics & StewardIQList integration", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole("heading", { name: "ProxyDesk" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /ProxyDesk \/ Overview/i })).toBeTruthy();
     expect(await screen.findByText(/Portfolio-Wide Repeat Offenders/)).toBeTruthy();
 
     // Test fixed-height Scope modes + Fund Group creation & selection

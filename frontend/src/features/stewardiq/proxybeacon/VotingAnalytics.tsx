@@ -186,7 +186,7 @@ const EMPTY_FILTERS: FilterPayload = {
   search: "",
 };
 
-export function VotingAnalytics() {
+export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardName?: (name: string) => void } = {}) {
   const qc = useQueryClient();
   const location = useLocation();
   const showPanel = useContext(PanelShowContext);
@@ -278,7 +278,7 @@ export function VotingAnalytics() {
                     {entries.map(([ent, vote]) => (
                       <div key={ent} className="vs-ctx-box" style={{ marginTop: 6, display: "flex", justifyContent: "space-between", gap: 8 }}>
                         <span>{ent}</span>
-                        <strong className="vs-mono" style={{ color: vote.toLowerCase().includes("against") || vote.toLowerCase().includes("withhold") ? "#B8434A" : "#1E6B4B" }}>
+                        <strong className="vs-mono" style={{ color: vote.toLowerCase().includes("against") || vote.toLowerCase().includes("withhold") ? "var(--arp-red)" : "var(--arp-green)" }}>
                           {vote}
                         </strong>
                       </div>
@@ -363,7 +363,7 @@ export function VotingAnalytics() {
                 <div>
                   <dt>Peer Group Standing</dt>
                   <dd>
-                    <strong className="vs-mono" style={{ color: isBest ? "#1E6B4B" : "#B8434A" }}>{standingText}</strong>
+                    <strong className="vs-mono" style={{ color: isBest ? "var(--arp-green)" : "var(--arp-red)" }}>{standingText}</strong>
                     <div className="vs-muted" style={{ marginTop: 2 }}>
                       {spread > 0 ? "+" : ""}{spread.toFixed(1)} pp vs. peer avg {avg.toFixed(1)}% (median {med.toFixed(1)}%)
                     </div>
@@ -388,7 +388,7 @@ export function VotingAnalytics() {
                       <div key={`${it.item_number}-${idx}`} className="vs-ctx-box" style={{ marginTop: 6 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                           <span><span className="vs-mono vs-muted">#{it.item_number || idx + 1}</span> {it.proposal_text}</span>
-                          <strong className="vs-mono" style={{ color: it.voted_against_mgmt ? "#B8434A" : "#1E6B4B", whiteSpace: "nowrap" }}>
+                          <strong className="vs-mono" style={{ color: it.voted_against_mgmt ? "var(--arp-red)" : "var(--arp-green)", whiteSpace: "nowrap" }}>
                             {(it.dws_vote || "—").toUpperCase()}
                           </strong>
                         </div>
@@ -624,6 +624,10 @@ export function VotingAnalytics() {
   const editable = Boolean(activeDash && !activeDash.builtin);
   const dateRangeLabel = formatDateRange(filters.years, filtersQ.data?.years);
 
+  useEffect(() => {
+    if (activeDash?.name) onActiveDashboardName?.(activeDash.name);
+  }, [activeDash?.name, onActiveDashboardName]);
+
   return (
     <div className="vs-studio">
       {/* Top Dashboard Switcher Toggle Bar */}
@@ -658,22 +662,22 @@ export function VotingAnalytics() {
           {/* Studio Toolbar: Builder Actions + Visuals/Table Toggle + Export Suite */}
           <div className="pb-bar vs-toolbar">
             <div className="vs-toolbar-group">
-              <button type="button" className="secondary" onClick={handleNewDashboard}>+ New Dashboard</button>
+              <button type="button" className={editable ? "vs-ghost" : undefined} onClick={handleNewDashboard}>+ New Dashboard</button>
               {activeDash && (
-                <button type="button" className="secondary" onClick={() => dupMut.mutate(activeDash.dashboard_id)}>
+                <button type="button" className="vs-ghost" onClick={() => dupMut.mutate(activeDash.dashboard_id)}>
                   Duplicate
                 </button>
               )}
               {editable && activeDash && (
                 <>
-                  <button type="button" className="secondary" onClick={() => setModalWidget({ open: true })}>
+                  <button type="button" className="vs-ghost" onClick={() => setModalWidget({ open: true })}>
                     + Add Widget
                   </button>
                   <button type="button" onClick={() => saveMut.mutate(activeDash)} disabled={saveMut.isPending}>
                     {saveMut.isPending ? "Saving…" : "Save Dashboard"}
                   </button>
                   {!draftDash && (
-                    <button type="button" className="secondary" onClick={() => delMut.mutate(activeDash.dashboard_id)}>
+                    <button type="button" className="vs-ghost" onClick={() => delMut.mutate(activeDash.dashboard_id)}>
                       Delete
                     </button>
                   )}
@@ -705,7 +709,7 @@ export function VotingAnalytics() {
                 <button
                   key={fmt}
                   type="button"
-                  className="secondary vs-sm"
+                  className="vs-ghost vs-mono"
                   disabled={!activeDash || exporting !== null}
                   onClick={() => handleExport(fmt)}
                 >
@@ -826,7 +830,7 @@ export function VotingAnalytics() {
                       <option key={g.group_id} value={g.group_id}>{g.name} ({g.fund_ids?.length ?? 0} funds)</option>
                     ))}
                   </select>
-                  <button type="button" className="secondary vs-sm" onClick={() => setGroupModalOpen(true)}>
+                  <button type="button" className="vs-ghost" onClick={() => setGroupModalOpen(true)}>
                     + New Fund Group
                   </button>
                 </>
@@ -1007,7 +1011,7 @@ export function VotingAnalytics() {
 
         <button
           type="button"
-          className="secondary vs-sm"
+          className="vs-ghost"
           onClick={() => {
             setScopeMode("all");
             setFilters(EMPTY_FILTERS);
@@ -1039,7 +1043,7 @@ export function VotingAnalytics() {
           : persistentIssues.length > 0
             ? `Remediated (${persistentIssues.length} resolved)`
             : "No Persistent Issues";
-        const persistenceColor = hasPersistent ? "#B8434A" : "#1E6B4B";
+        const persistenceColor = hasPersistent ? "var(--arp-red)" : "var(--arp-green)";
         const companyLabel = timelineQ.data?.company_name || activeFocusCompany || "Selected Company";
         return (
           <>
@@ -1070,7 +1074,7 @@ export function VotingAnalytics() {
                 </div>
                 <span className="vs-export-lbl">Export:</span>
                 {(["xlsx", "pptx", "docx", "pdf"] as ExportFormat[]).map((fmt) => (
-                  <button key={fmt} type="button" className="secondary vs-sm" disabled={!activeDash || exporting !== null} onClick={() => handleExport(fmt)}>
+                  <button key={fmt} type="button" className="vs-ghost vs-mono" disabled={!activeDash || exporting !== null} onClick={() => handleExport(fmt)}>
                     {exporting === fmt ? "…" : fmt.toUpperCase()}
                   </button>
                 ))}
@@ -1097,7 +1101,7 @@ export function VotingAnalytics() {
                         borderRadius: 999,
                         border: `1px solid ${persistenceColor}`,
                         color: persistenceColor,
-                        background: hasPersistent ? "#fdf2f2" : "#eef6f2",
+                        background: `color-mix(in srgb, ${persistenceColor} 8%, transparent)`,
                       }}
                     >
                       {persistenceLabel}
@@ -1148,7 +1152,7 @@ export function VotingAnalytics() {
                 </header>
                 <div className="vs-card-body" style={{ minHeight: "auto" }}>
                   {persistentIssues.length === 0 ? (
-                    <p style={{ margin: 0, fontSize: 13, color: "#1E6B4B" }}>
+                    <p style={{ margin: 0, fontSize: 13, color: "var(--arp-green)" }}>
                       No persistent multi-year DWS guideline violations detected for {companyLabel} in the active date scope.
                     </p>
                   ) : (
@@ -1183,7 +1187,7 @@ export function VotingAnalytics() {
                                 showPanel();
                               }}
                             >
-                              <td className="vs-mono" style={{ fontWeight: 700, color: isP ? "#B8434A" : "#1E6B4B", whiteSpace: "nowrap" }}>
+                              <td className="vs-mono" style={{ fontWeight: 700, color: isP ? "var(--arp-red)" : "var(--arp-green)", whiteSpace: "nowrap" }}>
                                 {iss.status}
                               </td>
                               <td className="vs-mono" style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
@@ -1374,7 +1378,7 @@ export function VotingAnalytics() {
                           <td className="vs-muted">{it.topic_key || "—"}</td>
                           <td
                             className="vs-mono"
-                            style={{ fontWeight: 700, color: it.voted_against_mgmt ? "#B8434A" : "#1E6B4B" }}
+                            style={{ fontWeight: 700, color: it.voted_against_mgmt ? "var(--arp-red)" : "var(--arp-green)" }}
                           >
                             {(it.dws_vote || "—").toUpperCase()}
                           </td>
