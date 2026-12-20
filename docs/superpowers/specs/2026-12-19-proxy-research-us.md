@@ -1,6 +1,6 @@
 # Proxy research USA: a direction for every US ballot item, written rationale, comparison with the provider
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-4, ready for approval)
 Slug: `proxy-research-us`
 Risk: slice 1 `risk:normal` (pure engine), slice 2 `risk:normal` (new schema fields, no DDL), slice 3 `risk:high`
 (new column, Alembic revision), slice 4 `risk:normal`

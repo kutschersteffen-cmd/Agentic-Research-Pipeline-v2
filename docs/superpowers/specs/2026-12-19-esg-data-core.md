@@ -1,6 +1,6 @@
 # ESG data core: PAI package, own estimates, controversies, involvement screens
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-4, ready for approval)
 Slug: `esg-data-core`
 Risk: slices 1–2 `risk:normal`, slice 3 `risk:high` (new tables, Alembic), slice 4 `risk:normal`
 Size: `L`, four slices, in order 1 → 2 → 3 → 4. PRs say `Spec: esg-data-core` and list `Rows: AC-…`.
@@ -82,7 +82,9 @@ statement needs it.
    `pai_1_total` and `pai_2_carbon_footprint` after `pai_1_scope3`.
 5. **Estimates** live in table `esg_estimates(id, company_id, field_id, period_end, value, unit, model_id, peer_count,
    input_fact_ids JSONB, created_at)`, never in `company_facts`. Code in `arp/domains/data_hub/esg/`. Model v1
-   `sector_median_v1`: median of reported peer intensities per €m revenue in the issuer's NACE 2-digit sector for the
+   `sector_median_v1`: median of reported peer intensities per €m revenue in the issuer's NACE 2-digit sector (read from
+   `company_classifications`, current row (`valid_to IS NULL`), scheme `NACE2.1`, else `NACE2`, first 2 digits of `code`;
+   an issuer without either gets no estimate) for the
    same `period_end` (for an even count, the mean of the two middle values), times the issuer's revenue; needs ≥ 5
    reported peers. `arp esg estimate --field <id> [--period 2025-12-31]` (without `--period`: every `period_end` that has at least one
    reported value of the field, in any company) accepts only `pai_1_scope1`,
@@ -129,7 +131,7 @@ read (decision 6) and the "Estimate" label on the company page. 4. Portfolio PAI
 ## Test setup (holdout rows)
 
 Holdout rows seed their Given in one way only: rows inserted directly into Postgres through `ARP_POSTGRES_DSN`
-(`companies`, `company_identifiers`, `fields`, `field_observations`, `company_facts` with status `approved`,
+(`companies`, `company_identifiers`, `company_classifications` (scheme `NACE2.1`), `fields`, `field_observations`, `company_facts` with status `approved`,
 `documents`, `holdings` with `kind` `portfolio`, `esg_estimates`, `esg_controversies`), each test with its own
 company ids and a portfolio id. Each estimate row (AC-4, AC-5, AC-5b, AC-6, AC-14, AC-30) seeds its issuer and
 peers in a NACE 2-digit sector that no other row and no demo-pack company uses (AC-4 and AC-30 share NACE 90;
@@ -154,7 +156,7 @@ stored as `market_value_eur` in euros (€10m = 10000000); EVIC and revenue as �
 | AC-7c | same | same | `pai_1_scope1.coverage_estimated_pct == 25.0` | holdout |
 | AC-8 | open controversy severity 4 for issuer A | `GET /api/esg/issuers/A/pai` | `pai_10_ungc_violations.value` true, `basis` `reported` | holdout |
 | AC-9 | same note | `PATCH /api/esg/issuers/A/controversies/<id>` `{"status":"closed"}`, then `GET /api/esg/issuers/A/pai` | `pai_10_ungc_violations.value` false | holdout |
-| AC-10 | demo pack plus one seeded `esg_estimates` row (`pai_1_scope1`, 70, `sector_median_v1`, peer_count 6) for Nucor | open `#/companies/<Nucor ref>?tab=transition` | next to the `pai_1_scope1` value the label reads exactly `Estimate · sector_median_v1 (6 peers)` | evaluator |
+| AC-10 | demo pack plus one seeded `esg_estimates` row (`pai_1_scope1`, 70, `sector_median_v1`, peer_count 6) for Nucor | open `#/companies/<Nucor ref>/data?tab=transition` | next to the `pai_1_scope1` value the label reads exactly `Estimate · sector_median_v1 (6 peers)` | evaluator |
 | AC-11 | must not change | `GET /api/extraction/presets/{id}` for each of the six schema ids in Basis | each body equals the body on main `c729b26` | holdout |
 | AC-11b | after this change | `GET /api/extraction/presets` | 8 entries for bundled presets: the six of Basis, then `sch_pai_core`, `sch_business_involvement` | holdout |
 | AC-12 | app running, preset installed | `GET /api/extraction/schemas/sch_pai_core` | field `pai_1_scope1` has `xbrl_tags == ["esrs:GrossScope1GreenhouseGasEmissions"]` | holdout |

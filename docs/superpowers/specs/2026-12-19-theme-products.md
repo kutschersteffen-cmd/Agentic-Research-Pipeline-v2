@@ -1,6 +1,6 @@
 # Theme products: slim index construction in Theme Lab with point-in-time backtest, methodology, export
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-4, ready for approval)
 Slug: `theme-products`
 Risk: slices 1–2 `risk:normal`, slice 3 `risk:high` (stored products, Alembic), slice 4 `risk:normal`
 Size: `L`, four slices, one PR each, in order 1 → 2 → 3 → 4. PRs say `Spec: theme-products` and list `Rows: AC-…`.

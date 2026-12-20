@@ -1,6 +1,6 @@
 # Wave 1 foundation: GPU model tier, fundamentals from tags, point-in-time feed, quarterly filings
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-4, ready for approval)
 Slug: `wave1-foundation`
 Risk: slice 1 `risk:normal` (new LLM client behind an opt-in setting), slice 2 `risk:normal` (new preset, no DDL),
 slice 3 `risk:high` (publish read path and export used by downstream consumers), slice 4 `risk:normal`

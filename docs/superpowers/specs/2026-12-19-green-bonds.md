@@ -1,6 +1,6 @@
 # Green bonds: bond register, framework and impact report extraction, assessment, portfolio impact report
 
-Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-3 fixed)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic rounds 1-4, ready for approval)
 Slug: `green-bonds`
 Risk: slice 1 `risk:high` (new tables, Alembic), slices 2–4 `risk:normal`
 Size: `L`, four slices, one PR each, in order 1 → 2 → 3 → 4. PRs say `Spec: green-bonds` and list `Rows: AC-…`.
