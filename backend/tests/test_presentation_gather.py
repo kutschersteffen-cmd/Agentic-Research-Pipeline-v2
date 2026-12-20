@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from arp.agent import sandbox
-from arp.agent.presentation.gather import GatherPlan, PresentationIn, brief_title, gather
+from arp.agent.presentation.gather import GatherPlan, PresentationIn, _Gathered, brief_title, gather
 from arp.agent.presentation.sources import Source
 from arp.core.auth import Principal
 from arp.schemas.reporting import OutputFormat
@@ -78,6 +78,31 @@ async def test_exploration_result_without_rows_is_text(fake_llm):
     source = Source("exploration", "e1", result={"answer": 3})
     request, _ = await gather(PresentationIn(prompt="x"), source, fake_llm({"GatherPlan": [GatherPlan()]}), ALICE)
     assert request.datasets == [] and request.qualitative_notes == 'Source: exploration e1\n{"answer": 3}'
+
+
+def _add(value):
+    g = _Gathered(PresentationIn(prompt="x"))
+    g.add_value("d", "Source: x", value)
+    return g
+
+
+def test_first_list_of_dicts_in_a_value_becomes_the_dataset():  # AC-35
+    g = _add({"top10": [{"name": "SAP", "weight_pct": 11.77}]})
+    assert [(d.dataset_id, list(d.rows[0])) for d in g.datasets] == [("d", ["name", "weight_pct"])]
+
+
+def test_scalar_keys_next_to_the_rows_become_one_note():  # AC-36
+    g = _add({"rows": [{"a": 1}], "n": 2, "ok": True, "gone": None, "more": {"x": 1}})
+    assert len(g.datasets[0].rows) == 1 and g.notes == ["Source: x\nn: 2\nok: True"]
+
+
+def test_a_bare_list_and_non_scalar_siblings_add_no_note():  # AC-37, AC-45
+    assert _add([{"a": 1}]).notes == [] and _add({"rows": [{"a": 1}], "provenance": {}}).notes == []
+
+
+def test_rows_key_wins_over_an_earlier_list():
+    g = _add({"other": [{"z": 1}], "rows": [{"a": 1}]})
+    assert list(g.datasets[0].rows[0]) == ["a"]
 
 
 async def test_ask_answer_and_plan_runs(fake_llm):  # AC-4d, AC-4e

@@ -1,7 +1,5 @@
 """Task 9: deck settings, the storyline prompt and deck assembly (spec rows AC-16, AC-17, AC-33)."""
 
-import pytest
-
 from arp.reporting.browser import measure
 from arp.reporting.house_pipeline import build_house_deck
 from arp.reporting.html_render import render_deck_html
@@ -55,16 +53,18 @@ async def test_ac16_prompt(fake_llm):
     assert storyline.slides[0].visual == "kpi_row" and storyline.slides[0].rationale == "Three numbers"
 
 
-async def test_storyline_rejects_long_subheading(fake_llm):
+async def test_storyline_keeps_long_subheading_and_warns(fake_llm, caplog):
     long = Storyline(title="T", slides=[StorylineSlide(headline="h", purpose="p", subheading=" ".join(["w"] * 17))])
-    with pytest.raises(ValueError, match="16 words"):
-        await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
+    assert storyline.slides[0].subheading == long.slides[0].subheading
+    assert "Storyline limits not met: slide 1 subheading: at most 16 words" in caplog.text
 
 
-async def test_storyline_rejects_short_closing(fake_llm):
+async def test_storyline_keeps_short_closing_and_warns(fake_llm, caplog):
     short = Storyline(title="T", slides=[StorylineSlide(headline="h", purpose="p", visual="points")], closing=_CLOSING[:1])
-    with pytest.raises(ValueError, match="closing"):
-        await draft_storyline(_request(), fake_llm({"Storyline": [short, short]}))
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [short, short]}))
+    assert len(storyline.closing) == 1
+    assert "Storyline limits not met: closing: 2 to 5 next actions" in caplog.text
 
 
 async def test_storyline_retries_once_with_errors(fake_llm):
@@ -114,10 +114,11 @@ async def test_ac33_profile_cap(tmp_path, fake_llm):
     assert [f.rule for f in findings].count("profile_cap") == 1
 
 
-async def test_storyline_rejects_long_title(fake_llm):
+async def test_storyline_keeps_long_title_and_warns(fake_llm, caplog):
     long = Storyline(title=" ".join(["w"] * 11), slides=[StorylineSlide(headline="h", purpose="p")])
-    with pytest.raises(ValueError, match="10 words"):
-        await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
+    assert storyline.title == long.title
+    assert "Storyline limits not met: title: at most 10 words" in caplog.text
 
 
 async def test_large_one_line_title_does_not_overflow():

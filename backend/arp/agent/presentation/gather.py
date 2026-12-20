@@ -86,10 +86,19 @@ def _dataset(dataset_id: str, rows: list[dict]) -> QuantitativeDataset:
     return ds
 
 
-def _rows(value: Any) -> list[dict] | None:
-    """`value["rows"]` when it is a list of 1 or more dicts, else None."""
-    rows = value.get("rows") if isinstance(value, dict) else None
-    return rows if isinstance(rows, list) and rows and all(isinstance(r, dict) for r in rows) else None
+def _is_rows(v: Any) -> bool:
+    return isinstance(v, list) and bool(v) and all(isinstance(r, dict) for r in v)
+
+
+def _rows(value: Any) -> tuple[list[dict], dict] | None:
+    """The table in `value` and the dict it came from ({} for a bare list): the value itself, else `value["rows"]`,
+    else the first key whose value is a list of 1 or more dicts."""
+    if _is_rows(value):
+        return value, {}
+    if not isinstance(value, dict):
+        return None
+    key = "rows" if _is_rows(value.get("rows")) else next((k for k, v in value.items() if _is_rows(v)), None)
+    return (value[key], {k: v for k, v in value.items() if k != key}) if key is not None else None
 
 
 def _text(head: str, value: Any) -> str:
@@ -103,11 +112,15 @@ class _Gathered:
         self.run_refs = list(body.run_refs)
 
     def add_value(self, dataset_id: str, head: str, value: Any) -> None:
-        rows = _rows(value)
-        if rows is not None:
-            self.datasets.append(_dataset(dataset_id, rows))
-        else:
+        found = _rows(value)
+        if found is None:
             self.notes.append(_text(head, value))
+            return
+        rows, rest = found
+        self.datasets.append(_dataset(dataset_id, rows))
+        scalars = [f"{k}: {v}" for k, v in rest.items() if isinstance(v, (str, int, float, bool))]
+        if scalars:
+            self.notes.append("\n".join([head, *scalars]))
 
     def add_block(self, block: dict) -> None:
         bid, kind, source = block["id"], block["kind"], block["source"]
