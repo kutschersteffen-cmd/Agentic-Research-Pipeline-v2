@@ -6,6 +6,7 @@ export function useThemeGraph(taxonomyId: string, version: number) {
   const path = { taxonomy_id: taxonomyId, version };
   return useQuery({
     queryKey: ["theme-graph", taxonomyId, version],
+    enabled: Boolean(taxonomyId),
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path } })),
     retry: false,
   });
