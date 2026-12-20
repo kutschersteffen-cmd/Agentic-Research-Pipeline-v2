@@ -94,8 +94,9 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     ]);
     expect(within(pane).getByRole("link", { name: "Research Desk" }).getAttribute("aria-current")).toBe("page");
     expect(pane.querySelector(".ag-done-when")?.textContent).toContain("Done when");
-    expect(pane.textContent).toContain("1. Universe & Identity");
-    expect(pane.textContent).toContain("3. Profile");
+    // the same six-step stepper as on a flow route, none of it current
+    expect([...pane.querySelectorAll("ol.dot-stepper > li")].map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
+    expect(pane.querySelector('ol.dot-stepper [aria-current="step"]')).toBeNull();
   });
 
   it("nests 6-step DotStepper under Extraction on flow routes and supports collapsing", () => {
@@ -275,9 +276,10 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
       />,
     );
 
-    // Click Extraction preview step 3 -> navigates to latest draft step 3
-    fireEvent.click(screen.getByRole("button", { name: /3\. Profile/i }));
-    expect(window.location.hash).toBe("#/argus/draft-1/3");
+    // The extraction's stepper links to the latest draft's step 3
+    const profile = screen.getByRole("link", { name: "Profile" });
+    expect(profile.getAttribute("href")).toBe("#/argus/draft-1/3");
+    fireEvent.click(profile);
     expect(onPick).toHaveBeenCalled();
 
     // Expand Glasbox sub-tree and click Running filter

@@ -9,6 +9,7 @@ import { GLYPH, STAGE_LABEL, STAGES, isActive, pickRun, type CompanyProgress, ty
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { useResume } from "../lib/useResume";
+import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
 
 export type GlasboxMode = "flow" | "matrix";
@@ -144,13 +145,13 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     return entries.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
   }, [companies]);
 
-  const onRestart = () => {
+  const onRestart = useStableCallback(() => {
     if (!currentRunId) return;
     void resume(currentRunId, async () => {
       await runsQuery.refetch();
       await progressQuery.refetch();
     });
-  };
+  });
 
   const openCompany = (c: CompanyProgress) => {
     setSelected({ kind: "company", id: c.company_id });
@@ -161,7 +162,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     showPanel();
   };
 
-  const donePaneContent = buckets.done.length === 0 ? (
+  const donePaneContent = useMemo(() => buckets.done.length === 0 ? (
     <p className="muted">Completed companies appear here.</p>
   ) : (
     <ul className="wb-lines">
@@ -172,7 +173,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </li>
       ))}
     </ul>
-  );
+  ), [buckets.done]);
 
   const panelSelection = useMemo<PanelSelection | null>(() => {
     if (!currentRunId) return null;
@@ -269,8 +270,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       tabs: {},
       panes: [{ id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent }],
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId]);
+  }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId, donePaneContent, onRestart]);
 
   useContextSelection(panelSelection);
 

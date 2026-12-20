@@ -14,7 +14,7 @@
 .wb-pane-grip { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 50; width: 6px; cursor: col-resize; touch-action: none; }
 .wb-pane-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background 140ms ease; }
 .wb-pane-grip:hover::after, .wb-pane-grip:focus-visible::after { background: var(--arp-run); }
-.wb-pane-grip:focus-visible { outline: none; }
+.wb-pane-grip:focus-visible { outline: 2px solid var(--arp-run); outline-offset: 1px; } /* the 2 px bar alone is faint (audit F2-20) */
 
 /* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
 .wb-rail { position: relative; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 12px 10px 10px; overflow: hidden; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
@@ -313,3 +313,8 @@
 
 /* A link inside muted running text is underlined and in the full ink, so it does not read as plain text (WCAG 1.4.1, F2-08). */
 .muted a:not([class]), .help-text a:not([class]) { color: var(--arp-ink, var(--text)); text-decoration: underline; text-underline-offset: 2px; }
+
+/* The disclosure button of an expandable table row (RowToggle): the triangle is drawn here so the cell's text stays the row's own. */
+.row-toggle { min-width: 24px; margin-right: 4px; padding: 0 4px; color: var(--arp-ink2); }
+.row-toggle::before { content: "▸"; }
+.row-toggle[aria-expanded="true"]::before { content: "▾"; }
