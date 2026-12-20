@@ -1,21 +1,21 @@
 # Proxy research USA: a direction for every US ballot item, written rationale, comparison with the provider
 
-Status: Draft 2026-12-19 (owner go 2026-12-19 23:54 Berlin, feature branch only, not reviewed by spec-critic yet: owner token limit 2026-12-19)
+Status: Draft 2026-12-20 (owner go 2026-12-19 23:54 Berlin, feature branch only; spec-critic round 1 findings fixed)
 Slug: `proxy-research-us`
 Risk: slice 1 `risk:normal` (pure engine), slice 2 `risk:normal` (new schema fields, no DDL), slice 3 `risk:high`
-(new table, Alembic revision), slice 4 `risk:normal`
+(new column, Alembic revision), slice 4 `risk:normal`
 Size: `L`, four slices, one PR each, in order 1 → 2 → 3 → 4. Each PR says `Spec: proxy-research-us` and lists its
 rows in a line `Rows: AC-…`.
 Plan: stream 1 of "Plan: ISS, MSCI und ESG-Anbieter ersetzen, Green Bonds, Themenprodukte"
-(https://claude.ai/artifact/Gdapu6XGHKsd8nSsBZen4j). Builds on `stewardiq-stewardos` (shadow season, PR #527) and on
-`wave1-foundation` slice 4 (8-K for vote results) only for AC-24.
+(https://claude.ai/artifact/Gdapu6XGHKsd8nSsBZen4j). Builds on `stewardiq-stewardos` (shadow season, PR #527). No
+dependency on `wave1-foundation`.
 
 ## Summary
 
-The 2027 US shadow season must show that ARP's own research is good enough to drop the provider's US research in
-July 2027 (owner cards 2026-12-19 23:31 Berlin: USA 2027, global 2028; keep the voting platform for agendas and vote
-execution, ARP replaces only research and recommendations). Today the engine gives an automatic direction only for
-`director_election` and `auditor_ratification`; every other kind is `refer`. This spec:
+For stewardship analysts running the 2027 US shadow season: ARP's own research must be good enough to drop the
+provider's US research in July 2027 (owner cards 2026-12-19 23:31 Berlin: USA 2027, global 2028; keep the voting
+platform for agendas and vote execution, ARP replaces only research and recommendations). Today the engine gives an
+automatic direction only for `director_election` and `auditor_ratification`; every other kind is `refer`. This spec:
 
 1. gives every US ballot kind a direction from the house policy (the 46 positions are drafted already),
 2. extracts the pay and capital facts those positions need from the DEF 14A,
@@ -24,110 +24,162 @@ execution, ARP replaces only research and recommendations). Today the engine giv
 
 ## Basis
 
-- Engine: `arp/stewardship/voting.py`. `classify()` kinds: `director_election`, `say_on_pay`, `auditor_ratification`,
-  `share_issuance`, `shareholder_proposal_environmental`, `shareholder_proposal_social`,
-  `shareholder_proposal_governance`, `other`. `PILOT_KINDS = ("director_election", "auditor_ratification")`; other
-  kinds get `refer` plus a trailing `pilot.scope` out-of-scope entry. Twelve checks in `CHECKS`, fact keys in
-  `COMPANY_FACT_KEYS`, `DIRECTOR_FACT_KEYS`, `FEE_FACT_KEYS`. `evaluate(kind, director, facts, positions, escalating)`.
-- Policy: `arp/stewardship/data/house_voting_policy_draft.json`, 46 positions with `issue_id`, `action`,
-  `vote_target`, `parameters`, `scope`, `rationale` (e.g. `pay.say_on_pay`, `pay.quantum`, `pay.performance_alignment`,
-  `pay.equity_plans`, `capital.share_buybacks`, `capital.mergers_acquisitions`, `climate.shareholder_proposals`,
-  `social.shareholder_proposals`, `gov.shareholder_proposals`).
-- DEF 14A facts: `arp/domains/stewardiq/vote_facts.py::voting_schema()` (schema `sch_proxy_governance_facts`, company
-  and up to 20 director fields), `vote_lab.py` fetches the newest DEF 14A.
-- Shadow season: `vote_season.py` (`freeze`, `compare(items)` → `checked`, `agreement_pct`, `not_checkable`,
-  `by_class` over `CLASSES = ("factual_error", "policy_difference", "timing", "judgment")`), `vote_shadow.py`,
-  provider file load `vote_provider.py` (`arp voting load-provider`, table `vote_provider_recommendations`), N-PX ledger.
+- Engine: `backend/arp/stewardship/voting.py`. `classify(description, categories, proponent)` kinds:
+  `director_election`, `say_on_pay`, `auditor_ratification`, `share_issuance`, `shareholder_proposal_environmental`,
+  `shareholder_proposal_social`, `shareholder_proposal_governance`, `other`. `PILOT_KINDS = ("director_election",
+  "auditor_ratification")`; other kinds get `refer` plus a trailing `pilot.scope` `out_of_scope` entry. Twelve checks
+  in `CHECKS`. `Outcome.outcome` is one of `fired | passed | missing | skipped | not_checked | out_of_scope`.
+  `_direction`: any `fired` → `against`; else any `missing`, or a covering position with action `case_by_case` or
+  `escalate` → `refer`; else `for`. A position covers an item when its `vote_target` equals the kind.
+- Caller: `arp/domains/stewardiq/vote_store.py::evaluate_meeting` (calls `classify` and `evaluate` per `vote_items`
+  row; refuses a frozen meeting with `409 Meeting is frozen`). Results go to table `vote_recommendations`
+  (`policy_direction`, `final_direction`, `trace`, …). A freeze (`vote_meeting_freezes.snapshot`) copies every column of
+  each recommendation row.
+- Policy: `arp/stewardship/data/house_voting_policy_draft.json`, 46 positions. Relevant ones today:
+  `pay.quantum` (`max_peer_percentile` 90), `pay.performance_alignment` (vote_target `say_on_pay`, parameters
+  `max_misalignment_years`, `min_long_term_share_pct`, `min_vesting_period_years`), `pay.equity_plans` (vote_target
+  `equity_plan`, `max_dilution_pct` 10, `oppose_repricing` true), `capital.share_buybacks` (vote_target
+  `share_buyback`, `max_buyback_pct` 10), `capital.mergers_acquisitions` (vote_target `merger_acquisition`, action
+  `case_by_case`), `climate.shareholder_proposals` (action `for`), `social.shareholder_proposals` (action
+  `case_by_case`), `gov.shareholder_proposals` (action `for`), `general.default_management` (vote_target `other`,
+  action `for`).
+- DEF 14A facts: `arp/domains/stewardiq/vote_facts.py::voting_schema()` (schema `sch_proxy_governance_facts`, built in
+  code, not in the schema registry), `vote_lab.py` fetches the newest DEF 14A. Fee facts take their period from the
+  extra field `fees_fiscal_period`.
+- Shadow season: `vote_season.py::compare(items)` → `checked`, `agreement_pct`, `not_checkable`, `disagreements`,
+  `by_class`; provider file load `vote_provider.py` (`arp voting load-provider`, table
+  `vote_provider_recommendations` with `provider`, `item_id`, `recommendation`); `GET /api/stewardship/voting/providers`.
+- e2e demo data: `arp voting load-demo data/voting/proxy_2026/` loads the 2026 proxy meetings of Kinder Morgan and
+  Nucor with their facts.
 - Provider use for comparison is licensed (owner 2026-12-13).
 
 ## Decisions taken (defaults)
 
-1. **All kinds get a direction.** `PILOT_KINDS` is replaced by a setting `voting_auto_kinds` (default: all eight kinds
-   from `classify`). The `pilot.scope` entry appears only for kinds not in the setting. Setting it to the old two kinds
-   restores today's behaviour exactly.
-2. **New checks**, appended to `CHECKS` in this order, each reading the named policy parameter:
-   - `pay.performance_alignment` on `say_on_pay`: against when `tsr_3y_percentile < parameters.min_tsr_percentile`
-     **and** `ceo_pay_peer_percentile > parameters.max_peer_percentile_when_lagging`.
-   - `pay.equity_plans` on new kind `equity_plan`: against when `plan_dilution_pct > parameters.max_dilution_pct` or
-     `plan_allows_repricing` is true.
-   - `capital.share_buybacks` on new kind `share_buyback`: against when `buyback_pct_of_shares > parameters.max_pct`.
-   - `capital.mergers_acquisitions` on new kind `merger`: always `refer` (judgment item, analyst decides).
-   - `climate.shareholder_proposals`, `social.shareholder_proposals`, `gov.shareholder_proposals` on the matching
-     `shareholder_proposal_*` kind: the position's `action` when the proposal text matches one of the position's
-     `parameters.support_topics` keywords (case-insensitive), else `against`.
-3. **New kinds** `equity_plan`, `share_buyback`, `merger` come from `classify` keywords: `equity plan`, `incentive
-   plan`, `stock plan` → `equity_plan`; `repurchase`, `buyback`, `buy back` → `share_buyback`; `merger`, `acquisition`,
-   `business combination` → `merger`. They are checked before `other`, after the existing kinds.
-4. **New facts** (company level, need `fiscal_period` like the fee facts): `tsr_3y_percentile`, `plan_dilution_pct`,
-   `plan_allows_repricing` (bool), `buyback_pct_of_shares`. Added as fields to `voting_schema()`.
-5. **Rationale.** Each evaluated item stores `rationale_text`: one sentence per failed or passed check, in check order,
-   built from the position's `rationale` plus the measured value and the limit (template:
-   `<check label>: <value> against a limit of <limit> (<position rationale>)`). No LLM writes it. `refer` items say
-   `Referred to an analyst: <reason>`.
-6. **Comparison** reuses `vote_season.compare` and adds a split by kind: `GET /api/stewardship/voting/compare?season=
-   <year>&provider=<name>` returns `{"overall": <compare()>, "by_kind": {<kind>: <compare()>}}` over frozen meetings.
-7. **Throughput** is measured, not built: `arp voting season-report --season 2027` prints meetings, items, items with a
-   direction, items `refer`, median minutes from agenda load to freeze.
+1. **All kinds get a direction.** `PILOT_KINDS` is replaced by `evaluate(..., auto_kinds: tuple[str, ...])`. The
+   setting `voting_auto_kinds: list[str]` in `arp/config.py` (env `ARP_VOTING_AUTO_KINDS`, comma-separated) defaults to
+   all eleven kinds (the eight of `classify` plus the three of decision 3); `vote_store.evaluate_meeting` passes it.
+   The `pilot.scope` entry appears only for kinds not in `auto_kinds`. Passing `("director_election",
+   "auditor_ratification")` restores today's behaviour exactly.
+2. **New checks**, appended to `CHECKS` in this order. Each returns an `Outcome` with today's words (`fired`, `passed`,
+   `missing`):
+   - `pay.performance_alignment` on `say_on_pay`: `fired` when `tsr_3y_percentile < min_tsr_percentile` **and**
+     `ceo_pay_peer_percentile > max_peer_percentile_when_lagging`; `missing` when either fact is absent; else `passed`.
+   - `pay.equity_plans` on `equity_plan`: `fired` when `plan_dilution_pct > max_dilution_pct`, or when
+     `plan_allows_repricing` is true and `oppose_repricing` is true; `missing` when `plan_dilution_pct` is absent; else
+     `passed`.
+   - `capital.share_buybacks` on `share_buyback`: `fired` when `buyback_pct_of_shares > max_buyback_pct`; `missing`
+     when absent; else `passed`.
+   - `climate.shareholder_proposals` on `shareholder_proposal_environmental` and `gov.shareholder_proposals` on
+     `shareholder_proposal_governance`: `passed` when the item text contains one of the position's `support_topics`
+     (case-insensitive substring), else `fired`.
+   - No new check for `merger_acquisition` and `shareholder_proposal_social`: their positions are `case_by_case`, so
+     `_direction` gives `refer`. This is the house policy's choice and stays.
+3. **New kinds** from `classify`, tested after the existing kinds and before `other`: description contains (case-
+   insensitive) `equity plan`, `incentive plan` or `stock plan` → `equity_plan`; `repurchase`, `buyback` or `buy back` →
+   `share_buyback`; `merger`, `acquisition` or `business combination` → `merger_acquisition` (the existing vote_target
+   name, so the existing position covers it).
+4. **`evaluate` gets the item text**: `evaluate(kind, director, facts, positions, escalating, auto_kinds, text: str |
+   None)`; `vote_store.evaluate_meeting` passes `vote_items.description`.
+5. **Policy parameters** added to the draft policy file, existing ones kept: `pay.performance_alignment` gains
+   `min_tsr_percentile` 25 and `max_peer_percentile_when_lagging` 50; the buyback check reads the existing
+   `max_buyback_pct`; the equity check reads the existing `max_dilution_pct` and `oppose_repricing`;
+   `climate.shareholder_proposals` and `gov.shareholder_proposals` gain `support_topics` (table in slice 1).
+6. **New facts** (company level) in `COMPANY_FACT_KEYS` and as fields of `voting_schema()`: `tsr_3y_percentile`
+   (period from a new extra field `pay_fiscal_period`, `FY<yyyy>`, like `fees_fiscal_period`), `plan_dilution_pct`,
+   `plan_allows_repricing` (bool), `buyback_pct_of_shares`. The last three describe the proposal on this ballot and
+   need no period.
+7. **Rationale.** `Evaluation` gains `rationale_text`, built by a pure function from the trace, no LLM:
+   - One line per outcome `fired`, `passed` or `missing`, in trace order, lines joined with `\n`. `skipped`,
+     `not_checked` and `out_of_scope` get no line.
+   - `fired`/`passed` line: `<issue_id>: <value> against a limit of <limit> (<position rationale>)`. `<value>` is the
+     number formatted by `_fmt`, `yes`/`no` for a bool, the matched topic or `no supported topic` for a topic check;
+     `<limit>` likewise (`no supported topic` checks write the topic list joined with `, `).
+   - `missing` line: `<issue_id>: no <fact key> fact`.
+   - A `refer` item starts with a first line `Referred to an analyst: <reason>`, where `<reason>` is the rationale of
+     the first covering `case_by_case` position, else `a fact is missing`, else `outside the automatic kinds`.
+8. **Comparison** reuses `vote_season.compare`. `GET /api/stewardship/voting/compare?season=<year>&provider=<name>`
+   returns `{"overall": <compare()>, "by_kind": {<item_kind>: <compare()>}}`. Season = calendar year of
+   `vote_meetings.meeting_date`. A meeting counts when its latest freeze is not reopened; items come from that freeze's
+   snapshot. A provider not in `vote_provider_recommendations` → `404` with detail `unknown provider: <name>`.
+9. **Season report** `arp voting season-report --season <year>` prints, one per line: `meetings <n>` (meetings in the
+   season), `frozen <n>`, `items <n>` (items of frozen meetings), `with direction <n>` (policy direction not `refer`),
+   `refer <n>`. Exit 0. No timing metric (no agenda-load timestamp is stored today).
 
 ## Slice 1: engine for all kinds
 
-Decisions 1 to 3 and 5 in `arp/stewardship/voting.py` (pure). Policy parameters for the new checks are added to the
-draft policy file with these defaults: `min_tsr_percentile` 25, `max_peer_percentile_when_lagging` 50,
-`max_dilution_pct` 10, `max_pct` (buybacks) 10, `support_topics` lists as in the table below.
+Decisions 1 to 5 and 7 in `arp/stewardship/voting.py` (pure) and the policy file; `vote_store.evaluate_meeting` passes
+`auto_kinds` and `text`.
 
 | position | support_topics |
 |---|---|
 | climate.shareholder_proposals | `scope 3`, `transition plan`, `climate lobbying`, `emissions target` |
-| social.shareholder_proposals | `human rights`, `pay gap`, `workforce`, `supply chain` |
 | gov.shareholder_proposals | `declassify`, `majority vote`, `special meeting`, `proxy access`, `independent chair` |
 
 ## Slice 2: DEF 14A facts
 
-Decision 4: four fields in `voting_schema()`, their prompts name the DEF 14A sections (pay-versus-performance table for
-TSR, equity plan proposal for dilution and repricing, buyback authority).
+Decision 6: five fields in `voting_schema()` (four facts plus `pay_fiscal_period`); their prompts name the DEF 14A
+sections (pay-versus-performance table for TSR, equity plan proposal for dilution and repricing, buyback authority).
 
 ## Slice 3: rationale stored
 
-New column `rationale_text TEXT NULL` on the stored evaluation (`vote_recommendations` or the table `vote_shadow` reads),
-Alembic revision on the current head. Shown in the existing item detail in the StewardIQ voting screen under
-"Rationale".
+New column `rationale_text TEXT NULL` on `vote_recommendations`, Alembic revision on the current head (idempotent).
+Each evaluate overwrites it with the new `rationale_text`; an override leaves it unchanged; a freeze copies it with
+the row (snapshot = every column, as today). `GET /api/stewardship/voting/meetings/{meeting_id}` returns it per
+recommendation. The StewardIQ voting screen's item detail shows it under a heading "Rationale".
 
 ## Slice 4: comparison by kind and season report
 
-Decisions 6 and 7.
+Decisions 8 and 9.
 
 ## Non-goals
 
 - Vote execution, agenda feeds (the voting platform stays).
 - Non-US markets (H2 2027 spec), client policy overlays (after StewardIQ slice 5, decided 2026-12-13).
 - LLM-written rationale (later, with citations, once the rule texts are accepted by analysts).
+- Automatic directions for mergers and social proposals (the house policy keeps them `case_by_case`).
 
 ## Acceptance
 
+Unless stated otherwise, `evaluate` rows use the draft policy with decision 5's parameters, `auto_kinds` = the
+decision 1 default, `escalating=False`, and `classify` rows use `categories=[]`, `proponent="management"`. Outcomes
+named in a Then are the trace entry's `outcome` for that `issue_id`.
+
 | ID | Given | When | Then (observable, exact) | Checked by |
 |----|-------|------|--------------------------|------------|
-| AC-1 | default settings; a `say_on_pay` item, facts `ceo_pay_peer_percentile` 40 | `evaluate` | direction is not `refer`; no `pilot.scope` entry | holdout |
-| AC-2 | `voting_auto_kinds = director_election,auditor_ratification` | `evaluate` on a `say_on_pay` item | direction `refer`; last entry `pilot.scope` out of scope (today's behaviour) | holdout |
-| AC-3 | `say_on_pay`, `tsr_3y_percentile` 20, `ceo_pay_peer_percentile` 70 | `evaluate` | direction `against`; `pay.performance_alignment` failed | holdout |
-| AC-4 | `say_on_pay`, `tsr_3y_percentile` 20, `ceo_pay_peer_percentile` 45 | `evaluate` | `pay.performance_alignment` passed | holdout |
-| AC-5 | `say_on_pay`, no `tsr_3y_percentile` fact | `evaluate` | `pay.performance_alignment` outcome `missing_fact`; direction `refer` | holdout |
-| AC-6 | description `Approve 2027 Omnibus Stock Plan` | `classify` | kind `equity_plan` | holdout |
-| AC-7 | description `Authorize Share Repurchase Program` | `classify` | kind `share_buyback` | holdout |
-| AC-8 | description `Approve Merger Agreement with X Corp` | `classify` | kind `merger` | holdout |
-| AC-9 | must not change: description `Elect Director Jane Doe` | `classify` | kind `director_election`, director `Jane Doe` | holdout |
-| AC-10 | `equity_plan`, `plan_dilution_pct` 12, `plan_allows_repricing` false | `evaluate` | direction `against`; `pay.equity_plans` failed | holdout |
-| AC-11 | `equity_plan`, `plan_dilution_pct` 6, `plan_allows_repricing` true | `evaluate` | direction `against` | holdout |
-| AC-12 | `share_buyback`, `buyback_pct_of_shares` 5 | `evaluate` | direction `for` | holdout |
-| AC-13 | `merger` item | `evaluate` | direction `refer`; rationale `Referred to an analyst: mergers are judged case by case` | holdout |
-| AC-14 | `shareholder_proposal_environmental`, text `Report on Scope 3 emissions targets` | `evaluate` | direction `for` | holdout |
-| AC-15 | `shareholder_proposal_environmental`, text `Report on charitable contributions` | `evaluate` | direction `against` | holdout |
-| AC-16 | `say_on_pay` failing `pay.quantum` with `ceo_pay_peer_percentile` 80, limit 75 | `evaluate` | `rationale_text` contains `pay.quantum: 80 against a limit of 75 (` | holdout |
-| AC-17 | must not change: the twelve existing checks on a `director_election` item with today's test facts | `evaluate` | same direction and outcomes as on main `c729b26` | holdout |
-| AC-18 | a DEF 14A stand-in with a pay-versus-performance table (company TSR percentile 31) | extraction with `sch_proxy_governance_facts` | field `tsr_3y_percentile` = 31 with a citation on that table's page | unit |
-| AC-19 | the four new fields | `GET /api/extraction/schemas/sch_proxy_governance_facts` | contains `tsr_3y_percentile`, `plan_dilution_pct`, `plan_allows_repricing`, `buyback_pct_of_shares` | holdout |
-| AC-20 | DB on the previous head | `arp db upgrade` twice | second run is a no-op; column `rationale_text` exists | unit |
-| AC-21 | an evaluated meeting | open the item in the StewardIQ voting screen | the panel shows a "Rationale" section with the stored text | evaluator |
-| AC-22 | season 2027, 3 frozen meetings, provider file loaded: 10 comparable items, 8 agree; kinds: 6 `director_election` (6 agree), 4 `say_on_pay` (2 agree) | `GET /api/stewardship/voting/compare?season=2027&provider=iss` | `overall.agreement_pct == 80.0`; `by_kind.director_election.agreement_pct == 100.0`; `by_kind.say_on_pay.agreement_pct == 50.0` | holdout |
-| AC-23 | no frozen meetings in season 2027 | same call | `overall.checked == 0`, `overall.agreement_pct` null, `by_kind == {}` | holdout |
-| AC-24 | same data as AC-22 | `arp voting season-report --season 2027` | prints lines `meetings 3`, `items 10`, `refer 0`; exit 0 | unit |
-| AC-25 | must not change: a frozen meeting | `POST .../evaluate` | `409` | holdout |
+| AC-1 | a `say_on_pay` item, facts `ceo_pay_peer_percentile` 40, `tsr_3y_percentile` 60 | `evaluate` | direction `for`; the trace has no `pilot.scope` entry | unit |
+| AC-2 | `auto_kinds=("director_election","auditor_ratification")`, same item as AC-1 | `evaluate` | direction `refer`; last trace entry `pilot.scope` with outcome `out_of_scope` | unit |
+| AC-3 | `say_on_pay`, `tsr_3y_percentile` 20, `ceo_pay_peer_percentile` 70 | `evaluate` | direction `against`; `pay.performance_alignment` outcome `fired` | unit |
+| AC-4 | `say_on_pay`, `tsr_3y_percentile` 20, `ceo_pay_peer_percentile` 45 | `evaluate` | `pay.performance_alignment` outcome `passed` | unit |
+| AC-5 | `say_on_pay`, `ceo_pay_peer_percentile` 40, no `tsr_3y_percentile` fact | `evaluate` | `pay.performance_alignment` outcome `missing`; direction `refer` | unit |
+| AC-6 | description `Approve 2027 Omnibus Stock Plan` | `classify` | kind `equity_plan` | unit |
+| AC-7 | description `Authorize Share Repurchase Program` | `classify` | kind `share_buyback` | unit |
+| AC-8 | description `Approve Merger Agreement with X Corp` | `classify` | kind `merger_acquisition` | unit |
+| AC-9 | must not change: description `Elect Director Jane Doe` | `classify` | kind `director_election`, director `Jane Doe` | unit |
+| AC-10 | `equity_plan`, `plan_dilution_pct` 12, `plan_allows_repricing` false | `evaluate` | direction `against`; `pay.equity_plans` outcome `fired` | unit |
+| AC-11 | `equity_plan`, `plan_dilution_pct` 6, `plan_allows_repricing` true | `evaluate` | direction `against` | unit |
+| AC-12 | `share_buyback`, `buyback_pct_of_shares` 5 | `evaluate` | direction `for` | unit |
+| AC-13a | `merger_acquisition` item, no facts | `evaluate` | direction `refer` | unit |
+| AC-13b | same | `evaluate` | `rationale_text` first line exactly `Referred to an analyst: Transactions are judged on their merits and on the independence of the process.` | unit |
+| AC-14 | `shareholder_proposal_environmental`, text `Report on Scope 3 emissions targets` | `evaluate` | direction `for`; `climate.shareholder_proposals` outcome `passed` | unit |
+| AC-15 | `shareholder_proposal_environmental`, text `Report on charitable contributions` | `evaluate` | direction `against` | unit |
+| AC-16 | positions with `pay.quantum.parameters.max_peer_percentile` = 75; `say_on_pay`, `ceo_pay_peer_percentile` 80, `tsr_3y_percentile` 60 | `evaluate` | `rationale_text` contains the line `pay.quantum: 80 against a limit of 75 (<pay.quantum rationale>)`, `<…>` the position's full `rationale` | unit |
+| AC-17 | must not change: `director_election` of `Jane Doe`, director facts `independent` true, `attendance_pct` 95, `mandates` 2, `roles` `nomination_committee_chair`; company facts `board_independence_pct` 80, `women_on_board_pct` 40 | `evaluate` | direction `for`; `board.independence`, `board.attendance`, `board.overboarding`, `board.gender_diversity` outcome `passed` | unit |
+| AC-18 | a DEF 14A stand-in with a pay-versus-performance table (company TSR percentile 31, page 54) | extraction with `voting_schema()` and the stand-in model | `tsr_3y_percentile` = 31 with a citation on page 54 | unit |
+| AC-19 | — | `voting_schema()` | field ids include `tsr_3y_percentile`, `pay_fiscal_period`, `plan_dilution_pct`, `plan_allows_repricing`, `buyback_pct_of_shares` | unit |
+| AC-20 | DB on the previous head | `arp db upgrade`, then again | second run exits 0 and `arp db current` is unchanged; column `vote_recommendations.rationale_text` exists | unit |
+| AC-21 | e2e demo data, Nucor 2026 meeting | analyst opens the StewardIQ voting screen, picks the Nucor meeting, clicks "Evaluate", opens the say-on-pay item, then reloads the page | the item detail shows a heading "Rationale" followed by the same text as that item's `rationale_text` in `GET /api/stewardship/voting/meetings/{meeting_id}`; after reload it is still shown | holdout |
+| AC-22 | season 2027, 3 frozen meetings, provider `iss` loaded: 10 comparable items, 8 agree; kinds: 6 `director_election` (6 agree), 4 `say_on_pay` (2 agree) | `GET /api/stewardship/voting/compare?season=2027&provider=iss` | `overall.agreement_pct == 80.0`; `by_kind.director_election.agreement_pct == 100.0`; `by_kind.say_on_pay.agreement_pct == 50.0` | holdout |
+| AC-23 | provider `iss` loaded, no frozen meetings with a 2027 `meeting_date` | same call | `overall.checked == 0`, `overall.agreement_pct` null, `by_kind == {}` | holdout |
+| AC-24 | same data as AC-22 (all 10 items have a direction) | `arp voting season-report --season 2027` | stdout lines `meetings 3`, `frozen 3`, `items 10`, `with direction 10`, `refer 0`; exit 0 | unit |
+| AC-25 | must not change: a frozen meeting | `POST /api/stewardship/voting/meetings/{meeting_id}/evaluate` | `409`, detail `Meeting is frozen` | holdout |
+| AC-26 | must not change: `auditor_ratification` item, facts `auditor_tenure_years` 8, `audit_fees` 10, `non_audit_fees` 2, both `fiscal_period` `FY2025` | `evaluate` | direction `for`; `audit.auditor_tenure` and `audit.non_audit_fees` outcome `passed` | unit |
+| AC-27 | `share_issuance` item, `issuance_without_preemption_pct` 5 | `evaluate` | direction `for` (no `pilot.scope` entry) | unit |
+| AC-28 | `other` item (description `Approve Minutes of Meeting`) | `evaluate` | direction `for`; `general.default_management` outcome `passed` | unit |
+| AC-29 | `shareholder_proposal_social`, text `Report on human rights due diligence` | `evaluate` | direction `refer` | unit |
+| AC-30 | `shareholder_proposal_governance`, text `Adopt majority vote standard` | `evaluate` | direction `for` | unit |
+| AC-31 | `shareholder_proposal_governance`, text `Report on charitable contributions` | `evaluate` | direction `against` | unit |
+| AC-32 | `say_on_pay`, `ceo_pay_peer_percentile` 70, `tsr_3y_percentile` 20 (both default parameters) | `evaluate` | `rationale_text` equals exactly `pay.quantum: 70 against a limit of 90 (<pay.quantum rationale>)\npay.performance_alignment: 20 against a limit of 25 (<pay.performance_alignment rationale>)`, each `<…>` the position's full `rationale` | unit |
+| AC-33 | a frozen meeting whose recommendation has `rationale_text` R | `GET /api/stewardship/voting/meetings/{meeting_id}/freeze` | the snapshot row of that item has `rationale_text == R` | holdout |
+| AC-34 | an item with `rationale_text` R, then an analyst override to `against` | `POST /api/stewardship/voting/recommendations/{rec_id}/override` | the recommendation's `rationale_text` is still R | holdout |
+| AC-35 | no provider `foo` loaded | `GET /api/stewardship/voting/compare?season=2027&provider=foo` | `404`, detail `unknown provider: foo` | holdout |
+| AC-36 | golden cases for the five new fields on 10 US DEF 14A filings | `arp golden-set precision --schema sch_proxy_governance_facts --cases <cases file> --documents-dir <dir> --min-precision 0.9` | exits 0 | golden |
