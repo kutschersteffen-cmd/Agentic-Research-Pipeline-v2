@@ -8,14 +8,6 @@ const ARCHITECTURES: Array<{ id: Scoring["architecture"]; label: string; hint: s
   { id: "canvas", label: "Visual Canvas (DAG)", hint: "Free-form node-and-wire graph with cycle guard" },
 ];
 
-const PARADIGMS: Array<{ id: Scoring["paradigm"]; label: string; desc: string }> = [
-  { id: "weighted", label: "Weighted Mean", desc: "Fully compensatory linear average across pillars." },
-  { id: "powermean", label: "Power Mean (M_p)", desc: "Continuously tunes substitutability via parameter p (p=1 linear, p=0 geometric, p<0 penalizes laggards)." },
-  { id: "matrix", label: "2D Matrix", desc: "Cross-tabulates two primary dimensions and penalizes ambition/execution divergence." },
-  { id: "notching", label: "Baseline + Notching", desc: "Applies discrete weak-pillar penalties and leader bonuses to a baseline score." },
-  { id: "ladder", label: "Gated Ladder", desc: "Caps overall score whenever the weakest pillar breaches a floor threshold." },
-];
-
 export function RatingArchitectHeader({
   scoring,
   change,
@@ -26,10 +18,8 @@ export function RatingArchitectHeader({
   locked: boolean;
 }) {
   const arch = scoring.architecture ?? "pillar";
-  const paradigm = scoring.paradigm ?? "weighted";
   const flatCfg = scoring.flat_config ?? { mode: "pct" as const, mandatory_policy: "flag" as const, mandatory_cap: 45, mandatory_override_grade: null };
   const stagedCfg = scoring.staged_config ?? { stages: 4, unlock_pct: 75, require_mandatory_per_stage: true };
-  const pVal = scoring.power_mean_p ?? 1;
 
   return (
     <section aria-label="Rating Architect" className="ra-header-grid">
@@ -61,46 +51,12 @@ export function RatingArchitectHeader({
               </button>
             ))}
           </div>
-        </div>
-
-        {arch === "pillar" && (
-          <div>
-            <h2>02 · Synthesis Paradigm</h2>
-            <div className="ra-pill-row" role="group" aria-label="Synthesis paradigm">
-              {PARADIGMS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className="ra-pill"
-                  aria-pressed={paradigm === m.id}
-                  disabled={locked}
-                  title={m.desc}
-                  onClick={() => change({ ...scoring, paradigm: m.id })}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <p className="help-text" style={{ marginTop: 6 }}>
-              {PARADIGMS.find((m) => m.id === paradigm)?.desc}
+          {arch !== "pillar" && (
+            <p className="help-text" role="status">
+              Not scored yet: architecture {arch}. You can save this draft; it cannot be submitted until the live engine supports it.
             </p>
-            {paradigm === "powermean" && (
-              <label className="field-label" style={{ maxWidth: 260, marginTop: 8 }}>
-                Power Mean parameter p = {pVal}
-                <input
-                  type="range"
-                  aria-label="Power Mean p"
-                  min={-2}
-                  max={2}
-                  step={0.5}
-                  value={pVal}
-                  disabled={locked}
-                  onChange={(e) => change({ ...scoring, power_mean_p: Number(e.target.value) })}
-                />
-              </label>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         {arch === "flat" && (
           <div className="ra-inline-fields">

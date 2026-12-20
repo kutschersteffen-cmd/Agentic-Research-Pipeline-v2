@@ -1,17 +1,55 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { assessApi } from "../../lib/frameworkAssess";
-import type { Scoring } from "../../lib/frameworks";
+import { useQuery } from "@tanstack/react-query";
 import { FileLink } from "../../components/FileLink";
+import { assessApi, oneDecimal, type CompanyDetail } from "../../lib/frameworkAssess";
+import type { Scoring } from "../../lib/frameworks";
 import { referenceLibraryApi } from "../../lib/referenceLibrary";
 import { ScoreLine } from "./FrameworkCompanyTabs";
 
-/** `Try it on a company`: live score line + ephemeral Glass-Box What-If Scorecard & Markdown/Print Executive Report. */
+/** One what-if: the company's score line and rules with some component scores replaced. */
+function WhatIf({ frameworkId, companyRef, scoring, base }: { frameworkId: string; companyRef: string; scoring: Scoring; base: CompanyDetail }) {
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [asked, setAsked] = useState<Record<string, number> | null>(null);
+  const shown = (id: string) => typed[id] ?? String(base.components.find((c) => c.id === id)?.score ?? "");
+  const run = () => setAsked(Object.fromEntries(scoring.components.map((c) => [c.id, shown(c.id)]).filter(([, v]) => v !== "").map(([id, v]) => [id, Number(v)])));
+  const result = useQuery({
+    queryKey: ["framework-what-if", frameworkId, companyRef, scoring, asked],
+    queryFn: () => assessApi.tryScoring(frameworkId, companyRef, scoring, asked ?? {}),
+    enabled: asked !== null,
+    retry: false,
+  });
+  const d = result.data;
+  return (
+    <div className="ra-whatif-box" aria-label="Glass-Box What-If Scorecard">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <strong style={{ fontSize: 12.5 }}>What if these component scores were different? (nothing is stored)</strong>
+        <button type="button" disabled={result.isFetching} onClick={run}>{result.isFetching ? "Evaluating…" : "Run What-If"}</button>
+      </div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {scoring.components.map((c) => (
+          <label key={c.id} className="field-label">
+            {c.name} score
+            <input type="number" min={0} max={100} step="any" value={shown(c.id)} onChange={(e) => setTyped({ ...typed, [c.id]: e.target.value })} />
+          </label>
+        ))}
+      </div>
+      {result.error && <p className="error-text" role="alert">{result.error.message}</p>}
+      {d && (
+        <div className="ra-whatif-result" aria-label="What-If result">
+          <p><strong>{d.company}</strong>: Credibility {oneDecimal(d.credibility)} · Final {oneDecimal(d.final_score)} · Grade {d.grade ?? "—"}</p>
+          <ul aria-label="What-If rules">
+            {d.rules.map((r) => <li key={r.index}>{r.text} {r.fired ? "fired" : "did not fire"}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** `Try it on a company`: the live score line under the draft's scoring, a what-if on that company, and the Markdown / Print report. */
 export function TryOnCompany({ frameworkId, scoring }: { frameworkId: string; scoring: Scoring }) {
   const [ref, setRef] = useState("");
   const [whatIfOpen, setWhatIfOpen] = useState(false);
-  const [overrideText, setOverrideText] = useState('{"ambition": 85, "levers": 75, "resources": 60, "governance": 80, "delivery": 70}');
-  const [parseError, setParseError] = useState<string | null>(null);
 
   const companies = useQuery({ queryKey: ["framework-companies", frameworkId], queryFn: () => assessApi.companies(frameworkId) });
   const tried = useQuery({
@@ -20,22 +58,6 @@ export function TryOnCompany({ frameworkId, scoring }: { frameworkId: string; sc
     enabled: ref !== "",
     retry: false,
   });
-
-  const whatIfMutation = useMutation({
-    mutationFn: (overrides: Record<string, unknown>) => referenceLibraryApi.whatIf(frameworkId, ref, overrides, scoring),
-  });
-
-  const runWhatIf = () => {
-    try {
-      const parsed = JSON.parse(overrideText) as Record<string, unknown>;
-      setParseError(null);
-      whatIfMutation.mutate(parsed);
-    } catch {
-      setParseError("What-If overrides must be valid JSON (e.g. {\"ambition\": 85}).");
-    }
-  };
-
-  const evalRes = whatIfMutation.data;
 
   return (
     <section className="card ti-card try-company">
@@ -62,75 +84,7 @@ export function TryOnCompany({ frameworkId, scoring }: { frameworkId: string; sc
 
       {tried.error && <p className="error-text" role="alert">{tried.error.message}</p>}
       {tried.data && <ScoreLine d={tried.data} />}
-
-      {ref && whatIfOpen && (
-        <div className="ra-whatif-box" aria-label="Glass-Box What-If Scorecard">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <strong style={{ fontSize: 12.5 }}>Ephemeral What-If Overrides (does not mutate Argus facts)</strong>
-            <button type="button" disabled={whatIfMutation.isPending} onClick={runWhatIf}>
-              {whatIfMutation.isPending ? "Evaluating…" : "Run What-If"}
-            </button>
-          </div>
-          <textarea
-            aria-label="What-If JSON overrides"
-            rows={3}
-            value={overrideText}
-            onChange={(e) => setOverrideText(e.target.value)}
-            style={{ width: "100%", fontFamily: "var(--font-mono, monospace)", fontSize: 12 }}
-          />
-          {parseError && <p className="error-text" role="alert">{parseError}</p>}
-          {whatIfMutation.isError && <p className="error-text" role="alert">{(whatIfMutation.error as Error).message}</p>}
-
-          {evalRes && (
-            <div className="ra-whatif-result">
-              <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "baseline" }}>
-                <span><strong>What-If Score:</strong> {evalRes.final_score}{evalRes.scale_unit}</span>
-                <span><strong>Grade:</strong> {evalRes.grade}</span>
-                <span><strong>Architecture:</strong> {evalRes.architecture} ({evalRes.paradigm})</span>
-                {evalRes.next_band_gap != null && <span className="muted">Gap to next band: +{evalRes.next_band_gap}{evalRes.scale_unit}</span>}
-              </div>
-
-              {(evalRes.mandatory_breaches ?? []).length > 0 && (
-                <p className="error-text" style={{ margin: "6px 0 0" }}>
-                  Mandatory breaches: {(evalRes.mandatory_breaches ?? []).join(", ")}
-                </p>
-              )}
-
-              {(evalRes.paradigm_comparison ?? []).length > 0 && (
-                <table className="data-table" aria-label="5-Paradigm Stress Test" style={{ marginTop: 8 }}>
-                  <thead><tr><th>Paradigm</th><th>Score</th><th>Grade</th><th>Behavior</th></tr></thead>
-                  <tbody>
-                    {(evalRes.paradigm_comparison ?? []).map((p) => (
-                      <tr key={p.paradigm}>
-                        <td><strong>{p.paradigm}</strong></td>
-                        <td>{p.score}</td>
-                        <td>{p.grade}</td>
-                        <td>{p.note}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-
-              {(evalRes.staged_staircase ?? []).length > 0 && (
-                <ul aria-label="Staged Staircase" style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12 }}>
-                  {(evalRes.staged_staircase ?? []).map((st) => (
-                    <li key={st.stage}>
-                      Stage {st.stage}: {st.passed}/{st.total} ({st.pct}%) — {st.unlocked ? "UNLOCKED" : `LOCKED (blockers: ${st.blockers.join(", ") || "prior stage"})`}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {(evalRes.glass_box_trace ?? []).length > 0 && (
-                <ul aria-label="Glass-Box Trace" style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 11.5, fontFamily: "var(--font-mono, monospace)" }}>
-                  {(evalRes.glass_box_trace ?? []).map((line, i) => <li key={i}>{line}</li>)}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      {ref && whatIfOpen && tried.data && <WhatIf frameworkId={frameworkId} companyRef={ref} scoring={scoring} base={tried.data} />}
     </section>
   );
 }

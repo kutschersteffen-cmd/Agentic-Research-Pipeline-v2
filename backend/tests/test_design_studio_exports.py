@@ -9,11 +9,11 @@ from fastapi.testclient import TestClient
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings
-from arp.domains.transition.frameworks import seed_document
-from arp.domains.transition.scoring_architectures import (
+from arp.domains.transition.framework_exports import (
     render_company_report_md,
     render_framework_spec_md,
 )
+from arp.domains.transition.frameworks import seed_document
 
 
 def test_render_framework_spec_md_includes_esma_annex_iii() -> None:
