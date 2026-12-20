@@ -601,7 +601,7 @@ export const api = {
     ),
   /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
   getExtractionResultsSummary: (runId: string) =>
-    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[] }>(
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string> }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),

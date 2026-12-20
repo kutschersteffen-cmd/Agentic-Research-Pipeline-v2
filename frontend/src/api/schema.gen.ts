@@ -3946,7 +3946,8 @@ export interface paths {
         /**
          * Get Extraction Results Summary
          * @description How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
-         *     a run page needs no result rows to show its totals.
+         *     a run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before
+         *     the first row is stored.
          */
         get: operations["get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get"];
         put?: never;
