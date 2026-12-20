@@ -218,7 +218,7 @@ def test_the_downgrade_drops_the_inputs_and_the_screening_rows(pg):
             conn.execute(text("INSERT INTO runs (run_id, run_type, status) VALUES ('r1', 'theme', 'failed')"))
             conn.execute(text("INSERT INTO run_log (run_id, stream, body) VALUES ('r1', 'screening', '{}'), ('r1', 'events', '{}')"))
             conn.execute(text("INSERT INTO run_inputs (run_id, name, body) VALUES ('r1', 'theme', '{}')"))
-        command.downgrade(alembic_config(dsn), "-1")
+        command.downgrade(alembic_config(dsn), "0030_plan_run_unique")  # below 0031_run_inputs, whatever sits on top of it
         assert current_revision(dsn) != head
         with engine.begin() as conn:
             assert conn.execute(text("SELECT to_regclass('run_inputs')")).scalar_one() is None
