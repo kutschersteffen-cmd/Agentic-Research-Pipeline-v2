@@ -172,6 +172,8 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
                 exclusion_rules: [],
                 universe_source_id: setup.values.universe_source_id,
                 data_rules: setup.values.data_rules,
+                reuse_cached_filings: true,
+                thesis_text: "",
                 lifecycle_state: latest.status === "ratified" ? "ratified" : "draft",
                 taxonomy_version: latest.version,
                 submitted_by: null,

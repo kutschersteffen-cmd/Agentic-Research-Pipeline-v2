@@ -323,13 +323,14 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       </div>
 
       {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
+      {runsQuery.isError && <p className="error-text" role="alert">Runs could not be loaded: {runsQuery.error.message}.</p>}
       {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}
 
-      {!currentRunId && runsQuery.isSuccess && (
-        <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a></p>
+      {!currentRunId && !runsQuery.isError && (
+        <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a> to watch live companies flow through the 5 stages below.</p>
       )}
 
-      {currentRunId && mode === "flow" && (
+      {mode === "flow" && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
           <div className="gb-chain">
             {STAGES.map((stage, idx) => {
@@ -395,7 +396,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      {currentRunId && mode === "matrix" && (
+      {mode === "matrix" && (
         <div className="gb-matrix-wrap" data-testid="glasbox-matrix" role="region" aria-label="Extraction matrix">
           <div className="wb-chips" role="group" aria-label="Filter companies">
             {([

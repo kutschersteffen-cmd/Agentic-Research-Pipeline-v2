@@ -153,6 +153,8 @@ export function useThemeSetup(id: string | null) {
                   data_rules: next.data_rules,
                   lifecycle_state: "draft",
                   taxonomy_version: 1,
+                  reuse_cached_filings: true,
+                  thesis_text: "",
                 },
               });
               if (res.data) {

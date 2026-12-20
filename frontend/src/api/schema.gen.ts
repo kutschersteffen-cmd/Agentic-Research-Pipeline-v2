@@ -29377,6 +29377,10 @@ export interface components {
          * @description Persisted workspace state for one taxonomy.
          */
         ThemeWorkspace: {
+            /** Authority Sources */
+            authority_sources?: {
+                [key: string]: unknown;
+            }[];
             /** Data Rules */
             data_rules?: {
                 [key: string]: unknown;
@@ -29418,8 +29422,25 @@ export interface components {
             ratified_by?: string | null;
             /** Regions Excluded */
             regions_excluded?: string[];
+            /** Research State */
+            research_state?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Reuse Cached Filings
+             * @default true
+             */
+            reuse_cached_filings: boolean;
             /** Roles */
             roles?: string[];
+            /** Schema Config */
+            schema_config?: {
+                [key: string]: unknown;
+            };
+            /** Scope Overrides */
+            scope_overrides?: {
+                [key: string]: string;
+            };
             /** Sectors Excluded */
             sectors_excluded?: string[];
             /** Sources */
@@ -29433,6 +29454,11 @@ export interface components {
              * @default 1
              */
             taxonomy_version: number;
+            /**
+             * Thesis Text
+             * @default
+             */
+            thesis_text: string;
             /** Universe Source Id */
             universe_source_id?: string | null;
             /** Updated At */
@@ -29450,6 +29476,10 @@ export interface components {
          * @description Optimistically locked update payload for `PUT /api/rd-lab/workspaces/{taxonomy_id}`.
          */
         ThemeWorkspaceUpdate: {
+            /** Authority Sources */
+            authority_sources?: {
+                [key: string]: unknown;
+            }[];
             /** Data Rules */
             data_rules?: {
                 [key: string]: unknown;
@@ -29493,8 +29523,25 @@ export interface components {
             ratified_by?: string | null;
             /** Regions Excluded */
             regions_excluded?: string[];
+            /** Research State */
+            research_state?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Reuse Cached Filings
+             * @default true
+             */
+            reuse_cached_filings: boolean;
             /** Roles */
             roles?: string[];
+            /** Schema Config */
+            schema_config?: {
+                [key: string]: unknown;
+            };
+            /** Scope Overrides */
+            scope_overrides?: {
+                [key: string]: string;
+            };
             /** Sectors Excluded */
             sectors_excluded?: string[];
             /** Sources */
@@ -29506,6 +29553,11 @@ export interface components {
              * @default 1
              */
             taxonomy_version: number;
+            /**
+             * Thesis Text
+             * @default
+             */
+            thesis_text: string;
             /** Universe Source Id */
             universe_source_id?: string | null;
         };

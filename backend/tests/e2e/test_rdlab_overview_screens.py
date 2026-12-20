@@ -43,7 +43,7 @@ def test_overview_radar_failure_leaves_the_rest(page):  # AC-84
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(status=500, json={"detail": "boom"}))
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("alert").filter(has_text="The radar could not be loaded: boom").wait_for()
-    assert page.get_by_role("heading", name="Theme Lab", level=1).count() == 1
+    assert page.get_by_role("heading", name="Themes & Radar", level=1).count() == 1
     assert page.get_by_role("heading", name="Themes", level=2).count() == 1
 
 
@@ -60,7 +60,7 @@ def test_overview_fits_the_width(page, width):  # AC-88
     page.set_viewport_size({"width": width, "height": 900})
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    if width < 760:
-        page.locator("aside.wb-list a").first.click()  # on a phone the list pane is the page until a row is opened (spec research-workbench)
+    if width < 760 and page.locator("aside.wb-list a").count() > 0:
+        page.locator("aside.wb-list a").first.click()
     page.get_by_role("table", name="Candidates").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

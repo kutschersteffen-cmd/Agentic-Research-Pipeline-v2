@@ -1,8 +1,9 @@
+import "../../../styles/argusScreens.css";
+import "../../../styles/stewardMeridian.css";
 import "../../../styles/engagements.css";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
-import { ScreenHead } from "../../../components/ScreenHead";
-import { WorkspaceDrawing } from "../../../components/WorkspaceDrawing";
+import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import type { EngagementRecord } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
 import { openIssues } from "../../../lib/engagements";
@@ -21,15 +22,11 @@ export function Engagements({ sub }: { sub: string | undefined }) {
   ];
   const failed = tab === "objectives" ? records : programmes;
   return (
-    <div className="page scr-page eng-page">
-      <ScreenHead
-        workspace={["StewardIQ", "#/stewardiq"]}
-        crumbs={[["Engagements"]]}
-        title="Engagements"
-        lead="Dialogues and objectives on every engaged company, who to engage next, and the thematic universes engagement starts from."
-        icon={<span className="scr-drawing"><WorkspaceDrawing id="stewardiq" accent={null} known fit /></span>}
-      />
-      <nav className="eng-tabs" aria-label="Engagements">
+    <section className="page scr scr-page eng-page st-meridian">
+      <ArgusScreenHead screen="StewardIQ" crumbs="Engagements">
+        <a className="st-ghost" href="#/proxybeacon/analytics">ProxyDesk</a>
+      </ArgusScreenHead>
+      <nav className="eng-tabs st-seg" aria-label="Engagements">
         {tabs.map((t) => (
           <a key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.count !== null && <span>{t.count}</span>}</a>
         ))}
@@ -38,6 +35,6 @@ export function Engagements({ sub }: { sub: string | undefined }) {
       {failed.isPending && <p className="muted" role="status">Loading…</p>}
       {tab === "objectives" && records.data && <Objectives records={records.data} />}
       {tab === "universes" && programmes.data && <Universes programmes={programmes.data} />}
-    </div>
+    </section>
   );
 }

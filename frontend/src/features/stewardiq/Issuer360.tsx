@@ -1,10 +1,11 @@
+import "../../styles/argusScreens.css";
+import "../../styles/stewardMeridian.css";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { queryKeys } from "../../lib/queryClient";
-import { ScreenHead } from "../../components/ScreenHead";
-import { WorkspaceDrawing } from "../../components/WorkspaceDrawing";
+import { ScreenHead as ArgusScreenHead } from "../../components/argus/ScreenHead";
 import { StepTabs } from "../../components/StepTabs";
 import { companyRows, companySub, filterCompanies, type CompanyFilter } from "../../lib/issuer360";
 import { Dossier } from "./Issuer360Dossier";
@@ -41,14 +42,10 @@ export function Issuer360({ params }: { params: string[] }) {
     ["votes to decide", ballots ?? "—", (ballots ?? 0) > 0],
   ];
   return (
-    <div className="page scr-page i360">
-      <ScreenHead
-        workspace={["StewardIQ", "#/stewardiq"]}
-        crumbs={[["Issuer 360"]]}
-        title="Issuer 360"
-        lead="One dossier per company: identifiers, engagements, objectives, commitments, votes and their history."
-        icon={<span className="scr-drawing"><WorkspaceDrawing id="stewardiq" accent={null} known fit /></span>}
-      />
+    <section className="page scr scr-page i360 st-meridian">
+      <ArgusScreenHead screen="StewardIQ" crumbs="Issuer 360">
+        <a className="st-ghost" href="#/proxybeacon/analytics?dashboard=preset-company-analytics">ProxyDesk Company Analysis</a>
+      </ArgusScreenHead>
       <div className="stat-tile-grid">
         {tiles.map(([label, value, amber]) => (
           <div key={label} className="stat-tile">
@@ -82,6 +79,6 @@ export function Issuer360({ params }: { params: string[] }) {
           {cuuid && <Dossier key={cuuid} cuuid={cuuid} />}
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -339,7 +339,7 @@ export function CompanyTimeline({
                 zIndex: 10,
                 pointerEvents: "none",
                 padding: "5px 10px",
-                borderRadius: 5,
+                borderRadius: 2,
                 background: C_NAVY,
                 color: "#ffffff",
                 fontSize: 12,

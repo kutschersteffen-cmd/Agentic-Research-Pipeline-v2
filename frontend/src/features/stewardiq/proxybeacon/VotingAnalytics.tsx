@@ -630,36 +630,57 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
 
   return (
     <div className="vs-studio">
-      {/* Top Dashboard Switcher Toggle Bar */}
-      <nav className="vs-dash-toggle" aria-label="Switch dashboard">
-        {draftDash && (
-          <button type="button" aria-pressed="true">
-            {draftDash.name} (Unsaved)
-          </button>
-        )}
-        {(dashboardsQ.data ?? []).map((d) => {
-          const isCurrent = !draftDash && d.dashboard_id === (activeDash?.dashboard_id ?? selectedId);
-          return (
-            <button
-              key={d.dashboard_id}
-              type="button"
-              aria-pressed={isCurrent}
-              onClick={() => {
-                setDraftDash(null);
-                setSelectedId(d.dashboard_id);
-                setStatusMsg("");
-              }}
-            >
-              {d.name}
+      {/* Top Dashboard Switcher + Right-Aligned Visuals/Table Toggle on Same Row */}
+      <div className="vs-top-switch-row">
+        <nav className="vs-dash-toggle" aria-label="Switch dashboard">
+          {draftDash && (
+            <button type="button" aria-pressed="true">
+              {draftDash.name} (Unsaved)
             </button>
-          );
-        })}
-      </nav>
+          )}
+          {(dashboardsQ.data ?? []).map((d) => {
+            const isCurrent = !draftDash && d.dashboard_id === (activeDash?.dashboard_id ?? selectedId);
+            return (
+              <button
+                key={d.dashboard_id}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => {
+                  setDraftDash(null);
+                  setSelectedId(d.dashboard_id);
+                  setStatusMsg("");
+                }}
+              >
+                {d.name}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="vs-view-toggle" role="group" aria-label="Switch between Visuals and Table view">
+          <button
+            type="button"
+            className={viewMode === "visuals" ? "active" : ""}
+            aria-pressed={viewMode === "visuals"}
+            onClick={() => setViewMode("visuals")}
+          >
+            Visuals
+          </button>
+          <button
+            type="button"
+            className={viewMode === "table" ? "active" : ""}
+            aria-pressed={viewMode === "table"}
+            onClick={() => setViewMode("table")}
+          >
+            Table
+          </button>
+        </div>
+      </div>
 
       {/* Studio Toolbar, Scope Bar, Filter Ribbon & Global KPI Strip — hidden on Company Analysis */}
       {activeDash?.dashboard_id !== "preset-company-analytics" && (
         <>
-          {/* Studio Toolbar: Builder Actions + Visuals/Table Toggle + Export Suite */}
+          {/* Studio Toolbar: Builder Actions + Export Suite */}
           <div className="pb-bar vs-toolbar">
             <div className="vs-toolbar-group">
               <button type="button" className={editable ? "vs-ghost" : undefined} onClick={handleNewDashboard}>+ New Dashboard</button>
@@ -685,25 +706,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
               )}
             </div>
 
-            <div className="vs-toolbar-group" aria-label="Display mode and export">
-              <div className="vs-view-toggle" role="group" aria-label="Switch between Visuals and Table view">
-                <button
-                  type="button"
-                  className={viewMode === "visuals" ? "active" : ""}
-                  aria-pressed={viewMode === "visuals"}
-                  onClick={() => setViewMode("visuals")}
-                >
-                  Visuals
-                </button>
-                <button
-                  type="button"
-                  className={viewMode === "table" ? "active" : ""}
-                  aria-pressed={viewMode === "table"}
-                  onClick={() => setViewMode("table")}
-                >
-                  Table
-                </button>
-              </div>
+            <div className="vs-toolbar-group vs-export-group" aria-label="Display mode and export">
               <span className="vs-export-lbl">Export:</span>
               {(["xlsx", "pptx", "docx", "pdf"] as ExportFormat[]).map((fmt) => (
                 <button
@@ -1067,11 +1070,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   </select>
                 </label>
               </div>
-              <div className="vs-toolbar-group" aria-label="Company view mode and export">
-                <div className="vs-view-toggle" role="group" aria-label="Switch between Visuals and Table view">
-                  <button type="button" className={viewMode === "visuals" ? "active" : ""} aria-pressed={viewMode === "visuals"} onClick={() => setViewMode("visuals")}>Visuals</button>
-                  <button type="button" className={viewMode === "table" ? "active" : ""} aria-pressed={viewMode === "table"} onClick={() => setViewMode("table")}>Table</button>
-                </div>
+              <div className="vs-toolbar-group vs-export-group" aria-label="Company view mode and export">
                 <span className="vs-export-lbl">Export:</span>
                 {(["xlsx", "pptx", "docx", "pdf"] as ExportFormat[]).map((fmt) => (
                   <button key={fmt} type="button" className="vs-ghost vs-mono" disabled={!activeDash || exporting !== null} onClick={() => handleExport(fmt)}>
@@ -1080,26 +1079,19 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                 ))}
               </div>
             </div>
-            {/* 0a. Company Profile (Centrally Stored Company Information) */}
+            {/* 0a. Company Header & Metadata (Centrally Stored Company Information) */}
             {profile && (
-              <article className="vs-card vs-span-2">
-                <header className="vs-card-head">
-                  <div className="vs-card-title">
-                    <h3>
-                      Company Profile — {profile.company_name}
-                      {profile.ticker && <span className="vs-cnt">{profile.ticker}</span>}
-                    </h3>
-                    <p>Centrally stored company metadata (sector, country, market cap, business model &amp; operating segments)</p>
+              <article className="vs-card vs-span-2 vs-co-card">
+                <header className="vs-co-hero">
+                  <div className="vs-co-identity">
+                    <h2 className="vs-co-name">{profile.company_name}</h2>
+                    {profile.ticker && <span className="vs-co-ticker">{profile.ticker}</span>}
                   </div>
                   <div className="vs-card-actions">
                     <span
-                      className="vs-mono"
+                      className="vs-mono vs-co-status"
                       style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "3px 10px",
-                        borderRadius: 999,
-                        border: `1px solid ${persistenceColor}`,
+                        borderColor: persistenceColor,
                         color: persistenceColor,
                         background: `color-mix(in srgb, ${persistenceColor} 8%, transparent)`,
                       }}
@@ -1109,23 +1101,45 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   </div>
                 </header>
                 <div className="vs-card-body" style={{ minHeight: "auto" }}>
-                  <dl className="vs-kpis" style={{ marginBottom: 12 }}>
-                    <div className="vs-kpi"><dt>Sector</dt><dd><strong>{profile.sector || "—"}</strong>{profile.gics_code ? ` · GICS ${profile.gics_code}` : ""}</dd></div>
-                    <div className="vs-kpi"><dt>Country / Region</dt><dd><strong>{profile.country || "—"}</strong>{profile.region ? ` (${profile.region})` : ""}</dd></div>
-                    <div className="vs-kpi"><dt>Market Cap</dt><dd className="vs-mono"><strong>{profile.market_cap || "—"}</strong></dd></div>
-                    <div className="vs-kpi"><dt>DWS Equity Footprint</dt><dd className="vs-mono"><strong>{entityHoldings.length} entities · {fundHoldings.length} funds</strong></dd></div>
+                  <dl className="vs-co-meta">
+                    <div className="vs-co-meta-item">
+                      <dt>Sector</dt>
+                      <dd>
+                        <span className="vs-co-meta-val">{profile.sector || "—"}</span>
+                        {profile.gics_code && <span className="vs-co-meta-sub">GICS {profile.gics_code}</span>}
+                      </dd>
+                    </div>
+                    <div className="vs-co-meta-item">
+                      <dt>Country / Region</dt>
+                      <dd>
+                        <span className="vs-co-meta-val">{profile.country || "—"}</span>
+                        {profile.region && <span className="vs-co-meta-sub">{profile.region}</span>}
+                      </dd>
+                    </div>
+                    <div className="vs-co-meta-item">
+                      <dt>Market Cap</dt>
+                      <dd>
+                        <span className="vs-co-meta-val vs-mono">{profile.market_cap || "—"}</span>
+                      </dd>
+                    </div>
+                    <div className="vs-co-meta-item">
+                      <dt>DWS Equity Footprint</dt>
+                      <dd>
+                        <span className="vs-co-meta-val vs-mono">{entityHoldings.length} entities · {fundHoldings.length} funds</span>
+                      </dd>
+                    </div>
                   </dl>
-                  <div className="vs-grid" style={{ gap: "12px 28px" }}>
+                  <div className="vs-co-details">
                     <div>
-                      <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 4 }}>Business Model</div>
-                      <p style={{ margin: 0, fontSize: 13 }}>{profile.business_model || "Pulls from central company master when populated."}</p>
+                      <div className="vs-co-detail-label">Business Model</div>
+                      <p className="vs-co-detail-text">{profile.business_model || "Pulls from central company master when populated."}</p>
                     </div>
                     <div>
-                      <div className="vs-mono vs-muted" style={{ fontSize: 11, textTransform: "uppercase", marginBottom: 4 }}>Operating Segments</div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      <div className="vs-co-detail-label">Operating Segments</div>
+                      <div className="vs-co-segments">
                         {(profile.segments ?? []).length > 0
-                          ? (profile.segments ?? []).map((seg) => <span key={seg} className="vs-pill">{seg}</span>)
-                          : <span className="vs-muted" style={{ fontSize: 13 }}>No operating segments populated in central store yet.</span>}
+                          ? (profile.segments ?? []).map((seg) => <span key={seg} className="vs-co-seg-chip">{seg}</span>)
+                          : <span className="vs-muted" style={{ fontSize: 12.5 }}>No operating segments populated in central store yet.</span>}
                       </div>
                     </div>
                   </div>
