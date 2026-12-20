@@ -7,11 +7,13 @@ import { FlowStepList } from "../src/components/workbench/FlowStepList";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
 import { RunsList } from "../src/components/workbench/RunsList";
+import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../src/lib/argusStudyDraft";
-import { screenMeta, WORKSPACE_DONE_WHEN } from "../src/lib/workbenchGuidance";
+import { computeStatusDots, screenMeta, WORKSPACE_DONE_WHEN } from "../src/lib/workbenchGuidance";
 import { ArgusDocuments } from "../src/pages/ArgusDocuments";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
+import { HomePage } from "../src/pages/Home";
 import type { ArgusDraft, ArgusFlow as Flow } from "../src/types";
 
 afterEach(() => {
@@ -204,5 +206,61 @@ describe("Wave 3 ArgusDocuments coverage matrix & per-company PDF dropzone", () 
 
     expect(rows[1].getAttribute("data-drop-active")).toBeNull();
     expect(uploadSpy).toHaveBeenCalledWith("flow-1", "c2", "10-K", pdf);
+  });
+});
+
+describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardIQList, Home scroll)", () => {
+  it("derives live semantic status dots from runs and inboxCount and renders them in ListPane", () => {
+    const runningDots = computeStatusDots([{ run_type: "extraction", status: "running" }], 3);
+    expect(runningDots["#/argus/glasbox"]).toBe("run");
+    expect(runningDots["#/argus/review"]).toBe("warn");
+    expect(runningDots["#/stewardship/review"]).toBe("warn");
+
+    const failedDots = computeStatusDots([{ run_type: "extraction", status: "failed" }], 0);
+    expect(failedDots["#/argus/glasbox"]).toBe("fail");
+    expect(failedDots["#/argus/runs"]).toBe("fail");
+    expect(failedDots["#/argus/review"]).toBeUndefined();
+
+    const doneDots = computeStatusDots([{ run_type: "extraction", status: "completed" }], 0);
+    expect(doneDots["#/argus/glasbox"]).toBe("done");
+
+    render(<ListPane workspace="argus" hash="#/argus/docs" onPick={() => {}} statusDots={runningDots} />);
+    const pane = screen.getByRole("complementary", { name: "Argus View" });
+    expect(pane.querySelector(".wb-proc-dot[data-state='run']")).not.toBeNull();
+    expect(pane.querySelector(".wb-proc-dot[data-state='warn']")).not.toBeNull();
+  });
+
+  it("keeps all 8 Argus screens visible in RunsList and FlowStepList and aligns StewardIQList Done-when footer", () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
+
+    const r = wrap(<RunsList selected={null} onPick={() => {}} />);
+    expect(r.container.textContent).toContain("Glasbox");
+    expect(r.container.textContent).toContain("Docs page");
+    expect(r.container.textContent).toContain("Recent runs");
+    cleanup();
+
+    const f = wrap(<FlowStepList hash="#/argus/new" onPick={() => {}} />);
+    expect(f.container.textContent).toContain("Glasbox");
+    expect(f.container.textContent).toContain("Inspector");
+    expect(f.container.querySelectorAll("ol.dot-stepper > li")).toHaveLength(6);
+    cleanup();
+
+    const s = wrap(<StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} />);
+    expect(s.container.querySelector(".wb-done-when")?.textContent).toContain(WORKSPACE_DONE_WHEN.stewardiq);
+    expect(s.container.querySelector(".wb-proc-step")).not.toBeNull();
+  });
+
+  it("wraps Home Running now table in .home-scroll", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({
+      runs: [{ run_id: "r1", run_type: "extraction", status: "running", company_count: 4, completed_count: 1, failed_count: 0, created_at: "2026-12-19T00:00:00Z" }],
+    } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
+
+    const h = wrap(<HomePage />);
+    await waitFor(() => {
+      expect(h.container.querySelector(".home-scroll table.home-table")).not.toBeNull();
+    });
   });
 });
