@@ -11,6 +11,7 @@ import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
+import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
 import { flaggedFirst, latestThemes } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
@@ -32,7 +33,6 @@ import {
 import {
   DEFAULT_FUNNEL_PARAMS,
   DEFAULT_STD_FIELDS,
-  computeSequentialCascade,
   type ActivityScopeRule,
   type AuditTrailEntry,
   type AuthoritySourceItem,
@@ -41,14 +41,16 @@ import {
   type ProposalDGraphNode,
   type ReviewQueueItem,
   type RoleMode,
-  type SchemaFieldDef,
   type ScopeIssuerRow,
+  type SchemaFieldDef,
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "../components/theme_lab/themeLabModel";
 import type { RadarTheme, Taxonomy } from "../types";
 
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
+// Glasbox rows come from the run's progress rows (spec theme-lab-real-data, slice 3); until then it lists none.
+const NO_GLASBOX_ROWS: ScopeIssuerRow[] = [];
 type UniverseSourceOption = { source_id: string; name: string; company_count: number };
 
 function parseCandidateParam(): string | null {
@@ -177,7 +179,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedSchemaFieldId, setSelectedSchemaFieldId] = useState<string | null>(null);
 
   // Step 3, 4, Glasbox & Review state
-  const [issuers, setIssuers] = useState<ScopeIssuerRow[]>([]);
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
   const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
@@ -186,7 +187,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedAuthority, setSelectedAuthority] = useState<AuthoritySourceItem | null>(null);
   const [selectedActivityRule, setSelectedActivityRule] = useState<ActivityScopeRule | null>(null);
   const [selectedSourceCitation, setSelectedSourceCitation] = useState<{ title: string; passage: string } | null>(null);
-  const [selectedIssuerForOverride, setSelectedIssuerForOverride] = useState<ScopeIssuerRow | null>(null);
 
   // Hydrate from persisted workspace JSONB on load
   useEffect(() => {
@@ -229,21 +229,16 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
 
-  const cascade = useMemo(
-    () =>
-      computeSequentialCascade({
-        issuers,
-        excludedRegions,
-        excludedSectors,
-        mcapMin,
-        mcapMax,
-        dataRules,
-        granularGraphRuleActive,
-        graphReady,
-        scopeOverrides,
-      }),
-    [issuers, excludedRegions, excludedSectors, mcapMin, mcapMax, dataRules, granularGraphRuleActive, graphReady, scopeOverrides],
-  );
+  const scope = useThemeScope(activeTheme?.taxonomy_id, selectedUniverseId, {
+    regionsExcluded: excludedRegions,
+    sectorsExcluded: excludedSectors,
+    mcapMin,
+    mcapMax,
+    dataRules,
+    scopeOverrides,
+  });
+  const exposure = useThemeExposure(activeTheme?.taxonomy_id);
+  const exposureRows = exposureTableRows(exposure, scope);
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
@@ -349,7 +344,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const launchBatchMut = useMutation({
     mutationFn: async (mode: "delta" | "full") => {
-      const inScope = issuers.filter((c) => cascade.inScopeIds.has(c.id));
+      const inScope = scope.rows.filter((c) => scope.inScopeIds.has(c.id));
       if (scopeLens === "risk") {
         const res = unwrap(
           await typedApi.POST("/api/themes/risk-runs", {
@@ -364,7 +359,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       }
       const res = await api.startThemeRun({
         taxonomy_id: activeTheme?.taxonomy_id,
-        companies: inScope.map((c) => ({ name: c.name, ticker: c.ticker })),
+        companies: inScope.map((c) => ({ company_id: c.id, name: c.name, country: c.region, sector: c.sector })),
         reuse_cached: mode === "delta",
       });
       return { runId: res.run_id, mode, companyCount: res.company_count };
@@ -515,7 +510,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const stepDots: Record<BuilderStep, DotState> = {
     1: "done",
     2: graphReady ? "done" : "idle",
-    3: cascade.inScopeIds.size > 0 ? "done" : "idle",
+    3: scope.inScopeIds.size > 0 ? "done" : "idle",
     4: activeTheme?.status === "ratified" ? "done" : "idle",
   };
   const researchDots: Record<ResearchStepNum, DotState> = {
@@ -664,7 +659,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           }}
           stepDots={stepDots}
           researchDots={researchDots}
-          glasboxDot={issuers.some((c) => c.failed) ? "warn" : "done"}
+          glasboxDot="idle"
           reviewDot={reviewQueue.some((r) => r.status === "Pending") ? "warn" : "done"}
           portfolioDot="done"
         />
@@ -1031,7 +1026,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   graphReady={graphReady}
                   onEvaluateCascade={() => {
                     setRightTab("summary");
-                    showToast(`Cascade evaluated: ${cascade.inScopeIds.size}/${issuers.length} issuers in scope ($0).`);
+                    showToast(`Cascade evaluated: ${scope.inScopeIds.size}/${scope.baseCount} issuers in scope ($0).`);
                   }}
                   authoritySources={authoritySources}
                   onToggleAuthority={(id) =>
@@ -1145,9 +1140,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
                     showToast("Schema marked Released in this draft. Save Draft to keep it.");
                   }}
-                  issuers={issuers}
-                  inScopeIds={cascade.inScopeIds}
-                  excludedReasons={cascade.excludedReasons}
+                  scope={scope}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onToggleScopeOverride={(issuerId, currentlyIn) => {
                     const prev = scopeOverrides;
                     setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
@@ -1156,19 +1151,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       () => setScopeOverrides(prev),
                     );
                   }}
-                  onToggleDocClass={(issuerId) =>
-                    setIssuers((prev) =>
-                      prev.map((c) =>
-                        c.id === issuerId ? { ...c, docClass: c.docClass === "MNPI" ? "Public" : "MNPI" } : c,
-                      ),
-                    )
-                  }
                   onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
                   launchingBatch={launchBatchMut.isPending}
-                  onSelectIssuerForOverride={(co) => {
-                    setSelectedIssuerForOverride(co);
-                    setRightTab("audit");
-                  }}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1186,7 +1170,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
                   readOnly={readOnly}
-                  issuers={issuers}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1201,7 +1186,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             {screen === "glasbox" && (
               <div className="tl-pd-pad">
                 <ThemeLabGlasboxPane
-                  issuers={issuers}
+                  issuers={NO_GLASBOX_ROWS}
                   activeRun={activeRunBanner}
                 />
               </div>
@@ -1256,11 +1241,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           onSelectTab={setRightTab}
           activeTheme={activeTheme}
           isGlasbox={screen === "glasbox"}
-          issuers={issuers}
           selectedUniverseName={selectedUniverseName}
-          cascadeSteps={cascade.steps}
-          inScopeCount={cascade.inScopeIds.size}
-          totalUniverseCount={issuers.length}
+          cascadeSteps={scope.steps}
+          inScopeCount={scope.inScopeIds.size}
+          totalUniverseCount={scope.baseCount}
           regionsExcludedCount={excludedRegions.length}
           sectorsExcludedCount={excludedSectors.length}
           mcapMin={mcapMin}
@@ -1272,27 +1256,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           selectedSourceCitation={selectedSourceCitation}
           selectedCandidateLabel={selectedCandidate?.label ?? null}
           selectedCandidateTheme={selectedCandidate ?? undefined}
-          selectedIssuerForOverride={selectedIssuerForOverride}
+          selectedIssuerForOverride={null}
           readOnly={readOnly}
-          // Local only: replace with POST .../override when issuers come from the API (spec theme-lab-real-data).
-          onSaveOverride={(issuerId, bucket, rationale) => {
-            const co = issuers.find((c) => c.id === issuerId);
-            setIssuers((prev) =>
-              prev.map((c) => (c.id === issuerId ? { ...c, exposureBucket: bucket } : c)),
-            );
-            setAuditEntries((prev) => [
-              {
-                id: `aud_${Date.now()}`,
-                timestamp: new Date().toISOString().slice(11, 19),
-                actor: role,
-                target: co?.name ?? issuerId,
-                action: `Override → ${bucket}`,
-                rationale,
-              },
-              ...prev,
-            ]);
-            showToast(`Saved audited override for ${co?.name ?? issuerId}.`);
-          }}
+          // The override form opens from Step 4 once it saves through POST .../override (spec theme-lab-real-data, slice 2).
+          onSaveOverride={() => undefined}
           auditEntries={auditEntries}
         />
       </div>

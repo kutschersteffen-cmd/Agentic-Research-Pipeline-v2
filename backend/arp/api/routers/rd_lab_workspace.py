@@ -11,6 +11,7 @@ from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
+    CascadeCompany,
     ForkDraftRequest,
     GovernanceError,
     OverrideRequest,
@@ -30,6 +31,7 @@ from arp.domains.rd_lab.public import (
     ThemeWorkspaceStore,
     ThemeWorkspaceUpdate,
     UniverseSourcesResponse,
+    UnknownUniverseSource,
     WorkspaceConflictError,
     build_redacted_export,
     build_stewardship_cohort,
@@ -42,6 +44,7 @@ from arp.domains.rd_lab.public import (
     record_override,
     snapshot_repo_for,
     submit_for_review,
+    universe_source_companies,
 )
 from arp.research.taxonomy_sources.discovery import discover_authority_sources, rank_authority_sources
 from arp.runtime.schedulers import get_web_search_client
@@ -80,6 +83,19 @@ def list_universe_sources(
         portfolio_store.list_portfolios(),
         settings.runs_dir / "_universes",
     )
+
+
+@router.get("/universe-sources/{source_id}/companies", response_model=list[CascadeCompany])
+def list_universe_source_companies(
+    source_id: str,
+    settings: Settings = Depends(settings_dep),
+    portfolio_store: PortfolioStore = Depends(get_portfolio_store),
+) -> list[CascadeCompany]:
+    """The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take."""
+    try:
+        return universe_source_companies(portfolio_store, settings.runs_dir / "_universes", source_id)
+    except UnknownUniverseSource as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
 
 
 @router.get("/workspaces/{taxonomy_id}", response_model=ThemeWorkspace)

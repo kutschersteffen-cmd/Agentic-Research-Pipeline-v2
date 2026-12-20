@@ -71406,6 +71406,53 @@
     ]
    }
   },
+  "/api/rd-lab/universe-sources/{source_id}/companies": {
+   "get": {
+    "description": "The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take.",
+    "operationId": "list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "source_id",
+      "required": true,
+      "schema": {
+       "title": "Source Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CascadeCompany"
+         },
+         "title": "Response List Universe Source Companies Api Rd Lab Universe Sources  Source Id  Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Universe Source Companies",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/rd-lab/workspaces/{taxonomy_id}": {
    "get": {
     "operationId": "get_workspace_api_rd_lab_workspaces__taxonomy_id__get",

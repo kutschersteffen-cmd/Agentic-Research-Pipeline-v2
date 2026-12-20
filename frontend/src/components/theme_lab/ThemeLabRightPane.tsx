@@ -7,6 +7,8 @@ import type {
   AuthoritySourceItem,
   CascadeStepResult,
   ProposalDGraphNode,
+  ExposureBucket,
+  ExposureRow,
   ScopeIssuerRow,
 } from "./themeLabModel";
 
@@ -33,9 +35,9 @@ export interface ThemeLabRightPaneProps {
   selectedSourceCitation: { title: string; passage: string } | null;
   selectedCandidateLabel: string | null;
   selectedCandidateTheme?: RadarTheme;
-  selectedIssuerForOverride: ScopeIssuerRow | null;
+  selectedIssuerForOverride: ExposureRow | null;
   readOnly: boolean;
-  onSaveOverride: (issuerId: string, bucket: ScopeIssuerRow["exposureBucket"], rationale: string) => void;
+  onSaveOverride: (issuerId: string, bucket: ExposureBucket, rationale: string) => void;
   auditEntries: AuditTrailEntry[];
 }
 
@@ -67,7 +69,7 @@ export function ThemeLabRightPane({
   auditEntries,
 }: ThemeLabRightPaneProps) {
   const [authSectionIdx, setAuthSectionIdx] = useState(0);
-  const [overrideBucket, setOverrideBucket] = useState<ScopeIssuerRow["exposureBucket"]>("Pure Play");
+  const [overrideBucket, setOverrideBucket] = useState<ExposureBucket>("High");
   const [overrideRationale, setOverrideRationale] = useState("");
   const [gbRightTab, setGbRightTab] = useState<"waterfall" | "done">("waterfall");
 
@@ -395,9 +397,9 @@ export function ThemeLabRightPane({
                   className="tl-pd-select"
                   value={overrideBucket}
                   disabled={readOnly}
-                  onChange={(e) => setOverrideBucket(e.target.value as ScopeIssuerRow["exposureBucket"])}
+                  onChange={(e) => setOverrideBucket(e.target.value as ExposureBucket)}
                 >
-                  {(["Pure Play", "Leader", "Enabler", "Transition", "Excluded"] as const).map((b) => (
+                  {(["High", "Medium", "Low", "None"] as const).map((b) => (
                     <option key={b} value={b}>
                       {b}
                     </option>
