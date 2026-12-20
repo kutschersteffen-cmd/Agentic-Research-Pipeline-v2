@@ -15,10 +15,11 @@ from the evidence alone which reading is right, or give the right value if \
 neither is.
 
 Settle only values[0], the value the disagreement is about. Set settled=true \
-only when the evidence decides it; then value is the settled value in the \
-field's unit (null when the evidence shows it is not disclosed), raw_value_text \
-the figure as printed, unit_text its unit and scale as stated (e.g. "USD \
-million"), and citations back it with quotes that \
+only when the evidence decides it; then value is the settled number as printed \
+(null when the evidence shows it is not disclosed), never converted or scaled: \
+the app converts it. raw_value_text is the figure as printed, unit_text its \
+unit and scale as stated (e.g. "USD million"), and citations back it with \
+quotes that \
 are EXACT, VERBATIM substrings of the evidence, tagged with their doc_id and \
 passage_id. A settled value without such a citation is not applied. When the \
 evidence does not decide it, set settled=false and explain why in notes. Do not \

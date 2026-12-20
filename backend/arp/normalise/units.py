@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
@@ -52,8 +52,22 @@ def _scales() -> dict[str, tuple[float, bool]]:
     return {_norm(r["word"]): (float(r["factor"]), r["ambiguous"] == "1") for r in _read(SCALE_TABLE)}
 
 
+# Megatonnes are told from metric tons by the case of "M": "Mt" is megatonnes, "MT" and "mt" (the US "metric ton")
+# are not. A spelling that differs from the table's in case is ambiguous, never a million times too big.
+_CASE_GUARDED = {"mt", "mtco2e"}
+
+
 def lookup_unit(text: str) -> UnitInfo | None:
-    return _units().get(_norm(text))
+    key = _norm(text)
+    info = _units().get(key)
+    if info is not None and key in _CASE_GUARDED and re.sub(r"\s+", " ", text).strip() not in _guarded_spellings():
+        return replace(info, ambiguous=True)
+    return info
+
+
+@cache
+def _guarded_spellings() -> frozenset[str]:
+    return frozenset(r["alias"] for r in _read(UNITS_TABLE) if _norm(r["alias"]) in _CASE_GUARDED)
 
 
 def lookup_scale(word: str) -> tuple[float, bool] | None:
