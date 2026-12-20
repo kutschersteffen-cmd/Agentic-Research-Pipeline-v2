@@ -65,7 +65,7 @@ def env(tmp_path, pg):
     store.store("ck1", key_kind="file", parser_version="p1", source_suffix=".pdf", byte_size=1, text=TEXT, page_breaks=[])
     settings = Settings(schema_registry_dir=tmp_path / "reg")
     rs.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))
-    (rs.run_dir("ext1") / "schema.json").write_text(_schema().model_dump_json())
+    rs.put_input("ext1", "schema", _schema().model_dump(mode="json"))
     rs.append_review_item("ext1", {
         "item_key": KEY, "issuer_key": "ISS1", "company_id": "C1", "name": "Acme", "field_id": "f1",
         "period_end": "2024-12-31", "field": FIELD, "route_reasons": FIELD["route_reasons"],
@@ -186,7 +186,7 @@ def test_source_page_endpoint(env):
 
 
 def _high_risk(rs):
-    (rs.run_dir("ext1") / "schema.json").write_text(_schema(high_risk=True).model_dump_json())
+    rs.put_input("ext1", "schema", _schema(high_risk=True).model_dump(mode="json"))
 
 
 def test_blind_view_hides_first_decision(env):
@@ -230,7 +230,7 @@ def test_snapshot_reopens_identical_after_field_definition_change(env):
     c = _client()
     first = c.get(f"/api/review/runs/ext1/snapshots/{sid}")
     assert first.status_code == 200 and first.headers["content-type"] == "application/json"
-    (rs.run_dir("ext1") / "schema.json").write_text(_schema("New wording", high_risk=True).model_dump_json())
+    rs.put_input("ext1", "schema", _schema("New wording", high_risk=True).model_dump(mode="json"))
     again = c.get(f"/api/review/runs/ext1/snapshots/{sid}")
     assert again.content == first.content
     assert json.loads(again.content)["field_definition"]["description"] == "Direct emissions"
@@ -278,7 +278,7 @@ def test_results_carry_the_run_schemas_field_names(env):
     assert _client().get("/api/extraction/runs/ext1/results").json()["results"][0]["field_names"] == {"f1": "Scope 1"}
     rs.save_manifest(RunManifest(run_id="ext2", run_type="extraction"))
     rs.save_companies("ext2", [CompanyRef(company_id="C1", name="Acme")])
-    (rs.run_dir("ext2") / "schema.json").write_text(_schema().model_dump_json())
+    rs.put_input("ext2", "schema", _schema().model_dump(mode="json"))
     rs.append_result("ext2", {"company_id": "C1", "name": "Acme", "run_id": "ext2", "fields": [], "_key": "C1"})
     [row] = _client().get("/api/extraction/companies/C1/results").json()["results"]
     assert row["field_names"] == {"f1": "Scope 1"}

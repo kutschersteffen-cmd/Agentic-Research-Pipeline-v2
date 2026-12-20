@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from types import SimpleNamespace
 
 from arp import catalog
@@ -31,7 +30,7 @@ def test_catalog_lists_every_kind_with_what_uses_it(tmp_path, pg):
     tax = taxonomy.create("Grid", ThemeDefinition(name="Grid", description="grid"), DerivationMethod.LLM_DRAFT)
     theme_run = JobManager(rs).create_run("theme", {"universe_path": universe, "taxonomy_id": tax.taxonomy_id, "taxonomy_version": 1}, 1).run_id
     extraction = JobManager(rs).create_run("extraction", {}, 1).run_id
-    (rs.run_dir(extraction) / "inputs.json").write_text(json.dumps({"universe_path": universe}))
+    rs.put_input(extraction, "inputs", {"universe_path": universe})
 
     out = catalog.catalog(runs_dir=settings.runs_dir, run_store=rs, taxonomy=taxonomy,
                           reports=_Reports())

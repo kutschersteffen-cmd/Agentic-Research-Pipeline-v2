@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { SignalChart } from "../workbench/SignalChart";
 import type { RadarTheme, Taxonomy } from "../../types";
 import type {
@@ -37,6 +37,8 @@ export interface ThemeLabRightPaneProps {
   readOnly: boolean;
   onSaveOverride: (issuerId: string, bucket: ScopeIssuerRow["exposureBucket"], rationale: string) => void;
   auditEntries: AuditTrailEntry[];
+  /** The grip on the pane's left edge. */
+  grip?: ReactNode;
 }
 
 /** Zone 3 docked Right Panel (Summary | Node | Source | Audit + Glasbox Pipeline Waterfall) with full Proposal D parity. */
@@ -65,6 +67,7 @@ export function ThemeLabRightPane({
   readOnly,
   onSaveOverride,
   auditEntries,
+  grip,
 }: ThemeLabRightPaneProps) {
   const [authSectionIdx, setAuthSectionIdx] = useState(0);
   const [overrideBucket, setOverrideBucket] = useState<ScopeIssuerRow["exposureBucket"]>("Pure Play");
@@ -91,6 +94,7 @@ export function ThemeLabRightPane({
     ];
     return (
       <aside className="tl-pd-right" aria-label="Theme Lab inspector panel">
+        {grip}
         <div className="tl-pd-right-head">
           <h3>PIPELINE</h3>
           <div className="tl-pd-seg" role="tablist" aria-label="Pipeline inspector tabs">
@@ -180,6 +184,7 @@ export function ThemeLabRightPane({
 
   return (
     <aside className="tl-pd-right" aria-label="Theme Lab inspector panel">
+      {grip}
       <div className="tl-pd-right-head">
         <div className="tl-pd-rtabs" role="tablist" aria-label="Inspector tabs">
           {(["summary", "node", "source", "audit"] as RightTab[]).map((t) => (
@@ -255,7 +260,7 @@ export function ThemeLabRightPane({
                   </span>
                 </div>
               ))}
-              <div className="tl-pd-kv" style={{ borderTop: "1px solid var(--pd-line)", paddingTop: 6 }}>
+              <div className="tl-pd-kv" style={{ borderTop: "1px solid var(--arp-line)", paddingTop: 6 }}>
                 <span style={{ fontWeight: 600 }}>Net In-Scope Issuers</span>
                 <span className="val">
                   <strong>

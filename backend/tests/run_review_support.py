@@ -60,7 +60,7 @@ def seed_run(rs: RunStore, schema: DataPointSchema, run_id: str = RUN, *, create
                                  **({"created_at": created_at} if created_at else {})))
     rs.save_companies(run_id, [CompanyRef(company_id="a", name="Alpha"), CompanyRef(company_id="b", name="Beta")])
     (rs.run_dir(run_id)).mkdir(parents=True, exist_ok=True)
-    (rs.run_dir(run_id) / "schema.json").write_text(schema.model_dump_json())
+    rs.put_input(run_id, "schema", schema.model_dump(mode="json"))
     keys = {}
     for key, name in (("a", "Alpha"), ("b", "Beta")):
         fields = [{"field_id": "f1", "field_name": "Scope 1", "value": 100.0, "confidence": 0.9, "period_end": PERIOD, "route": "review",

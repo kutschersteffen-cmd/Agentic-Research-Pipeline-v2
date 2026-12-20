@@ -33,8 +33,11 @@ def _decision(field_id, kind, reason, *, corrected=None, citation=None):
 
 
 class StubStore:
-    def __init__(self, rows, tmp_path=None):
-        self.rows, self.tmp_path = rows, tmp_path
+    def __init__(self, rows, tmp_path=None, schema=None):
+        self.rows, self.tmp_path, self.schema = rows, tmp_path, schema
+
+    def get_input(self, run_id, name):
+        return self.schema if name == "schema" else None
 
     def read_results(self, run_id):
         return self.rows
@@ -94,7 +97,7 @@ def test_run_replays_field_evidence_and_reports_recall(tmp_path, monkeypatch):
     monkeypatch.setattr(retrieval, "_registry", lambda documents_dir, settings: Registry())
     field = FieldDefinition(field_id="scope1", name="Scope 1", description="Scope 1 GHG emissions", data_type=FieldDataType.NUMBER,
                             extraction_instructions="", seed_keywords=["scope 1", "emissions"])
-    (tmp_path / "schema.json").write_text(DataPointSchema(name="ghg", fields=[field]).model_dump_json())
+    schema = DataPointSchema(name="ghg", fields=[field]).model_dump(mode="json")
     rows = [{"company_id": "acme", "issuer_key": ISSUER, "fields": [
         {"field_id": "scope1", "citations": [
             _cite("d1", start, start + 40, span_text=text[start:start + 40]),
@@ -105,7 +108,7 @@ def test_run_replays_field_evidence_and_reports_recall(tmp_path, monkeypatch):
     ]}]
     settings = Settings(hybrid_retrieval_enabled=False, rerank_enabled=False)
     report = asyncio.run(run_retrieval_eval(
-        StubStore(rows, tmp_path), "run", [_decision("scope1", DecisionKind.APPROVE, DecisionReason.CONFIRMED)],
+        StubStore(rows, tmp_path, schema), "run", [_decision("scope1", DecisionKind.APPROVE, DecisionReason.CONFIRMED)],
         documents_dir=tmp_path, settings=settings,
     ))
     assert report["gold_spans"] == 2 and report["stale_spans"] == 2 and report["fields_ranked"] == 1

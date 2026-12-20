@@ -4,7 +4,6 @@ computes for the same match, so the run's exposure page and these rows never dis
 
 from __future__ import annotations
 
-import json
 import uuid
 from dataclasses import dataclass
 
@@ -105,8 +104,8 @@ def _lookup(session: Session, run_store, run_id: str, taxonomy: tuple[str, int])
     nodes = session.execute(select(node.activity_id, node.node_id).where(
         node.taxonomy_id == taxonomy[0], node.taxonomy_version == taxonomy[1], node.activity_id.is_not(None),
         node.status != "rejected"))
-    theme_path = run_store.run_dir(run_id) / "theme.json"
-    activities = json.loads(theme_path.read_text())["activities"] if theme_path.exists() else []
+    theme = run_store.get_input(run_id, "theme")
+    activities = theme["activities"] if theme is not None else []
     return _Lookup(companies=refs, nodes=dict(nodes.all()),
                    tiers={a["activity_id"]: a.get("tier", "core") for a in activities})
 

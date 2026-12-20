@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { queryKeys } from "../../lib/queryClient";
@@ -16,6 +16,8 @@ interface Props {
   inboxCount: number;
   role: string;
   onClose?: () => void;
+  /** The grip on the pane's left edge. */
+  grip?: ReactNode;
 }
 
 const PIPELINE_STAGES: [Stage, string, string, string][] = [
@@ -42,7 +44,7 @@ function avgStageSec(progress: RunProgress | undefined, stage: Stage): number | 
 /** Zone 3 — Reference Prototype B (arpv2_workbench_v2.html) Right Evidence / Context Pane (340px default, resizable).
  * Adapts contextually: Glasbox displays live Stage Timing Waterfall + Completed landing list;
  * Review displays docked Evidence & Decision box + source viewer guide. */
-export function ArgusMeridianRightPane({ hash = "", runs, drafts, activeRun, inboxCount, role, onClose }: Props) {
+export function ArgusMeridianRightPane({ hash = "", runs, drafts, activeRun, inboxCount, role, onClose, grip }: Props) {
   const isGlasbox = /^#\/argus\/glasbox/.test(hash);
   const isReview = /^#\/argus\/review/.test(hash);
   const [tab, setTab] = useState<RightTab>(isGlasbox ? "pipeline" : "summary");
@@ -97,6 +99,7 @@ export function ArgusMeridianRightPane({ hash = "", runs, drafts, activeRun, inb
 
   return (
     <aside className="ag-pd-right" aria-label="Live context inspector">
+      {grip}
       <div className="ag-pd-right-head">
         <h3>{heading}</h3>
         <div className="ag-pd-rtabs" role="tablist" aria-label="Inspector view">

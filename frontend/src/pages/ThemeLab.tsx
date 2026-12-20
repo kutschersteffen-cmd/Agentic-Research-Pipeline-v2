@@ -5,7 +5,9 @@ import { useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
+import { PaneGrip } from "../components/workbench/PaneGrip";
 import { SignalChart } from "../components/workbench/SignalChart";
+import { PANE_MAX, PANE_MIN, usePaneWidth } from "../lib/paneWidth";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -87,6 +89,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
   const showPanel = useContext(PanelShowContext);
   const qc = useQueryClient();
+  const rightPane = usePaneWidth("rdLab");
 
   // Live backend queries
   const taxonomiesQ = useQuery({
@@ -537,7 +540,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   };
 
   return (
-    <div className="tl-pd" data-role={role}>
+    <div className="tl-pd" data-role={role} style={{ ["--tl-right-w" as string]: `${rightPane.width}px` }}>
       {/* Calm 52px Meridian Topbar */}
       <header className="tl-pd-topbar">
         <div className="tl-pd-brand">
@@ -1280,6 +1283,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           selectedAuthority={selectedAuthority}
           selectedActivityRule={selectedActivityRule}
           selectedSourceCitation={selectedSourceCitation}
+          grip={<PaneGrip label="Resize inspector panel" side="left" value={rightPane.width} min={PANE_MIN} max={PANE_MAX} onChange={rightPane.setWidth} onReset={rightPane.reset} />}
           selectedCandidateLabel={selectedCandidate?.label ?? null}
           selectedCandidateTheme={selectedCandidate ?? undefined}
           selectedIssuerForOverride={selectedIssuerForOverride}

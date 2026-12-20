@@ -34,7 +34,7 @@ def _store_preset_run(run_store, companies: list[CompanyRef] | None, records: li
     run_id = JobManager(run_store).create_run("extraction", {"schema_id": SCHEMA_ID}, len(records)).run_id
     if companies is not None:
         run_store.save_companies(run_id, companies)
-    (run_store.run_dir(run_id) / "schema.json").write_text(build_transition_plan_schema().model_dump_json())
+    run_store.put_input(run_id, "schema", build_transition_plan_schema().model_dump(mode="json"))
     replace_results(run_store, run_id, records)
     return run_id
 

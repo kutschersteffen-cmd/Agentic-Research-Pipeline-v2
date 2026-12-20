@@ -1,7 +1,6 @@
 """Argus step 4's Retry: one failed company re-runs inside the same run, on the flow's current kept files."""
 
 import asyncio
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +9,7 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.flows import FlowStore
 from arp.config import Settings
+from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration import resume
 from arp.runtime import job_kinds
@@ -72,7 +72,7 @@ def resumed(monkeypatch, run_store):
         await asyncio.sleep(seen["delay"])
         seen["calls"].append(company_ids)
         seen["errors"] = run_store.read_errors(run_id)
-        seen["only"] = json.loads((run_store.run_dir(run_id) / "only_documents.json").read_text())
+        seen["only"] = run_store.get_input(run_id, "only_documents")
         if seen["fail"]:
             raise RuntimeError("model setup failed")
         return run_id
@@ -94,9 +94,9 @@ def flow(client, settings, run_store, tmp_path):
                                         status="partially_completed", failed_count=1, completed_count=1))
     companies = [CompanyRef(company_id="aapl", name="Apple Inc"), CompanyRef(company_id="msft", name="Microsoft Corporation")]
     run_store.save_companies("extraction_r", companies)
-    run_dir = run_store.run_dir("extraction_r")
-    (run_dir / "start_request.json").write_text(json.dumps({"profile": "custom", "companies": [c.model_dump(mode="json") for c in companies]}))
-    (run_dir / "only_documents.json").write_text(json.dumps({"aapl": ["old"], "msft": ["m"]}))
+    run_store.put_input("extraction_r", "start_request", {"profile": "custom", "companies": [c.model_dump(mode="json") for c in companies]})
+    run_store.put_input("extraction_r", "step_settings", StepSettings.effective(Settings()).model_dump(mode="json"))
+    run_store.put_input("extraction_r", "only_documents", {"aapl": ["old"], "msft": ["m"]})
     run_store.append_result("extraction_r", {"_key": "msft", "company_id": "msft", "name": "Microsoft Corporation", "fields": []})
     run_store.append_error("extraction_r", {"key": "aapl", "error": "No text could be read from old.pdf", "document_problem": True})
     FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: (setattr(f, "run_id", "extraction_r"), setattr(f, "step", 4)))
