@@ -12,6 +12,7 @@
 .ctx-head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head p { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head > .ctx-actions, .ctx-head > .ctx-chart { flex: 1 1 100%; min-width: 0; }
+.ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 5px; color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
 
@@ -36,3 +37,24 @@
 .ctx-trace { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
 .ctx-trace li { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); }
 .ctx-trace .mono { color: var(--arp-ink); }
+/* The call the agent is on: a wash and a blue time, no cursor. */
+.ctx-trace .ctx-trace-live { background: var(--arp-run-wash); }
+.ctx-trace .ctx-trace-live > .mono:first-child { color: var(--arp-run); }
+.ctx-reasons { margin: 0; padding: 8px 16px; list-style: none; font-size: 13px; }
+.ctx-reasons li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); }
+
+/* A source in the Source tab (a document page, a fact trail, a report preview), padded like the other tabs, with `Close source` at its end.
+   The tab scrolls, so the document's own panel sizing goes. */
+.ctx-body :is(.source-panel-in-panel, .trail-panel, .preview-source) { box-sizing: border-box; padding: 16px; }
+.source-panel.source-panel-in-panel { position: static; flex: 1 0 auto; height: auto; max-height: none; background: none; border: 0; border-radius: 0; }
+.source-panel-in-panel :is(.source-page, .source-text) { flex: none; overflow: visible; }
+.source-panel-in-panel .source-text { max-height: 60vh; overflow: auto; }
+.source-panel-in-panel .source-panel-iframe { flex: 1 1 auto; min-height: 40vh; }
+.source-panel-close { display: block; align-self: flex-start; margin-top: 16px; }
+
+/* A named tab's content (spec research-workbench, decision 9). */
+.ctx-pane { box-sizing: border-box; display: grid; gap: 12px; padding: 16px; }
+.ctx-body .pb-source { padding: 16px; }
+
+/* The button in a table row's first cell: it opens the row in the panel, so the row can be reached from the keyboard. */
+table button.row-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }

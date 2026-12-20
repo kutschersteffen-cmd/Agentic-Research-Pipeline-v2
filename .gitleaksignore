@@ -14,3 +14,39 @@ b9fa36b752d8cdb21467f5a1aefc26823268fce8:backend/tests/db/test_importer.py:gener
 # so an entry added in a PR stops matching after the merge and main goes red. For a false positive in a
 # PR, put `# gitleaks:allow` at the end of the flagged line instead. Add a line here only for a commit
 # already on main.
+
+# Design Studio Reference Library indicator keys ("key": "tpi_mq_...") — not secrets
+dd75a616ebf0e87d9bbf7a1f178094e8cd3dc7ec:backend/arp/domains/transition/scoring_architectures.py:generic-api-key:177
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:354
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:401
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:516
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:613
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:769
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:790
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:836
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:857
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:878
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:920
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1025
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1046
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1088
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1109
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1151
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1172
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1214
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1298
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1319
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1352
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1730
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1751
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1814
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1835
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1928
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:1980
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2001
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2026
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2160
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2249
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2598
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2691
+98d9726ef4d7bc9f4a77949e2d072c11723d0d5f:backend/arp/domains/transition/data/reference_catalog.json:generic-api-key:2922

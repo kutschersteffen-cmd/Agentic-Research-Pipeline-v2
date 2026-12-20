@@ -12,22 +12,24 @@ from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import blob_store_dep, get_llm_client, get_run_store, settings_dep
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.run_scheduling import schedule_job
 from arp.core.zip_guard import check_zip
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import run_alive
+from arp.job_runtime.jobs import job_alive
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
+from arp.rfp.stewardship_library import seed_dws_stewardship_library
 from arp.rfp.text import has_figures, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
     RfpApproveIn,
     RfpAssigneeIn,
+    RfpAutofillIn,
     RfpDocumentEdit,
     RfpDocumentOut,
     RfpLibraryEntryEdit,
@@ -35,6 +37,7 @@ from arp.schemas.rfp import (
     RfpLibraryImportOut,
     RfpProjectOut,
     RfpProjectSummary,
+    RfpStewardshipSyncOut,
 )
 
 router = APIRouter(prefix="/api/rfp", tags=["rfp"])
@@ -95,6 +98,13 @@ async def import_library(files: list[UploadFile] = File(...), llm=Depends(get_ll
         loaded.append((PurePath(f.filename).name, data))
     imported, dropped = await store.import_library(loaded, llm)
     return RfpLibraryImportOut(imported=imported, dropped=dropped)
+
+
+@router.post("/library/sync-stewardship", response_model=RfpStewardshipSyncOut, dependencies=[Depends(_approver)])
+def sync_stewardship_library() -> RfpStewardshipSyncOut:
+    """Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls)."""
+    counts = seed_dws_stewardship_library()
+    return RfpStewardshipSyncOut(**counts)
 
 
 @router.put("/library/{entry_id}", response_model=RfpLibraryEntryOut, dependencies=[Depends(_approver)])
@@ -201,13 +211,14 @@ async def create_project(
     file: UploadFile = File(...),
     investor: str = Form(..., min_length=1),
     due_date: date | None = Form(None),
+    include_live_stewardship: bool = Form(False),
     user: Principal = Depends(current_user),
     blobs=Depends(blob_store_dep),
     settings=Depends(settings_dep),
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Stores the investor's file unchanged and starts finding and auto-filling its questions in the background."""
-    suffix = _suffix(file.filename)
+    _suffix(file.filename)  # 400 for a file that is not .docx or .xlsx
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
@@ -226,11 +237,8 @@ async def create_project(
             created["id"] = p.id
         return run_id
 
-    async def run(run_id, llm, verifier) -> None:
-        await store.detect_and_fill(created["id"], data, suffix, llm, verifier, settings)
-        JobManager(run_store).finish_run(run_id)
-
-    schedule_llm_run(create_fn=create, run=run)
+    schedule_job("rfp_detect", create_fn=create, settings=settings, run_store=run_store,
+                 params=lambda _run_id: {"project_id": created["id"], "include_live_stewardship": include_live_stewardship})
     return get_project(created["id"])
 
 
@@ -242,43 +250,30 @@ def get_project(project_id: int) -> RfpProjectOut:
 
 @router.post("/projects/{project_id}/autofill", response_model=RfpProjectOut)
 async def autofill_project(
-    project_id: int, settings=Depends(settings_dep), run_store=Depends(get_run_store), blobs=Depends(blob_store_dep)
+    project_id: int,
+    body: RfpAutofillIn | None = None,
+    settings=Depends(settings_dep),
+    run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
     (its detection failed) finds them first."""
+    live = bool(body.include_live_stewardship) if body is not None else False
     # One transaction with the project row locked from the check to the new run_id, so two quick clicks start one run.
     with transaction() as s:
         p = s.get(m.RfpProject, project_id, with_for_update=True)
         if p is None:
             raise HTTPException(404, "RFP project not found")
-        if p.run_status in ("detecting", "drafting") and run_alive(run_store, p.run_id):
+        if p.run_status in ("detecting", "drafting") and job_alive(run_store.dsn, p.run_id):
             raise HTTPException(409, "This RFP is still being processed.")
         redetect = not store.questions_of(s, project_id)
-        filename, key = p.filename, p.content_key
 
         def create() -> str:
             run_id = JobManager(run_store).create_run("rfp", {"project_id": project_id}, 0).run_id
             p.run_status, p.run_id = ("detecting" if redetect else "drafting"), run_id
             return run_id
 
-        async def run(run_id, llm, verifier) -> None:
-            if redetect:  # the original is fetched here, after the project row lock is released
-                try:
-                    data = blobs.get(key)
-                except Exception:
-                    store.set_run_status(project_id, "failed")
-                    raise
-                await store.detect_and_fill(project_id, data, _suffix(filename), llm, verifier, settings)
-            else:
-                try:
-                    await store.autofill(project_id, llm, verifier, settings)
-                    store.set_run_status(project_id, "done")
-                except Exception:
-                    store.set_run_status(project_id, "failed")
-                    raise
-            JobManager(run_store).finish_run(run_id)
-
-        schedule_llm_run(create_fn=create, run=run)
+        schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
+                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live})
     return get_project(project_id)
 
 

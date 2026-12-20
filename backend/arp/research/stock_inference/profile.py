@@ -46,11 +46,13 @@ def description_chunks(documents: list[SourceDocument]) -> list[DocumentChunk]:
 
 
 async def discover_missing(stocks: list[InferStock], settings: Settings) -> None:
-    from arp.discovery.pipeline import run_discovery
+    from arp.discovery.pipeline import create_discovery_run
+    from arp.job_runtime.jobs import run_as_job
     from arp.storage.run_store import RunStore
 
     run_store = RunStore(require_dsn(settings), settings.runs_dir)
-    await run_discovery([_ref(s) for s in stocks], settings=settings, run_store=run_store)
+    companies = [_ref(s) for s in stocks]
+    await run_as_job(run_store, create_discovery_run(companies, None, "manual", run_store), settings)
 
 
 async def profile_stock(

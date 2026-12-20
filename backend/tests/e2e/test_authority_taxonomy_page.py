@@ -135,7 +135,7 @@ def test_working_message_and_cancel(page):
 def test_run_not_found(page):
     Api(page, {}).status["GET /runs/r1"] = (404, {"detail": "run not found"})
     page.goto(f"{URL}/#/taxonomy/authority/r1")
-    page.get_by_text("Run not found").wait_for()
+    page.get_by_role("heading", name="Run not found").wait_for()  # legacy-screens-linear: the head says it, the body keeps the link
     assert page.get_by_role("link", name="Start a new run").get_attribute("href") == "#/taxonomy/authority"
 
 
@@ -277,12 +277,12 @@ def test_unsaved_edit_guards(page):
 
 
 def test_unsaved_edit_guards_same_screen_links(page):
-    # Review fix (app-wide top bar): the sidebar's "2 · Define theme" link keeps the tab (#/taxonomy) but
+    # Review fix (app-wide top bar): the list pane's "2 · Define theme" link keeps the tab (#/taxonomy) but
     # remounts the page, so it must ask too.
     open_run(page, review_state())
     page.get_by_label("Criterion 1").first.fill("edited")
     page.once("dialog", lambda d: d.dismiss())
-    page.get_by_role("navigation", name="Main").get_by_role("link", name="2 · Define theme").click()
+    page.get_by_role("complementary", name="Theme Lab").get_by_role("link", name="Themes & Radar").click()
     page.wait_for_timeout(300)
     assert page.evaluate("() => location.hash") == "#/taxonomy/authority/r1"
     assert page.get_by_label("Criterion 1").first.input_value() == "edited"
@@ -297,10 +297,10 @@ def test_cancel_run_then_start_again(page):
 
 
 def test_library_entry_point_and_old_option_gone(page):
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="Build from authority sources").click()
     page.wait_for_url("**/#/taxonomy/authority")
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="New taxonomy").click()
     options = page.get_by_label("Derivation method").locator("option").all_inner_texts()
     assert options and not any("Authority source" in o for o in options)
@@ -319,7 +319,7 @@ def test_other_create_methods_and_fund_discovery_unchanged(page):
 
     page.route("**/api/taxonomies", lambda r: create(r) if r.request.method == "POST" else r.fallback())
     page.route("**/api/taxonomies/discover-sources", discover)
-    page.goto(f"{URL}/#/taxonomy")
+    page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="New taxonomy").click()
     page.get_by_role("button", name="Draft & save taxonomy").click()
     page.get_by_text("stub").wait_for()

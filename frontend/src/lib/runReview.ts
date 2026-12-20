@@ -2,7 +2,7 @@ import type { RunReviewSuggestions } from "../types";
 
 export const KIND_LABEL: Record<string, string> = { fields: "Fields", settings: "Settings", definition: "Definition", documents: "Documents" };
 
-export const dollars = (usd: number) => `$${usd.toFixed(2)}`;
+export const dollars = (usd: number | undefined) => `$${(usd ?? 0).toFixed(2)}`;
 
 /** Each stage's share of the total cost, in percent (all 0 when nothing cost anything). */
 export function costShares(rows: RunReviewSuggestions["cost_by_stage"]): number[] {

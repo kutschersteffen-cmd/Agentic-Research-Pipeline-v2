@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { AppSidebar } from "../src/components/AppSidebar";
+import { ListPane } from "../src/components/workbench/ListPane";
 import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
 import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES } from "../src/lib/processes";
@@ -17,33 +17,28 @@ afterEach(() => {
 });
 
 describe("Design Studio sidebar", () => {
-  it("shows the six groups in order, with the links of the slice 1 table (AC-1, AC-2)", () => {
+  it("shows the consolidated Design Studio workbench links", () => {
     expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
-    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio", "Frameworks", "Portfolio", "Schemas", "Plans and barriers", "Rules and scoring"]);
+    expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
-      "#/transitionIntel → Overview",
-      "#/transition/frameworks → Frameworks", "#/transition/frameworks/new → New framework",
-      "#/portfolio-monitoring → Portfolio analytics",
-      "#/definitions/extraction → Schema Workbench", "#/transition/schemas → Extraction Schemas", "#/transition/indicators → Plan Indicators",
-      "#/transition/plans → Plan Analysis", "#/transitionBarrier → Transition Barriers", "#/transition/pathways → Policies & Pathways", "#/transition/evidence → Evidence & Action-Barriers",
-      "#/transition/scorecard → Scorecard", "#/transition/rules → Rules", "#/transition/assessments → Assessments & Rankings",
+      "#/transition/reference → Reference Library",
+      "#/transition/frameworks → Frameworks",
+      "#/definitions/extraction → Schemas & Indicators",
+      "#/transition/plans → Plans & Barriers",
+      "#/transition/scorecard → Rules & Scoring",
     ]);
   });
 
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's groups (AC-3, AC-4)", () => {
+  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
     for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View", "Data"]);
+    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
 
-  it("marks exactly one link as the current page (AC-5)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
-      return json(path === "/api/runs" ? { runs: [] } : path === "/api/review/items" ? { items: [] } : {});
-    }));
-    render(<QueryClientProvider client={createQueryClient()}><AppSidebar hash="#/transition/plans" needsYou={null} onSearch={() => {}} /></QueryClientProvider>);
-    const current = within(screen.getByRole("navigation", { name: "Main", hidden: true })).getAllByRole("link", { hidden: true }).filter((a) => a.getAttribute("aria-current") === "page");
-    expect(current.map((a) => a.textContent)).toEqual(["Plan Analysis"]);
+  it("marks exactly one link as the current page (AC-5)", () => {
+    render(<ListPane workspace="transitionIntel" hash="#/transition/plans" onPick={() => {}} />);
+    const current = within(screen.getByRole("complementary", { name: "Design Studio" })).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.textContent)).toEqual(["Plans & Barriers"]);
   });
 });
 
@@ -52,8 +47,8 @@ describe("Design Studio workspace entry", () => {
     expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
     expect(studio.screens).toEqual([
       ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan Analysis"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scorecard"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
+      ["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
+      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
     expect(studio.row).toEqual(studio.screens.slice(0, 11).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
@@ -70,7 +65,7 @@ describe("Design Studio workspace entry", () => {
         { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
       ],
     });
-    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "Steward · Workbench"]);
+    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "StewardIQ · Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });

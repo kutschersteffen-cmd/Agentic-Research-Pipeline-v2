@@ -4,7 +4,10 @@ import { api } from "../api/client";
 import { apiMessage } from "../lib/apiError";
 import { useMe } from "../lib/reviewer";
 import { setPendingRatingName } from "../lib/ratingBoard";
+import { ScreenHead } from "../components/ScreenHead";
+import { RatingApprove } from "./RatingApprove";
 import { RatingBoard } from "./RatingBoard";
+import { RatingVerdict } from "./RatingVerdict";
 
 function NewRating() {
   const [asking, setAsking] = useState(false);
@@ -24,12 +27,14 @@ export function RatingsList() {
   const me = useMe();
   const ratings = useQuery({ queryKey: ["ratings"], queryFn: api.listRatings });
   return (
-    <div className="page rb-page">
-      <div className="rb-head">
-        <h1>Ratings</h1>
-        {me != null && me.role !== "viewer" && <NewRating />}
-      </div>
-      <p className="rb-dim">One verdict per company from many Argus fields: weights, thresholds and rules you build by dragging.</p>
+    <div className="page rb-page scr-page scr-flat">
+      <ScreenHead
+        workspace={["Argus View", "#/argus"]}
+        crumbs={[["Ratings"]]}
+        title="Ratings"
+        lead="One verdict per company from many Argus fields: weights, thresholds and rules you build by dragging."
+        aside={me != null && me.role !== "viewer" ? <NewRating /> : undefined}
+      />
       {ratings.isError && <p className="error-text" role="alert">{apiMessage(ratings.error)}</p>}
       {ratings.isPending && <p className="muted" role="status">Loading…</p>}
       {ratings.data && ratings.data.length === 0 && <p className="muted">No rating yet.</p>}
@@ -53,10 +58,14 @@ export function RatingsList() {
   );
 }
 
-/** What follows `#/argus/ratings`: nothing is the list, `new` an unsaved board, `{id}/v/{n}` a saved version. */
+/** What follows `#/argus/ratings`: nothing is the list, `new` an unsaved board, `{id}/v/{n}` a saved version, with `/approve` its approve screen and `/company/{issuer_ref}` a verdict. */
 export function RatingsRoute({ params }: { params: string[] }) {
   if (params.length === 0) return <RatingsList />;
   if (params.length === 1 && params[0] === "new") return <RatingBoard ratingId={null} version={null} />;
   if (params.length === 3 && params[1] === "v" && /^\d+$/.test(params[2])) return <RatingBoard key={`${params[0]}/${params[2]}`} ratingId={params[0]} version={Number(params[2])} />;
+  const key = `${params[0]}/${params[2]}`;
+  const at = params.length >= 4 && params[1] === "v" && /^\d+$/.test(params[2]);
+  if (at && params.length === 4 && params[3] === "approve") return <RatingApprove key={key} ratingId={params[0]} version={Number(params[2])} />;
+  if (at && params.length === 5 && params[3] === "company") return <RatingVerdict key={key} ratingId={params[0]} version={Number(params[2])} issuerRef={params[4]} />;
   return <div className="page"><p className="muted">There is no such rating screen. <a href="#/argus/ratings">Back to Ratings</a></p></div>;
 }

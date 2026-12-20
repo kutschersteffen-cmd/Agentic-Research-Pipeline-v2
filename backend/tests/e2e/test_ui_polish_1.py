@@ -34,8 +34,9 @@ def _open(page, path, width=1440, height=900):
 
 
 def _account(page):
-    """The account block at the bottom of the sidebar (the user menu of the top bar is gone)."""
-    return page.get_by_role("navigation", name="Main").locator(".app-account")
+    """The account popover of the rail (the user menu of the top bar is gone)."""
+    page.get_by_role("button", name="Account").click()
+    return page.get_by_role("group", name="Account")
 
 
 # --- F1: the signed-in name is the reviewer ---
@@ -76,22 +77,16 @@ def test_reviewer_field_returns_after_sign_out(page):
 # AC-3/AC-3b (the workspace row lines up with the content) are retired: the row is the sidebar now (spec app-layout-linear).
 
 
-def test_ac4_closed_menus_not_tabbable(page):
-    # The closed phone drawer must not take focus.
-    _open(page, "/#/stewardiq", 390, 844)
-    page.get_by_role("button", name="Open navigation").focus()
-    for _ in range(12):
-        page.keyboard.press("Tab")
-        assert not page.evaluate("() => !!document.activeElement.closest('.app-sidebar')")
+# test_ac4_closed_menus_not_tabbable is retired: the phone drawer is gone, the rail is a bar (spec research-workbench).
 
 
 def test_ac8_badge_padding(page):
     from tests.e2e.test_app_smoke import _long_badge
 
-    page.route("**/api/waiting", _long_badge)
+    page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq")
-    badge = page.locator(".app-sidebar .app-count").first
-    assert badge.inner_text() == "123"
+    badge = page.locator("nav.wb-rail .wb-count").first
+    assert badge.inner_text() == "100"  # the Inbox count is the number of Inbox rows
     assert badge.bounding_box()["height"] <= 24
 
 
@@ -100,10 +95,11 @@ def test_ac8_badge_padding(page):
 
 def test_ac2_argus_head_has_no_duplicate_links(page):
     _open(page, "/#/argus")
-    head = page.locator(".wk-head")
+    head = page.locator("main#main header.scr-head").first  # the page's own head (spec research-workbench, slice 5: one Start extraction control)
+    head.wait_for()
     assert head.get_by_role("link", name="Walkthrough").count() == 0
     assert head.get_by_role("link", name="XBRL Facts").count() == 0
-    assert head.get_by_role("link", name="New extraction run →").count() == 1
+    assert head.get_by_role("link", name="Start extraction").count() == 1
     nav = page.get_by_role("navigation", name="Main")
     assert nav.get_by_role("link", name="XBRL Facts").count() == 0
     # The Walkthrough left the navigation (spec app-layout-linear), and the Overview has no "How it works" link.
@@ -113,19 +109,19 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
 def test_ac10_captions_and_passes_on(page):
     _open(page, "/#/home")
     import re
-    page.locator("li.ws-row").first.wait_for()
-    # app-a1b-layout slice 1: the row's process line says how many more processes the workspace has.
-    for cap in page.locator(".ws-process-title span").all_inner_texts():
-        assert re.fullmatch(r"\+\d+ process(es)?", cap.strip(), re.I), cap
+    page.locator(".hubs a").first.wait_for()
+    # research-workbench slice 2: the five workspace cards are links with a drawing, a name and the purpose; no buttons.
+    assert page.locator(".hubs a").count() == 5 and page.locator(".hubs button").count() == 0
+    for card in page.locator(".hubs a").all():
+        assert not re.search(r"process(es)?\b", card.inner_text(), re.I)
 
 
-# ui-trim-workspaces removed the Library hub; rd-lab-target-state removed the Themes hub: Run history is the only hub.
-@pytest.mark.parametrize("path,title", [("/#/history", "Run History")])
+# legacy-screens-linear: no hub is left; the Runs screens have the shared head and no tab strip above it.
+@pytest.mark.parametrize("path,title", [("/#/argus/runs", "Argus View / Run history")])
 def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     _open(page, path)
     h1 = page.locator("main h1").first
-    assert h1.inner_text() == title
+    assert h1.inner_text().replace("\n", " ") == title
     box = h1.bounding_box()
     assert box and box["width"] > 1 and box["height"] > 1, "the page's h1 is visible"
-    sizes = page.locator(".hub-nav .nav-tab").evaluate_all("els => els.map(e => getComputedStyle(e).fontSize)")
-    assert sizes and set(sizes) == {"14px"}, sizes
+    assert page.locator(".hub-nav").count() == 0, "legacy-screens-linear: the Runs tab strip is gone"

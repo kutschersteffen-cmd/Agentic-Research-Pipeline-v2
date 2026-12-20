@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileLink } from "../../components/FileLink";
 import { Modal } from "../../components/Modal";
+import { SCORECARD_BUILDER_HREF } from "../../lib/frameworkAssess";
 import { useMe } from "../../lib/reviewer";
 import { companyHref, fmtPct } from "../../lib/transitionWorkbench";
 import { GROUP_NAMES, contributions, scaleOf, slice6, type AssessedCompany, type Assessment } from "../../lib/transitionScorecard";
@@ -35,8 +36,8 @@ export function Assessments() {
   const a = run.data;
   const company = a?.companies.find((c) => c.issuer_ref === open) ?? null;
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Assessments & Rankings"]]} title="Assessments & Rankings" lead="The ratified scorecard run over every company with inputs: ranked letter ratings, four-eyes overrides, and handoffs to StewardIQ and CSV." />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Assessments & Rankings"]]} title="Assessments & Rankings" lead="The ratified scorecard run over every company with inputs: ranked letter ratings, four-eyes overrides, and handoffs to StewardIQ and CSV." />
       <div className="toolbar ti-filters">
         <button type="button" disabled={busy} onClick={start}>Run assessment</button>
         {(list.data?.length ?? 0) > 0 && (
@@ -50,7 +51,7 @@ export function Assessments() {
       </div>
       {error && (
         <p className="error-text" role="alert">
-          {error}{error.includes("no ratified scorecard") && <> · <a href="#/transition/scorecard">Ratify a scorecard first →</a></>}
+          {error}{error.includes("no ratified scorecard") && <> · <a href={SCORECARD_BUILDER_HREF}>Ratify a scorecard first →</a></>}
         </p>
       )}
       {(list.isError || run.isError) && <p className="error-text" role="alert">{((list.error ?? run.error) as Error).message}</p>}
@@ -142,7 +143,7 @@ function Handoffs({ a }: { a: Assessment }) {
           <p className="muted ti-sub">Sends each rated company's StewardIQ grade to the worklist, where it replaces the simulated grade and reads Live · Ratified.</p>
           <button type="button" disabled={busy || rated === 0} onClick={() => act(async () => {
             await slice6.handoffGrades(a.assessment_id);
-            return <>Published {rated} live rating{rated === 1 ? "" : "s"}. <a href="#/stewardship/workbench">Open the StewardIQ worklist →</a></>;
+            return <>Published {rated} live rating{rated === 1 ? "" : "s"}. <a href="#/engagements">Open the StewardIQ worklist →</a></>;
           })}>Publish Live Ratings → StewardIQ</button>
         </div>
         <div>
@@ -160,7 +161,7 @@ function Handoffs({ a }: { a: Assessment }) {
           <button type="button" className="secondary" disabled={busy || cohort.length === 0 || !programme.trim()} onClick={() => act(async () => {
             const h = await slice6.handoffProgramme(a.assessment_id, cohort, programme.trim());
             const asks = Object.values((h.asks ?? {}) as Record<string, unknown[]>).reduce((n, x) => n + x.length, 0);
-            return <>Pushed {cohort.length} compan{cohort.length === 1 ? "y" : "ies"} to “{programme.trim()}” with {asks} engagement ask{asks === 1 ? "" : "s"}. <a href="#/stewardship/workbench">Open StewardIQ →</a></>;
+            return <>Pushed {cohort.length} compan{cohort.length === 1 ? "y" : "ies"} to “{programme.trim()}” with {asks} engagement ask{asks === 1 ? "" : "s"}. <a href="#/engagements">Open StewardIQ →</a></>;
           })}>Push Selected Cohort → StewardIQ Programme</button>
         </div>
         <div>

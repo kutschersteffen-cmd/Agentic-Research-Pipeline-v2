@@ -22,7 +22,8 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const framework = (over: Partial<Framework> = {}): Framework => ({
   framework_id: "fw_000000000001", version: 1, name: "Climate transition", theme: { source: "blank", framework_id: null, taxonomy_id: null, taxonomy_version: null, version: null },
-  description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null, pillars: BLANK_FIELDS.pillars, scoring: BLANK_FIELDS.scoring, rule_ids: [],
+  description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null, pillars: { regulation: [], technology: [], demand: [], economics: [] }, pillar_map: {}, project_id: "prj_000000000001",
+  scoring: BLANK_FIELDS.scoring, rule_ids: [],
   status: "draft", author: "analyst1", created_at: "2026-12-13T08:00:00.000000+00:00", submitted_at: null, ratified_by: null, ratified_at: null, ...over,
 });
 const draftRow = (over: Partial<SchemaDraftRow> = {}): SchemaDraftRow => ({

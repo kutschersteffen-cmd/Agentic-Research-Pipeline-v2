@@ -101,11 +101,12 @@ def _cli_run(tmp_path, pg, monkeypatch, *extra):
     llm = FakeLLMClient({})
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
-    monkeypatch.setattr(cli_theme, "_registry", lambda: DocumentSourceRegistry([]))
     monkeypatch.setattr(cli_theme, "_taxonomy_store", lambda: None)
     monkeypatch.setattr(cli_theme, "released_run_schema", lambda *_a, **_k: (taxonomy, registered_schema(A)))
     monkeypatch.setattr(cli_theme, "build_llm_client", lambda s: llm)
     monkeypatch.setattr(cli_theme, "build_verifier_llm_client", lambda s: llm)
+    monkeypatch.setattr("arp.orchestration.resume.build_llm_client", lambda s: llm)  # the run's job builds its clients here
+    monkeypatch.setattr("arp.orchestration.resume.build_verifier_llm_client", lambda s: llm)
     universe = tmp_path / "universe.csv"
     universe.write_text("company_id,name\nc1,Acme Gas\n")
     res = CliRunner().invoke(cli_theme.theme_app, ["run", "--taxonomy", "tax_t", "--universe", str(universe), *extra])
@@ -187,7 +188,7 @@ def test_api_run_with_setting_on_and_no_catalogue(tmp_path, pg, monkeypatch):
     run_store = RunStore(pg, settings.runs_dir)
     taxonomy = Taxonomy(taxonomy_id="tax_t", name="T", theme=THEME, derivation_method=DerivationMethod.MANUAL, status=TaxonomyStatus.RATIFIED)
     monkeypatch.setattr(themes, "released_run_schema", lambda *_a, **_k: (taxonomy, registered_schema(A)))
-    monkeypatch.setattr(themes, "schedule_llm_run", lambda *, create_fn, **_k: create_fn())
+    monkeypatch.setattr(themes, "schedule_job", lambda _kind, *, create_fn, **_k: create_fn())
     app = FastAPI()
     app.include_router(themes.router)
     app.dependency_overrides.update({

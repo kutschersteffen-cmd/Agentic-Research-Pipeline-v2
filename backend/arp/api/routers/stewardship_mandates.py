@@ -13,12 +13,13 @@ from arp.api.deps import get_engagement_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval, overlay
+from arp.stewardship.config_store import PolicyStore
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 
-ExceptionType = Literal["exclusion_list", "programme_override", "threshold_override", "reporting_overlay"]
+ExceptionType = Literal["exclusion_list", "programme_override", "threshold_override", "reporting_overlay", "voting_override"]
 
 
 class Mandate(BaseModel):
@@ -40,6 +41,7 @@ class ClientException(BaseModel):
     company_id: str | None
     exception_type: str
     theme: str | None
+    vote_direction: str | None
     note: str
     status: str
     decision: str
@@ -72,10 +74,11 @@ class Overlay(Mandate):
 
 
 class ClientExceptionCreate(BaseModel):
-    company_id: str
+    company_id: str | None = None
     exception_type: ExceptionType
     note: str
     theme: str | None = None
+    vote_direction: str | None = None
 
 
 class ClientExceptionDecision(BaseModel):
@@ -119,11 +122,16 @@ def post_exception(
     settings: Settings = Depends(settings_dep),
     principal: Principal = Depends(current_user),
 ) -> dict:
-    """Record where a client departs from the house view for a company it holds."""
+    """Record where a client departs from the house view for a company it holds, or (`voting_override`) votes a
+    position of the house voting guidelines differently."""
+    positions = frozenset()
+    if body.exception_type == "voting_override":
+        positions = frozenset(p["issue_id"] for p in PolicyStore(settings.stewardship_streams_dir).active("voting_guidelines")["positions"])
     try:
         return overlay.create_exception(
             build_portfolio_store(settings), require_dsn(settings), mandate_id, company_id=body.company_id,
             exception_type=body.exception_type, note=body.note, theme=body.theme, created_by=principal.user_id,
+            vote_direction=body.vote_direction, voting_positions=positions,
         )  # fmt: skip
     except overlay.UnknownMandate as exc:
         raise _unknown(mandate_id) from exc

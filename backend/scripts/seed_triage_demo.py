@@ -20,9 +20,9 @@ _INSERTS = (
     "('tridemo_hm_e1', 'triage_demo', 'tridemo_hm', 'Cement decarbonisation and CCS roll-out', 'open', '2026-02-01'), "
     "('tridemo_tk_e1', 'triage_demo', 'tridemo_tk', 'Green steel transition plan', 'open', '2026-03-01') "
     "ON CONFLICT DO NOTHING",
-    "INSERT INTO stw_objectives (objective_id, source, engagement_id, description) VALUES "
-    "('tridemo_hm_o1', 'triage_demo', 'tridemo_hm_e1', 'Publish a dated CCS capex plan for the European plants'), "
-    "('tridemo_tk_o1', 'triage_demo', 'tridemo_tk_e1', 'Set an interim 2030 target for the Duisburg DRI plant') "
+    "INSERT INTO stw_objectives (objective_id, source, engagement_id, description, objective_type) VALUES "
+    "('tridemo_hm_o1', 'triage_demo', 'tridemo_hm_e1', 'Publish a dated CCS capex plan for the European plants', 'strategic'), "
+    "('tridemo_tk_o1', 'triage_demo', 'tridemo_tk_e1', 'Set an interim 2030 target for the Duisburg DRI plant', 'strategic') "
     "ON CONFLICT DO NOTHING",
     "INSERT INTO stw_evidence_assessments (assessment_id, objective_id, engagement_id, assessment_date, assessed_by, "
     "investor_described_outputs, verifiable_outcomes, external_confounders, supporting_artifact_ref, influence_level, "
@@ -44,7 +44,7 @@ _INSERTS = (
     "'PM heard on the roadshow that the Padeswood CCS start slips to 2029', 'demo.analyst', "
     "'informational', 'draft', 'PM Voice Capture') ON CONFLICT DO NOTHING",
     "INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, status, made_at, recorded_by) VALUES "
-    "('tridemo_c1', 'triage_demo', 'tridemo_tk_e1', 'Publish a hydrogen sourcing strategy by Q3 2026', 'Broken', "
+    "('tridemo_c1', 'triage_demo', 'tridemo_tk_e1', 'Publish a hydrogen sourcing strategy by Q3 2026', 'missed', "
     "'2025-11-10', 'demo.analyst') ON CONFLICT DO NOTHING",
 )
 _RESET = (  # children first

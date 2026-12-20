@@ -159,14 +159,17 @@ def identifiers_of(session: Session, company_id: UUID) -> list[IdentifierOut]:
 
 
 def resolve_ref(session: Session, ref: str) -> UUID | None:
-    """A company UUID, or `<SCHEME>:<value>` (scheme case-insensitive, value normalised)."""
+    """A company UUID, or `<SCHEME>:<value>` (scheme case-insensitive, value normalised); a bare key is the Argus company id
+    (UNIVERSE), so the old `#/argus/ledger/RWE` address still opens RWE."""
     ref = ref.strip()
     try:
         cid = UUID(ref)
     except ValueError:
         scheme, sep, value = ref.partition(":")
+        if not sep:
+            return lookup(session, m.IdScheme.UNIVERSE, ref) if ref else None
         scheme = scheme.strip().upper()
-        return lookup(session, scheme, value.strip()) if sep and scheme and value.strip() else None
+        return lookup(session, scheme, value.strip()) if scheme and value.strip() else None
     merged = lookup(session, m.IdScheme.MERGED_INTO, str(cid))  # a merged-away id opens the company it went into
     return merged or (cid if session.get(m.Company, cid) is not None else None)
 

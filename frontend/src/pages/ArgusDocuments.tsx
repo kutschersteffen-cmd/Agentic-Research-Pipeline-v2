@@ -27,6 +27,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
   const [docType, setDocType] = useState("10-K");
   const [hover, setHover] = useState<{ key: string; top: number; left: number } | null>(null);
   const [open, setOpen] = useState<ActiveSource | null>(null);
+  const [dragCompanyId, setDragCompanyId] = useState<string | null>(null);
   const year = flow.reporting_year ?? previousYear(new Date());
   const running = flow.discovery && !["completed", "partially_completed", "failed", "cancelled"].includes(flow.discovery.status);
   const id = flow.flow_id;
@@ -51,6 +52,15 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
   const needLook = real.filter((f) => !f.passes && f.state !== "removed").length;
   const noFile = flow.companies.filter((c) => !real.some((f) => f.company_id === c.company_id && f.state !== "removed")).length;
   const rawUrl = (f: FlowFile) => api.documentRawUrl(f.company_id, f.doc_type, f.filename);
+  const rowByCompany = new Map((flow.rows ?? []).map((r) => [r.company_id, r]));
+
+  const handleDropFile = (companyId: string, e: React.DragEvent) => {
+    e.preventDefault();
+    setDragCompanyId(null);
+    if (busy) return;
+    const file = e.dataTransfer?.files?.[0];
+    if (file) act(() => api.uploadFlowDocument(id, companyId, docType, file));
+  };
 
   return (
     <div className={open ? "argus-docs stp-docs argus-docs-open" : "argus-docs stp-docs"}>
@@ -108,7 +118,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               </button>
               {flow.discovery && (
                 <span role="status" className="muted">
-                  {searchStatusText(flow.discovery.status, flow.files.length)} <a href="#/history">Run history</a>
+                  {searchStatusText(flow.discovery.status, flow.files.length)} <a href="#/argus/runs">Run history</a>
                 </span>
               )}
             </div>
@@ -132,7 +142,17 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                 {flow.companies.map((c) => {
                   const mine = uploaded.get(c.company_id) ?? [];
                   return (
-                    <li key={c.company_id} className="argus-upload-row">
+                    <li
+                      key={c.company_id}
+                      className="argus-upload-row"
+                      data-drop-active={dragCompanyId === c.company_id ? "true" : undefined}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!busy) setDragCompanyId(c.company_id);
+                      }}
+                      onDragLeave={() => setDragCompanyId((cur) => (cur === c.company_id ? null : cur))}
+                      onDrop={(e) => handleDropFile(c.company_id, e)}
+                    >
                       <span className="argus-upload-co">{c.name}</span>
                       <span className={mine.length ? "argus-upload-file" : "argus-upload-file muted"}>
                         <i className={mine.length ? "argus-upload-dot argus-upload-dot-ok" : "argus-upload-dot"} aria-hidden="true" />
@@ -168,6 +188,85 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             </div>
           )}
         </section>
+
+        {flow.companies.length > 0 && (
+          <div className="argus-cov-wrap">
+            <div className="argus-cov-head">
+              <h3>Coverage by company</h3>
+              <span className="mono muted">Drop a PDF on any company row to attach ({docTypeLabel(docType)})</span>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table argus-cov-table" aria-label="Document coverage by company">
+                <thead>
+                  <tr>
+                    <th scope="col">Company</th>
+                    <th scope="col">On file</th>
+                    <th scope="col">In flow</th>
+                    <th scope="col">Passed</th>
+                    <th scope="col">Kept</th>
+                    <th scope="col">Attach PDF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {flow.companies.map((c) => {
+                    const mine = real.filter((f) => f.company_id === c.company_id && f.state !== "removed");
+                    const passedCount = mine.filter((f) => f.passes).length;
+                    const keptCount = mine.filter((f) => f.state === "kept").length;
+                    const onFile = rowByCompany.get(c.company_id)?.documents ?? 0;
+                    const isOver = dragCompanyId === c.company_id;
+                    return (
+                      <tr
+                        key={c.company_id}
+                        data-drop-active={isOver ? "true" : undefined}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (!busy) setDragCompanyId(c.company_id);
+                        }}
+                        onDragLeave={() => setDragCompanyId((cur) => (cur === c.company_id ? null : cur))}
+                        onDrop={(e) => handleDropFile(c.company_id, e)}
+                      >
+                        <td>{c.name}</td>
+                        <td className="mono">{onFile}</td>
+                        <td className="mono">{mine.length}</td>
+                        <td className={`mono ${passedCount > 0 ? "argus-cov-ok" : "muted"}`}>{passedCount}</td>
+                        <td className={`mono ${keptCount > 0 ? "argus-cov-ok" : mine.length === 0 ? "argus-cov-miss" : "muted"}`}>
+                          {keptCount > 0 ? keptCount : mine.length === 0 ? "Missing" : "0"}
+                        </td>
+                        <td>
+                          <div className="argus-drop-zone" data-drop-active={isOver ? "true" : undefined}>
+                            <button
+                              type="button"
+                              className="link-button"
+                              disabled={busy}
+                              aria-label={`Drop or upload PDF for ${c.name}`}
+                              onClick={() => document.getElementById(`argus-matrix-upload-${c.company_id}`)?.click()}
+                            >
+                              {isOver ? "Release to upload" : "Drop PDF or browse"}
+                            </button>
+                            <input
+                              id={`argus-matrix-upload-${c.company_id}`}
+                              className="visually-hidden"
+                              aria-label={`Upload PDF for ${c.name}`}
+                              tabIndex={-1}
+                              type="file"
+                              accept=".pdf,.html,.htm,.txt,.xlsx"
+                              disabled={busy}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                if (file) act(() => api.uploadFlowDocument(id, c.company_id, docType, file));
+                              }}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         <div className="argus-ask-row">
           <AskArpCard

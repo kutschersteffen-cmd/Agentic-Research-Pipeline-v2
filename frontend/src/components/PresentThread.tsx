@@ -1,7 +1,7 @@
 // Present threads on the Agent screen (spec presentation-agent, slice 5): a house-deck report made from a brief. The
 // turns and the build controls go in the stream, the storyline, deck, findings and sources in the stage. Agent.tsx
 // mounts these; the rules live in lib/present.ts.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, downloadFile } from "../api/client";
 import { announce } from "../lib/announce";
 import { chipLabel, presentChip, refineChanged, refineErrorText, refineHistory, refineResultLines } from "../lib/agent";
@@ -262,15 +262,14 @@ export function PresentStream({ p, canEdit }: { p: Present; canEdit: boolean }) 
 }
 
 /** The stage of a Present thread: Storyline, Deck, Findings and Sources. `onFix` puts a finding's fix in the composer. */
-export function PresentStage({ p, canEdit, idPrefix, head, onFix }: {
-  p: Present; canEdit: boolean; idPrefix: string; head?: ReactNode; onFix: (text: string) => void;
+export function PresentStage({ p, canEdit, idPrefix, onFix }: {
+  p: Present; canEdit: boolean; idPrefix: string; onFix: (text: string) => void;
 }) {
   const label = PRESENT_TABS.find((t) => t.id === p.tab)!.label;
   return (
     <>
       <div className="agent-side-head">
         <StepTabs label="Stage" tabs={PRESENT_TABS} active={p.tab} onSelect={(t) => p.setTab(t as PresentTab)} />
-        {head}
       </div>
       <div id={`${idPrefix}-panel`} role="tabpanel" aria-label={label}>
         {p.tab === "storyline" ? <StorylineTab storyline={p.storyline} />
@@ -337,7 +336,7 @@ function DeckTab({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (
         )}
         <button type="button" className="secondary" onClick={() => download("output.pptx")}>Download PPTX</button>
         <button type="button" className="secondary" onClick={() => download("output.pdf")}>Download PDF</button>
-        <a className="button-link" href={`#/reporting/${encodeURIComponent(m.report_id)}`}>Open in Report Builder</a>
+        <a className="button-link" href={`#/agent?mode=presentation&id=${encodeURIComponent(m.report_id)}`}>Open in Report Builder</a>
       </div>
       {error && (
         <p className="error-text" role="alert">

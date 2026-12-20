@@ -1,7 +1,7 @@
 // Transition Intel workbench, slice 4: every screen and pane against a stubbed API (company tabs, filters,
 // matrix and pathways, cell and sector workbenches as analyst and approver, research pane, document viewer).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { AppEntry } from "../src/App";
@@ -55,10 +55,16 @@ const DETAIL = {
   companies: [{ issuer_ref: "iss_volt", company: "Volt Power AG" }, { issuer_ref: "iss_steel", company: "Nordstahl AG" }],
 };
 
+const FW_DETAIL = {
+  issuer_ref: "iss_volt", company: "Volt Power AG", sector: "Power & Utilities", region: "European Union", credibility: null, credibility_tier: null,
+  feasibility: null, feasibility_tier: null, blocked_share_pct: null, final_score: null, capped: false, grade: null, stewardiq_grade: null,
+  conclusion: "Not placed", provisional: false, pillars: { regulation: null, technology: null, demand: null, economics: null, any_pillar: null },
+  components: [], rules: [], actions: [],
+};
+
 let role = "analyst";
 let cell: Record<string, unknown>;
 let pathway: Record<string, unknown>;
-let analysisRows = ROWS;
 const calls: string[] = [];
 
 function renderAt(path: string) {
@@ -74,7 +80,6 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   role = "analyst";
-  analysisRows = ROWS;
   calls.length = 0;
   cell = { code: "PWR-T1", region: "European Union", rating: "H", confidence: "high", evidence: "LCOE below gas", status: "bundled", proposed: null };
   pathway = { sector: "Power & Utilities", low_carbon_capex_pct: 95, rd_tests: [{ id: "rd1", label: "R&D", value: 50 }], redlines: [{ id: "r1", label: "No coal", fact: "f" }], delivery_kpis: [{ id: "k1", label: "Ren", field_id: "x", points: [{ value: 50, year: null }] }], scenario_prices: [], status: "bundled", proposed: null };
@@ -99,7 +104,7 @@ beforeEach(() => {
     }
     if (u.endsWith("/research/draft-benchmark")) return json({ value: {}, ungrounded: ["low_carbon_capex_pct"], proposal: null });
     if (u.includes("/research/documents/")) return new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 });
-    if (u.endsWith("/analysis")) return json({ tiles: { in_scope: analysisRows.length, avg_walk_pct: analysisRows.length ? 40 : null, avg_talk_pct: 60, redline_breaches: 1, avg_coverage_pct: 70 }, sectors: ["Power & Utilities", "Steel"], companies: analysisRows });
+    if (u.includes("/api/design-studio/frameworks/") && u.includes("/companies/")) return json(FW_DETAIL);
     if (u.endsWith("/detail")) return u.includes("missing") ? json({ detail: "no inputs for company missing" }, 404) : json(DETAIL);
     if (u.includes("/barriers/cells/") && u.endsWith("/ratify")) {
       cell = { ...cell, rating: (cell.proposed as { rating: string }).rating, status: "ratified", proposed: null };
@@ -137,38 +142,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Plan Analysis", () => {
-  it("filters by sector, breach, talk-heavy gap and search", async () => {
-    renderAt("/transition/plans");
-    await screen.findByText("Volt Power AG");
-    expect(screen.getByText("Avg walk · talk %")).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Steel" } });
-    expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
-    fireEvent.click(screen.getByLabelText("Redline breached"));
-    expect(screen.queryByText("Upside Co")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Redline breached"));
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
-    expect(screen.getByText("Nordstahl AG")).toBeTruthy();
-    expect(screen.queryByText("Volt Power AG")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "zzz" } });
-    expect(screen.getByText("No issuer matches these filters.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "iss_up" } });
-    expect(screen.getByText("Upside Co")).toBeTruthy();
-    expect(screen.getByText("+4 pp")).toBeTruthy();
-  });
-
-  it("explains an empty project", async () => {
-    analysisRows = [];
-    renderAt("/transition/plans");
-    expect(await screen.findByText("No issuers in scope yet")).toBeTruthy();
-  });
-});
-
 describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
-    renderAt("/transition/company/iss_volt");
+    renderAt("/transition/company/iss_volt?tab=walk-talk");
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
     expect(screen.getByText("Partly")).toBeTruthy();
@@ -179,9 +155,8 @@ describe("Company page", () => {
     expect(await screen.findByText("BREACHED")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
     expect(screen.getByTestId("exposure-PWR-T1-European Union").textContent).toContain("L");
-    fireEvent.click(screen.getByRole("tab", { name: "Actions × Tech Barriers" }));
-    expect(await screen.findByText("Credible")).toBeTruthy();
-    expect(screen.getByText("No barrier match")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Actions and barriers" }));
+    expect(await screen.findByText("No plan actions recorded.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Coverage & Extraction" }));
     expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
     expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
@@ -190,7 +165,7 @@ describe("Company page", () => {
   });
 
   it("shows an unknown company's error", async () => {
-    renderAt("/transition/company/missing");
+    renderAt("/transition/company/missing?tab=walk-talk");
     expect((await screen.findByRole("alert")).textContent).toContain("no inputs");
   });
 });
@@ -211,7 +186,7 @@ describe("Policies & Pathways", () => {
     renderAt("/transition/pathways/cell/PWR-T1/European%20Union");
     await screen.findByText("Analyst assessment");
     fireEvent.change(screen.getByLabelText("Search authoritative sources"), { target: { value: "LCOE" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Search" })); // the rail has a Search button too
     expect(await screen.findByText("IEA WEI")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0]);
     expect(await screen.findByRole("button", { name: "Approved" })).toBeTruthy();
@@ -219,7 +194,8 @@ describe("Policies & Pathways", () => {
     fireEvent.change(screen.getByLabelText("Attach PDF"), { target: { files: [file] } });
     fireEvent.click(await screen.findByRole("button", { name: "IEA.pdf" }));
     expect(await screen.findByTestId("viewer-page")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
+    expect(screen.queryByTestId("viewer-page")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }));
     expect(await screen.findByText(/agent draft/)).toBeTruthy();
     expect(screen.getByText("confidence")).toBeTruthy();
@@ -232,6 +208,9 @@ describe("Policies & Pathways", () => {
     fireEvent.change(screen.getByLabelText("Go to page"), { target: { value: "7" } });
     fireEvent.submit(screen.getByLabelText("Go to page"));
     expect(screen.getByTestId("viewer-page").textContent).toBe("Page 7");
+    expect(screen.getByRole("heading", { level: 2, name: "IEA.pdf" }).nextElementSibling?.textContent).toBe("Page 7");
+    fireEvent.keyDown(document.body, { key: "Escape" }); // clears the source, as Close source does
+    expect(screen.queryByTestId("viewer-page")).toBeNull();
   });
 
   it("shows the approved sources of the project's latest research session after a reload", async () => {
@@ -278,7 +257,7 @@ describe("Policies & Pathways", () => {
 
 describe("Later screens and helpers", () => {
   it("shows the next-in-plan card and a not-found card", async () => {
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
     cleanup();
     renderAt("/transition/nope");

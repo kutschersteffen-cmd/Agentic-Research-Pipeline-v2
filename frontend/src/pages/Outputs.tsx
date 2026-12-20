@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import type { OutputItem, OutputKind } from "../types";
 
 const KINDS: { id: OutputKind | "all"; label: string }[] = [
@@ -17,7 +18,7 @@ const SHOWN = 200;
 
 /** Where an output (or a consumer of it) is opened. */
 function href(kind: string, _id: string): string | null {
-  if (kind === "run") return "#/history";
+  if (kind === "run") return "#/argus/runs";
   if (kind === "taxonomy") return "#/taxonomy";
   if (kind === "report") return "#/reporting";
   return null;
@@ -38,13 +39,11 @@ export function Outputs() {
   const count = (id: (typeof KINDS)[number]["id"]) => (items ?? []).filter((o) => id === "all" || o.kind === id).length;
 
   return (
-    <div className="page">
-      <h1>Outputs</h1>
-      <p className="help-text">
-        Every stored result one step produces and another can use: saved universes, runs, published scores and
-        taxonomies, newest first. &ldquo;Used by&rdquo; lists what has already read each one, so you can see
-        what a change would affect. Drafts and unfinished runs are marked.
-      </p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead
+        title="Outputs"
+        lead="Every stored result one step produces and another can use: saved universes, runs, published scores and taxonomies, newest first. “Used by” lists what has already read each one, so you can see what a change would affect. Drafts and unfinished runs are marked."
+      />
       {error && <p className="error-text" role="alert">Outputs could not be loaded: {error}</p>}
 
       <div className="sub-nav workflow-tabs" role="tablist" aria-label="Output kind">

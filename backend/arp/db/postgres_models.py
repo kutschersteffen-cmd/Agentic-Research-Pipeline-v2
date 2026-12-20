@@ -899,6 +899,7 @@ class StwClientExceptionModel(Base):
     status: Mapped[str] = mapped_column(Text)
     exception_type: Mapped[str] = mapped_column(Text)
     theme: Mapped[str | None] = mapped_column(Text, nullable=True)
+    vote_direction: Mapped[str | None] = mapped_column(Text, nullable=True)
     decision: Mapped[str] = mapped_column(Text)
     rule_payload: Mapped[dict] = mapped_column(JSONB)
     note: Mapped[str] = mapped_column(Text)
@@ -1171,6 +1172,85 @@ class VoteProviderRecommendationModel(Base):
     item_id: Mapped[str | None] = _fk("vote_items", "item_id", nullable=True)
     status: Mapped[str] = mapped_column(Text)
     reason: Mapped[str | None] = _text()
+
+
+class VdsFundModel(Base):
+    """DWS Investment GmbH ISS VDS fund registry (customerID=4585)."""
+
+    __tablename__ = "vds_funds"
+
+    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    fund_name: Mapped[str] = mapped_column(Text, nullable=False)
+    fund_family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fund_family_name: Mapped[str | None] = _text()
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
+
+
+class VdsMeetingModel(Base):
+    """Deduplicated shareholder meeting from DWS Investment GmbH ISS VDS (2023-2026)."""
+
+    __tablename__ = "vds_meetings"
+    __table_args__ = (
+        Index("ix_vds_meetings_year", "year"),
+        Index("ix_vds_meetings_country", "country"),
+        Index("ix_vds_meetings_date", "meeting_date"),
+        Index("ix_vds_meetings_type", "meeting_type"),
+    )
+
+    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    company_name: Mapped[str] = mapped_column(Text, nullable=False)
+    ticker: Mapped[str | None] = _text()
+    security_id: Mapped[str | None] = _text()
+    country: Mapped[str | None] = _text()
+    sector: Mapped[str | None] = _text()
+    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    meeting_type: Mapped[str | None] = _text()
+    voting_policy: Mapped[str | None] = _text()
+    fund_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
+
+
+class VdsMeetingFundModel(Base):
+    """Many-to-many link between a VDS meeting and each participating DWS fund."""
+
+    __tablename__ = "vds_meeting_funds"
+    __table_args__ = (Index("ix_vds_meeting_funds_fund_id", "fund_id"),)
+
+    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class VdsBallotItemModel(Base):
+    """Proposal-level vote decision and DWS policy-clause rationale from ISS VDS."""
+
+    __tablename__ = "vds_ballot_items"
+    __table_args__ = (
+        Index("ix_vds_ballot_items_meeting_id", "meeting_id"),
+        Index("ix_vds_ballot_items_year", "year"),
+        Index("ix_vds_ballot_items_vote", "dws_vote"),
+        Index("ix_vds_ballot_items_clause", "policy_clause"),
+        Index("ix_vds_ballot_items_against", "voted_against_mgmt"),
+        Index("ix_vds_ballot_items_esg", "esg_pillar"),
+        Index("ix_vds_ballot_items_sponsor", "sponsor"),
+        Index("ix_vds_ballot_items_category", "proposal_category"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
+    meeting_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    item_number: Mapped[str | None] = _text()
+    proposal_text: Mapped[str] = mapped_column(Text, nullable=False)
+    mgmt_rec: Mapped[str | None] = _text()
+    dws_vote: Mapped[str | None] = _text()
+    voted_against_mgmt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    esg_pillar: Mapped[str] = mapped_column(Text, nullable=False, default="G")
+    sponsor: Mapped[str] = mapped_column(Text, nullable=False, default="Management")
+    proposal_category: Mapped[str] = mapped_column(Text, nullable=False, default="Other / Routine")
+    policy_clause: Mapped[str | None] = _text()
+    rationale: Mapped[str | None] = _text()
 
 
 class SignalItemModel(Base):

@@ -1,4 +1,3 @@
-import asyncio
 import subprocess
 import sys
 import threading
@@ -11,8 +10,9 @@ from arp.config import Settings
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.discovery.pipeline import create_discovery_run
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import LocalJobLauncher, RunBusy, _mark_failed, hold_run, run_lease
+from arp.job_runtime.jobs import RunBusy, enqueue_run, job_alive, run_lease
 from arp.research.pipeline import create_theme_run
+from arp.runtime.job_handlers import mark_run_failed
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.run_store import RunStore
@@ -62,37 +62,27 @@ def test_run_lease_released_when_process_killed(tmp_path, pg):
         pass
 
 
-def test_local_launcher_runs_job_under_lease(tmp_path, pg):
+def test_a_queued_job_holds_the_run_against_a_second_job(tmp_path, pg):
     store = RunStore(pg, tmp_path)
-    outcome = []
-
-    async def job():
-        try:
-            with run_lease(store, "r1"):
-                outcome.append("got lease")
-        except RunBusy:
-            outcome.append("busy")
-
-    async def go():
-        launcher = LocalJobLauncher(lambda: store)
-        launcher.launch("r1", job)
-        await asyncio.gather(*launcher._tasks)
-        assert not launcher._tasks
-
-    asyncio.run(go())
-    assert outcome == ["busy"]
-
-
-def _fail_under_hold_run(store, message):
     run = JobManager(store).create_run("extraction", {}, 0)
-    with pytest.raises(RuntimeError), hold_run(store, run.run_id):
-        raise RuntimeError(message)
+    outcome = [job_alive(pg, run.run_id)]
+    enqueue_run(store, run.run_id, Settings(runs_dir=tmp_path))
+    outcome.append(job_alive(pg, run.run_id))
+    with pytest.raises(RunBusy):
+        enqueue_run(store, run.run_id, Settings(runs_dir=tmp_path))
+    assert outcome == [False, True]
+    assert job_alive(pg, None) is False
+
+
+def _fail_run(store, message):
+    run = JobManager(store).create_run("extraction", {}, 0)
+    mark_run_failed(store, run.run_id, RuntimeError(message))
     return run.run_id
 
 
 def test_failed_job_records_run_failed_event(tmp_path, pg):
     store = RunStore(pg, tmp_path)
-    run_id = _fail_under_hold_run(store, "provider down")
+    run_id = _fail_run(store, "provider down")
     manifest = store.load_manifest(run_id)
     assert manifest.status == "failed"
     assert manifest.error == "RuntimeError: provider down"
@@ -104,7 +94,7 @@ def test_failed_job_records_run_failed_event(tmp_path, pg):
 
 def test_run_failed_event_traceback_is_cut(tmp_path, pg):
     store = RunStore(pg, tmp_path)
-    run_id = _fail_under_hold_run(store, "x" * 20000)
+    run_id = _fail_run(store, "x" * 20000)
     (event,) = store.read_events(run_id)
     assert len(event["traceback"]) == 8000
 
@@ -113,7 +103,7 @@ def test_event_write_failure_does_not_break_mark_failed(tmp_path, pg):
     store = RunStore(pg, tmp_path)
     run = JobManager(store).create_run("extraction", {}, 0)
     with patch.object(RunStore, "append_event", side_effect=OSError("disk full")) as append_event:
-        _mark_failed(store, run.run_id, RuntimeError("provider down"))
+        mark_run_failed(store, run.run_id, RuntimeError("provider down"))
     append_event.assert_called_once()
     assert store.load_manifest(run.run_id).status == "failed"
 
@@ -153,30 +143,11 @@ def test_creators_store_companies(tmp_path, pg):
         assert _plain(store.load_companies(run_id)) == COMPANIES
 
 
-def test_concurrent_discovery_execute_is_refused(tmp_path, monkeypatch, pg):
-    import arp.discovery.pipeline as discovery
-
+def test_concurrent_discovery_start_is_refused(tmp_path, pg):
     store = RunStore(pg, tmp_path)
-    run_id = create_discovery_run(COMPANIES, None, "test", store)
-    started, release = asyncio.Event(), asyncio.Event()
-
-    async def _discover(company, **_kwargs):
-        started.set()
-        await release.wait()
-        raise RuntimeError("stub")
-
-    monkeypatch.setattr(discovery, "_discover_for_company", _discover)
     settings = Settings(runs_dir=tmp_path)
-
-    def _execute():
-        return discovery.execute_discovery_run(run_id, COMPANIES, settings=settings, run_store=store, search_client=object())
-
-    async def go():
-        task = asyncio.create_task(_execute())
-        await started.wait()
-        with pytest.raises(RunBusy):
-            await _execute()
-        release.set()
-        await task
-
-    asyncio.run(go())
+    run_id = create_discovery_run(COMPANIES, None, "test", store)
+    enqueue_run(store, run_id, settings)
+    with pytest.raises(RunBusy):
+        enqueue_run(store, run_id, settings)
+    assert job_alive(pg, run_id)

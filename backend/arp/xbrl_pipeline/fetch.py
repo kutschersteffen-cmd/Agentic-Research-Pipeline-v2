@@ -13,7 +13,6 @@ from arp.ingestion.edgar import AnnualOriginal, EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import hold_run
 from arp.schemas.common import CompanyRef
 from arp.storage.run_store import RunStore
 from arp.storage.xbrl_models import CompanyStatus, Market, ReportMeta  # noqa: F401 -- Market stays importable from here
@@ -199,14 +198,13 @@ async def execute_xbrl_run(
     store = XbrlStore(settings.xbrl_dir)
     tag_set = frozenset(tags) if tags is not None else None
 
-    with hold_run(run_store, run_id):
-        await run_company_batch(
-            run_id,
-            companies,
-            run_store=run_store,
-            worker=(lambda c: fetch_one(c, store=store, tags=tag_set)) if market == "auto"
-            else (lambda c: fetch_one(c, source=source, store=store, tags=tag_set)),
-            result_to_json=lambda r: r.model_dump(mode="json"),
-            concurrency=1,  # SEC rate limit: one company at a time, paced by FETCH_DELAY_SECONDS
-        )
+    await run_company_batch(
+        run_id,
+        companies,
+        run_store=run_store,
+        worker=(lambda c: fetch_one(c, store=store, tags=tag_set)) if market == "auto"
+        else (lambda c: fetch_one(c, source=source, store=store, tags=tag_set)),
+        result_to_json=lambda r: r.model_dump(mode="json"),
+        concurrency=1,  # SEC rate limit: one company at a time, paced by FETCH_DELAY_SECONDS
+    )
     return run_id

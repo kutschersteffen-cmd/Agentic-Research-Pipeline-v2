@@ -325,6 +325,7 @@ export interface FieldDefinition {
   seed_keywords: string[];
   /** The seed keywords that came from the theme graph (each is also in `seed_keywords`). */
   graph_keywords?: string[];
+  search_queries?: string[];
   status?: "draft" | "released" | "retired";
   version?: number;
   effective_from?: string | null;
@@ -502,6 +503,11 @@ export interface WalkthroughPassage {
   char_end: number;
   /** null when the document text is not available. */
   text: string | null;
+  /** The PDF pages the passage spans; null when the document has no page breaks (absent in answers before pages). */
+  page_start?: number | null;
+  page_end?: number | null;
+  /** The page-image address of the registered PDF, else null. */
+  pdf?: { company_id: string; doc_type: string; filename: string; pages: number | null } | null;
   /** How retrieval scored it; only the scores that were computed. Absent in traces before they were recorded. */
   scores?: WalkthroughScores;
 }

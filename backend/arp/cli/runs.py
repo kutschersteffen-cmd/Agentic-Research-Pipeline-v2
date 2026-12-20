@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import typer
 
 from arp.cli._shared import _run_store
+from arp.config import get_settings
+from arp.db.run_files_import import import_run_files
+from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import cancel_queued
 from arp.research.pipeline import load_theme_run_matches, rank_theme_matches
@@ -20,6 +24,14 @@ def runs_list(run_type: str = typer.Option(None)) -> None:
     for m in manifests:
         typer.echo(f"{m.run_id}\t{m.run_type}\t{m.status.value}\t{m.completed_count}/{m.company_count} done\t${m.estimated_cost_usd:.2f}")
 
+
+
+@runs_app.command("import-files")
+def runs_import_files(runs_dir: Path = typer.Option(None, "--runs-dir", help="default: the configured runs_dir")) -> None:
+    """Copies the event log, live log, restatements, snapshots and traces that older versions kept as files in
+    each run folder into Postgres. Runs already copied are skipped; the files stay where they are."""
+    settings = get_settings()
+    typer.echo(import_run_files(require_dsn(settings), runs_dir or settings.runs_dir).summary())
 
 
 @runs_app.command("cancel")

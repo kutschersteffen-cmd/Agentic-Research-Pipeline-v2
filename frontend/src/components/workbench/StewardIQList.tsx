@@ -1,0 +1,93 @@
+import "../../styles/stewardMeridian.css";
+import { useState } from "react";
+import { WORKSPACES } from "../../lib/processes";
+import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
+import { screenMeta, WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/workbenchGuidance";
+
+const PROXYBEACON_SUBS = [
+  { href: "#/proxybeacon", label: "Ballots & grounding" },
+  { href: "#/proxybeacon/analytics", label: "Voting Analytics" },
+  { href: "#/proxybeacon/lab", label: "SEC lab" },
+  { href: "#/proxybeacon/policy", label: "Policy & backtest" },
+  { href: "#/proxybeacon/shadow", label: "Shadow & audit" },
+] as const;
+
+/** StewardIQ's left navigation panel (Meridian × Argus Flow):
+ * locked 44px head with steel square, workspace screens with live status dots & collapsible ProxyDesk sub-tree,
+ * and pinned Done-when footer. */
+export function StewardIQList({ hash, onPick, statusDots }: { hash: string; search?: string; onPick: () => void; statusDots?: Record<string, ScreenDotState> }) {
+  const [pbOpen, setPbOpen] = useState(true);
+
+  const w = WORKSPACES.find((x) => x.id === "stewardiq")!;
+  const groups = sidebarGroupsFor(w);
+  const here = currentHref(hash, groups.flatMap((g) => g.links.map(([href]) => href)));
+  const isProxyBeacon = hash.startsWith("#/proxybeacon");
+
+  return (
+    <aside className="wb-list st-nav" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <div className="st-nav-head">
+        <span className="st-nav-sq" aria-hidden="true" />
+        <h2><a href="#/stewardiq">StewardIQ</a></h2>
+      </div>
+
+      <div className="wb-list-body st-nav-body">
+        {groups.map((g) => (
+          <div key={g.title}>
+            {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
+            <ul>
+              {g.links.map(([href, label]) => {
+                const isPbLink = href === "#/proxybeacon";
+                const active = here === href && !isPbLink ? true : isPbLink && hash === "#/proxybeacon";
+                const meta = screenMeta(href);
+                const dotState = statusDots?.[href] ?? (active ? "active" : "idle");
+                return (
+                  <li key={href}>
+                    <div className="wb-list-row">
+                      <div className="wb-proc-step" data-active={active ? "true" : undefined}>
+                        <span className="wb-proc-dot" data-state={dotState} aria-hidden="true" />
+                        <div className="wb-proc-main">
+                          <a className="wb-proc-link" href={href} aria-current={active ? "page" : undefined}>
+                            {label}
+                          </a>
+                          {meta && <span className="wb-proc-meta">{meta}</span>}
+                        </div>
+                      </div>
+                      {isPbLink && (
+                        <button
+                          type="button"
+                          className="wb-tree-toggle"
+                          aria-label={pbOpen ? "Collapse ProxyDesk views" : "Expand ProxyDesk views"}
+                          aria-expanded={pbOpen}
+                          onClick={() => setPbOpen((v) => !v)}
+                        >
+                          {pbOpen ? "▾" : "▸"}
+                        </button>
+                      )}
+                    </div>
+                    {isPbLink && pbOpen && (
+                      <ol className="wb-step-tree" aria-label="ProxyDesk views">
+                        {PROXYBEACON_SUBS.map((sub) => {
+                          const subActive = hash === sub.href || (sub.href === "#/proxybeacon" && isProxyBeacon && hash === "#/proxybeacon/");
+                          return (
+                            <li key={sub.href} data-state={subActive ? "now" : "wait"} aria-current={subActive ? "page" : undefined}>
+                              <span className="wb-step-dot" aria-hidden="true" />
+                              <a href={sub.href}>{sub.label}</a>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="wb-done-when">
+        <strong>Done when</strong>
+        {WORKSPACE_DONE_WHEN.stewardiq}
+      </div>
+    </aside>
+  );
+}

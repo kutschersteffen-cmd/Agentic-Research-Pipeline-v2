@@ -139,7 +139,9 @@ def _stub_theme_run(monkeypatch, run_store):
 
     monkeypatch.setattr(ts, "released_run_schema", lambda *a: (NS(theme="t", taxonomy_id="tax", version=1), None))
     monkeypatch.setattr(research, "create_theme_run", fake_create)
-    monkeypatch.setattr(research, "execute_theme_run", fake_execute)
+    monkeypatch.setattr(research, "resume_theme_run", fake_execute)  # what the run's job runs for a theme run
+    monkeypatch.setattr("arp.orchestration.resume.build_llm_client", lambda *a, **k: None)  # the job builds its clients here
+    monkeypatch.setattr("arp.orchestration.resume.build_verifier_llm_client", lambda *a, **k: None)
     monkeypatch.setattr(research, "load_theme_run_matches", lambda rs, rid: [])
     monkeypatch.setattr("arp.research.indirect_exposure.factory.resolve_indirect_exposure_model", lambda *a, **k: None)
     monkeypatch.setattr("arp.retrieval.registry_factory.get_registry", lambda: None)

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
+import { PanelShownContext } from "../lib/contextPanel";
 import { InspectorModal } from "../components/InspectorModal";
 import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
-import { FactTrailPanel } from "./company/FactTrailPanel";
+import { useFactTrailSource } from "./company/useFactTrailSource";
 import { STATUS_TEXT, primaryCitation, type FactFilters } from "./company/companyQuery";
 import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
@@ -98,6 +100,9 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     }
   }
 
+  const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+  const panelShown = useContext(PanelShownContext);
+
   /** A transition figure opens its fact's current primary citation; without one, the fact's trail. */
   function openFact(factId: number, el: HTMLElement) {
     opener.current = el;
@@ -105,9 +110,9 @@ function CompanyView({ companyRef }: { companyRef: string }) {
       (t) => {
         const c = primaryCitation(t);
         if (c && (c.source_filename || /^https?:\/\//i.test(c.source_url ?? ""))) openCitation(c);
-        else setSelected(factId);
+        else { setSelected(factId); showTrail(); }
       },
-      () => setSelected(factId), // the trail drawer shows the error
+      () => { setSelected(factId); showTrail(); }, // the panel shows the error
     );
   }
 
@@ -115,8 +120,8 @@ function CompanyView({ companyRef }: { companyRef: string }) {
 
   if (error === "notfound") {
     return (
-      <div className="page">
-        <h1>Company not found</h1>
+      <div className="page scr-page scr-flat">
+        <DataHubHead title="Company not found" crumbs={[["Companies", "#/companies"], ["Company not found"]]} />
         <p className="muted">
           No company matches <span className="mono">{companyRef}</span>. <a href="#/companies">Search for a company</a>
         </p>
@@ -127,8 +132,11 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const counts = company ? Object.entries(company.fact_counts).filter(([, n]) => n) : [];
 
   return (
-    <div className="page company-page">
-      <h1>{company?.name ?? companyRef}</h1>
+    <div className="page scr-page scr-flat company-page">
+      <DataHubHead
+        title={company?.name ?? companyRef}
+        crumbs={[["Companies", "#/companies"], [company?.name ?? companyRef, `#/companies/${encodeURIComponent(companyRef)}`], ["Facts"]]}
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
       {company && (
         <>
@@ -185,58 +193,58 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           onOpenTrail={(id, el) => {
             opener.current = el;
             setSelected(id);
+            showTrail();
           }}
         />
       )}
 
-      <div className={selected != null ? "split-review" : undefined}>
-        <section className="split-review-main" aria-labelledby="facts-heading">
-          <h2 id="facts-heading">Facts</h2>
-          <form className="inline-fields company-filters" onSubmit={(e) => e.preventDefault()}>
-            <label className="field-label inline-label">
-              Kind
-              <select value={filters.kind ?? ""} onChange={(e) => set({ kind: e.target.value })}>
-                <option value="">All</option>
-                <option value="extracted">Extracted</option>
-                <option value="provider">Provider</option>
-              </select>
-            </label>
-            <label className="field-label inline-label">
-              Field
-              <select value={filters.fieldId ?? ""} onChange={(e) => set({ fieldId: e.target.value })}>
-                <option value="">All</option>
-                {fieldIds.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </label>
-            <label className="field-label inline-label">
-              Period end
-              <input type="date" value={filters.periodEnd ?? ""} onChange={(e) => set({ periodEnd: e.target.value })} />
-            </label>
-            <label className="field-label inline-label">
-              As of
-              <input type="date" value={filters.asOf ?? ""} onChange={(e) => set({ asOf: e.target.value })} />
-            </label>
-            {Object.values(filters).some(Boolean) && (
-              <button type="button" className="link-button" onClick={() => setFilters({})}>Clear filters</button>
-            )}
-          </form>
-          <p className="muted" role="status">
-            {rowsError ? "" : rows == null ? "Loading…" : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
-          </p>
-          {rowsError && <p className="error-text" role="alert">{rowsError}</p>}
-          {rows && rows.length > 0 && (
-            <FactsTable
-              rows={rows}
-              selected={selected}
-              onSelect={(id, el) => {
-                opener.current = el;
-                setSelected(id === selected ? null : id);
-              }}
-            />
+      <section className="split-review-main" aria-labelledby="facts-heading">
+        <h2 id="facts-heading">Facts</h2>
+        <form className="inline-fields company-filters" onSubmit={(e) => e.preventDefault()}>
+          <label className="field-label inline-label">
+            Kind
+            <select value={filters.kind ?? ""} onChange={(e) => set({ kind: e.target.value })}>
+              <option value="">All</option>
+              <option value="extracted">Extracted</option>
+              <option value="provider">Provider</option>
+            </select>
+          </label>
+          <label className="field-label inline-label">
+            Field
+            <select value={filters.fieldId ?? ""} onChange={(e) => set({ fieldId: e.target.value })}>
+              <option value="">All</option>
+              {fieldIds.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
+          </label>
+          <label className="field-label inline-label">
+            Period end
+            <input type="date" value={filters.periodEnd ?? ""} onChange={(e) => set({ periodEnd: e.target.value })} />
+          </label>
+          <label className="field-label inline-label">
+            As of
+            <input type="date" value={filters.asOf ?? ""} onChange={(e) => set({ asOf: e.target.value })} />
+          </label>
+          {Object.values(filters).some(Boolean) && (
+            <button type="button" className="link-button" onClick={() => setFilters({})}>Clear filters</button>
           )}
-        </section>
-        {selected != null && <FactTrailPanel trail={trail} error={trailError} onClose={closeTrail} onOpenCitation={openCitation} />}
-      </div>
+        </form>
+        <p className="muted" role="status">
+          {rowsError ? "" : rows == null ? "Loading…" : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
+        </p>
+        {rowsError && <p className="error-text" role="alert">{rowsError}</p>}
+        {rows && rows.length > 0 && (
+          <FactsTable
+            rows={rows}
+            selected={selected}
+            onSelect={(id, el) => {
+              opener.current = el;
+              if (id === selected && panelShown) { setSelected(null); return; }
+              setSelected(id);
+              showTrail();
+            }}
+          />
+        )}
+      </section>
       {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
     </div>
   );

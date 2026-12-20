@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import { FileLink } from "../../components/FileLink";
 import { valueLabel } from "../../lib/fieldValue";
@@ -8,37 +7,16 @@ import { sourceLabel } from "./companyQuery";
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "now");
 
-/** Where one fact's value came from, newest version first: the observation,
- * its citations (each opens the document at its page), the provider load and
- * every review decision. Escape closes it. */
+/** Where one fact's value came from, newest version first: the observation, its citations (each opens the document at its
+ * page), the provider load and every review decision. The content of the `Source` tab; `Close source` ends it. */
 export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
   trail: FactTrail | null;
   error: string;
   onClose: () => void;
   onOpenCitation: (c: FactCitation) => void;
 }) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    headingRef.current?.focus();
-    headingRef.current?.scrollIntoView({ block: "nearest" });
-  }, [trail?.fact_id]);
-  useEffect(() => {
-    // Not while the document viewer is open: its own Escape closes it first.
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <aside className="source-panel trail-panel" aria-labelledby="trail-heading">
-      <div className="source-panel-header">
-        <h2 id="trail-heading" ref={headingRef} tabIndex={-1}>
-          {trail ? <span className="mono">{trail.field_id}</span> : "Fact trail"}
-          {trail?.period_end && <span className="muted"> · {trail.period_end}</span>}
-          {trail?.basis && <span className="muted"> · {trail.basis}</span>}
-        </h2>
-        <button className="link-button" onClick={onClose}>Close</button>
-      </div>
+    <div className="trail-panel">
       {error && <p className="error-text" role="alert">{error}</p>}
       {!trail && !error && <p className="muted" role="status">Loading…</p>}
       {trail && (
@@ -102,6 +80,7 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
           ))}
         </ol>
       )}
-    </aside>
+      <button type="button" className="link-button source-panel-close" onClick={onClose}>Close source</button>
+    </div>
   );
 }

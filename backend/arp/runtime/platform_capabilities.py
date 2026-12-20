@@ -1,4 +1,4 @@
-"""The 19 capabilities registered by `wire()`: 12 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
+"""The 20 capabilities registered by `wire()`: 13 sandbox-lane reads, 6 plan-lane steps and 1 router-lane read.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -81,8 +81,24 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           "A company's theme-node exposures and classifications, or a theme graph node's codes, neighbours, BoMs and exposed companies.",
           qe.OntologyContextRequest, "OntologyContextResponse",
           lambda req, _who: qe.ontology_context(req, registry.get("ThemeSource"))),
-    _read("query_stewardship", "StewardIQ engagements with objectives, commitments and vote meetings.",
+    _read("driver_impact",
+          "A theme driver's affected graph nodes and exposed companies, or the drivers that reach a company; approved links only.",
+          qe.DriverImpactRequest, "DriverImpactResponse",
+          lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
+    _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals.",
+          qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
+    _read("query_vds_voting", "ProxyDesk DWS ISS VDS voting analytics: overview, aggregations, proposals, repeat offenders/remediation & split votes (by basket, sector, market, entity, fund, E/S/G, guideline).",
+          qe.QueryVdsVotingRequest, "QueryVdsVotingResponse", qe.query_vds_voting),
+    _read("query_vds_benchmarks", "ProxyDesk DWS ISS VDS company multi-year timeline & equity holdings, sector/region peer benchmark, and regional divergence + emerging stewardship topics.",
+          qe.QueryVdsBenchmarksRequest, "QueryVdsBenchmarksResponse", qe.query_vds_benchmarks),
+    _read("query_voice_ledger", "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
+          qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),
+    _read("query_stewardship_policy", "Hybrid house stewardship stance: structured programmes, expectations, sector risks and policy passages.",
+          qe.QueryStewardshipPolicyRequest, "QueryStewardshipPolicyResponse", qe.query_stewardship_policy),
+    _read("query_stewardship_brief", "Parallel composite stewardship executive brief combining house stance, proxy votes and engagements in one fast read.",
+          qe.QueryStewardshipBriefRequest, "QueryStewardshipBriefResponse", qe.query_stewardship_brief),
     _read("query_operations", "Data Hub open issues, output catalog or feed freshness.", qe.QueryOperationsRequest,
           "QueryOperationsResponse", lambda req, _who: qe.query_operations(req)),
     _run("universe_build", "Build a theme universe from a saved company universe.", UniverseBuild),

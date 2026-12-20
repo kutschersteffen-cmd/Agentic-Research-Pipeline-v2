@@ -78,4 +78,4 @@ export function useMe(): Me | null {
   return me;
 }
 
-export const SIGN_IN_REQUIRED = "Enter your access token at the bottom of the sidebar first: every decision is recorded against the signed-in user.";
+export const SIGN_IN_REQUIRED = "Enter your access token under Account on the left rail first: every decision is recorded against the signed-in user.";

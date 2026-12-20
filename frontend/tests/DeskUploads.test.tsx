@@ -189,3 +189,13 @@ describe("a chat's uploads", () => {
     expect(await screen.findByText("Ready")).toBeTruthy();
   });
 });
+
+describe("the Research Desk start page (slice 3)", () => {
+  it("AC-41: DeskStart puts the question typed on the card into its ask box and removes the key", async () => {
+    route({ "GET /api/desk/companies*": () => ({ total: 0, items: [] }), "GET /api/desk/chats*": () => [] });
+    sessionStorage.setItem("arp.desk.question", "Which utilities name a coal exit year?");
+    render(<MemoryRouter><DeskStart /></MemoryRouter>);
+    await waitFor(() => expect((screen.getByRole("textbox", { name: /Ask anything about the companies/ }) as HTMLInputElement).value).toBe("Which utilities name a coal exit year?"));
+    expect(sessionStorage.getItem("arp.desk.question")).toBeNull();
+  });
+});

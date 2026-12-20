@@ -17,6 +17,7 @@ from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_store import PlanStore
+from arp.runtime import job_handlers
 from arp.schemas.common import RunManifest
 from arp.schemas.reporting import (
     Deck,
@@ -84,11 +85,13 @@ def env(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("ARP_STANDINS_DIR", str(folder))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
     get_settings.cache_clear()
     who = {"user": USERS["alice"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]
     reports = ReportingStore(tmp_path / "reports", tmp_path / "tpl")
+    monkeypatch.setattr(job_handlers, "_reporting_store", lambda _settings: reports)  # the job uses the store the request did
     app.dependency_overrides[get_reporting_store] = lambda: reports
     e = None
     with TestClient(app) as c:
@@ -115,6 +118,17 @@ def test_brief_drafts_a_storyline_and_waits_for_review(env):  # AC-1b, AC-3, AC-
                      "href": f"#/agent/presentation/{rid}", "plan_id": None, "seq": None, "exploration_id": None}]
     assert env.sources(rid) == {"run_refs": [], "datasets": [{"dataset_id": "d1", "name": "d1", "rows": 2}],
                                 "notes": "", "images": [], "theme": "light"}
+
+
+def test_a_failed_enqueue_fails_the_report(env, monkeypatch):
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("queue down")
+
+    monkeypatch.setattr("arp.api.run_scheduling.enqueue_other", boom)
+    with pytest.raises(RuntimeError):
+        env.post()
+    reports = env.client.get("/api/agent/presentations").json()
+    assert [r["status"] for r in reports] == ["failed"]
 
 
 def test_viewer_cannot_create(env):  # AC-1c

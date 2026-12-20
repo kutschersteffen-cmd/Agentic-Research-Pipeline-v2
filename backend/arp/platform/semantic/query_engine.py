@@ -177,10 +177,26 @@ class AggregateHoldingsResponse(BaseModel):
 
 class QueryStewardshipRequest(BaseModel):
     company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
     status: str | None = None
     theme: str | None = None
+    date_from: str | None = None
+    date_to: str | None = None
     include_commitments: bool = True
     include_votes: bool = False
+    include_activities: bool = False
+    include_transitions: bool = False
+    voice_eligible_only: bool = False
+    limit: int = Field(200, ge=1, le=500)
+
+
+class PortfolioStewardshipCoverage(BaseModel):
+    portfolio_id: str
+    total_company_count: int
+    engaged_company_count: int
+    engaged_weight_pct: float
+    unengaged_top_companies: list[dict[str, Any]] = []
 
 
 class EngagementRow(BaseModel):
@@ -189,18 +205,209 @@ class EngagementRow(BaseModel):
     stw_company_id: str
     company_name: str | None = None
     theme: str | None = None
+    fir_theme: str | None = None
+    rationale: str | None = None
     status: str | None = None
     severity: str | None = None
+    interaction_class: str | None = None
+    voice_eligible: bool = False
+    collaboration_mode: str | None = None
+    coalition_role: str | None = None
     milestone_stage: str | None = None
     escalation_stage: str | None = None
     started_at: str | None = None
     objectives: list[dict[str, Any]] = []
     commitments: list[dict[str, Any]] = []
     vote_meetings: list[dict[str, Any]] = []
+    activities: list[dict[str, Any]] = []
+    transitions: list[dict[str, Any]] = []
 
 
 class QueryStewardshipResponse(BaseModel):
     rows: list[EngagementRow]
+    portfolio_coverage: PortfolioStewardshipCoverage | None = None
+    provenance: ProvenanceEnvelope
+
+
+class QueryVotesRequest(BaseModel):
+    company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
+    date_from: str | None = None
+    date_to: str | None = None
+    category: str | None = None
+    against_management_only: bool = False
+    overrides_only: bool = False
+    summary_only: bool = False
+    limit: int = Field(200, ge=1, le=500)
+
+
+class QueryVdsVotingRequest(BaseModel):
+    """ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record)."""
+
+    view: Literal["overview", "widget", "proposals", "repeat_offenders", "split_votes"] = "overview"
+    years: list[int] = Field(default_factory=list)
+    countries: list[str] = Field(default_factory=list)
+    sectors: list[str] = Field(default_factory=list)
+    company_basket: str | None = None
+    companies: list[str] = Field(default_factory=list)
+    meeting_types: list[str] = Field(default_factory=list)
+    fund_families: list[str] = Field(default_factory=list)
+    fund_ids: list[int] = Field(default_factory=list)
+    esg_pillars: list[str] = Field(default_factory=list)
+    sponsors: list[str] = Field(default_factory=list)
+    proposal_categories: list[str] = Field(default_factory=list)
+    dws_votes: list[str] = Field(default_factory=list)
+    policy_clauses: list[str] = Field(default_factory=list)
+    against_only: bool = False
+    search: str = ""
+    dimension: str = "year"
+    metric: str = "dissent_rate"
+    metrics: list[str] = Field(default_factory=list)
+    sort_dir: Literal["asc", "desc"] = "desc"
+    limit: int = Field(50, ge=1, le=500)
+    offset: int = Field(0, ge=0)
+
+
+class QueryVdsVotingResponse(BaseModel):
+    view: str
+    filters: dict[str, Any] = Field(default_factory=dict)
+    data: dict[str, Any] = Field(default_factory=dict)
+    provenance: ProvenanceEnvelope
+
+
+class QueryVdsBenchmarksRequest(BaseModel):
+    """ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics."""
+
+    view: Literal["company_timeline", "company_peers", "regional_benchmark"] = "company_timeline"
+    company_name: str | None = None
+    focus: str = "Europe (ex-UK)"
+    benchmark: str = "all_other"
+    sector: str | None = None
+    region: str | None = None
+    years: list[int] = Field(default_factory=list)
+    countries: list[str] = Field(default_factory=list)
+    sectors: list[str] = Field(default_factory=list)
+    company_basket: str | None = None
+    fund_families: list[str] = Field(default_factory=list)
+    esg_pillars: list[str] = Field(default_factory=list)
+    sponsors: list[str] = Field(default_factory=list)
+    proposal_categories: list[str] = Field(default_factory=list)
+    policy_clauses: list[str] = Field(default_factory=list)
+    against_only: bool = False
+    search: str = ""
+    limit: int = Field(12, ge=1, le=100)
+
+
+class QueryVdsBenchmarksResponse(BaseModel):
+    view: str
+    filters: dict[str, Any] = Field(default_factory=dict)
+    data: dict[str, Any] = Field(default_factory=dict)
+    provenance: ProvenanceEnvelope
+
+
+
+class VoteSummary(BaseModel):
+    total_items: int = 0
+    meetings_count: int = 0
+    for_count: int = 0
+    against_count: int = 0
+    abstain_count: int = 0
+    against_management_count: int = 0
+    override_count: int = 0
+    linked_to_engagement_count: int = 0
+    by_company: dict[str, int] = {}
+    by_category: dict[str, int] = {}
+
+
+class VoteRow(BaseModel):
+    meeting_id: str
+    meeting_date: str | None = None
+    meeting_type: str | None = None
+    company_id: str | None = None
+    stw_company_id: str | None = None
+    issuer_name: str | None = None
+    item_id: str
+    item_number: str | None = None
+    description: str | None = None
+    categories: list[str] = []
+    proponent: str | None = None
+    management_recommendation: str | None = None
+    vote: str | None = None
+    against_management: bool = False
+    rationale: str | None = None
+    policy_direction: str | None = None
+    final_direction: str | None = None
+    override_reason: str | None = None
+    linked_objectives: list[dict[str, Any]] = []
+
+
+class QueryVotesResponse(BaseModel):
+    summary: VoteSummary
+    total_matching: int
+    truncated: bool = False
+    rows: list[VoteRow] = []
+    provenance: ProvenanceEnvelope
+
+
+class QueryVoiceLedgerRequest(BaseModel):
+    company_ids: list[str] | None = None
+    portfolio_id: str | None = None
+    as_of: str | None = None
+    audience: Literal["external", "internal_audit"] = "external"
+    theme: str | None = None
+    category: str | None = None
+    min_level: int | None = Field(None, ge=1, le=4)
+    include_assessments: bool = True
+    limit: int = Field(200, ge=1, le=500)
+
+
+class QueryVoiceLedgerResponse(BaseModel):
+    audience: Literal["external", "internal_audit"]
+    view: str
+    total_matching: int
+    truncated: bool = False
+    masked_l3_count: int
+    excluded_dialogues_count: int
+    rows: list[dict[str, Any]] = []
+    provenance: ProvenanceEnvelope
+
+
+class QueryStewardshipPolicyRequest(BaseModel):
+    query: str | None = Field(None, max_length=200)
+    programme_id: str | None = None
+    sector_code: str | None = None
+    pillar: str | None = None
+    include_documents: bool = True
+    doc_limit: int = Field(10, ge=1, le=30)
+
+
+class QueryStewardshipPolicyResponse(BaseModel):
+    programmes: list[dict[str, Any]] = []
+    expectations: list[dict[str, Any]] = []
+    objective_library: list[dict[str, Any]] = []
+    sector_material_risks: list[dict[str, Any]] = []
+    rfp_library_entries: list[dict[str, Any]] = []
+    document_passages: list[dict[str, Any]] = []
+    provenance: ProvenanceEnvelope
+
+
+class QueryStewardshipBriefRequest(BaseModel):
+    query: str | None = Field(None, max_length=200)
+    portfolio_id: str | None = None
+    company_ids: list[str] | None = None
+    date_from: str | None = None
+    date_to: str | None = None
+    as_of: str | None = None
+    audience: Literal["external", "internal_audit"] = "external"
+    limit: int = Field(20, ge=1, le=100)
+
+
+class QueryStewardshipBriefResponse(BaseModel):
+    audience: str = "external"
+    summary: dict[str, Any] = {}
+    answer_text: str
+    rows: list[dict[str, Any]] = []
     provenance: ProvenanceEnvelope
 
 
@@ -738,19 +945,317 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
 # --- query_stewardship, query_operations -----------------------------------------------------------------------
 
 
+def _portfolio_company_scope(
+    portfolio_id: str | None, as_of: str | None, company_ids: list[str] | None, principal: Principal,
+) -> tuple[list[str] | None, list[str], dict[str, float]]:
+    """Resolve optional `portfolio_id` (checking HOLDINGS_GRANT) + optional `company_ids` into company UUIDs and weights."""
+    uuids, unmapped_refs = _company_refs(company_ids)
+    if not portfolio_id:
+        return uuids, unmapped_refs, {}
+    if HOLDINGS_GRANT not in principal.roles:
+        raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
+    holdings = registry.get("HoldingsSource").holdings([portfolio_id], as_of)
+    mv_by_uuid: dict[str, float] = {}
+    for h in holdings:
+        if h.company_uuid:
+            mv_by_uuid[h.company_uuid] = mv_by_uuid.get(h.company_uuid, 0.0) + max(0.0, float(h.market_value_eur))
+    total_mv = sum(mv_by_uuid.values())
+    weights = {cid: (mv / total_mv * 100.0 if total_mv > 0 else 0.0) for cid, mv in mv_by_uuid.items()}
+    port_uuids = sorted(weights)
+    if uuids is not None:
+        scoped = [c for c in uuids if c in weights]
+        return scoped, unmapped_refs, weights
+    return port_uuids, unmapped_refs, weights
+
+
+def _build_portfolio_coverage(
+    portfolio_id: str, weights: dict[str, float], rows: list[EngagementRow],
+) -> PortfolioStewardshipCoverage:
+    engaged = {r.company_id for r in rows if r.company_id and r.company_id in weights}
+    engaged_weight = round(sum(weights[c] for c in engaged), 2)
+    unengaged_ids = sorted((c for c in weights if c not in engaged), key=lambda c: weights[c], reverse=True)[:10]
+    info = registry.get("EntityResolver").describe(unengaged_ids) if unengaged_ids else {}
+    top_unengaged = [
+        {"company_id": c, "company_name": info[c].name if c in info else None, "weight_pct": round(weights[c], 2)}
+        for c in unengaged_ids
+    ]
+    return PortfolioStewardshipCoverage(
+        portfolio_id=portfolio_id,
+        total_company_count=len(weights),
+        engaged_company_count=len(engaged),
+        engaged_weight_pct=engaged_weight,
+        unengaged_top_companies=top_unengaged,
+    )
+
+
 def query_stewardship(req: QueryStewardshipRequest, principal: Principal) -> QueryStewardshipResponse:
-    uuids, unmapped_refs = _company_refs(req.company_ids)
+    uuids, unmapped_refs, weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    extra: dict[str, Any] = {}
+    if req.date_from is not None:
+        extra["date_from"] = req.date_from
+    if req.date_to is not None:
+        extra["date_to"] = req.date_to
+    if req.include_activities:
+        extra["include_activities"] = True
+    if req.include_transitions:
+        extra["include_transitions"] = True
+    if req.voice_eligible_only:
+        extra["voice_eligible_only"] = True
+    if req.limit != 200:
+        extra["limit"] = req.limit
     rows, unmapped_keys = registry.get("StewardshipSource").engagements(
         uuids, status=req.status, theme=req.theme, include_commitments=req.include_commitments,
-        include_votes=req.include_votes,
+        include_votes=req.include_votes, **extra,
     )
     out = [EngagementRow(**r) for r in rows]
+    coverage = _build_portfolio_coverage(req.portfolio_id, weights, out) if req.portfolio_id else None
     envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
         unmapped_keys=sorted(set(unmapped_keys) | set(unmapped_refs)),
         restricted_issuers=_restricted(r.company_id for r in out if r.company_id),
     )
-    return QueryStewardshipResponse(rows=out, provenance=envelope)
+    return QueryStewardshipResponse(rows=out, portfolio_coverage=coverage, provenance=envelope)
+
+
+def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesResponse:
+    uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    data = registry.get("StewardshipSource").votes(
+        uuids, date_from=req.date_from, date_to=req.date_to, category=req.category,
+        against_management_only=req.against_management_only, overrides_only=req.overrides_only,
+        summary_only=req.summary_only, limit=req.limit,
+    )
+    rows = [VoteRow(**r) for r in data.get("rows", [])]
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        unmapped_keys=sorted(set(data.get("unmapped_keys", [])) | set(unmapped_refs)),
+        restricted_issuers=_restricted(r.company_id for r in rows if r.company_id),
+    )
+    return QueryVotesResponse(
+        summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
+        truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
+    )
+
+
+def query_vds_voting(req: QueryVdsVotingRequest, principal: Principal) -> QueryVdsVotingResponse:
+    _ = principal
+    flt = {
+        "years": req.years,
+        "countries": req.countries,
+        "sectors": req.sectors,
+        "company_basket": req.company_basket,
+        "companies": req.companies,
+        "meeting_types": req.meeting_types,
+        "fund_families": req.fund_families,
+        "fund_ids": req.fund_ids,
+        "esg_pillars": req.esg_pillars,
+        "sponsors": req.sponsors,
+        "proposal_categories": req.proposal_categories,
+        "dws_votes": req.dws_votes,
+        "policy_clauses": req.policy_clauses,
+        "against_only": req.against_only,
+        "search": req.search,
+    }
+    out = registry.get("StewardshipSource").vds_voting(
+        view=req.view,
+        filters=flt,
+        dimension=req.dimension,
+        metric=req.metric,
+        metrics=req.metrics,
+        limit=req.limit,
+        offset=req.offset,
+        sort_dir=req.sort_dir,
+    )
+    envelope = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0)
+    return QueryVdsVotingResponse(
+        view=out["view"],
+        filters=out.get("filters", flt),
+        data=out.get("data", {}),
+        provenance=envelope,
+    )
+
+
+def query_vds_benchmarks(req: QueryVdsBenchmarksRequest, principal: Principal) -> QueryVdsBenchmarksResponse:
+    _ = principal
+    flt = {
+        "years": req.years,
+        "countries": req.countries,
+        "sectors": req.sectors,
+        "company_basket": req.company_basket,
+        "companies": [req.company_name] if req.company_name else [],
+        "fund_families": req.fund_families,
+        "esg_pillars": req.esg_pillars,
+        "sponsors": req.sponsors,
+        "proposal_categories": req.proposal_categories,
+        "policy_clauses": req.policy_clauses,
+        "against_only": req.against_only,
+        "search": req.search,
+    }
+    out = registry.get("StewardshipSource").vds_benchmarks(
+        view=req.view,
+        filters=flt,
+        company_name=req.company_name,
+        focus=req.focus,
+        benchmark=req.benchmark,
+        sector=req.sector,
+        region=req.region,
+        limit=req.limit,
+    )
+    envelope = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0)
+    return QueryVdsBenchmarksResponse(
+        view=out["view"],
+        filters=out.get("filters", flt),
+        data=out.get("data", {}),
+        provenance=envelope,
+    )
+
+
+
+def query_voice_ledger(req: QueryVoiceLedgerRequest, principal: Principal) -> QueryVoiceLedgerResponse:
+    uuids, unmapped_refs, _weights = _portfolio_company_scope(req.portfolio_id, req.as_of, req.company_ids, principal)
+    data = registry.get("StewardshipSource").voice_ledger(
+        uuids, audience=req.audience, theme=req.theme, category=req.category,
+        min_level=req.min_level, include_assessments=req.include_assessments, limit=req.limit,
+    )
+    rows = data.get("rows", [])
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR, as_of=req.as_of, coverage_by_tier={}, missing_count=len(unmapped_refs),
+        unmapped_keys=sorted(set(unmapped_refs)),
+        restricted_issuers=_restricted(str(r["company_id_canonical"]) for r in rows if r.get("company_id_canonical")),
+    )
+    return QueryVoiceLedgerResponse(
+        audience=data["audience"], view=data["view"], total_matching=int(data["total_matching"]),
+        truncated=bool(data.get("truncated", False)), masked_l3_count=int(data["masked_l3_count"]),
+        excluded_dialogues_count=int(data["excluded_dialogues_count"]), rows=rows, provenance=envelope,
+    )
+
+
+_POLICY_CACHE_TTL_S = 60.0
+_POLICY_CACHE: dict[tuple[Any, ...], tuple[float, QueryStewardshipPolicyResponse]] = {}
+
+
+def clear_policy_cache() -> None:
+    """Clear the short-TTL stewardship policy cache (used by tests and policy refreshes)."""
+    _POLICY_CACHE.clear()
+
+
+def query_stewardship_policy(
+    req: QueryStewardshipPolicyRequest, principal: Principal,
+) -> QueryStewardshipPolicyResponse:
+    import time
+
+    _ = principal
+    key = (req.query, req.programme_id, req.sector_code, req.pillar, req.include_documents, req.doc_limit)
+    now = time.monotonic()
+    cached = _POLICY_CACHE.get(key)
+    if cached is not None and (now - cached[0]) < _POLICY_CACHE_TTL_S:
+        return cached[1]
+    data = registry.get("StewardshipSource").policy(
+        req.query, programme_id=req.programme_id, sector_code=req.sector_code, pillar=req.pillar,
+        include_documents=req.include_documents, doc_limit=req.doc_limit,
+    )
+    envelope = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0)
+    resp = QueryStewardshipPolicyResponse(
+        programmes=data.get("programmes", []), expectations=data.get("expectations", []),
+        objective_library=data.get("objective_library", []),
+        sector_material_risks=data.get("sector_material_risks", []),
+        rfp_library_entries=data.get("rfp_library_entries", []),
+        document_passages=data.get("document_passages", []), provenance=envelope,
+    )
+    _POLICY_CACHE[key] = (now, resp)
+    return resp
+
+
+def _format_stewardship_brief(
+    req: QueryStewardshipBriefRequest,
+    policy: QueryStewardshipPolicyResponse,
+    votes: QueryVotesResponse,
+    eng: QueryStewardshipResponse,
+) -> tuple[dict[str, Any], str, list[dict[str, Any]]]:
+    summary = {
+        "policy_expectations": len(policy.expectations),
+        "approved_qa_entries": len(policy.rfp_library_entries),
+        "votes_total": votes.summary.total_items,
+        "against_management": votes.summary.against_management_count,
+        "vote_overrides": votes.summary.override_count,
+        "active_engagements": len(eng.rows),
+    }
+    lines = [
+        "## Bottom Line",
+        (
+            f"House stewardship data covers **{summary['policy_expectations']}** policy expectations, "
+            f"**{summary['approved_qa_entries']}** approved library Q&As, **{summary['votes_total']}** proxy votes "
+            f"(**{summary['against_management']}** against management; **{summary['vote_overrides']}** overrides), "
+            f"and **{summary['active_engagements']}** stewardship engagements."
+        ),
+    ]
+    if policy.rfp_library_entries:
+        lines.append("\n## House Stance (Approved Library & Policy)")
+        for entry in policy.rfp_library_entries[:3]:
+            q = entry.get("question") or entry.get("title") or "Approved Stance"
+            a = str(entry.get("answer") or "")[:240].strip()
+            lines.append(f"- **{q}**: {a}")
+    elif policy.expectations:
+        lines.append("\n## House Stance (Programme Expectations)")
+        for exp in policy.expectations[:3]:
+            title = exp.get("title") or exp.get("name") or exp.get("expectation_id") or "Expectation"
+            desc = str(exp.get("description") or exp.get("summary") or "")[:220].strip()
+            lines.append(f"- **{title}**: {desc}")
+    lines.append("\n## Voting & Engagement Snapshot")
+    lines.append(
+        f"- **Proxy Voting**: {votes.summary.total_items} items recorded "
+        f"({votes.summary.against_management_count} against management, {votes.summary.override_count} policy overrides)."
+    )
+    lines.append(
+        f"- **Engagements**: {len(eng.rows)} engagements in scope"
+        + (f" (audience={req.audience})." if req.audience else ".")
+    )
+    rows: list[dict[str, Any]] = [
+        {
+            "issuer": r.issuer_name or r.company_id or "—",
+            "date": r.meeting_date or "—",
+            "proposal": r.description or (", ".join(r.categories) if r.categories else "—"),
+            "vote": r.vote or r.final_direction or "—",
+            "vs_management": "Against" if r.against_management else "With",
+            "override": "Yes" if r.override_reason else "No",
+        }
+        for r in votes.rows[: req.limit]
+    ]
+    return summary, "\n".join(lines), rows
+
+
+def query_stewardship_brief(
+    req: QueryStewardshipBriefRequest, principal: Principal,
+) -> QueryStewardshipBriefResponse:
+    """Parallel composite stewardship read (<1s): fetches policy, votes, and engagements concurrently."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    policy_req = QueryStewardshipPolicyRequest(query=req.query, include_documents=True, doc_limit=5)
+    votes_req = QueryVotesRequest(
+        portfolio_id=req.portfolio_id, company_ids=req.company_ids, date_from=req.date_from,
+        date_to=req.date_to, as_of=req.as_of, summary_only=False, limit=req.limit,
+    )
+    eng_req = QueryStewardshipRequest(
+        portfolio_id=req.portfolio_id, company_ids=req.company_ids, date_from=req.date_from,
+        date_to=req.date_to, as_of=req.as_of, include_activities=False, limit=req.limit,
+    )
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_policy = pool.submit(query_stewardship_policy, policy_req, principal)
+        f_votes = pool.submit(query_votes, votes_req, principal)
+        f_eng = pool.submit(query_stewardship, eng_req, principal)
+        policy, votes, eng = f_policy.result(), f_votes.result(), f_eng.result()
+
+    summary, answer_text, rows = _format_stewardship_brief(req, policy, votes, eng)
+    envelope = ProvenanceEnvelope(
+        trust_floor=DEFAULT_TRUST_FLOOR,
+        as_of=req.as_of,
+        coverage_by_tier={},
+        missing_count=votes.provenance.missing_count + eng.provenance.missing_count,
+        unmapped_keys=sorted(set(votes.provenance.unmapped_keys) | set(eng.provenance.unmapped_keys)),
+        restricted_issuers=sorted(set(votes.provenance.restricted_issuers) | set(eng.provenance.restricted_issuers)),
+    )
+    return QueryStewardshipBriefResponse(
+        audience=req.audience, summary=summary, answer_text=answer_text, rows=rows, provenance=envelope,
+    )
 
 
 def _matches(row: dict, filters: dict, contains: str | None) -> bool:
@@ -1063,3 +1568,96 @@ def ontology_context(req: OntologyContextRequest, source: Any) -> OntologyContex
     involved = [str(req.company_id)] if by_company else [c.company_id for c in resp.companies]
     resp.provenance.restricted_issuers = _restricted(involved)
     return resp
+
+
+# --- driver_impact (spec theme-drivers, slice 2) ----------------------------------------------------------------
+
+
+class DriverImpactRequest(BaseModel):
+    driver_id: str | None = Field(None, description="A driver: the nodes and companies its approved links reach.")
+    company_id: UUID | None = Field(None, description="A company: the drivers that reach it.")
+
+
+class DriverImpactNode(BaseModel):
+    taxonomy_id: str
+    taxonomy_version: int
+    node_id: str
+    node_name: str
+    node_kind: str
+    step: int = Field(description="0 for a linked node, 1 or 2 for a node reached along the flow edges.")
+    via: Literal["node", "code", "flow"]
+    link_id: str
+    direction: Literal["positive", "negative"]
+    mechanism: str
+    band: Literal["weak", "medium", "strong"]
+
+
+class DriverHit(BaseModel):
+    """`exposure`: through a node (node fields and exposure share set). `classification`: through a code link
+    (`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0)."""
+
+    source: Literal["exposure", "classification"]
+    taxonomy_id: str | None
+    taxonomy_version: int | None
+    node_id: str | None
+    node_name: str | None
+    scheme: str | None
+    code: str | None
+    step: int
+    direction: Literal["positive", "negative"]
+    mechanism: str
+    band: Literal["weak", "medium", "strong"]
+    share: float | None
+    share_low: float | None
+    share_high: float | None
+    basis: str | None
+    run_id: str | None
+
+
+class DriverImpactCompany(BaseModel):
+    company_id: str
+    name: str
+    hits: list[DriverHit]
+
+
+class DriverImpact(BaseModel):
+    driver_id: str
+    nodes: list[DriverImpactNode]
+    companies: list[DriverImpactCompany]
+    companies_more: int = Field(description="Companies left out after the first 200.")
+
+
+class CompanyDriver(BaseModel):
+    driver_id: str
+    title: str
+    kind: str
+    stage: str
+    hits: list[DriverHit]
+
+
+class CompanyDrivers(BaseModel):
+    company_id: str
+    drivers: list[CompanyDriver]
+
+
+class DriverImpactResponse(BaseModel):
+    """With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`."""
+
+    driver_id: str | None = None
+    nodes: list[DriverImpactNode] = []
+    companies: list[DriverImpactCompany] = []
+    companies_more: int = 0
+    company_id: str | None = None
+    drivers: list[CompanyDriver] = []
+    provenance: ProvenanceEnvelope
+
+
+def driver_impact(req: DriverImpactRequest, source: Any) -> DriverImpactResponse:
+    """The reach of a driver, or the drivers that reach a company, read through the registered `ThemeSource`."""
+    if (req.driver_id is None) == (req.company_id is None):
+        raise SemanticQueryError("give driver_id or company_id")
+    out = source.driver_impact(req)
+    involved = [str(req.company_id)] if req.company_id else [c.company_id for c in out.companies]
+    provenance = ProvenanceEnvelope(trust_floor=DEFAULT_TRUST_FLOOR, as_of=datetime.now(UTC).date().isoformat(),
+                                    coverage_by_tier={}, missing_count=0, restricted_issuers=_restricted(involved))
+    return DriverImpactResponse(**out.model_dump(), provenance=provenance)

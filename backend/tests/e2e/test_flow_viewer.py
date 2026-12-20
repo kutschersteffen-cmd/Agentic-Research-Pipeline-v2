@@ -52,7 +52,7 @@ def test_steps_keep_their_width_in_one_scrolling_row(page, width):  # noqa: F811
 
 
 def test_zoom_buttons_steps_limits_and_storage(page):  # noqa: F811
-    flow = _start(page, width=900)
+    flow = _start(page, width=1120)  # 1120: the 196 px labeled rail + 228 px list pane leave room for "Fit to width" to reach 50%
     names = page.locator(f"{SECTION} [data-flow-zoom-bar] button").evaluate_all("bs => bs.map((b) => b.getAttribute('aria-label'))")
     assert names == ["Zoom out", "Zoom in", "Reset zoom", "Fit to width"]
     assert _reading(page) == "100%" and _bar(page, "Reset zoom").is_disabled()

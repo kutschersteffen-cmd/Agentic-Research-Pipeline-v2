@@ -1,18 +1,10 @@
-// Sidebar, hubs and retired routes: pure data and rules, so they are testable
+// Retired and moved routes: pure data and rules, so they are testable
 // without rendering App. Ids are App's tab ids.
-
-/** The sidebar, top to bottom. Every other screen is reached from a workspace
- * page, a hub tab, Start or the command palette. */
-/** Screens that share a tab strip above the page. Every id keeps its own
- * route, so deep links and Processes steps still land. */
-export const HUBS: { label: string; tabs: [string, string][] }[] = [
-  { label: "Runs", tabs: [["history", "Run history"], ["agent", "Agent"], ["backgroundAgents", "Standing agents"]] },
-];
 
 // Removed screens and the screen that now does their job.
 const RETIRED: [string, string][] = [
   ["dashboard", "#/home"],
-  ["tape", "#/review"],
+  ["tape", "#/inbox"],
   // The old Extraction screens: the Argus flow does their job (#/argus/new opens step 1 of a new flow).
   ["extraction", "#/argus"],
   ["argusUniverse", "#/argus/new"],
@@ -20,21 +12,41 @@ const RETIRED: [string, string][] = [
   ["discovery", "#/argus/new"],
   ["transitionPlan", "#/argus/new/transition_plan"],
   // #63-style StewardIQ addresses (spec stewardiq-navigation-design D3); only pages on main.
-  ["stewardiq/monitor", "#/portfolio-monitoring/emissions"],
-  ["stewardiq/triage", "#/triage"],
-  ["stewardiq/selection", "#/selection"],
+  ["stewardiq/monitor", "#/issuer360"],
+  ["stewardiq/triage", "#/stewardship/review"],
+  ["stewardiq/selection", "#/engagements/universes"],
+  // The Engagement page, the Priority worklist and the Selection Workbench became Engagements (spec stewardiq-stewardos, slice 7).
+  ["selection", "#/engagements/universes"],
+  ["engagement", "#/engagements"],
+  ["stewardship/workbench", "#/engagements"],
   ["stewardiq/reporting", "#/stewardship/reporting"],
+  // Spec stewardiq-stewardos, slice 8: the Portfolio Monitor page is gone (Issuer 360 shows the company), and so is the Triage Inbox.
+  ["portfolioMonitor", "#/issuer360"],
+  ["triage", "#/stewardship/review"],
+  // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
+  ["stewardiq/overlay", "#/proxybeacon/policy"],
+  ["stewardship/mandates", "#/proxybeacon/policy"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
 const MOVED: [string, string][] = [
   ["plans", "agent"],
-  ["portfolioMonitor", "portfolio-monitoring/emissions"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
-  ["stewardiq/overlay", "stewardship/mandates"],
   ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
+
+const OLD_REVIEW = "#/review";
+
+/** `#/review[/<run type>/<run>]` (the Needs you screen, spec research-workbench slice 2): extraction and transition-plan runs go to
+ * their Argus Review, theme runs to Theme Builder, everything else to the Inbox. */
+function reviewMoved(path: string): string | null {
+  if (path !== OLD_REVIEW && !path.startsWith(`${OLD_REVIEW}/`)) return null;
+  const [type, run] = path.slice(OLD_REVIEW.length).split("/").filter(Boolean);
+  if (!run) return "#/inbox";
+  if (type === "extraction" || type === "transition_plan") return `#/argus/review/${run}`;
+  return type === "theme" ? `#/theme/${run}` : "#/inbox";
+}
 
 const OLD_WALKTHROUGH = "#/argusWalkthrough";
 
@@ -47,13 +59,76 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
+/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
+ * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+function companiesMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, ref, tab, ...rest] = parts;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head !== "companies" || !ref || rest.length > 0) return null;
+  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
+  return tab === "facts" ? `#/companies/${ref}/data` : null;
+}
+
+/** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
+ * part of the Inspector. A run id after `#/argus/monitor/` or `#/history/` is kept, and so is what follows a walkthrough's run. */
+function argusMoved(path: string, query: string): string | null {
+  const parts = path.replace(/^#\//, "").split("/");
+  const [head, second, third] = parts;
+  if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
+  if (head !== "argus") return null;
+  if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
+  if (second !== "walkthrough") return null;
+  const rest = parts.slice(2);
+  if (rest.length === 0 || (rest.length === 1 && rest[0] === "run")) return "#/argus/inspector";
+  return `#/argus/inspector/${rest.join("/")}${query}`;
+}
+
+/** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
+ * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
+function themeLabMoved(hash: string): string | null {
+  if (hash === "#/taxonomy") return "#/rdLab/new";
+  if (hash === "#/theme") return "#/rdLab/match";
+  const run = /^#\/theme\/([^/]+)$/.exec(hash);
+  return run ? `#/rdLab/match/${run[1]}/review` : null;
+}
+
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+ * query on the old address has no other meaning. */
+function agentModeMoved(path: string): string | null {
+  const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);
+  if (!m) return null;
+  const [mode, key] = m[1] === "reporting" ? ["presentation", "id"] : ["rfp", "project"];
+  return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
+}
+
+// Bare #/portfolio-monitoring redirects to #/portfolios, while every named Portfolio Risk Monitoring sub-tab stays reachable.
+const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring", "analytics", "emissions", "profiles", "ask"]);
+
+function portfolioMonitoringMoved(path: string): string | null {
+  const [, root, sub] = path.split("/");
+  return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
+}
+
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it. */
+ * only the walkthrough keeps it, and the Agent's modes drop it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
   const walkthrough = walkthroughMoved(hash, query);
-  if (walkthrough) return walkthrough;
+  if (walkthrough) return redirectHash(walkthrough) ?? walkthrough;
+  const argus = argusMoved(hash, query);
+  if (argus) return argus;
+  const company = companiesMoved(hash, query);
+  if (company) return company;
+  const themeLab = themeLabMoved(hash);
+  if (themeLab) return themeLab;
+  const portfolios = portfolioMonitoringMoved(hash);
+  if (portfolios) return portfolios;
+  const review = reviewMoved(hash);
+  if (review) return review;
+  const agentMode = agentModeMoved(hash);
+  if (agentMode) return agentMode;
   const under = (id: string) => hash === `#/${id}` || hash.startsWith(`#/${id}/`);
   const moved = MOVED.find(([id]) => under(id));
   if (moved) return `#/${moved[1]}${hash.slice(`#/${moved[0]}`.length)}`;

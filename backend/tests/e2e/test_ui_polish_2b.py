@@ -14,25 +14,20 @@ def _box(loc):
     return loc.bounding_box()
 
 
-# app-layout-linear slice 4: the workspace head (WorkspaceHead) keeps the purpose directly under the title.
-@pytest.mark.parametrize("path", ["/#/stewardiq", "/#/rdLab"])
+# theme-lab-unified (Proposal D): #/rdLab uses the locked 44px .tl-pd-screen-head bar across widths.
+@pytest.mark.parametrize("path", ["/#/rdLab"])
 def test_ac11_two_column_head(page, path):  # noqa: F811
     _open(page, path)
-    h1, intro = _box(page.locator(".wk-head h1")), _box(page.locator(".wk-head-purpose"))
-    assert intro["y"] >= h1["y"] + h1["height"] - 0.5, (h1, intro)
-    assert abs(intro["x"] - h1["x"]) <= 4, (h1, intro)
+    bar, h1 = _box(page.locator(".tl-pd-screen-head")), _box(page.locator(".tl-pd-screen-head h1"))
+    assert bar and h1 and abs(bar["height"] - 44) <= 2, (bar, h1)
+    assert h1["y"] >= bar["y"], (bar, h1)
 
 
-@pytest.mark.parametrize("path,width", [("/#/stewardiq", 1099), ("/#/review", 1440)])
+@pytest.mark.parametrize("path,width", [("/#/rdLab", 1099), ("/#/rdLab", 1440)])
 def test_ac11b_stacked_below_1100_and_elsewhere(page, path, width):  # noqa: F811
     _open(page, path, width)
-    head = path == "/#/stewardiq"  # a workspace page has the shared head, Needs you (the Review screen) its head and help line
-    h1, intro = _box(page.locator(".wk-head h1" if head else ".rv-head h1")), _box(page.locator(".wk-head-purpose" if head else ".rv-main > .help-text"))
-    assert intro["y"] >= h1["y"] + h1["height"] - 0.5, (h1, intro)
+    bar, h1 = _box(page.locator(".tl-pd-screen-head")), _box(page.locator(".tl-pd-screen-head h1"))
+    assert bar and h1 and h1["width"] > 0 and bar["height"] <= 48, (bar, h1)
 
 
-def test_filter_chips_leave_other_chips_alone(page):  # noqa: F811
-    # Final check: the filter chips must not restyle the app's existing `.chip` tags (cadence chips on workspace pages).
-    _open(page, "/#/stewardiq")
-    cadence = page.locator(".wsp-band .chip").first
-    assert _style(cadence, "cursor") != "pointer" and _box(cadence)["height"] < 32
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more

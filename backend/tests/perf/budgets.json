@@ -51,6 +51,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/argus/overview": {
+    "flat": true,
+    "max_sql": 4
+  },
   "GET /api/argus/profiles": {
     "flat": true,
     "max_sql": 1
@@ -104,9 +108,29 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/design-studio/canvas-templates": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/design-studio/framework-templates": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/design-studio/frameworks": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
+  },
+  "GET /api/design-studio/reference-library": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/design-studio/reference-library/crosswalk": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/design-studio/reference-library/eu-taxonomy": {
+    "flat": true,
+    "max_sql": 0
   },
   "GET /api/design-studio/screen-rules": {
     "flat": true,
@@ -138,7 +162,7 @@
   },
   "GET /api/drivers": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/emerging-themes/health": {
     "flat": true,
@@ -285,6 +309,10 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/rd-lab/universe-sources": {
+    "flat": true,
+    "max_sql": 2
+  },
   "GET /api/refine/documents": {
     "flat": true,
     "max_sql": 1
@@ -360,6 +388,10 @@
     "max_sql": 0
   },
   "GET /api/security-master/unmatched": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/semantic/actions": {
     "flat": true,
     "max_sql": 1
   },
@@ -444,6 +476,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/review-queue": {
+    "flat": true,
+    "max_sql": 7
+  },
   "GET /api/stewardship/selection": {
     "flat": true,
     "max_sql": 1
@@ -472,13 +508,39 @@
       "company_id": "perf-00001"
     }
   },
+  "GET /api/stewardship/voting/analytics/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/analytics/filters": {
+    "flat": true,
+    "max_sql": 9
+  },
+  "GET /api/stewardship/voting/analytics/fund-groups": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/audit/events": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/audit/verify": {
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/catalogue": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/stewardship/voting/check": {
     "flat": true,
     "max_sql": 5
+  },
+  "GET /api/stewardship/voting/export-split.csv": {
+    "skip": "needs a voting meeting; the perf seed has none"
+  },
+  "GET /api/stewardship/voting/export.csv": {
+    "skip": "needs a voting meeting; the perf seed has none"
   },
   "GET /api/stewardship/voting/meetings": {
     "flat": true,
@@ -488,9 +550,29 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/providers": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/readiness": {
     "flat": true,
     "max_sql": 2
+  },
+  "GET /api/stewardship/voting/rule-check": {
+    "flat": true,
+    "max_sql": 0,
+    "query": {
+      "issue_id": "board.attendance",
+      "value": "50"
+    }
+  },
+  "GET /api/stewardship/voting/significant-votes.json": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/stewardship/voting/split-summary": {
+    "flat": true,
+    "max_sql": 3
   },
   "GET /api/stewardship/worklist": {
     "class": "page",
@@ -598,9 +680,8 @@
       "limit": 5000,
       "trust_floor": "include_simulated"
     },
-    "flat": false,
-    "max_sql": 910,
-    "until": "stewardship-speed"
+    "flat": true,
+    "max_sql": 12
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

@@ -1,20 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { modalOpen } from "./keys";
 import { dropOverlay, pushOverlay, topOverlay } from "./overlays";
 import { useNarrow } from "./useNarrow";
 
 /** The context panel on the right of every app page (spec context-panel). From 1600 px it is a column of the page grid and
  * its open state is remembered; below that it lies over the page, starts closed and `Escape` closes it.
- * The sidebar can collapse from 1280 px (`WIDE`). */
+ */
 const DOCKED = "(min-width: 1600px)";
-const WIDE = "(min-width: 1280px)";
 export const PANEL_MIN = 320;
 export const PANEL_MAX = 720;
 const PANEL_KEY = "arp.ctxPanel";
-const NAV_KEY = "arp.nav";
 
-export type PanelTab = "source" | "checks" | "trace" | "ask";
-export const PANEL_TAB_LABEL: Record<PanelTab, string> = { source: "Source", checks: "Checks", trace: "Trace", ask: "Ask" };
+export type PanelTab = "source" | "checks" | "trace" | "thread" | "slide" | "answer" | "library" | "ask";
+export const PANEL_TAB_LABEL: Record<PanelTab, string> = {
+  source: "Source", checks: "Checks", trace: "Trace", thread: "Thread", slide: "Slide", answer: "Answer", library: "Library", ask: "Ask",
+};
+/** The order a selection's tabs show in; `Ask` is always last. */
+export const PANEL_TAB_ORDER: Exclude<PanelTab, "ask">[] = ["thread", "slide", "answer", "library", "source", "checks", "trace"];
 
 /** What a page's selection shows in the panel: a head and the content of the tabs it has (`Ask` is always there). */
 export type PanelSelection = {
@@ -27,10 +29,16 @@ export type PanelSelection = {
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */
   ask?: ReactNode;
   tabs: Partial<Record<Exclude<PanelTab, "ask">, ReactNode>>;
+  /** Tabs named for what the selection is (`Item`, `Position`, `Run` …; spec research-workbench, decision 9). They come before
+   * `Source`, `Checks` and `Trace`, and the first one is open when the person has chosen no tab. */
+  panes?: { id: string; label: string; content: ReactNode }[];
+  /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
+   * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
+  clearOnEscape?: () => void;
 };
 
 type Prefs = { width: number; open: boolean };
-const DEFAULT: Prefs = { width: 440, open: true };
+const DEFAULT: Prefs = { width: 440, open: false };
 
 /** The button that opened the panel is gone once it shows, and the panel's own buttons are gone once it closes: keyboard focus would
  * fall to the top of the page. When it did, put it on `selector` after the next render. */
@@ -40,12 +48,14 @@ function focusIfLost(selector: string) {
   });
 }
 
+const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName));
+
 const clampWidth = (px: number) => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(px)));
 
 function readPrefs(): Prefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PANEL_KEY) ?? "null");
-    return { width: clampWidth(typeof raw?.width === "number" ? raw.width : DEFAULT.width), open: raw?.open !== false };
+    return { width: clampWidth(typeof raw?.width === "number" ? raw.width : DEFAULT.width), open: raw?.open === true };
   } catch {
     return DEFAULT;
   }
@@ -67,9 +77,12 @@ export function useContextPanel() {
   const docked = useNarrow(DOCKED);
   const [prefs, setPrefs] = useState(readPrefs);
   const [overlay, setOverlay] = useState(false); // below 1600 px: open now, never remembered
-  const [chosen, setChosen] = useState<PanelTab | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [selection, setSelection] = useState<PanelSelection | null>(null);
   const shown = docked ? prefs.open : overlay;
+  // A new selection with named tabs opens on its first one, whatever tab the last selection had open.
+  const paneKey = selection?.panes?.length ? selection.title : null;
+  useEffect(() => { if (paneKey !== null) setChosen(null); }, [paneKey]);
   const returnTo = useRef<HTMLElement | null>(null);
 
   const update = useCallback((next: Partial<Prefs>) => {
@@ -81,7 +94,7 @@ export function useContextPanel() {
   }, []);
   const setOpen = useCallback((open: boolean) => (docked ? update({ open }) : setOverlay(open)), [docked, update]);
 
-  const show = useCallback((tab?: PanelTab) => {
+  const show = useCallback((tab?: string) => {
     if (tab) setChosen(tab);
     if (shown) return;
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -92,7 +105,7 @@ export function useContextPanel() {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
-    focusIfLost(".app-status-open");
+    focusIfLost(".wb-rail-panel");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.
@@ -107,14 +120,28 @@ export function useContextPanel() {
     return () => document.removeEventListener("keydown", onKey);
   }, [shown, show, hide]);
 
-  // Over the page, Esc closes it, but only when it is the overlay opened last (the wait chart may sit above it).
+  // A selection that opted in (`clearOnEscape`) is cleared by Esc from anywhere but a field. Over the page, Esc closes the panel too.
+  const clearOnEscape = selection?.clearOnEscape;
   const lying = shown && !docked;
+  useEffect(() => {
+    if (!clearOnEscape || lying) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || modalOpen() || topOverlay() || inField(e.target)) return;
+      e.preventDefault();
+      clearOnEscape();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [clearOnEscape, lying]);
+
+  // Over the page, Esc closes it, but only when it is the overlay opened last (the wait chart may sit above it).
   useEffect(() => {
     if (!lying) return;
     pushOverlay("panel");
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || topOverlay() !== "panel" || modalOpen()) return;
       e.preventDefault(); // one Esc closes one panel
+      if (clearOnEscape && !inField(e.target)) clearOnEscape();
       hide();
     };
     document.addEventListener("keydown", onKey);
@@ -122,7 +149,7 @@ export function useContextPanel() {
       document.removeEventListener("keydown", onKey);
       dropOverlay("panel");
     };
-  }, [lying, hide]);
+  }, [lying, hide, clearOnEscape]);
 
   return {
     docked, shown, width: prefs.width, chosen, selection,
@@ -135,43 +162,57 @@ export function useContextPanel() {
 /** What a page needs from the panel: to publish its selection. Pages rendered without the app shell publish into nothing. */
 export const PanelSelectionContext = createContext<(selection: PanelSelection | null) => void>(() => undefined);
 
+/** Lets a page open the panel on one of its tabs (the verdict screen's `source` button). */
+export const PanelShowContext = createContext<(tab?: string) => void>(() => undefined);
+
+/** Retained for callers; the context panel now stays closed on mount until a user picks an item or opens it explicitly. */
+export function useShowPanelOnMount() {
+  // Intentionally no-op: avoids obscuring main content with a 440 px panel on page load.
+}
+
+/** Lets a page close the panel lying over it (the Agent's Ask chip, which sends text to the composer underneath). */
+export const PanelHideContext = createContext<() => void>(() => undefined);
+
 /** Publish this page's selection to the panel while the page is shown (`null`: nothing selected). Memoise the selection:
  * a new object on every render would publish on every render. */
 export function useContextSelection(selection: PanelSelection | null) {
   const publish = useContext(PanelSelectionContext);
-  useEffect(() => {
+  // A layout effect, so the shell shows the selection in the same frame as the click that made it: an `Escape` pressed right after
+  // the click would otherwise close the panel before the selection arrived, and the page would keep its selection.
+  useLayoutEffect(() => {
     publish(selection);
     return () => publish(null);
   }, [publish, selection]);
 }
 
-/** The sidebar's icon-only form: always from 641 to 1279 px, and from 1280 px when the person collapsed it (Ctrl+B, the button).
- * The choice is kept as `arp.nav` = `"icons"`. `toggle` is undefined where the sidebar is already icon-only or a drawer. */
-export function useNavIcons() {
-  const wide = useNarrow(WIDE);
-  const middle = useNarrow("(min-width: 641px) and (max-width: 1279px)");
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(NAV_KEY) === "icons";
-    } catch {
-      return false;
-    }
-  });
-  const toggle = useCallback(() => {
-    setCollapsed((c) => {
-      store(NAV_KEY, c ? null : "icons");
-      return !c;
-    });
-  }, []);
-  useEffect(() => {
-    if (!wide) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !(e.code === "KeyB" || e.key.toLowerCase() === "b") || modalOpen()) return;
-      e.preventDefault();
-      toggle();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [wide, toggle]);
-  return { icons: middle || (wide && collapsed), collapsed, toggle: wide ? toggle : undefined };
+/** Whether the panel is open now (a page that toggles its selection must reopen a closed panel instead). */
+export const PanelShownContext = createContext(true);
+
+/** A stable function that opens the panel on its `Source` tab: call it from every action that opens a source, also for
+ * the one already open (the person may have closed the panel with its ×). */
+export function useShowSource() {
+  const show = useContext(PanelShowContext);
+  const latest = useRef(show); // `show` changes whenever the panel opens or closes
+  latest.current = show;
+  return useCallback(() => latest.current("source"), []);
+}
+
+/** A stable function that opens the panel on the tab it shows: call it when a row is picked, so a panel that is closed (below
+ * 1600 px it starts closed) shows the row's details. */
+export function useShowPanel() {
+  const show = useContext(PanelShowContext);
+  const latest = useRef(show);
+  latest.current = show;
+  return useCallback(() => latest.current(), []);
+}
+
+/** A table row's click for a page whose picked row opens in the panel: the pick opens the panel (below 1600 px it starts closed),
+ * and a click on the picked row clears it, unless the panel is closed: then it opens again on that row. */
+export function useRowPick() {
+  const show = useShowPanel();
+  const shown = useContext(PanelShownContext);
+  return useCallback((on: boolean, select: () => void, clear: () => void) => {
+    if (on && shown) clear();
+    else { select(); show(); }
+  }, [shown, show]);
 }

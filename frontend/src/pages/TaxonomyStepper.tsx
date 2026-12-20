@@ -1,29 +1,39 @@
 import "../styles/taxonomyStepper.css";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ConfirmSignedIn } from "../components/ConfirmSignedIn";
 import { ScreenHead } from "../components/ScreenHead";
+import { StandardsMappingDisplay } from "../components/ActivityEditorTable";
+import { AuthoritativeSourcesPanel } from "../components/AuthoritativeSourcesPanel";
+import { DownstreamHandoffPanel } from "../components/DownstreamHandoffPanel";
+import { GovernanceControls } from "../components/GovernanceControls";
+import { PreFilterCascadePanel } from "../components/PreFilterCascadePanel";
+import { PreFlightCheck } from "../components/PreFlightCheck";
+import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { TaxonomyStepActivities } from "../components/TaxonomyStepActivities";
 import { TaxonomyStepSchema } from "../components/TaxonomyStepSchema";
 import { taxonomySchemaQuery } from "../lib/taxonomySchemaQuery";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
-import { taxonomySteps, type StepId } from "../lib/taxonomySteps";
+import { taxonomySteps } from "../lib/taxonomySteps";
+import { PanelShowContext, useContextSelection, useShowPanelOnMount, type PanelSelection } from "../lib/contextPanel";
+import { flowStepOf } from "../lib/themeFlow";
+import { useThemeSetup } from "../lib/themeSetup";
+import { toggledList } from "../lib/toggledList";
 import type { ActivityDefinition, Taxonomy } from "../types";
-import { GraphTabs, hasNoGraph, NoGraph, queueSize, useThemeGraph } from "./ThemeGraph";
-
-const IDS: StepId[] = ["activities", "graph", "ratify", "schema"];
-const stepHref = (id: string, step: StepId) => `#/taxonomy/theme/${encodeURIComponent(id)}/${step}`;
+import { useThemeGraph } from "../lib/useThemeGraph";
+import { GraphTabs, hasNoGraph, NoGraph, queueSize } from "./ThemeGraph";
 
 interface Props {
   taxonomyId: string;
-  /** The `<step>` of `#/taxonomy/theme/<id>/<step>`; anything but the four step ids acts as none. */
+  /** The `<step>` of `#/taxonomy/theme/<id>/<step>`: one of the five steps of New theme, or `graph` (part of the second); anything else acts as the second. */
   step?: string;
   onUseInTheme?: (taxonomyId: string) => void;
 }
 
-/** One page per theme (spec rd-lab-stepper): activities, graph, ratify, schema, in the order the server allows them. */
+/** One page per theme (spec research-workbench, slice 6): the five steps of New theme, one page each. The steps are the dot stepper in the
+ * list pane (components/workbench/ThemeLabList); the draft's settings and the selected activity are in the panel. */
 export function TaxonomyStepper({ taxonomyId, step, onUseInTheme }: Props) {
   const versions = useQuery({ queryKey: ["taxonomy-versions", taxonomyId], queryFn: () => api.listTaxonomyVersions(taxonomyId) });
   if (versions.isError) return <div className="page scr-page"><p className="error-text" role="alert">The theme could not be loaded: {errorDetail(versions.error)}</p></div>;
@@ -37,66 +47,174 @@ function Stepper({ taxonomyId, versions, step, onUseInTheme }: Props & { version
   const ratified = versions.filter((v) => v.status === "ratified").reduce<Taxonomy | null>((a, b) => (!a || b.version > a.version ? b : a), null);
   const graph = useThemeGraph(taxonomyId, latest.version);
   const schema = useQuery(taxonomySchemaQuery(ratified ?? latest));
-  const { steps, current } = taxonomySteps({
-    versions,
-    graph: graph.data ?? null,
-    schema: !ratified ? undefined : schema.data && { release_flag: !!schema.data.release_flag },
-  });
-  const selected = IDS.find((id) => id === step) ?? current;
+  // Without a step in the address the page opens on the first one that is not finished, as before.
+  const { current } = taxonomySteps({ versions, graph: graph.data ?? null, schema: !ratified ? undefined : schema.data && { release_flag: !!schema.data.release_flag } });
+  const shown = step ? flowStepOf(step) : flowStepOf(current);
   const [activities, setActivities] = useState<ActivityDefinition[]>(latest.theme.activities);
   useEffect(() => setActivities(latest.theme.activities), [latest.version, latest.status]);
+  const showPanel = useContext(PanelShowContext);
+  const [selectedId, setSelected] = useState<string | null>(null);
+  const setSelectedId = (id: string | null) => { setSelected(id); if (id) showPanel(); };
+  const setup = useThemeSetup(taxonomyId);
+  const descoped = useMemo(() => new Set(setup.values.descoped_activity_ids), [setup.values.descoped_activity_ids]);
 
-  const go = (id: StepId) => { window.location.hash = stepHref(taxonomyId, id); };
   const refresh = () => client.invalidateQueries({ queryKey: ["taxonomy-versions", taxonomyId] });
-  function onKey(e: KeyboardEvent, index: number) {
-    const last = IDS.length - 1;
-    const to = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    go(IDS[to]);
-    document.getElementById(`ts-tab-${IDS[to]}`)?.focus();
-  }
-
   const openCount = graph.data ? queueSize(graph.data) : 0;
-  const ratifiedPill = ratified && ratified.version !== latest.version
-    ? `v${ratified.version} · ratified${schema.data?.release_flag ? " · schema released" : ""}`
-    : null;
+  const ratifiedPill = ratified && ratified.version !== latest.version ? `v${ratified.version} · ratified` : null;
+
+  const selected = activities.find((a) => a.activity_id === selectedId);
+  const panel = useMemo<PanelSelection>(() => ({
+    title: selected?.name ?? latest.name,
+    detail: selected ? "Activity" : `v${latest.version} · ${latest.status}`,
+    tabs: {},
+    panes: [
+      ...(selected ? [{ id: "activity", label: "Activity", content: <ActivityDetail activity={selected} out={descoped.has(selected.activity_id)} /> }] : []),
+      {
+        id: "setup",
+        label: "Setup",
+        content: (
+          <ThemeSetup
+            values={setup.values}
+            onChange={setup.change}
+            version={setup.version}
+            synced={setup.synced}
+            conflict={setup.conflict}
+            onReload={setup.reload}
+            hasGraph={Boolean(graph.data)}
+          />
+        ),
+      },
+    ],
+  }), [selected, latest.name, latest.version, latest.status, descoped, setup.values, setup.change, setup.version, setup.synced, setup.conflict, setup.reload, graph.data]);
+  useContextSelection(panel);
+  useShowPanelOnMount();
 
   return (
-    <div className="page scr-page ts-page">
+    <div className="page scr-page ts-page tl-page">
       <ScreenHead
         workspace={["Theme Lab", "#/rdLab"]}
-        crumbs={[["Define theme", "#/taxonomy"], [latest.name]]}
+        crumbs={[["New theme", "#/rdLab/new"], [latest.name]]}
         title={latest.name}
         lead={<span className="ts-pills"><span className="chip">v{latest.version} · {latest.status}</span>{ratifiedPill && <span className="chip">{ratifiedPill}</span>}</span>}
       />
-      <div role="tablist" aria-label="Steps" className="ts-tabs">
-        {steps.map((s, i) => (
-          <button
-            key={s.id} type="button" role="tab" id={`ts-tab-${s.id}`} aria-controls="ts-panel"
-            aria-selected={s.id === selected} tabIndex={s.id === selected ? 0 : -1} data-state={s.state}
-            onClick={() => go(s.id)} onKeyDown={(e) => onKey(e, i)}
-          >
-            <span className="ts-num" aria-hidden="true">{s.number}</span>
-            <strong><span className="visually-hidden">Step {s.number}: </span>{s.title}</strong>
-            <span className="ts-line">{s.line}</span>
-          </button>
-        ))}
-      </div>
       {ratified && onUseInTheme && (
-        <p><a className="ts-next" href="#/theme" onClick={(e) => { e.preventDefault(); onUseInTheme(taxonomyId); }}>Next: Theme Builder →</a></p>
+        <p><a className="ts-next" href="#/rdLab/match" onClick={(e) => { e.preventDefault(); onUseInTheme(taxonomyId); }}>Next: Match companies →</a></p>
       )}
-      <section role="tabpanel" id="ts-panel" aria-labelledby={`ts-tab-${selected}`} className="card ts-panel">
-        {selected === "activities" && <TaxonomyStepActivities latest={latest} versions={versions} activities={activities} onActivities={setActivities} onChange={refresh} />}
-        {selected === "graph" && <GraphPanel latest={latest} graph={graph} />}
-        {selected === "ratify" && <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />}
-        {selected === "schema" && <TaxonomyStepSchema ratified={ratified} />}
-      </section>
+      {shown === "describe" && (
+        <>
+          <section aria-label="Describe">
+            <dl className="tl-detail-list">
+              <dt>Name</dt><dd>{latest.name}</dd>
+              <dt>Description</dt><dd>{latest.theme.description || "—"}</dd>
+              <dt>Method</dt><dd>{latest.derivation_method.replace(/_/g, " ")}</dd>
+              <dt>Notes</dt><dd>{latest.source_notes || "—"}</dd>
+            </dl>
+          </section>
+          <AuthoritativeSourcesPanel
+            themeName={latest.name}
+            selectedSources={setup.values.sources}
+            onToggleSource={(name) => setup.change({ sources: toggledList(setup.values.sources, name) })}
+          />
+          <PreFilterCascadePanel
+            taxonomyId={taxonomyId}
+            hasGraph={Boolean(graph.data)}
+            universeSourceId={setup.values.universe_source_id}
+            regionsExcluded={setup.values.regions_excluded}
+            sectorsExcluded={setup.values.sectors_excluded}
+            marketCapMinUsdM={setup.values.market_cap_min_usd_m}
+            marketCapMaxUsdM={setup.values.market_cap_max_usd_m}
+            dataRules={setup.values.data_rules as never}
+            onChange={setup.change}
+          />
+        </>
+      )}
+      {shown === "activities" && (
+        <>
+          <section aria-label="Activities">
+            <TaxonomyStepActivities
+              latest={latest} versions={versions} activities={activities} onActivities={setActivities} onChange={refresh}
+              descoped={descoped} onDescope={(id) => setup.change({ descoped_activity_ids: toggledList(setup.values.descoped_activity_ids, id) })}
+              selectedId={selectedId} onSelect={setSelectedId}
+            />
+          </section>
+          <section aria-label="Value chain">
+            <h2>Value chain</h2>
+            <GraphPanel latest={latest} graph={graph} />
+          </section>
+        </>
+      )}
+      {shown === "topics" && <p className="muted">No material topics defined yet.</p>}
+      {shown === "ratify" && (
+        <>
+          <RatifyPanel latest={latest} open={openCount} loading={graph.isPending} onDone={() => { refresh(); client.invalidateQueries({ queryKey: ["taxonomy-schema", taxonomyId] }); }} />
+          <details className="tl-disclosure">
+            <summary>Pre-flight batch check</summary>
+            <PreFlightCheck taxonomyId={taxonomyId} activityCount={activities.length} companies={[]} />
+          </details>
+          <details className="tl-disclosure">
+            <summary>Governance & MNPI controls</summary>
+            <GovernanceControls
+              taxonomyId={taxonomyId}
+              companyCount={activities.length}
+              initialWorkspace={{
+                taxonomy_id: taxonomyId,
+                version: setup.version,
+                sources: setup.values.sources,
+                graph_enabled: setup.values.graph,
+                roles: setup.values.roles,
+                depth: setup.values.depth,
+                descoped_activity_ids: setup.values.descoped_activity_ids,
+                regions_excluded: setup.values.regions_excluded,
+                sectors_excluded: setup.values.sectors_excluded,
+                market_cap_min_usd_m: setup.values.market_cap_min_usd_m,
+                market_cap_max_usd_m: setup.values.market_cap_max_usd_m,
+                inclusion_rules: [],
+                exclusion_rules: [],
+                universe_source_id: setup.values.universe_source_id,
+                data_rules: setup.values.data_rules,
+                reuse_cached_filings: true,
+                thesis_text: "",
+                lifecycle_state: latest.status === "ratified" ? "ratified" : "draft",
+                taxonomy_version: latest.version,
+                submitted_by: null,
+                ratified_by: latest.ratified_by ?? null,
+                ratified_at: null,
+                override_log: [],
+                mnpi_doc_ids: [],
+                updated_by: null,
+                updated_at: null,
+              }}
+            />
+          </details>
+          <details className="tl-disclosure">
+            <summary>Downstream handoffs & StewardIQ</summary>
+            <DownstreamHandoffPanel taxonomyId={taxonomyId} taxonomyVersion={latest.version} />
+          </details>
+        </>
+      )}
+      {shown === "schema" && <TaxonomyStepSchema ratified={ratified} />}
     </div>
   );
 }
 
-function GraphPanel({ latest, graph }: { latest: Taxonomy; graph: ReturnType<typeof useThemeGraph> }) {
+/** The panel's Activity tab: what the activity covers, its keywords and source, and its codes with their meaning. */
+function ActivityDetail({ activity: a, out }: { activity: ActivityDefinition; out: boolean }) {
+  return (
+    <div className="tl-detail">
+      <p><strong>{out ? "Out of scope" : "In scope"}</strong></p>
+      <dl className="tl-detail-list">
+        <dt>In scope</dt><dd>{a.in_scope_description || "—"}</dd>
+        <dt>Out of scope</dt><dd>{a.out_of_scope_description || "—"}</dd>
+        <dt>Keywords</dt><dd>{a.seed_keywords.join(", ") || "—"}</dd>
+        <dt>Source</dt><dd>{a.source_citation ? `“${a.source_citation.quote}”` : "—"}</dd>
+      </dl>
+      {a.standards_mapping ? <StandardsMappingDisplay mapping={a.standards_mapping} /> : <p className="muted">No codes mapped yet.</p>}
+    </div>
+  );
+}
+
+/** The theme graph of the latest version, read-only once ratified. */
+export function GraphPanel({ latest, graph }: { latest: Taxonomy; graph: ReturnType<typeof useThemeGraph> }) {
   const [focus, setFocus] = useState<string | undefined>(undefined);
   const draft = latest.status === "draft";
   if (graph.isPending) return <p className="muted" role="status">Loading the graph…</p>;

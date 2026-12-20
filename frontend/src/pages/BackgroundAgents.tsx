@@ -2,6 +2,7 @@ import { when } from "../lib/runs";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
+import { ScreenHead } from "../components/ScreenHead";
 import { ConfidenceBadge, VerdictBadge, YesNoBadge } from "../components/ConfidenceBadge";
 import type {
   CalibrationScheduleConfig,
@@ -37,9 +38,13 @@ export function BackgroundAgents() {
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("taxonomyResearcher");
 
   return (
-    <div className="page">
-      <h1>Background Agents</h1>
-      <p className="help-text">Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide.</p>
+    <div className="page scr-page scr-flat">
+      <ScreenHead
+        workspace={["Home", "#/home"]}
+        crumbs={[["Runs", "#/argus/runs"], ["Background Agents"]]}
+        title="Background Agents"
+        lead="Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide."
+      />
       <div className="sub-nav" role="tablist" aria-label="Background agents">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} role="tab" aria-selected={t.id === sub} onClick={() => setSub(t.id)}>

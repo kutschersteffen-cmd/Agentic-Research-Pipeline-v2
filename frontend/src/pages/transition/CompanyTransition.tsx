@@ -2,56 +2,73 @@ import { ScreenHead } from "../../components/ScreenHead";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, VERDICT_LABEL, companyTab, fmtPct, workbench,
+  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, companyTab, fmtPct, workbench,
   type CompanyDetail, type CompanyTab,
 } from "../../lib/transitionWorkbench";
+import { CLIMATE_FRAMEWORK, assessApi, companyScreenHref, useFrameworkChoice } from "../../lib/frameworkAssess";
+import { FrameworkSwitch } from "./FrameworkSwitch";
+import { ActionsAndBarriers, Overview } from "./FrameworkCompanyTabs";
 import { RatingMark, SegBar, StatusMark } from "./marks";
 import { segments } from "../../lib/transitionWorkbench";
 
-/** Screen 1 company page (`#/transition/company/<ref>?tab=<key>`): one issuer across five dimension tabs. */
+/** Tabs the company screen shows for a framework other than Climate transition: the older ones read its project. */
+const FRAMEWORK_TABS: CompanyTab[] = ["overview", "actions"];
+
+/** Screen 1 company page (`#/transition/company/<ref>?tab=<key>&fw=<framework_id>`): one issuer in a framework. Climate
+ * transition keeps the older dimension tabs; every framework has Overview and Actions and barriers (spec design-studio-part2, slice 9). */
 export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = companyTab(new URLSearchParams(location.search).get("tab"));
-  const q = useQuery({ queryKey: ["transition", "company", companyRef], queryFn: () => workbench.company(companyRef) });
-  const go = (ref: string, t: CompanyTab) => navigate(`/transition/company/${encodeURIComponent(ref)}?tab=${t}`);
-  const d = q.data;
+  const { frameworks, chosen, select } = useFrameworkChoice();
+  const climate = chosen === CLIMATE_FRAMEWORK;
+  const wanted = companyTab(new URLSearchParams(location.search).get("tab"));
+  const tab = climate || FRAMEWORK_TABS.includes(wanted) ? wanted : "overview";
+  const legacy = useQuery({ queryKey: ["transition", "company", companyRef], queryFn: () => workbench.company(companyRef), enabled: climate });
+  const framework = useQuery({ queryKey: ["framework-company", chosen, companyRef], queryFn: () => assessApi.company(chosen, companyRef) });
+  const others = useQuery({ queryKey: ["framework-companies", chosen], queryFn: () => assessApi.companies(chosen), enabled: !climate });
+  const go = (ref: string, t: CompanyTab) => navigate(companyScreenHref(ref, chosen, t).slice(1));
+  const d = legacy.data;
+  const f = framework.data;
+  const head = climate ? d : f;
+  const company = (climate ? d?.company : f?.company) ?? "Company";
+  const choices = climate ? d?.companies : others.data?.companies;
+  const frameworkTab = FRAMEWORK_TABS.includes(tab);
+  const current = frameworkTab ? framework : legacy;
+  const tabs = COMPANY_TABS.filter(([key]) => climate || FRAMEWORK_TABS.includes(key));
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead
-        crumbs={[["Plan Analysis", "#/transition/plans"], [d?.company ?? "Company"]]}
-        title={d?.company ?? "Company"}
-        id={d ? [d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ") : undefined}
-        aside={d && d.companies.length > 1 && (
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle
+        crumbs={[["Plan assessment", "#/transition/plans"], [company]]}
+        title={company}
+        id={head ? [head.sector, head.region, head.issuer_ref].filter(Boolean).join(" · ") : undefined}
+        aside={choices && choices.length > 1 && (
           <label className="ti-switch">
             Company{" "}
-            <select value={d.issuer_ref} onChange={(e) => go(e.target.value, tab)}>
-              {d.companies.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
+            <select value={companyRef} onChange={(e) => go(e.target.value, tab)}>
+              {choices.map((c) => <option key={c.issuer_ref} value={c.issuer_ref}>{c.company}</option>)}
             </select>
           </label>
         )}
       />
-      {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
-      {q.isPending && <p className="muted" role="status">Loading…</p>}
-      {d && (
-        <>
-          <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
-            {COMPANY_TABS.map(([key, label]) => (
-              <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
-                className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(d.issuer_ref, key)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
-            {tab === "walk-talk" && <WalkTalk d={d} />}
-            {tab === "capex" && <Capex d={d} />}
-            {tab === "redlines" && <Redlines d={d} />}
-            {tab === "actions" && <Actions d={d} />}
-            {tab === "coverage" && <Coverage d={d} />}
-          </section>
-        </>
-      )}
+      <FrameworkSwitch frameworks={frameworks} chosen={chosen} onSelect={select} />
+      <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
+        {tabs.map(([key, label]) => (
+          <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
+            className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(companyRef, key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
+        {current.error && <p className="error-text" role="alert">{current.error.message}</p>}
+        {!current.error && !current.data && <p className="muted" role="status">Loading…</p>}
+        {f && tab === "overview" && <Overview d={f} />}
+        {f && tab === "actions" && <ActionsAndBarriers d={f} frameworkId={chosen} />}
+        {d && tab === "walk-talk" && <WalkTalk d={d} />}
+        {d && tab === "capex" && <Capex d={d} />}
+        {d && tab === "redlines" && <Redlines d={d} />}
+        {d && tab === "coverage" && <Coverage d={d} />}
+      </section>
     </div>
   );
 }
@@ -193,35 +210,6 @@ function Redlines({ d }: { d: CompanyDetail }) {
         </div>
       </div>
     </>
-  );
-}
-
-function Actions({ d }: { d: CompanyDetail }) {
-  return (
-    <div className="card ti-card">
-      <h2>Decarbonisation levers × tech barriers</h2>
-      <p><span className="ti-figure ti-figure-sm">{d.abatement_on_l_or_m_tech_pct == null ? "—" : `${d.abatement_on_l_or_m_tech_pct}%`}</span> <span className="muted">of promised abatement rests on L or M tech barriers</span></p>
-      {d.levers.length === 0 ? <p className="muted">No levers recorded for this issuer.</p> : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Lever</th><th>Region</th><th>Status</th><th>Abatement share</th><th>Capex allocated / needed</th><th>Tech barrier</th><th>Verdict</th></tr></thead>
-            <tbody>
-              {d.levers.map((l, i) => (
-                <tr key={i}>
-                  <td>{l.name ?? "—"}</td>
-                  <td className="mono">{l.region ? REGION_SHORT[l.region] : "—"}</td>
-                  <td>{l.status ?? "—"}</td>
-                  <td className="mono">{fmtPct(l.promised_abatement_share)}</td>
-                  <td className="mono">{l.capex_allocated ?? "—"} / {l.capex_needed ?? "—"}</td>
-                  <td>{l.tech_rating ? <><span className="mono muted">{l.matched_criterion}</span> <RatingMark rating={l.tech_rating} /></> : <span className="muted">—</span>}</td>
-                  <td><span className={`ti-verdict ti-verdict-${l.verdict}`}>{VERDICT_LABEL[l.verdict]}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
   );
 }
 

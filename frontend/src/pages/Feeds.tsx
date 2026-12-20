@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { DataHubHead } from "../components/DataHubHead";
 import { announce } from "../lib/announce";
 import type { FeedRow } from "../types";
 
@@ -53,12 +54,11 @@ export function Feeds() {
   const behind = rows?.filter((r) => r.stale).length ?? 0;
 
   return (
-    <div className="page">
-      <h1>Feeds</h1>
-      <p className="help-text">
-        Every input the tool runs on: the security master, holdings and index constituents, ESG data and news. A feed is
-        behind when its latest good load is older than last month end (or, for the master and news, when nothing is loaded).
-      </p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead
+        title="Feeds"
+        lead="Every input the tool runs on: the security master, holdings and index constituents, ESG data and news. A feed is behind when its latest good load is older than last month end (or, for the master and news, when nothing is loaded)."
+      />
       {error && <p className="error-text" role="alert">{error}</p>}
       {rows && <p role="status">{behind === 0 ? "All feeds are current." : `${behind} of ${rows.length} feeds are behind.`}</p>}
       <div className="table-wrap">

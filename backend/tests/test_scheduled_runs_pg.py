@@ -274,7 +274,7 @@ def test_a_failing_start_does_not_stop_the_others(run_store):
 
 @pytest.mark.usefixtures("pg")
 def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                         documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                         schema_registry_dir=tmp_path / "schemas")
     _add()
@@ -292,7 +292,7 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg
 
 @pytest.mark.usefixtures("pg")
 def test_a_batch_schedule_marks_its_run_as_batch(run_store, tmp_path):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                         documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                         schema_registry_dir=tmp_path / "schemas")
     _add()

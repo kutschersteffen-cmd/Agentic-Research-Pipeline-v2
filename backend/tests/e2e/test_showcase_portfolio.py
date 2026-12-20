@@ -32,10 +32,11 @@ def card(page, heading):
 
 # --- defect 9: opening tab and Company Profiles ---
 
-def test_portfolio_analytics_opens_on_analytics_and_the_alerts_address_opens_alerts(page):
-    # design-studio-redesign slice 3: the page opens on Analytics; Alerts keeps its own address.
+def test_portfolio_analytics_address_opens_portfolios_and_the_alerts_address_opens_alerts(page):
+    # research-workbench slice 4: Portfolio analytics is the Portfolios page; the alert rules keep their own address.
     page.goto(f"{URL}/#/portfolio-monitoring")
-    assert page.get_by_role("button", name="Analytics", exact=True).get_attribute("aria-pressed") == "true"
+    page.get_by_role("heading", name="Portfolios", level=1).wait_for()
+    assert page.url.endswith("#/portfolios")
     page.goto(f"{URL}/#/portfolio-monitoring/monitoring")
     assert page.get_by_role("button", name="Alerts", exact=True).get_attribute("aria-pressed") == "true"
     page.get_by_role("heading", name="Add a monitoring rule").wait_for()
@@ -87,6 +88,7 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     page.route("**/api/reports/rpt_draft0000000/plan", lambda route: route.fulfill(json=PLAN))
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(f"{URL}/#/reporting")
+    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()
@@ -114,7 +116,8 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
 def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
-    page.goto(f"{URL}/#/rfp")
+    page.goto(f"{URL}/#/agent?mode=rfp")
+    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))
@@ -122,7 +125,7 @@ def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
     page.get_by_role("status").filter(has_text="Importing 1 file… 0:0").wait_for()
     page.get_by_text("Importing 1 file… 0:02 elapsed. This can take a few minutes; keep this page open.").wait_for()
     state["import"].fulfill(json={"imported": 4, "dropped": []})
-    result = page.locator("section.card [role=status]").filter(has_text="Imported 4 entries, dropped 0")
+    result = page.locator("aside.ctx-panel [role=status]").filter(has_text="Imported 4 entries, dropped 0")
     result.wait_for()
     assert page.get_by_text("Importing 1 file").count() == 0
     page.wait_for_timeout(3000)
@@ -188,7 +191,8 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
     """A live region re-reads its whole text on each change, so the ticking counter is hidden from screen readers."""
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
-    page.goto(f"{URL}/#/rfp")
+    page.goto(f"{URL}/#/agent?mode=rfp")
+    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))
@@ -201,6 +205,7 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
 
     page.route("**/api/reports?render=false", lambda route: None)  # never answered: drafting keeps running
     page.goto(f"{URL}/#/reporting")
+    page.get_by_text("Build the plan by hand").click()  # steps 1 and 2 are folded under the deck brief
     page.get_by_label("Title", exact=True).fill("My draft")
     page.get_by_label("Qualitative notes / findings").fill("Some notes")
     page.get_by_role("button", name="Draft content plan").click()

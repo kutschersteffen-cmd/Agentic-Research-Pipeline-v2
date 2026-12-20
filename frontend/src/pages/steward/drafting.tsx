@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
@@ -38,13 +39,15 @@ function FlagList({ flags }: { flags: StyleFlag[] }) {
   );
 }
 
-/** Approve outreach before it is sent. A second person approves; open style flags need a note. */
-export function OutreachDecisions({ items, actor, onDone }: { items: OutreachDraft[]; actor: string; onDone: () => void }) {
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+/** One outreach draft in the panel's Draft tab (spec research-workbench, slice 7): its text with the flagged phrases, where it came from and, in
+ * the decision box, the interaction type and the four-eyes approval. A second person approves; open style flags need a note. The API has no
+ * "send back" call yet: a draft that should change is edited in place by its author and approved again. */
+function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDone: () => void }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function run(id: string, fn: () => Promise<unknown>) {
-    setBusy(id);
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
     setError(null);
     try {
       await fn();
@@ -52,76 +55,43 @@ export function OutreachDecisions({ items, actor, onDone }: { items: OutreachDra
     } catch (err) {
       setError((err as Error).message);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
+  const authors = [...new Set([d.created_by, ...d.history.filter((h) => h.action === "edited" || h.action === "created").map((h) => h.by)])];
+  const author = authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
+  const waiting = d.status === "draft";
   return (
     <>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {items.map((d) => {
-        const authors = [...new Set([d.created_by, ...d.history.filter((h) => h.action === "edited" || h.action === "created").map((h) => h.by)])];
-        const author = authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
-        return (
-          <article key={d.draft_id} className="card position-card">
-            <div className="section-heading">
-              <h3>
-                {d.company} · {words(d.theme)} · {d.type}
-              </h3>
-              <span className={`chip${d.interaction_type === "advocacy_pressure" ? " chip-warn" : ""}`}>{words(d.interaction_type)}</span>
-            </div>
-            <FlaggedText text={d.text} flags={d.style_flags} />
-            <FlagList flags={d.style_flags} />
-            <p className="muted">
-              Proposed tag: {words(d.proposed_interaction_type)} ({d.proposed_because}). Written by {authors.join(", ")}.
-            </p>
-            <div className="inline-fields decision-controls">
-              <label className="field-label">
-                Interaction type
-                <select
-                  value={d.interaction_type}
-                  disabled={!actor || busy !== null}
-                  onChange={(e) =>
-                    run(d.draft_id, () => api.updateDraft(d.draft_id, { interaction_type: e.target.value as InteractionType }))
-                  }
-                >
-                  {TAGS.map((t) => (
-                    <option key={t} value={t}>
-                      {words(t)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <input
-                aria-label="Approval note"
-                placeholder={d.style_flags.length ? "Why the flagged phrases stay (required)" : "Note (optional)"}
-                value={notes[d.draft_id] ?? ""}
-                onChange={(e) => setNotes({ ...notes, [d.draft_id]: e.target.value })}
-              />
-              <button
-                onClick={() => run(d.draft_id, () => api.approveDraft(d.draft_id, { note: notes[d.draft_id] ?? "" }))}
-                disabled={!actor || author || busy !== null || (d.style_flags.length > 0 && !(notes[d.draft_id] ?? "").trim())}
-                title={
-                  !actor
-                    ? "Sign in above first"
-                    : author
-                      ? "Four-eyes: someone who did not write it approves"
-                      : d.style_flags.length && !(notes[d.draft_id] ?? "").trim()
-                        ? "Rewrite on the drafting tab, or give a note"
-                        : undefined
-                }
-              >
-                {busy === d.draft_id ? "Approving…" : "Approve for sending"}
-              </button>
-              {actor && author && (
-                <span className="help-text">
-                  A second person is needed: this draft was written by {authors.join(", ")}, and someone who did not write it
-                  approves it.
-                </span>
-              )}
-            </div>
-          </article>
-        );
-      })}
+      <FlaggedText text={d.text} flags={d.style_flags} />
+      <FlagList flags={d.style_flags} />
+      <p className="muted">
+        Source: {d.company} · {words(d.theme)} · {d.type}. Proposed tag: {words(d.proposed_interaction_type)} ({d.proposed_because}). Written by {authors.join(", ")}.
+      </p>
+      <div data-box="decision" className="decision-controls">
+        {waiting ? (
+          <>
+            <label className="field-label">
+              Interaction type
+              <select value={d.interaction_type} disabled={!actor || busy} onChange={(e) => run(() => api.updateDraft(d.draft_id, { interaction_type: e.target.value as InteractionType }))}>
+                {TAGS.map((t) => <option key={t} value={t}>{words(t)}</option>)}
+              </select>
+            </label>
+            <input aria-label="Approval note" placeholder={d.style_flags.length ? "Why the flagged phrases stay (required)" : "Note (optional)"} value={note} onChange={(e) => setNote(e.target.value)} />
+            <button
+              onClick={() => run(() => api.approveDraft(d.draft_id, { note }))}
+              disabled={!actor || author || busy || (d.style_flags.length > 0 && !note.trim())}
+              title={!actor ? "Sign in above first" : author ? "Four-eyes: someone who did not write it approves" : d.style_flags.length && !note.trim() ? "Rewrite on the drafting tab, or give a note" : undefined}
+            >
+              {busy ? "Approving…" : "Approve for sending"}
+            </button>
+            {actor && author && <span className="help-text">A second person is needed: this draft was written by {authors.join(", ")}, and someone who did not write it approves it.</span>}
+          </>
+        ) : (
+          <p>{d.status === "approved" ? `Approved by ${d.approved_by ?? "—"}; mark it as sent in the table.` : `Status: ${d.status}.`}</p>
+        )}
+        {error && <p className="error-text" role="alert">{error}</p>}
+      </div>
     </>
   );
 }
@@ -286,6 +256,8 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
   const actor = useActor();
   const [drafts, setDrafts] = useState<OutreachDraft[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = useRowPick();
   const load = () => api.listDrafts().then((r) => setDrafts(r.drafts), (e) => setError((e as Error).message));
   useEffect(() => {
     load();
@@ -303,25 +275,22 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
       setError((err as Error).message);
     }
   }
-  const pending = (drafts ?? []).filter((d) => d.status === "draft");
+  const draft = drafts?.find((d) => d.draft_id === picked) ?? null;
+  const selection = useMemo<PanelSelection | null>(
+    () => (draft ? {
+      title: `${draft.company} · ${words(draft.theme)}`,
+      detail: `${draft.type} · ${draft.status === "draft" ? "waiting for approval" : draft.status}`,
+      panes: [{ id: "draft", label: "Draft", content: <DraftPane key={`${draft.draft_id}/${draft.status}`} d={draft} actor={actor} onDone={refresh} /> }],
+      tabs: {},
+      clearOnEscape: () => setPicked(null),
+    } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh only reloads the list
+    [draft, actor],
+  );
+  useContextSelection(selection);
   return (
     <>
-      <section className="card">
-        <h2>Outreach drafting</h2>
-        <p className="help-text">
-          Letters, talking points and meeting summaries are drafted with grounded citations on the <strong>Engagement</strong> page. Here
-          each outreach gets its interaction type (E6) and style check (E8), and waits for four-eyes approval before it is sent.
-        </p>
-      </section>
       <ActorField />
-      <Section step="Construct" title="New outreach draft">
-        <Compose actor={actor} onCreated={refresh} />
-      </Section>
-      {pending.length > 0 && (
-        <Section step="Approve" title="Drafts waiting for four-eyes approval">
-          <OutreachDecisions items={pending} actor={actor} onDone={refresh} />
-        </Section>
-      )}
       <Section step="Review" title="Outreach drafts">
         {error && <p className="error-text" role="alert">{error}</p>}
         {drafts === null ? (
@@ -343,9 +312,9 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
               </thead>
               <tbody>
                 {[...drafts].reverse().map((d) => (
-                  <tr key={d.draft_id}>
+                  <tr key={d.draft_id} data-row aria-selected={picked === d.draft_id} onClick={() => pick(picked === d.draft_id, () => setPicked(d.draft_id), () => setPicked(null))}>
                     <td>
-                      {d.company} · {words(d.theme)}
+                      <button type="button" className="row-pick" aria-expanded={picked === d.draft_id}>{d.company} · {words(d.theme)}</button>
                     </td>
                     <td>{d.type}</td>
                     <td>{words(d.interaction_type)}</td>
@@ -356,7 +325,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
                     </td>
                     <td>
                       {d.status === "approved" && (
-                        <button onClick={() => sent(d)} disabled={!actor} title={actor ? undefined : "Sign in above first"}>
+                        <button onClick={(e) => { e.stopPropagation(); void sent(d); }} disabled={!actor} title={actor ? undefined : "Sign in above first"}>
                           Mark as sent
                         </button>
                       )}
@@ -368,6 +337,9 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
           </div>
         )}
         <p className="muted">Marking a draft sent logs it on the engagement, with its interaction type.</p>
+      </Section>
+      <Section step="Construct" title="New outreach draft">
+        <Compose actor={actor} onCreated={refresh} />
       </Section>
       <Section step="Design" title="Phrase blocklist (E8)">
         <p className="help-text">

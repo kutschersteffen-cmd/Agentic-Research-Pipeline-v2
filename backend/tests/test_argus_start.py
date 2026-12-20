@@ -240,7 +240,7 @@ def test_resume_reads_only_the_kept_documents(run_store, monkeypatch, tmp_path):
 
     monkeypatch.setitem(resume._RESUME, "extraction", fake)
     inner = _Registry([_doc("a"), _doc("b")])
-    asyncio.run(resume.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y", lease=False))
+    asyncio.run(resume.resume_run("extraction_r", settings=Settings(), run_store=run_store, registry=inner, llm="x", verifier_llm="y"))
     assert [d.content_key for d in seen["docs"]] == ["a"]
 
 
@@ -312,7 +312,7 @@ def test_a_flow_without_a_profile_starts_as_before(client, fid, calls, settings)
     _choose(client, fid, _schema(settings, released=True), mode="max")
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
     _, req, kwargs = calls[0]
-    assert (kwargs["settings"].llm_model, kwargs["settings"].rerank_enabled, req.profile_params) == ("claude-opus-5-5", True, None)
+    assert (kwargs["settings"].llm_model, kwargs["settings"].rerank_enabled, req.profile_params) == ("gemini-4-argon", True, None)
 
 
 def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
@@ -325,7 +325,7 @@ def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
 def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, fid, calls, settings):
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
-    s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "claude-opus-5-5", "ocr": "auto",
+    s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-4-argon", "ocr": "auto",
          "cost_limit_usd": 25, "run_review": True}
     ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
     _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})

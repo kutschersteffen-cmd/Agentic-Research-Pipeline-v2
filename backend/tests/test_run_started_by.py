@@ -22,7 +22,7 @@ def test_set_started_by_writes_params(pg, tmp_path):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch, pg):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     store = RunStore(pg, settings.runs_dir)
     monkeypatch.setattr(extraction, "create_extraction_run", lambda *_a, **_k: JobManager(store).create_run("extraction", {}, 1).run_id)
     app = FastAPI()
@@ -51,14 +51,8 @@ def test_extraction_start_records_the_signed_in_user(client):
     assert (params["started_by"], params["started_by_name"]) == ("u-1", "Alice Smith")
 
 
-def test_without_started_by_params_stay_untouched(pg, tmp_path, monkeypatch):
+def test_without_started_by_params_stay_untouched(pg, tmp_path):
     store = RunStore(pg, tmp_path)
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", lambda: type("L", (), {"launch": lambda self, r, j: None})())
-    monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: "llm")
-    monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: "verifier")
-
-    async def _run(*_a):
-        return None
-
-    run_id = run_scheduling.schedule_llm_run(create_fn=lambda: JobManager(store).create_run("x", {}, 1).run_id, run=_run, run_store=store)
+    run_id = run_scheduling.schedule_job(
+        "calibration_run", create_fn=lambda: JobManager(store).create_run("x", {}, 1).run_id, run_store=store, needs_llm=False)
     assert "started_by" not in store.load_manifest(run_id).params

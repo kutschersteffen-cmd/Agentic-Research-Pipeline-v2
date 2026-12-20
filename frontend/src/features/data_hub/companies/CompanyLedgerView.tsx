@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
+import { DataHubHead } from "../../../components/DataHubHead";
 import { InspectorModal } from "../../../components/InspectorModal";
 import { StepTabs } from "../../../components/StepTabs";
-import { FactTrailPanel } from "../../../pages/company/FactTrailPanel";
+import { useFactTrailSource } from "../../../pages/company/useFactTrailSource";
 import type { FactCitation, FactTrail, S } from "../../../types";
+import { CLIMATE_FRAMEWORK, assessApi, companyScreenHref, issuerRef } from "../../../lib/frameworkAssess";
 import { companyLedger } from "./api";
 import { LedgerBody } from "./LedgerTabs";
 import { LEDGER_TABS, ledgerHref, filingText, pctText, valueText, webUrl, type LedgerTab } from "./ledgerFormat";
@@ -17,12 +19,13 @@ const LEDGER_STALE_MS = 60_000; // a ledger is point-in-time data: switching bac
 type Figure = "revenue" | "capex" | "rnd";
 const FIGURES: [Figure, string, "capex_pct" | "rnd_pct" | null][] = [["revenue", "Revenue", null], ["capex", "Capex", "capex_pct"], ["rnd", "R&D", "rnd_pct"]];
 
-/** One company's ledger: the head with its three figures, the ten tabs, and the fact trail of a clicked value. */
-export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
+/** One company's ledger: the head with its three figures, the ten tabs, and the fact trail of a clicked value. `bare` (the company
+ * page's Data tab, spec research-workbench slice 3): no head and no company name, the ten tabs as filter chips above the tab's body. */
+export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
   companyRef: string;
   tab: LedgerTab;
   onTab: (t: LedgerTab) => void;
-  embedded?: boolean;
+  bare?: boolean;
 }) {
   const qc = useQueryClient();
   const q = useQuery({
@@ -51,6 +54,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
   function openFact(factId: number, el: HTMLElement) {
     opener.current = el;
     setSelected(factId);
+    showTrail();
   }
   function closeTrail() {
     setSelected(null);
@@ -83,65 +87,97 @@ export function CompanyLedgerView({ companyRef, tab, onTab, embedded }: {
     }
   }
 
+  const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
+
   if (q.isError) {
     const missing = q.error.message.startsWith("404");
-    return <p className="error-text" role="alert">{missing ? "Company not found." : q.error.message} <a href="#/companies">Back to the company list</a></p>;
+    return (
+      <>
+        {!bare && <PlainHead title={missing ? "Company not found" : "Company"} />}
+        <p className="error-text" role="alert">{missing ? "Company not found." : q.error.message} <a href="#/companies">Back to the company list</a></p>
+      </>
+    );
   }
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) {
+    return (
+      <>
+        {!bare && <PlainHead title="Company" />}
+        <p className="muted" role="status">Loading…</p>
+      </>
+    );
+  }
   const { head } = q.data;
-  const Title = embedded ? "h2" : "h1";
 
-  return (
-    <div className="ledger">
-      <header className="ledger-head">
-        <div className="ledger-head-top">
-          <Title>{head.name}</Title>
-          <HeadLinks head={head} />
-        </div>
-        <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
-        {/* USER (the id from the user's own list) and UNIVERSE (a saved universe's internal ref) are left out, as in Argus step 1 */}
-        {head.identifiers.some(shownId) && (
-          <p className="muted ledger-ids">
-            {head.identifiers.filter(shownId).map((i) => <span key={`${i.scheme}:${i.value}`}>{i.scheme} <span className="mono">{i.value}</span></span>)}
-          </p>
-        )}
-        {head.parent && <p className="muted">Part of <a href={ledgerHref(head.parent.id)}>{head.parent.name}</a></p>}
-        <dl className="ledger-figures">
-          {FIGURES.map(([kind, label, pct]) => {
-            const money = head[kind];
-            const share = pct ? head[pct] : null;
-            return (
-              <div key={kind}>
-                <dt>{label}</dt>
-                <dd>
-                  {money ? <button type="button" className="link-button mono" onClick={(e) => openFigure(kind, money.fy, e.currentTarget)}>{valueText(money.value, money.unit)}</button> : "—"}
-                  {money && <small className="muted"> FY{money.fy}</small>}
-                  {share != null && <small className="muted mono"> {pctText(share)}</small>}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </header>
+  const body = (
+    <>
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
-      {selected != null && (
-        <div className="ledger-trail">
-          <FactTrailPanel trail={trail} error={trailError} onClose={closeTrail} onOpenCitation={openCitation} />
-        </div>
-      )}
-      <StepTabs label="Company ledger sections" tabs={LEDGER_TABS} active={tab} onSelect={(id) => onTab(id as LedgerTab)} />
       <div role="tabpanel" className="ledger-panel" aria-busy={q.isPlaceholderData}>
         <LedgerBody data={q.data} onFact={openFact} />
       </div>
       {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
-    </div>
+    </>
+  );
+  if (bare) {
+    return (
+      <div className="ledger">
+        <div className="wb-chips" role="group" aria-label="Ledger section">
+          {LEDGER_TABS.map((t) => (
+            <button key={t.id} type="button" className="wb-chip-button" aria-pressed={t.id === tab} onClick={() => onTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <DataHubHead title={head.name} crumbs={[["Companies", "#/companies"], [head.name]]} aside={<HeadLinks head={head} />} />
+      <div className="ledger">
+        <header className="ledger-head">
+          <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
+          {/* USER (the id from the user's own list) and UNIVERSE (a saved universe's internal ref) are left out, as in Argus step 1 */}
+          {head.identifiers.some(shownId) && (
+            <p className="muted ledger-ids">
+              {head.identifiers.filter(shownId).map((i) => <span key={`${i.scheme}:${i.value}`}>{i.scheme} <span className="mono">{i.value}</span></span>)}
+            </p>
+          )}
+          {head.parent && <p className="muted">Part of <a href={ledgerHref(head.parent.id)}>{head.parent.name}</a></p>}
+          <dl className="ledger-figures">
+            {FIGURES.map(([kind, label, pct]) => {
+              const money = head[kind];
+              const share = pct ? head[pct] : null;
+              return (
+                <div key={kind}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {money ? <button type="button" className="link-button mono" onClick={(e) => openFigure(kind, money.fy, e.currentTarget)}>{valueText(money.value, money.unit)}</button> : "—"}
+                    {money && <small className="muted"> FY{money.fy}</small>}
+                    {share != null && <small className="muted mono"> {pctText(share)}</small>}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </header>
+        <StepTabs label="Company ledger sections" tabs={LEDGER_TABS} active={tab} onSelect={(id) => onTab(id as LedgerTab)} />
+        {body}
+      </div>
+    </>
   );
 }
 
+/** The head of a ledger page that has no company to name yet: loading, or not found. */
+const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} crumbs={[["Companies", "#/companies"], [title]]} />;
+
 function HeadLinks({ head }: { head: Head }) {
   const filing = webUrl(head.latest_filing?.source_url);
+  const ref = issuerRef(head.id, head.identifiers.find((i) => i.scheme === "ISIN")?.value);
+  // the link shows only when the Climate transition framework has this company; one cheap list serves every ledger page
+  const refs = useQuery({ queryKey: ["framework-company-refs", CLIMATE_FRAMEWORK], queryFn: () => assessApi.companyRefs(CLIMATE_FRAMEWORK), staleTime: 60_000, retry: false });
   return (
     <span className="ledger-links">
+      {refs.data?.includes(ref) && <a href={companyScreenHref(ref, CLIMATE_FRAMEWORK)}>Open in Design Studio</a>}
       {filing && <a className="ledger-filing" href={filing} target="_blank" rel="noopener noreferrer">Filing ↗</a>}
       <a href={`${ledgerHref(head.id)}/facts`}>All facts</a>
     </span>

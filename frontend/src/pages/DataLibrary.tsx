@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
+import { DataHubHead } from "../components/DataHubHead";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
 import { ExtractionResultsTable, FieldDetail } from "../components/ExtractionResults";
-import type { ActiveSource } from "../components/SourcePanel";
-import { SourceSplit } from "../components/SourceSplit";
+import { useSourcePanel } from "../components/SourceSplit";
 import { isTrialRun } from "../lib/runs";
 import type {
   CachedDocumentDetail,
@@ -30,13 +30,12 @@ const SUB_TABS = [
   { id: "parsed", label: "Parsed documents" },
 ] as const;
 
-export function DataLibrary() {
-  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>("results");
+export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof SUB_TABS)[number]["id"] }) {
+  const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(initialTab);
 
   return (
-    <div className="page">
-      <h1>Data Library</h1>
-      <p className="help-text">Browse every stored extraction result and every cached document text, across all companies and runs.</p>
+    <div className="page scr-page scr-flat">
+      <DataHubHead title={initialTab === "parsed" ? "Docs page" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
@@ -59,7 +58,7 @@ function RunResultsView() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const reviewer = useMe()?.name ?? "";
   const [error, setError] = useState<string | null>(null);
-  const [activeSource, setActiveSource] = useState<ActiveSource | null>(null);
+  const { open: setActiveSource, close: closeSource } = useSourcePanel();
 
   const [extractionResults, setExtractionResults] = useState<ExtractionRecord[]>([]);
   const [extractionReviewDecisions, setExtractionReviewDecisions] = useState<Record<string, ReviewDecision>>({});
@@ -71,9 +70,9 @@ function RunResultsView() {
       setRuns(res.runs);
       setRunId("");
       setExpanded(null);
-      setActiveSource(null);
+      closeSource();
     })();
-  }, []);
+  }, [closeSource]);
 
   async function loadResults(id: string = runId) {
     if (!id) return;
@@ -92,7 +91,7 @@ function RunResultsView() {
 
   return (
     <div>
-      <section className="card">
+      <section className="wb-section">
         <label className="field-label">
           Run
           <select
@@ -124,20 +123,18 @@ function RunResultsView() {
       </section>
 
       {runId && extractionResults.length > 0 && (
-        <SourceSplit source={activeSource} onClose={() => setActiveSource(null)} showEmpty>
-            <ExtractionResultsTable
-              results={extractionResults}
-              runId={runId}
-              expanded={expanded}
-              onToggleExpanded={(companyId) => setExpanded(expanded === companyId ? null : companyId)}
-              reviewDecisions={extractionReviewDecisions}
-              states={extractionStates}
-              reviewer={reviewer}
-              onReviewDone={() => loadResults()}
-              onOpenSource={setActiveSource}
-              trial={isTrialRun(runs.find((r) => r.run_id === runId))}
-            />
-        </SourceSplit>
+        <ExtractionResultsTable
+          results={extractionResults}
+          runId={runId}
+          expanded={expanded}
+          onToggleExpanded={(companyId) => setExpanded(expanded === companyId ? null : companyId)}
+          reviewDecisions={extractionReviewDecisions}
+          states={extractionStates}
+          reviewer={reviewer}
+          onReviewDone={() => loadResults()}
+          onOpenSource={setActiveSource}
+          trial={isTrialRun(runs.find((r) => r.run_id === runId))}
+        />
       )}
     </div>
   );
@@ -154,7 +151,7 @@ function CompanyResultsView() {
   const [extractionRecords, setExtractionRecords] = useState<ExtractionRecord[]>([]);
   const [documents, setDocuments] = useState<CompanyDocumentRow[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [activeSource, setActiveSource] = useState<ActiveSource | null>(null);
+  const { open: setActiveSource, close: closeSource } = useSourcePanel();
 
   useEffect(() => {
     (async () => {
@@ -163,9 +160,9 @@ function CompanyResultsView() {
       setCompanyId("");
       setExtractionRecords([]);
       setDocuments([]);
-      setActiveSource(null);
+      closeSource();
     })();
-  }, []);
+  }, [closeSource]);
 
   async function load(id: string) {
     if (!id) return;
@@ -238,10 +235,10 @@ function CompanyResultsView() {
         <p className="muted">No extraction results recorded for this company yet.</p>
       )}
       {companyId && extractionRecords.length > 0 && (
-        <SourceSplit source={activeSource} onClose={() => setActiveSource(null)} showEmpty>
-            {extractionRecords.map((r) => {
-              const names = recordFieldNames(r);
-              return (
+        <>
+          {extractionRecords.map((r) => {
+            const names = recordFieldNames(r);
+            return (
               <section className="card" key={r.run_id}>
                 <h2>Run {r.run_id} — {new Date(r.generated_at).toLocaleString()}</h2>
                 <p>
@@ -251,9 +248,9 @@ function CompanyResultsView() {
                   <FieldDetail key={f.field_id} field={f} fieldNames={names} walkthroughHref={rowWalkthroughHref(r.run_id, r, f)} onOpenSource={setActiveSource} />
                 ))}
               </section>
-              );
-            })}
-        </SourceSplit>
+            );
+          })}
+        </>
       )}
     </div>
   );

@@ -134,12 +134,15 @@ describe("Rules page", () => {
   it("lets only a second approver ratify, and the author or an analyst delete a draft", async () => {
     renderAt("/transition/rules");
     fireEvent.click(await screen.findByRole("button", { name: "Large holdings" }));
-    const panel = within(await screen.findByRole("complementary", { name: "Rule Large holdings" }));
+    const panel = within(await screen.findByRole("complementary", { name: "Context" }));
+    expect(panel.getByRole("heading", { level: 2, name: "Large holdings" })).toBeTruthy();
+    expect(panel.getByText("Screen rule")).toBeTruthy();
     expect(panel.getByText("Author analyst1")).toBeTruthy();
     expect(panel.queryByRole("button", { name: "Ratify" })).toBeNull();
     fireEvent.click(panel.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Large holdings" })).toBeNull());
     expect(calls).toContain("DELETE /api/design-studio/screen-rules/srule_000000000001");
+    expect(within(screen.getByRole("complementary", { name: "Context" })).queryByRole("tab", { name: "Checks" })).toBeNull();
   });
 
   it("hides Ratify from the author even as an approver, and ratifies as another approver", async () => {
@@ -147,13 +150,16 @@ describe("Rules page", () => {
     userId = "analyst1";
     const mine = renderAt("/transition/rules");
     fireEvent.click(await screen.findByRole("button", { name: "Large holdings" }));
-    expect(within(await screen.findByRole("complementary")).queryByRole("button", { name: "Ratify" })).toBeNull();
+    expect(within(await screen.findByRole("complementary", { name: "Context" })).queryByRole("button", { name: "Ratify" })).toBeNull();
     mine.unmount();
     userId = "approver1";
     renderAt("/transition/rules");
     fireEvent.click(await screen.findByRole("button", { name: "Large holdings" }));
-    fireEvent.click(within(await screen.findByRole("complementary")).getByRole("button", { name: "Ratify" }));
+    fireEvent.click(within(await screen.findByRole("complementary", { name: "Context" })).getByRole("button", { name: "Ratify" }));
     expect(await screen.findByText("Ratified by approver1")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Large holdings" })).toBeTruthy(); // the rule stays open
+    expect(screen.queryByRole("button", { name: "Ratify" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
     expect(within(await rowOf("Large holdings")).getByText("Ratified")).toBeTruthy();
   });
 
@@ -162,7 +168,43 @@ describe("Rules page", () => {
     renderAt("/transition/rules");
     expect(screen.queryByRole("button", { name: "New screen rule" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "WACI watch" }));
-    expect(within(await screen.findByRole("complementary")).getByRole("link", { name: "Edit in Alerts" }).getAttribute("href")).toBe("#/portfolio-monitoring/monitoring");
+    expect(within(await screen.findByRole("complementary", { name: "Context" })).getByRole("link", { name: "Edit in Alerts" }).getAttribute("href")).toBe("#/portfolio-monitoring/monitoring");
+    expect(screen.getByText("Alert rule")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  it("opens in the Checks tab, keeps the table's own row selected, and clears on Close rule and Escape", async () => {
+    renderAt("/transition/rules");
+    const row = await rowOf("Large holdings");
+    fireEvent.click(within(row).getByRole("button", { name: "Large holdings" }));
+    const panel = within(await screen.findByRole("complementary", { name: "Context" }));
+    expect(panel.getByRole("tab", { name: "Checks" }).getAttribute("aria-selected")).toBe("true");
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".rules-panel")).toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: "Close rule" }));
+    expect(row.getAttribute("aria-selected")).toBe("false");
+    expect(panel.queryByRole("tab", { name: "Checks" })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "Large holdings" }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(row.getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("shows a refused ratify in the Checks tab and keeps the rule open", async () => {
+    role = "approver";
+    userId = "approver1";
+    const fetchMock = vi.mocked(fetch);
+    const inner = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const u = urlOf(input);
+      if (u.endsWith("/ratify")) return json({ detail: "Rule already ratified." }, 409);
+      return inner(input, init);
+    });
+    renderAt("/transition/rules");
+    fireEvent.click(await screen.findByRole("button", { name: "Large holdings" }));
+    const panel = within(await screen.findByRole("complementary", { name: "Context" }));
+    fireEvent.click(panel.getByRole("button", { name: "Ratify" }));
+    expect((await panel.findByRole("alert")).textContent).toContain("Rule already ratified.");
+    expect(panel.getByRole("button", { name: "Ratify" })).toBeTruthy();
   });
 });
 

@@ -25,14 +25,13 @@ export async function readEach<T>(ids: string[], read: (id: string) => Promise<T
 export const earlierFailedLine = (runId: string) => `Earlier results of ${runId} could not be loaded.`;
 
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
-export const settingsHref = (flowId: string) => `#/argus/${flowId}/settings`;
+export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
 
-/** The setup chain: Settings, then step 1 Companies, 2 Documents, 3 Schema (spec app-layout-linear, 5.1). */
-export type SetupStep = "settings" | 1 | 2 | 3;
-export const SETUP_CHAIN: { step: SetupStep; label: string }[] = [
-  { step: "settings", label: "Settings" }, { step: 1, label: "Companies" }, { step: 2, label: "Documents" }, { step: 3, label: "Schema" },
-];
-export const setupHref = (flowId: string, step: SetupStep) => (step === "settings" ? settingsHref(flowId) : flowHref(flowId, step));
+/** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (the schema), then Check. */
+export type SetupStep = 1 | 3 | "check";
+
+/** Where a step's address stands in the three setup steps (the list pane's stepper): 0, 1 or 2. */
+export const flowStepOf = (param: string | undefined): number => (param === "3" ? 1 : param === "check" ? 2 : 0);
 
 /** The Review screen of a run, on one item when given. */
 export const reviewHref = (runId: string, item?: string) => `#/argus/review/${encodeURIComponent(runId)}${item ? `/${encodeURIComponent(item)}` : ""}`;
@@ -41,13 +40,14 @@ export const reviewHref = (runId: string, item?: string) => `#/argus/review/${en
 export function setupTarget(
   param: string | undefined, flow: { flow_id: string; run_id?: string | null; step?: number }, item?: string,
 ): { step: SetupStep } | { to: string } {
-  if (param === undefined) return { to: settingsHref(flow.flow_id) }; // #/argus/<flow_id> is #/argus/<flow_id>/settings
-  if (param === "settings") return { step: "settings" };
-  if (param === "1" || param === "2" || param === "3") return { step: Number(param) as SetupStep };
+  // The address alone, the old Settings and Documents steps (their content is in step 1 and the panel now) open step 1.
+  if (param === undefined || param === "settings" || param === "2") return { to: flowHref(flow.flow_id, 1) };
+  if (param === "1" || param === "3") return { step: Number(param) as SetupStep };
+  if (param === "check") return { step: "check" };
   const run = flow.run_id ? encodeURIComponent(flow.run_id) : null;
-  if (param === "4") return { to: run ? `#/argus/monitor/${run}` : flowHref(flow.flow_id, 3) };
+  if (param === "4") return { to: run ? `#/argus/run/${run}` : checkHref(flow.flow_id) };
   if (param === "5" || param === "review") return { to: flow.run_id ? reviewHref(flow.run_id, item) : flowHref(flow.flow_id, 3) };
-  return { to: flowHref(flow.flow_id, Math.min(Math.max(flow.step ?? 1, 1), 3)) }; // a step that does not exist: the furthest one reached
+  return { to: flowHref(flow.flow_id, (flow.step ?? 1) >= 3 ? 3 : 1) }; // a step that does not exist: the furthest one reached
 }
 
 export const extractedBeforeText = (p: PriorRun | null) =>
@@ -219,19 +219,6 @@ export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐",
 
 /** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
 export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
-
-/** Seconds as the walkthrough shows them: `48 s`, `1 m 12 s`, `7 m 42 s`, `1 h 5 m`. */
-export const durationText = (seconds: number) => {
-  const s = Math.round(seconds);
-  if (s < 60) return s + " s";
-  if (s < 3600) return Math.floor(s / 60) + " m " + (s % 60) + " s";
-  return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " m";
-};
-
-/** Tokens as `1.18 M`, or `640 k` below a million. */
-export const tokenText = (tokens: number) => (tokens >= 1e6 ? (tokens / 1e6).toFixed(2) + " M" : Math.round(tokens / 1e3) + " k");
-
-export const costText = (usd: number) => "$" + usd.toFixed(2);
 
 /** A log line as `HH:MM:SS company · text`. */
 export const logLine = (e: { at: string; company: string; text: string }) => {

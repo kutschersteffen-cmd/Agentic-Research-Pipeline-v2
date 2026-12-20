@@ -100,8 +100,8 @@ export function ScorecardBuilder() {
   const setGroup = (i: number, g: GroupSpec) => set({ groups: def!.groups.map((x, j) => (j === i ? g : x)) });
 
   return (
-    <div className="page ti-page scr-page">
-      <ScreenHead crumbs={[["Scorecard"]]} title="Scorecard" lead="Bottom-up company scores and letter ratings: indicator rules, groups and normalisation, company gates and the rating scale. Analysts save drafts; an approver ratifies the version assessments run on." />
+    <div className="page ti-page scr-page ds-page">
+      <ScreenHead reportTitle crumbs={[["Scorecard"]]} title="Scorecard" lead="Bottom-up company scores and letter ratings: indicator rules, groups and normalisation, company gates and the rating scale. Analysts save drafts; an approver ratifies the version assessments run on." />
       {(cards.isError || items.isError) && <p className="error-text" role="alert">{((cards.error ?? items.error) as Error).message}</p>}
       {!def && !cards.isError && <p className="muted" role="status">Loading…</p>}
       {def && (

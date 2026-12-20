@@ -5,6 +5,7 @@ import { api } from "../src/api/client";
 import { ThemeBuilder } from "../src/pages/ThemeBuilder";
 import { ThemeStepBar } from "../src/components/ThemeStepBar";
 import type { CompanyMatch } from "../src/types";
+import { PanelHost } from "./PanelHost";
 
 function match(name: string, verdict: CompanyMatch["verdict"], extra: Partial<CompanyMatch> = {}): CompanyMatch {
   return {
@@ -23,7 +24,7 @@ function setup(results: CompanyMatch[], onSendToArgus?: (path: string) => Promis
   vi.spyOn(api, "getThemeQuality").mockRejectedValue(new Error("404 none"));
   vi.spyOn(api, "getRun").mockResolvedValue({ ...manifest, params } as never);
   vi.spyOn(api, "getThemeResults").mockResolvedValue({ results } as never);
-  render(<ThemeBuilder initialRunId="r1" onSendToArgus={onSendToArgus} />);
+  render(<PanelHost><ThemeBuilder initialRunId="r1" onSendToArgus={onSendToArgus} /></PanelHost>);
 }
 
 afterEach(() => {
@@ -90,7 +91,8 @@ describe("Theme Builder result first", () => {
     setup([match("A", "include", { citations: [citation] as never })]);
     fireEvent.click(await screen.findByRole("cell", { name: "A" }));
     fireEvent.click(screen.getByRole("button", { name: "view source" }));
-    expect(document.querySelector(".split-review .source-panel")).toBeTruthy();
+    expect(document.querySelector(".ctx-panel .source-panel")).toBeTruthy();
+    expect(document.querySelector(".split-review")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(document.querySelector(".source-panel")).toBeNull();
     expect(screen.getByRole("complementary", { name: "Company detail" })).toBeTruthy();

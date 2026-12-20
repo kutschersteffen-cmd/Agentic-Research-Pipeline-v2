@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { PanelHideContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
 import { waitingQuery } from "../lib/sharedQueries";
 import { AgentBoard } from "../components/AgentBoard";
@@ -10,19 +11,23 @@ import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { DotStepper } from "../components/workbench/DotStepper";
+import { usePublishList } from "../components/workbench/ListSlot";
+import { ReportBuilder, RfpAnswers } from "../features/stewardiq";
+import { ScreenHead } from "../components/ScreenHead";
 import { StepTabs } from "../components/StepTabs";
 import {
-  answerActions, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff,
+  addressMode, agentHref, answerActions, rfpId, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff, MODE_LABEL, modeOfSearch, paramOfMode,
   askingIn, nearEnd, needsYouLine, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, sameThread, scriptLines, streamResized, wasNearEnd, sendsComposer, stepState, threadRows, threadTitle, untilCancelled, usd, type Asking, type Mode, type Selection, type ThreadRow,
 } from "../lib/agent";
-import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type Plan } from "../lib/plans";
+import { ACTIVE, canReplan, planDots, resultHref, reviewHref, stepRows, type Plan } from "../lib/plans";
 import { when } from "../lib/runs";
 import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationIn } from "../types";
 
 const POLL_MS = 3000;
-const NARROW = "(max-width: 899.98px)";
+const DOCKED = "(min-width: 1600px)"; // the context panel is a page column from here
 
-type Drawer = "threads" | "stage" | null;
 type StageTab = "board" | "steps" | "diff" | "audit" | "miniapp";
 const STAGE_TABS: { id: StageTab; label: string }[] = [
   { id: "board", label: "Board" }, { id: "steps", label: "Steps" }, { id: "diff", label: "Diff" }, { id: "audit", label: "Audit" },
@@ -38,28 +43,34 @@ const EXAMPLE_QUESTIONS = [
 
 const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;
 
-/** A side column opened as a drawer: a native modal <dialog>, so showModal() supplies the focus trap, the inert
- * background, Escape and the focus return to the header button, as in components/Modal.tsx. A backdrop click closes it. */
-function DrawerDialog({ side, label, onClose, children }: { side: "left" | "right"; label: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const close = () => ref.current?.close();
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} id="agent-drawer" className={`agent-drawer agent-drawer-${side}`} aria-label={label} onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="agent-drawer-body">{children(close)}</div>
-    </dialog>
-  );
+/** The Trace tab's content lives in the app shell's context panel, outside this page's tree, so it cannot read this page's
+ * state. The page hands it the stage it just rendered; the host re-renders on every hand-over. */
+type TraceSlot = { node: ReactNode; version: number; subs: Set<() => void> };
+const newSlot = (): TraceSlot => ({ node: null, version: 0, subs: new Set() });
+function TraceHost({ slot }: { slot: TraceSlot }) {
+  useSyncExternalStore((cb) => { slot.subs.add(cb); return () => void slot.subs.delete(cb); }, () => slot.version);
+  return <div className="agent-trace">{slot.node}</div>;
 }
 
-/** The Agent screen: threads on the left, the selected plan's or ask thread's stream in the middle, its stage on the
- * right. Below 900 px the side columns are drawers opened from the header. */
-export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken }: {
+/** Focus the element once it exists and is enabled; the panel renders a frame or two after the page asks for it. */
+function focusSoon(selector: string, frames = 30) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (el && !(el instanceof HTMLButtonElement && el.disabled)) el.focus();
+    else if (frames > 0) focusSoon(selector, frames - 1);
+  });
+}
+
+/** Notes & reports, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
+ * Its threads are the list pane, and the selected thread's plan, board and audit are the Thread tab of the context panel. The
+ * Presentation and RFP answers modes replace the conversation with the report builder and the RFP questions. */
+export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined }: {
   selected: Selection;
   onSelect: (s: Selection) => void;
+  /** The address's query (`?mode=rfp&project=7`): the page's mode and what it opens. */
+  search?: string;
+  /** Moves to `#/agent<query>` without a thread selected. */
+  onSearch?: (query: string) => void;
   canAsk: boolean;
   /** Changes on every Ctrl/⌘J: the composer takes focus in `Ask` mode. */
   focusToken: number;
@@ -82,13 +93,21 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const [plan, setPlan] = useState<Plan | null>(null);
   const [asks, setAsks] = useState<AgentAsk[]>([]);
   const [asking, setAsking] = useState<Asking>(null); // the ask in flight and the thread it was sent in
-  const [mode, setMode] = useState<Mode>(() => composerModes(canAsk).initial);
+  // The composer's mode follows the address (a thread's own mode, else `?mode=`); the segment can move it away until the address changes.
+  const addressedMode = addressMode(selected, search, canAsk);
+  const [mode, setMode] = useState<Mode>(addressedMode);
+  useEffect(() => setMode(addressedMode), [addressedMode]);
+  const modeParam = selected === null ? modeOfSearch(search) : null;
+  const rfpPage = modeParam === "rfp";
+  const builderPage = modeParam === "Present";
+  const ownsPanel = rfpPage || builderPage; // the builder and RFP pages replace the chat: they are not its scroller
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<Drawer>(null);
   const [tab, setTab] = useState<StageTab>("board");
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  const showPanel = useContext(PanelShowContext);
+  const hidePanel = useContext(PanelHideContext);
+  const [slot] = useState(newSlot);
   const input = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -96,18 +115,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const follow = useRef(true); // the stream follows new content down; the Refine picker is a list, not a chat
   const [jump, setJump] = useState(false);
   const refocus = useRef(false);
-  const miniappFocus = useRef<"tab" | "button" | null>(null); // where focus goes once Show as mini-app has answered
-  // The drawer Show as mini-app opened: focus was on <body> then (the button was disabled), so the dialog would give
-  // it back there on close. It goes back to the button instead. An Ask chip closes the drawer (it covers the composer)
-  // and sends focus to the composer that now holds the question.
-  const drawerReturn = useRef<"button" | "brief" | null>(null);
-  useEffect(() => {
-    if (drawer !== null || !drawerReturn.current) return;
-    const where = drawerReturn.current;
-    drawerReturn.current = null;
-    if (where === "brief") input.current?.focus();
-    else if (document.activeElement === document.body) document.getElementById("agent-show-miniapp")?.focus();
-  }, [drawer]);
+  /** A question from the stage (an Ask chip, a fix): into the composer. Over the page the panel covers the composer, so it closes. */
+  const toComposer = (q: string) => {
+    setText(q);
+    if (!window.matchMedia(DOCKED).matches) hidePanel();
+    input.current?.focus();
+  };
   // The thread open now, for a request that answers after it changed. It follows the address, and our own `select`
   // at once (the address lands a moment later); an App re-render with the same kind and id leaves it.
   const current = useRef(selected);
@@ -120,7 +133,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   // Only the loaded plan or exploration of the open thread shows; another thread's stays hidden until this one loads.
   const shownPlan = plan && plan.id === planId ? plan : null;
   const shownExploration = exploration && exploration.id === explorationId ? exploration : null;
-  const modes = composerModes(canAsk);
   // A Refine thread (spec refine-chat-design): its own stream, composer copy and stage; `#/agent/refine` is the picker.
   const refineSel = selected?.kind === "refine" ? selected.id : null;
   const refine = useRefine(refineSel ? refineDoc(refineSel) : null);
@@ -177,21 +189,11 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   useEffect(loadPlan, [loadPlan, planId]);
   useEffect(loadExploration, [loadExploration, explorationId]);
   useEffect(loadAsks, [loadAsks]);
-  // A viewer's composer opens in Plan; once the signed-in user is known to be able to ask, it opens in Ask.
-  useEffect(() => setMode(composerModes(canAsk).initial), [canAsk]);
   useEffect(() => {
     if (sending || !refocus.current) return;
     refocus.current = false;
     input.current?.focus();
   }, [sending]);
-  // After Show as mini-app: the Mini-app tab where the stage shows (the drawer below 900 px), or the button on failure.
-  useEffect(() => {
-    if (busy || !miniappFocus.current) return;
-    const where = miniappFocus.current;
-    miniappFocus.current = null;
-    const scope = drawer === "stage" ? document.getElementById("agent-drawer") : document.querySelector(".agent-stage");
-    (where === "tab" ? scope?.querySelector<HTMLElement>('[data-tab="miniapp"]') : document.getElementById("agent-show-miniapp"))?.focus();
-  }, [busy, tab, drawer]);
   // A plan just drafted from an exploration opens at its brief, which takes focus (WCAG 2.4.3); the stream does not
   // follow it down until another thread is opened or the reader sends.
   const briefFirst = useRef<string | null>(null);
@@ -235,7 +237,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     ro.observe(content.current);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [ownsPanel]); // the chat's scroller is only there outside the builder and RFP pages: observe the new one when it comes back
   // The text box grows with its text; CSS caps it at about 8 lines, then it scrolls inside itself.
   useLayoutEffect(() => {
     const el = input.current;
@@ -286,17 +288,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     const t = setInterval(() => { loadPlan(); loadInbox(); }, POLL_MS);
     return () => clearInterval(t);
   }, [active, loadPlan, loadInbox]);
-  // Widening past 900 px shows the columns again, so an open drawer goes.
-  useEffect(() => {
-    const mq = window.matchMedia(NARROW);
-    const onChange = () => {
-      setNarrow(mq.matches);
-      if (!mq.matches) setDrawer(null);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
   async function act(fn: () => Promise<unknown>): Promise<boolean> {
     const from = current.current;
     setBusy(true);
@@ -427,66 +418,68 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
 
   const rows = threadRows(plans, askThreads, explorations, refineThreads.threads, presentations.rows);
   const isSelected = (r: ThreadRow) => r.kind === selected?.kind && r.id === selected.id;
-  // `id` keeps the column's and the drawer's ids apart; `close` is set inside a drawer.
-  const threads = (id: string, close?: () => void) => (
+  const query = new URLSearchParams(search);
+
+  // The list pane (published to the shell): a new thread, the threads, what waits on you, then the builders.
+  usePublishList(
     <>
-      <div className="agent-side-head">
-        <h2 id={`${id}-h`}>Threads</h2>
-        {close && <button type="button" className="link-button" onClick={close}>Close</button>}
-      </div>
+      <ul>
+        <li><a href="#/agent" aria-current={selected === null && !rfpPage && !builderPage ? "page" : undefined}>New thread</a></li>
+        {refineCtl.picker && <li><a href="#/agent/refine" aria-current={refineSel === "" ? "page" : undefined}>Refine a document</a></li>}
+      </ul>
       {refineThreads.error && <p className="error-text">{refineThreads.error}</p>}
       {presentations.error && <p className="error-text">{presentations.error}</p>}
-      {refineCtl.picker && (
-        <button type="button" className="secondary agent-refine-new" aria-current={refineSel === "" ? "true" : undefined}
-          onClick={() => { close?.(); select({ kind: "refine", id: "" }); }}>
-          Refine a document
-        </button>
-      )}
+      <h3>Threads</h3>
       {rows.length === 0 ? (
-        <p className="muted">No threads yet. Ask a question or write a brief to start one.</p>
+        <p className="muted wb-note">No threads yet. Ask a question or write a brief to start one.</p>
       ) : (
-        <ul className="agent-thread-list">
+        <ul>
           {rows.map((r) => (
-            <li key={`${r.kind}:${r.id}`} className={isSelected(r) ? "selected" : undefined}>
-              <button type="button" className="link-button" aria-current={isSelected(r) ? "true" : undefined}
-                onClick={() => { close?.(); select({ kind: r.kind, id: r.id }); }}>
-                {r.title}
-              </button>
+            <li key={`${r.kind}:${r.id}`} className="wb-row">
+              <a href={agentHref({ kind: r.kind, id: r.id })} aria-current={isSelected(r) ? "page" : undefined}>{r.title}</a>
               <Chip status={r.status} />
             </li>
           ))}
         </ul>
       )}
-      <h2 id={`${id}-inbox-h`} className="agent-inbox-h">Inbox</h2>
+      <h3>Waiting on you</h3>
       {inbox.length === 0 ? (
-        <p className="muted">Nothing here is waiting on you.</p>
+        <p className="muted wb-note">Nothing here is waiting on you.</p>
       ) : (
-        <ul className="agent-inbox" aria-labelledby={`${id}-inbox-h`}>
+        <ul>
           {inbox.map((r) => (
-            <li key={`${r.kind}:${r.plan_id ?? r.exploration_id ?? r.report_id}:${r.seq ?? ""}`}>
-              <a href={r.href} onClick={close}>{r.title}</a>
+            <li key={`${r.kind}:${r.plan_id ?? r.exploration_id ?? r.report_id}:${r.seq ?? ""}`} className="wb-row">
+              <a href={r.href}>{r.title}</a>
               <span className="muted">{INBOX_KIND[r.kind]}</span>
             </li>
           ))}
         </ul>
       )}
-      {waiting !== null && <p className="agent-inbox-foot"><a href="#/review" onClick={close}>{needsYouLine(waiting)}</a></p>}
-    </>
+      {waiting !== null && <p className="wb-note"><a href="#/inbox">{needsYouLine(waiting)}</a></p>}
+      <h3>Builders</h3>
+      <ul>
+        <li><a href="#/agent?mode=presentation" aria-current={builderPage ? "page" : undefined}>Presentations</a></li>
+        <li><a href="#/agent?mode=rfp" aria-current={rfpPage ? "page" : undefined}>RFP answers</a></li>
+      </ul>
+    </>,
   );
-  const closeButton = (close?: () => void) => close && <button type="button" className="link-button" onClick={close}>Close</button>;
-  const stage = (id: string, close?: () => void) => refineSel !== null ? (
-    <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} head={closeButton(close)} />
+
+  // The Thread tab of the panel: the plan as dots, then its board, steps, diff and audit (an exploration: board and mini-app).
+  const stage = (id: string) => refineSel !== null ? (
+    <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} />
   ) : presentSel !== null ? (
-    <PresentStage p={present} canEdit={canAsk} idPrefix={id} head={closeButton(close)} onFix={(t) => {
-      setText(t);
-      if (drawer === null) input.current?.focus();
-      else { drawerReturn.current = "brief"; setDrawer(null); }
-    }} />
+    <PresentStage p={present} canEdit={canAsk} idPrefix={id} onFix={toComposer} />
+  ) : !hasTrace ? (
+    <p className="muted">The selected thread’s plan, board and audit trail show here.</p>
   ) : (
     <>
+      {shownPlan && shownPlan.dry_run.length > 0 && (
+        <div className="agent-plan-dots" data-box={ACTIVE.has(shownPlan.status) ? "agent" : undefined}>
+          <DotStepper steps={planDots(shownPlan)} />
+        </div>
+      )}
       <div className="agent-side-head">
         <StepTabs label="Stage" tabs={STAGE_TABS} active={tab} onSelect={(t) => setTab(t as StageTab)} />
-        {close && <button type="button" className="link-button" onClick={close}>Close</button>}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-label={STAGE_TABS.find((t) => t.id === tab)!.label}>
         {tab === "miniapp" ? (
@@ -494,9 +487,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <MiniAppFrame key={shownExploration.id} title={`Mini-app: ${shownExploration.question}`} html={shownExploration.miniapp_html} asks={shownExploration.miniapp_asks ?? []}
               onAsk={(q) => {
                 if (canAsk) setMode("Ask");
-                setText(q);
-                if (drawer === null) input.current?.focus();
-                else { drawerReturn.current = "brief"; setDrawer(null); }
+                toComposer(q);
               }} />
           ) : (
             <p className="muted">{shownExploration ? "Show as mini-app, on a done exploration, builds a small page for its result here." : "A done exploration can be shown here as a mini-app."}</p>
@@ -526,29 +517,106 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     </>
   );
 
-  const drawerButton = (which: "threads" | "stage", label: string) => (
-    <button type="button" className="secondary" aria-haspopup="dialog" aria-expanded={drawer === which}
-      aria-controls={drawer === which ? "agent-drawer" : undefined} onClick={() => setDrawer(which)}>
-      {label}
-    </button>
+  // The Thread tab shows the open thread's stage; a plan, an exploration, a refine document or a present thread has one.
+  // `refineSel` is "" on the Refine picker, which is no thread: truthiness, not `!== null`.
+  const hasTrace = planId !== null || explorationId !== null || !!refineSel || presentSel !== null;
+  const traceTitle = shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
+    : (refineSel ? refine.title : null) ?? rows.find(isSelected)?.title ?? "Stage";
+  const threadKey = `${selected?.kind}:${selected?.id}`;
+  // RFP answers and the report builder publish their own selection (a question, a slide) through `setPageSel`. The panel sits
+  // outside the route's error boundary, so the stage has its own, cleared by another thread.
+  const [pageSel, setPageSel] = useState<PanelSelection | null>(null);
+  const selection = useMemo<PanelSelection | null>(
+    () => ownsPanel ? pageSel : { title: hasTrace ? traceTitle : "Thread", tabs: { thread: <ErrorBoundary resetKey={threadKey}><TraceHost slot={slot} /></ErrorBoundary> } },
+    [ownsPanel, pageSel, hasTrace, traceTitle, threadKey, slot]);
+  useContextSelection(selection);
+  const stageNode = stage("agent-trace");
+  useLayoutEffect(() => { // before paint, so the panel never shows a stage a render behind the stream
+    slot.node = stageNode;
+    slot.version++;
+    slot.subs.forEach((cb) => cb());
+  });
+
+  // The segment: the composer's modes, then the RFP answers page. A thread has its own mode; a Refine thread has none.
+  const pressed: Mode | "rfp" | null = rfpPage ? "rfp" : refineSel !== null ? null : mode;
+  const segment: (Mode | "rfp")[] = [...(canAsk ? composerModes(true).modes : [...composerModes(false).modes, "Present" as const]), "rfp"];
+  function pickMode(m: Mode | "rfp") {
+    if (m === "Present" && presentSel !== null) return; // already in this deck's thread
+    if (m !== "rfp") setMode(m);
+    // The report builder and RFP pages, and a page with no thread, are addresses of their own; a thread keeps its address.
+    if (m === "rfp" || m === "Present" || selected === null) onSearch(`?mode=${paramOfMode(m)}`);
+  }
+  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent";
+  const segmentNode = (
+    <div className="agent-modes" role="group" aria-label="Mode">
+      {segment.map((m) => (
+        <button key={m} type="button" className="secondary" aria-pressed={pressed === m} onClick={() => pickMode(m)}>
+          {m === "rfp" ? "RFP answers" : MODE_LABEL[m]}
+        </button>
+      ))}
+    </div>
+  );
+  const composerNode = (
+      <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
+        <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
+        <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
+        <div className="agent-composer-foot">
+          <p id="agent-brief-help" className="muted">{copy.help}</p>
+          <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
+        </div>
+        {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
+        {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
+      </form>
   );
 
-  return (
-    <div className="page agent-page">
-      <div className="agent-head">
-        <AgentMark size={56} named working={asking !== null} />
-        <h1>Agent</h1>
-        <div className="agent-drawer-buttons">
-          {drawerButton("threads", "Threads")}
-          {drawerButton("stage", "Stage")}
-        </div>
+  const head = (
+    <ScreenHead
+      className="agent-head"
+      workspace={["Home", "#/home"]}
+      crumbs={[[headTitle]]}
+      title={headTitle}
+      icon={<AgentMark size={56} named working={asking !== null} />}
+      aside={ownsPanel ? undefined : (
+        <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
+      )}
+    />
+  );
+
+  // The report builder and the RFP questions are pages, not a conversation: they scroll with the page, outside the chat's scroller.
+  if (ownsPanel) {
+    return (
+      <div className="page notes-page scr-page scr-flat">
+        {head}
+        {error && <p className="error-text" role="alert">{error}</p>}
+        {segmentNode}
+        {builderPage && canAsk && composerNode}
+        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+          {rfpPage ? (
+            <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+          ) : (
+            <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
+          )}
+        </Suspense>
       </div>
+    );
+  }
+
+  return (
+    <div className="page agent-page scr-page scr-flat">
+      {head}
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      <div className={refineSel !== null || presentSel !== null ? "agent-shell agent-shell-refine" : "agent-shell"}>
-        <aside className="agent-side agent-threads" aria-labelledby="agent-threads-h">{threads("agent-threads")}</aside>
-
+      <div className="agent-shell">
         <section className="agent-stream" aria-label="Stream">
+          {segmentNode}
           <div className="agent-scroll" ref={scroller} onScroll={onStreamScroll} tabIndex={0} role="region" aria-label="Conversation">
           <div ref={content}>
           {refineSel !== null ? (
@@ -559,12 +627,14 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
               onMiniapp={async () => {
                 const made = await act(() => api.createMiniapp(shownExploration.id));
-                miniappFocus.current = made ? "tab" : "button"; // the button was disabled while it ran: focus fell to <body>
+                // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
+                // closed again, returns it), and on success on to the Mini-app tab.
+                await new Promise(requestAnimationFrame);
+                document.getElementById("agent-show-miniapp")?.focus();
                 if (!made) return;
                 setTab("miniapp");
-                if (!window.matchMedia(NARROW).matches) return;
-                setDrawer("stage");
-                drawerReturn.current = "button";
+                showPanel("thread");
+                focusSoon('.ctx-body [data-tab="miniapp"]');
               }}
               onDrafted={(p) => { briefFirst.current = briefFocus.current = p.id; loadList(); select({ kind: "plan", id: p.id }); }}
               onDeck={canAsk ? () => turnIntoDeck("exploration", shownExploration.id, shownExploration.question) : undefined} />
@@ -575,18 +645,15 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
             <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored}
               onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
           ) : (
-            <>
-              <p className="muted agent-empty">Pick a thread, ask a question, or describe the research you want below. For research, a planner drafts a short list of steps that chains ARP’s runs; nothing runs until you approve it.</p>
-              {canAsk && !fixed && !closed && (
-                <ul className="agent-examples" aria-label="Example questions">
-                  {EXAMPLE_QUESTIONS.map((q) => (
-                    <li key={q}>
-                      <button type="button" className="secondary" onClick={() => { setMode("Ask"); setText(q); input.current?.focus(); }}>{q}</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+            canAsk && !fixed && !closed && (
+              <ul className="agent-examples" aria-label="Example questions">
+                {EXAMPLE_QUESTIONS.map((q) => (
+                  <li key={q}>
+                    <button type="button" className="secondary" onClick={() => { setMode("Ask"); setText(q); input.current?.focus(); }}>{q}</button>
+                  </li>
+                ))}
+              </ul>
+            )
           )}
           </div>
           </div>
@@ -595,43 +662,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
               <button type="button" className="secondary" onClick={jumpToLatest}>Jump to latest</button>
             </div>
           )}
-          {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && (
-          <form className="agent-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            {!fixed && (
-            <div className="agent-modes" role="group" aria-label="Mode">
-              {modes.modes.map((m) => (
-                <button key={m} type="button" className="secondary" aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>
-              ))}
-            </div>
-            )}
-            {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
-            <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
-            <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
-            <div className="agent-composer-foot">
-              <p id="agent-brief-help" className="muted">{copy.help}</p>
-              <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
-            </div>
-            {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
-            {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
-          </form>
-          )}
+          {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && composerNode}
         </section>
 
-        {/* Below 900 px the stage lives in its drawer only, so the Board polls and draws once. */}
-        <aside className={refineSel !== null || presentSel !== null ? "agent-side agent-stage refine-stage" : "agent-side agent-stage"} aria-label="Stage">{!narrow && stage("agent-stage")}</aside>
       </div>
-      {drawer && (
-        <DrawerDialog key={drawer} side={drawer === "threads" ? "left" : "right"} label={drawer === "threads" ? "Threads" : "Stage"} onClose={() => setDrawer(null)}>
-          {(close) => (drawer === "threads" ? threads("agent-drawer-threads", close) : stage("agent-drawer-stage", close))}
-        </DrawerDialog>
-      )}
     </div>
   );
 }
@@ -681,7 +715,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
       </article>
 
       {plan.status === "draft" && (
-        <article className="card agent-card agent-approval" aria-labelledby="agent-approval-h">
+        <article className="card agent-card agent-approval" data-box="decision" aria-labelledby="agent-approval-h">
           <h3 id="agent-approval-h">Approve this plan?</h3>
           {draft === null ? (
             <>
@@ -713,7 +747,7 @@ function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (
             const href = c.status === "done" ? resultHref(c) : null;
             const review = c.status === "awaiting_review" ? reviewHref(c) : null;
             return (
-              <li key={c.seq} className="card agent-card agent-call">
+              <li key={c.seq} className="card agent-card agent-call" data-box={c.status === "pending" || c.status === "running" ? "agent" : undefined}>
                 <span className="muted">Step {c.seq}</span> <span className="mono">{c.kind}</span> <Chip status={c.status} />
                 {href && <> <a href={href}>{c.run_id ?? "Open"}</a></>}
                 {review && <> <a href={review}>Review</a></>}

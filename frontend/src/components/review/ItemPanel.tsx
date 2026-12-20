@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
+import type { PanelSelection } from "../../lib/contextPanel";
 import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
-import type { FieldDefinition, ItemContext } from "../../types";
+import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
+import { ValueTrace } from "../TraceLines";
+import { PdfPageView } from "../PdfPageView";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
 const two = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(2) : "—");
@@ -22,50 +25,100 @@ function useFlowOfRun(runId: string): string | null {
   return flowId;
 }
 
+/** The panel tabs of one review item: its source (a value of an Argus run always has one), its checks and the calls that made it (when
+ * the payload names the company and the field). */
+export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFailed: boolean, argusValue: boolean): PanelSelection["tabs"] {
+  const key = `${item.run_id}/${item.item_key}`;
+  const { company_id: companyId, field_id: fieldId } = item.payload;
+  const tabs: PanelSelection["tabs"] = {};
+  if (argusValue || (ctx?.evidence ?? []).length > 0) tabs.source = <SourceTab key={key} runId={item.run_id} itemKey={item.item_key} ctx={ctx} />;
+  tabs.checks = <ChecksTab key={key} ctx={ctx} error={loadFailed} />;
+  if (typeof companyId === "string" && typeof fieldId === "string") tabs.trace = <ValueTrace key={key} runId={item.run_id} companyId={companyId} fieldId={fieldId} />;
+  return tabs;
+}
+
 /** The panel's Source tab: the quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
  * a link opens the item's document on a page of its own. */
-export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
+function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
   return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
 }
 
-/** The pane for any list of cited passages: the review item's, a ledger value's. */
+/** The pane for any list of cited passages: the review item's, a ledger value's.
+ * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window. */
 export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
+  const [viewMode, setViewMode] = useState<"passage" | "pdf">("passage");
   const line = lines[at];
+  const [pdfPage, setPdfPage] = useState<number>(line?.page ?? 1);
+  const rawUrl = line?.evidence.company_id && line?.evidence.source_filename
+    ? api.documentRawUrl(line.evidence.company_id, line.evidence.doc_type, line.evidence.source_filename)
+    : null;
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
+  useEffect(() => {
+    setPdfPage(line?.page ?? 1);
+  }, [at, line?.page]);
   // A page is longer than the pane: scroll the marked quote into view, a third from the top.
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (viewMode !== "passage") return;
     const box = page.current;
     const mark = box?.querySelector<HTMLElement>(".rv-mark");
     if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
-  }, [at, zoom]);
+  }, [at, zoom, viewMode]);
+  const citedPages = lines.map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
         <span className="rv-source-doc">{line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage"}</span>
-        <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
-        <span>{line ? `p. ${line.page ?? "—"} · ${at + 1} / ${lines.length}` : "—"}</span>
-        <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
-        <button type="button" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.step)}>−</button>
-        <span aria-live="polite">{zoom} %</span>
-        <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
-        {fullHref && <a className="rv-open" href={fullHref}>Open full document</a>}
-      </div>
-      <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
-        {line ? (
-          <p>
-            {before}
-            <mark className="rv-mark">{line.evidence.quote}</mark>
-            {after}
-          </p>
-        ) : (
-          <p className="rv-empty">No passage was cited for this value.</p>
+        {rawUrl && (
+          <span className="rv-source-mode" role="group" aria-label="Source view">
+            <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
+            <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>Full PDF</button>
+          </span>
         )}
+        {viewMode === "passage" && (
+          <>
+            <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
+            <span>{line ? `p. ${line.page ?? "—"} · ${at + 1} / ${lines.length}` : "—"}</span>
+            <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
+            <button type="button" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.step)}>−</button>
+            <span aria-live="polite">{zoom} %</span>
+            <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
+          </>
+        )}
+        {rawUrl ? (
+          <a className="rv-open" href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
+        ) : fullHref ? (
+          <a className="rv-open" href={fullHref}>Open full document</a>
+        ) : null}
       </div>
+      {viewMode === "pdf" && rawUrl ? (
+        <PdfPageView
+          rawUrl={rawUrl}
+          page={pdfPage}
+          pages={null}
+          onPage={setPdfPage}
+          zoom={zoom}
+          onZoom={setZoom}
+          mark={pdfPage === line?.page ? line?.evidence.quote : undefined}
+          thumbs={citedPages}
+        />
+      ) : (
+        <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
+          {line ? (
+            <p>
+              {before}
+              <mark className="rv-mark">{line.evidence.quote}</mark>
+              {after}
+            </p>
+          ) : (
+            <p className="rv-empty">No passage was cited for this value.</p>
+          )}
+        </div>
+      )}
       {lines.length > 0 && (
         <div className="rv-passages">
           <h3>Passages</h3>
@@ -118,7 +171,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
 }) {
   const [note, setNote] = useState("");
   return (
-    <div className="rv-head-controls">
+    <div className="rv-head-controls" data-box="decision">
       <label className="rv-note">Note (optional)
         <textarea maxLength={1000} rows={2} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
@@ -135,7 +188,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
 }
 
 /** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
-export function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
+function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
   if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
   const c = ctx.confidence;

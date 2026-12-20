@@ -20,7 +20,7 @@ export const STAGE_LABEL: Record<Stage, string> = { read: "Read", find: "Find", 
 
 export type StageStatus = "done" | "running" | "failed" | "skipped" | "not_reached";
 
-export interface StageProgress {
+interface StageProgress {
   status: StageStatus;
   done_fields: number;
   total_fields: number | null;
@@ -80,12 +80,11 @@ export interface CallDetail extends CallSummary {
   redacted: boolean;
 }
 
-export const STATUS_WORD: Record<StageStatus, string> = { done: "Completed", running: "Running", failed: "Failed", skipped: "Skipped", not_reached: "Pending" };
 // One glyph per stage status; the colour comes from the status class.
 export const GLYPH: Record<StageStatus, string> = { done: "✓", running: "●", failed: "✕", skipped: "–", not_reached: "□" };
 
 const isArgus = (r: RunManifest) => r.run_type === "extraction";
-const newestFirst = (a: RunManifest, b: RunManifest) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
+export const newestFirst = (a: RunManifest, b: RunManifest) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
 
 /** The run Monitor and Inspector open without an id: the newest extraction run that is running or pending, else the newest one. */
 export function pickRun(runs: RunManifest[]): RunManifest | null {
@@ -98,21 +97,6 @@ export const isActive = (r: RunManifest | undefined): boolean => r?.status === "
 /** The share of a run's companies that are finished, as a whole percent. */
 export const runPercent = (r: RunManifest): number => (r.company_count ? Math.floor((100 * (r.completed_count + r.failed_count)) / r.company_count) : 0);
 
-/** Tokens as a number below a million, else millions with two decimals. */
-export const tokenText = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : String(n));
-
-/** `m:ss` between two instants (an open end counts up to `now`). */
-export function clock(from: string | null, to: string | null, now: number): string {
-  if (!from) return "–";
-  return secondsText(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000);
-}
-
-/** `m:ss` for a number of seconds. */
-export function secondsText(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
 /** A company's word in the Monitor table: failed, running, completed, or queued while no stage has started. */
 export function companyStatus(c: CompanyProgress): string {
   const s = STAGES.map((k) => c.stages[k]?.status ?? "not_reached");
@@ -120,14 +104,6 @@ export function companyStatus(c: CompanyProgress): string {
   if (s[4] === "done") return "completed";
   if (s.every((x) => x === "not_reached")) return "queued";
   return "running";
-}
-
-/** The one line under a stage card. */
-export function stageLine(stage: Stage, p: StageProgress): string {
-  if (p.status === "failed") return p.error || "Failed";
-  if (p.status === "not_reached") return stage === "read" ? "Waits to start" : `Waits for ${STAGE_LABEL[STAGES[STAGES.indexOf(stage) - 1]]}`;
-  if (p.status === "skipped") return "Skipped";
-  return p.total_fields ? `${p.done_fields} of ${p.total_fields} fields` : p.status === "done" ? "Done" : "Working";
 }
 
 // --- The Inspector: the calls of one value, as an action log and as events ---

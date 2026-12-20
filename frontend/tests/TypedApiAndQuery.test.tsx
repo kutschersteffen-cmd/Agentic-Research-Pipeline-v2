@@ -100,34 +100,24 @@ describe("typed openapi-fetch client", () => {
 });
 
 describe("TanStack Query integration in App", () => {
-  it("refetches waiting counts when arp:decided fires and hides badge on error", async () => {
-    let waitingCalls = 0;
-    let failWaiting = false;
+  it("refetches the Inbox count when arp:decided fires and hides the badge on error", async () => {
+    let itemCalls = 0;
+    let failItems = false;
+    const item = (n: number) => ({ item_key: `k${n}`, kind: "sector_code", run_id: "r1", run_type: "extraction", payload: { name: `C${n}` }, state: "pending", escalated: false, high_risk: false, decision: null });
+    const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
-        if (url.includes("/api/waiting")) {
-          waitingCalls += 1;
-          if (failWaiting) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
-          return new Response(JSON.stringify({ review: 3, decisions: 0, ballots: 0, total: 3 }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          });
+        if (url.includes("/api/review/items")) {
+          itemCalls += 1;
+          if (failItems) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
+          return ok({ items: [item(1), item(2), item(3)] });
         }
-        if (url.includes("/api/me")) {
-          return new Response(JSON.stringify({ id: "u1", name: "Ana", role: "analyst" }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-        if (url.includes("/api/stewardship/drafts")) {
-          return new Response(JSON.stringify({ drafts: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
-        }
-        if (url.includes("/api/runs")) {
-          return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
-        }
-        return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
+        if (url.includes("/api/me")) return ok({ id: "u1", name: "Ana", role: "analyst" });
+        if (url.includes("/api/stewardship/drafts")) return ok({ drafts: [] });
+        if (url.includes("/api/runs")) return ok({ runs: [] });
+        return ok([]);
       }),
     );
 
@@ -140,11 +130,11 @@ describe("TanStack Query integration in App", () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(document.querySelector(".app-count")?.textContent).toBe("3"));
-    const before = waitingCalls;
-    failWaiting = true;
+    await waitFor(() => expect(document.querySelector(".wb-count")?.textContent).toBe("3"));
+    const before = itemCalls;
+    failItems = true;
     window.dispatchEvent(new Event("arp:decided"));
-    await waitFor(() => expect(waitingCalls).toBeGreaterThan(before));
-    await waitFor(() => expect(document.querySelector(".app-count")).toBeNull());
+    await waitFor(() => expect(itemCalls).toBeGreaterThan(before));
+    await waitFor(() => expect(document.querySelector(".wb-count")).toBeNull());
   });
 });

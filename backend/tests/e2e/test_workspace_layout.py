@@ -9,7 +9,7 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = ["stewardiq", "transitionIntel", "rdLab", "dataHub"]
+WORKSPACES = ["transitionIntel", "rdLab", "dataHub"]  # StewardIQ opens on its cockpit (research-workbench slice 7)
 T = "2026-11-22T10:00:00Z"
 R1 = {"run_id": "r1", "run_type": "emerging_themes", "status": "running", "review_count": 0, "company_count": 480,
       "completed_count": 212, "failed_count": 0, "params": {}, "created_at": T, "updated_at": T}
@@ -25,21 +25,13 @@ WORD_LINES = """e => { const r = document.createRange(); const t = e.firstChild;
 def test_title_wraps_between_words(page, width):  # noqa: F811
     for ws in WORKSPACES:
         _open(page, f"/#/{ws}", width, 900)
-        h1 = page.locator(".wk-head h1")
+        h1 = page.locator("main#main h1")  # the head of a workspace page, or the title of Design Studio / Data Hub (research-workbench slice 9)
         split = [w for w, lines in h1.evaluate(WORD_LINES) if lines > 1]
         assert split == [], (ws, width, split)
 
 
-@pytest.mark.parametrize("width", [1100, 1280, 1440])
-def test_step_text_stays_in_its_card(page, width):  # noqa: F811
-    page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": [R1]}))
-    _open(page, "/#/rdLab", width, 900)
-    sec = page.locator(".wsp-band", has=page.get_by_role("heading", name="Build a thematic universe"))
-    sec.locator("a.wsp-step").first.wait_for()
-    over = sec.evaluate("""s => [...s.querySelectorAll('a.wsp-step')].flatMap((b) => {
-        const box = b.getBoundingClientRect();
-        return [...b.querySelectorAll('span')].filter((x) => x.getBoundingClientRect().right > box.right + 0.5).map((x) => x.textContent); })""")
-    assert over == [], (width, over)
+# removed with research-workbench slice 6 and 9: no screen renders the workspace page's cards any more
+
 
 
 def test_no_ask_button_for_a_viewer(page):  # noqa: F811

@@ -3,14 +3,13 @@ import { around, errorDetail, factValue, isCompanyNumber, ordinal, voteKeys, vot
 
 const PICK = "Pick a fact in an item's trace to see the page it comes from.";
 
-/** The right column: the page and quote of the picked fact, or the peer table of the meeting. */
-export function SourceColumn({ meeting, fact }: { meeting: MeetingDetail | null; fact: MeetingFact | null }) {
+/** The panel's Source tab: the page and quote of the picked fact, or the peer table of the meeting. */
+export function SourceBody({ meeting, fact }: { meeting: MeetingDetail | null; fact: MeetingFact | null }) {
   return (
-    <section className="pb-col pb-source" aria-label="Source">
-      <h2>Source</h2>
+    <div className="pb-source">
       {fact ? <Quote fact={fact} /> : <p className="muted">{PICK}</p>}
       {!fact && meeting && <Peers meeting={meeting} />}
-    </section>
+    </div>
   );
 }
 

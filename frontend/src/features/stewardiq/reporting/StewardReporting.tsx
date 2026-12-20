@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
+import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
 
@@ -36,6 +37,37 @@ function LayerA({ role }: { role: string }) {
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/reporting/layer-a", { params: { query: { audience } } })),
   });
   const d = q.data;
+  const [pickedLine, setPickedLine] = useState<string | null>(null);
+  const pick = useRowPick();
+  const lineKey = (row: Record<string, string | number | null>) => `${row.case_id}:${row.objective_id}`;
+  const line = (d?.rows as Record<string, string | number | null>[] | undefined)?.find((r) => lineKey(r) === pickedLine) ?? null;
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!line) return null;
+    return {
+      title: `${line.issuer_name}`,
+      detail: `${line.objective_description ?? line.objective_id}`,
+      panes: [{
+        id: "ratify",
+        label: "Ratify",
+        content: (
+          <>
+            <dl className="rep-line">
+              <div><dt>Level</dt><dd>{line.reportable_influence_level ?? "withheld"}</dd></div>
+              <div><dt>Category</dt><dd>{line.derived_voice_category}</dd></div>
+              <div><dt>Gate</dt><dd>{line.reporting_gate_status}</dd></div>
+              <div><dt>Derivation</dt><dd>{line.voice_derivation_formula}</dd></div>
+            </dl>
+            <div data-box="decision">
+              <p>Layer A lines are derived from the engagement records and need no ratification. A person ratifies the saved Layer B narrative, in the Layer B tab of this page.</p>
+            </div>
+          </>
+        ),
+      }],
+      tabs: {},
+      clearOnEscape: () => setPickedLine(null),
+    };
+  }, [line]);
+  useContextSelection(selection);
   return (
     <section aria-label="Layer A ledger">
       <div className="toolbar">
@@ -83,8 +115,8 @@ function LayerA({ role }: { role: string }) {
               {d.rows.map((r) => {
                 const row = r as Record<string, string | number | null>;
                 return (
-                  <tr key={`${row.case_id}:${row.objective_id}`}>
-                    <td data-label="Issuer">{row.issuer_name}</td>
+                  <tr key={lineKey(row)} data-row aria-selected={pickedLine === lineKey(row)} onClick={() => pick(pickedLine === lineKey(row), () => setPickedLine(lineKey(row)), () => setPickedLine(null))}>
+                    <td data-label="Issuer"><button type="button" className="row-pick" aria-expanded={pickedLine === lineKey(row)}>{row.issuer_name}</button></td>
                     <td data-label="Objective">{row.objective_description ?? row.objective_id}</td>
                     <td data-label="Level">{row.reportable_influence_level ?? "withheld"}</td>
                     <td data-label="Category">{row.derived_voice_category}</td>
@@ -185,6 +217,44 @@ function LayerB() {
     ratify.mutate(id);
   };
   const canWrite = !!me && RANK[me.role] >= 1;
+  const [pickedRun, setPickedRun] = useState<string | null>(null);
+  const pick = useRowPick();
+  const run = runs.data?.find((r) => r.report_run_id === pickedRun) ?? null;
+  const ratifyPending = ratify.isPending || (run ? ratifying.has(run.report_run_id) : false);
+  const mayRatify = run ? canRatify(run, me) : false;
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!run) return null;
+    return {
+      title: `${run.framework} · ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
+      detail: `${run.status} · written by ${run.generated_by}`,
+      panes: [{
+        id: "ratify",
+        label: "Ratify",
+        content: (
+          <>
+            <dl className="rep-line">
+              <div><dt>Status</dt><dd>{run.status}</dd></div>
+              <div><dt>Written by</dt><dd>{run.generated_by}</dd></div>
+              <div><dt>Ratified by</dt><dd>{run.ratified_by ?? "—"}</dd></div>
+              <div><dt>E8 style check</dt><dd>{run.e8_style_status}</dd></div>
+            </dl>
+            <div data-box="decision">
+              {run.status === "draft" ? (
+                <>
+                  <button disabled={!mayRatify || ratifyPending} title={mayRatify ? "Ratify this report" : "Needs an approver who did not write it"} onClick={() => ratifyRun(run.report_run_id)}>Ratify</button>
+                  {!mayRatify && <p className="muted">Needs an approver who did not write it.</p>}
+                </>
+              ) : <p>{run.status === "ratified" ? `Ratified by ${run.ratified_by ?? "—"}.` : `Status: ${run.status}.`}</p>}
+            </div>
+          </>
+        ),
+      }],
+      tabs: {},
+      clearOnEscape: () => setPickedRun(null),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ratifyRun only touches refs and stable setters
+  }, [run, mayRatify, ratifyPending]);
+  useContextSelection(selection);
 
   return (
     <section aria-label="Layer B narrative">
@@ -252,8 +322,8 @@ function LayerB() {
             </thead>
             <tbody>
               {runs.data.map((r) => (
-                <tr key={r.report_run_id}>
-                  <td data-label="Saved">{r.created_at?.slice(0, 16).replace("T", " ")}</td>
+                <tr key={r.report_run_id} data-row aria-selected={pickedRun === r.report_run_id} onClick={() => pick(pickedRun === r.report_run_id, () => setPickedRun(r.report_run_id), () => setPickedRun(null))}>
+                  <td data-label="Saved"><button type="button" className="row-pick" aria-expanded={pickedRun === r.report_run_id}>{r.created_at?.slice(0, 16).replace("T", " ")}</button></td>
                   <td data-label="Framework">{r.framework}</td>
                   <td data-label="Status">{r.status}</td>
                   <td data-label="Written by">{r.generated_by}</td>
@@ -261,23 +331,15 @@ function LayerB() {
                   <td data-label="E8">{r.e8_style_status}</td>
                   <td data-label="Actions">
                     <div className="toolbar">
-                      {r.status === "draft" && (
-                        <button
-                          disabled={!canRatify(r, me) || ratify.isPending || ratifying.has(r.report_run_id)}
-                          title={canRatify(r, me) ? "Ratify this report" : "Needs an approver who did not write it"}
-                          onClick={() => ratifyRun(r.report_run_id)}
-                        >
-                          Ratify
-                        </button>
-                      )}
                       {r.status === "ratified" &&
                         (["md", "pdf", "pptx"] as const).map((fmt) => (
                           <button
                             key={fmt}
                             className="secondary"
-                            onClick={() =>
-                              download(`/layer-b/runs/${encodeURIComponent(r.report_run_id)}/export?format=${fmt}`, `voice_layer_b_${r.framework}_${r.report_run_id}.${fmt}`, setError)
-                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              download(`/layer-b/runs/${encodeURIComponent(r.report_run_id)}/export?format=${fmt}`, `voice_layer_b_${r.framework}_${r.report_run_id}.${fmt}`, setError);
+                            }}
                           >
                             Export {fmt.toUpperCase()}
                           </button>

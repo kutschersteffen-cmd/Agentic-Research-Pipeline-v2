@@ -1,13 +1,13 @@
 import { plainDetail } from "../lib/setupErrors";
 import { clearToken, getToken } from "../lib/auth";
 import type { Attempt, CallDetail, CallSummary, ModelRole, RunProgress } from "../lib/runTrace";
-import type { ListedRun, Schedule } from "../lib/argusOverview";
 import { typedApi, unwrap } from "./typedClient";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
+import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
@@ -122,7 +122,7 @@ import type {
 import type { AgentAsk, AskThread, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { PreviewResult, RatingField, RatingSummary, RatingVersion } from "../lib/ratingBoard";
+import type { CompanyResult, PreviewResult, RatingDiff, RatingField, RatingOverride, RatingResults, RatingSummary, RatingVersion } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -180,6 +180,8 @@ async function authFetch(url: string, init: RequestInit = {}): Promise<Response>
   if (!res.ok) throw await errorFor(res);
   return res;
 }
+
+const ratingPath = (id: string, version: number, tail: string) => `/api/ratings/${encodeURIComponent(id)}/versions/${version}${tail}`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
@@ -270,13 +272,71 @@ export const api = {
   createPresentation: (body: PresentationIn) =>
     typedApi.POST("/api/agent/presentations", { body }).then((r) => unwrap(r) as S["PresentationStarted"]),
   /** One question with the page's context to the agent turn router; `trust_floor` is left to the server's default. */
-  postAgentTurn: (body: Omit<S["AgentTurnRequest"], "trust_floor">) =>
+  postAgentTurn: (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
+  ) =>
     typedApi.POST("/api/agent/turns", { body: body as S["AgentTurnRequest"] }).then((r) => unwrap(r) as AgentTurn),
+  streamAgentTurn: async (
+    body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
+    handlers?: {
+      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
+      onDelta?: (text: string) => void;
+    },
+  ): Promise<AgentTurn> => {
+    const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify(body),
+    });
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error("Streaming response body unavailable");
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let doneTurn: AgentTurn | null = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        let evName = "message";
+        const dataLines: string[] = [];
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("event:")) evName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (!dataLines.length) continue;
+        const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        if (evName === "status") {
+          handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+        } else if (evName === "delta" && typeof payload.text === "string") {
+          handlers?.onDelta?.(payload.text);
+        } else if (evName === "error") {
+          throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
+        } else if (evName === "done") {
+          doneTurn = payload as unknown as AgentTurn;
+        }
+      }
+    }
+    if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
+    return doneTurn;
+  },
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
     typedApi.GET("/api/agent/turn-threads/{thread_id}", { params: { path: { thread_id: threadId } } }).then((r) => unwrap(r) as AgentTurn[]),
   listAgentSkills: () => typedApi.GET("/api/agent/skills").then((r) => unwrap(r) as AgentSkill[]),
+  listOntologyActions: (status?: string) =>
+    request<OntologyActionReceipt[]>(`/api/semantic/actions${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  approveOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/approve`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
+  rejectOntologyAction: (actionId: string, note?: string) =>
+    request<OntologyActionReceipt>(`/api/semantic/actions/${encodeURIComponent(actionId)}/reject`, {
+      method: "POST", body: JSON.stringify(note ? { note } : {}),
+    }),
   listPresentations: () => typedApi.GET("/api/agent/presentations").then((r) => unwrap(r) as PresentationRow[]),
   getPresentationSources: (reportId: string) =>
     typedApi.GET("/api/agent/presentations/{report_id}", { params: { path: { report_id: reportId } } }).then((r) => unwrap(r) as PresentationSources),
@@ -323,7 +383,10 @@ export const api = {
     return request<RfpProject>("/api/rfp/projects", { method: "POST", body: form });
   },
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
-  autofillRfp: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}/autofill`, { method: "POST" }),
+  autofillRfp: (id: number, includeLiveStewardship = false) =>
+    request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
+  syncDwsStewardshipLibrary: () =>
+    request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
     request<RfpProject>(rfpQuestion(id, qid, "/assignee"), jsonBody("PUT", { user_id: userId })),
@@ -397,8 +460,6 @@ export const api = {
   stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
-  listArgusRuns: (cursor?: number) => request<{ runs: ListedRun[]; next_cursor: number | null }>(`/api/argus/runs${cursor ? `?cursor=${cursor}` : ""}`),
-  listArgusSchedules: () => request<Schedule[]>("/api/argus/schedules"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
@@ -506,6 +567,7 @@ export const api = {
   getThemeLayers: (runId: string, asOf: string) =>
     request<ThemeLayers>(`/api/themes/runs/${encodeURIComponent(runId)}/layers?as_of=${encodeURIComponent(asOf)}`),
   getThemeQuality: (runId: string) => request<RunQuality>(`/api/themes/runs/${encodeURIComponent(runId)}/quality`),
+  getThemeReviewQueue: (runId: string) => request<{ pending: { item_key: string }[]; decided: unknown[] }>(`/api/themes/runs/${encodeURIComponent(runId)}/review-queue`),
   getThemeRisk: (runId: string) => request<RiskResults>(`/api/themes/runs/${encodeURIComponent(runId)}/risk`),
   submitThemeReview: (runId: string, body: unknown) =>
     request(`/api/themes/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
@@ -737,7 +799,8 @@ export const api = {
   runAssist: (runId: string) => request<FlowAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/assist`, { method: "POST" }),
   itemAssist: (runId: string, itemKey: string) =>
     request<ItemAssist>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/assist`, { method: "POST" }),
-  getRunWalkthrough: (runId: string) => request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough`),
+  getRunWalkthrough: (runId: string, q: { company?: string; field?: string; status?: string; min_cost?: string } = {}) =>
+    request<RunWalkthrough>(`/api/argus/runs/${encodeURIComponent(runId)}/walkthrough${buildQuery(q)}`),
   getItemPassages: (runId: string, itemKey: string) =>
     request<ItemPassages>(`/api/argus/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/passages`),
   searchItemDocument: (runId: string, itemKey: string, docId: string, q: string) =>
@@ -849,6 +912,18 @@ export const api = {
   saveRatingVersion: (id: string, version: number, name: string, definition: unknown) =>
     request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions/${version}`, jsonBody("PUT", { name, definition })),
   newRatingVersion: (id: string) => request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions`, { method: "POST" }),
+  ratingResults: (id: string, version: number) => request<RatingResults>(ratingPath(id, version, "/results")),
+  ratifyRating: (id: string, version: number) => request<RatingVersion>(ratingPath(id, version, "/ratify"), { method: "POST" }),
+  ratingWhatIf: (id: string, version: number, issuerRef: string, values: Record<string, number>) =>
+    request<CompanyResult>(ratingPath(id, version, "/what-if"), jsonBody("POST", { issuer_ref: issuerRef, values })),
+  ratingDiff: (id: string, version: number, against: number) => request<RatingDiff>(ratingPath(id, version, `/diff?against=${against}`)),
+  proposeOverride: (id: string, version: number, body: { issuer_ref: string; letter: string; reason: string }) =>
+    request<RatingOverride>(ratingPath(id, version, "/overrides"), jsonBody("POST", body)),
+  approveOverride: (id: string, version: number, issuerRef: string) =>
+    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), { method: "POST" }),
+  removeOverride: async (id: string, version: number, issuerRef: string) => {
+    await authFetch(`${API_BASE}${ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}`)}`, { method: "DELETE" }); // 204: no body to parse
+  },
   downloadRatingCsv: (id: string, version: number) =>
     downloadFile(`${API_BASE}/api/ratings/${encodeURIComponent(id)}/versions/${version}/results.csv`, `${id}-v${version}.csv`),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),

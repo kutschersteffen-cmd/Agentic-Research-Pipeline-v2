@@ -1,15 +1,19 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { LedgerTab } from "./ledgerFormat";
 
-export const PAGE = 50;
-const MAX = 200; // the API's largest page
+const PAGE = 100; // rows per request of the company list
 
-export interface ListFilters { q: string; country: string; limit: number }
+export interface ListFilters { q: string; country: string | null; nace: string | null }
 
-export const canShowMore = (f: ListFilters, total: number): boolean => f.limit < Math.min(total, MAX);
-
-export const companyList = async (f: ListFilters) =>
-  unwrap(await typedApi.GET("/api/company-list", { params: { query: { q: f.q || undefined, country: f.country || undefined, limit: f.limit } } }));
+/** One page of `GET /api/company-list`, `offset` rows in. */
+export const companyListPage = async (f: ListFilters, offset: number) =>
+  unwrap(await typedApi.GET("/api/company-list", { params: { query: { q: f.q || undefined, country: f.country || undefined, nace: f.nace || undefined, limit: PAGE, offset } } }));
 
 export const companyLedger = async (ref: string, tab: LedgerTab) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/ledger", { params: { path: { ref }, query: { tab } } }));
+
+/** The saved groups (spec research-workbench, slices 3 and 4): `GET /api/portfolio/groups`. */
+export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portfolio/groups"));
+
+/** The issuers every portfolio holds, as the monitor ranks them. */
+export const heldIssuers = async () => unwrap(await typedApi.GET("/api/portfolio/monitor", { params: { query: { top_n: 200 } } }));

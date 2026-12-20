@@ -9,6 +9,7 @@ from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
+from arp.platform.semantic import actions as act
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
@@ -38,6 +39,60 @@ def list_metrics(q: str | None = None, domain: str | None = None, include_retire
     source = registry.get("MetricSource")
     catalog = merge_catalog(source.list_metrics(include_retired=include_retired), source.overlays())
     return search_catalog(catalog, q=q, domain=domain, include_retired=include_retired)
+
+
+def _run_action(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except act.ActionForbiddenError as exc:
+        raise HTTPException(403, str(exc)) from None
+    except act.ActionNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except act.ActionConflictError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/actions/propose", response_model=act.ActionReceipt)
+def propose_ontology_action(req: act.ActionProposal, user: Principal = Depends(current_user)) -> act.ActionReceipt:
+    """Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers."""
+    return _run_action(act.propose_action, registry.get("ActionStore"), req, user)
+
+
+@router.get("/actions", response_model=list[act.ActionReceipt])
+def list_ontology_actions(
+    status: act.ActionStatus | None = None, company_id: str | None = None,
+    action_kind: act.ActionKind | None = None, limit: int = 50,
+) -> list[act.ActionReceipt]:
+    """List governed ontology action receipts, newest first."""
+    return registry.get("ActionStore").list_actions(
+        status=status, company_id=company_id, action_kind=action_kind, limit=limit)
+
+
+@router.get("/actions/{action_id}", response_model=act.ActionReceipt)
+def get_ontology_action(action_id: str) -> act.ActionReceipt:
+    """Fetch one governed ontology action receipt by id."""
+    found = registry.get("ActionStore").get(action_id)
+    if found is None:
+        raise HTTPException(404, f"unknown action {action_id}")
+    return found
+
+
+@router.post("/actions/{action_id}/approve", response_model=act.ActionReceipt)
+def approve_ontology_action(
+    action_id: str, body: act.ActionDecisionRequest | None = None, user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Approve a pending ontology action receipt (requires an independent `approver`)."""
+    return _run_action(act.decide_action, registry.get("ActionStore"), action_id, "approve", user,
+                       note=body.note if body else None)
+
+
+@router.post("/actions/{action_id}/reject", response_model=act.ActionReceipt)
+def reject_ontology_action(
+    action_id: str, body: act.ActionDecisionRequest | None = None, user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Reject a pending ontology action receipt (requires `approver`)."""
+    return _run_action(act.decide_action, registry.get("ActionStore"), action_id, "reject", user,
+                       note=body.note if body else None)
 
 
 # --- Slice 2: agent-callable query primitives (D14: tags=["agent-semantic"], explicit operation_id) -----------
@@ -97,8 +152,58 @@ def aggregate_holdings(
 def query_stewardship(
     req: qe.QueryStewardshipRequest, user: Principal = Depends(current_user),
 ) -> qe.QueryStewardshipResponse:
-    """StewardIQ engagements with objectives, commitments and (optionally) vote meetings."""
+    """StewardIQ engagements with objectives, commitments, activities, transitions, vote meetings and portfolio coverage."""
     return _run(qe.query_stewardship, req, user)
+
+
+@query_router.post("/votes", operation_id="query_votes", response_model=qe.QueryVotesResponse)
+def query_votes(
+    req: qe.QueryVotesRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVotesResponse:
+    """Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals."""
+    return _run(qe.query_votes, req, user)
+
+
+@query_router.post("/vds-voting", operation_id="query_vds_voting", response_model=qe.QueryVdsVotingResponse)
+def query_vds_voting(
+    req: qe.QueryVdsVotingRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVdsVotingResponse:
+    """ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes."""
+    return _run(qe.query_vds_voting, req, user)
+
+
+@query_router.post("/vds-benchmarks", operation_id="query_vds_benchmarks", response_model=qe.QueryVdsBenchmarksResponse)
+def query_vds_benchmarks(
+    req: qe.QueryVdsBenchmarksRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVdsBenchmarksResponse:
+    """ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics."""
+    return _run(qe.query_vds_benchmarks, req, user)
+
+
+@query_router.post("/voice-ledger", operation_id="query_voice_ledger", response_model=qe.QueryVoiceLedgerResponse)
+def query_voice_ledger(
+    req: qe.QueryVoiceLedgerRequest, user: Principal = Depends(current_user),
+) -> qe.QueryVoiceLedgerResponse:
+    """FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments."""
+    return _run(qe.query_voice_ledger, req, user)
+
+
+@query_router.post("/stewardship-policy", operation_id="query_stewardship_policy",
+                   response_model=qe.QueryStewardshipPolicyResponse)
+def query_stewardship_policy(
+    req: qe.QueryStewardshipPolicyRequest, user: Principal = Depends(current_user),
+) -> qe.QueryStewardshipPolicyResponse:
+    """Hybrid house stewardship stance: structured programmes, expectations, sector risks and cited policy passages."""
+    return _run(qe.query_stewardship_policy, req, user)
+
+
+@query_router.post("/stewardship-brief", operation_id="query_stewardship_brief",
+                   response_model=qe.QueryStewardshipBriefResponse)
+def query_stewardship_brief(
+    req: qe.QueryStewardshipBriefRequest, user: Principal = Depends(current_user),
+) -> qe.QueryStewardshipBriefResponse:
+    """Parallel composite stewardship executive brief combining house stance, proxy votes and engagements."""
+    return _run(qe.query_stewardship_brief, req, user)
 
 
 @query_router.post("/operations", operation_id="query_operations", response_model=qe.QueryOperationsResponse)
@@ -134,6 +239,13 @@ def ontology_context(req: qe.OntologyContextRequest) -> qe.OntologyContextRespon
     """A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or
     a theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only."""
     return _run(qe.ontology_context, req, registry.get("ThemeSource"))
+
+
+@query_router.post("/driver-impact", operation_id="driver_impact", response_model=qe.DriverImpactResponse)
+def driver_impact(req: qe.DriverImpactRequest) -> qe.DriverImpactResponse:
+    """A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies
+    exposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only."""
+    return _run(qe.driver_impact, req, registry.get("ThemeSource"))
 
 
 @query_router.post("/search-sections", operation_id="search_sections", response_model=section_search.SearchSectionsResponse)

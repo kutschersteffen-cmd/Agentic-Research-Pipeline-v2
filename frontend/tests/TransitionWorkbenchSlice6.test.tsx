@@ -142,8 +142,9 @@ afterEach(() => {
 
 describe("Scorecard Builder", () => {
   it("starts from the template, saves a draft, and the trace shows the previewed letter", async () => {
-    renderAt("/transition/scorecard");
-    expect(await screen.findByText("✎ Unsaved template")).toBeTruthy();
+    renderAt("/transition/scorecard?tab=builder");
+    // The first render of the file loads the lazy pages; on a loaded CI runner under coverage that took longer than the default 1 s.
+    expect(await screen.findByText("✎ Unsaved template", {}, { timeout: 10_000 })).toBeTruthy();
     expect(screen.getAllByLabelText("Indicator id").map((i) => (i as HTMLInputElement).value)).toEqual(["tp_a_ambition_4", "tp_g_1"]);
     expect(await screen.findByTestId("trace-letter")).toHaveProperty("textContent", "AAA");
     expect((bodies.preview as { values: Record<string, unknown> }).values).toEqual({ iss_g: { tp_a_ambition_4: true }, iss_a: { tp_a_ambition_4: true } });
@@ -154,7 +155,7 @@ describe("Scorecard Builder", () => {
   });
 
   it("blocks saving while group weights do not sum to 100", async () => {
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     await screen.findByText("✎ Unsaved template");
     fireEvent.change(screen.getAllByLabelText("Weight %")[0], { target: { value: "70" } });
     expect(screen.getByText("group weights sum to 120, must be 100")).toBeTruthy();
@@ -164,7 +165,7 @@ describe("Scorecard Builder", () => {
   it("lets an approver ratify, and a change to a ratified version saves as the next draft", async () => {
     role = "approver";
     scorecards = [{ scorecard_id: "sc_1", name: "House", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: DEF, created_by: "analyst1", ratified_by: null }] }];
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     fireEvent.click(await screen.findByRole("button", { name: "Ratify v1" }));
     expect(await screen.findByText(/Version 1 ratified/)).toBeTruthy();
     fireEvent.change(screen.getAllByLabelText("Weight %")[0], { target: { value: "50" } });
@@ -179,7 +180,7 @@ describe("Scorecard Builder", () => {
       { ...DEF.groups[1], indicators: [{ id: "x2", weight: 1, missing_policy: "score_0", rule: { type: "enum", map: { Pilot: 0.4 } } }] },
     ] };
     scorecards = [{ scorecard_id: "sc_1", name: "House", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: two, created_by: "analyst1", ratified_by: null }] }];
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     const scale = await screen.findByLabelText(/Scale bands/);
     fireEvent.change(scale, { target: { value: ">= 10 -> 2" } });
     expect((screen.getByLabelText(/Scale bands/) as HTMLTextAreaElement).value).toBe(">= 10 -> 2"); // not rewritten to →
@@ -195,7 +196,7 @@ describe("Assessments & Rankings", () => {
     renderAt("/transition/assessments");
     fireEvent.click(await screen.findByRole("button", { name: "Run assessment" }));
     expect(await screen.findByText(/no ratified scorecard/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ratify a scorecard first →" }).getAttribute("href")).toBe("#/transition/scorecard");
+    expect(screen.getByRole("link", { name: "Ratify a scorecard first →" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
   });
 
   it("ranks companies, publishes live ratings and pushes a cohort", async () => {
@@ -384,7 +385,7 @@ describe("editing every part", () => {
   it("edits groups, rules, scale and gates of a scorecard", async () => {
     scorecards = [{ scorecard_id: "sc_1", name: "House", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: DEF, created_by: "analyst1", ratified_by: null }] },
       { scorecard_id: "sc_2", name: "Other", version: 1, status: "draft", versions: [{ version: 1, status: "draft", definition: DEF, created_by: "analyst1", ratified_by: null }] }];
-    renderAt("/transition/scorecard");
+    renderAt("/transition/scorecard?tab=builder");
     fireEvent.change(await screen.findByLabelText("Scorecard"), { target: { value: "sc_1" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "House v" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add group" }));

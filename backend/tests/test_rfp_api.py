@@ -27,7 +27,9 @@ from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, FactCheck
 from arp.rfp.library import QuotedPair, QuotedPairs
+from arp.runtime import job_handlers
 from tests import rfp_fixtures as fx
+from tests.job_helpers import run_queued
 
 TODAY = date(2026, 10, 21)
 USERS = {n: Principal(user_id=n, name=n, role=r) for n, r in
@@ -65,12 +67,6 @@ class Standin:
 @pytest.fixture
 def env(pg, monkeypatch):
     """`env.as_(name)`: a client signed in as that user; `env.llm`: the stand-in the next run uses."""
-    jobs = []
-
-    class Launcher:
-        def launch(self, run_id, job):
-            jobs.append(job)
-
     class Env:
         llm = Standin()
 
@@ -79,16 +75,15 @@ def env(pg, monkeypatch):
             return client
 
         def run_jobs(self):
-            while jobs:
-                asyncio.run(jobs.pop(0)())
+            return run_queued(pg)
 
     e, who = Env(), {"user": USERS["bob"]}
     app.dependency_overrides.pop(authorize, None)  # the real role check, on the user below
     app.dependency_overrides[current_user] = lambda: who["user"]
     monkeypatch.setattr(store, "today", lambda: TODAY)
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", Launcher)
-    monkeypatch.setattr(run_scheduling, "get_llm_client", lambda: e.llm)
-    monkeypatch.setattr(run_scheduling, "get_verifier_llm_client", lambda: e.llm)
+    for module in (run_scheduling, job_handlers):  # the request's key check, and the job's own clients
+        monkeypatch.setattr(module, "build_llm_client", lambda _settings: e.llm)
+        monkeypatch.setattr(module, "build_verifier_llm_client", lambda _settings: e.llm)
     monkeypatch.setattr(rfp_cli, "_llm", lambda: e.llm)
     client = TestClient(app)
     return e
@@ -367,10 +362,10 @@ def test_export(env, tmp_path):  # AC-38, AC-51
 
 
 def test_missing_api_key_leaves_no_project(env, monkeypatch):
-    def no_key():
+    def no_key(_settings):
         raise NotConfigured("ARP_ANTHROPIC_API_KEY is not set.")
 
-    monkeypatch.setattr(run_scheduling, "get_llm_client", no_key)
+    monkeypatch.setattr(run_scheduling, "build_llm_client", no_key)
     r = env.as_("alice").post("/api/rfp/projects", data={"investor": "Pension Fund"}, files={"file": ("rfp_in.xlsx", fx.rfp_in_xlsx())})
     assert r.status_code >= 400 and env.as_("alice").get("/api/rfp/projects").json() == []
 
@@ -418,15 +413,23 @@ def _set_project(project_id, **values):
 
 def test_autofill_after_a_restart_left_the_run_drafting(env, pg, tmp_path):
     from arp.db.runs import RunStore
-    from arp.job_runtime.jobs import run_lease
+    from arp.job_runtime.jobs import cancel_queued, enqueue
+    from arp.schemas.common import RunManifest
 
     project = _project(env)
+    RunStore(pg, tmp_path / "runs").save_manifest(RunManifest(run_id="rfp_stale", run_type="rfp_draft"))
     _set_project(project["id"], run_status="drafting", run_id="rfp_stale")
-    with run_lease(RunStore(pg, tmp_path / "runs"), "rfp_stale"):  # a live worker: still busy
-        assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 409
-    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 200  # no worker: retried
+    enqueue(pg, "rfp_draft", {}, run_id="rfp_stale")  # its job is queued: still busy
+    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 409
+    assert cancel_queued(pg, "rfp_stale")  # the job is gone
+    assert env.as_("alice").post(f"/api/rfp/projects/{project['id']}/autofill").status_code == 200  # no job: retried
     env.run_jobs()
     assert env.as_("alice").get(f"/api/rfp/projects/{project['id']}").json()["run_status"] == "done"
+
+
+def _failed_with(jobs, message):
+    (job,) = jobs
+    assert job["status"] == "failed" and message in job["error"]
 
 
 def test_autofill_retries_failed_detection(env):
@@ -438,8 +441,7 @@ def test_autofill_retries_failed_detection(env):
     env.llm.complete_structured = fail
     r = env.as_("alice").post("/api/rfp/projects", data={"investor": "Pension Fund"}, files={"file": ("rfp_in.xlsx", fx.rfp_in_xlsx())})
     pid = r.json()["id"]
-    with pytest.raises(RuntimeError):
-        env.run_jobs()
+    _failed_with(env.run_jobs(), "model down")
     assert env.as_("alice").get(f"/api/rfp/projects/{pid}").json()["run_status"] == "failed"
     env.llm = Standin()
     assert env.as_("alice").post(f"/api/rfp/projects/{pid}/autofill").status_code == 200
@@ -468,8 +470,7 @@ def test_two_quick_autofills_start_one_run(env):  # PR #215 review item B2
     env.llm.complete_structured = fail
     pid = env.as_("alice").post("/api/rfp/projects", data={"investor": "Pension Fund"},
                                 files={"file": ("rfp_in.xlsx", fx.rfp_in_xlsx())}).json()["id"]
-    with pytest.raises(RuntimeError):
-        env.run_jobs()
+    _failed_with(env.run_jobs(), "model down")
     env.llm = Standin()
     assert env.as_("alice").post(f"/api/rfp/projects/{pid}/autofill").status_code == 200
     # the first run is launched but has not taken its lease yet

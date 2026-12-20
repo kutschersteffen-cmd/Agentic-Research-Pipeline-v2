@@ -6,6 +6,7 @@ import pytest
 
 from arp.config import Settings
 from tests.e2e import PANEL_CLOSED
+from tests.e2e.test_app_smoke import _long_badge
 
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
@@ -71,21 +72,22 @@ def _contrast(page, fg, bg):
 
 def test_ac2b_card_purpose(page):
     _open(page, "/#/home")
-    page.locator(".ws-who p").first.wait_for()
-    assert _style(page.locator(".ws-who p").first, "color") == _probe(page, "--arp-ink2")  # app-a1b-layout slice 1: the row's purpose
+    page.locator(".hubs-purpose").first.wait_for()
+    assert _style(page.locator(".hubs-purpose").first, "color") == _probe(page, "--arp-ink2")  # research-workbench slice 2: the card's purpose
 
 
 def test_ac4c_kbd_normal(page):
     _open(page, "/#/stewardiq")
-    assert _style(page.locator(".app-sidebar kbd").first, "letterSpacing") == "normal"
+    page.keyboard.press("Control+k")
+    assert _style(page.locator(".palette-keys kbd").first, "letterSpacing") == "normal"
 
 
 def test_ac5_heading_weights(page):
     _open(page, "/#/home")
-    # app-layout-linear slice 2 (AC-28): the head's h1 is Geist 36 px, weight 600; app-a1b-layout slice 1: the workspace name is 18 px, weight 500.
-    h1 = page.locator(".home-head h1")
-    assert _style(h1, "fontSize") == "36px" and _style(h1, "fontWeight") == "600"
-    name = page.locator(".ws-name").first
+    # research-workbench slice 2: Home's h1 is Geist 32 px, weight 600; the workspace name on a card is 17 px, weight 500.
+    h1 = page.locator(".home h1")
+    assert _style(h1, "fontSize") == "32px" and _style(h1, "fontWeight") == "600"
+    name = page.locator(".hubs-name").first
     name.wait_for()
     assert float(_style(name, "fontSize")[:-2]) >= 16
     assert _style(name, "fontWeight") == "500"
@@ -94,8 +96,12 @@ def test_ac5_heading_weights(page):
 def test_ac6_dark_hairline(page):
     _open(page, "/#/argus")
     # The context panel (spec context-panel) replaced the Argus Overview's chat card: its edge is the same Marine hairline.
-    page.keyboard.press("Control+Alt+b")
-    page.get_by_role("complementary", name="Context").wait_for()
+    panel = page.get_by_role("complementary", name="Context")
+    try:
+        panel.wait_for(timeout=3000)  # Argus View opens it with the page when a run is listed
+    except Exception:
+        page.keyboard.press("Control+Alt+b")
+        panel.wait_for()
     assert _style(page.locator(".ctx-panel"), "borderLeftColor") == "rgb(34, 42, 56)"  # Marine line #222A38 (--arp-line)
     page.keyboard.press("Control+k")
     field = page.locator(".palette-input")
@@ -107,25 +113,25 @@ def test_ac6_dark_hairline(page):
 
 def test_ac7b_button_duration(page):
     _open(page, "/#/stewardiq")
-    assert "0.1s" in _style(page.locator(".app-sidebar button").first, "transitionDuration")
+    assert "0.1s" in _style(page.locator(".wb-rail button").first, "transitionDuration")
 
 
 # AC-9 (translucent top bar) is retired: the sidebar is a solid --arp-rail surface (spec app-layout-linear).
 
 
-def test_ac9b_phone_bar_opaque(page):
+def test_ac9b_phone_rail_opaque(page):
     _open(page, "/#/stewardiq", 390, 844)
-    bar = page.locator(".app-phonebar")
+    bar = page.locator(".wb-rail")
     assert _style(bar, "backdropFilter") == "none"
     assert _rgb(page, _style(bar, "backgroundColor"))[3] == 1
 
 
 @pytest.mark.parametrize("scheme", ["dark"])  # the light case went with the light theme (expressive-ui-orb)
 def test_ac9c_badge_solid(page, scheme):
-    page.route("**/api/waiting", lambda r: r.fulfill(json={"review": 100, "decisions": 20, "ballots": 3, "total": 123}))
+    page.route("**/api/review/items", _long_badge)
     _open(page, "/#/stewardiq", scheme=scheme)
-    badge = page.locator(".app-sidebar .app-count").first
-    bg = _style(page.locator(".app-sidebar"), "backgroundColor")  # the count is text on the sidebar, no chip of its own
+    badge = page.locator("nav.wb-rail .wb-count").first
+    bg = _style(badge, "backgroundColor")  # the count is a small solid chip on the rail
     assert _rgb(page, bg)[3] == 1
     assert _contrast(page, _style(badge, "color"), bg) >= 4.5
 

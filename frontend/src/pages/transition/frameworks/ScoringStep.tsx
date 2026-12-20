@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import {
-  ACTIONS, BARRIER_VALUES, COMPARATORS, PILLARS, thenText, weightTotal, whenText,
+  ACTIONS, BARRIER_VALUES, COMPARATORS, FEASIBILITY, PILLARS, thenText, weightTotal, whenText,
   type Scoring, type ScoringRule,
 } from "../../../lib/frameworks";
+import { TryOnCompany } from "../TryOnCompany";
 import { ListField, type StepProps } from "./ThemeStep";
+import { RatingArchitectHeader } from "./scoring/RatingArchitectHeader";
+import { RatingScaleEditor } from "./scoring/RatingScaleEditor";
+import "../../../styles/ratingArchitect.css";
+
+const CanvasBuilder = lazy(() => import("./scoring/CanvasBuilder").then((m) => ({ default: m.CanvasBuilder })));
 
 interface Choice {
   id: string;
@@ -27,7 +33,8 @@ function useReadable(schemaId: string | null) {
   return { indicators, catalog, names };
 }
 
-const READS: [ScoringRule["reads"], string][] = [["indicator", "Indicator"], ["metric", "Metric"], ["barrier", "Barrier"]];
+const READS: [ScoringRule["reads"], string][] = [["indicator", "Indicator"], ["metric", "Metric"], ["barrier", "Barrier"], ["feasibility", "Feasibility"]];
+const FEASIBILITY_FIELDS: Choice[] = FEASIBILITY.map(([id, name]) => ({ id, name }));
 const BARRIER_FIELDS: Choice[] = [...PILLARS.map(([id, name]) => ({ id: id as string, name })), { id: "any_pillar", name: "Any pillar" }];
 
 function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["reads"], Choice[]>; grades: string[]; onAdd: (rule: ScoringRule) => void }) {
@@ -47,6 +54,7 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
     onAdd({
       reads, field: chosen, comparator, value: needsValue ? typed : null, action,
       amount: action === "set_grade" ? amount || grades[0] : Number(amount),
+      logic: "AND", conditions: [],
     });
     setValue("");
     setAmount("");
@@ -180,40 +188,29 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
   );
 }
 
-function Grades({ scoring, change, locked }: { scoring: Scoring; change: (s: Scoring) => void; locked: boolean }) {
-  const edit = (i: number, patch: Partial<Scoring["grades"][number]>) =>
-    change({ ...scoring, grades: scoring.grades.map((g, j) => (j === i ? { ...g, ...patch } : g)) });
-  return (
-    <section aria-label="Grades">
-      <h2>Grades</h2>
-      <p className="help-text">The first grade, from the top, whose minimum the final score reaches.</p>
-      <div className="fw-scroll">
-        <table className="data-table">
-          <thead><tr><th>Grade</th><th>Minimum score</th></tr></thead>
-          <tbody>
-            {scoring.grades.map((g, i) => (
-              <tr key={i}>
-                <td><input aria-label={`Grade ${i + 1}`} value={g.grade} disabled={locked} onChange={(e) => edit(i, { grade: e.target.value })} /></td>
-                <td><input type="number" aria-label={`Minimum of grade ${g.grade}`} value={g.min} disabled={locked} onChange={(e) => edit(i, { min: Number(e.target.value) })} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-/** Step 4: weighted components, then the ordered when-then rules, then the grades. */
-export function ScoringStep({ fields, set, locked }: StepProps) {
+/** Step 4: Rating Architect (4 architectures, 5 synthesis paradigms, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on. */
+export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { frameworkId?: string }) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
-  const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS };
+  const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };
   const change = (scoring: Scoring) => set({ scoring });
+  const isCanvas = (fields.scoring.architecture ?? "pillar") === "canvas";
   return (
     <div className="fw-scoring">
-      <Components scoring={fields.scoring} change={change} locked={locked} />
+      <RatingArchitectHeader scoring={fields.scoring} change={change} locked={locked} />
+      {isCanvas ? (
+        <Suspense fallback={<p className="muted">Loading Visual Rating Canvas…</p>}>
+          <CanvasBuilder
+            graph={fields.scoring.canvas_graph ?? { nodes: [], edges: [] }}
+            onChange={(canvas_graph) => change({ ...fields.scoring, canvas_graph })}
+            locked={locked}
+          />
+        </Suspense>
+      ) : (
+        <Components scoring={fields.scoring} change={change} locked={locked} />
+      )}
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
-      <Grades scoring={fields.scoring} change={change} locked={locked} />
+      <RatingScaleEditor scoring={fields.scoring} change={change} locked={locked} />
+      {frameworkId && !locked && <TryOnCompany frameworkId={frameworkId} scoring={fields.scoring} />}
     </div>
   );
 }

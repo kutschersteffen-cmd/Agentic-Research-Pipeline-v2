@@ -11,6 +11,10 @@ export type MeetingFact = S["MeetingFact"];
 export type Recommendation = S["Recommendation"];
 export type TraceEntry = S["TraceEntry"];
 export type FreezeDetail = S["FreezeDetail"];
+export type CheckResult = S["CheckResult"];
+export type Disagreement = S["Disagreement"];
+export type SplitMatrix = S["SplitMatrix"];
+export type ClientException = S["ClientException"];
 
 const meetingPath = (meeting_id: string) => ({ params: { path: { meeting_id } } });
 const recPath = (rec_id: string) => ({ params: { path: { rec_id } } });
@@ -21,6 +25,29 @@ export const voteKeys = {
   freeze: (id: string) => ["stewardiq", "vote", "freeze", id] as const,
   document: (id: string) => ["stewardiq", "vote", "document", id] as const,
   version: ["stewardiq", "vote", "guidelines-version"] as const,
+  check: (meeting: string | null, source: string) => ["stewardiq", "vote", "check", meeting, source] as const,
+  readiness: ["stewardiq", "vote", "readiness"] as const,
+  significant: ["stewardiq", "vote", "significant"] as const,
+  providers: ["stewardiq", "vote", "providers"] as const,
+  npx: ["stewardiq", "vote", "npx"] as const,
+  audit: ["stewardiq", "vote", "audit"] as const,
+  policy: ["stewardiq", "vote", "policy"] as const,
+  split: (meeting: string) => ["stewardiq", "vote", "split", meeting] as const,
+  splitSummary: ["stewardiq", "vote", "split-summary"] as const,
+  mandates: ["stewardiq", "vote", "mandates"] as const,
+  rules: (mandate: string) => ["stewardiq", "vote", "rules", mandate] as const,
+};
+
+const POLICY = { params: { path: { policy_id: "voting_guidelines" } } };
+
+/** One position of the guidelines, as the policy routes store it. */
+export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string };
+export type Guidelines = { positions: Position[] };
+export type PolicyState = {
+  active_version: number;
+  active: Guidelines;
+  versions: { version: number; note: string; created_by: string; created_at: string | null }[];
+  activations: { version: number; approved_by: string; approved_at: string }[];
 };
 
 export const votesApi = {
@@ -37,6 +64,46 @@ export const votesApi = {
   rejectOverride: (recId: string) => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/reject-override", recPath(recId)).then((r) => unwrap(r)),
   override: (recId: string, direction: string, reason: string) =>
     typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/override", { ...recPath(recId), body: { direction, reason } }).then((r) => unwrap(r)),
+  check: (meeting: string | null, source = "npx") =>
+    typedApi.GET("/api/stewardship/voting/check", { params: { query: { ...(meeting ? { meeting_id: meeting } : {}), source } } }).then((r) => unwrap(r)),
+  readiness: () => typedApi.GET("/api/stewardship/voting/readiness").then((r) => unwrap(r)),
+  significant: () => typedApi.GET("/api/stewardship/voting/significant-votes.json").then((r) => unwrap(r)),
+  providers: () => typedApi.GET("/api/stewardship/voting/providers").then((r) => unwrap(r)),
+  npxCoverage: () => typedApi.GET("/api/stewardship/voting/npx-coverage").then((r) => unwrap(r)),
+  auditEvents: () => typedApi.GET("/api/stewardship/voting/audit/events", { params: { query: { limit: 50 } } }).then((r) => unwrap(r)),
+  verifyAudit: () => typedApi.GET("/api/stewardship/voting/audit/verify").then((r) => unwrap(r)),
+  ruleCheck: (issue_id: string, value: number) =>
+    typedApi.GET("/api/stewardship/voting/rule-check", { params: { query: { issue_id, value } } }).then((r) => unwrap(r)),
+  preview: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/preview", { body: { content } }).then((r) => unwrap(r)),
+  proposeClass: (body: { item_id: string; source: string; class: string; reason: string; fact_id: string | null; document_id: string | null; page: number | null }) =>
+    typedApi.POST("/api/stewardship/voting/disagreements", { body }).then((r) => unwrap(r)),
+  decideClass: (item_id: string, body: { source: string; class: string; reason: string }) =>
+    typedApi.POST("/api/stewardship/voting/disagreements/{item_id}/decide", { params: { path: { item_id } }, body }).then((r) => unwrap(r)),
+  catalogue: () => typedApi.GET("/api/stewardship/voting/catalogue").then((r) => unwrap(r)),
+  policy: () => typedApi.GET("/api/stewardship/policies/{policy_id}", POLICY).then((r) => unwrap(r) as PolicyState),
+  saveVersion: (content: Guidelines) =>
+    typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number }),
+  activate: (version: number) =>
+    typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
+  split: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/split", meetingPath(id)).then((r) => unwrap(r)),
+  splitSummary: () => typedApi.GET("/api/stewardship/voting/split-summary").then((r) => unwrap(r)),
+  mandates: () => typedApi.GET("/api/stewardship/mandates").then((r) => unwrap(r).mandates.filter((m) => m.kind === "client")),
+  /** A mandate's client exceptions of the type `voting_override`. */
+  votingRules: (mandate_id: string) =>
+    typedApi.GET("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } } })
+      .then((r) => unwrap(r).exceptions.filter((e) => e.exception_type === "voting_override")),
+  addVotingRule: (mandate_id: string, body: { theme: string; vote_direction: string; note: string }) =>
+    typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } }, body: { ...body, exception_type: "voting_override" } }).then((r) => unwrap(r)),
+  decideVotingRule: (mandate_id: string, exception_id: string, decision: "adopt" | "decline") =>
+    typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision", { params: { path: { mandate_id, exception_id } }, body: { decision } }).then((r) => unwrap(r)),
+  /** The text of a voting export, fetched with the signed-in token. */
+  exportText: async (path: "export.csv" | "export-split.csv" | "significant-votes.json", meeting?: string): Promise<string> => {
+    const { data, response } = await (path === "significant-votes.json"
+      ? typedApi.GET("/api/stewardship/voting/significant-votes.json", { parseAs: "text" })
+      : typedApi.GET(`/api/stewardship/voting/${path}`, { params: { query: { meeting_id: meeting ?? "" } }, parseAs: "text" }));
+    if (!response.ok) throw new Error(`${response.status}: export failed`);
+    return data ?? "";
+  },
   /** The active version of the house voting guidelines (the policy route has no response model). */
   guidelinesVersion: () =>
     typedApi
@@ -115,16 +182,21 @@ export const factLabel = (f: Pick<MeetingFact, "fact_key" | "director_name">): s
 
 // --- Items ---------------------------------------------------------------------------------------------------------
 
-export type ItemTab = "needs" | "against" | "refer" | "all";
-export const ITEM_TABS: [ItemTab, string][] = [["needs", "Needs you"], ["against", "Against"], ["refer", "Refer"], ["all", "All"]];
+export type ItemTab = "needs" | "significant" | "split" | "against" | "refer" | "all";
+export const ITEM_TABS: [ItemTab, string][] = [["needs", "Needs you"], ["significant", "Significant"], ["split", "Split"], ["against", "Against"], ["refer", "Refer"], ["all", "All"]];
 
 const OPEN = new Set(["evaluated", "refer", "override_requested"]);
 /** An item waits on a person while it has no recommendation or its recommendation is not approved. */
 export const needsYou = (i: MeetingItem): boolean => !i.recommendation || OPEN.has(i.recommendation.status);
 
-export function inTab(i: MeetingItem, tab: ItemTab): boolean {
+/** The ids of the items whose direction differs between the house and at least one client mandate. */
+export const splitIds = (m: SplitMatrix): string[] => m.items.filter((i) => Object.values(i.directions).some((d) => d !== i.house)).map((i) => i.item_id);
+
+export function inTab(i: MeetingItem, tab: ItemTab, significant: ReadonlySet<string> = new Set(), split: ReadonlySet<string> = new Set()): boolean {
   const r = i.recommendation;
   if (tab === "needs") return needsYou(i);
+  if (tab === "significant") return significant.has(i.item_id);
+  if (tab === "split") return split.has(i.item_id);
   if (tab === "against") return r?.final_direction === "against";
   if (tab === "refer") return r?.status === "refer";
   return true;
@@ -168,3 +240,27 @@ export function around(text: string, quote: string, span = 240): { before: strin
   if (at < 0) return null;
   return { before: text.slice(Math.max(0, at - span), at), hit: quote, after: text.slice(at + quote.length, at + quote.length + span) };
 }
+
+// --- Downloads and numbers -----------------------------------------------------------------------------------------
+
+/** Hand a text to the browser as a file download. */
+export function saveText(text: string, type: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Open a text in a new tab. */
+export function openText(text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  window.open(url, "_blank");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** A percentage with the one decimal the server sends: 66.7, 100. */
+export const pct = (v: number): string => String(Math.round(v * 10) / 10);
+
+export const CLASSES: [string, string][] = [["factual_error", "Factual error"], ["policy_difference", "Policy difference"], ["timing", "Timing"], ["judgment", "Judgment"]];

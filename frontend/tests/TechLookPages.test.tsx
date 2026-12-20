@@ -13,6 +13,7 @@ import { WORKSPACES, type WorkspaceId } from "../src/lib/processes";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
+import { PanelHost } from "./PanelHost";
 import { ReviewControls } from "../src/components/ReviewControls";
 import * as reviewer from "../src/lib/reviewer";
 
@@ -23,7 +24,7 @@ afterEach(() => {
 });
 
 const flow = (schema_choice: unknown) => ({
-  flow_id: "f1", step: 4, run_id: null, companies: [], rows: [], identity_run_id: null, identity: null, schema_choice,
+  flow_id: "f1", step: 4, run_id: null, companies: [], rows: [], files: [], identity_run_id: null, identity: null, schema_choice,
   settings: {}, repeat: {}, repeat_rows: [], source: "upload", reporting_year: 2025,
 });
 
@@ -32,13 +33,13 @@ describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
   it("names the flow whether or not a schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ kind: "schema", schema_id: "sch_capex", version: 1 }) as never);
     vi.spyOn(api, "getSchema").mockResolvedValue({ name: "Transition capex facts" } as never);
-    render(<ArgusFlow flowId="f1" param="settings" />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 
   it("keeps the same head while no schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
-    render(<ArgusFlow flowId="f1" param="settings" />);
+    render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
   });
 });
@@ -123,11 +124,11 @@ describe("Workspace page with data (slice 4)", () => {
 });
 
 describe("StewardIQ page titles (F8)", () => {
-  it("names the Priority worklist screen", async () => {
+  it("opens Drafting when no stage is named (AC-106)", async () => {
     vi.spyOn(api, "getHouseUniverse").mockResolvedValue({ source: "sample", issuers: 3, set_by: null } as never);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
-    render(<StewardWorkflow initialTab="workbench" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Priority worklist" })).toBeTruthy();
+    render(<StewardWorkflow />);
+    expect(screen.getByRole("heading", { level: 1, name: /Drafting/ })).toBeTruthy();
   });
 });
 
@@ -158,7 +159,7 @@ describe("Agent empty state (F10)", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))));
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<Agent selected={null} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />);
+    render(<PanelHost><Agent selected={{ kind: "plan", id: "p1" }} onSelect={() => {}} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} /></PanelHost>);
     fireEvent.click(await screen.findByRole("tab", { name: "Steps" }));
     expect(screen.getByText("The selected plan’s steps, changes and audit trail show here.")).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Script" })).toBeNull();

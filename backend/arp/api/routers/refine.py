@@ -3,25 +3,24 @@ documents that have turns (the threads) and the documents that can be refined.""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from arp.api.auth import ROLE_RANK, Principal, current_user
-from arp.api.deps import get_reporting_store, get_run_store
-from arp.api.run_scheduling import schedule_llm_run
+from arp.api.deps import get_reporting_store, get_run_store, settings_dep
+from arp.api.run_scheduling import schedule_job
+from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
-from arp.refine.agent import run_turn
 from arp.refine.deck_ops import NO_DECK
 from arp.refine.storyline_ops import NO_STORYLINE
-from arp.refine.turns import TurnBusy, finish_turn, list_turns, reap_stale_turns, start_turn, turn_out
+from arp.refine.turns import TurnBusy, finish_turn, list_turns, start_turn, turn_out
 from arp.refine.undo import UndoRefused, undo_last
-from arp.rfp import store as rfp_store
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
@@ -136,9 +135,8 @@ def _check_doc(kind: str, doc_id: str, store: ReportingStore) -> None:
 @router.post("/{kind}/{doc_id}/turns", status_code=202, response_model=RefineTurnStarted)
 async def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Principal = Depends(_editor),
                     doc_id: str = Depends(_doc), store: ReportingStore = Depends(get_reporting_store),
-                    run_store=Depends(get_run_store)) -> RefineTurnStarted:
+                    run_store=Depends(get_run_store), settings: Settings = Depends(settings_dep)) -> RefineTurnStarted:
     _check_doc(kind, doc_id, store)
-    reap_stale_turns(now=datetime.now(UTC))  # a turn whose background task died must not lock its document until restart
     try:
         turn_id = start_turn(kind, doc_id, user.user_id, body.message)  # before scheduling: a busy document is a 409 now
     except TurnBusy:
@@ -148,12 +146,9 @@ async def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Princi
     def create() -> str:
         return JobManager(run_store).create_run("refine", {"turn_id": turn_id, "kind": kind, "doc_id": doc_id}, 0).run_id
 
-    async def run(run_id, llm, verifier) -> None:
-        await run_turn(turn_id, kind, doc_id, body.message, history, llm, store, today=rfp_store.today(), verifier=verifier)
-        JobManager(run_store).finish_run(run_id)
-
     try:
-        schedule_llm_run(create_fn=create, run=run)
+        schedule_job("refine_turn", create_fn=create, settings=settings, run_store=run_store, params={
+            "turn_id": turn_id, "kind": kind, "doc_id": doc_id, "message": body.message, "history": history})
     except Exception as exc:
         finish_turn(turn_id, "failed", error=str(exc))
         raise
@@ -224,7 +219,6 @@ def undo(kind: str = Depends(_kind), user: Principal = Depends(_editor), doc_id:
          store: ReportingStore = Depends(get_reporting_store)) -> dict:
     if kind != "rfp":
         _check_doc(kind, doc_id, store)  # a deleted report is a 404, and its folder is not re-created
-    reap_stale_turns(now=datetime.now(UTC))
     try:
         return turn_out(undo_last(kind, doc_id, user.user_id, store))
     except TurnBusy:

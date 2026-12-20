@@ -1,0 +1,17 @@
+/* Review Queue (spec stewardiq-stewardos, slice 8): ruled rows, no cards. Amber is not used: nothing here is an alarm. */
+.rq h2 { margin: 24px 0 8px; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
+/* The queue is a table, hairlines only, same style as Argus Review; the selected row is bold with a mark on its left edge. */
+.rq-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rq-table th { padding: 4px 8px; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
+.rq-table td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: anywhere; }
+.rq-table tr[data-row] { cursor: pointer; }
+.rq-table tr[aria-selected="true"] td { font-weight: 500; }
+.rq-table tr[aria-selected="true"] td:first-child { border-left: 2px solid var(--arp-run); }
+.rq.scr-page .rq-table button.rq-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
+.rq-kind { color: var(--arp-ink2); font-size: 13px; }
+.rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rq.scr-page .rq-actions a.button-link { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
+.rq.scr-page .rq-actions a.button-link:hover { background: var(--arp-hover); text-decoration: none; }
+.rq-beacon { margin: 20px 0 0; }
+
+.ctx-pane .rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
+import { PanelHost } from "./PanelHost";
 import { CompanyLedger } from "../src/features/data_hub/companies/CompanyLedger";
 import { ledgerTab, relationText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
 
@@ -42,6 +43,12 @@ const CONTENT: Record<string, unknown> = {
         evidence: [{ activity_id: "a1", content_hash: "h1", keyword: "electrolyser", published_at: null, snippet: "Acme ships electrolysers.", title: "Acme news", url: "https://news.example/acme" }] },
       { candidate_id: "tc_s", name: "Solar PV", flag: "rising", period: "2026-W49", mention_count: 3, role: "supplier", role_rationale: "sells panels", in_company_search: false, evidence: [] },
     ],
+    drivers: [
+      { driver_id: "drv_cbam", title: "CBAM", kind: "regulation", stage: "in_effect", hits: [
+        { source: "exposure", taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_c1", node_name: "Cell assembly", scheme: null, code: null, step: 0, direction: "positive", mechanism: "demand", band: "medium", share: 0.4, share_low: null, share_high: null, basis: "reported", run_id: "theme_9" },
+        { source: "classification", taxonomy_id: null, taxonomy_version: null, node_id: null, node_name: null, scheme: "HS2022", code: "7208.10", step: 0, direction: "negative", mechanism: "cost", band: "strong", share: null, share_low: null, share_high: null, basis: "mapped", run_id: null },
+      ] },
+    ],
   },
   trends: {
     years: [2024, 2025], cagr_pct: 2.5,
@@ -63,7 +70,7 @@ const CONTENT: Record<string, unknown> = {
   },
 };
 const EMPTY: Record<string, unknown> = {
-  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [], exposures: [] },
+  profile: { risks: [], risk_count: 0, concentration: { top_segment: null } }, activities: { classifications: [], themes: [], tracked_themes: [], exposures: [], drivers: [] },
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
@@ -103,6 +110,9 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
     }
+    if (url.pathname === "/api/design-studio/frameworks/fw_climate_transition/company-refs") {
+      return json({ framework_id: "fw_climate_transition", refs: ["isin_IE000S9YS762"] });
+    }
     if (url.pathname === "/api/facts/2/trail") return json(TRAIL);
     return json({ detail: "unexpected " + url.pathname }, 500);
   }));
@@ -117,79 +127,22 @@ function Where() {
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
 const renderAt = (path: string) =>
-  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><CompanyLedger companyRef={path.split("/")[2]?.split("?")[0]} /><Where /></MemoryRouter></QueryClientProvider>);
-
-describe("company list", () => {
-  it("AC-106: headers, rows by revenue, amounts in USD million with the fiscal year", async () => {
-    renderAt("/companies");
-    const table = await screen.findByRole("table");
-    const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-    expect(heads).toEqual(["Company", "Revenue", "Top segment", "Capex", "R&D"]);
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows[0].textContent).toContain("Linde plc");
-    expect(rows[0].textContent).toContain("34,000 USD m");
-    expect(rows[0].textContent).toContain("FY2025");
-    expect(rows[0].textContent).toContain("LIN · Ireland · 10-K FY2025");
-    expect(rows[0].textContent).toContain("10.0%");
-    expect(rows[0].textContent).toContain("Americas 45.0%");
-    expect(rows[2].textContent).toContain("Zed Corp");
-    expect(rows[2].textContent).toContain("—");
-  });
-
-  it("AC-107: search narrows the rows; at 1100 px a click shows the ledger beside the list and the URL stays", async () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    renderAt("/companies");
-    fireEvent.change(await screen.findByPlaceholderText("Name, ticker or ISIN"), { target: { value: "Linde" } });
-    await waitFor(() => expect(screen.queryByText("Air Liquide")).toBeNull());
-    expect(calls.some((c) => c.includes("q=Linde"))).toBe(true);
-    fireEvent.click(screen.getByText("Linde plc"));
-    expect(await screen.findByRole("tab", { name: "Profile & risks" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Linde plc", level: 2 })).toBeTruthy();
-    expect(screen.getByTestId("where").textContent).toBe("/companies");
-    expect(screen.getByText("Energy costs")).toBeTruthy();
-  });
-
-  it("below 1100 px a click anywhere on the row opens the company's page, and no ledger opens beside the list", async () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    renderAt("/companies");
-    const link = await screen.findByRole("link", { name: "Linde plc" });
-    expect(link.getAttribute("href")).toBe("#/companies/c-lin");
-    fireEvent.click(screen.getByText("34,000 USD m"));
-    expect(window.location.hash).toBe("#/companies/c-lin");
-    expect(screen.queryByRole("tablist")).toBeNull();
-    window.location.hash = "";
-  });
-
-  it("the country filter sends the country, and Show more asks for another page", async () => {
-    renderAt("/companies");
-    await screen.findByRole("table");
-    expect(screen.getByRole("option", { name: "Japan" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "France" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Country"), { target: { value: "France" } });
-    await waitFor(() => expect(calls.some((c) => c.includes("country=France"))).toBe(true));
-    await waitFor(() => expect(screen.queryByText("Linde plc")).toBeNull());
-  });
-
-  it("shows Show more while the page is shorter than the total, and an empty result as text", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (i: RequestInfo | URL) => {
-      const q = new URL(urlOf(i), "http://localhost").searchParams.get("q");
-      return json(q ? { total: 0, rows: [] } : { total: 120, rows: LIST.rows });
-    }));
-    renderAt("/companies");
-    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
-    await waitFor(() => expect(screen.getAllByRole("row").length).toBe(4));
-    fireEvent.change(screen.getByPlaceholderText("Name, ticker or ISIN"), { target: { value: "zzz" } });
-    expect(await screen.findByText("No company matches.")).toBeTruthy();
-  });
-
-  it("shows the API error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ detail: "boom" }, 500)));
-    renderAt("/companies");
-    expect((await screen.findByRole("alert")).textContent).toContain("boom");
-  });
-});
+  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><PanelHost><CompanyLedger companyRef={path.split("/")[2]?.split("?")[0]} /></PanelHost><Where /></MemoryRouter></QueryClientProvider>);
 
 describe("company ledger", () => {
+  it("AC-254b: links Open in Design Studio with the isin_ ref when the Climate transition framework has the company", async () => {
+    renderAt("/companies/c-lin");
+    const link = await screen.findByRole("link", { name: "Open in Design Studio" });
+    expect(link.getAttribute("href")).toBe("#/transition/company/isin_IE000S9YS762");
+    cleanup();
+    head = { ...HEAD, identifiers: [] };
+    renderAt("/companies/c-lin");
+    await screen.findByRole("heading", { name: "Linde plc", level: 1 });
+    await waitFor(() => expect(calls.some((c) => c.endsWith("/company-refs"))).toBe(true));
+    expect(screen.queryByRole("link", { name: "Open in Design Studio" })).toBeNull();
+    expect(calls.some((c) => c.includes("/framework") && c.includes("/companies/"))).toBe(false);
+  });
+
   it("AC-108: head with figures and percentages, the ten tabs in order, Filing link", async () => {
     renderAt("/companies/c-lin");
     expect(await screen.findByRole("heading", { name: "Linde plc", level: 1 })).toBeTruthy();
@@ -225,8 +178,9 @@ describe("company ledger", () => {
     fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
     const panel = await screen.findByRole("complementary");
     expect(await within(panel).findByText(/STRATA SEC XBRL/)).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(TRAIL.field_id);
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
-    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
@@ -261,11 +215,11 @@ describe("company ledger", () => {
     };
     await openTrail();
     expect(window.open).toHaveBeenCalledWith("https://sec.example/lin", "_blank", "noopener");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_url: null });
     await openTrail();
     expect((await screen.findByRole("alert")).textContent).toContain("has no stored file to open");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_filename: "lin.pdf" });
     await openTrail();
     expect(await screen.findByRole("dialog", { name: /Linde 10-K — p\. 4/ })).toBeTruthy();
@@ -315,6 +269,31 @@ describe("company ledger", () => {
     content = { ...CONTENT, activities: { ...(CONTENT.activities as object), classifications: [], themes: [], tracked_themes: [] } };
     renderAt("/companies/c-lin?tab=activities");
     await screen.findByText("Stack manufacturing");
+    expect(screen.queryByText("No data yet.")).toBeNull();
+  });
+
+  it("the activities tab lists the drivers after the theme exposures, one row per hit (spec theme-drivers AC-35)", async () => {
+    renderAt("/companies/c-lin?tab=activities");
+    const heading = await screen.findByRole("heading", { name: "Drivers" });
+    const rows = within(heading.parentElement!).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((td) => td.textContent));
+    expect(rows).toEqual([
+      ["CBAM", "regulation", "Cell assembly", "positive", "demand", "medium", "40 %"],
+      ["CBAM", "regulation", "HS2022 7208.10", "negative", "cost", "strong", "—"],
+    ]);
+    expect(within(heading.parentElement!).getAllByRole("link", { name: "CBAM" })[0].getAttribute("href")).toBe("#/drivers/drv_cbam");
+    const order = [...document.querySelectorAll(".ledger-section h3")].map((h) => h.textContent);
+    expect(order.indexOf("Drivers")).toBe(order.indexOf("Theme exposures") + 1);
+  });
+
+  it("no Drivers section without hits, and the empty text stays only when every section is empty (AC-35b)", async () => {
+    content = { ...CONTENT, activities: { ...(CONTENT.activities as object), drivers: [] } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByText("20.11");
+    expect(screen.queryByRole("heading", { name: "Drivers" })).toBeNull();
+    cleanup();
+    content = { ...EMPTY, activities: { ...(EMPTY.activities as object), drivers: (CONTENT.activities as { drivers: unknown }).drivers } };
+    renderAt("/companies/c-lin?tab=activities");
+    await screen.findByRole("heading", { name: "Drivers" });
     expect(screen.queryByText("No data yet.")).toBeNull();
   });
 
@@ -377,6 +356,7 @@ describe("company ledger", () => {
   it("an unknown company is reported with a way back", async () => {
     renderAt("/companies/missing");
     expect((await screen.findByRole("alert")).textContent).toContain("Company not found");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Company not found"); // the page keeps its head (legacy-screens-linear)
   });
 
   it("another error is shown as it came", async () => {

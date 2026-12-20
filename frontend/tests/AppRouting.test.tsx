@@ -68,6 +68,9 @@ beforeEach(() => {
       if (url.includes("/api/stewardship/drafts")) {
         return new Response(JSON.stringify({ drafts: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url.includes("/api/theme-graph")) {
+        return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -114,17 +117,28 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
-  it("the company routes: the list, one company's ledger, and the facts view of that company (company-data-model AC-106, AC-108)", async () => {
+  it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
+    // Spec research-workbench slice 3: `#/companies/<ref>/facts` is the data tab, and `#/companies/<ref>` opens the overview.
+    const fetchBefore = fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
+      const head = { id: "c-1", name: "Acme Holdings", ticker: null, sector: null, country: null, identifiers: [], parent: null, latest_filing: null, revenue: null, capex: null, rnd: null, capex_pct: null, rnd_pct: null };
+      const content = { risks: [], risk_count: 0, concentration: { top_segment: null } };
+      return new Response(JSON.stringify({ head, tab: "profile", content }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
     renderEntry(["/companies"]);
     expect(await screen.findByRole("heading", { name: "Companies", level: 1 })).toBeTruthy();
     cleanup();
 
     renderEntry(["/companies/c-1/facts"]);
-    expect(await screen.findByRole("heading", { name: "Facts" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ledger", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Data and documents" }).getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     renderEntry(["/companies/c-1"]);
-    expect(await screen.findByText("← All companies")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Acme Holdings", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
   it("redirects retired routes and legacy aliases to their target screens", async () => {
@@ -170,7 +184,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toContain("Runs"));
+    await waitFor(() => expect(document.title).toBe("Agent · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {
@@ -225,7 +239,7 @@ describe("Taxonomy routes (theme-catalog slice 6)", () => {
     vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
     renderEntry(["/taxonomy/open/tax_wind"]);
     expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
-    expect(screen.getByRole("tablist", { name: "Steps" })).toBeTruthy();
+    expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull(); // slice 6: the steps are the list pane's dot stepper
   });
 
   it("#/taxonomy/new opens the New taxonomy tab", async () => {

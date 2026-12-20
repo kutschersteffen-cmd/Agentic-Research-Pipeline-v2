@@ -300,7 +300,10 @@ sync --all`, the same call; run it by hand after `arp db upgrade`, or after
 a graph is added for the taxonomy version of an older run); it never drops
 anything. A database that has ARP tables but no Alembic revision is refused with
 a message; if it already has the current schema, `arp db stamp-head` records
-that. The test
+that. Runs made before revision `0025_run_artifacts` kept their live log, snapshots
+and traces as files in the run folder: after `arp db upgrade`, run `arp runs import-files`
+once, before starting the worker (it copies them into Postgres and skips what is already
+there; `scripts/demo_pack.py import` runs it itself). The test
 suite needs a separate, empty database named in the environment variable
 `ARP_TEST_POSTGRES_DSN` (e.g. create `arp_test` and set
 `postgresql+psycopg://arp:arp@localhost:5432/arp_test`); it empties its

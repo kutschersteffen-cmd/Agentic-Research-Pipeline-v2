@@ -1,4 +1,4 @@
-import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough } from "../types";
+import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough, WalkthroughPassage } from "../types";
 import { isNumeric } from "./fieldValue.ts";
 
 // The Argus walkthrough screen (#/argus/walkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
@@ -35,7 +35,7 @@ const PLAN_SCHEMA = "sch_transition_plan_actions";
 const LIST_BASIS = /^(action|region|target|phaseout):/;
 
 /** The basis that puts a plan list row on its own route, else null. `schemaId` undefined: a review item. */
-export function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
+function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
   const basis = field.basis ?? null;
   if (schemaId === undefined) return basis && LIST_BASIS.test(basis) ? basis : null;
   return schemaId === PLAN_SCHEMA && !field.field_id.startsWith("ta_operates_") ? basis : null;
@@ -83,7 +83,7 @@ export function notRecordedNote(reason: string, retentionDays: number): string |
 }
 
 /** A number as printed in a label: grouped thousands, its decimals kept. */
-export function fmt(v: unknown): string {
+function fmt(v: unknown): string {
   if (typeof v === "number") return v.toLocaleString("en-US", { maximumFractionDigits: 6 });
   return v == null ? "—" : String(v);
 }
@@ -91,12 +91,12 @@ const conf = (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "—");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The data-point or plan row the route picks (its period), else the first. */
-export function pickRow(w: Walkthrough, periodEnd?: string): Obj {
+function pickRow(w: Walkthrough, periodEnd?: string): Obj {
   return w.rows.find((r) => (r.period_end ?? "unspecified") === periodEnd) ?? w.rows[0] ?? {};
 }
 
 /** Every citation in a row or section, at any depth (`citations`, `description_citations`, ...). */
-export function allCitations(v: unknown): Obj[] {
+function allCitations(v: unknown): Obj[] {
   if (Array.isArray(v)) return v.flatMap(allCitations);
   if (!v || typeof v !== "object") return [];
   return Object.entries(v as Obj).flatMap(([k, x]) => (k.endsWith("citations") ? list(x) : allCitations(x)));
@@ -239,6 +239,24 @@ export function scoreText(s: WalkthroughScores | undefined): string {
     s.rrf != null && `RRF ${s.rrf.toFixed(3)}`,
     s.rerank != null && `rerank ${s.rerank.toFixed(2)}`,
   ].filter(Boolean).join(" · ");
+}
+
+/** "p. 2" / "pp. 2–3", else "" (no pages known). */
+export function pageLabel(p: WalkthroughPassage): string {
+  if (p.page_start == null) return "";
+  return p.page_end != null && p.page_end > p.page_start ? `pp. ${p.page_start}–${p.page_end}` : `p. ${p.page_start}`;
+}
+
+/** The pages that get a thumbnail: each page a document's passages start on, ascending, once. */
+export const startPages = (passages: WalkthroughPassage[], docId: string): number[] =>
+  [...new Set(passages.filter((p) => p.doc_id === docId && p.page_start != null).map((p) => p.page_start as number))].sort((a, b) => a - b);
+
+/** The text to box on the page image: the row's first citation when the passage contains it, else its first 120 characters cut back to a space. */
+export function markText(text: string, quotes: string[]): string {
+  const q = quotes[0];
+  if (q?.trim() && text.includes(q)) return q;
+  const head = text.slice(0, 120);
+  return text.length > 120 && head.includes(" ") ? head.slice(0, head.lastIndexOf(" ")) : head;
 }
 
 /** A recorded field with passages but no retrieval record: its run predates the scores. */

@@ -13,11 +13,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, literal, select, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from arp.core.jsonl_io import append_jsonl, read_jsonl
+from arp.core.safe_path import safe_id
 from arp.db import observations as observations_db
 from arp.db.companies import resolve_universe
 from arp.db.models import (
@@ -35,8 +36,9 @@ from arp.db.models import (
     RunStatus,
 )
 from arp.db.observations import ObservationIn
-from arp.db.run_files import RunArtifactFiles, _jsonb_safe, done_keys_from_rows
+from arp.db.run_files import _jsonb_safe, done_keys_from_rows
 from arp.db.session import transaction
+from arp.db.trace_models import RunLog, RunSnapshot, RunTrace
 from arp.schemas.common import CompanyRef, RunManifest, now_iso
 from arp.schemas.review import field_item_key, period_key
 
@@ -79,13 +81,13 @@ class ReviewRows(NamedTuple):
     decisions: list[dict]
     cosigns: list[dict]
     results: list[dict]
+    restatements: list[dict]
 
 
 class RunStore:
     def __init__(self, dsn: str, runs_dir: Path) -> None:
         self.dsn = dsn
         self.runs_dir = runs_dir
-        self._files = RunArtifactFiles(runs_dir)  # side artifacts only
         self._local = threading.local()  # run_id -> the session holding that run's lock, per thread
 
     def _held(self) -> dict[str, Session]:
@@ -151,7 +153,9 @@ class RunStore:
             del held[run_id]
 
     def run_dir(self, run_id: str) -> Path:
-        return self._files.run_dir(run_id)
+        d = self.runs_dir / safe_id(run_id, label="run_id")
+        d.mkdir(parents=True, exist_ok=True)
+        return d
 
     # --- rows -----------------------------------------------------------------
 
@@ -308,9 +312,9 @@ class RunStore:
                 observations_db.apply_review(s, run_id, row.get("item_key"))
 
     def read_review_rows(self, run_ids: list[str], *, results_for: frozenset[str] = frozenset()) -> dict[str, ReviewRows]:
-        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` for `results_for`) of many runs
-        in four statements at most, however many runs there are. Reads in its own transaction."""
-        out = {r: ReviewRows([], [], [], []) for r in run_ids}
+        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` and `read_restatements` for `results_for`)
+        of many runs in four statements at most, however many runs there are. Reads in its own transaction."""
+        out = {r: ReviewRows([], [], [], [], []) for r in run_ids}
         if not run_ids:
             return out
         wanted = [(ReviewItem, ReviewItem.payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
@@ -319,10 +323,13 @@ class RunStore:
             for table, column, name in wanted:
                 for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
                     getattr(out[run_id], name).append(value)
-            if results_for:
-                q = select(RunResult.run_id, RunResult.result).where(RunResult.run_id.in_(results_for)).order_by(RunResult.id)
-                for run_id, value in s.execute(q):
-                    out[run_id].results.append(value)
+            if results_for:  # one statement for both, so the review list stays at a fixed number of statements
+                results = select(RunResult.run_id, literal("results").label("kind"), RunResult.result, RunResult.id)
+                restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
+                both = union_all(results.where(RunResult.run_id.in_(results_for)),
+                                 restatements.where(RunLog.run_id.in_(results_for))).subquery()
+                for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
+                    getattr(out[run_id], kind).append(value)
         return out
 
     def read_cosigns(self, run_id: str) -> list[dict]:
@@ -352,24 +359,69 @@ class RunStore:
         # ponytail: delete with db/importer.py (ADR-0001)
         return observations_db.apply_review(s, run_id, item_key, decisions_upto=decisions_upto, cosigns_upto=cosigns_upto, at=at)
 
-    # No table for these: files under run_dir.
+    # --- run log, snapshots, traces (spec postgres-job-engine, slice 4) -------------
+
+    def append_log(self, run_id: str, stream: str, row: dict) -> None:
+        with self._tx(run_id) as s:
+            self._ensure_run(s, run_id)
+            s.add(RunLog(run_id=run_id, stream=stream, body=_jsonb_safe(row)))
+
+    def read_log(self, run_id: str, stream: str, after: int = 0) -> tuple[list[dict], int]:
+        """The rows of a stream after the first `after`, in append order, and how many rows the stream has now."""
+        rows = select(RunLog.body).where(RunLog.run_id == run_id, RunLog.stream == stream)
+        with self._tx(run_id) as s:
+            count = s.scalar(select(func.count()).select_from(rows.subquery()))
+            # Offsets count rows in id order; concurrent appends can commit out of id order, so a poll may rarely
+            # show one line twice and miss another until the next poll.
+            return list(s.scalars(rows.order_by(RunLog.id).offset(max(after, 0)))), count
+
     def read_restatements(self, run_id: str) -> list[dict]:
-        return self._files.read_restatements(run_id)
+        return self.read_log(run_id, "restatements")[0]
 
     def append_restatement(self, run_id: str, row: dict) -> None:
-        self._files.append_restatement(run_id, row)
+        self.append_log(run_id, "restatements", row)
 
     def read_events(self, run_id: str) -> list[dict]:
-        return self._files.read_events(run_id)
+        return self.read_log(run_id, "events")[0]
 
     def append_event(self, run_id: str, row: dict) -> None:
-        self._files.append_event(run_id, row)
+        self.append_log(run_id, "events", row)
 
     def read_snapshot(self, run_id: str, snapshot_id: str) -> dict | None:
-        return self._files.read_snapshot(run_id, snapshot_id)
+        safe_id(snapshot_id, label="snapshot_id")  # raises ValueError: the review API answers 400
+        with self._tx(run_id) as s:
+            return s.scalar(select(RunSnapshot.data).where(RunSnapshot.run_id == run_id, RunSnapshot.snapshot_id == snapshot_id))
 
     def save_snapshot(self, run_id: str, snapshot_id: str, data: dict) -> None:
-        self._files.save_snapshot(run_id, snapshot_id, data)
+        safe_id(snapshot_id, label="snapshot_id")
+        values = {"run_id": run_id, "snapshot_id": snapshot_id, "data": _jsonb_safe(data)}
+        with self._tx(run_id) as s:
+            self._ensure_run(s, run_id)
+            s.execute(insert(RunSnapshot).values(**values).on_conflict_do_update(
+                index_elements=[RunSnapshot.run_id, RunSnapshot.snapshot_id], set_={"data": values["data"], "saved_at": func.now()}))
+
+    def snapshots_named(self, snapshot_id: str) -> list[dict]:
+        """Every run's snapshot with this id, in run-id order (runs without a manifest included)."""
+        with transaction(self.dsn) as s:
+            rows = s.execute(select(RunSnapshot.run_id, RunSnapshot.data).where(RunSnapshot.snapshot_id == snapshot_id)).all()
+        return [data for _, data in sorted(rows, key=lambda r: r[0])]
+
+    def save_trace(self, run_id: str, company_key: str, trace: dict) -> None:
+        values = {"run_id": run_id, "company_key": company_key, "trace": _jsonb_safe(trace)}
+        with self._tx(run_id) as s:
+            self._ensure_run(s, run_id)
+            s.execute(insert(RunTrace).values(**values).on_conflict_do_update(
+                index_elements=[RunTrace.run_id, RunTrace.company_key], set_={"trace": values["trace"], "saved_at": func.now()}))
+
+    def read_trace(self, run_id: str, company_key: str) -> dict | None:
+        with self._tx(run_id) as s:
+            return s.scalar(select(RunTrace.trace).where(RunTrace.run_id == run_id, RunTrace.company_key == company_key))
+
+    def read_traces(self, run_id: str) -> list[dict]:
+        """All of a run's company traces, in company-key order."""
+        with self._tx(run_id) as s:
+            rows = s.execute(select(RunTrace.company_key, RunTrace.trace).where(RunTrace.run_id == run_id)).all()
+        return [trace for _, trace in sorted(rows, key=lambda r: r[0])]
 
     def done_keys(self, run_id: str, *, include_errors: bool = False) -> set[str]:
         return done_keys_from_rows(self.read_results(run_id), self.read_errors(run_id) if include_errors else ())

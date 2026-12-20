@@ -2,35 +2,31 @@ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
-import { ChecksTab, ItemHead, SourceTab } from "../components/review/ItemPanel";
+import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { SignedInAs } from "../components/SignedInAs";
-import { ValueTrace } from "../components/TraceLines";
-import { announce } from "../lib/announce";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
-import { itemTitle } from "../lib/itemTitle";
 import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
+import { useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
-import { itemsFor, reviewRow, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { itemsFor, reviewRow, valueHead, waitsForSecond, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { alsoWaiting } from "../lib/workspaceCard";
-import type { FlowAssist, ItemDecisionBody, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
+import type { FlowAssist, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
-const PILLS: [ReviewPill, string][] = [["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
-
-/** Approved once by the signed-in person: the second decision has to come from someone else. */
-const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
+const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
 function rowOf(i: ReviewItem): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i) && { reason: "Waiting for a second reviewer" }) };
@@ -79,11 +75,8 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [overriding, setOverriding] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
-  const note = useRef(""); // typed in the panel head; read when a decision is made
   const table = useRef<HTMLDivElement>(null);
   const focusChosen = useRef(false);
   const focusedOnLoad = useRef(false);
@@ -93,11 +86,13 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
-  const open = useMemo(() => {
-    const left = (list.data ?? []).filter((i) => !done.has(itemKeyOf(i)));
-    const sorted = all ? left.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : left.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
-    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)]; // what only someone else can decide goes last
-  }, [list.data, done, created, all]);
+  const allSorted = useMemo(() => {
+    const raw = [...(list.data ?? [])];
+    const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
+    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)];
+  }, [list.data, created, all]);
+  const open = useMemo(() => allSorted.filter((i) => !done.has(itemKeyOf(i))), [allSorted, done]);
+  const shownAll = useMemo(() => (show ? allSorted.filter((i) => runKeyOf(i) === show) : allSorted), [allSorted, show]);
   const shown = useMemo(() => (show ? open.filter((i) => runKeyOf(i) === show) : open), [open, show]);
   // Ask ARP's sentence about the run's open values, asked again after each decision (spec argus-assist-review item 14).
   const assist = useQuery({
@@ -109,12 +104,16 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const card = assist.isError || (assist.data?.issues ?? 0) <= 0 ? null : assist.data!;
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
   const rows: ReviewRow[] = useMemo(
-    () => itemsFor(shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map(rowOf),
-    [shown, pill, quickKeys],
+    () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
+      const r = rowOf(i);
+      return done.has(r.key) ? { ...r, reason: "Decided" } : r;
+    }),
+    [shownAll, shown, pill, quickKeys, done],
   );
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  const showPanel = useOpenPanel(!!chosen); // below 1600 px the decision box is in the panel: it opens with the first row and on every pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
   const context = useQuery({
@@ -123,6 +122,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     enabled: !!chosen,
   });
   const ctx = context.data;
+  const { busy, error, setError, note, decide } = useItemDecision(chosen?.item ?? null, ctx, finish);
   const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item);
 
   function choose(to: number) {
@@ -131,6 +131,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     setPicked(next.key);
     setOverriding(false);
     setError(null);
+    showPanel();
   }
 
   /** The chosen item is decided: it leaves the table and the next row is chosen. */
@@ -141,26 +142,6 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     setPicked(next?.key ?? null);
     setOverriding(false);
     focusChosen.current = !!next;
-  }
-
-  async function decide(decision: ItemDecisionBody["decision"], extra: Partial<ItemDecisionBody> = {}) {
-    if (!chosen || !ctx || busy) return;
-    setBusy(true);
-    setError(null);
-    const evidence = ctx.evidence?.[0];
-    const body: ItemDecisionBody = {
-      decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
-    };
-    if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
-    try {
-      await api.decideItem(chosen.item.run_id, chosen.item.item_key, body);
-      announce(`${{ approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" }[decision]}: ${itemTitle(chosen.item)}`);
-      finish();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
   }
 
   // The panel's controls call these through one stable object, so the selection published to the panel does not change on every render.
@@ -176,9 +157,6 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     note: (text: string) => { note.current = text; },
     toggleQuick: () => setQuickOnly((q) => !q),
   }), []);
-
-  // The note belongs to the chosen item: another item, whatever way it was chosen, starts empty.
-  useEffect(() => { note.current = ""; }, [chosenKey]);
 
   // The chosen row takes focus after a key move or a decision, and once on load when nothing else has focus.
   useEffect(() => {
@@ -215,7 +193,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   }
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
-  const count = (p: ReviewPill) => itemsFor(shown, p).length;
+  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
   const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
   const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];
@@ -224,18 +202,11 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
     const ask = card ? <RunAskCard card={card} quickOnly={quickOnly} onToggle={act.toggleQuick} onAsk={() => latest.current.about({ workspace: "argus", run_id: runId! }, `About these ${card.issues} open values of ${runId}: `)} /> : undefined;
     if (!chosen) return ask ? { title: "Review", detail: runId ?? undefined, ask, tabs: {} } : null;
     const { item } = chosen;
-    const companyId = item.payload.company_id;
-    const fieldId = item.payload.field_id;
     const q = fromReviewItem(item);
-    const tabs: PanelSelection["tabs"] = {};
-    if (argusValue || (ctx?.evidence ?? []).length > 0) tabs.source = <SourceTab key={chosen.key} runId={item.run_id} itemKey={item.item_key} ctx={ctx} />;
-    tabs.checks = <ChecksTab key={chosen.key} ctx={ctx} error={context.isError} />;
-    if (typeof companyId === "string" && typeof fieldId === "string") tabs.trace = <ValueTrace key={chosen.key} runId={item.run_id} companyId={companyId} fieldId={fieldId} />;
     return {
-      title: argusValue ? `${chosen.company} · ${chosen.field}` : chosen.company,
-      detail: argusValue ? `${chosen.period === "—" ? "" : `${chosen.period} · `}${chosen.value} · ${chosen.reason}` : chosen.field,
+      ...(argusValue ? valueHead(chosen) : { title: chosen.company, detail: chosen.field }),
       ask,
-      tabs,
+      tabs: itemTabs(item, ctx, context.isError, argusValue),
       actions: argusValue ? (
         <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
@@ -290,25 +261,29 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
-            <div className="rv-row rv-row-head" aria-hidden="true">
-              <span>Company</span><span>Field</span><span>Period</span><span>Value</span><span>Conf</span><span>Verifier</span><span>Review reason</span>
-            </div>
-            <div className="rv-rows">
-              {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
-              {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
-              {rows.map((r, i) => (
-                <div key={r.key} className="rv-row" role="button" tabIndex={0} aria-current={i === at}
-                  onClick={() => choose(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                  <span>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</span>
-                  <span className="rv-dim">{r.field}</span>
-                  <span className="rv-dim">{r.period}</span>
-                  <span className="rv-num">{r.value}</span>
-                  <span className="rv-num rv-dim">{r.confidence}</span>
-                  <span className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</span>
-                  <span>{r.reason}</span>
-                </div>
-              ))}
-            </div>
+            <table className="plain-table rv-grid">
+              <thead>
+                <tr>
+                  <th scope="col">Company</th><th scope="col">Field</th><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Conf</th><th scope="col">Verifier</th><th scope="col">Review reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
+                    onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
+                    <td>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</td>
+                    <td className="rv-dim">{r.field}</td>
+                    <td className="rv-dim">{r.period}</td>
+                    <td className="rv-num">{r.value}</td>
+                    <td className="rv-num rv-dim">{r.confidence}</td>
+                    <td className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</td>
+                    <td>{r.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
+            {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
           </div>
         </div>
       </div>

@@ -34,7 +34,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
   return (
     <section className="scr rs">
       <ScreenHead screen="Run review" crumbs={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
-        <a className="button-link secondary" href={`#/argus/monitor/${encodeURIComponent(runId)}`}>Back to monitor</a>
+        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
         {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
       {start.isError && <p className="decision-error" role="alert">{errorDetail(start.error)}</p>}

@@ -22,6 +22,11 @@ CSV = ("name,lei,isin,cik,sector,country\n"
        "Acme,,,,,\n")
 
 
+def _close_panel(page):
+    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
+    page.get_by_role("button", name="Close panel").click()
+
+
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -40,6 +45,7 @@ def page():
 def _new_flow(page):
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
+    _close_panel(page)
     page.get_by_role("table", name="Companies").wait_for()
     return page.url.split("#/argus/")[1].split("/")[0]
 
@@ -50,21 +56,20 @@ def _names(page):
 
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
-    bar = page.get_by_role("navigation", name="Setup steps").get_by_role("link")
-    assert [i.inner_text().replace(" ✓", "") for i in bar.all()] == ["Settings", "Companies", "Documents", "Schema"]
-    assert bar.nth(1).get_attribute("aria-current") == "step"
+    # the flow's steps are a dot stepper in the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
+    bar = page.locator("aside.wb-list ol.dot-stepper > li")
+    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]
+    assert bar.nth(0).get_attribute("aria-current") == "step"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
-    assert page.get_by_role("navigation", name="Setup steps").count() == 1
-    # the Overview lists a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
+    # the run list names a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
     page.locator("#argus-one-name").fill("Listed Draft Co")
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
-    row = page.get_by_role("region", name="Drafts").get_by_role("listitem").filter(has_text=flow_id)
+    row = page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/{flow_id}/1"]')
     row.wait_for()
-    assert "Listed Draft Co" in row.inner_text()
-    assert row.get_by_role("link", name="Continue setup").get_attribute("href") == f"#/argus/{flow_id}/settings"
+    assert row.inner_text() == "Listed Draft Co"
     assert page.console_errors == []
 
 
@@ -84,7 +89,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     assert "ISIN US0378331005" in rows.nth(0).inner_text() and "LEI HWUPKR0MPOU8FGXBT394" in rows.nth(0).inner_text()
     assert "argus-row-await" in rows.nth(3).get_attribute("class")
     assert "No identifier: add an ISIN, LEI or CIK" in rows.nth(3).inner_text()
-    assert page.get_by_role("button", name="Continue to documents").is_enabled()
+    assert page.get_by_role("button", name="Continue to profile").is_disabled()  # the profile step needs a kept file, and none is uploaded yet
     page.reload()
     table.get_by_text("Acme").wait_for()
     assert _names(page) == ["Apple", "Microsoft", "SAP", "Acme"]
@@ -108,7 +113,7 @@ def test_resolve_identities_starts_one_run_for_the_unmatched(page, tmp_path):
     page.get_by_role("button", name="Resolve identities").click()
     page.get_by_text("Identity run started").wait_for()
     assert [[c["name"] for c in body["companies"]] for body in calls] == [["Acme"]]
-    assert page.get_by_role("link", name="Open identity runs").get_attribute("href") == "#/history"
+    assert page.get_by_role("link", name="Open identity runs").get_attribute("href") == "#/argus/runs"
     page.reload()
     page.get_by_text("Identity run started").wait_for()
     assert page.get_by_role("button", name="Resolve identities").count() == 0

@@ -27,27 +27,24 @@ def page():
         browser.close()
 
 
-def test_overview_shows_the_momentum_map_and_the_top_themes(page):  # AC-81, AC-82, AC-83
+def test_theme_lab_lists_the_radar_themes_and_opens_one_in_the_panel(page):  # AC-81, AC-82, AC-83 as moved by research-workbench slice 6 (AC-48)
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    page.get_by_role("heading", name="What is gaining momentum").wait_for()
-    page.wait_for_function("document.querySelectorAll(\"svg[aria-label='Theme Radar chart'] circle[data-radar-id]\").length === 5")  # the circles render after the heading; an immediate count() raced them
-    assert page.locator("svg[aria-label='Theme Radar chart'] circle[data-radar-id]").count() == 5
-    rows = page.get_by_role("list", name="Top 5 themes").get_by_role("listitem")
-    assert rows.count() == 5
-    assert rows.first.inner_text().split() == ["1", "Sodium-ion", "batteries", "20", "·", "73.6"]
-    assert page.get_by_role("table", name="Companies by action strength").count() == 0
-    page.get_by_role("link", name="Open Theme Radar").wait_for()
-    page.locator("circle[data-radar-id=r2]").dispatch_event("click")
-    page.wait_for_function("location.hash === '#/emergingThemes/r2'")
+    table = page.get_by_role("table", name="Candidates")
+    page.wait_for_function("document.querySelectorAll(\"table[aria-label='Candidates'] tbody tr\").length === 5")
+    assert table.locator("tbody tr").first.inner_text().split("\t")[0] == "Sodium-ion batteries"  # accelerating first
+    assert page.get_by_role("button", name="New theme").count() == 1
+    table.locator("tbody tr").first.click()
+    page.wait_for_function("location.hash.startsWith('#/rdLab?candidate=')")
+    page.locator("aside.ctx-panel svg").first.wait_for()
 
 
 def test_overview_radar_failure_leaves_the_rest(page):  # AC-84
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(status=500, json={"detail": "boom"}))
     page.goto(f"{URL}/#/rdLab")
     page.get_by_role("alert").filter(has_text="The radar could not be loaded: boom").wait_for()
-    assert page.get_by_role("heading", name="Theme Lab", level=1).count() == 1
-    assert page.get_by_text("Build a thematic universe").count() >= 1
+    assert page.get_by_role("heading", name="Themes & Radar", level=1).count() == 1
+    assert page.get_by_role("heading", name="Themes", level=2).count() == 1
 
 
 def test_other_workspaces_do_not_load_the_radar(page):  # AC-86
@@ -63,5 +60,7 @@ def test_overview_fits_the_width(page, width):  # AC-88
     page.set_viewport_size({"width": width, "height": 900})
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    page.get_by_role("list", name="Top 5 themes").wait_for()
+    if width < 760 and page.locator("aside.wb-list a").count() > 0:
+        page.locator("aside.wb-list a").first.click()
+    page.get_by_role("table", name="Candidates").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

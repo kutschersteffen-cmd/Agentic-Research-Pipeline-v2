@@ -1,4 +1,4 @@
-"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW4): the real FrameworkStore on Postgres, one
+"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW5): the real FrameworkStore on Postgres, one
 framework per run, created, edited, submitted, returned, ratified, versioned and deleted by four people."""
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py")
-SYNC = "96061f87b"
+SYNC = "baec3c42"
 
 PEOPLE = {name: Principal(user_id=name, name=name, role=role) for name, role in
           (("analyst1", "analyst"), ("analyst2", "analyst"), ("approver1", "approver"), ("approver2", "approver"))}
@@ -129,6 +129,11 @@ class FrameworkMachine(RuleBasedStateMachine):
     def fw4_nobody_ratifies_their_own(self):
         for v in self.versions():
             assert v["ratified_by"] != v["author"] or "FW4" in KNOWN_BROKEN, f"FW4: {v['author']} ratified version {v['version']}"
+
+    @invariant()
+    def fw5_one_project_for_all_versions(self):
+        projects = {v["project_id"] for v in self.versions()}
+        assert len(projects) <= 1 or "FW5" in KNOWN_BROKEN, f"FW5: the versions name {len(projects)} projects"
 
 
 def test_frameworks(pg):

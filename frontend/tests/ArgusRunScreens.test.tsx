@@ -1,0 +1,289 @@
+// Argus View, the run page, Run History and the list panes (spec research-workbench, slice 5: AC-36 to AC-39, AC-41, AC-42, AC-44).
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { ArgusRunPage } from "../src/pages/ArgusRunPage";
+import { ArgusView } from "../src/pages/ArgusView";
+import { RunHistory } from "../src/pages/RunHistory";
+import { FlowStepList, flowSteps } from "../src/components/workbench/FlowStepList";
+import { RunsList, listedRuns } from "../src/components/workbench/RunsList";
+import { createQueryClient } from "../src/lib/queryClient";
+import { PanelHost } from "./PanelHost";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const run = (id: string, over: Record<string, unknown> = {}) => ({ run_id: id, run_type: "extraction", status: "completed", created_at: `2026-12-1${id.length}T10:00:00Z`, updated_at: "2026-12-14T10:05:00Z",
+  params: { schema_name: "S" }, company_count: 3, completed_count: 3, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, estimated_cost_usd: 0, ...over });
+const field = (id: string, value: number | null) => ({ field_id: id, field_name: `Field ${id}`, value, citations: value === null ? [] : [{ doc_id: "d", page: 4, quote: "q" }], confidence: 0.9, grounded: true, conflicting_sources: false });
+const record = (id: string, values: (number | null)[]) => ({ company_id: id, name: `Company ${id}`, schema_id: "s", run_id: "rA", fields: values.map((v, i) => field(`f${i}`, v)), overall_confidence: 0.9, needs_review: id === "c1", generated_at: "" });
+
+const posts: string[] = [];
+function stub(runs: unknown[], extra: Record<string, unknown> = {}) {
+  posts.length = 0;
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+    if (init?.method === "POST") posts.push(`POST ${url.pathname}`);
+    const key = `${init?.method ?? "GET"} ${url.pathname}`;
+    if (key in extra) return json(extra[key]);
+    if (url.pathname === "/api/runs") return json({ runs });
+    if (url.pathname === "/api/argus/flows") return json({ flows: [] });
+    if (/^\/api\/runs\/[^/]+\/progress$/.test(url.pathname)) return json({ companies: [] });
+    if (/^\/api\/runs\/[^/]+\/calls$/.test(url.pathname)) return json([]);
+    return json({});
+  }));
+}
+const mount = (ui: React.ReactElement) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost>{ui}</PanelHost></MemoryRouter></QueryClientProvider>);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.location.hash = ""; });
+
+describe("Argus View (AC-36, AC-37, AC-38)", () => {
+  const runs = [run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "failed", failed_count: 1 })];
+
+  it("AC-36: one Start extraction, and the running run is open in the panel's Run tab", async () => {
+    stub(runs);
+    mount(<ArgusView search="" />);
+    await screen.findByRole("tabpanel", { name: "Run" });
+    expect(screen.getAllByRole("link", { name: "Start extraction" })).toHaveLength(1);
+    expect(within(screen.getByRole("tabpanel", { name: "Run" })).getAllByText("rA").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("row")).toHaveLength(4); // head + 3 runs
+  });
+
+  it("AC-37: a run chosen with ?run= shows in the Run tab with its steps", async () => {
+    stub(runs);
+    mount(<ArgusView search="?run=rB" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    expect(within(tab).getAllByText("rB").length).toBeGreaterThan(0);
+    expect(tab.querySelector("ol.dot-stepper")).toBeTruthy();
+    expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("a click on a row picks the run through the address", async () => {
+    stub(runs);
+    mount(<ArgusView search="" />);
+    fireEvent.click(await screen.findByRole("row", { name: /rB/ }));
+    expect(window.location.hash).toBe("#/argus?run=rB");
+  });
+
+  it("AC-38: Retry on a failed run posts one resume", async () => {
+    stub(runs);
+    mount(<ArgusView search="?run=rCC" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    fireEvent.click(await within(tab).findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(posts).toEqual(["POST /api/runs/rCC/resume"]));
+  });
+
+  it("Retry is offered only where the backend can resume the run; Skip always", async () => {
+    stub([run("rT", { run_type: "transition_barrier_derivation", status: "failed" })]);
+    mount(<ArgusView search="?run=rT" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    expect(await within(tab).findByRole("button", { name: "Skip" })).toBeTruthy();
+    expect(within(tab).queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("a stopped run that can resume offers Resume", async () => {
+    stub([run("rS", { status: "cancelled" })]);
+    mount(<ArgusView search="?run=rS" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    fireEvent.click(await within(tab).findByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(posts).toEqual(["POST /api/runs/rS/resume"]));
+  });
+
+  it("below 1600 px the panel opens once, with the page, on the Run tab", async () => {
+    stub(runs);
+    const show = vi.fn();
+    const { rerender } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(show).toHaveBeenCalledWith("run"));
+    rerender(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><ArgusView search="?run=rB" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it("Skip dismisses the box of a failed run", async () => {
+    stub(runs);
+    mount(<ArgusView search="?run=rCC" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    fireEvent.click(await within(tab).findByRole("button", { name: "Skip" }));
+    expect(tab.querySelector('[data-box="decision"]')).toBeNull();
+    expect(posts).toEqual([]);
+  });
+});
+
+describe("the run page (AC-41, AC-42)", () => {
+  const results = { total: 3, results: [record("c1", [1, 2, 3, null]), record("c2", [1, 2, null, null]), record("c3", [1, null, null, null])] };
+
+  it("AC-41: counts the values found, one row per company, one column per field, no cell fill", async () => {
+    stub([run("rA", { status: "running" })], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText(/6 of 12 values/)).toBeTruthy();
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(5);
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(document.querySelector("aside.wb-list")).toBeNull();
+  });
+  it("a running run shows its companies and their stage before any value is stored", async () => {
+    const stage = (status: string, done = 0, total: number | null = null) => ({ status, done_fields: done, total_fields: total, started_at: null, ended_at: null, error: null });
+    const company = (id: string, name: string, read: string, find: string, extract: ReturnType<typeof stage>) => ({ company_id: id, name, percent: null,
+      stages: { read: stage(read), find: stage(find), extract, check: stage("not_reached"), combine: stage("not_reached") } });
+    stub([run("rA", { status: "running", completed_count: 0 })], {
+      "GET /api/extraction/runs/rA/results": { total: 0, results: [] },
+      "GET /api/runs/rA/progress": { companies: [company("c1", "Nucor Corp", "done", "done", stage("running", 3, 16)), company("c2", "RWE AG", "not_reached", "not_reached", stage("not_reached"))] },
+    });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("2 companies in progress")).toBeTruthy();
+    const rows = [...screen.getByRole("table").querySelectorAll("tbody tr")].map((tr) => tr.textContent);
+    expect(rows).toEqual(["Nucor Corp Extract · 3 of 16 fields", "RWE AG Queued"]);
+    expect(screen.queryByText("No values yet.")).toBeNull();
+  });
+
+  it("a value shows only the value; its click opens how it is stored in the panel's Value tab", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    await screen.findByText(/6 of 12 values/);
+    expect(document.querySelector(".run-fields")).toBeNull();
+    const cellButton = screen.getAllByRole("button", { name: /^Company c1, Field f0$/ })[0];
+    expect(cellButton.textContent).not.toMatch(/p\./);
+    fireEvent.click(cellButton);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.textContent).toContain("Confidence");
+    expect(tab.textContent).toContain("Field id");
+  });
+
+  it("the run page opens on the first cited value with its Value tab; a click moves it", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.textContent).toContain("Field id");
+    const first = screen.getAllByRole("button", { pressed: true });
+    expect(first.map((b) => b.getAttribute("aria-label"))).toEqual(["Company c1, Field f0"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Company c1, Field f1" })[0]);
+    await waitFor(() => expect(screen.getAllByRole("button", { pressed: true }).map((b) => b.getAttribute("aria-label"))).toEqual(["Company c1, Field f1"]));
+  });
+
+  it("the Value tab lists every stored attribute and opens the cited document; a not-found value says no source is cited", async () => {
+    const full = { ...field("f0", 5), raw_value_text: "5,0", unit: "EUR m", canonical_value: 5000000, canonical_unit: "EUR", period_start: "2025-01-01", period_end: "2025-12-31",
+      basis: "group", qualifiers: ["restated"], conflicting_sources: true, grounded: false, value_state: "found", route: "review", review_reasons: ["verifier_disagrees"],
+      checks: [{ check_id: "range", layer: 1, outcome: "fail", severity: "warn", detail: "too high" }, { check_id: "unit", layer: 1, outcome: "pass", severity: "info", detail: "" }],
+      citations: [{ doc_id: "d", page: 7, quote: "q", company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] };
+    const missing = { ...field("f1", null), value_state: "not_found", not_found_reason: "no_passage" };
+    const one = { total: 1, results: [{ ...record("c1", []), fields: [full, missing] }] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": one });
+    mount(<ArgusRunPage runId="rA" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Company c1, Field f0" }));
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    for (const word of ["As written", "5,0", "Normalised", "5000000 EUR", "2025-01-01 to 2025-12-31", "restated", "Sources disagree", "range: too high", "no"]) expect(tab.textContent).toContain(word);
+    expect(tab.textContent).not.toContain("unit:");
+    expect(tab.textContent).toContain("ar.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
+    await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No source document is cited"));
+    expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("no_passage");
+  });
+
+  it("a company still running sits under the stored ones; one failed company reads in the singular; an empty run says so", async () => {
+    const stage = (status: string) => ({ status, done_fields: 0, total_fields: null, started_at: null, ended_at: null, error: null });
+    const st = (a: string[]) => Object.fromEntries(["read", "find", "extract", "check", "combine"].map((k, i) => [k, stage(a[i] ?? "not_reached")]));
+    stub([run("rA", { status: "running" })], {
+      "GET /api/extraction/runs/rA/results": { total: 1, results: [record("c1", [1, null])] },
+      "GET /api/runs/rA/progress": { companies: [{ company_id: "c2", name: "Late Co", percent: null, stages: st(["done", "running"]) }] },
+    });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText(/1 of 4 values/)).toBeTruthy();
+    const late = [...screen.getByRole("table").querySelectorAll("tbody tr")].at(-1)!;
+    expect(late.textContent).toBe("Late Co Find……");
+    cleanup();
+    stub([run("rB", { status: "running" })], {
+      "GET /api/extraction/runs/rB/results": { total: 0, results: [] },
+      "GET /api/runs/rB/progress": { companies: [{ company_id: "c3", name: "Bad Co", percent: null, stages: st(["done", "failed"]) }] },
+    });
+    mount(<ArgusRunPage runId="rB" />);
+    expect(await screen.findByText("1 company in progress")).toBeTruthy();
+    expect(screen.getByRole("table").textContent).toContain("Failed in Find");
+    cleanup();
+    stub([run("rC")], { "GET /api/extraction/runs/rC/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rC" />);
+    expect(await screen.findByText("No values yet.")).toBeTruthy();
+  });
+
+  it("the filter chips narrow the rows", async () => {
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    mount(<ArgusRunPage runId="rA" />);
+    await screen.findByText(/6 of 12 values/);
+    fireEvent.click(screen.getByRole("button", { name: "Needs review" }));
+    expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Needs review" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("AC-42: the Log tab lists the run's model calls", async () => {
+    const call = (id: number) => ({ call_id: id, attempt_no: 1, company_id: "c1", field_id: "f0", field_ids: ["f0"], stage: "extract", role: "extractor", provider: "p", model: "m", prompt_version: "v", input_tokens: 1,
+      output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0, cost_usd: 0, seconds: 1, error: null, fallback_from: null, retry_no: 0, created_at: `2026-12-14T10:0${id}:00Z`, chunks: [] });
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": results, "GET /api/runs/rA/calls": [1, 2, 3, 4, 5].map(call) });
+    mount(<ArgusRunPage runId="rA" />);
+    const log = await screen.findByRole("tabpanel", { name: "Log" });
+    await waitFor(() => expect(log.querySelectorAll("ol.ctx-trace > li")).toHaveLength(5));
+    expect(log.textContent).toContain("Field f0"); // the field's name, not its id
+  });
+
+  it("Stop run says when the run could not be stopped", async () => {
+    stub([run("rA", { status: "running" })], { "GET /api/extraction/runs/rA/results": results });
+    const plain = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/cancel") ? json({ detail: "Run already ended" }, 409) : plain(input, init)));
+    mount(<ArgusRunPage runId="rA" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop run" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be stopped");
+  });
+});
+
+describe("Run History (AC-44)", () => {
+  it("below 1600 px the panel opens with a run in the address", async () => {
+    stub([run("rA")]);
+    const show = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={show}><RunHistory search="?run=rA" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(show).toHaveBeenCalledWith("run"));
+  });
+
+  it("lists every run, with the Run type select on All and the chosen run open in the panel", async () => {
+    const many = Array.from({ length: 14 }, (_, i) => run(i === 0 ? "rA" : `r${String(i).padStart(2, "0")}`));
+    stub(many);
+    mount(<RunHistory search="?run=rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Run" });
+    expect(within(tab).getAllByText("rA").length).toBeGreaterThan(0);
+    expect((screen.getByLabelText("Run type") as HTMLSelectElement).selectedOptions[0].textContent).toBe("All");
+    const table = screen.getByRole("table");
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(14);
+    expect(table.querySelector('tbody tr[aria-selected="true"]')?.textContent).toContain("rA");
+  });
+});
+
+describe("the list panes (AC-39)", () => {
+  it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
+    stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
+    render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
+    const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
+    expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
+    expect(steps[0].getAttribute("aria-current")).toBe("step");
+    await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
+  });
+
+  it("RunsList: the running run first, each with its steps; a flow without a run is In setup", async () => {
+    stub([run("rB"), run("rA", { status: "running" })], { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [] }, { flow_id: "F8", run_id: "rB", step: 5, companies: [] }] } });
+    render(<QueryClientProvider client={createQueryClient()}><RunsList selected="rA" onPick={() => {}} /></QueryClientProvider>);
+    await screen.findByRole("heading", { name: "In setup" });
+    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/argus?run="));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus?run=rA", "#/argus?run=rB"]);
+    expect(links[0].getAttribute("aria-current")).toBe("true");
+    expect(links[0].querySelector("ol.dot-stepper")).toBeTruthy();
+  });
+
+  it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
+    const before = flowSteps("F1", "3", null);
+    expect(before.map((s) => s.state)).toEqual(["done", "now", "wait", "wait", "wait", "wait"]);
+    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
+    const after = flowSteps("F1", "check", "rA");
+    expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
+    expect(after[3].href).toBe("#/argus/run/rA");
+    expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
+  });
+
+  it("listedRuns puts what is running first, then the newest", () => {
+    const sorted = listedRuns([run("a", { created_at: "2026-12-01T00:00:00Z" }), run("b", { created_at: "2026-12-03T00:00:00Z" }), run("c", { status: "running", created_at: "2026-12-02T00:00:00Z" })] as never);
+    expect(sorted.map((r) => r.run_id)).toEqual(["c", "b", "a"]);
+  });
+});

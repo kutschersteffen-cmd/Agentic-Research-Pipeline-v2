@@ -46,7 +46,7 @@ def match(citations, rationale="Builds batteries."):
 def theme_results(page, *citations, rationale="Builds batteries.", open_panel=True):
     page.route("**/api/runs/run_t", lambda r: r.fulfill(json=manifest()))
     page.route("**/api/themes/runs/run_t/results*", lambda r: r.fulfill(json={"results": [match(list(citations), rationale)]}))
-    page.goto(f"{URL}/#/theme/run_t")
+    page.goto(f"{URL}/#/rdLab/match/run_t/results")
     page.get_by_role("cell", name="Acme").wait_for()
     if open_panel:  # a row opens the Company detail panel, on its Source tab (rd-lab-target-state D8)
         page.get_by_role("cell", name="Acme").click()
@@ -69,19 +69,19 @@ def test_no_view_source_without_a_safe_source(page, url):  # AC-41, AC-113
 def test_no_empty_source_panel(page):  # AC-42, AC-43; rd-lab-target-state AC-70: measured with no panel open
     theme_results(page, citation(), open_panel=False)
     assert page.get_by_text('Click "view source" on any citation').count() == 0
-    table = page.locator(".split-review .table-wrap").bounding_box()["width"]
-    column = page.locator(".split-review").bounding_box()["width"]
+    table = page.locator(".theme-results .table-wrap").bounding_box()["width"]
+    column = page.locator(".theme-results").bounding_box()["width"]
     assert table >= 0.9 * column
     page.get_by_role("cell", name="Acme").click()
     page.get_by_text('"Revenue rose"').wait_for()
     assert page.get_by_text('Click "view source" on any citation').count() == 0
 
 
-def test_stored_file_still_opens_the_panel(page):  # AC-114
+def test_stored_file_still_opens_the_panel(page):  # AC-114; legacy-screens-linear AC-36: the source is the context panel's Source tab
     theme_results(page, citation(source_filename="r.pdf"))
     page.get_by_role("button", name="view source").click()
-    page.locator(".source-panel").wait_for()
-    assert page.locator(".split-review .source-panel").count() == 1
+    page.locator("aside.ctx-panel .source-panel").wait_for()
+    assert page.locator("main#main .source-panel, main#main .split-review").count() == 0
 
 
 # Sub-pixel text layout can make the content one pixel wider than the box (CI measured 395 against 394); an unwrapped 600
@@ -118,7 +118,7 @@ def test_long_candidate_detail_wraps(page):  # theme-radar-screen AC-49 (was sho
     page.route("**/api/emerging-themes/runs/et1/candidates", lambda r: r.fulfill(json={"candidates": [candidate]}))
     page.goto(f"{URL}/#/emergingThemes")
     page.locator("tr[data-radar-id=r2]").click()
-    panel = page.get_by_role("complementary", name="Theme details")
+    panel = page.get_by_role("complementary", name="Context")
     panel.get_by_text("Rationale:").wait_for()
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
 
@@ -137,7 +137,7 @@ class Polls:
 def _running_card(page, answers):
     polls = Polls(page, answers)
     page.route("**/api/themes/runs/run_t/results*", lambda r: r.fulfill(json={"results": []}))
-    page.goto(f"{URL}/#/theme/run_t")
+    page.goto(f"{URL}/#/rdLab/match/run_t/results")
     page.locator(".run-progress").wait_for()
     return polls
 

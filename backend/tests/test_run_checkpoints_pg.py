@@ -24,6 +24,7 @@ from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime import run_trace
+from arp.job_runtime.jobs import enqueue_run
 from arp.orchestration.resume import resume_run
 from arp.platform.llm.base import LLMUsage
 from arp.platform.trace import get_trace_recorder, register_trace_recorder
@@ -84,7 +85,7 @@ def recorder():
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+    return Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
                     documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc",
                     schema_registry_dir=tmp_path / "schemas", max_concurrent_llm_calls=1)
 
@@ -121,7 +122,7 @@ async def test_a_failing_field_does_not_stop_its_sibling_from_checkpointing(fail
 async def test_a_resume_runs_only_the_field_that_failed(failed_run, api, run_store, settings):  # AC-10, AC-11, AC-13
     run_id, model, registry = failed_run
     model.broken, model.extractor_prompts = False, []
-    await resume_run(run_id, settings=settings, run_store=run_store, registry=registry, llm=model, verifier_llm=model, lease=False)
+    await resume_run(run_id, settings=settings, run_store=run_store, registry=registry, llm=model, verifier_llm=model)
 
     assert run_store.load_manifest(run_id).status == JobStatus.COMPLETED
     attempts = api.get(f"/api/runs/{run_id}/attempts").json()
@@ -159,16 +160,10 @@ def test_an_attempt_of_a_stopped_run_is_marked_interrupted(run_store):
     for run_id in ("r1", "r2"):
         run_store.save_manifest(RunManifest(run_id=run_id, run_type="extraction", created_at=old))
         recorder.start_attempt(run_id)
-    with _held(run_store, "r2"):
-        assert interrupt_dead_attempts(run_store) == 1  # r1 has no worker; r2's lease is held
+    enqueue_run(run_store, "r2", Settings())  # r2's job is queued: someone is about to work on it
+    assert interrupt_dead_attempts(run_store) == 1  # r1 has no job
     with transaction() as s:
         assert {a.run_id: a.status for a in s.scalars(select(RunAttempt))} == {"r1": "interrupted", "r2": "running"}
-
-
-def _held(run_store, run_id):
-    from arp.job_runtime.jobs import run_lease
-
-    return run_lease(run_store, run_id)
 
 
 async def test_a_checkpoint_of_changed_input_is_not_restored(monkeypatch):

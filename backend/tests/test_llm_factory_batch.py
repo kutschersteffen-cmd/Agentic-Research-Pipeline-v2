@@ -8,7 +8,13 @@ from tests.postgres_helpers import pg_dsn
 
 
 def _settings(tmp_path) -> Settings:
-    return Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    return Settings(
+        anthropic_api_key="unused",
+        llm_model="claude-sonnet-5-5",
+        llm_verifier_model="claude-opus-5-5",
+        runs_dir=tmp_path / "runs",
+        cache_dir=tmp_path / "cache",
+    )
 
 
 def test_batch_settings_off_is_identity(tmp_path):
@@ -33,23 +39,18 @@ def test_factory_returns_batching_client(tmp_path):
     assert llm is not build_llm_client(s)  # one client per run, never shared
 
 
-class _Launcher:
-    def launch(self, run_id, job):
-        pass
-
-
 def _schedule(settings) -> dict:
     store = RunStore(pg_dsn(), settings.runs_dir)
-    run_id = run_scheduling.schedule_llm_run(
+    run_id = run_scheduling.schedule_job(
+        "calibration_run",
         create_fn=lambda: JobManager(store).create_run("financials", {}, 1).run_id,
-        run=None,
         settings=settings,
+        run_store=store,
     )
     return store.load_manifest(run_id).params
 
 
-def test_schedule_llm_run_marks_batch_run(tmp_path, monkeypatch, pg):
-    monkeypatch.setattr(run_scheduling, "get_job_launcher", _Launcher)
+def test_schedule_job_marks_batch_run(tmp_path, pg):
     s = _settings(tmp_path)
     assert _schedule(batch_settings(s, True))["batch"] is True
     assert "batch" not in _schedule(s)

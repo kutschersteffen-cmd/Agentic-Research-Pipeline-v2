@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ArgusGlasbox, classifyCompanies } from "../src/pages/ArgusGlasbox";
+import { api } from "../src/api/client";
+import type { CompanyProgress, StageStatus } from "../src/lib/runTrace";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const mkStage = (status: StageStatus, done_fields = 0, total_fields: number | null = null, error: string | null = null) => ({
+  status, done_fields, total_fields, started_at: null, ended_at: null, error,
+});
+
+const company = (id: string, name: string, stages: Record<"read" | "find" | "extract" | "check" | "combine", ReturnType<typeof mkStage>>, percent: number | null = null): CompanyProgress => ({
+  company_id: id, name, stages, percent,
+});
+
+const SAMPLE_COMPANIES: CompanyProgress[] = [
+  company("c-wait", "Siemens Energy", { read: mkStage("not_reached"), find: mkStage("not_reached"), extract: mkStage("not_reached"), check: mkStage("not_reached"), combine: mkStage("not_reached") }, 0),
+  company("c-extract", "RWE AG", { read: mkStage("done"), find: mkStage("done"), extract: mkStage("running", 6, 16), check: mkStage("not_reached"), combine: mkStage("not_reached") }, 52),
+  company("c-fail", "E.ON SE", { read: mkStage("done"), find: mkStage("failed", 0, null, "Timeout reading PDF"), extract: mkStage("not_reached"), check: mkStage("not_reached"), combine: mkStage("not_reached") }, 20),
+  company("c-done", "Ørsted", { read: mkStage("done"), find: mkStage("done"), extract: mkStage("done", 16, 16), check: mkStage("done"), combine: mkStage("done") }, 100),
+];
+
+import { PanelHost } from "./PanelHost";
+
+const wrap = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PanelHost>{ui}</PanelHost></QueryClientProvider>);
+
+describe("ArgusGlasbox", () => {
+  it("classifies companies into Waiting, active/failed pipeline stages, and Done", () => {
+    const b = classifyCompanies(SAMPLE_COMPANIES);
+    expect(b.waiting.map((c) => c.company_id)).toEqual(["c-wait"]);
+    expect(b.byStage.extract.map((c) => c.company_id)).toEqual(["c-extract"]);
+    expect(b.byStage.find.map((c) => c.company_id)).toEqual(["c-fail"]);
+    expect(b.done.map((c) => c.company_id)).toEqual(["c-done"]);
+  });
+
+  it("renders Glasbox v2 flow DAG with active/failed stages, Right Panel Waterfall/Stage/Done, Matrix filters, and restarts failed runs", async () => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({
+      runs: [{ run_id: "run-1", run_type: "extraction", status: "running", label: "EU Utilities 2026", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }],
+    } as never);
+    vi.spyOn(api, "getRunProgress").mockResolvedValue({ companies: SAMPLE_COMPANIES } as never);
+    const resumeSpy = vi.spyOn(api, "resumeRun").mockResolvedValue({} as never);
+
+    wrap(<ArgusGlasbox runId="run-1" />);
+
+    const flow = await screen.findByTestId("glasbox-flow");
+    const extractNode = flow.querySelector('[data-stage="extract"]')!;
+    await waitFor(() => expect(extractNode.getAttribute("data-state")).toBe("active"));
+    expect(within(extractNode as HTMLElement).getByText("RWE AG")).toBeTruthy();
+    expect(within(extractNode as HTMLElement).getByText("6/16")).toBeTruthy();
+
+    const findNode = flow.querySelector('[data-stage="find"]')!;
+    expect(findNode.getAttribute("data-state")).toBe("failed");
+
+    // Click company row -> opens Waterfall in Right Panel
+    fireEvent.click(within(extractNode as HTMLElement).getByRole("button", { name: /RWE AG/ }));
+    expect(await screen.findByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
+
+    // Click stage header -> opens Stage details in Right Panel
+    fireEvent.click(within(findNode as HTMLElement).getByRole("button", { name: /Find/ }));
+    expect(await screen.findByRole("tabpanel", { name: "Stage" })).toBeTruthy();
+
+    // Engine stream is visible and collapsible
+    const stream = screen.getByRole("region", { name: "Engine stream" });
+    const streamBtn = within(stream).getByRole("button", { name: /Engine stream/ });
+    expect(streamBtn.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(streamBtn);
+    expect(streamBtn.getAttribute("aria-expanded")).toBe("false");
+
+    // Restart button appears because a stage failed
+    fireEvent.click(screen.getAllByRole("button", { name: "Restart run" })[0]);
+    await waitFor(() => expect(resumeSpy).toHaveBeenCalledWith("run-1"));
+
+    // Toggle to Matrix table and exercise status filters + inline Retry
+    fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
+    const matrix = screen.getByTestId("glasbox-matrix");
+    expect(within(matrix).getByText("Siemens Energy")).toBeTruthy();
+    expect(within(matrix).getByText("RWE AG")).toBeTruthy();
+    expect(within(matrix).getByText("Ørsted")).toBeTruthy();
+
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Failed/ }));
+    expect(within(matrix).getByText("E.ON SE")).toBeTruthy();
+    expect(within(matrix).queryByText("Ørsted")).toBeNull();
+    fireEvent.click(within(matrix).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(resumeSpy).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Done/ }));
+    expect(within(matrix).getByText("Ørsted")).toBeTruthy();
+    fireEvent.click(within(matrix).getByRole("button", { name: /^Running/ }));
+    expect(within(matrix).getByText("RWE AG")).toBeTruthy();
+  });
+});

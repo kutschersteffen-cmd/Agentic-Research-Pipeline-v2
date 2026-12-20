@@ -142,8 +142,9 @@ Rules:
   `arp.research_desk`), the orchestration that needs both lives in the API router, not in either package.
 - **Worker.** Schedulers and the plan worker run only in the `arp worker run` process (`arp/worker/main.py`), with a
   Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan. Work that outlives
-  a request goes through `get_job_launcher().launch(...)` (`arp/job_runtime/jobs.py`); don't add a `keep_task`
-  call. The existing ones move to a Postgres job engine (spec in progress).
+  a request is a row in the `jobs` table: `enqueue`/`enqueue_run` (`arp/job_runtime/jobs.py`), its handler registered
+  in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
+  the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call or a thread.
 - **Database.** Postgres is the only store; `arp/db/postgres_models.py` is the canonical ORM. Every schema change is
   a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
   applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through

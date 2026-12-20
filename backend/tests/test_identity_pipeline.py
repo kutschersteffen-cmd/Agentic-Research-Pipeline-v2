@@ -23,6 +23,7 @@ pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below
 def _settings(tmp_path) -> Settings:
     return Settings(
         anthropic_api_key="unused",
+        gemini_api_key="unused",
         runs_dir=tmp_path / "runs",
         identifier_map_path=tmp_path / "idmap.jsonl",
         documents_dir=tmp_path / "docs",
@@ -339,6 +340,41 @@ async def test_unchanged_company_reused_from_previous_run(tmp_path, fake_llm, pg
     assert edgar.calls == 1  # reused, no lookup
     assert llm.calls == []
     assert len(run_store.read_review_queue(second)) == 1
+
+
+def test_the_cli_hands_its_previous_run_to_the_job_that_reuses_it(tmp_path, fake_llm, pg, monkeypatch):  # AC-68g
+    import asyncio
+
+    from typer.testing import CliRunner
+
+    import arp.cli.identity as cli
+    import arp.discovery.identity_pipeline as pipeline
+    from tests.job_helpers import jobs
+
+    settings = _settings(tmp_path)
+    run_store = RunStore(pg, settings.runs_dir)
+    edgar = _FakeEdgar({"Acme": [EdgarNameMatch(ticker="ACME", cik="42", title="Acme")]})
+    company = CompanyRef(company_id="acme", name="Acme")
+    first = asyncio.run(run_identity_resolution(
+        [company], llm=fake_llm({}), settings=settings, run_store=run_store, edgar=edgar, search_client=_NullSearch()))
+    real, seen, llm = pipeline.execute_identity_run, [], fake_llm({})
+
+    async def execute(run_id, companies, *, settings, run_store, previous_run_id=None, **_):
+        seen.append(previous_run_id)
+        return await real(run_id, companies, llm=llm, settings=settings, run_store=run_store, edgar=edgar,
+                          search_client=_NullSearch(), previous_run_id=previous_run_id)
+
+    monkeypatch.setenv("ARP_ANTHROPIC_API_KEY", "unused")
+    monkeypatch.setenv("ARP_GEMINI_API_KEY", "unused")
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(cli, "_run_store", lambda: run_store)
+    monkeypatch.setattr(pipeline, "execute_identity_run", execute)
+    names = tmp_path / "names.csv"
+    names.write_text("company_id,name\nacme,Acme\n")
+    res = CliRunner().invoke(cli.identity_app, ["resolve", "--names-file", str(names), "--previous-run", first])
+    assert res.exit_code == 0, res.output
+    assert seen == [first] and edgar.calls == 1 and llm.calls == []  # reused: no lookup, no model call
+    assert [(j["kind"], j["status"]) for j in jobs(pg, "status = 'done'")][-1] == ("run", "done")
 
 
 async def test_exact_lei_without_cik_or_website_looks_up_and_flags(tmp_path, fake_llm):
