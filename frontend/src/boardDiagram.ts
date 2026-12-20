@@ -18,7 +18,7 @@ const root = document.getElementById("diagram")!;
 const reply = (msg: FromFrame) => window.parent.postMessage(msg, location.origin);
 let n = 0;
 
-function config(t: DiagramTheme) {
+function config(t: DiagramTheme, mindmap: boolean) {
   const g = t.groups;
   // Mind map section n (from 0) takes cScale n + 1, so the first branch gets the first group colour.
   const slot = (i: number) => g[(i + 3) % 4];
@@ -29,7 +29,7 @@ function config(t: DiagramTheme) {
     startOnLoad: false,
     securityLevel: "strict" as const,
     theme: "base" as const,
-    layout: "elk",
+    layout: mindmap ? "cose-bilkent" : "elk", // ELK cannot lay out a mind map (Mermaid 11.17 asks the configured layout for its nodes and fails)
     look: "classic" as const,
     suppressErrorRendering: true,
     fontFamily: t.font,
@@ -143,7 +143,7 @@ async function draw(source: string, theme: DiagramTheme) {
     // Measure text in the house font: wait for the weights Mermaid uses before it lays anything out.
     await Promise.all([`400 14px ${theme.font}`, `600 14px ${theme.font}`].map((f) => document.fonts.load(f).catch(() => [])));
     if (!current()) return;
-    m.initialize(config(theme));
+    m.initialize(config(theme, /^\s*mindmap\b/.test(source)));
     const { svg } = await m.render(`d${++n}`, themedSource(source, theme));
     if (!current()) return;
     root.replaceChildren(linkFree(svg));
