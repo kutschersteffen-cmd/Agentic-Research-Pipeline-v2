@@ -361,7 +361,7 @@ function ParsedDocumentsView() {
             <tbody>
               {rows.map((row) => (
                 <Fragment key={row.id}>
-                  <tr className="clickable-row" {...activatable(() => toggleExpand(row), expandedId === row.id)}>
+                  <tr className="clickable-row" {...activatable(() => toggleExpand(row))}>
                     <td>{row.company_id ?? <span className="muted">unregistered</span>}</td>
                     <td>{row.doc_type ?? "—"}</td>
                     <td>{row.title ?? "—"}</td>

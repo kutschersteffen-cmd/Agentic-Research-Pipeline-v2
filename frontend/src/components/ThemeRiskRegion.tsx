@@ -76,7 +76,7 @@ export function ThemeRiskRegion({ runId, results }: { runId: string; results: un
                   const d = r.disclosure;
                   return (
                     <Fragment key={r.company_id}>
-                      <tr {...activatable(() => setExpanded(open ? null : r.company_id), open)} className="clickable-row">
+                      <tr {...activatable(() => setExpanded(open ? null : r.company_id))} className="clickable-row">
                         <td>{r.name}</td>
                         <td>{r.label === "exposed_undisclosed" ? <span className="badge badge-mid">{LABEL_TEXT[r.label]}</span> : LABEL_TEXT[r.label]}</td>
                         <td>{r.channels.length ? r.channels.join(", ") : "–"}</td>

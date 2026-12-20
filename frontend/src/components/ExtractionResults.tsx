@@ -120,7 +120,7 @@ export function ExtractionResultsTable({
             const names = recordFieldNames(r);
             return (
             <Fragment key={r.company_id}>
-              <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id), expanded === r.company_id)}>
+              <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id))}>
                 <td><CompanyLink companyId={r.company_id} entityId={central[r.company_id]}>{r.name}</CompanyLink> {r.ticker && <span className="muted">({r.ticker})</span>}</td>
                 <td>{r.fields.map((f) => `${f.field_name}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
                 <td><ConfidenceBadge value={r.overall_confidence} /></td>

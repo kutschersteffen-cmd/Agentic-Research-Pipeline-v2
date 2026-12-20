@@ -135,8 +135,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       tabs: {},
       panes: pickedField ? [{ id: "value", label: "Value", content: <ValueDetails field={pickedField} company={pickedRecord?.name ?? ""} onClose={() => setPicked(null)} /> }, log] : [log],
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, live, pickedField, progress.data, fields]);
+  }, [runId, live, pickedField, pickedRecord, progress.data, fields]);
   useContextSelection(selection);
 
   return (

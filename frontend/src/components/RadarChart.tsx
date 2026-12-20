@@ -50,8 +50,12 @@ export function RadarChart({
             data-radar-id={d.id}
             data-selected={d.id === selectedId || undefined}
             cx={d.x} cy={d.y} r={d.r}
+            role="button"
+            tabIndex={0}
+            aria-pressed={d.id === selectedId}
             aria-label={`${d.label}, ${flagLabel(d.flag)}`}
             onClick={() => onSelect(d.id)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(d.id); } }}
           />
           {d.text && <text className="radar-label" x={d.text.x} y={d.text.y} textAnchor={d.text.anchor}>{d.label}</text>}
         </g>
