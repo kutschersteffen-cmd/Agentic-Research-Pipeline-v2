@@ -23,7 +23,7 @@ from sqlalchemy.orm import defer
 from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import universe_key
-from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel
+from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentIndexStateModel, DocumentSectionModel
 from arp.db.session import transaction
 from arp.ingestion.intake import IntakeState, check_intake
 from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
@@ -179,8 +179,9 @@ def _read(upload_id: int) -> None:
         return
     text, page_breaks, spans = parse_file_to_text_with_pages(path)
     text = text.replace("\x00", " ")  # Postgres text cannot hold NUL
+    label = parser_version()  # read after the parse (a failed docling run falls back to pypdf) and kept: the index is keyed by it
     key, how = detect_company(text, page_breaks)
-    if not _step(upload_id, full_text=text, page_breaks=page_breaks, detected_company_id=key, detection=how):
+    if not _step(upload_id, full_text=text, page_breaks=page_breaks, detected_company_id=key, detection=how, parser_version=label):
         return
     try:
         settings = get_settings()
@@ -195,11 +196,13 @@ def _read(upload_id: int) -> None:
 
 
 def _source_doc(row: m.DeskUpload, spans=()) -> SourceDocument:
-    """The upload as an indexable document: a chat's own key as its company, so no company search finds it."""
+    """The upload as an indexable document: a chat's own key as its company, so no company search finds it. It keeps the
+    parser label it was read with; a row from before the label was stored takes the current one, which is then stored."""
+    row.parser_version = row.parser_version or parser_version()
     return SourceDocument(
         doc_id=f"{DOC_PREFIX}{row.id}", company_id=f"{CHAT_ONLY_PREFIX}{row.chat_id}", doc_type=DocType.OTHER,
         title=row.filename, full_text=row.full_text or "", page_breaks=row.page_breaks or [], table_spans=list(spans),
-        content_key=row.sha256, parser_version=parser_version())
+        content_key=row.sha256, parser_version=row.parser_version)
 
 
 READ_STOPPED = "Reading stopped. Upload the file again."
@@ -348,6 +351,7 @@ def _delete_upload(settings: Settings, upload_id: int) -> None:
         chunks = select(DocumentChunkModel.chunk_id).where(DocumentChunkModel.doc_id == doc_id)
         s.execute(delete(ChunkEmbeddingModel).where(ChunkEmbeddingModel.chunk_id.in_(chunks)))
         s.execute(delete(DocumentChunkModel).where(DocumentChunkModel.doc_id == doc_id))
+        s.execute(delete(DocumentIndexStateModel).where(DocumentIndexStateModel.doc_id == doc_id))
         used = exists().where(DocumentChunkModel.section_id == DocumentSectionModel.section_id)
         s.execute(delete(DocumentSectionModel).where(DocumentSectionModel.content_key == sha256, ~used))
     _remove_file(settings.desk_uploads_dir, Path(stored_path))
