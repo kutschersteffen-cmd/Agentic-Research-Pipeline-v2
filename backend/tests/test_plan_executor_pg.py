@@ -304,3 +304,37 @@ def test_executor_records_starting_then_running_before_finish(store, run_store):
     steps["extraction"] = Step(start, finish)
     assert run_plan(plan_id, store, steps, lambda c: True) == "done"
     assert seen == [("start", "starting", None), ("finish", "running", "r_2")]
+
+
+def test_an_edited_step_gets_a_new_launch_key(store):  # B2-C01: it must not find the run made before the edit
+    keys: list[str] = []
+
+    def start(launch_key, **params):
+        keys.append(launch_key)
+        return f"r_{len(keys)}"
+
+    steps = {"universe_build": Step(start, lambda run_id, **p: {"run_id": run_id, "companies": []}),
+             "extraction": Step(start, lambda run_id, **p: {"run_id": run_id, "companies": []})}
+    first = plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="green_capex"))
+    plan_id = store.create("brief", first)
+    store.approve(plan_id, "a")
+    assert run_plan(plan_id, store, steps, lambda c: True, poll_seconds=0.01) == "done"
+    store.update_script(plan_id, plan(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id="scope3")))
+    store.approve(plan_id, "a")
+    assert run_plan(plan_id, store, steps, lambda c: True, poll_seconds=0.01) == "done"
+    assert len(keys) == len(set(keys)) == 4 and keys[2].split(":")[2] == "v2"
+
+
+def test_a_cancel_between_the_read_and_the_start_stays(store, monkeypatch):  # B2-C12
+    plan_id = _approved(store)
+    real_calls = store.calls
+
+    def calls_then_cancel(pid):
+        out = real_calls(pid)
+        store.set_status(pid, "cancelled")  # lands after run_plan read the plan, before it marks it running
+        return out
+
+    monkeypatch.setattr(store, "calls", calls_then_cancel)
+    stubs = Stubs()
+    assert run_plan(plan_id, store, stubs.all(), lambda c: True) == "cancelled"
+    assert store.get(plan_id)["status"] == "cancelled" and stubs.started == []

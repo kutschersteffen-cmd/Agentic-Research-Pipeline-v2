@@ -344,8 +344,10 @@ class PortfolioStore:
     def append_observation(self, obs: DataPointObservation) -> None:
         self._append_jsonl(self.observations_path(obs.company_id, obs.field_id), json.loads(obs.model_dump_json()))
 
-    def load_field_observations(self, company_ids: Iterable[str], field_id: str) -> dict[str, list[DataPointObservation]]:
-        """`load_observations` of one field for many companies; a company without any is absent."""
+    def load_field_observations(self, company_ids: Iterable[str] | None, field_id: str) -> dict[str, list[DataPointObservation]]:
+        """`load_observations` of one field for many companies; a company without any is absent. None: every company that has any."""
+        if company_ids is None:
+            company_ids = [c for c, _f in self.list_observation_keys([field_id])]
         found = {cid: self.load_observations(cid, field_id) for cid in company_ids}
         return {cid: obs for cid, obs in found.items() if obs}
 

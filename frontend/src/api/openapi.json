@@ -8992,6 +8992,40 @@
     "title": "ClientExceptionList",
     "type": "object"
    },
+   "ClientMandate": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "label"
+    ],
+    "title": "ClientMandate",
+    "type": "object"
+   },
+   "ClientMandateList": {
+    "properties": {
+     "mandates": {
+      "items": {
+       "$ref": "#/components/schemas/ClientMandate"
+      },
+      "title": "Mandates",
+      "type": "array"
+     }
+    },
+    "required": [
+     "mandates"
+    ],
+    "title": "ClientMandateList",
+    "type": "object"
+   },
    "CloseRequest": {
     "properties": {
      "company_id": {
@@ -77810,6 +77844,28 @@
      }
     },
     "summary": "Get Mandates",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/mandates/clients": {
+   "get": {
+    "description": "The client mandates' ids and labels only: no holdings, no house build, so it answers at once after a data change.",
+    "operationId": "get_client_mandates_api_stewardship_mandates_clients_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClientMandateList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Client Mandates",
     "tags": [
      "stewardship"
     ]

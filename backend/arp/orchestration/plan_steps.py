@@ -231,7 +231,12 @@ def build_reviewed(run_store: RunStore):
             from arp.schemas.reporting import ReportStatus
             from arp.storage.factories import get_reporting_store
 
-            manifest = get_reporting_store().load_manifest(ref.removeprefix("report:"))
-            return manifest is not None and manifest.status != ReportStatus.STORYLINE_READY
+            report_id = ref.removeprefix("report:")
+            manifest = get_reporting_store().load_manifest(report_id)
+            if manifest is None:  # raised, the plan fails and says why; it would wait for ever otherwise
+                raise RuntimeError(f"report {report_id} was deleted")
+            if manifest.status == ReportStatus.FAILED:
+                raise RuntimeError(f"report {report_id} failed: {manifest.error or 'no reason given'}")
+            return manifest.status == ReportStatus.COMPLETED  # storyline approved and the deck built
         return not call.get("run_id") or not _has_pending_review(run_store, call["run_id"])
     return reviewed

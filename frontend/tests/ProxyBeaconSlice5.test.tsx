@@ -154,8 +154,8 @@ describe("split API calls", () => {
     vi.stubGlobal("fetch", vi.fn(async (req: Request) => {
       seen.push(`${req.method} ${new URL(req.url).pathname}${req.method === "POST" ? ` ${await req.text()}` : ""}`);
       const path = new URL(req.url).pathname;
-      const body = path.endsWith("/mandates")
-        ? { mandates: [{ mandate_id: "house", kind: "house" }, { mandate_id: "pfn", kind: "client" }] }
+      const body = path.endsWith("/mandates/clients")
+        ? { mandates: [{ mandate_id: "pfn", label: "Pension fund North" }] }  // the client mandates only: the house and the holdings are not read
         : path.endsWith("/exceptions") && req.method === "GET"
           ? { exceptions: [rule(), rule({ exception_id: "cexc_2", exception_type: "exclusion_list" })] }
           : rule();

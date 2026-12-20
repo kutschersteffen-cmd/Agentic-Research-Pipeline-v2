@@ -314,3 +314,24 @@ def _save_disable_then_run(s, store):
         config.last_run_id = "run-x"
 
     return run
+
+
+async def test_a_restart_waits_for_the_rest_of_the_interval(tmp_path, monkeypatch):  # B2-D03
+    store = FakeScheduleStore()
+    first = _Scheduler(_settings(tmp_path), store=store)
+    first._write(CalibrationScheduleConfig(enabled=True))
+    await first._run_scheduled()  # a run is recorded for every worker
+    sleeps = []
+
+    async def fake_sleep(seconds):
+        sleeps.append(seconds)
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    with pytest.raises(asyncio.CancelledError):
+        await _Scheduler(_settings(tmp_path), store=store)._tick(3600)  # the restarted worker
+    assert 3500 < sleeps[0] <= 3600
+
+    with pytest.raises(asyncio.CancelledError):  # a schedule that never ran starts after 5 s, as before
+        await _Scheduler(_settings(tmp_path), store=FakeScheduleStore())._tick(3600)
+    assert sleeps[1] == 5
