@@ -30,6 +30,8 @@ describe("StewardWorkflow head", () => {
     setup("sample");
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("StewardIQ / Drafting");
+    expect(container.querySelector("section.st-meridian")).toBeTruthy();
+    expect(container.querySelector("header.scr-head")).toBeTruthy();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
     expect(container.querySelector("header")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
