@@ -385,7 +385,7 @@ export const api = {
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
   autofillRfp: (id: number, includeLiveStewardship = false) =>
     request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
-  syncDwsStewardshipLibrary: () =>
+  syncStewardshipLibrary: () =>
     request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>

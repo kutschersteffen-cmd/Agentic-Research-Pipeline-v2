@@ -108,13 +108,13 @@ describe("Agent SSE Streaming (frontend)", () => {
           chat={makeChat({
             asking: "What is our stance on Big Tech?",
             streamStatus: "Reading query stewardship brief…",
-            streamText: "## Bottom Line\nDWS cast 18 against votes.",
+            streamText: "## Bottom Line\nAM cast 18 against votes.",
           })}
         />
       </QueryClientProvider>,
     );
     expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
-    expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
+    expect(screen.getByText(/AM cast 18 against votes/)).toBeTruthy();
   });
 
   it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {

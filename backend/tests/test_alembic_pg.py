@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0028_vds_voting_analytics"
+HEAD_REV = "0029_vds_neutral_vote_column"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0027_ontology_action_logs"
+    assert head_script.down_revision == "0028_vds_voting_analytics"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
@@ -585,3 +585,31 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
     finally:
         engine.dispose()
         rebuild_database(pg)
+
+
+def test_0029_vds_vote_column_renamed_and_roundtrips_with_data(pg):
+    """0029 renames vds_ballot_items.dws_vote to house_vote (index follows), drops the 4585 default, and is re-runnable."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        def cols(table):
+            return {c["name"]: c for c in inspect(engine).get_columns(table)}
+
+        assert "house_vote" in cols("vds_ballot_items") and "dws_vote" not in cols("vds_ballot_items")
+        assert cols("vds_funds")["customer_id"]["default"] is None
+        command.downgrade(cfg, "0028_vds_voting_analytics")
+        assert "dws_vote" in cols("vds_ballot_items") and "house_vote" not in cols("vds_ballot_items")
+        assert "4585" in cols("vds_meetings")["customer_id"]["default"]
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO vds_ballot_items (meeting_id, year, proposal_text, dws_vote) VALUES (1, 2025, 'p', 'For')"))
+            conn.execute(text(
+                "INSERT INTO rfp_library_entries (question, answer, source_file, approved_on, review_by, has_figures) "
+                "VALUES ('q', 'a', 'D' || 'WS Stewardship Statement', now(), now(), false), ('q2', 'a2', 'AM Stewardship Statement', now(), now(), false)"
+            ))
+        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "head")  # a second run changes nothing
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT house_vote FROM vds_ballot_items")).scalar_one() == "For"
+            assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
+    finally:
+        engine.dispose()

@@ -247,3 +247,13 @@ def test_demo_seed_reset_restores_pending(head_db, db):  # demo rehearsal: ratif
         items = [i for i in queue(session, "all")["items"] if "tridemo_" in i["id"]]
     assert sum(i["status"] == "pending" for i in items) == 4
     assert _one(db, "SELECT count(*) FROM stw_validation_events WHERE assessment_id LIKE 'tridemo%'") == (0,)
+
+
+def test_broken_commitment_four_eyes_checks_who_declared_it_missed(db):  # audit B2-G09
+    with db.begin() as conn:
+        conn.exec_driver_sql("UPDATE stw_commitments SET validated_by = 'approver1' WHERE commitment_id = 'tri_cm1'")
+    item = next(i for i in _as("analyst1", "analyst").get("/api/stewardship/triage").json()["items"] if i["id"] == "commitment:tri_cm1")
+    assert item["proposed_by"] == "approver1"
+    r = _as("approver1").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""})
+    assert (r.status_code, r.json()["detail"]) == (403, "Four-eyes rule: broken commitment confirmation needs an approver who is not an author")
+    assert _as("approver2").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""}).status_code == 200

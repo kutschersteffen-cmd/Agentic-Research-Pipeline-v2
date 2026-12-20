@@ -204,3 +204,16 @@ def test_committed_csvs_against_management_vote_abstain_ac7_ac8(run, pg):
         npx = select(func.count()).select_from(VoteDecisionModel).where(VoteDecisionModel.source == "npx_urth_demo")
         assert s.scalar(npx.where(VoteDecisionModel.against_management.is_(True))) == 1894
         assert s.scalar(npx.where(VoteDecisionModel.vote == "abstain", VoteDecisionModel.against_management.is_not(None))) == 0
+
+
+def test_edited_csv_rewrites_decisions_whose_line_shifted(run, pg, tmp_path):  # audit B2-G11
+    src = (FIXTURE / "fixture.csv").read_text(encoding="utf-8").splitlines(keepends=True)
+    (tmp_path / "fixture.csv").write_text("".join(src), encoding="utf-8")
+    assert run(tmp_path).exit_code == 0
+    # drop line 3 (the Say-on-Pay AGAINST vote): every later line moves up by one
+    (tmp_path / "fixture.csv").write_text("".join(src[:2] + src[3:]), encoding="utf-8")
+    res = run(tmp_path)
+    assert res.exit_code == 0, res.output
+    with transaction(pg) as s:
+        by_ext = {d.external_id: (d.vote_label, d.shares_voted) for d in s.scalars(select(VoteDecisionModel))}
+    assert by_ext["fixture.csv:3"] == ("FOR", 600)  # was the AGAINST row; line 3 is now the first Bini Smaghi row

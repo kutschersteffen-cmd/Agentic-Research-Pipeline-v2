@@ -19639,13 +19639,6 @@
       "title": "Countries",
       "type": "array"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "fund_families": {
       "items": {
        "type": "string"
@@ -19658,6 +19651,13 @@
        "$ref": "#/components/schemas/FundOptionOut"
       },
       "title": "Funds",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "meeting_types": {
@@ -19701,7 +19701,7 @@
      "countries",
      "meeting_types",
      "fund_families",
-     "dws_votes",
+     "house_votes",
      "policy_clauses"
     ],
     "title": "FilterOptionsOut",
@@ -19739,13 +19739,6 @@
       "title": "Countries",
       "type": "array"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "esg_pillars": {
       "items": {
        "type": "string"
@@ -19776,6 +19769,13 @@
        "type": "integer"
       },
       "title": "Fund Ids",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "meeting_types": {
@@ -33652,13 +33652,13 @@
       "title": "Country",
       "type": "string"
      },
-     "dws_vote": {
-      "title": "Dws Vote",
-      "type": "string"
-     },
      "esg_pillar": {
       "default": "G",
       "title": "Esg Pillar",
+      "type": "string"
+     },
+     "house_vote": {
+      "title": "House Vote",
       "type": "string"
      },
      "id": {
@@ -33732,7 +33732,7 @@
      "item_number",
      "proposal_text",
      "mgmt_rec",
-     "dws_vote",
+     "house_vote",
      "voted_against_mgmt",
      "policy_clause",
      "rationale"
@@ -35148,7 +35148,7 @@
     "type": "object"
    },
    "QueryVdsVotingRequest": {
-    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).",
+    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record).",
     "properties": {
      "against_only": {
       "default": false,
@@ -35185,13 +35185,6 @@
       "title": "Dimension",
       "type": "string"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "esg_pillars": {
       "items": {
        "type": "string"
@@ -35211,6 +35204,13 @@
        "type": "integer"
       },
       "title": "Fund Ids",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "limit": {
@@ -48834,14 +48834,14 @@
    },
    "TimelineDissentOut": {
     "properties": {
-     "dws_vote": {
-      "default": "",
-      "title": "Dws Vote",
-      "type": "string"
-     },
      "esg_pillar": {
       "default": "G",
       "title": "Esg Pillar",
+      "type": "string"
+     },
+     "house_vote": {
+      "default": "",
+      "title": "House Vote",
       "type": "string"
      },
      "item_number": {
@@ -53820,7 +53820,7 @@
        "esg_pillar",
        "sponsor",
        "proposal_category",
-       "dws_vote",
+       "house_vote",
        "policy_clause",
        "company_name",
        "voting_policy"
@@ -53959,7 +53959,7 @@
        "esg_pillar",
        "sponsor",
        "proposal_category",
-       "dws_vote",
+       "house_vote",
        "policy_clause",
        "company_name",
        "voting_policy"
@@ -73823,7 +73823,7 @@
   },
   "/api/rfp/library/sync-stewardship": {
    "post": {
-    "description": "Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
+    "description": "Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
     "operationId": "sync_stewardship_library_api_rfp_library_sync_stewardship_post",
     "responses": {
      "200": {
@@ -76472,7 +76472,7 @@
   },
   "/api/semantic/query/vds-benchmarks": {
    "post": {
-    "description": "ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.",
+    "description": "ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics.",
     "operationId": "query_vds_benchmarks",
     "requestBody": {
      "content": {

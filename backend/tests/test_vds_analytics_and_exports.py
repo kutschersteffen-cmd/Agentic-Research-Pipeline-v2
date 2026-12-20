@@ -41,8 +41,8 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
     (tmp_path / "funds.json").write_text(
         json.dumps({
             "data": [
-                {"fundID": 101, "fundName": "DWS Akkumula", "FundFamilyID": 454, "FundFamilyName": "DWS Investment GmbH public funds"},
-                {"fundID": 202, "fundName": "Xtrackers Stoxx Europe 600", "FundFamilyID": 456, "FundFamilyName": "DWS Investment S.A., Lux."},
+                {"fundID": 101, "fundName": "Alpha Growth", "FundFamilyID": 454, "FundFamilyName": "Alpha Asset Management public funds"},
+                {"fundID": 202, "fundName": "Xtrackers Stoxx Europe 600", "FundFamilyID": 456, "FundFamilyName": "Beta Funds S.A., Lux."},
             ]
         }),
         encoding="utf-8",
@@ -60,7 +60,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "MeetingDate": "2025-05-15 00:00:00.0",
                     "RecordDate": "2025-04-24 00:00:00.0",
                     "MeetingType": "Annual",
-                    "VotingPolicy": "DWS (ISS) Intl. Stocks",
+                    "VotingPolicy": "House (ISS) Intl. Stocks",
                 },
             ]
         }),
@@ -79,7 +79,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "MeetingDate": "2026-03-25 00:00:00.0",
                     "RecordDate": "2026-03-13 00:00:00.0",
                     "MeetingType": "Annual",
-                    "VotingPolicy": "DWS (ISS) Intl. Stocks",
+                    "VotingPolicy": "House (ISS) Intl. Stocks",
                 },
                 {
                     "meetingid": 6001,
@@ -91,7 +91,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "MeetingDate": "2026-03-25 00:00:00.0",
                     "RecordDate": "2026-03-13 00:00:00.0",
                     "MeetingType": "Annual",
-                    "VotingPolicy": "DWS (ISS) Intl. Stocks",
+                    "VotingPolicy": "House (ISS) Intl. Stocks",
                 },
             ]
         }),
@@ -105,7 +105,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "item_number": "7",
                     "proposal_text": "Accept Financial Statements",
                     "mgmt_rec": "For",
-                    "dws_vote": "For",
+                    "house_vote": "For",
                     "voted_against_mgmt": False,
                     "rationale": "",
                 },
@@ -113,7 +113,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "item_number": "9",
                     "proposal_text": "=SUM(1,1) Approve Discharge of Board",
                     "mgmt_rec": "For",
-                    "dws_vote": "Against",
+                    "house_vote": "Against",
                     "voted_against_mgmt": True,
                     "rationale": "Against - 1.2.8. Bundled discharge is not supported.",
                 },
@@ -121,7 +121,7 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
                     "item_number": "14",
                     "proposal_text": "Approve Remuneration of Auditors",
                     "mgmt_rec": "For",
-                    "dws_vote": "Against",
+                    "house_vote": "Against",
                     "voted_against_mgmt": True,
                     "rationale": "Against - 3.2.8. Audit firm tenure exceeds threshold.",
                 },
@@ -135,14 +135,14 @@ def _seed_sample_vds_dir(tmp_path: Path) -> Path:
 def test_ingest_idempotent_and_analytics_queries(tmp_path: Path) -> None:
     data_dir = _seed_sample_vds_dir(tmp_path)
     with _make_sqlite_session() as s:
-        summary = vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], purge_legacy=False)
+        summary = vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], customer_id=1)
         assert summary["funds"] == 2
         assert summary["meetings_by_year"] == {2025: 1, 2026: 1}
         assert summary["meeting_funds_by_year"] == {2025: 1, 2026: 2}
         assert summary["ballot_items_by_year"] == {2026: 3}
 
         # Re-ingest must be idempotent
-        summary2 = vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], purge_legacy=False)
+        summary2 = vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], customer_id=1)
         assert summary2["funds"] == 2
         assert len(list(s.scalars(select(VdsMeetingModel)))) == 2
 
@@ -178,7 +178,7 @@ def test_ingest_idempotent_and_analytics_queries(tmp_path: Path) -> None:
 def test_exports_excel_pptx_docx_pdf(tmp_path: Path) -> None:
     data_dir = _seed_sample_vds_dir(tmp_path)
     with _make_sqlite_session() as s:
-        vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], purge_legacy=False)
+        vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], customer_id=1)
         dash = dict(vds_dashboards.BUILTIN_DASHBOARDS[0])
         bundle = vds_exports.collect_export_bundle(s, dash, vds_analytics.VotingFilter())
 
@@ -222,7 +222,7 @@ def test_exports_excel_pptx_docx_pdf(tmp_path: Path) -> None:
 def test_sectors_baskets_repeat_offenders_and_split_votes(tmp_path: Path) -> None:
     data_dir = _seed_sample_vds_dir(tmp_path)
     with _make_sqlite_session() as s:
-        vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], purge_legacy=False)
+        vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], customer_id=1)
 
         opts = vds_analytics.get_filter_options(s)
         assert "Technology" in opts["sectors"]
@@ -242,15 +242,15 @@ def _seed_multi_year_vds_session(s: Session) -> None:
     from datetime import date
 
     s.add_all([
-        VdsFundModel(fund_id=101, fund_name="DWS Akkumula", fund_family_id=454, fund_family_name="DWS Investment GmbH"),
-        VdsFundModel(fund_id=202, fund_name="Xtrackers Stoxx 600", fund_family_id=456, fund_family_name="DWS Investment S.A."),
+        VdsFundModel(fund_id=101, fund_name="Alpha Growth", fund_family_id=454, fund_family_name="Alpha Asset Management", customer_id=1),
+        VdsFundModel(fund_id=202, fund_name="Xtrackers Stoxx 600", fund_family_id=456, fund_family_name="Beta Funds S.A.", customer_id=1),
     ])
     meetings = [
-        VdsMeetingModel(meeting_id=7001, year=2024, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2024, 4, 12), meeting_type="Annual", voting_policy="DWS Intl", fund_count=2),
-        VdsMeetingModel(meeting_id=7002, year=2025, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2025, 4, 10), meeting_type="Annual", voting_policy="DWS Intl", fund_count=2),
-        VdsMeetingModel(meeting_id=7003, year=2026, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2026, 3, 31), meeting_type="Annual", voting_policy="DWS Intl", fund_count=2),
-        VdsMeetingModel(meeting_id=7004, year=2025, company_name="Microsoft Corporation", ticker="MSFT", security_id="US5949181045", country="USA", meeting_date=date(2025, 12, 5), meeting_type="Annual", voting_policy="DWS US", fund_count=1),
-        VdsMeetingModel(meeting_id=7005, year=2026, company_name="Microsoft Corporation", ticker="MSFT", security_id="US5949181045", country="USA", meeting_date=date(2026, 12, 4), meeting_type="Annual", voting_policy="DWS US", fund_count=1),
+        VdsMeetingModel(meeting_id=7001, year=2024, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2024, 4, 12), meeting_type="Annual", voting_policy="House Intl", fund_count=2, customer_id=1),
+        VdsMeetingModel(meeting_id=7002, year=2025, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2025, 4, 10), meeting_type="Annual", voting_policy="House Intl", fund_count=2, customer_id=1),
+        VdsMeetingModel(meeting_id=7003, year=2026, company_name="UniCredit SpA", ticker="UCG", security_id="IT0005239360", country="Italy", meeting_date=date(2026, 3, 31), meeting_type="Annual", voting_policy="House Intl", fund_count=2, customer_id=1),
+        VdsMeetingModel(meeting_id=7004, year=2025, company_name="Microsoft Corporation", ticker="MSFT", security_id="US5949181045", country="USA", meeting_date=date(2025, 12, 5), meeting_type="Annual", voting_policy="House US", fund_count=1, customer_id=1),
+        VdsMeetingModel(meeting_id=7005, year=2026, company_name="Microsoft Corporation", ticker="MSFT", security_id="US5949181045", country="USA", meeting_date=date(2026, 12, 4), meeting_type="Annual", voting_policy="House US", fund_count=1, customer_id=1),
     ]
     s.add_all(meetings)
     s.add_all([
@@ -264,19 +264,19 @@ def _seed_multi_year_vds_session(s: Session) -> None:
     ])
     ballots = [
         # UniCredit 2024, 2025, 2026 — persistent Say on Pay (§2.1.1) + Board Independence (§1.2.8) + FOR items
-        VdsBallotItemModel(meeting_id=7001, year=2024, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7001, year=2024, item_number="2", proposal_text="Approve 2024 Remuneration Policy", mgmt_rec="For", dws_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Variable pay cap exceeded."),
-        VdsBallotItemModel(meeting_id=7002, year=2025, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7002, year=2025, item_number="2", proposal_text="Approve 2025 Remuneration Policy", mgmt_rec="For", dws_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Variable pay cap still exceeded."),
-        VdsBallotItemModel(meeting_id=7003, year=2026, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7003, year=2026, item_number="2", proposal_text="Approve 2026 Remuneration Policy", mgmt_rec="For", dws_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Persistent remuneration cap breach."),
+        VdsBallotItemModel(meeting_id=7001, year=2024, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7001, year=2024, item_number="2", proposal_text="Approve 2024 Remuneration Policy", mgmt_rec="For", house_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Variable pay cap exceeded."),
+        VdsBallotItemModel(meeting_id=7002, year=2025, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7002, year=2025, item_number="2", proposal_text="Approve 2025 Remuneration Policy", mgmt_rec="For", house_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Variable pay cap still exceeded."),
+        VdsBallotItemModel(meeting_id=7003, year=2026, item_number="1", proposal_text="Approve Financial Statements", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Financial Statements", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7003, year=2026, item_number="2", proposal_text="Approve 2026 Remuneration Policy", mgmt_rec="For", house_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Say on Pay / Remuneration", policy_clause="2.1.1", rationale="Against - 2.1.1. Persistent remuneration cap breach."),
         # Microsoft 2025 & 2026 — AI Governance & Climate + Board Independence (>= 5 votable items for peer ranking)
-        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="1", proposal_text="Elect Director A", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="2", proposal_text="Elect Director B", mgmt_rec="For", dws_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause="1.2.8", rationale="Against - 1.2.8. Board independence."),
-        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="3", proposal_text="Report on AI Governance & Oversight Risks", mgmt_rec="Against", dws_vote="For", voted_against_mgmt=True, esg_pillar="S", sponsor="Shareholder", proposal_category="Shareholder Proposal", policy_clause="4.1.2", rationale="For - 4.1.2. AI transparency."),
-        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="1", proposal_text="Elect Director A", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="2", proposal_text="Approve Climate Transition Plan", mgmt_rec="For", dws_vote="For", voted_against_mgmt=False, esg_pillar="E", sponsor="Management", proposal_category="Climate Transition Plan", policy_clause=None, rationale=""),
-        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="3", proposal_text="Report on Artificial Intelligence Risk Oversight", mgmt_rec="Against", dws_vote="For", voted_against_mgmt=True, esg_pillar="S", sponsor="Shareholder", proposal_category="Shareholder Proposal", policy_clause="4.1.2", rationale="For - 4.1.2. AI governance."),
+        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="1", proposal_text="Elect Director A", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="2", proposal_text="Elect Director B", mgmt_rec="For", house_vote="Against", voted_against_mgmt=True, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause="1.2.8", rationale="Against - 1.2.8. Board independence."),
+        VdsBallotItemModel(meeting_id=7004, year=2025, item_number="3", proposal_text="Report on AI Governance & Oversight Risks", mgmt_rec="Against", house_vote="For", voted_against_mgmt=True, esg_pillar="S", sponsor="Shareholder", proposal_category="Shareholder Proposal", policy_clause="4.1.2", rationale="For - 4.1.2. AI transparency."),
+        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="1", proposal_text="Elect Director A", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="G", sponsor="Management", proposal_category="Board & Directors", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="2", proposal_text="Approve Climate Transition Plan", mgmt_rec="For", house_vote="For", voted_against_mgmt=False, esg_pillar="E", sponsor="Management", proposal_category="Climate Transition Plan", policy_clause=None, rationale=""),
+        VdsBallotItemModel(meeting_id=7005, year=2026, item_number="3", proposal_text="Report on Artificial Intelligence Risk Oversight", mgmt_rec="Against", house_vote="For", voted_against_mgmt=True, esg_pillar="S", sponsor="Shareholder", proposal_category="Shareholder Proposal", policy_clause="4.1.2", rationale="For - 4.1.2. AI governance."),
     ]
     s.add_all(ballots)
     s.commit()
@@ -294,12 +294,12 @@ def test_company_timeline_peers_regional_and_filters() -> None:
             sectors=("Financials", "Technology"),
             company_basket="Big Tech (Mag 7)",
             meeting_types=("Annual",),
-            fund_families=("DWS Investment GmbH",),
+            fund_families=("Alpha Asset Management",),
             fund_ids=(101,),
             esg_pillars=("E", "S", "G"),
             sponsors=("Management", "Shareholder"),
             proposal_categories=("Board & Directors", "Say on Pay / Remuneration", "Shareholder Proposal"),
-            dws_votes=("For", "Against"),
+            house_votes=("For", "Against"),
             policy_clauses=("1.2.8", "2.1.1", "4.1.2"),
             search="Microsoft",
         )

@@ -66,7 +66,7 @@ async def test_stream_agent_turn_emits_status_delta_and_done(monkeypatch) -> Non
     monkeypatch.setattr(
         agent_router,
         "run_read",
-        lambda *_a, **_kw: {"status": "done", "result": {"answer_text": "DWS opposes unequal voting rights."}},
+        lambda *_a, **_kw: {"status": "done", "result": {"answer_text": "AM opposes unequal voting rights."}},
     )
     req = agent_router.AgentTurnRequest(question="What is our stance on Big Tech?", context={"workspace": "stewardiq"})
     resp = await agent_router.stream_agent_turn(
@@ -90,7 +90,7 @@ async def test_stream_agent_turn_emits_status_delta_and_done(monkeypatch) -> Non
     assert names[-1] == "done"
     done_payload = events[-1][1]
     assert done_payload["route"] == "read"
-    assert done_payload["result"]["answer_text"] == "DWS opposes unequal voting rights."
+    assert done_payload["result"]["answer_text"] == "AM opposes unequal voting rights."
     assert len(store.added) == 1
 
 

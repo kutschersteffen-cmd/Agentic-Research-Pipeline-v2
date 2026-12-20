@@ -150,7 +150,7 @@ async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches
             "id": "exp-1",
             "status": "done",
             "result": [{"issuer": "Alphabet", "vote": "FOR"}],
-            "narrative": "## Bottom Line\nDWS cast 18 AGAINST votes.",
+            "narrative": "## Bottom Line\nAM cast 18 AGAINST votes.",
             "narrative_unverified": [],
         }
 
@@ -160,6 +160,6 @@ async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches
         max_turns=3, skill=matched,
     )
     assert out["status"] == "done"
-    assert out["narrative"] == "## Bottom Line\nDWS cast 18 AGAINST votes."
+    assert out["narrative"] == "## Bottom Line\nAM cast 18 AGAINST votes."
     assert out["narrative_unverified"] == []
 

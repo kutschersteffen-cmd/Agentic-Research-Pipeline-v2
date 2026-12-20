@@ -67,7 +67,7 @@ CATEGORIES: tuple[_Category, ...] = (
     ),
     _Category(
         "broken_commitment", "Broken commitment", "commitment", "broken commitment confirmation", "Broken commitment",
-        "x.commitment_id AS raw_id, x.engagement_id, x.text AS detail, x.recorded_by AS proposed_by, "
+        "x.commitment_id AS raw_id, x.engagement_id, x.text AS detail, COALESCE(x.validated_by, x.recorded_by) AS proposed_by, "
         "x.verified_by AS ratified_by, x.verified_by IS NULL AS pending, "
         + _ISSUER.format(table="stw_commitments"),
         "x.status IN ('Broken', 'missed')",

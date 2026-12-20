@@ -243,7 +243,7 @@ class QueryVotesRequest(BaseModel):
 
 
 class QueryVdsVotingRequest(BaseModel):
-    """ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record)."""
+    """ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record)."""
 
     view: Literal["overview", "widget", "proposals", "repeat_offenders", "split_votes"] = "overview"
     years: list[int] = Field(default_factory=list)
@@ -257,7 +257,7 @@ class QueryVdsVotingRequest(BaseModel):
     esg_pillars: list[str] = Field(default_factory=list)
     sponsors: list[str] = Field(default_factory=list)
     proposal_categories: list[str] = Field(default_factory=list)
-    dws_votes: list[str] = Field(default_factory=list)
+    house_votes: list[str] = Field(default_factory=list)
     policy_clauses: list[str] = Field(default_factory=list)
     against_only: bool = False
     search: str = ""
@@ -1050,7 +1050,7 @@ def query_vds_voting(req: QueryVdsVotingRequest, principal: Principal) -> QueryV
         "esg_pillars": req.esg_pillars,
         "sponsors": req.sponsors,
         "proposal_categories": req.proposal_categories,
-        "dws_votes": req.dws_votes,
+        "house_votes": req.house_votes,
         "policy_clauses": req.policy_clauses,
         "against_only": req.against_only,
         "search": req.search,

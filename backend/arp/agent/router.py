@@ -104,10 +104,10 @@ _FORMAT_SUFFIX_RE = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNOREC
 _VOICE_RE = re.compile(r"\b(voice\s+ledger|fir\s+voice|voice\s+classif|l3\+|influence\s+level)\b", re.IGNORECASE)
 _VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:history|record|rationale|summary)|against\s+management|abstimmungs)\b", re.IGNORECASE)
 _ENG_RE = re.compile(r"\b(engag(?:ed|ement)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
-_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
+_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline))\b", re.IGNORECASE)
 _VDS_ANALYTICAL_RE = re.compile(
     r"(§\d|\b(big\s+tech|mag\s*7|european\s+banks|dax\s*40|energy\s+majors|repeat\s+offend|consecutive\s+year|"
-    r"remediat|years?\s+in\s+a\s+row|split[\s-]vot|vote\s+differently|legal\s+entit|dws\s+investment\s+s\.?a\.?|"
+    r"remediat|years?\s+in\s+a\s+row|split[\s-]vot|vote\s+differently|legal\s+entit|"
     r"peer\s+(?:bench|group|median|perform)|worst\s+and\s+best|best\s+and\s+worst|emerging\s+(?:topic|theme)|"
     r"regional\s+(?:diverg|compar|bench)|board\s+independence|say[\s-]on[\s-]pay|climate\s+transition|"
     r"shareholder\s+proposal|esg\s+pillar|guideline|timeline|equity\s+position|proxydesk)\b)",

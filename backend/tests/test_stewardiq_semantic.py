@@ -181,7 +181,7 @@ class _FakeStewardship:
                                        "risk_title": "Dual-class share structures & AI governance", "materiality_level": "high"}],
             "rfp_library_entries": [{"id": 101, "question": "What is our stance on shareholder rights?",
                                      "answer": "We strongly support the one share, one vote principle.",
-                                     "source_file": "DWS Stewardship Statement", "source_location": "Shareholder Rights",
+                                     "source_file": "AM Stewardship Statement", "source_location": "Shareholder Rights",
                                      "approved_on": "2026-01-15", "review_by": "2027-01-15", "stale": False}],
             "document_passages": [{"source": "document_chunk", "doc_id": "policy_2026", "doc_type": "policy",
                                    "heading": "Section 4.2 Dual-Class Shares", "page": 14,
@@ -276,7 +276,7 @@ def test_query_stewardship_policy_returns_hybrid_structured_and_document_passage
     assert res.programmes[0]["programme_id"] == "gov_tech"
     assert res.expectations[0]["title"] == "One Share One Vote"
     assert res.sector_material_risks[0]["sector_code"] == "Technology"
-    assert res.rfp_library_entries[0]["source_file"] == "DWS Stewardship Statement"
+    assert res.rfp_library_entries[0]["source_file"] == "AM Stewardship Statement"
     assert res.document_passages[0]["doc_id"] == "policy_2026"
     assert res.document_passages[0]["page"] == 14
 
@@ -398,7 +398,7 @@ def _make_fake_stewardship_session():
         )],
         "rfp_library_entries": [SimpleNamespace(
             id=1, question="Stance on dual-class?", answer="One share one vote.", tags=["governance"],
-            source_file="DWS Stewardship Statement", source_location="S4",
+            source_file="AM Stewardship Statement", source_location="S4",
             approved_on=date(2026, 1, 1), review_by=date(2027, 1, 1),
         )],
         "vote_documents": [SimpleNamespace(

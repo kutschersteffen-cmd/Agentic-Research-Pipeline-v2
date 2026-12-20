@@ -497,7 +497,7 @@ class PostgresStewardshipSource:
         region: str | None = None,
         limit: int = 12,
     ) -> dict[str, Any]:
-        """ProxyDesk ISS VDS benchmarks: single-company multi-year timeline + DWS equity holdings,
+        """ProxyDesk ISS VDS benchmarks: single-company multi-year timeline + equity holdings,
         sector/region peer benchmark (best & worst performers), and regional/sector divergence + emerging topics."""
         import arp.domains.stewardiq.vds_analytics as va
 
@@ -593,7 +593,7 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _load_rfp_library_entries(s, query: str | None, limit: int) -> list[dict[str, Any]]:
-    """Compliance-approved RFP library Q&As (e.g. DWS Stewardship Statement) matching the policy query."""
+    """Compliance-approved RFP library Q&As (e.g. AM Stewardship Statement) matching the policy query."""
     today = datetime.now(UTC).date()
     rows: list[dict[str, Any]] = []
     stmt = (

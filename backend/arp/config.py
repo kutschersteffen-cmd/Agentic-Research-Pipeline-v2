@@ -157,6 +157,11 @@ class Settings(BaseSettings):
     qa_audit_path: Path | None = Field(default=None, description="Q&A audit log; defaults to portfolios_dir/qa_audit.jsonl.")
     documents_dir: Path = Field(default=REPO_ROOT / "data" / "documents")
     xbrl_dir: Path = Field(default=REPO_ROOT / "data" / "xbrl")
+    vds_customer_id: int | None = Field(
+        default=None,
+        description="ISS customer id of the Vote Disclosure Service export, ARP_VDS_CUSTOMER_ID. `scripts/ingest_vds.py` "
+        "writes it on every fund and meeting row and shows it in the voting exports.",
+    )
     esg_api_base_url: str | None = Field(  # corporate ESG provider; ARP_ESG_API_URL (or ARP_ESG_API_BASE_URL)
         default=None,
         validation_alias=AliasChoices("ARP_ESG_API_URL", "ARP_ESG_API_BASE_URL"),

@@ -50,10 +50,10 @@ const SAMPLE_PROPOSALS: ProposalRowOut[] = [
     sponsor: "Management",
     proposal_category: "Say on Pay / Remuneration",
     mgmt_rec: "For",
-    dws_vote: "Against",
+    house_vote: "Against",
     voted_against_mgmt: true,
     policy_clause: "2.1.1",
-    rationale: "Variable pay cap remains outside DWS guidelines.",
+    rationale: "Variable pay cap remains outside guidelines.",
   },
   {
     id: 2,
@@ -70,10 +70,10 @@ const SAMPLE_PROPOSALS: ProposalRowOut[] = [
     sponsor: "Management",
     proposal_category: "Board & Directors",
     mgmt_rec: "For",
-    dws_vote: "Withhold",
+    house_vote: "Withhold",
     voted_against_mgmt: true,
     policy_clause: "1.2.8",
-    rationale: "Board independence below DWS threshold.",
+    rationale: "Board independence below our threshold.",
   },
   {
     id: 3,
@@ -90,7 +90,7 @@ const SAMPLE_PROPOSALS: ProposalRowOut[] = [
     sponsor: "Shareholder",
     proposal_category: "Climate & Transition",
     mgmt_rec: "Against",
-    dws_vote: "For",
+    house_vote: "For",
     voted_against_mgmt: false,
     policy_clause: "",
     rationale: "",
@@ -121,7 +121,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
       {
         item_number: "4",
         proposal_text: "Approve 2024 Remuneration Policy",
-        dws_vote: "Against",
+        house_vote: "Against",
         esg_pillar: "G",
         proposal_category: "Say on Pay / Remuneration",
         policy_clause: "2.1.1",
@@ -133,7 +133,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "1",
         proposal_text: "Approve Financial Statements",
         mgmt_rec: "For",
-        dws_vote: "For",
+        house_vote: "For",
         voted_against_mgmt: false,
         esg_pillar: "G",
         sponsor: "Management",
@@ -148,7 +148,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "4",
         proposal_text: "Approve 2024 Remuneration Policy",
         mgmt_rec: "For",
-        dws_vote: "Against",
+        house_vote: "Against",
         voted_against_mgmt: true,
         esg_pillar: "G",
         sponsor: "Management",
@@ -163,7 +163,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "5",
         proposal_text: "Elect Board Director A",
         mgmt_rec: "For",
-        dws_vote: "Against",
+        house_vote: "Against",
         voted_against_mgmt: true,
         esg_pillar: "G",
         sponsor: "Management",
@@ -199,11 +199,11 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
       {
         item_number: "3",
         proposal_text: "Approve 2026 Remuneration Policy",
-        dws_vote: "Against",
+        house_vote: "Against",
         esg_pillar: "G",
         proposal_category: "Say on Pay / Remuneration",
         policy_clause: "2.1.1",
-        rationale: "Variable pay cap still outside DWS guidelines.",
+        rationale: "Variable pay cap still outside guidelines.",
       },
     ],
     agenda: [
@@ -211,7 +211,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "1",
         proposal_text: "Approve Financial Statements",
         mgmt_rec: "For",
-        dws_vote: "For",
+        house_vote: "For",
         voted_against_mgmt: false,
         esg_pillar: "G",
         sponsor: "Management",
@@ -226,13 +226,13 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "3",
         proposal_text: "Approve 2026 Remuneration Policy",
         mgmt_rec: "For",
-        dws_vote: "Against",
+        house_vote: "Against",
         voted_against_mgmt: true,
         esg_pillar: "G",
         sponsor: "Management",
         proposal_category: "Say on Pay / Remuneration",
         policy_clause: "2.1.1",
-        rationale: "Variable pay cap still outside DWS guidelines.",
+        rationale: "Variable pay cap still outside guidelines.",
         topic_key: "Say on Pay",
         repeat_item_years: [2024, 2026],
         repeat_reason_years: [2024, 2026],
@@ -241,7 +241,7 @@ const SAMPLE_EVENTS: CompanyTimelineEventOut[] = [
         item_number: "5",
         proposal_text: "Elect Board Director B",
         mgmt_rec: "For",
-        dws_vote: "Against",
+        house_vote: "Against",
         voted_against_mgmt: true,
         esg_pillar: "G",
         sponsor: "Management",
@@ -346,7 +346,7 @@ const SAMPLE_REPEAT: RepeatOffendersOut = {
       years: [2024, 2025, 2026],
       latest_year: 2026,
       status: "Persistent",
-      latest_rationale: "Variable pay cap still outside DWS guidelines.",
+      latest_rationale: "Variable pay cap still outside guidelines.",
     },
     {
       company_name: "Siemens AG",
@@ -375,7 +375,7 @@ const SAMPLE_SPLITS: SplitVotesOut = {
       proposal_text: "Sustainability & Climate Progress Report",
       policy_clause: "1.1.1.b",
       rationale: "Mandate override.",
-      votes_by_entity: { "DWS Investment GmbH": "Against", "DWS Americas": "For" },
+      votes_by_entity: { "Alpha Asset Management": "Against", "Beta Americas": "For" },
     },
   ],
 };
@@ -384,7 +384,7 @@ const SAMPLE_DASHBOARDS: DashboardOut[] = [
   {
     dashboard_id: "preset-executive-overview",
     name: "Overview",
-    description: "Multi-year DWS voting overview",
+    description: "Multi-year voting overview",
     builtin: true,
     default_filters: {},
     widgets: [
@@ -744,12 +744,12 @@ describe("VotingAnalytics & StewardIQList integration", () => {
       company_baskets: ["Big Tech (Mag 7)", "European Banks"],
       companies: ["UniCredit SpA", "Meta Platforms, Inc.", "SAP SE"],
       meeting_types: ["Annual"],
-      fund_families: ["DWS Investment GmbH", "DWS Investment S.A."],
-      funds: [{ fund_id: 1, fund_name: "DWS Top Dividende", fund_family_name: "DWS Investment GmbH" }],
+      fund_families: ["Alpha Asset Management", "Beta Funds S.A."],
+      funds: [{ fund_id: 1, fund_name: "Alpha Top Dividend", fund_family_name: "Alpha Asset Management" }],
       esg_pillars: ["E", "S", "G"],
       sponsors: ["Management", "Shareholder"],
       proposal_categories: ["Say on Pay / Remuneration", "Board & Directors"],
-      dws_votes: ["For", "Against"],
+      house_votes: ["For", "Against"],
       policy_clauses: ["1.2.8", "2.1.1"],
     });
     vi.spyOn(analyticsApi, "dashboards").mockResolvedValue(SAMPLE_DASHBOARDS);
@@ -778,8 +778,8 @@ describe("VotingAnalytics & StewardIQList integration", () => {
         business_model: "Pan-European commercial bank.",
         segments: ["Italy", "Germany", "Central Europe"],
       },
-      legal_entity_holdings: [{ legal_entity: "DWS Investment GmbH", fund_count: 14, meetings_voted: 4 }],
-      fund_holdings: [{ fund_id: 1, fund_name: "DWS Top Dividende", legal_entity: "DWS Investment GmbH", meetings_voted: 4, latest_meeting_date: "2026-03-31" }],
+      legal_entity_holdings: [{ legal_entity: "Alpha Asset Management", fund_count: 14, meetings_voted: 4 }],
+      fund_holdings: [{ fund_id: 1, fund_name: "Alpha Top Dividend", legal_entity: "Alpha Asset Management", meetings_voted: 4, latest_meeting_date: "2026-03-31" }],
       persistence_status: "Persistent",
       persistent_issues: [SAMPLE_REPEAT.items![0]],
       events: SAMPLE_EVENTS,
@@ -812,10 +812,10 @@ describe("VotingAnalytics & StewardIQList integration", () => {
 
     // Test fixed-height Scope modes + Fund Group creation & selection
     fireEvent.click(screen.getByRole("button", { name: "Legal Entities (1+)" }));
-    fireEvent.click(screen.getByRole("button", { name: "DWS Investment GmbH" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alpha Asset Management" }));
     fireEvent.click(screen.getByRole("button", { name: "Funds (1+)" }));
     fireEvent.change(screen.getByLabelText("Add a fund to selection"), { target: { value: "1" } });
-    const removeChip = screen.queryByRole("button", { name: /Remove DWS Top Dividende/i });
+    const removeChip = screen.queryByRole("button", { name: /Remove Alpha Top Dividend/i });
     if (removeChip) fireEvent.click(removeChip);
     fireEvent.click(screen.getByRole("button", { name: "Saved Fund Group" }));
     const groupSel = screen.queryByLabelText("Select saved fund group");
@@ -853,7 +853,7 @@ describe("VotingAnalytics & StewardIQList integration", () => {
 
     const splitRow = await screen.findByText("TotalEnergies SE");
     fireEvent.click(splitRow);
-    expect(await screen.findByText(/Votes by DWS Legal Entity/)).toBeTruthy();
+    expect(await screen.findByText(/Votes by Legal Entity/)).toBeTruthy();
 
     // Custom Dashboard Studio: New, Add Widget, Edit/Move/Remove Widget, Save, Duplicate
     fireEvent.click(screen.getByRole("button", { name: "+ New Dashboard" }));
@@ -885,7 +885,7 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     const uniEl = (await screen.findAllByText("UniCredit SpA"))[0];
     fireEvent.click(uniEl);
     expect(await screen.findByText(/Governance Persistence & Recurring Issue Details/)).toBeTruthy();
-    expect(await screen.findByText(/DWS Equity Positions — Legal Entities & Funds/)).toBeTruthy();
+    expect(await screen.findByText(/Equity Positions — Legal Entities & Funds/)).toBeTruthy();
     for (const sel of screen.getAllByRole("combobox")) {
       const opts = sel.querySelectorAll("option");
       if (opts.length > 1) fireEvent.change(sel, { target: { value: opts[1].getAttribute("value") ?? "" } });
@@ -914,9 +914,9 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     fireEvent.click(glEl);
     const resetBtns = screen.queryAllByRole("button", { name: "Reset" });
     if (resetBtns.length) fireEvent.click(resetBtns[resetBtns.length - 1]);
-    const propEls = await screen.findAllByText(/Approve 2026 Remuneration Policy/);
+    const propEls = await screen.findAllByText(/Approve 2026 Group Remuneration Policy/);
     fireEvent.click(propEls[0]);
-    expect(await screen.findByText(/DWS Policy Rationale/)).toBeTruthy();
+    expect((await screen.findAllByText(/Policy Rationale/)).length).toBeGreaterThan(1); // table heading plus the opened panel
 
     unmount();
 

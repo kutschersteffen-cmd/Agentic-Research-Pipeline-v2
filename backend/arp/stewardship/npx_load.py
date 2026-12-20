@@ -189,19 +189,20 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
                 )
         created["items"] = _insert(s, VoteItemModel, new)
 
-        known = dict(
-            s.execute(select(VoteDecisionModel.external_id, VoteDecisionModel.against_management).where(VoteDecisionModel.source == SOURCE)).all()
-        )
-        stale: dict[bool | None, list[str]] = {}  # rows loaded before the flag followed the intake rule
+        cols = (VoteDecisionModel.item_id, VoteDecisionModel.vote, VoteDecisionModel.vote_label, VoteDecisionModel.shares_voted, VoteDecisionModel.against_management)
+        known = {
+            ext: tuple(row)
+            for ext, *row in s.execute(select(VoteDecisionModel.external_id, *cols).where(VoteDecisionModel.source == SOURCE)).all()
+        }
+        # The key is file:line, so an edited CSV shifts lines: the stored row takes whatever the file now says on that line.
         for ext, v in decisions.items():
-            if ext in known and known[ext] != v["against_management"]:
-                stale.setdefault(v["against_management"], []).append(ext)
-        for flag, exts in stale.items():
-            s.execute(
-                update(VoteDecisionModel)
-                .where(VoteDecisionModel.source == SOURCE, VoteDecisionModel.external_id.in_(exts))
-                .values(against_management=flag)
-            )
+            fresh = (item_ids[v["item"]], v["vote"], v["vote_label"], v["shares_voted"], v["against_management"])
+            if ext in known and known[ext] != fresh:
+                s.execute(
+                    update(VoteDecisionModel)
+                    .where(VoteDecisionModel.source == SOURCE, VoteDecisionModel.external_id == ext)
+                    .values(item_id=fresh[0], vote=fresh[1], vote_label=fresh[2], shares_voted=fresh[3], against_management=fresh[4])
+                )
         new = [
             {"decision_id": new_id("vote"), "source": SOURCE, "external_id": ext, "item_id": item_ids[v.pop("item")], **v}
             for ext, v in decisions.items()
