@@ -29,7 +29,7 @@ import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
 import { SlotListPane } from "./components/workbench/ListSlot";
-import { useInboxRows } from "./lib/useInbox";
+import { useInboxCount } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { PanelHideContext, PanelSelectionContext, PanelShownContext, PanelShowContext, useContextPanel } from "./lib/contextPanel";
@@ -189,7 +189,7 @@ function App() {
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary }); // the items themselves (2 MB) are read again by the screens that list them once 30 s old
     void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
   }, [route, queryClient]);
 
@@ -198,6 +198,7 @@ function App() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
       void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
     };
     window.addEventListener("arp:decided", onDecided);
@@ -205,8 +206,8 @@ function App() {
   }, [queryClient]);
 
   // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
-  const inbox = useInboxRows();
-  const inboxCount = inbox.failed ? 0 : inbox.rows.length; // a count nobody received is unknown, never zero: the badge goes
+  const inbox = useInboxCount();
+  const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
   const recentRuns = useQuery({ ...runListQuery, select: newestRuns }).data ?? [];
 
   const tabLabel = TABS.find((t) => t.id === active)!.label;

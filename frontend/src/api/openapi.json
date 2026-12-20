@@ -73336,6 +73336,30 @@
     ]
    }
   },
+  "/api/review/items/summary": {
+   "get": {
+    "description": "The open items counted by kind, and the runs with open values, without the items: what the Inbox badge needs.",
+    "operationId": "review_items_summary_api_review_items_summary_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Review Items Summary Api Review Items Summary Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Review Items Summary",
+    "tags": [
+     "review"
+    ]
+   }
+  },
   "/api/review/quality": {
    "get": {
     "operationId": "get_reviewer_quality_api_review_quality_get",

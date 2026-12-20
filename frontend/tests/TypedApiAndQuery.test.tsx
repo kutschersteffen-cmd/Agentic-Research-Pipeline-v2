@@ -109,11 +109,12 @@ describe("TanStack Query integration in App", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
-        if (url.includes("/api/review/items")) {
+        if (url.includes("/api/review/items/summary")) {
           itemCalls += 1;
           if (failItems) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
-          return ok({ items: [item(1), item(2), item(3)] });
+          return ok({ total: 3, by_kind: { sector_code: 3 }, value_runs: [] });
         }
+        if (url.includes("/api/review/items")) return ok({ items: [item(1), item(2), item(3)] }); // the rail no longer downloads the items
         if (url.includes("/api/me")) return ok({ id: "u1", name: "Ana", role: "analyst" });
         if (url.includes("/api/stewardship/drafts")) return ok({ drafts: [] });
         if (url.includes("/api/runs")) return ok({ runs: [] });

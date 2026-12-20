@@ -345,6 +345,10 @@
     "flat": true,
     "max_sql": 5
   },
+  "GET /api/review/items/summary": {
+    "flat": true,
+    "max_sql": 5
+  },
   "GET /api/review/quality": {
     "flat": true,
     "max_sql": 31

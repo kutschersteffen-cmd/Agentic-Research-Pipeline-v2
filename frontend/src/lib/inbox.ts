@@ -29,8 +29,8 @@ export type OntologyActionReceipt = {
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
-const CLASSIFICATION: ReviewItemKind[] = ["sector_code", "identity", "security", "barrier_cell", "other"];
-const DOCUMENT: ReviewItemKind[] = ["quarantined_document", "discovered_document", "no_documents", "restatement_candidate"];
+export const CLASSIFICATION: ReviewItemKind[] = ["sector_code", "identity", "security", "barrier_cell", "other"];
+export const DOCUMENT: ReviewItemKind[] = ["quarantined_document", "discovered_document", "no_documents", "restatement_candidate"];
 
 export type InboxRow = {
   /** Unique over all sources: `<run>/<item key>`, `rating/<id>/<version>`, or `action/<id>`. */
@@ -115,6 +115,17 @@ export function inboxRows(
   const fromRatings = ratings.flatMap((r) => r.versions.filter((v) => v.status === "draft").map((v) => rowOfRating(r, v.version)));
   const fromActions = actions.filter((a) => a.status === "PENDING_APPROVAL").map(rowOfAction);
   return [...fromItems, ...fromRatings, ...fromActions, ...pageRows(items, runs, second, now)];
+}
+
+/** How many rows `inboxRows` would return, from the review summary instead of the items: the classification and document items, one row per run
+ * with an open value, the draft ratings, the pending actions, the runs that failed in the last 7 days and StewardIQ's one row. */
+export function inboxCount(
+  summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+): number {
+  const items = [...CLASSIFICATION, ...DOCUMENT].reduce((n, k) => n + (summary.by_kind[k] ?? 0), 0);
+  const drafts = ratings.reduce((n, r) => n + r.versions.filter((v) => v.status === "draft").length, 0);
+  const failed = runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).length;
+  return items + drafts + actions.filter((a) => a.status === "PENDING_APPROVAL").length + summary.value_runs.length + failed + (second > 0 ? 1 : 0);
 }
 
 const MINUTE = 60_000;

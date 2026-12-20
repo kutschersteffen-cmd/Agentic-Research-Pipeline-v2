@@ -460,6 +460,8 @@ export const api = {
   stewardshipReportingUrl: (path: string) => `${API_BASE}/api/stewardship/reporting${path}`,
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
+  /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
+  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[] }>("/api/review/items/summary"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
