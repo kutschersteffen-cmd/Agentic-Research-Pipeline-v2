@@ -131,7 +131,11 @@ and Present turns an exploration's table into a dataset the deck can chart.
 Supersedes spec `agent-turn-router` AC-34 and AC-37 (a company value that is not an id is now resolved by name, so
 `NOPE` fails with `No company matches "NOPE".` and a model-written `RWE` resolves), and AC-3, AC-27a and AC-33 (a
 `query_facts` turn now also reads the name siblings of a given `field_id`, so it no longer equals the plain `/facts`
-call). Their hidden tests are retired by this spec's holdout PR; AC-1, AC-3, AC-6 and AC-8 below replace them.
+call). Also superseded: `agent-turn-router` AC-4 and `agent-skills` AC-9 (both compare the turn's provenance
+`missing_count` with the plain `/facts` call, which the name-sibling read changes), and `ask-voting-answers` AC-23
+("Show our engagements with BASF" in the `stewardiq` workspace no longer takes the engagement fast path without a
+company in the context, item 4). Their hidden tests are retired by this spec's holdout PR; AC-1, AC-3, AC-6, AC-8,
+AC-17 and AC-18 below replace them.
 
 Repository tests this spec changes (the builder lists them in the PR):
 - `tests/test_agent_turns_pg.py::test_an_unknown_universe_id_still_fails_the_read`: now asserts
