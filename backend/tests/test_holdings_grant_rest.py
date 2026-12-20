@@ -106,3 +106,14 @@ def test_alerts_of_holdings_rules_lose_their_figures_without_the_grant():
     orphan = alerts[0].model_copy(update={"rule_id": "deleted"})  # its rule was cleared and deleted
     assert _redacted([orphan], store, user)[0].observed_value is None
     assert _redacted(alerts, store, user.model_copy(update={"roles": ["holdings_reader"]})) == alerts
+
+
+def test_a_user_without_the_grant_cannot_retype_a_holdings_rule_or_pick_a_rule_id(client):
+    created = call(client, "POST", "/api/portfolio/monitoring/rules", {**RULE, "rule_type": "concentration_threshold"}, "th" * 12).json()
+    retyped = {**RULE, "rule_id": created["rule_id"], "rule_type": "field_threshold", "field_id": "climate_carbon_intensity"}
+    assert call(client, "POST", "/api/portfolio/monitoring/rules", retyped, "tv" * 12).status_code == 403
+    assert call(client, "POST", "/api/portfolio/monitoring/rules", retyped, "th" * 12).status_code == 200  # the grant holder may
+    picked = call(client, "POST", "/api/portfolio/monitoring/rules", {**retyped, "rule_id": "rule_chosen"}, "tv" * 12).json()
+    assert picked["rule_id"] != "rule_chosen"
+    stored = [r["rule_id"] for r in call(client, "GET", "/api/portfolio/monitoring/rules", None, "tv" * 12).json()]
+    assert "rule_chosen" not in stored and picked["rule_id"] in stored

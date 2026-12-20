@@ -32,7 +32,7 @@ from arp.portfolio.climate import esg_intake
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.monitoring import evaluator as monitoring_evaluator
 from arp.portfolio.monthly_run import MonthlyRunResult, load_status, run_month
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.portfolio import (
     Portfolio,
     PortfolioGroup,
@@ -259,8 +259,12 @@ def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) 
 def create_monitoring_rule(
     rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
 ) -> AlertRule:
-    if rule.rule_type in HOLDINGS_RULE_TYPES and "holdings_reader" not in principal.roles:  # evaluating it would list the weights
-        raise HTTPException(403, "Requires role 'holdings_reader'")
+    granted = "holdings_reader" in principal.roles
+    stored = store.get_rule(rule.rule_id)
+    if not granted and (rule.rule_type in HOLDINGS_RULE_TYPES or (stored and stored.rule_type in HOLDINGS_RULE_TYPES)):
+        raise HTTPException(403, "Requires role 'holdings_reader'")  # evaluating or retyping it would list or unhide the weights
+    if stored is None:  # the server names a new rule: a client-chosen id could take over the id of a deleted holdings rule's alerts
+        rule = rule.model_copy(update={"rule_id": new_id("rule")})
     store.save_rule(rule)
     return rule
 
