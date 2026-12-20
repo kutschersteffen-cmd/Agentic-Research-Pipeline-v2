@@ -162,8 +162,12 @@ async def _presentation(params: dict, settings: Settings, run_store: RunStore) -
 
 
 def presentation_gave_up(params: dict, error: str) -> None:
-    """After a timeout or the last lost worker: the report fails as the closure's `except` failed it."""
-    mark_report_failed(_reporting_store(restore_settings(params.get("settings") or {})), params["report_id"], error)
+    """After a timeout or the last lost worker: the report fails as the closure's `except` failed it, unless the handler had
+    already finished it (the worker died before it marked the job done)."""
+    store = _reporting_store(restore_settings(params.get("settings") or {}))
+    manifest = store.load_manifest(params["report_id"])
+    if manifest is None or manifest.status in (ReportStatus.PENDING, ReportStatus.PLANNING, ReportStatus.RENDERING):
+        mark_report_failed(store, params["report_id"], error)
 
 
 def _research_store(settings: Settings) -> ResearchStore:
