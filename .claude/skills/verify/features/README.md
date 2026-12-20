@@ -8,8 +8,8 @@ Test paths are under `backend/tests/`.
 The first eight rows are a CI job, **Journeys (demo pack)** (marker `journey`): the real demo pack, a real browser at
 1440 and 390 px, the model stand-ins (`e2e/journeys/standins/`, no key), no `page.route`. After every step it checks for the
 "This screen stopped working" screen (or the root "The app stopped working"), a panel guard message of the render-loop kind, a page error, an API answer >= 500 and `[object Object]` / `NaN` in the text; after
-every save it reloads and reads the stored state from the API. It runs on a PR that touches `frontend/src`, the API routers
-or the journey tests, nightly on main, and by hand (Actions -> CI -> Run workflow). A failed step does not stop the journey:
+every save it reloads and reads the stored state from the API. It runs on a PR that touches `frontend/src`, the frontend build files, the API routers, the backend packages named in the
+"Area" column or the journey tests, nightly on main, and by hand (Actions -> CI -> Run workflow). A failed step does not stop the journey:
 the CI job summary lists each journey and width as `walked` or the steps that failed; the artifact `journeys` holds the
 screenshots and `journeys.jsonl`. It is not a required check yet; a red there is yours only when your diff touched that screen.
 
@@ -18,6 +18,10 @@ Run it by hand: import the pack (`.claude/skills/verify/SKILL.md`, step 1), star
 ARP_AUTH_MODE=local ARP_STANDINS_DIR=/tmp/arp-standins bash backend/scripts/e2e_stack.sh up`), then
 `cd backend && ARP_JOURNEY_URL=http://localhost:5173 pytest -q -m journey tests/e2e/journeys` (`-k themelab` for one;
 `ARP_JOURNEY_OUT` is where the screenshots go).
+
+Rows 1-8 and the last two test rows below are checked by that job on real data; the other rows' browser tests mostly answer the API with
+canned JSON on an empty database, so walk those rows yourself with the demo pack. A journey step that fails on main today is a
+known audit finding (hardening bundles H1, H5, H6, H7, H13); when your PR fixes one, the job turns green for that step.
 
 | Journey | Area (paths that trigger it) | Start | Steps | After reload | Browser test |
 |---|---|---|---|---|---|

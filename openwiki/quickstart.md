@@ -3,9 +3,6 @@ type: quickstart
 title: Quickstart
 description: Orientation for the Agentic Research Pipeline repository. Covers what it does, its two design rules, how to run Postgres, the FastAPI backend, the arp CLI and the React frontend locally, how sign-in works, which checks to run, and which wiki page to read for each kind of task.
 tags: [quickstart, setup, orientation, routing]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-18T15:42:30.245Z
 sources:
   - id: openwiki-source-34ac182ccebb11435b800ced
     resource: repo://backend/arp/api/auth.py
@@ -21,7 +18,10 @@ sources:
     resource: repo://backend/pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-10-18T15:42:30.245Z" }
+generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-12-20T17:32:31.802Z
 ---
 
 # Quickstart
@@ -42,24 +42,25 @@ Two rules hold throughout the code:
 
 | Path | What it holds |
 |---|---|
-| `backend/arp/` | Python package: FastAPI app (`backend/arp/api`), Typer CLI (`backend/arp/cli`), every pipeline |
+| `backend/arp/` | Python package, a modular monolith: FastAPI app (`backend/arp/api`), Typer CLI (`backend/arp/cli`), worker (`backend/arp/worker`), composition root (`backend/arp/runtime`), five domains (`backend/arp/domains`), platform and core layers, and the older top-level packages |
 | `backend/tests/` | pytest suite (needs `ARP_TEST_POSTGRES_DSN`) |
 | `frontend/src/` | React + TypeScript (Vite) UI |
-| `docs/` | Design and methodology documents, ADRs in `docs/adr/` |
+| `docs/` | Design and methodology documents, ADRs in `docs/adr/`, install guides (`docs/INSTALLATION.md`, `docs/AGENT_SETUP.md`) |
 | `notes/` | Decisions written by people. Where a note disagrees with the wiki, the note wins |
 | `runs/`, `data/` | Run side files and documents (not part of the wiki) |
 
 ## Run it locally
 
 ```bash
-# Backend (Python 3.11)
+# Backend (Python 3.11; the corporate install uses 3.12 or 3.14 with constraints, see docs/INSTALLATION.md)
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env              # set ARP_ANTHROPIC_API_KEY; ARP_POSTGRES_DSN is preset
+pip install -e ".[all,dev]"       # [dev] alone runs the app without docling, reporting, Neo4j or embeddings
+cp .env.example .env              # set a model key (Gemini or Anthropic); ARP_POSTGRES_DSN is preset
 docker compose up -d postgres     # required: Postgres + pgvector
-arp db init-postgres              # create/upgrade the schema (re-run after upgrades)
+arp db upgrade                    # Alembic migrations; re-run after every upgrade
 uvicorn arp.api.main:app --reload # API on :8000
+arp worker run                    # job worker, schedulers and plan worker: a separate process
 
 # Frontend
 cd frontend && npm install
@@ -70,14 +71,14 @@ npm run dev                       # UI on :5173
 Postgres is mandatory. The API's startup (`backend/arp/api/main.py`) and every CLI command
 (`backend/arp/cli/__init__.py`) refuse to run without a reachable, migrated database. Only `arp db ...` skips the
 cut-over check. Settings are `ARP_*` environment variables, read from `backend/.env` through `Settings` in
-`backend/arp/config.py`.
+`backend/arp/config.py`. A run started in the UI is a row in the `jobs` table that only `arp worker run` executes, so
+start the worker too, or runs stay queued (see [Runtime, worker and the job engine](architecture/runtime-and-jobs.md)).
 
 **Sign-in.** The default `ARP_AUTH_MODE=dev` signs in same-site requests from loopback, or from
 `ARP_DEV_TRUSTED_NETWORKS`, as an approver named `ARP_DEV_USER`. For real per-person sign-in, set
 `ARP_AUTH_MODE=local` and create `config/users.json` from `config/users.example.json` with a token, `user_id` and role
-(`viewer`, `analyst` or `approver`) for each person. See `backend/arp/api/auth.py` and
-<!-- openwiki: broken internal link [/openwiki/architecture/overview.md] link "/openwiki/architecture/overview.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[System architecture](/openwiki/architecture/overview.md).
+(`viewer`, `analyst` or `approver`) for each person. See `backend/arp/api/auth.py`, the principal and roles in `backend/arp/core/auth.py`, and
+[System architecture](architecture/overview.md).
 
 **CLI.** `arp --help` lists the sub-apps (`extract`, `runs`, `publish`, `golden-set`, `db`, ...). The CLI is the
 headless path for large batch runs and calls the same pipeline functions as the API.
@@ -90,31 +91,26 @@ From `.claude/CLAUDE.md`:
 - Frontend: `cd frontend && npm run lint && npx tsc -b && npm test`
 - After changing an API request or response model: `python scripts/export_openapi.py` in `backend/`, then
   `npm run gen:api` in `frontend/`. `frontend/src/api/contract.ts` fails `tsc -b` if a typed response no longer fits.
-- PRs touching `backend/arp/extraction`, `backend/arp/llm`, `backend/arp/golden_set`, `backend/arp/grounding.py` or
-  model settings run the real-model golden set (`arp golden-set run`) in CI.
+- `python3 .github/scripts/arch_guard.py --strict` checks the layer, domain and import-cycle rules.
+- PRs touching `backend/arp/extraction`, `backend/arp/llm`, `backend/arp/platform/llm`, `backend/arp/golden_set`,
+  `backend/arp/grounding.py` or model settings run the real-model golden set (`arp golden-set run`) in CI.
 
 ## Where to read next
 
 | If you need to... | Read |
 |---|---|
-<!-- openwiki: broken internal link [/openwiki/architecture/overview.md] link "/openwiki/architecture/overview.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| See the main parts and how API, CLI, pipelines, LLM layer and Postgres connect | [System architecture](/openwiki/architecture/overview.md) |
-<!-- openwiki: broken internal link [/openwiki/architecture/data-flow.md] link "/openwiki/architecture/data-flow.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Follow a value from a PDF or filing to the screen | [Data flow: documents to UI](/openwiki/architecture/data-flow.md) |
-<!-- openwiki: broken internal link [/openwiki/pipeline/extraction.md] link "/openwiki/pipeline/extraction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Change how values are extracted, verified, adjudicated or routed to review | [Data-point extraction engine](/openwiki/pipeline/extraction.md) |
-<!-- openwiki: broken internal link [/openwiki/pipeline/grounding.md] link "/openwiki/pipeline/grounding.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Understand why a citation is (not) grounded, or change matching rules | [Citation grounding](/openwiki/pipeline/grounding.md) |
-<!-- openwiki: broken internal link [/openwiki/pipeline/publish.md] link "/openwiki/pipeline/publish.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Publish, withdraw or read versioned facts as of a date | [Publishing facts](/openwiki/pipeline/publish.md) |
-<!-- openwiki: broken internal link [/openwiki/operations/runs-and-review.md] link "/openwiki/operations/runs-and-review.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Work on run checkpointing, resume or cancel, the fact ledger, or reviewer rules | [Runs, persistence and review](/openwiki/operations/runs-and-review.md) |
-<!-- openwiki: broken internal link [/openwiki/integrations/llm-and-retrieval.md] link "/openwiki/integrations/llm-and-retrieval.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Change model clients, caching, cost, or evidence retrieval | [LLM clients and evidence retrieval](/openwiki/integrations/llm-and-retrieval.md) |
-<!-- openwiki: broken internal link [/openwiki/architecture/frontend.md] link "/openwiki/architecture/frontend.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| Work on screens, routing, the API client or typed contract | [Frontend application](/openwiki/architecture/frontend.md) |
+| See the main parts and how API, CLI, pipelines, LLM layer and Postgres connect | [System architecture](architecture/overview.md) |
+| Follow a value from a PDF or filing to the screen | [Data flow: documents to UI](architecture/data-flow.md) |
+| Change how values are extracted, verified, adjudicated or routed to review | [Data-point extraction engine](pipeline/extraction.md) |
+| Understand why a citation is (not) grounded, or change matching rules | [Citation grounding](pipeline/grounding.md) |
+| Publish, withdraw or read versioned facts as of a date | [Publishing facts](pipeline/publish.md) |
+| Work on run checkpointing, resume or cancel, the fact ledger, or reviewer rules | [Runs, persistence and review](operations/runs-and-review.md) |
+| Change model clients, caching, cost, or evidence retrieval | [LLM clients and evidence retrieval](integrations/llm-and-retrieval.md) |
+| Work on screens, routing, the API client or typed contract | [Frontend application](architecture/frontend.md) |
+| Change how a background job is queued, claimed, resumed or scheduled | [Runtime, worker and the job engine](architecture/runtime-and-jobs.md) |
 
-The wiki focuses on the extraction, grounding and publish path. For the other functions (thematic universe,
-transition barrier, Decision Studio, index construction, strategy replication, stewardship, Superset BI), start from
-their sections in `README.md` and their documents in `docs/`, for example `docs/TECHNICAL_REFERENCE.md`,
-`docs/DECISION_MECHANISM.md` and `docs/INDEX_CONSTRUCTION.md`.
+The wiki focuses on the extraction, grounding and publish path and on the runtime that executes it. For the other
+functions, start from their sections in `README.md` and their documents in `docs/`. Index construction, strategy
+replication, Decision Studio and Superset BI were removed in v2 and are not to be brought back (`.claude/CLAUDE.md`
+lists what is removed). When a page and the source disagree, the source wins; the wiki was last regenerated on
+2026-12-20 and changes after that are not in it.

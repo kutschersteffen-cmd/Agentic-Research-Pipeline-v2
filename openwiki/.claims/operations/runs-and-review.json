@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3010a1391ec886754a5faf813d988a4d432696ef60860c631cd7f4a599c386c6",
+  "pageVersion": "sha256:3a63d8ca9a563d5b5f34115707697a9fdb95f5b8861e15daa9416caa1cfeebb1",
   "claims": [
     {
       "id": "claim_cdcfc19c27104e1790af143f7554b125",
       "statement": "run_batch checkpoints each result immediately, skips keys already stored on resume, isolates per-item failures as error rows, bounds concurrency with a semaphore, and stops launching new items once cancel_check returns true while letting in-flight items finish.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/orchestration/batch_runner.py#L57-L135",
-          "version": "repo-lines-v1:sha256:1c5dbe38786a7d416c5336d3280df79f0260db21712f0f7dcb7d0aa4ca18c99f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZTRlZDc4ZjMzZjRhOWFkYjBhY2EwMmI1MjVmYTBmNWM3NmM4M2RjYmFiYmFmZGRiZDUwNWI2ZGZiNGNkYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OGM5NjJiYzhmMjUxNjUyYmZlZGY3YjM2YjE3ZWNiNGNlN2I2MDEwZjMyZWQxMDgxNjA2MjI2ZGI1ZGVkYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ZjRmZmY1N2VjNGFkNzg5M2ZkMWJmYmM4MjJmNDc2N2RjOWE4OWE0MGQwN2Q4NmU1ODBmMjJjNmU0MDliZTEifQ"
+          "resource": "repo://backend/arp/job_runtime/batch_runner.py#L59-L135",
+          "version": "repo-lines-v1:sha256:80f7c692451aae386f5abbaf769909e0af01c9449ca8ea1350d33a7102a4543f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZTRlZDc4ZjMzZjRhOWFkYjBhY2EwMmI1MjVmYTBmNWM3NmM4M2RjYmFiYmFmZGRiZDUwNWI2ZGZiNGNkYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwMTUxMzg3MGRjNGJkYzFmM2EzZTQ2MmVjYzA4MWZmMzNmZGUxYzI1NDg0ZDYyNGZlZDVkYzEzZDU0YjUzNzMifQ"
         }
       ]
     },
     {
       "id": "claim_6f414fdd091048a0aa964133bdefd89f",
-      "statement": "done_keys includes result _keys plus error rows that a worker stopped for review, so a resume never redoes items awaiting a person.",
+      "statement": "done_keys_from_rows includes result _keys plus error rows that a worker stopped for review, so a resume never redoes items awaiting a person.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/storage/run_store.py#L15-L21",
-          "version": "repo-lines-v1:sha256:f1c53e570877c5b9c30c5b5cbd2fc8d4604cfe44504ed343deb175af74f8803f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmU1ZTA0YWE5YzcwYmE2YmMwMTg3MDU4NDc5OGUzM2YzYjMxODQ3OGY1NmVmMzdkOWMyYTE3NTg5ZjI0OTdlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE2YTliMWUzOTQ5Y2ExOGYxZTI4ZGVkY2I4MzgyNGVjY2VmMTNiNDQwZjZlMzczN2IwODcwNzU2NTI4NjI1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU2YzUwZjBlZjE5YzdiNzIxY2JiZjRmYzllYmRmNjRlYjNkNDk5NjRmMTNmNjIxMjgxOTdlYWY0MDM0NjFlYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IyMTg0ZmVlNjQ4MWI3MzM5Yzg2NGExODc2Nzg4NGY5MWJkNTYzM2MzZjMyMmY1NDc1YTYyZTNhMzlmMWI2ZiJ9"
+          "resource": "repo://backend/arp/db/run_files.py#L23-L29",
+          "version": "repo-lines-v1:sha256:f1c53e570877c5b9c30c5b5cbd2fc8d4604cfe44504ed343deb175af74f8803f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmU1ZTA0YWE5YzcwYmE2YmMwMTg3MDU4NDc5OGUzM2YzYjMxODQ3OGY1NmVmMzdkOWMyYTE3NTg5ZjI0OTdlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE2YTliMWUzOTQ5Y2ExOGYxZTI4ZGVkY2I4MzgyNGVjY2VmMTNiNDQwZjZlMzczN2IwODcwNzU2NTI4NjI1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjllZTE5MzI4NGU4MmZiNzZhZjRmNGY1ODNlNDNmMDUwN2I1ZjEzMmIxNjRlNmQzNTIzYmFmYjk0YzBjN2IxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -27,32 +27,40 @@
       "statement": "run_company_batch commits each company's result, observations, review items and errors through record_company_result with retry, records progress afterwards, and after the batch scores an attached Decision Studio framework without letting a scoring failure stop the run from finishing.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/orchestration/batch_runner.py#L140-L230",
-          "version": "repo-lines-v1:sha256:9b9d141489faca38caaef43a0d7c33b4ca623355da902daf1096ccea41ded393:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4NWMwMjMyMGI2MDRhNWRlMjAxZmZiNGRmYTViOWY4NjE5ODEzZGJkMjA3NzM2YWExNmY4MDk1MTA2NTZlOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNjVhMjU3NjVlYzcyMzQyZjVjYjRlNjc5YTRjYjNlNjgwMjI1NGUyOGNjMDg3YjRiNGEwMzU0ZmViY2M5YzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkODk1NWU1ZTEyOWQwZGZlYWZiYmQ2OTNiZTIwNzAyYmExNmY1ODEyNTNlNDgyN2U2Zjk3NGJkODY1N2FlNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://backend/arp/job_runtime/batch_runner.py#L137-L245",
+          "version": "repo-lines-v1:sha256:66aaab498efc624673fb27735260ed5a36a1469fa15939d970f09bf48bae7013:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YzUwODczZjg5NWU4OTZjOTcxZGViMGFlMDA5NzA0ZWMxMjNhNTg1NzAzNTE3NDEwNzQ0ZTVlMmViZjNmMTk4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiMzZkMmVhMDU5YWQzZjI0MzY5NDI5MmQ3OTM0ZTVmZTcwMzUxZTA2YmZmYWY4MjhkMmRkOWY1NDNhMDBmMzhkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlNGI3ZGExYzVlMGI3ZmVmZGFhYTQxODJhYmFiNTk4MDJiZDZjZWYwN2RiOTlkZTc5YjdkZjAxMWNjZjQ3NjJhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
     {
       "id": "claim_06c9e369b3044141998eb3d87e63963b",
-      "statement": "Cancelling a run sets cancel_requested only for running or pending runs; resuming requires the analyst role, returns 409 when the run lease is held and 400 when the run is not resumable.",
+      "statement": "Cancelling a run sets cancel_requested only for running or pending runs and finishes the run at once when its job is still queued; resuming requires the analyst role, returns 409 when the run lease is busy, 400 when the run is not resumable, and otherwise enqueues a resume job.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/api/routers/runs.py#L90-L131",
-          "version": "repo-lines-v1:sha256:2d3d98f349144062de657614bab96473383f91ea89ce83be18b671d4cc0e8823:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YzE3MmEyZDhjMDA3YWJjYzI2ZTVlYTRjYmE5OTMxZGRiMjQ2ZjY3YzZiOWRjMzYxNmM0OGNjYTkxYTNmODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ZjdkYzE2M2Y3Nzc5NGFlNGY3YTc1OGI2NTE0ZWNjZjkxNWRhYWFjMzUxZjcxNWYxZmRhNWFkZDE2MzA2MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmNTVjMWYwZTc1MmFlMjViMThhNzg0MjJmOTMyM2IwZWJjNDdlYmZjZDYyNGIyZDliYTNkOGQzMjRkZDhhNTIifQ"
+          "resource": "repo://backend/arp/api/routers/runs.py#L98-L138",
+          "version": "repo-lines-v1:sha256:c9dd908c59500103b0f6b3deb9298c6695f56abbb55a6f39e165dae20b3f3700:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YzE3MmEyZDhjMDA3YWJjYzI2ZTVlYTRjYmE5OTMxZGRiMjQ2ZjY3YzZiOWRjMzYxNmM0OGNjYTkxYTNmODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMTY3ODc5ZTFjNzMzYzcyMmRkZDdhYThjZDM0NGNmYTAxMDUyNmM4MDU5OTE0MWVlOTFjMjM0YmVlMzc4N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjZDkxODgxMTFhMWI5ZTNkMzMwOTYyYzhjNDMwMzIxNDMxODZhYWE5MDBlYjhjNzgxM2UyZWMxZDE1YWJmMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiN2ViOWE3OGNhZTFkNjY5ZTBjNDk0YTY4MmM5NmNhODFiNDVmNzQ3ZWFhNzAwNzJiNGM1NTllMTQ1MTdhM2IifQ"
+        },
+        {
+          "resource": "repo://backend/arp/orchestration/resume.py#L35-L45",
+          "version": "repo-lines-v1:sha256:1e25f22500722abdd9456023177318efa4a63b50e9edabae2c276208e0248681:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YjlmMGM2YTZmMzYyMjgxNDJmNjM3NjU4MDdmOWQzZDQ5MzgxZTc3NjlkMWNhZTQ4YjBjZGQ0NjA4YTQ0MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjZWNlMTQzMDg1NGY4MDhjZDYzODBhZWNmZDk5OTIxMzFmZWVlMzI3OGVkZTM0MTVlZmQwOWQ4NDcyOGVkZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MWUxNDY0ODYzMjQ2ZTkyOTkyOWY4MDE3NWE2N2VkMGNkMTIzNWExNTJlNDBiYWJiMjAxZWVmNzRiOTNlNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MTQzMzM2NTlmZjE0ZGEyMGZmODNjN2UxNTIxZWYyNjhmMmM3OTQ0NDM0NzM5NDBhODAzYzAyNWM1YzI4ODMifQ"
         }
       ]
     },
     {
       "id": "claim_6f02e7b183fe43fe96616af5201d671c",
-      "statement": "RunStore keeps manifests, companies, results, errors and review rows in Postgres tables while snapshots, events, restatement candidates and schema.json stay as files under runs_dir/<run_id>/.",
+      "statement": "RunStore keeps manifests, companies, results, errors, review rows, snapshots, traces and the run log in Postgres tables while restatement candidates, regrounds and schema.json stay as files under runs_dir/<run_id>/, and storage/run_store.py is only a shim that re-exports done_keys_from_rows and resolves RunStore lazily.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/runs.py#L1-L3",
-          "version": "repo-lines-v1:sha256:e27c8c9a04352902b2a539751b6fa81f7c717fd3426a2a0b6c6ab77d18a32397:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc4YzQ5NjYwODE4MzNjODMxZmFjYjY0MDVmYjNjM2Y2ZjQ3ZTRlOGJhNWNkYWVlNjcwMDQ5NjhkNTAyM2Y2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA4Y2Q5ODgxNTA3M2Q3NGI4NmIyMmI3OTIyNDI2NGQ1MDE0ODIzNzFhMzJjYzgxNWFkZDJkMjdjZGI3Y2ZhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+          "resource": "repo://backend/arp/db/runs.py#L1-L4",
+          "version": "repo-lines-v1:sha256:a6c8de37d0014eb0f54f704a02a08a866f870cef094e9f44afda4a0c31f1cb01:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc4YzQ5NjYwODE4MzNjODMxZmFjYjY0MDVmYjNjM2Y2ZjQ3ZTRlOGJhNWNkYWVlNjcwMDQ5NjhkNTAyM2Y2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQxMzNmMzYxZmVmNmExMzk5MmRjY2ZhZWZhMmRlMmVkNGIxZjI1ZGRmYzE2MzQxZDA5NTFlMmY4ZDEwMTM1ZiJ9"
         },
         {
-          "resource": "repo://backend/arp/db/runs.py#L317-L333",
-          "version": "repo-lines-v1:sha256:7fa4eddc602ce6f5e9d935d079f33d3f8775882aa113b83992955d60fa051e18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjOTRiNGJkZjZhMjQ5OWE1ZWQxZmQ5NDgyNTYwMjcyNmMwYWMwZGI0NjA2OTBiYTk4MTAyYTRkZTcwZTEzMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMGY0MzM5YzJlZDUyY2MwNTRmNzkzNDhmMWRiNGY2ZDQ5MWE3MzMwYTA0Nzc3OWNhMjEzOTMwY2VlZWZhN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMTJmMTk0NTBjY2MwZDI2ZTEwNzdlYTNkNjE0ZDAyNzdmNGVlYmRmNTQ4OGY2ZDY1MTViMjBkNWZmNzAyMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2MDhhYmVjMTRjNTFkODQ4MTc3MDQ4ZDZkOGQ1MTk3NGQyZjMxZjhiZDUxNTkwNTgzOGViMDAyZjBmNDRhMmIifQ"
+          "resource": "repo://backend/arp/db/runs.py#L362-L392",
+          "version": "repo-lines-v1:sha256:8282b67e4871cc9e2392261d6c0e2d4e3664bc411e8a3f702767203406280b9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNGU2ZjNjY2JmNWJmMGM1Y2MxNTZlYTM5YjQyMTdiNDNlNTZlMzhhYjQ4NTMxMGNmYzAzM2JjNDYwM2M4MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNTBjNTBmMmJmNzdkNjcyNmI1ODMxMTFhY2FmMzVkZmZmMmIwMjBmOTgxYTFjNDg0ZGI3YTM1M2UxMWE2ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZWRkZjhhMDE2MWU0MmUxYzM1NTA3MTgzODBlZmVhNDA5N2YzN2IzZmI2MjQzMGRlZDgzMDNkY2IwYzhhM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YmNiODEwZmY2OGJmMGRjYTFjOTRiZjAxZDJhMzFlNWIyOTU1MTAzZTYyZjBlYWU1NmUzMjU4YjYwZDY2ZjAifQ"
+        },
+        {
+          "resource": "repo://backend/arp/storage/run_store.py#L1-L12",
+          "version": "repo-lines-v1:sha256:38c8920215c32307ffcba68efe18251398248f76ab06707c3b294b48a0771bcd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzODRiZmRiMmRmMzgwYjY1NTdjYzdhNzFkMTY4OTE0MTViY2NhYTg3Njk5NDA2ZTIzNmY3NTJjNjQxNTM4OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTFkYzRmMjQ3YTljODk2NjU5ZTIyNTQ0YTExOWVhNzM1NDVmMGYyNDA2ZDQ2NjAyNzAwMzAyMjY3ZWEwYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -71,7 +79,7 @@
       "statement": "RunStore.lock holds SELECT ... FOR UPDATE on the runs row, is re-entrant per thread, and makes every store call for that run on the thread reuse the lock's transaction.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/runs.py#L126-L145",
+          "resource": "repo://backend/arp/db/runs.py#L124-L143",
           "version": "repo-lines-v1:sha256:dd6693d7df6a4731d9247e9c47a90d30a597a21b106e931ef2f8f3d76c4a6d73:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNTE0OWQxMzUxZDI1M2YwYWEzMzE0MTJhMDA2NTcwZjdlOThiNzg5MDFhYzNhZmMwN2FhYWMwZmUzMjczNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MjMyYjM3MWE3NWM1Mjc2YzUxZmJjM2Y0NTE5MWVkYTAzMzU5NGQ0NDNkZTUzMjI4NTQ4MDRlNTE4YjdiM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0ZDdmZGQzNDIwM2M4MDFkMWZhNzc1ZGIwNWIwZTM5NTA5YmY1OTM4ZTU2NDQ4MTY1YjZmMDQxNjljNDJjZDgifQ"
         }
       ]
@@ -81,7 +89,7 @@
       "statement": "company_facts is unique per company, field, period_end and basis among rows with valid_to IS NULL, and is only updated to close rows.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/models.py#L532-L560",
+          "resource": "repo://backend/arp/db/models.py#L607-L635",
           "version": "repo-lines-v1:sha256:947a1b8a956479cacae79ef7293c48fd26fee195805a1c78f93e9e7ff71242b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZmVlNGY0ZjRiZTNlYTkyMTBlZGIxNmNjOTU5YmRmZmE5MDZkODg5NDdiZjEyNGM3MjljNTJhMTZhNGVhNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNDU1ZmU5MmM0MzAxYjE2MmZkZDU1OTYwNWFkY2FiZjFjZTM4YWU1ZGNhOWVhYWM5MmI3ZjUwODJhZjlkOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2Y2JjYTkyYjU1ZGE4ZWMyYjgxODA1NzZkM2EyOWRkNjk3YmUxOTVhNjg0ZmE2NjRiY2M4OTNjN2QwZjFiMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkMzA5YzA2OTliNWMyZDNmNDI4ODA0NjEyNDUxYjk4NTFiNTFhODIwMTgxNzg1YjBlNGRjYjJlMzI1Y2YzODMifQ"
         }
       ]
@@ -91,8 +99,8 @@
       "statement": "The fact ledger records observations insert-only with their citations, drops values that do not fit the field type and citations to unregistered documents into run_errors, and applies facts only when apply_facts is set.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/observations.py#L249-L295",
-          "version": "repo-lines-v1:sha256:0420fd072e78f160ed3548f37abdfd63334ccd726f10db98cb8b430018f973b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMWM1ZmUwYzgxZGY5NTk2NzMxMmYyNDBlMWE4ZWE2NDUxMzAwMzdmYTdmNWNlMTAwY2M2N2ZiMWNkMGMyZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxZDYzM2MxNTRiYmFmNjQxNDVlY2EyODA3ZjM2Mjc4NTg3ODhmMzBhMDMwYWQ3NWFiZGU0MjhiNTk3ZmE0NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjY2Y0ZDMyMmU0NTMzYTE5MjNjOGUzNGY5NzA3ZTRjMmUzMDUzNjg4YzFmYzgwMGQ1YmZmOTkxMWI5NWQ3N2UifQ"
+          "resource": "repo://backend/arp/db/observations.py#L215-L270",
+          "version": "repo-lines-v1:sha256:c8b272ec45fbbc0c2ec72ebde5b61bf183e52c24bfb6694dce51dfc8fa8a54b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYWU5MzZmYWJmYzAzYWUzZGJiMDg2NTE3Njg3NTdmZjc0NWY3NjE4YjFkN2Y5NDQ3N2JkZjk4ZDRhYjIwZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwOWU0YThjNjBiMzBkNzNiZjYwODRkZDBiMGViMzhlNTFiZjE5ODNmMDM4MGY2Y2I1ZjBmMWJiYmY3YmVmOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NmIwMGVhMDAxOTFhMDk3ODJiY2MzODVmNjBkMjA0NzU2MTIzYzM3YWM1ZjZhZWE5ZTg0ZmUxMWQxYjBmNzgifQ"
         }
       ]
     },
@@ -101,7 +109,7 @@
       "statement": "An observation's fact status is held for hold routes or held rows, pending review for review routes, and auto-accepted otherwise.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/observations.py#L126-L131",
+          "resource": "repo://backend/arp/db/observations.py#L85-L90",
           "version": "repo-lines-v1:sha256:509ac6bd3c98a96663188426a6e999b8111e3940bf496fb71dab243b3e961090:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZmN2FlZjVkMGNkOTIwZjNlMGZlNmFiNDkyMGNmNGU2NTU0YjE2ZTM5ZTgzZGVmZjY0MDk4NjE1Y2E4NjdhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFmNjA4ZDBhZDljYTU1ZGQ3M2U0Njg3MjYyYjAzYjA2MmJlMjhlNWRkNDdhZmI4YTNlNDRiZjFiOTA4ZWU1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTIzMDg2OTQ0ZTlhOTFkNzJjOTBjOTQ3MGIwZjNhOWNmODZmZjIyYzZjZTM4YzBhNmVhMzJjOGE2ZmQ4NWRlOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTI5YmQ3NTFlNDQ5ZTE0OWJlYTZkYzY1NTg1MjBhMDU5ZTQ3Y2I2Y2VhYTg0MTVlN2M5NGRmOTIxNjVkZTZjMiJ9"
         }
       ]
@@ -111,8 +119,16 @@
       "statement": "Review item state is folded from append-only decision rows into pending, first_done, disagreed, second_done or final, and only second_done and final count as final for effective decisions.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/orchestration/review_queue.py#L155-L207",
-          "version": "repo-lines-v1:sha256:bd2230d3c8ef3731d64c6387bd0e3072fecc11584e4e79b614c9fb79e3749328:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3NzAyMWFmMzQ3OTVjMGU4YjU0ZTViZDlkYjM2OGUzOWNkODQ0N2IxZjNiNDA4YTk4ZTQ2NWJmN2UxNWU3ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYmYzZGRkM2NiZGEwMmViNTVhZTUzODUxNTNmZDg5MTRmZmI2ZWFjNGFjNmM5ZDdlODIyYWIyNDgxNzBmM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmM2FiMDUwYzkyNmUzZmUyMmY5NjEyNGMzZDk5ZTQ2MTlhY2IzYzE4NTk4MTMxZTYwNjIwYTA2ZWQ0MTEyNDAifQ"
+          "resource": "repo://backend/arp/core/review_state.py#L53-L96",
+          "version": "repo-lines-v1:sha256:63bab3b8cd2df93e4a175adfe57ef97ab56f5a332be1f562b0b3893ed7e1ed42:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MGYwMGFjY2RhMjY2MTA0MDMxMTBlMGYyMmNiYTA4NjY0YjlhYWZjNWExZjg0M2U3NmNiZjY4MGQxZWZhYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MGI2YjlmY2M3ZTYzNjEzZjFhNzBlZjQ3ZmE5OWE1NTE3NmE4YWVlOThmY2VhNGUxYjYzMzFiZmFiOGMyOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4OTkzMmI1ODdkYzliYzA2MmNjYmI5OTZmOWZiNjA5N2E3YTA3ZTRjNjk4MzhmNjk4ODliM2E2NGNmY2QxMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/core/review_state.py#L8-L8",
+          "version": "repo-lines-v1:sha256:a871ca4b99b823446c31c200149704b5a99621c4f0684f795687adb5718941be:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg3MWNhNGI5OWI4MjM0NDZjMzFjMjAwMTQ5NzA0YjVhOTk2MjFjNGYwNjg0Zjc5NTY4N2FkYjU3MTg5NDFiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg3MWNhNGI5OWI4MjM0NDZjMzFjMjAwMTQ5NzA0YjVhOTk2MjFjNGYwNjg0Zjc5NTY4N2FkYjU3MTg5NDFiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThhOGU3MDE0NjIwNmUwMjk0MDBhZTUxZmYzZWRiNDkyMTI3ZmQyYmViYzA1NmIyY2UzN2MyMmRiNGJkMDlmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjAxNmVlMjFjY2MxN2ZmM2I3Yzk2YzNjY2U0ZTViZDRmY2Q4MTc4OThhMjNmNGU4M2FmOGRlMzkzOWJlOTNhZSJ9"
+        },
+        {
+          "resource": "repo://backend/arp/job_runtime/review_queue.py#L86-L97",
+          "version": "repo-lines-v1:sha256:a7fa3e17c0f7254df847f807c169341bb30a281870a8afca1bfbd2ddb88f9a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NTdkMTk4YTY5ZGU0ZTI4YTNmMDk2ZmZmYjFhYzYzNGU0N2Q4YWRiZjI2NDhiZTI1NjI4MzNhZmFjM2QwNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MmEyMThkMTRiNmNhNTAzNTUwN2ZjODUxMTM5ZmMzN2FmNTM0ODJmODg2NmY4YjYxNDg1MGE5YTVkYWIxOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZTYyNTY0YmNiY2FlNjAzNTAxOTA4ODQ4ZjU4YWMyY2JiOTQzM2RmMjIxYmEwOGQyZDQ4OWU2ZmIzNWM2OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmODRlNjAxZGNiMDEyZWIzNTIwZmVmYjJiNzc2NjVmZWY4MGUxYTYzZjZhMWQ2OWE3NTNkZmU1OTliMjdjMzMifQ"
         }
       ]
     },
@@ -121,7 +137,7 @@
       "statement": "A first decision requires second review when it is a correction, the field is high-risk, it changes a prior or published value, the field's first audit is pending, or it is a hash-sampled approval.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/review/decide.py#L53-L76",
+          "resource": "repo://backend/arp/review/decide.py#L65-L88",
           "version": "repo-lines-v1:sha256:5cc2776e742c1e386b6202293187fa69dec4afb7ab51e3bb6394290c4aaa6313:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYWRiNTYwMjQ2NDE3ZDgwNmI3YTllMTkwYmViOTlhYTA4MWIyZGE2YTNjNmZmYzgyMTY0ZWExOTc4MGNkYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMTA5MzU1OTE1ZTgwYmIzYzVlYWI0NWUzNWJlN2YzZmE1MmU3NjNmNzg0YWJkMmI3ZDcwMGZiZjBhMzhjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMzc5ZGYxY2EzMWMzOWVjOGQ0MDhhZmE3Y2M3ZTZkOTBkMDZmY2QyMmZmNTc1MWNjZjllNjkyNGJjZDNiNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0NGZhMjRjNDUxZjBjNTY3ODc2ZjcyZjA5MWQzM2M4NjEzODg4NzQwNzcwNWEyZjkwZmQ2N2QxNTBjNWI4NWMifQ"
         }
       ]
@@ -131,8 +147,8 @@
       "statement": "The second reviewer must differ from the first, and a disagreement can only be resolved by an approver who reviewed neither side.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/review/decide.py#L132-L150",
-          "version": "repo-lines-v1:sha256:e1204559955e1aae09183fd212d913601fc75bdb77bdc6141cb80cd221ca0b1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODhhYzVmZWNmYjc3NDc0YmI4OGZkMTk1N2JlMjZhMGNhYTdlNGZhOWUwNDAxYzQ1YTQyN2JiNzJjYzdkMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYzNmOGE3NDYwOGViNTU1NGYwYWNmMDYwMmFhZTMzMmJmMDdmMDg5OTVjYzFiNGZmMDE2ZWY1YTYwYzBiODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NDc1NGNkZTJhMGZiYjFhNjEwODA2ZjJmMjg5Y2JhZGRjZGI1Y2FmODM4NTMzMjk4ZjdkODcxZTFiYWQyNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZmNiZWYzNjE3YzhkYzE0MDNlODU0ZDgxOWMwMTFkZmE3ODI3NDNjZjFmMWY3YzgyNjM4Nzk0YjFlYmNmNTUifQ"
+          "resource": "repo://backend/arp/review/decide.py#L148-L169",
+          "version": "repo-lines-v1:sha256:3c6cd0b918b00177c8b75234622eff0682ffd4fafd225e2be0d40ace0d272953:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ZjUxODlmYjJmZjRlYWQ0ZWUyMTdkMTM2NjdmNWYwZDRjZjQ1OTE4Mzk3NTM5YzdkYWI4OTA1ZTg0YjhiYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NDc1NGNkZTJhMGZiYjFhNjEwODA2ZjJmMjg5Y2JhZGRjZGI1Y2FmODM4NTMzMjk4ZjdkODcxZTFiYWQyNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1MmQwNzVmN2E4ZmM5ODkzOWRjOWI4NGJlZWE3OTkwMjE2YWFjNDk4ZDBkMGQzOWY5NTViODE1NDEzMWExZGEifQ"
         }
       ]
     },
@@ -141,7 +157,7 @@
       "statement": "A reviewer's correction citation is grounded server-side against the stored document text, client-sent offsets are discarded, and for numeric fields the corrected number must appear in the cited span.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/review/decide.py#L79-L103",
+          "resource": "repo://backend/arp/review/decide.py#L91-L115",
           "version": "repo-lines-v1:sha256:4374cd3737614bb1863ba5c53222f6df098675579ce1a5cd8b901fb9e012f2c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNmRhNzViOGI0ZjkwNjIxYzc0MDU0MmIzYWJiMDllNTVhNTkzNDM3OWE5MTkxZDMyNzJlZTkxZTczNWQxNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYjE3NDdiNjZjY2MyMmE2ODgyNWQ4MzZhNWY5YTlhYWUwZTUzYzJjNjNmMWRiYWI0Y2I2NWFmODY0NjczNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZTAxODgyY2QzZTY1Y2Y3YTkxMWU0ZjY5YTcwMWM1ODFhODU0MjQ4YmM0ZTVmMjM1ZWIyYjFmZDJlMDAzYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0ZjI1YjgzMGZmOWIxZjg5N2JhMDI5MGE1NWNhZGZiYWQ5ODU4MDJkZmQ1NzA0Mjk3YTM3NGZmODA0ZmZmNjMifQ"
         }
       ]
@@ -151,7 +167,7 @@
       "statement": "ADR 0001 keeps a separate copy of the fact rules in the one-time importer until cut-over, after which the importer and RunStore._apply_review are deleted.",
       "evidence": [
         {
-          "resource": "repo://backend/arp/db/runs.py#L309-L315",
+          "resource": "repo://backend/arp/db/runs.py#L355-L361",
           "version": "repo-lines-v1:sha256:4375a0ef98a2b8cb247c83c2e78dbf4266dfa257a3b818a0e71757f4f713bb11:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE1ZWQ3M2M2MDAyZTBhMTc3MmExNDNlZjgzNzg1ODdkMDU4MmFmMTBiNWY3MTZjNWY5ZmQ3MmYxZWQwNmUxNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWM5NzhmYWE1YTA5Yjc4NDNkOTA0ZDJhNmZmYjhmZGJiZWM3OTBlNWVjMDA4ZjM1OGM4ZDRhOGYyMTI3NjQzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGViYzIxYzhmZTUzNTQ1MzA3NmFkNzgyYzlhM2ZjZWExNjhmYjRkYzUyNGRhMjA5ZmIzZWYwMGNjNmRhZWRmOSJ9"
         },
         {
@@ -159,10 +175,24 @@
           "version": "repo-file-v1:sha256:b4b946c270bb9b35e2e90cbb56a884ff58c346e8c5178ecb0693acb58b286f92"
         }
       ]
+    },
+    {
+      "id": "claim_a7da58a473bc48e8a0318bd260284631",
+      "statement": "enqueue_new_run and enqueue_run put a run's pipeline into the jobs table for a worker to execute, and cancel_queued turns a queued job into cancelled so a run whose job no worker took can be finished at once.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/api/routers/runs.py#L98-L113",
+          "version": "repo-lines-v1:sha256:e830d2c13f19a6997d32e501899a4adc0c9b668b3405bc1e2f69551a78d36d59:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YzE3MmEyZDhjMDA3YWJjYzI2ZTVlYTRjYmE5OTMxZGRiMjQ2ZjY3YzZiOWRjMzYxNmM0OGNjYTkxYTNmODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjZDkxODgxMTFhMWI5ZTNkMzMwOTYyYzhjNDMwMzIxNDMxODZhYWE5MDBlYjhjNzgxM2UyZWMxZDE1YWJmMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkZjExNTBhN2UwYzRkMzA2YjY3MTRmYTdiM2VkNGQyZDNjOGYxMTJhZTU5ZWYxNGVlYTI0N2JmZGZkZTQyOTIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/job_runtime/jobs.py#L203-L211",
+          "version": "repo-lines-v1:sha256:16415c21ab37a8086eafa2a1104023f9edbb7185da26d9b1afac52f8b3070896:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNlMWYwYTI0MmUwMjViZGNhZDUyMTc5NThlMDQxNThkMzc1OTg0ODlhNWRkZjY3Nzc4ZDVmNTA5NGViNTVlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RlZTY0ZmY2NDQ3OGU0NWQ3MDMxZDljMGY5ZDUwZjNmMTkyM2NlZDk1NmJhYzQ0ZWE1Mzk4NDgwNjkzMTg4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQzMDA2NThiOWYxM2ZjYjBiOTM5NzQ1ZTljOGExZTUxNGQ2YmI1MzI1ZDRkMjA5MWJkYTZkNmQyMjQxMzk1OSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-18T15:42:30.245Z"
+    "at": "2026-12-20T17:32:31.802Z"
   }
 }

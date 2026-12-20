@@ -114,7 +114,9 @@ The owner answers by tapping buttons, not by typing. Every question to the owner
 
 v2 is a modular monolith. `.github/scripts/arch_guard.py --strict` enforces the rules below in CI ("Architecture &
 import cycles") and in the Stop hook; its allowlist `.github/arch_allowlist.json` is empty, so any new violation fails.
-Run it by hand with `python3 .github/scripts/arch_guard.py --strict` (stdlib only, about 1 s).
+`.github/arch_domain_baseline.json` lists the accepted cross-domain edges between legacy packages (61 on 2026-12-20):
+a ratchet that only shrinks, so a new edge fails. GitHub does not yet require this check to pass before a merge, so run it
+yourself. Run it by hand with `python3 .github/scripts/arch_guard.py --strict` (stdlib only, about 6 s).
 
 Layers in `backend/arp/`, each importing only the layers listed after the arrow:
 
@@ -123,19 +125,23 @@ Layers in `backend/arp/`, each importing only the layers listed after the arrow:
   entrypoints. Every entrypoint calls `wire()` at startup.
 - `arp.domains.<x>` and the legacy top-level packages (`arp.extraction`, `arp.research`, `arp.stewardship`, …) →
   platform, core, legacy; never entrypoints or runtime.
-- `arp.platform` (LLM base, blob storage, interval scheduler, hooks, cost tracker) → platform, core.
+- `arp.platform` (LLM base, blob storage, interval scheduler, hooks, cost tracker, and also `agent`, `semantic`,
+  `telemetry`, `trace`) → platform, core.
 - `arp.core` (errors, auth principal and roles, safe paths, atomic I/O, NACE/GICS, …) → core only.
 
 Rules:
 
 - **Domains.** Five bounded contexts, listed in `arp/domains/__init__.py::DOMAINS`: `stewardiq`, `argus`,
   `transition`, `rd_lab`, `data_hub`. Domain A reaches domain B only through `arp.domains.<B>.public`, never its
-  internals. Most code still lives in the legacy packages; the facades re-export it. New cross-domain wiring
+  internals. Most code still lives in the legacy packages; the facades re-export it (the `argus` domain is a 67-line
+  facade, its code is in `arp/argus` and neighbours). New cross-domain wiring
   goes through `arp.platform.hooks`, registered in `wire()` (example: `register_extraction_runner`).
 - **New code goes into its domain.** Don't add a top-level package under `backend/arp/` (and no new
   `LEGACY_DOMAINS` entry in `arch_guard.py`): a new module goes under `arp/domains/<x>/`, or under
   `arp/platform`/`arp/core` when it is infrastructure. `argus_bench`, `run_review` and `walkthrough` move into
-  `arp/domains/argus/` with the next PR that changes them anyway; no move-only PRs.
+  `arp/domains/argus/` with the next PR that changes them anyway; no move-only PRs. Today neither part is enforced
+  or done: the three are still top-level, and `provider_benchmark` and `compliance` were added as top-level packages
+  after this rule. Follow the rule anyway; a frozen package list in the guard is planned (hardening bundle H16).
 - **No import cycles**, at module or package level. A deferred import inside a function does not hide a cycle from
   the guard. To break one, move the shared piece down a layer or into a hook; don't add an allowlist entry.
 - **Keep features decoupled.** Where a spec says two packages stay independent (e.g. `arp.argus` and
@@ -144,18 +150,32 @@ Rules:
   Postgres advisory lock so one instance leads. Don't start schedulers in the FastAPI lifespan. Work that outlives
   a request is a row in the `jobs` table: `enqueue`/`enqueue_run` (`arp/job_runtime/jobs.py`), its handler registered
   in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
-  the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call or a thread.
-- **Database.** Postgres is the only store; `arp/db/postgres_models.py` is the canonical ORM. Every schema change is
-  a new linear Alembic revision in `backend/migrations/versions/` (idempotent: `if_not_exists`, existence guards),
-  applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete the set. JSON documents go through
-  `arp/db/json_document_repo.py` (`app_documents` JSONB), not files. DDL and data migrations are `risk:high`.
+  the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call (there are
+  none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill), `orchestration/plan_worker.py`
+  (one per plan) and `job_runtime/jobs.py`; they are debt, not a pattern to copy. A run's input and side files
+  (`runs/<run_id>/step_settings.json`, `inputs.json`, ...) are still files, so the API and the worker need the same disk.
+- **Database.** Postgres is the system of record and startup requires a DSN, but it is not yet the only store: StewardIQ
+  policy and draft stores, reports, run input files, saved universes and some state directories are still files, and a
+  SQLite `content.db` caches parsed documents. New state goes into Postgres, never into a new file store. The ORM is
+  split over five modules on one `Base`: `arp/db/postgres_models.py` (94 tables), `models.py` (42, the company
+  foundation), `trace_models.py`, `agent_models.py`, `plan_models.py`; put a new table with its neighbours. Every schema
+  change is a new linear Alembic revision in `backend/migrations/versions/` (write it idempotent: `if_not_exists`,
+  existence guards; revision 0004 is not, and ids are not monotonic, so read the chain with `arp db current` and
+  `alembic heads`; one head only), applied with `arp db upgrade`; `arp db current` and `arp db stamp-head` complete
+  the set. New JSON documents go through `arp/db/json_document_repo.py` (`app_documents` JSONB), not files.
+  DDL and data migrations are `risk:high`.
 - **Extras.** Heavy dependencies are optional extras in `backend/pyproject.toml` (`parsing`, `reporting`,
-  `embeddings`, `all`, plus `emerging_themes`, `replication`, `models`). Import them lazily and fail with a clear
+  `embeddings`, `rdf`, `all`, plus `emerging_themes`, `replication`, `models`; `postgres` is empty and kept for old
+  install lines, `dev` is the test tooling). Import them lazily and fail with a clear
   message naming the extra; never move one into the core `dependencies`.
-- **Frontend.** One barrel per domain, `frontend/src/features/<domain>/index.ts`, with lazy pages; `HashRouter`;
-  API calls through the typed client (`src/api/typedClient.ts`) and TanStack Query.
-- **Hygiene.** Ruff `C901` with max complexity 15 (no `noqa`); CI also runs vulture (backend) and knip (frontend)
-  dead-code checks.
+- **Frontend.** One barrel per domain, `frontend/src/features/<domain>/index.ts`, with lazy pages (five domains plus
+  `agent`; about 180 page and component files still sit outside `features/`); `HashRouter`; new API calls through
+  the typed client (`src/api/typedClient.ts`) and TanStack Query. Older code has about 316 hand-written
+  `request<T>()` calls in `src/api/client.ts` and 88 fetches inside effects: don't copy them. Panel content lives in
+  `App` state (`useContextSelection`), so an unstable `useMemo` or `?? []` dependency can loop the whole screen:
+  memoise stable values.
+- **Hygiene.** Ruff `C901` with max complexity 15 (no `noqa`); the frontend linter is oxlint (`npm run lint`); CI also
+  runs vulture (backend) and knip (frontend) dead-code checks.
 - **Removed in v2, don't bring back:** Superset BI, Projects, Decision Studio, Index Builder, Strategy Replication,
   Signal Lab, the XBRL Facts page, OpenSearch (use Postgres full-text search), pageindex, S3/object storage,
   snapshots, proxy-voting execution, most Stewardship workflow screens, Arcade, the retired Argus presets.
@@ -166,13 +186,16 @@ Rules:
 - Frontend: `cd frontend && npm run lint && npx tsc -b && npm test`
 - API contract: after changing a request or response model, run `cd backend && python scripts/export_openapi.py`
   then `cd frontend && npm run gen:api`, fix the type errors `tsc -b` reports, and commit both generated files.
-  A new `request<T>()` against an endpoint with a response model gets a line in `frontend/src/api/contract.ts`.
+  A new `request<T>()` against an endpoint with a response model gets a line in `frontend/src/api/contract.ts`
+  (the file has about 36 lines for about 318 calls, so older calls are not covered; don't use that as a reason to skip it).
 - User journeys on the demo pack (CI job "Journeys (demo pack)", not required yet): `.claude/skills/verify/features/README.md`.
 - Browser flow (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
   `e2e_stack.sh down` when done. CI runs it as the "E2E (browser)" job.
 - Mutation check (do the tests catch bugs?): `cd backend && pip install mutmut==3.8.0 "pytest<9.2" && python scripts/mutation_check.py --base origin/main`
-  (some tests need `ARP_TEST_POSTGRES_DSN`). CI runs it nightly on `main`, not on PRs; surviving mutants are weak tests.
+  (some tests need `ARP_TEST_POSTGRES_DSN`). CI runs it nightly on `main`, not on PRs, and only on files changed in the
+  last 26 hours; the nightly has been red and unreliable (audit 2026-12-20), so a surviving mutant is a prompt to look
+  at the test, not proof of a bug.
   Frontend: `python3 .github/scripts/mutation_frontend.py --base=origin/main` (Stryker via npx, `frontend/stryker.config.json`).
 - Secret scan: CI's gitleaks job is not in the Stop hook, and its generic-api-key rule flags id-like
   test literals (`snapshot_id="auth_1"`, test timestamps). Mark a false positive the way `.gitleaksignore`
@@ -186,8 +209,9 @@ Rules:
   `tests/golden/transition_barrier` also run `arp transition-barrier golden`. Needs the
   `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and passes.
 - Dependencies install on demand: run `bash .claude/hooks/ensure-deps.sh backend` (or `frontend`,
-  `postgres`) before running tests by hand. It takes about 1 s when already installed. `/install-deps`
-  installs everything in the background.
+  `postgres`) before running tests by hand. It takes about 1 s when already installed and installs the extras CI
+  uses (`all`, `dev`, `emerging_themes`), so tests that need docling or feedparser run instead of failing. It keeps
+  pytest at the current release; the mutation command above reinstalls `pytest<9.2` because mutmut 3.8 breaks on 9.2. `/install-deps` installs everything in the background.
 
 The Stop hook (`.claude/hooks/check.sh`) runs these on the code you changed, plus `arch_guard.py --strict` when a
 file under `backend/arp/` changed, and blocks finishing on failure; CI runs the full suites on `main`. On a PR it skips the jobs whose files the PR does not touch
@@ -197,16 +221,24 @@ file under `backend/arp/` changed, and blocks finishing on failure; CI runs the 
 
 To find your way around the code, read in this order:
 
+Check the date on what you read: the wiki was last regenerated on 2026-12-13 and the audit of 2026-12-20 found
+that older pages described v1; where wiki, notes and source differ, the source wins.
+
 1. The wiki first: the OpenWiki search tool (`openwiki_search`), or read `openwiki/quickstart.md` if the
    tool is not loaded.
 2. Then `graphify query "<question>"`, `graphify path "A" "B"` or `graphify explain "X"` before grepping.
    INFERRED edges are guesses: check the source. The graph is `main` as of last night; your own changes
    are not in it. The session hook downloads it into `graphify-out/` a few minutes into a new container.
+   Project-thread and factory sessions start outside the repo, run no hook and have no `graphify` CLI: there, read
+   `graph.json` from the `context-data` branch (`bash .claude/hooks/fetch-graph.sh`) or grep.
 3. Then `notes/`. Notes override the wiki where they conflict.
 4. Then source files, only for detail the above doesn't give.
 
 After a change that alters behaviour, say whether `openwiki/` needs an update. Never edit `openwiki/` by
 hand: the weekly `/context-refresh` PR regenerates it. Only `openwiki/INSTRUCTIONS.md` is hand-written.
+The weekly `/context-refresh` and Monday `retro` scheduled tasks start a fresh session with no repository attached, so they
+cannot push or open a PR (GitHub 403 on 2026-12-14); `docs/AGENT_SETUP.md` ("Scheduled tasks") says what to
+set. Until a run has produced its PR, run `/context-refresh` or `/retro` by hand.
 
 Atlas: https://claude.ai/artifact/HiK8Umom2NheYkkQFFjRau
 
@@ -238,8 +270,8 @@ Keep that edit when re-copying from upstream.
 
 ## Mods
 
-Three mods live in `.claude/mods/`, installed by the same hook from the repo's own marketplace
-(`arp-mods`). After editing one, run `/reload-plugins`; installing by hand: `docs/AGENT_SETUP.md`.
+Four mods live in `.claude/mods/`; the hook installs three of them from the repo's own marketplace
+(`arp-mods`), and `engineering-playbook` is optional (by hand, `docs/ENGINEERING_SKILL.md`). After editing one, run `/reload-plugins`; installing by hand: `docs/AGENT_SETUP.md`.
 Keep them out of `.claude/skills/`: a trusted workspace would load them from there a second time.
 
 - `test-guard` — toast + status line when an edit under `backend/tests/` or `frontend/tests/`
@@ -250,6 +282,8 @@ Keep them out of `.claude/skills/`: a trusted workspace would load them from the
   (`ctx 45k/200k (23%) · $1.23 · 5h 42%`). When the current pace would use up a limit before it
   resets, it adds `⚠ 5h out in ~40m` and shows a toast once per limit window: start fewer parallel
   sessions or jobs until it clears. There is no cap on agent PRs in flight; this warning replaces it.
+- `engineering-playbook` — `/engineering plan|start|status|verify|release-check`: adapter for the playbook skill in
+  `.agents/skills/engineering-playbook/`. Not installed by the hook.
 
 Check one with `claude plugin validate .claude/mods/<mod>` and `claude plugin test .claude/mods/<mod>`.
 
