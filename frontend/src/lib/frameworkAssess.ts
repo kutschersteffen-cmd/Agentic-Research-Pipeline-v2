@@ -29,8 +29,9 @@ export const assessApi = {
   companyRefs: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/company-refs", id(framework_id))).refs,
   company: async (framework_id: string, ref: string) =>
     unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/companies/{ref}", { params: { path: { framework_id, ref } } })) as CompanyDetail,
-  tryScoring: async (framework_id: string, ref: string, scoring: Scoring) =>
-    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/try", { params: { path: { framework_id, ref } }, body: { scoring } })) as CompanyDetail,
+  /** `scores` (a what-if) replaces those components' scores for this company; nothing is stored. */
+  tryScoring: async (framework_id: string, ref: string, scoring: Scoring, scores: Record<string, number> = {}) =>
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/try", { params: { path: { framework_id, ref } }, body: { scoring, ...(Object.keys(scores).length ? { scores } : {}) } })) as CompanyDetail,
   run: async (framework_id: string) => unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments", id(framework_id))) as SavedAssessment,
   handoff: async (framework_id: string, assessment_id: string) =>
     unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff", { params: { path: { framework_id, assessment_id } }, body: { issuer_refs: null } })) as HandoffResult,

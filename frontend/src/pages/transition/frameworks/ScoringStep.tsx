@@ -188,7 +188,7 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
   );
 }
 
-/** Step 4: Rating Architect (4 architectures, 5 synthesis paradigms, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on. */
+/** Step 4: Rating Architect (architectures, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on. */
 export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { frameworkId?: string }) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
   const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };

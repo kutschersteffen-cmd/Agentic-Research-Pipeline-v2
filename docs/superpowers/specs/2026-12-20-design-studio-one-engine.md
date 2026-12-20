@@ -81,7 +81,7 @@ What this does to the findings:
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |---|---|---|---|---|
-| AC-1 | Signed in as an analyst, demo pack imported, `#/transition/scoring` with `fw_climate_transition` chosen and a company picked under "Try it on a company" | Click "Export Report (.md)" | The browser saves `<framework_id>-<ref>-report.md`, 200, non-empty, first line starts `# Executive Assessment Report`; the download request carried an `Authorization: Bearer` header | holdout |
+| AC-1 | Signed in as an analyst, demo pack imported, `#/transition/scorecard?fw=fw_climate_transition` and a company picked under "Try it on a company" | Click "Export Report (.md)" | The browser saves `<framework_id>-<ref>-report.md`, 200, non-empty, first line starts `# Executive Assessment Report`; the download request carried an `Authorization: Bearer` header | holdout |
 | AC-2 | A draft of `fw_climate_transition` (v2) open on its Ratify step | Click "Export Spec (.md)" | The browser saves `<framework_id>-spec.md`, 200, first line starts `# `; the download request carried an `Authorization: Bearer` header | holdout |
 | AC-3 | `fw_climate_transition` live, one of its companies `<ref>`, an analyst token | `GET /api/design-studio/frameworks/fw_climate_transition/companies/<ref>/report.md` with the token | 200, `Content-Type: text/markdown; charset=utf-8`, `Content-Disposition: attachment; filename="fw_climate_transition-<ref>-report.md"` | holdout |
 | AC-3b | The API started with `ARP_AUTH_MODE=local` | The same GET without a token | 401 | unit |
@@ -100,7 +100,7 @@ What this does to the findings:
 | AC-15 | Same body, `rules: []`, default weights (25, 25, 20, 15, 15) | `try` with `scores {"ambition": 100, "levers": 0, "resources": 0, "governance": 0, "delivery": 0}` | `credibility` 25.0, `final_score` 25.0, `grade` "C"; `components` lists ambition 100.0 and the other four 0.0 | holdout |
 | AC-16 | Same body, `rules: []`, grades A 75, B 55, C 0 | `try` with every component 55, then every component 54.9 | First answer `grade` "B", second `grade` "C" | holdout |
 | AC-17 | Same body with `scores` naming only `ambition: 90` | `try` for a company, compare with `GET .../companies/<ref>` | `components` has ambition 90.0 and the four others equal to the GET's values (a null stays null); `try` without `scores` returns a body equal to the fixture the test-writer recorded from `main` at `6d0765e` | holdout |
-| AC-17b | A live `fw_climate_transition`, `#/transition/scoring`, a company picked, What-If closed | Read the score line | Credibility, final score and grade equal those of `GET .../companies/<ref>` for that company | holdout |
+| AC-17b | A live `fw_climate_transition`, `#/transition/scorecard?fw=fw_climate_transition`, a company picked, What-If closed | Read the score line | Credibility, final score and grade equal those of `GET .../companies/<ref>` for that company | holdout |
 | AC-18 | `try` body with `scores {"nope": 50}` | Call | 422, detail `Unknown component: nope.` | holdout |
 | AC-19 | `try` body with `scores {"ambition": 120}` | Call | 422, detail `A score is between 0 and 100.` | holdout |
 | AC-20 | `try` body whose scoring has `architecture: "flat"` | Call | 422, detail `Not scored yet: architecture flat.` | holdout |

@@ -102,6 +102,11 @@ export function RatingScaleEditor({
           <input aria-label="Scale unit" value={scale.unit ?? ""} disabled={locked} onChange={(e) => change({ ...scoring, scale_config: { ...scale, unit: e.target.value } })} />
         </label>
       </div>
+      {(sMin !== 0 || sMax !== 100) && (
+        <p className="help-text" role="status">
+          Not scored yet: rating scale {sMin} to {sMax}. You can save this draft; it cannot be submitted until the live engine supports it.
+        </p>
+      )}
 
       <div className="ra-scale-bar" role="img" aria-label="Proportional rating scale">
         {segments.map((seg) => (

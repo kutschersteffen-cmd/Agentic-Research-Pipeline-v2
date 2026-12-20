@@ -369,3 +369,105 @@ def test_the_stored_inputs_of_a_custom_framework_are_read_once_per_request(clien
     monkeypatch.setattr(framework_companies, "stored_inputs", lambda project_id: calls.append(project_id) or real(project_id))
     assert client.get(f"{FW}/{fw['framework_id']}/companies").status_code == 200
     assert len(calls) == 1
+
+
+def _what_if(client, fw, ref, scores, rules=(), scoring=None):
+    scoring = {**(scoring or default_scoring()), "rules": list(rules)}
+    return post(client, fw, f"/companies/{ref}/try", {"scoring": scoring, "scores": scores})
+
+
+def test_what_if_scores_replace_the_company_s_own_component_scores(client):  # AC-14 to AC-17
+    fw = f2(client)
+    every = {c["id"]: 100 for c in default_scoring()["components"]}
+    for ref in (ALPHA, BETA):
+        body = _what_if(client, fw, ref, every).json()
+        assert (body["credibility"], body["final_score"], body["grade"]) == (100.0, 100.0, "A")
+    one = _what_if(client, fw, ALPHA, {"ambition": 100, "levers": 0, "resources": 0, "governance": 0, "delivery": 0}).json()
+    assert (one["credibility"], one["final_score"], one["grade"]) == (25.0, 25.0, "C")
+    assert {c["id"]: c["score"] for c in one["components"]} == {"ambition": 100.0, "levers": 0.0, "resources": 0.0, "governance": 0.0, "delivery": 0.0}
+    assert _what_if(client, fw, ALPHA, {c: 55 for c in every}).json()["grade"] == "B"
+    assert _what_if(client, fw, ALPHA, {c: 54.9 for c in every}).json()["grade"] == "C"
+    own = get(client, fw, f"/companies/{ALPHA}").json()
+    plain = post(client, fw, f"/companies/{ALPHA}/try", {"scoring": default_scoring()}).json()
+    assert plain == own
+    mixed = _what_if(client, fw, ALPHA, {"ambition": 90}, rules=default_scoring()["rules"]).json()
+    assert {c["id"]: c["score"] for c in mixed["components"] if c["id"] != "ambition"} == {c["id"]: c["score"] for c in own["components"] if c["id"] != "ambition"}
+    assert mixed["components"][0]["score"] == 90.0
+
+
+def test_what_if_starts_from_each_company_s_own_scores(client, monkeypatch):  # AC-28
+    from arp.domains.transition import framework_companies
+
+    monkeypatch.setattr(framework_companies, "_group_scores", lambda *_: {ALPHA: {"levers": 40.0}, BETA: {"levers": 80.0}})
+    fw = f2(client)
+    credibility = [_what_if(client, fw, ref, {"ambition": 100}).json()["credibility"] for ref in (ALPHA, BETA)]
+    assert credibility == [70.0, 90.0]
+
+
+def test_what_if_refuses_what_it_cannot_score_or_check(client):  # AC-18 to AC-20
+    fw = f2(client)
+    unknown = _what_if(client, fw, ALPHA, {"nope": 50})
+    assert (unknown.status_code, unknown.json()["detail"]) == (422, "Unknown component: nope.")
+    for bad in (120, -1, "50", True, None):
+        res = _what_if(client, fw, ALPHA, {"ambition": bad})
+        assert (res.status_code, res.json()["detail"]) == (422, "A score is between 0 and 100."), bad
+    flat = _what_if(client, fw, ALPHA, {}, scoring={**default_scoring(), "architecture": "flat"})
+    assert (flat.status_code, flat.json()["detail"]) == (422, "Not scored yet: architecture flat.")
+    assert post(client, fw, "/companies/nobody/try", {"scoring": default_scoring()}).status_code == 404
+
+
+def test_what_if_route_and_the_other_removed_routes_are_gone(client):  # AC-6
+    fw = f2(client)
+    base = f"{FW}/{fw['framework_id']}"
+    ds = "/api/design-studio"
+    for method, url in (("post", f"{base}/companies/{ALPHA}/what-if"), ("post", f"{ds}/reference-library/custom-indicators"),
+                        ("delete", f"{ds}/reference-library/custom-indicators/x"), ("post", f"{base}/versions/1/import-indicators"),
+                        ("get", f"{base}/schema.json"), ("post", f"{base}/validate-payload"),
+                        ("post", f"{base}/versions/1/validate-architecture"), ("post", f"{base}/versions/1/compare-paradigms"),
+                        ("post", f"{base}/versions/1/canvas/validate"), ("post", f"{base}/versions/1/canvas/evaluate")):
+        res = getattr(client, method)(url, headers=as_("analyst1"), **({"json": {}} if method == "post" else {}))
+        assert res.status_code == 404, (method, url)
+    paths = client.get("/openapi.json").json()["paths"]
+    assert not [p for p in paths if p.startswith(ds) and p.endswith(("/what-if", "custom-indicators", "custom-indicators/{key}", "import-indicators", "schema.json",
+                                                  "validate-payload", "validate-architecture", "compare-paradigms", "canvas/validate",
+                                                  "canvas/evaluate"))]
+
+
+def test_a_draft_with_unscored_settings_can_be_saved_but_not_submitted(client):  # AC-8 to AC-12
+    def draft(scoring, name=iter("ABCDE")):
+        doc = client.post(FW, json={"name": f"AC-8 {next(name)}bc", "theme": {"source": "blank"}, "sectors": ["Steel"], "scoring": scoring,
+                                    "schema_id": "transition_plan_indicators"}, headers=as_("analyst1"))
+        assert doc.status_code == 201, doc.text
+        return doc.json()
+
+    def submit(doc):
+        return client.post(f"{FW}/{doc['framework_id']}/versions/{doc['version']}/submit", headers=as_("analyst1"))
+
+    base = default_scoring()
+    rule = {**base["rules"][0], "logic": "AND", "conditions": [{"reads": "barrier", "field": "technology", "comparator": "eq", "value": "blocks"}]}
+    cases = [({**base, "architecture": "flat"}, "architecture flat"),
+             ({**base, "scale_config": {"min": 1, "max": 10, "unit": "pts"}, "grades": [{"grade": "A", "min": 7}, {"grade": "B", "min": 4}, {"grade": "C", "min": 1}]},
+              "rating scale 1 to 10"),
+             ({**base, "rules": [rule]}, "compound rule conditions"),
+             ({**base, "architecture": "staged", "scale_config": {"min": 0, "max": 5, "unit": "x"}, "grades": [{"grade": "A", "min": 3}, {"grade": "C", "min": 0}],
+               "rules": [rule]}, "architecture staged; rating scale 0 to 5; compound rule conditions")]
+    for scoring, said in cases:
+        doc = draft(scoring)
+        res = submit(doc)
+        assert (res.status_code, res.json()["detail"]) == (422, f"Not scored yet: {said}."), said
+        assert client.get(f"{FW}/{doc['framework_id']}").json()["status"] == "draft"
+    ok = draft({**base, "architecture": "pillar", "scale_config": {"min": 0, "max": 100, "unit": "%"},
+                "rules": [{**base["rules"][0], "logic": "AND", "conditions": []}]})
+    res = submit(ok)
+    assert (res.status_code, res.json()["status"]) == (200, "to_ratify")
+
+
+def test_a_cyclic_canvas_is_refused_on_create_and_edit(client):  # AC-21, AC-21b
+    cycle = {"nodes": [{"id": "a", "kind": "group", "label": "A"}, {"id": "b", "kind": "group", "label": "B"}],
+             "edges": [{"source": "a", "target": "b"}, {"source": "b", "target": "a"}]}
+    res = client.post(FW, json={"name": "AC-21b abc", "scoring": {**default_scoring(), "canvas_graph": cycle}}, headers=as_("analyst1"))
+    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")
+    doc = client.post(FW, json={"name": "AC-21 abc", "theme": {"source": "blank"}}, headers=as_("analyst1")).json()
+    res = client.put(f"{FW}/{doc['framework_id']}/versions/{doc['version']}", json={"scoring": {**default_scoring(), "canvas_graph": cycle}},
+                     headers=as_("analyst1"))
+    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")

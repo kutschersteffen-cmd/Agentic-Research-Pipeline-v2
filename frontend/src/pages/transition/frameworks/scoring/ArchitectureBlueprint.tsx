@@ -13,8 +13,8 @@ const ARCH_NOTES: Record<string, { title: string; summary: string; formula: stri
   },
   pillar: {
     title: "Multi-Pillar Synthesis Hierarchy",
-    summary: "Indicators roll up into weighted pillars, then synthesize via Weighted Mean, Power Mean M_p, 2D Matrix, Notching, or Gated Ladder.",
-    formula: "M_p(x) = ( Σ w_i · x_i^p )^(1/p)",
+    summary: "Component scores roll up into a weighted mean, then the rules cap, floor or adjust it before the grade is read.",
+    formula: "Score = Σ w_i · x_i / Σ w_i",
   },
   canvas: {
     title: "Visual Rating Canvas (DAG)",
@@ -25,8 +25,6 @@ const ARCH_NOTES: Record<string, { title: string; summary: string; formula: stri
 
 export function ArchitectureBlueprint({ scoring }: { scoring: Scoring }) {
   const arch = scoring.architecture ?? "pillar";
-  const paradigm = scoring.paradigm ?? "weighted";
-  const p = scoring.power_mean_p ?? 1;
   const info = ARCH_NOTES[arch] ?? ARCH_NOTES.pillar;
   const scale = scoring.scale_config ?? { min: 0, max: 100, unit: "%" };
 
@@ -75,8 +73,8 @@ export function ArchitectureBlueprint({ scoring }: { scoring: Scoring }) {
               </g>
             ))}
             <rect x="140" y="40" width="96" height="48" rx="2" className="ra-svg-accent" />
-            <text x="188" y="61" textAnchor="middle" className="ra-svg-txt">{paradigm.toUpperCase()}</text>
-            <text x="188" y="76" textAnchor="middle" className="ra-svg-sub">{paradigm === "powermean" ? `p = ${p}` : "Synthesis"}</text>
+            <text x="188" y="61" textAnchor="middle" className="ra-svg-txt">WEIGHTED</text>
+            <text x="188" y="76" textAnchor="middle" className="ra-svg-sub">Synthesis</text>
             <line x1="236" y1="64" x2="260" y2="64" className="ra-svg-edge" />
             <rect x="260" y="44" width="70" height="40" rx="2" className="ra-svg-node" />
             <text x="295" y="68" textAnchor="middle" className="ra-svg-txt">{scoring.grades.length} Bands</text>
