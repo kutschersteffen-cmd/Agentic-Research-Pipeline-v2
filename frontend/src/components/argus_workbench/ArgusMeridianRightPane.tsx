@@ -1,17 +1,9 @@
 import { useState } from "react";
-import { runTypeLabel, when } from "../../lib/runs";
 import { isActive, runPercent } from "../../lib/runTrace";
+import { runTypeLabel, when } from "../../lib/runs";
 import type { ArgusDraft, RunManifest } from "../../types";
 
-export type ArgusRightTab = "summary" | "pipeline" | "audit";
-
-const PIPELINE_STAGES = [
-  { id: "01", label: "Read", detail: "Docling · Hybrid OCR" },
-  { id: "02", label: "Find", detail: "Vector + BM25 → Rerank" },
-  { id: "03", label: "Extract", detail: "Gemini · Claude" },
-  { id: "04", label: "Check", detail: "Cross-Model Verify" },
-  { id: "05", label: "Combine", detail: "Adjudicate & Commit" },
-] as const;
+type RightTab = "summary" | "pipeline" | "audit";
 
 interface Props {
   runs: RunManifest[];
@@ -19,109 +11,129 @@ interface Props {
   activeRun: RunManifest | null;
   inboxCount: number;
   role: string;
+  onClose?: () => void;
 }
 
-/** Zone 3 — Docked 340px Meridian Right Inspector Panel (Summary | Pipeline | Audit), matching Theme Lab #683. */
-export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, role }: Props) {
-  const [tab, setTab] = useState<ArgusRightTab>("summary");
+const PIPELINE_STAGES: [string, string, string][] = [
+  ["01", "Read", "Docling · Hybrid OCR"],
+  ["02", "Find", "Vector + BM25 → Rerank"],
+  ["03", "Extract", "Gemini · Claude"],
+  ["04", "Check", "Cross-Model Verify"],
+  ["05", "Combine", "Adjudicate & Commit"],
+];
 
-  const extRuns = runs.filter((r) => r.run_type === "extraction");
-  const runningCount = runs.filter((r) => isActive(r)).length;
-  const failedCount = runs.filter((r) => r.status === "failed").length;
-  const completedCount = runs.filter((r) => r.status === "completed").length;
+/** Zone 3 — Reference Prototype B (arpv2_workbench_v2.html) Right Evidence / Context Pane (340px default, resizable). */
+export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, role, onClose }: Props) {
+  const [tab, setTab] = useState<RightTab>("summary");
 
-  const statusTone = !activeRun
-    ? "idle"
-    : activeRun.status === "running"
-      ? "run"
-      : activeRun.status === "failed"
-        ? "fail"
-        : activeRun.status === "completed"
-          ? "done"
-          : "warn";
+  const activeRuns = runs.filter((r) => isActive(r)).length;
+  const completedRuns = runs.filter((r) => r.status === "completed").length;
+  const failedRuns = runs.filter((r) => r.status === "failed").length;
+  const pct = activeRun ? runPercent(activeRun) : 0;
 
   return (
-    <aside className="ag-pd-right" aria-label="Argus inspector panel">
+    <aside className="ag-pd-right" aria-label="Live context inspector">
       <div className="ag-pd-right-head">
-        <h3>{tab === "summary" ? "SUMMARY" : tab === "pipeline" ? "PIPELINE" : "AUDIT"}</h3>
-        <div className="ag-pd-rtabs" role="tablist" aria-label="Argus inspector tabs">
-          {(["summary", "pipeline", "audit"] as ArgusRightTab[]).map((t) => (
+        <h3>{tab === "summary" ? "Live context" : tab === "pipeline" ? "Pipeline" : "Audit"}</h3>
+        <div className="ag-pd-rtabs" role="tablist" aria-label="Inspector view">
+          {(["summary", "pipeline", "audit"] as RightTab[]).map((id) => (
             <button
-              key={t}
+              key={id}
               type="button"
               role="tab"
-              aria-selected={tab === t}
-              className={`ag-pd-rtab${tab === t ? " on" : ""}`}
-              onClick={() => setTab(t)}
+              aria-selected={tab === id}
+              className={`ag-pd-rtab${tab === id ? " on" : ""}`}
+              onClick={() => setTab(id)}
             >
-              {t === "summary" ? "Summary" : t === "pipeline" ? "Pipeline" : "Audit"}
+              {id === "summary" ? "Summary" : id === "pipeline" ? "Pipeline" : "Audit"}
             </button>
           ))}
+          {onClose && (
+            <button
+              type="button"
+              className="ag-pd-rtab"
+              aria-label="Hide context pane"
+              title="Hide context pane"
+              onClick={onClose}
+            >
+              ×
+            </button>
+          )}
         </div>
       </div>
 
       <div className="ag-pd-right-body">
         {tab === "summary" && (
           <>
-            <div>
-              <div className="ag-pd-sec-lbl">Active Scope</div>
-              <div className="ag-pd-kv">
-                <span>Active Run</span>
-                <span className="val mono">{activeRun ? activeRun.run_id : "None selected"}</span>
+            <div className="ag-paper">
+              <div className="ag-paper-meta">
+                <span>{activeRun ? activeRun.run_id : "Active Study"}</span>
+                <span>{activeRun ? `${pct}% complete` : `${drafts.length} drafts`}</span>
               </div>
-              <div className="ag-pd-kv">
-                <span>Status</span>
-                <span className="val">
-                  <span className={`ag-pd-pill ${statusTone}`}>
-                    {activeRun ? activeRun.status.replace(/_/g, " ") : "Ready"}
-                  </span>
+              {activeRun ? (
+                <span>
+                  {runTypeLabel(activeRun.run_type)} across <mark>{activeRun.company_count} companies</mark> ·{" "}
+                  {activeRun.completed_count} completed, {activeRun.failed_count} failed.
                 </span>
-              </div>
-              <div className="ag-pd-kv">
-                <span>Extraction Runs</span>
-                <span className="val mono">{extRuns.length}</span>
-              </div>
-              <div className="ag-pd-kv">
-                <span>Running Now</span>
-                <span className="val mono">{runningCount}</span>
-              </div>
-              <div className="ag-pd-kv">
-                <span>Completed / Failed</span>
-                <span className="val mono">{completedCount} / {failedCount}</span>
-              </div>
-              <div className="ag-pd-kv">
-                <span>Pending Review</span>
-                <span className="val">
-                  <span className={`ag-pd-pill ${inboxCount > 0 ? "warn" : "done"}`}>{inboxCount}</span>
+              ) : (
+                <span>
+                  Select a study or launch a new extraction to stream <mark>grounded evidence</mark> and live Glasbox telemetry here.
                 </span>
+              )}
+            </div>
+
+            <div className="ag-kv">
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Active Run</span>
+                <span className="ag-kv-v mono">{activeRun ? activeRun.run_id : "None selected"}</span>
               </div>
-              <div className="ag-pd-kv">
-                <span>Saved Drafts</span>
-                <span className="val mono">{drafts.length}</span>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Status</span>
+                <span className="ag-kv-v mono">{activeRun ? activeRun.status.replace(/_/g, " ") : "Ready"}</span>
               </div>
-              <div className="ag-pd-kv">
-                <span>Reviewer Role</span>
-                <span className="val mono">{role}</span>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Extraction Runs</span>
+                <span className="ag-kv-v mono">{runs.length}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Running Now</span>
+                <span className="ag-kv-v mono">{activeRuns}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Completed / Failed</span>
+                <span className="ag-kv-v mono">{completedRuns} / {failedRuns}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Open Review</span>
+                <span className="ag-kv-v mono">{inboxCount}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Saved Drafts</span>
+                <span className="ag-kv-v mono">{drafts.length}</span>
+              </div>
+              <div className="ag-kv-row">
+                <span className="ag-kv-k">Reviewer Role</span>
+                <span className="ag-kv-v mono">{role}</span>
               </div>
             </div>
 
-            <div>
-              <div className="ag-pd-sec-lbl">Quick Actions</div>
+            <div className="ag-pd-right-pad">
+              <div className="ag-pd-sec-lbl">Quick actions</div>
               <div className="ag-pd-quick">
-                <a href="#/argus/glasbox">
+                <a href="#/argus/new">
+                  <span>Start New Extraction</span>
+                  <span className="mono dim">→</span>
+                </a>
+                <a href={activeRun ? `#/argus/glasbox/${encodeURIComponent(activeRun.run_id)}` : "#/argus/glasbox"}>
                   <span>Open Glasbox Pipeline</span>
                   <span className="mono dim">→</span>
                 </a>
-                <a href="#/argus/review">
+                <a href={activeRun ? `#/argus/review/${encodeURIComponent(activeRun.run_id)}` : "#/argus/review"}>
                   <span>Evidence Review Queue</span>
                   <span className="mono dim">{inboxCount}</span>
                 </a>
-                <a href="#/argus/inspector">
+                <a href={activeRun ? `#/argus/inspector/${encodeURIComponent(activeRun.run_id)}` : "#/argus/inspector"}>
                   <span>Model Call Inspector</span>
-                  <span className="mono dim">→</span>
-                </a>
-                <a href="#/argus/settings">
-                  <span>Profiles &amp; Model Presets</span>
                   <span className="mono dim">→</span>
                 </a>
               </div>
@@ -130,69 +142,47 @@ export function ArgusMeridianRightPane({ runs, drafts, activeRun, inboxCount, ro
         )}
 
         {tab === "pipeline" && (
-          <div>
-            <div className="ag-pd-sec-lbl">5-Stage Extraction Engine</div>
+          <div className="ag-pd-right-pad">
+            <div className="ag-pd-sec-lbl">5-stage extraction engine</div>
             <ul className="ag-pd-stage-list">
-              {PIPELINE_STAGES.map((st) => {
-                const dot = activeRun?.status === "completed"
-                  ? "done"
-                  : activeRun?.status === "failed"
-                    ? "fail"
-                    : activeRun?.status === "running"
-                      ? "run"
-                      : "idle";
+              {PIPELINE_STAGES.map(([num, title, tech]) => {
+                const st = !activeRun
+                  ? "idle"
+                  : activeRun.status === "completed"
+                    ? "done"
+                    : activeRun.status === "failed"
+                      ? "fail"
+                      : "run";
                 return (
-                  <li key={st.id} className="ag-pd-stage-row">
+                  <li key={num} className="ag-pd-stage-row">
                     <span className="name">
-                      <span className={`ag-pd-dot ${dot}`} aria-hidden="true" />
-                      <span className="mono dim">{st.id}</span>
-                      <span>{st.label}</span>
+                      <span className={`ag-step-dot ${st}`} aria-hidden="true" />
+                      <span className="mono dim">{num}</span>
+                      <span>{title}</span>
                     </span>
-                    <span className="mono dim">{st.detail}</span>
+                    <span className="mono dim">{tech}</span>
                   </li>
                 );
               })}
             </ul>
-            {activeRun && (
-              <div style={{ marginTop: 12 }}>
-                <div className="ag-pd-kv">
-                  <span>Progress</span>
-                  <span className="val mono">
-                    {activeRun.completed_count + activeRun.failed_count}/{activeRun.company_count} · {runPercent(activeRun)}%
-                  </span>
-                </div>
-                <div className="ag-pd-quick" style={{ marginTop: 10 }}>
-                  <a href={`#/argus/glasbox/${encodeURIComponent(activeRun.run_id)}`}>
-                    <span>Inspect in Glasbox</span>
-                    <span className="mono dim">→</span>
-                  </a>
-                  <a href={`#/argus/run/${encodeURIComponent(activeRun.run_id)}`}>
-                    <span>Open Run Results</span>
-                    <span className="mono dim">→</span>
-                  </a>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
         {tab === "audit" && (
-          <div>
-            <div className="ag-pd-sec-lbl">Recent Run Activity</div>
+          <div className="ag-pd-right-pad">
+            <div className="ag-pd-sec-lbl">Recent audit log</div>
             {runs.length === 0 ? (
-              <p className="dim">No extraction runs recorded yet. Start an extraction to populate the audit trail.</p>
+              <p className="dim" style={{ margin: 0, fontSize: 12 }}>No runs recorded yet.</p>
             ) : (
               <ul className="ag-pd-audit-list">
-                {runs.slice(0, 12).map((r) => (
+                {runs.slice(0, 8).map((r) => (
                   <li key={r.run_id} className="ag-pd-audit-row">
                     <div className="ag-pd-audit-top">
                       <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} className="mono">{r.run_id}</a>
-                      <span className={`ag-pd-pill ${r.status === "completed" ? "done" : r.status === "failed" ? "fail" : r.status === "running" ? "run" : "warn"}`}>
-                        {r.status.replace(/_/g, " ")}
-                      </span>
+                      <span className="mono dim">{r.status.replace(/_/g, " ")}</span>
                     </div>
-                    <div className="dim">
-                      {runTypeLabel(r.run_type)} · {r.completed_count}/{r.company_count} companies · {when(r.created_at)}
+                    <div className="mono dim" style={{ fontSize: 11 }}>
+                      {runTypeLabel(r.run_type)} · {r.completed_count + r.failed_count}/{r.company_count} ({runPercent(r)}%) · {when(r.created_at)}
                     </div>
                   </li>
                 ))}

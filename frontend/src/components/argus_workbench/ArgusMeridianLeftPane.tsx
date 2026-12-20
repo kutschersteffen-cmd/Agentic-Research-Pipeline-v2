@@ -3,43 +3,63 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { companiesSummary } from "../../lib/argusStart";
 import { isActive, newestFirst } from "../../lib/runTrace";
-import { runTypeLabel } from "../../lib/runs";
 import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
 import type { ScreenDotState } from "../../lib/workbenchGuidance";
 import type { ArgusDraft, RunManifest } from "../../types";
 import { DotStepper } from "../workbench/DotStepper";
 import { flowSteps } from "../workbench/FlowStepList";
 
-const WORKFLOW_LINKS: [string, string][] = [
-  ["#/argus", "Overview"],
-  ["#/argus/new", "Extraction"],
-  ["#/argus/desk", "Research Desk"],
-];
-
-const OPERATION_LINKS: [string, string][] = [
-  ["#/argus/glasbox", "Glasbox"],
-  ["#/argus/review", "Review"],
-  ["#/argus/runs", "Run history"],
-  ["#/argus/inspector", "Inspector"],
-  ["#/argus/docs", "Docs page"],
-];
-
-const ALL_HREFS = [...WORKFLOW_LINKS, ...OPERATION_LINKS].map(([href]) => href);
-
 interface Props {
   hash: string;
   search: string;
   runs: RunManifest[];
   drafts: ArgusDraft[];
+  inboxCount: number;
+  selectValue: string;
+  onSelectContext: (value: string) => void;
   flowsFetching?: boolean;
   statusDots: Record<string, ScreenDotState>;
   onPick: () => void;
 }
 
-/** Zone 1 — 1:1 Meridian × Argus Left Panel (228px, `.wb-list` compatible for all E2E & unit tests). */
-export function ArgusMeridianLeftPane({ hash, search, runs, drafts, flowsFetching = false, statusDots, onPick }: Props) {
+const ALL_HREFS = [
+  "#/argus",
+  "#/argus/new",
+  "#/argus/glasbox",
+  "#/argus/review",
+  "#/argus/runs",
+  "#/argus/inspector",
+  "#/argus/desk",
+  "#/argus/docs",
+];
+
+const DONE_WHEN: Record<string, string> = {
+  "#/argus": "All scheduled extraction runs are healthy and open review items are resolved.",
+  "#/argus/new": "Universe mapped, filings ready, trial hits verified, and run launched to Glasbox.",
+  "#/argus/glasbox": "Every company finishes all 5 extraction stages without unresolved failures.",
+  "#/argus/review": "Every flagged value is verified against its source excerpt and approved or overridden.",
+  "#/argus/runs": "Historical runs audited and spend/completion metrics verified.",
+  "#/argus/inspector": "Model prompts, retrieval chunks, and retries inspected for accuracy.",
+  "#/argus/desk": "Research questions answered with grounded filing citations.",
+  "#/argus/docs": "Required filings parsed, cached, and ready for extraction.",
+};
+
+/** Zone 1 — Reference Prototype B (arpv2_workbench_v2.html) Left Process Pane (228px default, `.wb-list` compatible). */
+export function ArgusMeridianLeftPane({
+  hash,
+  search,
+  runs,
+  drafts,
+  inboxCount,
+  selectValue,
+  onSelectContext,
+  flowsFetching = false,
+  statusDots,
+  onPick,
+}: Props) {
   const [extractionOpen, setExtractionOpen] = useState(true);
-  const [runsOpen, setRunsOpen] = useState(true);
+  const [glasboxOpen, setGlasboxOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const parts = hash.replace(/^#\/?/, "").split("/");
   const second = parts[1];
@@ -56,44 +76,87 @@ export function ArgusMeridianLeftPane({ hash, search, runs, drafts, flowsFetchin
   });
 
   const here = isFlowRoute ? "#/argus/new" : currentHref(hash, ALL_HREFS);
+  const latestDraftId = drafts[0]?.flow_id ?? null;
+  const activeCount = runs.filter((r) => isActive(r)).length;
+  const doneCount = runs.filter((r) => r.status === "completed").length;
+  const failedCount = runs.filter((r) => r.status === "failed").length;
   const selectedRun = new URLSearchParams(search).get("run");
-  const sortedRuns = [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)).slice(0, 6);
+  const sortedRuns = [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)).slice(0, 5);
 
-  const renderLinkRow = ([href, label]: [string, string]) => {
-    const active = here === href;
-    const dot = statusDots[href] ?? (active ? "active" : "idle");
-    const isExtraction = href === "#/argus/new";
-    const showSteps = isExtraction && isFlowRoute;
-    return (
-      <li key={href}>
-        <div className={`ag-pd-proc-row${active && !showSteps ? " on" : ""}`}>
-          <a
-            className="ag-pd-proc-link"
-            href={href}
-            aria-current={active ? "page" : undefined}
-          >
-            <span className={`ag-pd-dot ${dot}`} aria-hidden="true" />
-            <span>{label}</span>
-          </a>
-          {showSteps && (
-            <button
-              type="button"
-              className="ag-pd-chev"
-              aria-label={extractionOpen ? "Collapse extraction steps" : "Expand extraction steps"}
-              aria-expanded={extractionOpen}
-              onClick={() => setExtractionOpen((v) => !v)}
-            >
-              {extractionOpen ? "▾" : "▸"}
-            </button>
-          )}
-        </div>
-        {showSteps && extractionOpen && (
-          <div className="ag-pd-tree">
-            <DotStepper steps={flowSteps(flowId, third, flowQuery.data?.run_id ?? null)} />
-          </div>
-        )}
-      </li>
-    );
+  const EXT_STEPS: [string, string, string, string][] = [
+    ["1", "1. Universe & Identity", "Companies & indices", "1"],
+    ["2", "2. Filings & XBRL", "Coverage & uploads", "1"],
+    ["3", "3. Profile", "Fields & model rules", "3"],
+    ["4", "4. Launch & Schedule", "Pre-flight check", "check"],
+  ];
+
+  const rows: {
+    href: string;
+    label: string;
+    meta: string;
+    dot: string;
+    expandable?: "extraction" | "glasbox" | "review";
+  }[] = [
+    {
+      href: "#/argus",
+      label: "Overview",
+      meta: `${runs.length} runs · ${activeCount} live`,
+      dot: statusDots["#/argus"] ?? (activeCount > 0 ? "run" : "done"),
+    },
+    {
+      href: "#/argus/new",
+      label: "Extraction",
+      meta: drafts.length > 0 ? `4 steps · ${drafts.length} draft${drafts.length === 1 ? "" : "s"}` : "4 steps · New study",
+      dot: statusDots["#/argus/new"] ?? (isFlowRoute ? "run" : "idle"),
+      expandable: "extraction",
+    },
+    {
+      href: "#/argus/glasbox",
+      label: "Glasbox",
+      meta: `${doneCount}/${runs.length} done${failedCount > 0 ? ` · ${failedCount} failed` : ""}`,
+      dot: statusDots["#/argus/glasbox"] ?? (failedCount > 0 ? "fail" : activeCount > 0 ? "run" : "idle"),
+      expandable: "glasbox",
+    },
+    {
+      href: "#/argus/review",
+      label: "Review",
+      meta: `${inboxCount} open`,
+      dot: statusDots["#/argus/review"] ?? (inboxCount > 0 ? "warn" : "done"),
+      expandable: "review",
+    },
+    {
+      href: "#/argus/runs",
+      label: "Run history",
+      meta: `${runs.length} runs · ${activeCount} live`,
+      dot: statusDots["#/argus/runs"] ?? "idle",
+    },
+    {
+      href: "#/argus/inspector",
+      label: "Inspector",
+      meta: "Model calls & spans",
+      dot: statusDots["#/argus/inspector"] ?? "idle",
+    },
+    {
+      href: "#/argus/desk",
+      label: "Research Desk",
+      meta: "Cited Q&A · SSE",
+      dot: statusDots["#/argus/desk"] ?? "idle",
+    },
+    {
+      href: "#/argus/docs",
+      label: "Docs page",
+      meta: "Parsed filings",
+      dot: statusDots["#/argus/docs"] ?? "idle",
+    },
+  ];
+
+  const isExpanded = (key?: "extraction" | "glasbox" | "review") =>
+    key === "extraction" ? extractionOpen : key === "glasbox" ? glasboxOpen : key === "review" ? reviewOpen : false;
+
+  const toggleExpand = (key: "extraction" | "glasbox" | "review") => {
+    if (key === "extraction") setExtractionOpen((v) => !v);
+    else if (key === "glasbox") setGlasboxOpen((v) => !v);
+    else setReviewOpen((v) => !v);
   };
 
   return (
@@ -103,76 +166,177 @@ export function ArgusMeridianLeftPane({ hash, search, runs, drafts, flowsFetchin
       onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}
     >
       <div className="ag-pd-pane-head">
-        <div className="ag-pd-pane-title">
-          <span className="ag-pd-pane-sq" aria-hidden="true" />
-          <h2>Argus View</h2>
-        </div>
-        <span className="mono dim">{runs.length} runs</span>
+        <h2>Argus View</h2>
+        <span className={`mono ag-pd-live${activeCount > 0 ? " on" : ""}`}>
+          {activeCount > 0 ? "Live" : "Ready"}
+        </span>
+      </div>
+
+      <div className="ag-pd-study-box">
+        <label className="ag-pd-study-lbl" htmlFor="ag-active-study">Active study</label>
+        <select
+          id="ag-active-study"
+          className="ag-pd-select"
+          aria-label="Switch active Argus study or run"
+          value={selectValue}
+          onChange={(e) => onSelectContext(e.target.value)}
+        >
+          {runs.length === 0 && drafts.length === 0 && <option value="">No active study</option>}
+          {runs.length > 0 && (
+            <optgroup label="Extraction & Argus Runs">
+              {runs.slice(0, 20).map((r) => (
+                <option key={r.run_id} value={`run:${r.run_id}`}>
+                  {r.run_id} ({r.status.replace(/_/g, " ")})
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {drafts.length > 0 && (
+            <optgroup label="Draft Studies">
+              {drafts.map((d) => (
+                <option key={d.flow_id} value={`flow:${d.flow_id}`}>
+                  Draft · {d.flow_id}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
       </div>
 
       <nav className="ag-pd-nav-body" aria-label="Argus View screens">
-        <div className="ag-pd-nav-sec">
-          <div className="ag-pd-nav-lbl">Workflow</div>
-          <ul>{WORKFLOW_LINKS.map(renderLinkRow)}</ul>
-        </div>
+        <ul className="ag-pd-proc-list">
+          {rows.map((row) => {
+            const active = here === row.href;
+            const open = isExpanded(row.expandable);
+            return (
+              <li key={row.href}>
+                <div className={`ag-scr-row-wrap${active ? " on" : ""}`}>
+                  <div
+                    className="ag-proc-step"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a")) return;
+                      window.location.hash = row.href;
+                      onPick();
+                    }}
+                  >
+                    <span className={`ag-step-dot ${row.dot}`} aria-hidden="true" />
+                    <span className="ag-step-main">
+                      <a
+                        className="ag-step-title"
+                        href={row.href}
+                        aria-current={active ? "page" : undefined}
+                      >
+                        {row.label}
+                      </a>
+                      <span className="ag-step-meta">{row.meta}</span>
+                    </span>
+                  </div>
+                  {row.expandable && (
+                    <button
+                      type="button"
+                      className="ag-scr-chev"
+                      aria-label={`${open ? "Collapse" : "Expand"} ${row.label}`}
+                      aria-expanded={open}
+                      onClick={() => toggleExpand(row.expandable!)}
+                    >
+                      {open ? "▾" : "▸"}
+                    </button>
+                  )}
+                </div>
 
-        <div className="ag-pd-nav-sec">
-          <div className="ag-pd-nav-lbl">Operations</div>
-          <ul>{OPERATION_LINKS.map(renderLinkRow)}</ul>
-        </div>
-
-        {isOverview && (
-          <div className="ag-pd-nav-sec">
-            <div className="ag-pd-sec-head">
-              <h3>Recent runs</h3>
-              <button
-                type="button"
-                className="ag-pd-chev"
-                aria-label={runsOpen ? "Collapse recent runs" : "Expand recent runs"}
-                aria-expanded={runsOpen}
-                onClick={() => setRunsOpen((v) => !v)}
-              >
-                {runsOpen ? "▾" : "▸"}
-              </button>
-            </div>
-            {runsOpen && (
-              <ul>
-                {sortedRuns.map((r) => {
-                  const st = r.status === "running" ? "run" : r.status === "failed" ? "fail" : r.status === "completed" ? "done" : "warn";
-                  return (
-                    <li key={r.run_id}>
-                      <div className={`ag-pd-proc-row${selectedRun === r.run_id ? " on" : ""}`}>
-                        <a
-                          className="ag-pd-proc-link"
-                          href={`#/argus?run=${encodeURIComponent(r.run_id)}`}
-                          aria-current={selectedRun === r.run_id ? "true" : undefined}
-                          title={`${runTypeLabel(r.run_type)} · ${r.status}`}
+                {row.expandable === "extraction" && open && (
+                  <div className="ag-ext-tree">
+                    {isFlowRoute ? (
+                      <DotStepper steps={flowSteps(flowId, third, flowQuery.data?.run_id ?? null)} />
+                    ) : (
+                      EXT_STEPS.map(([num, title, meta, stepSeg]) => (
+                        <button
+                          key={num}
+                          type="button"
+                          className="ag-ext-step"
+                          onClick={() => {
+                            window.location.hash = latestDraftId
+                              ? `#/argus/${encodeURIComponent(latestDraftId)}/${stepSeg}`
+                              : "#/argus/new";
+                            onPick();
+                          }}
                         >
-                          <span className={`ag-pd-dot ${st}`} aria-hidden="true" />
-                          <span className="mono">{r.run_id}</span>
-                        </a>
-                      </div>
-                    </li>
-                  );
-                })}
-                {sortedRuns.length === 0 && <li className="ag-pd-runs-empty">No runs yet.</li>}
-              </ul>
-            )}
+                          <span className="ag-ext-node" aria-hidden="true">{num}</span>
+                          <span className="ag-step-main">
+                            <span className="ag-step-title">{title}</span>
+                            <span className="ag-step-meta">{meta}</span>
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {row.expandable === "glasbox" && open && (
+                  <div className="ag-sub-tree">
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                      <span className="ag-step-dot" aria-hidden="true" />All ({runs.length})
+                    </button>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                      <span className="ag-step-dot run" aria-hidden="true" />Running ({activeCount})
+                    </button>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                      <span className="ag-step-dot fail" aria-hidden="true" />Failed ({failedCount})
+                    </button>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                      <span className="ag-step-dot done" aria-hidden="true" />Done ({doneCount})
+                    </button>
+                  </div>
+                )}
+
+                {row.expandable === "review" && open && (
+                  <div className="ag-sub-tree">
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/review"; onPick(); }}>
+                      <span className="ag-step-dot warn" aria-hidden="true" />Open ({inboxCount})
+                    </button>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/review"; onPick(); }}>
+                      <span className="ag-step-dot" aria-hidden="true" />All items
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {isOverview && sortedRuns.length > 0 && (
+          <div className="ag-pd-nav-sec">
+            <div className="ag-pd-nav-lbl">Recent runs</div>
+            <ul className="ag-pd-mini-list">
+              {sortedRuns.map((r) => {
+                const st = r.status === "running" ? "run" : r.status === "failed" ? "fail" : r.status === "completed" ? "done" : "warn";
+                return (
+                  <li key={r.run_id}>
+                    <a
+                      className={`ag-mini-link${selectedRun === r.run_id ? " on" : ""}`}
+                      href={`#/argus?run=${encodeURIComponent(r.run_id)}`}
+                      aria-current={selectedRun === r.run_id ? "true" : undefined}
+                    >
+                      <span className={`ag-step-dot ${st}`} aria-hidden="true" />
+                      <span className="mono">{r.run_id}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
 
         {isOverview && drafts.length > 0 && !flowsFetching && (
           <div className="ag-pd-nav-sec">
             <div className="ag-pd-nav-lbl">In setup</div>
-            <ul>
+            <ul className="ag-pd-mini-list">
               {drafts.slice(0, 5).map((d) => (
                 <li key={d.flow_id}>
-                  <div className="ag-pd-proc-row">
-                    <a className="ag-pd-proc-link" href={`#/argus/${encodeURIComponent(d.flow_id)}/1`}>
-                      <span className="ag-pd-dot warn" aria-hidden="true" />
-                      <span>{d.companies.length > 0 ? companiesSummary(d.companies.map((c) => c.name)) : "New extraction"}</span>
-                    </a>
-                  </div>
+                  <a className="ag-mini-link" href={`#/argus/${encodeURIComponent(d.flow_id)}/1`}>
+                    <span className="ag-step-dot warn" aria-hidden="true" />
+                    <span>{d.companies.length > 0 ? companiesSummary(d.companies.map((c) => c.name)) : "New extraction"}</span>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -180,11 +344,9 @@ export function ArgusMeridianLeftPane({ hash, search, runs, drafts, flowsFetchin
         )}
       </nav>
 
-      <div className="ag-pd-legend" aria-label="Status indicator key">
-        <span><i className="done" />Done</span>
-        <span><i className="run" />Running</span>
-        <span><i className="warn" />Review</span>
-        <span><i className="fail" />Issue</span>
+      <div className="ag-done-when">
+        <strong>Done when</strong>
+        {(here && DONE_WHEN[here]) ?? DONE_WHEN["#/argus"]}
       </div>
     </aside>
   );

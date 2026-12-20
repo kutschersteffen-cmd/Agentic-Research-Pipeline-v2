@@ -23,6 +23,7 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
     return (
       <section className="scr">
         <ScreenHead screen="Argus View" crumbs="Inspector" />
+        {runs.isError && <p className="error-text" role="alert">Runs could not be loaded: {runs.error.message}.</p>}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
         <ul className="wb-plain">
           {extraction.map((r) => <li key={r.run_id}><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}><span className="mono">{r.run_id}</span> · {label(r)}</a></li>)}
