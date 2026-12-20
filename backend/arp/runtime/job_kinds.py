@@ -85,7 +85,8 @@ async def _run_job(params: dict) -> None:
         if resume:
             if company_ids:
                 run_store.clear_errors(run_id, company_ids)  # a retried company no longer reads as failed meanwhile
-            await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), company_ids=company_ids)
+            await resume_run(run_id, settings=settings, run_store=run_store, registry=_registry(settings), company_ids=company_ids,
+                             use_current_settings=bool(params.get("use_current_settings")))
             # a run stopped again before the company started (its cost limit is still reached) leaves it neither done
             # nor failed: it reads Failed again, so Retry stays possible
             _restore_errors(run_store, run_id, params.get("restore_errors"))

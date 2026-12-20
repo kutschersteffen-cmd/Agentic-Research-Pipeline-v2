@@ -221,7 +221,7 @@ def test_two_agreeing_reviewers_make_a_case(api):  # AC-89, AC-111
     registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
     e1 = _seed(dsn, "e1", "Energy", "10-K")
     run = _run(store, e1, decisions=_both("correct", "41"))  # the review screen sends text; the field is a number
-    (store.run_dir(run) / "schema.json").write_text(registry.get("sch_a").model_dump_json())
+    store.put_input(run, "schema", registry.get("sch_a").model_dump(mode="json"))
     assert c.get(f"{BASE}/reference-cases").json() == [
         {"company_id": e1, "field_id": "f", "period_end": None, "value": 41, "source": "second_review", "run_id": run,
          "schema_version": 1, "note": None}]

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import pytest
 from typer.testing import CliRunner
 
@@ -58,9 +56,9 @@ def test_cli_run_records_the_step_settings_the_api_records(tmp_path, monkeypatch
     res, settings, store, _ = _cli_run(tmp_path, monkeypatch, xbrl_facts_enabled=False)
     assert res.exit_code == 0, res.output
     run_id = res.output.split("Run complete: ")[1].split()[0]
-    saved = store.run_dir(run_id) / "step_settings.json"
-    assert saved.read_text() == StepSettings.effective(settings).model_dump_json()
-    assert json.loads(saved.read_text())["xbrl_facts_enabled"] is False
+    saved = store.get_input(run_id, "step_settings")
+    assert saved == StepSettings.effective(settings).model_dump(mode="json")
+    assert saved["xbrl_facts_enabled"] is False
 
 
 def test_cli_run_is_one_job_that_ends_done_and_names_no_other_run(tmp_path, monkeypatch, pg):  # AC-70

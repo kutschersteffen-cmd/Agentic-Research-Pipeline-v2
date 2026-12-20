@@ -15,7 +15,6 @@ from arp.db.fields import SchemaRegistry
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_dir
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.schema_builder import draft_schema
-from arp.extraction.steps import StepSettings
 from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.orchestration.resume import NotResumable, check_resumable
@@ -89,14 +88,19 @@ def extract_run(
     trial: bool = typer.Option(False, "--trial", help="Allow draft fields; the run is marked as a trial."),
     run_id: str = typer.Option(None, "--run-id", help="Resume this run (any batch run type) instead of starting one."),
     batch: bool = typer.Option(False, "--batch", help="Use the Message Batches API: 50% cheaper, slower."),
+    use_current_settings: bool = typer.Option(
+        False, "--use-current-settings", help="With --run-id: resume a run that did not store its settings with today's settings."),
 ) -> None:
+    if use_current_settings and not run_id:
+        typer.echo("--use-current-settings needs --run-id.", err=True)
+        raise typer.Exit(1)
     settings = batch_settings(get_settings(), batch)
     if run_id:
         run_store = _run_store()
 
         async def resume_as_job() -> None:  # the job runs here, in this process: `_and_drain` runs what was enqueued
-            check_resumable(run_store, run_id)
-            enqueue_run(run_store, run_id, settings, mode="resume")
+            check_resumable(run_store, run_id, use_current_settings=use_current_settings)
+            enqueue_run(run_store, run_id, settings, mode="resume", use_current_settings=use_current_settings)
 
         try:
             asyncio.run(_and_drain(resume_as_job(), own_run=run_id))
@@ -119,9 +123,7 @@ def extract_run(
     run_store = _run_store()
 
     async def start() -> str:  # the job runs here, in this process: `_and_drain` runs what was enqueued
-        run_id = create_extraction_run(schema, companies, settings, run_store, trial=trial)
-        # What the run uses, as the API records it: `arp xbrl verify` needs it to tell whether XBRL values were copied.
-        (run_store.run_dir(run_id) / "step_settings.json").write_text(StepSettings.effective(settings).model_dump_json())
+        run_id = create_extraction_run(schema, companies, settings, run_store, trial=trial)  # stores the step settings `arp xbrl verify` reads
         enqueue_new_run(run_store, run_id, settings)
         return run_id
 

@@ -2,39 +2,10 @@
  * Scoped cleanly under `.ag-pd` so global `:root` tokens and `nightDeskTokens.test.ts` remain untouched. */
 
 .ag-pd {
-  --ag-r-sm: 4px;
-  --ag-r-md: 6px;
   --ag-left-w: 228px;
   --ag-right-w: 340px;
   --pad-x: 22px;
   --pad-y: 16px;
-
-  /* Exact Reference Prototype B — Marine Dark Mode (arpv2_workbench_v2.html) */
-  --arp-primary: #a9d8e2;
-  --arp-btn: #a9d8e2;
-  --arp-onBtn: #071426;
-  --arp-ground: #0b0e14;
-  --arp-rail: #11151d;
-  --arp-band: #131824;
-  --arp-wash: #131824;
-  --arp-hover: #171d2a;
-  --arp-sel: #1c2a46;
-  --arp-line: #222a38;
-  --arp-ink: #eaf1f7;
-  --arp-ink2: #a8b0bd;
-  --arp-ink3: #7e889b;
-  --arp-ghostEdge: #323c50;
-  --arp-segEdge: #323c50;
-  --arp-teal: #73c4ca;
-  --arp-amber: #f0a06e;
-  --arp-run: #8fb4f0;
-  --arp-link: #8fb4f0;
-  --arp-focus: #a9c3ee;
-  --arp-green: #6fd08c;
-  --arp-red: #f06a7d;
-  --arp-paper: #f5f2ea;
-  --arp-paper-ink: #1b1a17;
-  --arp-paper-mark: #f2dfb2;
 
   display: flex;
   width: 100%;
@@ -43,43 +14,9 @@
   height: 100dvh;
   background: var(--arp-ground);
   color: var(--arp-ink);
-  font: 400 13px/1.45 var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif);
+  font: 400 13px/1.45 var(--font-sans);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Exact Reference Prototype B — ARP Schneeweiß Light Mode (arpv2_workbench_v2.html) */
-html[data-theme="light"] .ag-pd {
-  --arp-ink3: #526577; /* the shared Schneeweiß value: the Marine one above would give 3.3:1 here */
-  --arp-primary: #071426;
-  --arp-btn: #071426;
-  --arp-onBtn: #ffffff;
-  --arp-ground: #ffffff;
-  --arp-rail: #f6f7f9;
-  --arp-band: #f8fafc;
-  --arp-wash: #f8fafc;
-  --arp-hover: #f1f5f9;
-  --arp-sel: #e4eefb;
-  --arp-line: #dce3eb;
-  --arp-ink: #071426;
-  --arp-ink2: #455b6e;
-  --arp-ghostEdge: #c1d1de;
-  --arp-segEdge: #c1d1de;
-  --arp-teal: #1c5e63;
-  --arp-amber: #9a5218;
-  --arp-run: #2a4fb0;
-  --arp-link: #2a4fb0;
-  --arp-focus: #1f3a8a;
-  --arp-green: #1b7f31;
-  --arp-red: #c8281e;
-  --arp-paper: #faf8f3;
-  --arp-paper-ink: #1b1a17;
-  --arp-paper-mark: #f6e2b3;
-}
-
-.ag-pd.resizing {
-  user-select: none;
-  cursor: col-resize;
 }
 
 /* Flush full-bleed inside App.tsx <main class="app-main"> */
@@ -97,7 +34,7 @@ html[data-theme="light"] .ag-pd {
 
 .ag-pd ::-webkit-scrollbar { width: 6px; height: 6px; }
 .ag-pd ::-webkit-scrollbar-track { background: transparent; }
-.ag-pd ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: 3px; }
+.ag-pd ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--r-sm); }
 
 .ag-pd .mono {
   font-family: var(--font-mono);
@@ -106,34 +43,6 @@ html[data-theme="light"] .ag-pd {
 
 .ag-pd .dim {
   color: var(--arp-ink3);
-}
-
-/* ---- Draggable Vertical Hairline Resizers (1:1 arpv2_workbench_v2.html) ---- */
-.ag-resizer {
-  position: relative;
-  flex: 0 0 5px;
-  margin: 0 -2px;
-  cursor: col-resize;
-  z-index: 12;
-  background: transparent;
-}
-
-.ag-resizer::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 2px;
-  width: 1px;
-  background: var(--arp-line);
-  transition: background 120ms ease, width 120ms ease;
-}
-
-.ag-resizer:hover::after,
-.ag-resizer.drag::after {
-  left: 1px;
-  width: 3px;
-  background: var(--arp-run);
 }
 
 /* ---- Zone 1: Left Process Pane (228px default, resizable, .wb-list compatible) ---- */
@@ -206,7 +115,7 @@ html[data-theme="light"] .ag-pd {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   color: var(--arp-ink);
   font: 500 12px/1 var(--font-sans);
@@ -253,7 +162,7 @@ html[data-theme="light"] .ag-pd {
   min-width: 0;
   padding: 8px 14px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink);
   cursor: pointer;
@@ -264,7 +173,7 @@ html[data-theme="light"] .ag-pd {
   padding: 0;
   margin: 0;
   min-height: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   font-weight: 500;
   font-size: 12.5px;
@@ -321,6 +230,8 @@ html[data-theme="light"] .ag-pd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* the selected row's fill is a dark blue in Marine: --arp-ink3 is 4.0:1 there */
+:root:not([data-theme="light"]) .ag-scr-row-wrap.on .ag-step-meta { color: var(--arp-ink2); }
 
 .ag-scr-chev {
   flex: none;
@@ -329,7 +240,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink3);
@@ -367,7 +278,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 6px 12px 6px 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink2);
@@ -427,7 +338,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 4px 12px 4px 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink2);
@@ -471,7 +382,7 @@ html[data-theme="light"] .ag-pd {
   align-items: center;
   gap: 7px;
   padding: 4px 6px;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   color: var(--arp-ink2);
   font-size: 11.5px;
   text-decoration: none;
@@ -570,9 +481,9 @@ html[data-theme="light"] .ag-pd {
   min-height: 26px;
   padding: 0 10px;
   margin: 0;
-  border: 1px solid var(--arp-primary);
-  border-radius: var(--ag-r-sm);
-  background: var(--arp-primary);
+  border: 1px solid var(--arp-btn);
+  border-radius: var(--r-sm);
+  background: var(--arp-btn);
   color: var(--arp-onBtn);
   font: 500 12px/1 var(--font-sans);
   text-decoration: none;
@@ -594,7 +505,7 @@ html[data-theme="light"] .ag-pd {
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink);
   font: 500 12px/1 var(--font-sans);
@@ -608,7 +519,7 @@ html[data-theme="light"] .ag-pd {
 }
 
 .ag-pd-main :is(button, a.button-link, a.btn-ghost, input, select) {
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
 }
 
 /* Review 42px header alignment */
@@ -650,7 +561,7 @@ html[data-theme="light"] .ag-pd {
   padding: 2px;
   margin: 0 0 14px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   width: fit-content;
 }
@@ -661,7 +572,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 0 9px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink2);
@@ -684,7 +595,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0 0 14px;
   padding: 9px 12px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   color: var(--arp-ink2);
   font: 450 12px/1.45 var(--font-sans);
@@ -747,7 +658,7 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .gb-flow {
   padding: 18px 16px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-md);
+  border-radius: var(--r-md);
   background-color: var(--arp-ground);
   background-image: radial-gradient(color-mix(in srgb, var(--arp-ink3) 26%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -758,7 +669,7 @@ html[data-theme="light"] .ag-pd {
   text-decoration: none;
   padding: 4px 10px;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   font: 500 12px/1.2 var(--font-sans);
 }
 
@@ -769,13 +680,14 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .stp-docs .argus-docs-setup,
 .ag-pd-main .stp-docs .argus-ask,
 .ag-pd-main .stp-docs .argus-ask-first {
-  border-radius: var(--ag-r-md);
+  border-radius: var(--r-md);
   border-color: var(--arp-line);
   background: var(--arp-band);
 }
 
 /* ---- Zone 3: Right Evidence / Context Pane (340px default, resizable) ---- */
 .ag-pd-right {
+  position: relative;
   flex: 0 0 var(--ag-right-w);
   width: var(--ag-right-w);
   height: 100%;
@@ -820,7 +732,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 0 7px;
   border: 0;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink3);
@@ -850,7 +762,7 @@ html[data-theme="light"] .ag-pd {
 .ag-paper {
   margin: 12px 14px;
   padding: 11px 13px;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-paper);
   color: var(--arp-paper-ink);
   border: 1px solid var(--arp-line);
@@ -861,7 +773,7 @@ html[data-theme="light"] .ag-pd {
   background: var(--arp-paper-mark);
   color: var(--arp-paper-ink);
   padding: 0 3px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 
 .ag-paper-meta {
@@ -869,10 +781,10 @@ html[data-theme="light"] .ag-pd {
   justify-content: space-between;
   gap: 8px;
   font: 500 10.5px/1.2 var(--font-mono);
-  color: #5b574f;
+  color: color-mix(in srgb, var(--arp-paper-ink) 78%, var(--arp-paper));
   margin-bottom: 6px;
   padding-bottom: 5px;
-  border-bottom: 1px solid rgb(27 26 23 / 0.14);
+  border-bottom: 1px solid color-mix(in srgb, var(--arp-paper-ink) 14%, transparent);
 }
 
 /* Hairline Key-Value List (1:1 arpv2_workbench_v2.html .kv) */
@@ -927,7 +839,7 @@ html[data-theme="light"] .ag-pd {
   justify-content: space-between;
   padding: 6px 9px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   color: var(--arp-ink);
   font-size: 12px;
@@ -954,7 +866,7 @@ html[data-theme="light"] .ag-pd {
   gap: 8px;
   padding: 7px 9px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   font-size: 12px;
 }
@@ -1042,7 +954,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   border: 0;
   border-bottom: 1px solid var(--arp-line);
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   box-shadow: none;
   overflow-x: auto;
@@ -1066,7 +978,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 0 8px;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -1096,7 +1008,7 @@ html[data-theme="light"] .ag-pd {
   gap: 6px;
   padding: 3px 8px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   font-size: 11.5px;
   white-space: nowrap;
 }
@@ -1131,7 +1043,7 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .desk-page .desk-citation,
 .ag-pd-main .desk-page .desk-earlier {
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   box-shadow: none;
 }
@@ -1206,7 +1118,7 @@ html[data-theme="light"] .ag-pd {
   place-items: center;
   color: var(--arp-ink3);
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   transition: color 140ms ease, border-color 140ms ease;
 }
@@ -1260,7 +1172,7 @@ html[data-theme="light"] .ag-pd {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   color: var(--arp-ink);
   font-size: 13px;
@@ -1272,7 +1184,7 @@ html[data-theme="light"] .ag-pd {
   min-height: 32px;
   min-width: 64px;
   padding: 0 14px;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
 }
 
 .ag-pd-main .desk-page .desk-try {
@@ -1285,7 +1197,7 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .desk-page.scr-page .desk-try-chip {
   min-height: 22px;
   padding: 2px 8px;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   font-size: 11.5px;
 }
 
@@ -1300,7 +1212,7 @@ html[data-theme="light"] .ag-pd {
 }
 
 .ag-pd-main .desk-page .desk-mode {
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   padding: 2px;
 }
 
@@ -1308,7 +1220,7 @@ html[data-theme="light"] .ag-pd {
   height: 22px;
   min-height: 22px;
   padding: 0 10px;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   font-size: 11.5px;
 }
 
@@ -1321,7 +1233,7 @@ html[data-theme="light"] .ag-pd {
   padding: 6px 10px;
   margin-top: 2px;
   border: 1px dashed var(--arp-ghostEdge);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
 }
 
@@ -1360,7 +1272,7 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .desk-page.scr-page .desk-saved input[type="search"] {
   height: 30px;
   font-size: 12.5px;
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1375,7 +1287,7 @@ html[data-theme="light"] .ag-pd {
 .ag-pd-main .ag-eng-drawer {
   margin-top: 14px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   overflow: hidden;
 }
@@ -1391,7 +1303,7 @@ html[data-theme="light"] .ag-pd {
   margin: 0;
   padding: 0 12px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-sm);
   background: var(--arp-rail);
   color: var(--arp-ink2);
   font: 500 10.5px/1 var(--font-mono);
@@ -1464,7 +1376,7 @@ html[data-theme="light"] .ag-pd {
 .ag-wf-bar-bg {
   position: relative;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--arp-band);
   overflow: hidden;
 }
@@ -1474,7 +1386,7 @@ html[data-theme="light"] .ag-pd {
   top: 0;
   bottom: 0;
   left: 0;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--arp-run);
   transition: width 180ms ease;
 }
@@ -1505,7 +1417,7 @@ html[data-theme="light"] .ag-pd {
   gap: 7px;
   padding: 5px 8px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--ag-r-sm);
+  border-radius: var(--r-sm);
   background: var(--arp-ground);
   font-size: 12px;
   color: var(--arp-ink);
@@ -1526,9 +1438,9 @@ html[data-theme="light"] .ag-pd {
   justify-content: center;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--arp-primary);
-  border-radius: var(--ag-r-sm);
-  background: var(--arp-primary);
+  border: 1px solid var(--arp-btn);
+  border-radius: var(--r-sm);
+  background: var(--arp-btn);
   color: var(--arp-onBtn);
   font: 500 12px/1 var(--font-sans);
   text-decoration: none;
@@ -1543,7 +1455,7 @@ html[data-theme="light"] .ag-pd {
   margin: 12px 14px 4px;
   padding: 10px 12px;
   border: 1px solid var(--arp-amber);
-  border-radius: var(--ag-r-md);
+  border-radius: var(--r-md);
   background: transparent;
 }
 
@@ -1581,7 +1493,7 @@ html[data-theme="light"] .ag-pd {
   padding: 1px 4px;
   margin-right: 3px;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   color: var(--arp-ink);
   font-weight: 600;
 }
@@ -1593,13 +1505,12 @@ html[data-theme="light"] .ag-pd {
 
 .flow-setup .flow-set-row select,
 .flow-setup .flow-set-row input {
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
 /* Responsive collapse below 1200px & mobile */
 @media (max-width: 1199px) {
-  .ag-pd-right,
-  .ag-pd > .ag-resizer:nth-last-of-type(1) {
+  .ag-pd-right {
     display: none;
   }
 }
@@ -1611,9 +1522,6 @@ html[data-theme="light"] .ag-pd {
     min-height: calc(100vh - 56px);
     overflow: visible;
   }
-  .ag-resizer {
-    display: none;
-  }
   .ag-pd-left.wb-list {
     flex: none;
     width: auto;
@@ -1623,4 +1531,4 @@ html[data-theme="light"] .ag-pd {
 }
 
 /* The way back to the Glasbox pane after its × (F1-11). */
-.ag-pd-reopen { display: block; margin: 0 0 var(--s-2) auto; padding: 0 10px; height: 28px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ghost); color: var(--arp-ink2); font: inherit; font-size: 12px; cursor: pointer; }
+.ag-pd-reopen { display: block; margin: 0 0 var(--s-2) auto; padding: 0 10px; height: 28px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ghost); color: var(--arp-ink2); font: inherit; font-size: 12px; cursor: pointer; }

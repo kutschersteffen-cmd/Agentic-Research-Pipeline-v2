@@ -98,7 +98,7 @@ export function SecurityMaster() {
       <section className="card">
         <h2>Unmatched securities {unmatched && `(${unmatched.length})`}</h2>
         <p className="help-text">Held in a latest snapshot, but not mapped to exactly one issuer by the current master.</p>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Security master, scrolls sideways">
           <table className="data-table">
             <thead>
               <tr><th>ISIN</th><th>Held by</th><th>As of</th><th>Reason</th></tr>

@@ -3,7 +3,7 @@ uses it. Read-only and stateless: it reads the existing stores and the input lin
 new is stored.
 
 Kinds: universe (saved company lists), run, taxonomy.
-"Used by" comes from: a run's universe_path / taxonomy_id (params or inputs.json), and a report's run refs.
+"Used by" comes from: a run's universe_path / taxonomy_id (params or its `inputs` input), and a report's run refs.
 """
 
 from __future__ import annotations
@@ -62,10 +62,9 @@ def taxonomies(store: TaxonomyStore) -> list[dict]:
 def used_by(run_store: RunStore, reports: ReportingStore) -> dict[tuple[str, str], list[dict]]:
     """(input kind, input id) -> the consumers that recorded reading it."""
     links: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for m in run_store.list_runs():
+    for m, inputs in run_store.list_runs_with_input("inputs"):
         consumer = {"kind": "run", "id": m.run_id, "label": f"{m.run_type.replace('_', ' ')} run {m.run_id}"}
-        inputs_file = run_store.run_dir(m.run_id) / "inputs.json"
-        recorded = {**m.params, **(json.loads(inputs_file.read_text()) if inputs_file.exists() else {})}
+        recorded = {**m.params, **(inputs or {})}
         if recorded.get("universe_path"):
             links[("universe", _path_key(recorded["universe_path"]))].append(consumer)
         if recorded.get("taxonomy_id"):

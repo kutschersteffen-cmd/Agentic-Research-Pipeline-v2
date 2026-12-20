@@ -48,7 +48,7 @@ def env(tmp_path, pg):
     released = reg.release(reg.save(schema).schema_id, 1)
     reg.record_first_audit("f1", 1, "auditor")  # f3 stays unaudited
     rs.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))
-    (rs.run_dir("ext1") / "schema.json").write_text(released.model_dump_json())
+    rs.put_input("ext1", "schema", released.model_dump(mode="json"))
     for i in range(11):
         fields = [_field("f1", FAIL if i == 10 else PASS), _field("f2", PASS), _field("f3", PASS)]
         for f in fields:

@@ -1,7 +1,7 @@
 """Postgres-backed RunStore: a run's manifest, companies, results, errors and review rows live in
 the run/review tables, and so do the run log (events), snapshots and traces. Side artifacts with no table
-(restatement candidates, schema.json, step_settings.json, regrounds.jsonl, ...) stay files under
-`runs_dir/<run_id>/`, reached via `run_dir`; the API and the worker must see the same disk."""
+(restatement candidates, regrounds.jsonl, the downloaded documents, ...) stay files under `runs_dir/<run_id>/`, reached via
+`run_dir`; a run's inputs (schema, step settings, start request, ...) are `run_inputs` rows."""
 
 from __future__ import annotations
 
@@ -14,8 +14,9 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import case, delete, func, literal, literal_column, select, union_all, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import case, cast, delete, func, literal, literal_column, select, text, union_all, update
+from sqlalchemy import column as sql_column
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
 from arp.core.jsonl_io import append_jsonl, read_jsonl
@@ -40,7 +41,7 @@ from arp.db.models import (
 from arp.db.observations import ObservationIn
 from arp.db.run_files import _jsonb_safe, done_keys_from_rows
 from arp.db.session import transaction
-from arp.db.trace_models import RunLog, RunSnapshot, RunTrace
+from arp.db.trace_models import RunInput, RunLog, RunSnapshot, RunTrace
 from arp.schemas.common import CompanyRef, RunManifest, now_iso
 from arp.schemas.review import field_item_key, period_key
 
@@ -76,6 +77,38 @@ def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
 
+_CHECK_ROWS_SQL = """
+SELECT jsonb_build_object(
+  'issuer_key', coalesce(r.result -> 'issuer_key', '""'::jsonb), 'name', r.result -> 'name', 'company_id', r.result -> 'company_id',
+  'fields', coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'field_id', f -> 'field_id', 'period_end', f -> 'period_end', 'basis', f -> 'basis',
+      'checks', coalesce(jsonb_path_query_array(f -> 'checks', '$[*] ? (@.outcome == "fail")'), '[]'::jsonb),
+      'provenance', jsonb_build_object(
+        'field_version', f #> '{provenance,field_version}', 'extractor_model', f #> '{provenance,extractor_model}'),
+      'citations', CASE WHEN jsonb_typeof(f #> '{citations,0}') = 'object'
+        THEN jsonb_build_array(jsonb_build_object('doc_type', f #> '{citations,0,doc_type}')) ELSE '[]'::jsonb END
+    ) ORDER BY o)
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.result -> 'fields') = 'array' THEN r.result -> 'fields' ELSE '[]'::jsonb END)
+      WITH ORDINALITY AS t(f, o)
+  ), '[]'::jsonb))
+FROM run_results r WHERE r.run_id = :run_id ORDER BY r.id
+"""
+
+
+# (dsn, run_id) -> ((result row count, newest result id), `read_check_rows` of that run), per process, oldest first out.
+# Capped by rows, not runs: the readers walk every run in a fixed order, so a cap below the number of runs would evict
+# exactly the run needed next and never hit. A reduced row is about 2 kB, so 50,000 rows are about 100 MB per process.
+_CHECK_ROWS_KEPT: dict[tuple[str, str], tuple[tuple[int, int | None], list[dict]]] = {}
+_CHECK_ROWS_KEPT_ROWS = 50_000
+_CHECK_ROWS_LOCK = threading.Lock()
+
+
+def clear_check_rows_kept() -> None:
+    with _CHECK_ROWS_LOCK:
+        _CHECK_ROWS_KEPT.clear()
+
+
 class ReviewRows(NamedTuple):
     """One run's review rows as the single-run readers return them; `results` is empty unless asked for."""
 
@@ -84,6 +117,7 @@ class ReviewRows(NamedTuple):
     cosigns: list[dict]
     results: list[dict]
     restatements: list[dict]
+    schemas: list[dict]  # the run's `schema` input: one entry, or none (asked for with `results`)
 
 
 class RunStore:
@@ -165,6 +199,49 @@ class RunStore:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
 
+    def read_results_page(
+        self, run_id: str, offset: int = 0, limit: int = 200, *, needs_review: bool = False, missing: bool = False,
+        company_ids: list[str] | None = None,
+    ) -> tuple[int, list[dict]]:
+        """`(total, rows)`: the rows `offset` to `offset + limit` of `read_results`, cut in SQL, and how many rows match.
+        `needs_review`: only rows flagged for review; `missing`: only rows with a field that holds no value;
+        `company_ids`: only these companies' rows (an extraction row's `result_key` is its company, so the large result is not read).
+        The filters are ANDed; none: every row."""
+        where = [RunResult.run_id == run_id]
+        if needs_review:
+            where.append(RunResult.result["needs_review"].as_boolean().is_(True))
+        if missing:
+            where.append(func.jsonb_path_exists(RunResult.result, cast("$.fields[*] ? (@.value == null || !exists(@.value))", JSONPATH)))
+        if company_ids is not None:
+            where.append(RunResult.result_key.in_(company_ids))
+        with self._tx(run_id) as s:
+            total = s.scalar(select(func.count()).select_from(RunResult).where(*where)) or 0
+            rows = list(s.scalars(select(RunResult.result).where(*where).order_by(RunResult.id).offset(offset).limit(limit)))
+        return total, rows
+
+    def results_summary(self, run_id: str) -> dict:
+        """What the run has found, counted in SQL: `{"companies", "fields": [{"field_id", "field_name", "found"}]}`, where
+        `found` is the number of companies with a value for the field, in the order the fields first appear."""
+        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(sql_column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
+        where = (RunResult.run_id == run_id, func.jsonb_typeof(RunResult.result["fields"]) == "array")
+        position = RunResult.id * 100_000 + field.c.ord  # a field's first place: the first row that holds it, then its place in that row
+        name = field.c.value["field_name"].astext
+        fid = field.c.value["field_id"].astext.label("field_id")
+        with self._tx(run_id) as s:
+            companies = s.scalar(select(func.count()).select_from(RunResult).where(RunResult.run_id == run_id)) or 0
+            found = (
+                select(
+                    fid,
+                    func.array_agg(aggregate_order_by(name, position)).label("names"),
+                    func.count(func.distinct(RunResult.id)).filter(func.jsonb_typeof(field.c.value["value"]) != "null").label("found"),
+                    func.min(position).label("first"),
+                )
+                .select_from(RunResult).join(field, literal(True)).where(*where)
+                .group_by("field_id").order_by("first")
+            )
+            fields = [{"field_id": r.field_id, "field_name": r.names[0], "found": r.found} for r in s.execute(found)]
+        return {"companies": companies, "fields": fields}
+
     def append_result(self, run_id: str, row: dict) -> None:
         """Re-appending a `_key` already stored is a no-op. A row without `_key` (replication
         steps, calibration flags, ...) is always appended, under a key of its own."""
@@ -185,6 +262,29 @@ class RunStore:
     def read_errors(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunError.error).where(RunError.run_id == run_id).order_by(RunError.id)))
+
+    def read_check_rows(self, run_id: str) -> list[dict]:
+        """The result rows reduced to what the check readers (check effectiveness, open issues, error analytics) use:
+        `issuer_key`, `name`, `company_id` and per field its id, period, basis, its failed checks only (as stored),
+        `provenance` (field_version, extractor_model) and the first citation's `doc_type`. Built in SQL: a full
+        results row carries every passed check and citation (hundreds of kB), and these readers walk all runs.
+        The list is shared: callers must not change it."""
+        with self._tx(run_id) as s:
+            # Result rows are only inserted (a key already stored is skipped) or deleted with the run, and ids only grow,
+            # so (row count, newest id) identifies the rows: the reduced copy is kept per process while it is unchanged.
+            count, newest = s.execute(select(func.count(), func.max(RunResult.id)).where(RunResult.run_id == run_id)).one()
+            with _CHECK_ROWS_LOCK:
+                kept = _CHECK_ROWS_KEPT.get((self.dsn, run_id))
+            if kept is not None and kept[0] == (count, newest):
+                return kept[1]
+            rows = list(s.scalars(text(_CHECK_ROWS_SQL), {"run_id": run_id}))
+        with _CHECK_ROWS_LOCK:
+            _CHECK_ROWS_KEPT.pop((self.dsn, run_id), None)
+            while _CHECK_ROWS_KEPT and sum(len(v[1]) for v in _CHECK_ROWS_KEPT.values()) + len(rows) > _CHECK_ROWS_KEPT_ROWS:
+                del _CHECK_ROWS_KEPT[next(iter(_CHECK_ROWS_KEPT))]
+            if len(rows) <= _CHECK_ROWS_KEPT_ROWS:
+                _CHECK_ROWS_KEPT[(self.dsn, run_id)] = ((count, newest), rows)
+        return rows
 
     def append_error(self, run_id: str, row: dict) -> None:
         row = _jsonb_safe(row)
@@ -316,12 +416,12 @@ class RunStore:
     def read_review_rows(
         self, run_ids: list[str], *, results_for: frozenset[str] = frozenset(), slim: bool = False,
     ) -> dict[str, ReviewRows]:
-        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results` and `read_restatements` for `results_for`)
+        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
         of many runs in four statements at most, however many runs there are. Reads in its own transaction.
         A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
         fields. `slim`: a queue row is cut to what decides an item's kind, state and risk (`item_key`, `kind`, `field_id`
         and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them): a count needs no payloads."""
-        out = {r: ReviewRows([], [], [], [], []) for r in run_ids}
+        out = {r: ReviewRows([], [], [], [], [], []) for r in run_ids}
         if not run_ids:
             return out
         payload = ReviewItem.payload
@@ -343,8 +443,10 @@ class RunStore:
                 ))
                 results = select(RunResult.run_id, literal("results").label("kind"), cut, RunResult.id)
                 restatements = select(RunLog.run_id, literal("restatements"), RunLog.body, RunLog.id).where(RunLog.stream == "restatements")
+                schemas = select(RunInput.run_id, literal("schemas"), RunInput.body, literal(0)).where(RunInput.name == "schema")
                 both = union_all(results.where(RunResult.run_id.in_(results_for)),
-                                 restatements.where(RunLog.run_id.in_(results_for))).subquery()
+                                 restatements.where(RunLog.run_id.in_(results_for)),
+                                 schemas.where(RunInput.run_id.in_(results_for))).subquery()
                 for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
                     getattr(out[run_id], kind).append(value)
         return out
@@ -403,6 +505,43 @@ class RunStore:
 
     def append_event(self, run_id: str, row: dict) -> None:
         self.append_log(run_id, "events", row)
+
+    # --- run inputs (spec run-inputs-in-postgres, slice 1) ---------------------------
+
+    def put_input(self, run_id: str, name: str, body: dict | list) -> None:
+        """Stores a run input under one of the `RUN_INPUT_NAMES`; storing a name again replaces it."""
+        values = {"run_id": run_id, "name": name, "body": _jsonb_safe(body)}
+        with self._tx(run_id) as s:
+            self._ensure_run(s, run_id)
+            s.execute(insert(RunInput).values(**values).on_conflict_do_update(
+                index_elements=[RunInput.run_id, RunInput.name], set_={"body": values["body"], "saved_at": func.now()}))
+
+    def get_input(self, run_id: str, name: str) -> dict | list | None:
+        """The stored body (an object, or a list for `routing` and `field_requests`), None when the run has none."""
+        with self._tx(run_id) as s:
+            return s.scalar(select(RunInput.body).where(RunInput.run_id == run_id, RunInput.name == name))
+
+    def inputs_named(self, name: str, *, status: str | None = None) -> dict[str, dict | list]:
+        """Run id -> the body of its input `name`, for every run that stored one (`status`: only bodies whose `status` is this)."""
+        query = select(RunInput.run_id, RunInput.body).where(RunInput.name == name).order_by(RunInput.run_id)
+        if status is not None:
+            query = query.where(RunInput.body["status"].astext == status)
+        with transaction(self.dsn) as s:
+            return dict(s.execute(query).all())
+
+    def list_runs_with_input(self, name: str) -> list[tuple[RunManifest, dict | list | None]]:
+        """`list_runs()`, each run with its input `name` (None when it stored none), in one statement."""
+        query = (select(Run, RunInput.body).outerjoin(RunInput, (RunInput.run_id == Run.run_id) & (RunInput.name == name))
+                 .where(Run.run_type != "").order_by(Run.created_at.desc()))
+        with transaction(self.dsn) as s:
+            return [(self._manifest(run), body) for run, body in s.execute(query)]
+
+    def append_screening(self, run_id: str, row: dict) -> None:
+        self.append_log(run_id, "screening", row)
+
+    def screenings(self, run_id: str) -> dict[str, dict]:
+        """Company id -> its newest screening row (the last row of a company wins)."""
+        return {row["company_id"]: row for row in self.read_log(run_id, "screening")[0]}
 
     def read_snapshot(self, run_id: str, snapshot_id: str) -> dict | None:
         safe_id(snapshot_id, label="snapshot_id")  # raises ValueError: the review API answers 400

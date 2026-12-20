@@ -143,8 +143,20 @@ def _plan_taxonomy_repo(versions_repo) -> Plan:
     return plan
 
 
-def plan_all(taxonomies_dir: Path | None, stores: list, *, versions_repo=None) -> Plan:
+def _plan_run_themes(run_store) -> Plan:
+    """A run's `theme` input is where a run's theme lives now (it was `theme.json` in the run folder)."""
     plan: Plan = []
+    for run_id, theme in run_store.inputs_named("theme").items():
+        where = f"run {run_id} theme"
+        if isinstance(theme, dict) and _convert_where(lambda t=theme: convert_theme(t), where):
+            plan.append((where, lambda r=run_store, i=run_id, t=theme: r.put_input(i, "theme", t)))
+    return plan
+
+
+def plan_all(taxonomies_dir: Path | None, stores: list, *, versions_repo=None, run_store=None) -> Plan:
+    plan: Plan = []
+    if run_store is not None:
+        plan += _plan_run_themes(run_store)
     plan += _plan_taxonomy_files(taxonomies_dir)
     plan += _plan_taxonomy_repo(versions_repo)
     for store in stores:

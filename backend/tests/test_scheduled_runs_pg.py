@@ -318,8 +318,8 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg
     assert (job["kind"], job["status"], job["run_id"], job["params"]["review_after"]) == ("run", "queued", run_id, True)
     manifest = run_store.load_manifest(run_id)
     assert manifest.params["started_by"] == "schedule:sch_1"
-    saved = StartRequest.model_validate_json((run_store.run_dir(run_id) / "start_request.json").read_text())
-    assert saved.companies == req.companies and (run_store.run_dir(run_id) / "step_settings.json").is_file()
+    saved = StartRequest.model_validate(run_store.get_input(run_id, "start_request"))
+    assert saved.companies == req.companies and run_store.get_input(run_id, "step_settings") is not None
 
 
 @pytest.mark.usefixtures("pg")

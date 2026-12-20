@@ -50,14 +50,14 @@ afterEach(() => {
 describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
   beforeEach(() => viewport(1700));
 
-  it("starts closed by default and opens as a 440 px docked column with Ask tab and page title", async () => {
+  it("starts closed by default and opens as a 340 px docked column with Ask tab and page title", async () => {
     mount("/stewardiq"); // Argus panels have no Ask tab until asked for (Steffen 2026-12-15)
     expect(panel()).toBeNull();
     expect(shell().classList.contains("app-shell-ctx")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(panel()).toBeTruthy();
     expect(shell().classList.contains("app-shell-ctx")).toBe(true);
-    expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("440px");
+    expect((shell() as HTMLElement).style.getPropertyValue("--ctx-w")).toBe("340px");
     expect(within(panel()!).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ask"]);
     expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("StewardIQ");
   });
@@ -67,11 +67,11 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     expect(panel()).toBeTruthy();
-    expect(stored()).toEqual({ width: 440, open: true });
+    expect(stored()).toEqual({ open: true });
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     expect(panel()).toBeNull();
-    expect(stored()).toEqual({ width: 440, open: false });
+    expect(stored()).toEqual({ open: false });
     expect(screen.getByRole("button", { name: "Panel" }).getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -103,32 +103,40 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
     expect(panel()).toBeNull();
   });
 
-  it("the grip is a separator that ArrowLeft widens and ArrowRight narrows by 16 px, within 320 to 720, and the width is remembered", async () => {
+  it("the grip is a separator that ArrowLeft widens and ArrowRight narrows by 16 px, within 280 to 560, and the width is remembered per workspace", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
     const grip = screen.getByRole("separator", { name: "Resize panel" });
-    expect(grip.getAttribute("aria-valuenow")).toBe("440");
+    expect(grip.getAttribute("aria-valuenow")).toBe("340");
     fireEvent.keyDown(grip, { key: "ArrowLeft" });
     fireEvent.keyDown(grip, { key: "ArrowLeft" });
     fireEvent.keyDown(grip, { key: "ArrowRight" });
-    expect(grip.getAttribute("aria-valuenow")).toBe("456");
-    expect(stored()).toEqual({ width: 456, open: true });
+    expect(grip.getAttribute("aria-valuenow")).toBe("356");
+    expect(localStorage.getItem("arp.pane.argus.right")).toBe("356");
     for (let i = 0; i < 40; i++) fireEvent.keyDown(grip, { key: "ArrowLeft" });
-    expect(grip.getAttribute("aria-valuenow")).toBe("720");
+    expect(grip.getAttribute("aria-valuenow")).toBe("560");
     for (let i = 0; i < 40; i++) fireEvent.keyDown(grip, { key: "ArrowRight" });
-    expect(grip.getAttribute("aria-valuenow")).toBe("320");
+    expect(grip.getAttribute("aria-valuenow")).toBe("280");
+    fireEvent.keyDown(grip, { key: "End" });
+    expect(grip.getAttribute("aria-valuenow")).toBe("560");
+    fireEvent.keyDown(grip, { key: "Home" });
+    expect(grip.getAttribute("aria-valuenow")).toBe("280");
+    fireEvent.doubleClick(grip);
+    expect(grip.getAttribute("aria-valuenow")).toBe("340");
   });
 
-  it("opens with the stored width, and an unreadable store falls back to 440 px closed", async () => {
-    localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 9000, open: true }));
+  it("opens with the stored width, and an unreadable store falls back to 340 px closed", async () => {
+    localStorage.setItem("arp.ctxPanel", JSON.stringify({ open: true }));
+    localStorage.setItem("arp.pane.argus.right", "9000");
     mount();
-    expect(screen.getByRole("separator", { name: "Resize panel" }).getAttribute("aria-valuenow")).toBe("720");
+    expect(screen.getByRole("separator", { name: "Resize panel" }).getAttribute("aria-valuenow")).toBe("560");
     cleanup();
     localStorage.setItem("arp.ctxPanel", "{not json");
+    localStorage.setItem("arp.pane.argus.right", "wide");
     mount();
     expect(panel()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Panel" }));
-    expect(screen.getByRole("separator", { name: "Resize panel" }).getAttribute("aria-valuenow")).toBe("440");
+    expect(screen.getByRole("separator", { name: "Resize panel" }).getAttribute("aria-valuenow")).toBe("340");
   });
 
   it("/ opens a closed panel on Ask and writes open: true", async () => {
@@ -144,7 +152,7 @@ describe("from 1101 px (AC-1, AC-2, AC-3, AC-6, AC-7, AC-7b)", () => {
 describe.each([1100, 1024])("below 1101 px, at %i px (AC-13)", (width) => {
   it("starts closed whatever is stored, lies over the page after /, closes on Escape and never writes open", () => {
     viewport(width);
-    localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
+    localStorage.setItem("arp.ctxPanel", JSON.stringify({ open: true }));
     mount();
     expect(panel()).toBeNull();
     fireEvent.keyDown(document.body, { key: "/" });
@@ -152,7 +160,7 @@ describe.each([1100, 1024])("below 1101 px, at %i px (AC-13)", (width) => {
     expect(shell().classList.contains("app-shell-ctx")).toBe(false);
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(panel()).toBeNull();
-    expect(stored()).toEqual({ width: 440, open: true });
+    expect(stored()).toEqual({ open: true });
   });
 });
 
@@ -178,7 +186,7 @@ describe("tabs from a page's selection", () => {
 
   it("shows the head, one tab per thing it has in the order Source, Checks, Trace, then Ask, and the first one selected", () => {
     viewport(1700);
-    localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
+    localStorage.setItem("arp.ctxPanel", JSON.stringify({ open: true }));
     render(<Harness selection={SELECTION} />);
     expect(within(panel()!).getByRole("heading", { level: 2 }).textContent).toBe("Acme · Scope 1");
     expect(panel()!.textContent).toContain("12.5 Mt");
@@ -191,7 +199,7 @@ describe("tabs from a page's selection", () => {
 
   it("shows a page's named tabs before the fixed ones and selects the first (research-workbench slice 5)", () => {
     viewport(1700);
-    localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
+    localStorage.setItem("arp.ctxPanel", JSON.stringify({ open: true }));
     render(<Harness selection={{ ...SELECTION, panes: [{ id: "run", label: "Run", content: <p>the run</p> }, { id: "log", label: "Log", content: <p>the log</p> }] }} />);
     expect(tabs()).toEqual(["Run", "Log", "Source", "Trace", "Ask"]);
     expect(screen.getByRole("tab", { name: "Run" }).getAttribute("aria-selected")).toBe("true");
@@ -202,7 +210,7 @@ describe("tabs from a page's selection", () => {
 
   it("keeps the chosen tab for a new selection that has it, else the first tab, and falls back to the page title and Ask alone", () => {
     viewport(1700);
-    localStorage.setItem("arp.ctxPanel", JSON.stringify({ width: 440, open: true }));
+    localStorage.setItem("arp.ctxPanel", JSON.stringify({ open: true }));
     const { rerender } = render(<Harness selection={SELECTION} />);
     fireEvent.click(screen.getByRole("tab", { name: "Trace" }));
     rerender(<Harness selection={{ title: "Next", tabs: { source: <p>other page</p>, trace: <p>other calls</p> } }} />);
@@ -249,6 +257,6 @@ describe("what opens the panel and how long it stays (Steffen 2026-12-15: closed
     act(() => result.current.show());
     act(() => result.current.closeForRoute());
     expect(result.current.shown).toBe(true);
-    expect(stored()).toEqual({ width: 440, open: true });
+    expect(stored()).toEqual({ open: true });
   });
 });

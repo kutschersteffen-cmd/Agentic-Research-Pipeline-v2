@@ -201,6 +201,10 @@
   --arp-chip: #1C2A46;
   --arp-tint: #131824;
   --arp-scrim: rgba(0, 0, 0, 0.55);
+  /* The paper a document is read on (Argus Glasbox and review pages, Theme Lab sources): warm in both themes. */
+  --arp-paper: #F5F2EA;
+  --arp-paper-ink: #1B1A17;
+  --arp-paper-mark: #F2DFB2;
   --arp-shadow: 0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28);
 }
 
@@ -281,6 +285,8 @@
   --arp-chip: #EDF4F9;
   --arp-tint: #F3F6F9;
   --arp-scrim: rgba(7, 20, 38, 0.32);
+  --arp-paper: #FAF8F3;
+  --arp-paper-mark: #F6E2B3;
   --arp-shadow: 0 1px 2px rgba(7,20,38,.05), 0 4px 14px rgba(7,20,38,.06);
 }
 

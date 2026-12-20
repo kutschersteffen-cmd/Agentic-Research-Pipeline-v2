@@ -128,13 +128,15 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
 
 
 def enqueue_run(run_store: RunStore, run_id: str, settings: Settings, *, mode: str = "start", review_after: bool = False,
-                company_ids: list[str] | None = None, restore_errors: list[dict] | None = None) -> int:
+                company_ids: list[str] | None = None, restore_errors: list[dict] | None = None,
+                use_current_settings: bool = False) -> int:
     """Enqueues the `run` job of an existing run (kind `run`, see arp.runtime.job_kinds). Call it last: everything the
     job reads is written first. A batch's sub-run (`BATCH_SLOT` set while it was created) is queued in batch order."""
     from arp.job_runtime.job_manager import BATCH_SLOT
 
     params = {"mode": mode, "settings": settings_patch(settings), "review_after": review_after,
-              "company_ids": company_ids, "restore_errors": restore_errors}
+              "company_ids": company_ids, "restore_errors": restore_errors,
+              **({"use_current_settings": True} if use_current_settings else {})}  # resume a run that stored no settings anyway
     slot = BATCH_SLOT.get()
     return enqueue(run_store.dsn, "run", params, run_id=run_id,
                    batch_id=slot.batch_id if slot else None, batch_index=slot.index if slot else None)

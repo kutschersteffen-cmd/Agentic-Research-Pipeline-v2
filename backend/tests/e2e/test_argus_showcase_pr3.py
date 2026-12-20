@@ -2,7 +2,6 @@
 
 Runs are seeded straight into the stack's store (no model call), as in test_argus_steps45.py."""
 
-import json
 import os
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -38,8 +37,8 @@ def _run(store, companies, *, status=JobStatus.COMPLETED, done=None, created=Non
         completed_count=len(companies) if done is None else done, created_at=(created or datetime.now(UTC)).isoformat(),
         params={"schema_name": "Showcase", "schema_version": "sch_s:v1"}))
     store.save_companies(run_id, [CompanyRef(company_id=k, name=v) for k, v in companies.items()])
-    (store.run_dir(run_id) / "start_request.json").write_text(json.dumps(
-        {"profile": "custom", "companies": [{"company_id": k, "name": v} for k, v in companies.items()]}))
+    store.put_input(run_id, "start_request",
+                    {"profile": "custom", "companies": [{"company_id": k, "name": v} for k, v in companies.items()]})
     return run_id
 
 
@@ -140,8 +139,8 @@ def test_the_company_link_opens_the_central_record(page, store):  # AC-127
     assert central
     cid = f"apple-list-{TAG}"  # a key that names no register record
     run_id = _run(store, {cid: name})
-    (store.run_dir(run_id) / "start_request.json").write_text(json.dumps(
-        {"profile": "custom", "companies": [{"company_id": cid, "name": name, "entity_id": central}]}))
+    store.put_input(run_id, "start_request",
+                    {"profile": "custom", "companies": [{"company_id": cid, "name": name, "entity_id": central}]})
     _result(store, run_id, cid, name, [_field("capex", 1, "auto_accept")])
     page.goto(f"{URL}/#/library")
     page.locator(f"select:has(option[value='{run_id}'])").select_option(run_id)
