@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Orb } from "../Orb";
 
 interface Props {
-  /** What the chat is about, shown over the Ask bar ("Research Desk"; an Argus step later). */
+  /** What the chat is about, shown over the Orb ("Research Desk"; an Argus step later). */
   context: string;
-  /** The phase label beside the Ask bar: READY, WORKING or DONE. */
+  /** The phase label beside the Orb: READY, WORKING or DONE. */
   phase: string;
   placeholder: string;
   /** False keeps the ask button off whatever is typed (e.g. nothing picked yet). */
   ready: boolean;
   /** Called with the trimmed question; the box empties when it resolves true. */
   onAction: (question: string) => Promise<boolean>;
-  /** Shown above the ask box (the question, a say line). */
+  /** Shown between the Orb and the ask box (the question, a say line). */
   say?: ReactNode;
   /** Shown under the ask box (scope chips, mode toggle). */
   children?: ReactNode;
@@ -18,24 +19,7 @@ interface Props {
   prefill?: { text: string };
 }
 
-/** Compact geometric Orb drawing beside the Ask input; stays still when idle and animates as soon as a question is sent. */
-function MiniOrb({ moving }: { moving: boolean }) {
-  return (
-    <span
-      className={`orb-mini${moving ? " moving" : ""}`}
-      data-moving={moving ? "true" : "false"}
-      aria-hidden="true"
-    >
-      <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-        <circle className="orb-ring-outer" cx="14" cy="14" r="11" stroke="currentColor" strokeWidth="1.2" strokeDasharray="5 3" />
-        <ellipse className="orb-ring-inner" cx="14" cy="14" rx="10" ry="4.5" transform="rotate(-28 14 14)" stroke="currentColor" strokeWidth="1.15" />
-        <circle className="orb-core" cx="14" cy="14" r="3" fill="currentColor" />
-      </svg>
-    </span>
-  );
-}
-
-/** Simplified Ask ARP bar: compact inline Orb beside the ask field that starts moving the moment a question is sent. */
+/** The Orb, a phase label and an ask box, shared by Research Desk and (later) the Argus steps. */
 export function OrbChat({ context, phase, placeholder, ready, onAction, say, children, prefill }: Props) {
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -46,16 +30,12 @@ export function OrbChat({ context, phase, placeholder, ready, onAction, say, chi
   }, [prefill]);
   const [busy, setBusy] = useState(false);
   const q = text.trim();
-  const moving = busy || phase === "WORKING";
-
   return (
     <section className="orb-chat" aria-label="Ask ARP">
-      <div className="orb-chat-head">
-        <span className="orb-chat-title">Ask ARP · {context}</span>
-        <span className={`orb-label orb-chat-phase${moving ? " working" : ""}`}>
-          <i aria-hidden="true" />
-          {busy ? "WORKING" : phase}
-        </span>
+      <div className="hub-ask-stage orb-chat-stage">
+        <span className="hub-ask-cap" aria-hidden="true">Ask ARP · {context}</span>
+        <Orb place="workspace" working={phase === "WORKING"} />
+        <span className="orb-label orb-chat-phase"><i aria-hidden="true" />{phase}</span>
       </div>
       <div className="orb-chat-body">
         {say}
@@ -69,20 +49,8 @@ export function OrbChat({ context, phase, placeholder, ready, onAction, say, chi
             setBusy(false);
           }}
         >
-          <MiniOrb moving={moving} />
-          <input
-            ref={input}
-            type="text"
-            aria-label={placeholder}
-            placeholder={placeholder}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoComplete="off"
-            enterKeyHint="send"
-          />
-          <button type="submit" className="primary-button" disabled={!q || !ready || busy}>
-            Ask
-          </button>
+          <input ref={input} type="text" aria-label={placeholder} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" enterKeyHint="send" />
+          <button type="submit" disabled={!q || !ready || busy}>Ask</button>
         </form>
         {children}
       </div>

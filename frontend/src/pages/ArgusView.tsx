@@ -38,12 +38,6 @@ export function ArgusView({ search }: { search: string }) {
         <a className="btn-ghost" href="#/argus/settings">Settings</a>
         <a className="btn-ghost" href="#/backgroundAgents">Background Agents</a>
       </ScreenHead>
-      <div className="ag-pd-intro">
-        <div>
-          <h2>Extraction Runs &amp; Active Studies</h2>
-          <p>Monitor live pipelines, inspect Glasbox telemetry, or launch a new evidence-grounded extraction.</p>
-        </div>
-      </div>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
         {([["all", `All (${runs.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (
           <button key={id} type="button" className="wb-chip-button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>

@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
 import { MAX_SCOPE, flowScope, runScope } from "../../lib/deskOrigin";
+import { RdLabHead } from "../../components/RdLabHead";
 import { OrbChat } from "../../components/argus/OrbChat";
 import { ScopeChips } from "../../components/argus/ScopeChips";
 import { UniverseSelect } from "../../components/UniverseSelect";
@@ -122,9 +123,7 @@ export function DeskStart() {
 
   return (
     <div className="page desk-page scr-page">
-      <header className="scr-head">
-        <h1 className="scr-crumb">Research Desk</h1>
-      </header>
+      <RdLabHead workspace={["Argus View", "#/argus"]} title="Research Desk" purpose="Ask about the companies you pick; every quote and every calculation in the answer is checked against its source." />
       <div className="desk-shell">
       <DeskChatNav />
       <div className="desk-content">

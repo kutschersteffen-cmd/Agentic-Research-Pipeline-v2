@@ -6,7 +6,6 @@ import { api } from "../src/api/client";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { ArgusMeridianRightPane } from "../src/components/argus_workbench/ArgusMeridianRightPane";
 import { ArgusMeridianShell } from "../src/components/argus_workbench/ArgusMeridianShell";
-import { OrbChat } from "../src/components/argus/OrbChat";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import type { ArgusDraft, RunManifest } from "../src/types";
 
@@ -59,9 +58,6 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
         search=""
         runs={sampleRuns}
         drafts={sampleDrafts}
-        inboxCount={3}
-        selectValue="run:ext-run-1"
-        onSelectContext={() => {}}
         statusDots={{ "#/argus/glasbox": "run", "#/argus/review": "warn" }}
         onPick={() => {}}
       />,
@@ -69,7 +65,8 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(pane.className).toContain("wb-list");
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
-    expect(within(pane).getByLabelText("Switch active Argus study or run")).toBeTruthy();
+    expect(pane.textContent).toContain("Workflow");
+    expect(pane.textContent).toContain("Operations");
 
     const links = within(pane).getAllByRole("link");
     const byName = Object.fromEntries(links.map((a) => [a.textContent?.trim() ?? "", a.getAttribute("href")]));
@@ -93,9 +90,8 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
       "#/argus/docs",
     ]);
     expect(within(pane).getByRole("link", { name: "Research Desk" }).getAttribute("aria-current")).toBe("page");
-    expect(pane.querySelector(".ag-done-when")?.textContent).toContain("Done when");
-    expect(pane.textContent).toContain("1. Universe & Identity");
-    expect(pane.textContent).toContain("3. Profile");
+    expect(pane.querySelector(".ag-pd-legend")?.textContent).toContain("Done");
+    expect(pane.querySelector(".ag-pd-legend")?.textContent).toContain("Issue");
   });
 
   it("nests 6-step DotStepper under Extraction on flow routes and supports collapsing", () => {
@@ -106,9 +102,6 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
         search=""
         runs={sampleRuns}
         drafts={[]}
-        inboxCount={0}
-        selectValue=""
-        onSelectContext={() => {}}
         statusDots={{}}
         onPick={() => {}}
       />,
@@ -122,7 +115,7 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
       "Review",
       "Results",
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Collapse Extraction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse extraction steps" }));
     expect(document.querySelectorAll("aside.wb-list ol.dot-stepper > li")).toHaveLength(0);
   });
 
@@ -133,15 +126,14 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
         search="?run=ext-run-1"
         runs={sampleRuns}
         drafts={sampleDrafts}
-        inboxCount={0}
-        selectValue="run:ext-run-1"
-        onSelectContext={() => {}}
         statusDots={{}}
         onPick={() => {}}
       />,
     );
-    expect(screen.getAllByText("ext-run-1").length).toBeGreaterThan(0);
+    expect(screen.getByText("ext-run-1")).toBeTruthy();
     expect(screen.getByText("Acme Corp")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse recent runs" }));
+    expect(screen.queryByText("ext-run-1")).toBeNull();
   });
 });
 
@@ -156,16 +148,16 @@ describe("ArgusMeridianRightPane (Summary | Pipeline | Audit)", () => {
         role="analyst"
       />,
     );
-    const panel = screen.getByRole("complementary", { name: "Live context inspector" });
+    const panel = screen.getByRole("complementary", { name: "Argus inspector panel" });
     expect(panel.textContent).toContain("ext-run-1");
-    expect(panel.textContent).toContain("Open Review");
+    expect(panel.textContent).toContain("Pending Review");
 
     fireEvent.click(within(panel).getByRole("tab", { name: "Pipeline" }));
-    expect(panel.textContent).toContain("5-stage extraction engine");
+    expect(panel.textContent).toContain("5-Stage Extraction Engine");
     expect(panel.textContent).toContain("Cross-Model Verify");
 
     fireEvent.click(within(panel).getByRole("tab", { name: "Audit" }));
-    expect(panel.textContent).toContain("Recent audit log");
+    expect(panel.textContent).toContain("Recent Run Activity");
     expect(panel.textContent).toContain("ext-run-0");
   });
 });
@@ -175,6 +167,7 @@ describe("ArgusMeridianShell", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "approver" }), { status: 200 }));
+    const onSearch = vi.fn();
 
     const { rerender } = wrap(
       <ArgusMeridianShell
@@ -183,7 +176,7 @@ describe("ArgusMeridianShell", () => {
         inboxCount={2}
         leftHidden={false}
         contextPanelShown={false}
-        onSearch={() => {}}
+        onSearch={onSearch}
         onPick={() => {}}
       >
         <div>Main child</div>
@@ -191,8 +184,10 @@ describe("ArgusMeridianShell", () => {
     );
 
     expect(screen.getByTestId("argus-meridian-workbench")).toBeTruthy();
-    expect(screen.getByRole("complementary", { name: "Live context inspector" })).toBeTruthy();
-    expect(screen.getAllByRole("separator").length).toBe(2);
+    expect(screen.getByRole("complementary", { name: "Argus inspector panel" })).toBeTruthy();
+
+    fireEvent.click(screen.getByTitle(/Command Palette/i));
+    expect(onSearch).toHaveBeenCalledTimes(1);
 
     const select = await screen.findByLabelText("Switch active Argus study or run");
     await waitFor(() => expect(select.textContent).toContain("ext-run-1"));
@@ -202,9 +197,13 @@ describe("ArgusMeridianShell", () => {
     fireEvent.change(select, { target: { value: "flow:draft-1" } });
     expect(window.location.hash).toBe("#/argus/draft-1/1");
 
-    // Hide context pane via close button
-    fireEvent.click(screen.getByRole("button", { name: "Hide context pane" }));
-    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
+    // Toggle Summary off
+    fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    expect(screen.queryByRole("complementary", { name: "Argus inspector panel" })).toBeNull();
+
+    // Turn Summary back on, then yield when ContextPanel is shown
+    fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    expect(screen.getByRole("complementary", { name: "Argus inspector panel" })).toBeTruthy();
 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     rerender(
@@ -215,14 +214,14 @@ describe("ArgusMeridianShell", () => {
           inboxCount={2}
           leftHidden={true}
           contextPanelShown={true}
-          onSearch={() => {}}
+          onSearch={onSearch}
           onPick={() => {}}
         >
           <div>Main child</div>
         </ArgusMeridianShell>
       </QueryClientProvider>,
     );
-    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Argus inspector panel" })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Argus View" })).toBeNull();
 
     rerender(
@@ -233,14 +232,14 @@ describe("ArgusMeridianShell", () => {
           inboxCount={2}
           leftHidden={false}
           contextPanelShown={false}
-          onSearch={() => {}}
+          onSearch={onSearch}
           onPick={() => {}}
         >
           <div>Flow step 1</div>
         </ArgusMeridianShell>
       </QueryClientProvider>,
     );
-    expect(screen.queryByRole("complementary", { name: "Live context inspector" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Argus inspector panel" })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Argus View" })).toBeTruthy();
   });
 });
@@ -255,119 +254,5 @@ describe("ArgusGlasbox empty-state pipeline", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Matrix" }));
     expect(screen.getByTestId("glasbox-matrix")).toBeTruthy();
-  });
-});
-
-describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
-  it("expands Glasbox & Review sub-trees, navigates via Extraction preview steps, and handles row clicks", () => {
-    const onPick = vi.fn();
-    wrap(
-      <ArgusMeridianLeftPane
-        hash="#/argus"
-        search=""
-        runs={sampleRuns}
-        drafts={sampleDrafts}
-        inboxCount={2}
-        selectValue="run:ext-run-1"
-        onSelectContext={() => {}}
-        statusDots={{}}
-        onPick={onPick}
-      />,
-    );
-
-    // Click Extraction preview step 3 -> navigates to latest draft step 3
-    fireEvent.click(screen.getByRole("button", { name: /3\. Profile/i }));
-    expect(window.location.hash).toBe("#/argus/draft-1/3");
-    expect(onPick).toHaveBeenCalled();
-
-    // Expand Glasbox sub-tree and click Running filter
-    fireEvent.click(screen.getByRole("button", { name: "Expand Glasbox" }));
-    fireEvent.click(screen.getByRole("button", { name: /Running \(1\)/i }));
-    expect(window.location.hash).toBe("#/argus/glasbox");
-
-    // Expand Review sub-tree and click Open filter
-    fireEvent.click(screen.getByRole("button", { name: "Expand Review" }));
-    fireEvent.click(screen.getByRole("button", { name: /Open \(2\)/i }));
-    expect(window.location.hash).toBe("#/argus/review");
-
-    // Click row body outside anchor
-    const inspectorRow = screen.getByText("Model calls & spans").closest(".ag-proc-step")!;
-    fireEvent.click(inspectorRow);
-    expect(window.location.hash).toBe("#/argus/inspector");
-  });
-
-  it("supports dragging left and right vertical hairline resizers in ArgusMeridianShell", () => {
-    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
-    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "analyst" }), { status: 200 }));
-
-    wrap(
-      <ArgusMeridianShell
-        hash="#/argus"
-        search=""
-        inboxCount={1}
-        leftHidden={false}
-        contextPanelShown={false}
-        onSearch={() => {}}
-        onPick={() => {}}
-      >
-        <div>Body</div>
-      </ArgusMeridianShell>,
-    );
-
-    const shell = screen.getByTestId("argus-meridian-workbench");
-    vi.spyOn(shell, "getBoundingClientRect").mockReturnValue({
-      left: 0,
-      right: 1200,
-      top: 0,
-      bottom: 800,
-      width: 1200,
-      height: 800,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-
-    const leftResizer = screen.getByRole("separator", { name: "Resize process pane" });
-    fireEvent.mouseDown(leftResizer, { clientX: 228 });
-    fireEvent.mouseMove(window, { clientX: 280 });
-    fireEvent.mouseUp(window);
-    expect(shell.style.getPropertyValue("--ag-left-w")).toBe("280px");
-
-    const rightResizer = screen.getByRole("separator", { name: "Resize evidence pane" });
-    fireEvent.mouseDown(rightResizer, { clientX: 860 });
-    fireEvent.mouseMove(window, { clientX: 800 });
-    fireEvent.mouseUp(window);
-    expect(shell.style.getPropertyValue("--ag-right-w")).toBe("400px");
-  });
-
-  it("keeps MiniOrb still when idle and starts moving the moment a question is sent", async () => {
-    let resolveAsk!: (ok: boolean) => void;
-    const onAction = vi.fn(
-      () => new Promise<boolean>((resolve) => { resolveAsk = resolve; }),
-    );
-    wrap(
-      <OrbChat
-        context="Research Desk"
-        phase="READY"
-        placeholder="Ask anything"
-        ready={true}
-        onAction={onAction}
-      />,
-    );
-
-    const orb = document.querySelector(".orb-mini")!;
-    expect(orb.getAttribute("data-moving")).toBe("false");
-    expect(orb.className).not.toContain("moving");
-
-    fireEvent.change(screen.getByLabelText("Ask anything"), { target: { value: "Coal exit year?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("true"));
-    expect(orb.className).toContain("moving");
-    expect(onAction).toHaveBeenCalledWith("Coal exit year?");
-
-    resolveAsk(true);
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("false"));
   });
 });
