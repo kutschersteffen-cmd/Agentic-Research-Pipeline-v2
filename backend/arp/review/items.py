@@ -6,6 +6,7 @@ from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_from_rows
 from arp.schemas.common import RunManifest
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
 from arp.storage.run_store import RunStore
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
@@ -43,13 +44,13 @@ def run_items(
     return _items(
         run_store, manifest, principal, run_store.read_review_queue(run_id),
         run_store.read_results(run_id) if extraction else [], run_store.read_restatements(run_id) if extraction else [],
-        item_states(run_store, run_id), unqueued,
+        item_states(run_store, run_id), load_run_schema(run_store, run_id), unqueued,
     )
 
 
 def _items(
     run_store: RunStore, manifest: RunManifest, principal: Principal, queue_rows: list[dict], results: list[dict],
-    restatements: list[dict], states: dict[str, ItemState], unqueued: tuple = (),
+    restatements: list[dict], states: dict[str, ItemState], schema: DataPointSchema | None, unqueued: tuple = (),
 ) -> list[ReviewItem]:
     run_id, run_type = manifest.run_id, manifest.run_type
     queue = {q["item_key"]: q for q in queue_rows}  # re-queued: last row wins
@@ -62,7 +63,6 @@ def _items(
         rows += [(c["candidate_id"], ReviewItemKind.RESTATEMENT_CANDIDATE, c)
                  for c in restatements]
     rows += list(unqueued)
-    schema = load_run_schema(run_store, run_id)
     risky = {f.field_id for f in schema.fields if f.high_risk} if schema else set()
     items = []
     for key, kind, payload in rows:
@@ -92,6 +92,7 @@ def list_open_items(run_store: RunStore, principal: Principal, *, run_id: str | 
         for i in _items(
             run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results, rows[m.run_id].restatements,
             states_from_rows(m.run_type, rows[m.run_id].decisions, rows[m.run_id].cosigns),
+            DataPointSchema.model_validate(rows[m.run_id].schemas[0]) if rows[m.run_id].schemas else None,
         )
         if i.state not in FINAL_STATES
     ]

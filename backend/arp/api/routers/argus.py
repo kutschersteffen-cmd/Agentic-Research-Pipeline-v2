@@ -905,9 +905,9 @@ async def retry_company(
 
     try:
         run_dir = run_store.run_dir(run_id)
-        only = read_only_documents(run_dir) or {}
+        only = read_only_documents(run_store, run_id) or {}
         only[company_id] = kept
-        (run_dir / ONLY_DOCUMENTS).write_text(json.dumps({k: sorted(v) for k, v in only.items()}))
+        run_store.put_input(run_id, ONLY_DOCUMENTS, {k: sorted(v) for k, v in only.items()})
         (run_dir / KEPT_NAMES).write_text(json.dumps({**read_kept_names(run_dir), **kept_names(files)}))
         enqueue_run(run_store, run_id, settings, mode="resume", company_ids=[company_id], restore_errors=errors)
     except Exception:

@@ -136,7 +136,7 @@ class ScheduledRun(Base):
     created_by: Mapped[str | None] = mapped_column(Text)
 
 
-RUN_LOG_STREAMS = ("events", "live_log", "restatements")
+RUN_LOG_STREAMS = ("events", "live_log", "restatements", "screening")
 
 
 class RunLog(Base):
@@ -153,6 +153,22 @@ class RunLog(Base):
     stream: Mapped[str] = mapped_column(Text)
     body: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# What a run was started with and its resume bookkeeping (spec run-inputs-in-postgres, slice 1); `run_inputs` takes a name, not a table.
+RUN_INPUT_NAMES = (
+    "schema", "theme", "step_settings", "start_request", "inputs", "routing", "field_requests", "argus_review", "only_documents",
+)
+
+
+class RunInput(Base):
+    __tablename__ = "run_inputs"
+    __table_args__ = (CheckConstraint(_in("name", RUN_INPUT_NAMES), name="ck_run_inputs_name"),)
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.run_id", ondelete="CASCADE"), primary_key=True)
+    name: Mapped[str] = mapped_column(Text, primary_key=True)
+    body: Mapped[dict | list] = mapped_column(JSONB)
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class RunSnapshot(Base):

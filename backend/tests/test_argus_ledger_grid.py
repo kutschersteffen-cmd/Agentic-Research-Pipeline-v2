@@ -1,6 +1,5 @@
 """Argus ledger grid (spec desk-uploads-ledger, slice 4): one year of values for many companies, a status per cell."""
 
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -116,7 +115,7 @@ def test_a_correction_gives_its_value_and_unit_and_a_derived_boolean_is_calculat
     fields = [{"field_id": i, "name": i, "data_type": t, "description": "d", "extraction_instructions": "x", **extra}
               for i, t, extra in (("capex", "number", {}), ("capex_flag", "boolean", {}),
                                   ("coal_exit", "boolean", {"derived_rule": {"all_of": ["capex_flag"]}}))]
-    (store.run_dir("R2") / "schema.json").write_text(json.dumps({"name": "S", "fields": fields}))
+    store.put_input("R2", "schema", {"name": "S", "fields": fields})
     cells = {c["field_id"]: c for c in _cells(client, year=2025)["cells"]}
     assert (cells["capex"]["value"], cells["capex"]["unit"], cells["capex"]["status"]) == (12000, "EUR bn", "approved")
     assert cells["coal_exit"]["status"] == "calculated"

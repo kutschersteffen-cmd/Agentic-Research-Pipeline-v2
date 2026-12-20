@@ -127,7 +127,7 @@ async def run_retrieval_eval(
 ) -> dict:
     schema = load_run_schema(run_store, run_id)
     if schema is None:
-        raise ValueError(f"Run {run_id} has no schema.json; only extraction runs can be evaluated.")
+        raise ValueError(f"Run {run_id} has no stored schema; only extraction runs can be evaluated.")
     fields = {f.field_id: f for f in schema.fields}
     gold = [g for g in gold_spans(run_store, run_id, decisions) if g.field_id in fields]
     companies = {c.company_id: c for c in run_store.load_companies(run_id) or []}

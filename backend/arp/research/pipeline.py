@@ -292,10 +292,9 @@ def create_theme_run(
         verifier_model=settings.llm_verifier_model,
         companies=companies,
     )
-    run_dir = run_store.run_dir(manifest.run_id)
-    (run_dir / "theme.json").write_text(theme.model_dump_json(indent=2))
+    run_store.put_input(manifest.run_id, "theme", theme.model_dump(mode="json"))
     if catalogue_mapping:
-        (run_dir / "catalogue_mapping.json").write_text(json.dumps([m.model_dump(mode="json") for m in catalogue_mapping], indent=2))
+        (run_store.run_dir(manifest.run_id) / "catalogue_mapping.json").write_text(json.dumps([m.model_dump(mode="json") for m in catalogue_mapping], indent=2))
     return manifest.run_id
 
 
@@ -323,8 +322,7 @@ async def resume_theme_run(
     if companies is None and (universe_path := manifest.params.get("universe_path")):
         companies = load_company_universe(universe_path)
 
-    run_dir = run_store.run_dir(run_id)
-    theme = ThemeDefinition.model_validate_json((run_dir / "theme.json").read_text())
+    theme = ThemeDefinition.model_validate(run_store.get_input(run_id, "theme"))
     # check_resumable refused runs without one
     schema = SchemaRegistry(settings.postgres_dsn).get(
         manifest.params["extraction_schema_id"], manifest.params["extraction_schema_version"]
@@ -339,7 +337,7 @@ async def resume_theme_run(
     # The setting's value when the run was created, so a resumed run never changes method halfway.
     xbrl_store = XbrlStore(settings.xbrl_dir) if manifest.params.get("theme_revenue_share") else None
     if revenue_catalogue_path:
-        mapping_path = run_dir / "catalogue_mapping.json"
+        mapping_path = run_store.run_dir(run_id) / "catalogue_mapping.json"
         mappings = [ActivityCatalogueMapping.model_validate(m) for m in json.loads(mapping_path.read_text())] if mapping_path.exists() else []
         revenue_resolver = RevenueResolverContext(
             catalogue_by_company=catalogue_by_company(load_catalogue(Path(revenue_catalogue_path))),
@@ -366,9 +364,8 @@ async def resume_theme_run(
 
 
 def _save_screening(run_store: RunStore, run_id: str, sc: Screening) -> None:
-    """One more line in `screening.jsonl`; the last line of a company wins when the file is read."""
-    with (run_store.run_dir(run_id) / "screening.jsonl").open("a") as f:
-        f.write(sc.model_dump_json() + "\n")
+    """One more `screening` log row; the last row of a company wins when they are read."""
+    run_store.append_screening(run_id, sc.model_dump(mode="json"))
 
 
 async def _screen_companies(
@@ -376,10 +373,9 @@ async def _screen_companies(
     settings: Settings,
 ) -> tuple[dict[str, Screening], dict[str, str]]:
     """Phase 1 of a run with a deep-check budget: every company's pairs up to the debate, as a resumable batch over a
-    side file (`screening.jsonl`, one line per company). Stops when the run is cancelled. Returns the screenings and,
+    log (the run's `screening` rows, one per company). Stops when the run is cancelled. Returns the screenings and,
     for a company that failed, the reason (the deep phase reports it as that company's error)."""
-    path = run_store.run_dir(run_id) / "screening.jsonl"
-    done = {sc.company_id: sc for sc in map(Screening.model_validate_json, path.read_text().splitlines())} if path.exists() else {}
+    done = {cid: Screening.model_validate(row) for cid, row in run_store.screenings(run_id).items()}
     failed: dict[str, str] = {}
 
     def keep(row: dict) -> None:
@@ -472,14 +468,14 @@ async def execute_theme_run(
             screenings, screen_errors = await _screen_companies(
                 run_store, run_id, companies, lambda c: match(c, screening=True), settings)
             resolved: set[tuple[str, str]] = set()
-            requests_done = run_store.run_dir(run_id) / "field_requests.json"  # the pairs they resolved: a resume never asks twice
-            if requests_done.exists():
-                resolved = {tuple(p) for p in json.loads(requests_done.read_text())}
+            requests_done = run_store.get_input(run_id, "field_requests")  # the pairs they resolved: a resume never asks twice
+            if requests_done is not None:
+                resolved = {tuple(p) for p in requests_done}
             elif field_budget and schema is not None:
                 resolved = await request_budgeted_fields(
                     theme, screenings, schema, field_budget, {c.company_id: c for c in companies}, registry=registry, llm=llm,
                     verifier_llm=verifier_llm, settings=settings, save=lambda sc: _save_screening(run_store, run_id, sc))
-                requests_done.write_text(json.dumps(sorted(resolved)))
+                run_store.put_input(run_id, "field_requests", sorted(resolved))
             deep = deep_check_pairs(theme, screenings, budget, resolved) | resolved
         await run_company_batch(
             run_id,

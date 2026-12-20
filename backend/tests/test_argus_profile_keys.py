@@ -274,7 +274,7 @@ def test_a_resume_reads_with_the_reader_the_run_started_with(settings, pg, tmp_p
     store = RunStore(pg, settings.runs_dir)
     store.save_manifest(RunManifest(run_id="r1", run_type="extraction", status="failed"))
     store.save_companies("r1", [])
-    (store.run_dir("r1") / "step_settings.json").write_text(StepSettings(pdf_parser="text", evidence_rerank_top=12).model_dump_json())
+    store.put_input("r1", "step_settings", StepSettings(pdf_parser="text", evidence_rerank_top=12).model_dump(mode="json"))
     seen = {}
 
     async def capture(run_id, manifest, companies, *, settings, registry, **kwargs):

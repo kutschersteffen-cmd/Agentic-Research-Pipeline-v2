@@ -2,7 +2,7 @@
 
 A value is one results row: company, field, period. Clean means the value exists, its confidence reaches the run's
 review threshold, it is grounded with no other review reason (the second model did not disagree), and it waits as an open review item that bulk accept takes
-(pending, not high-risk, no failing check). The review is saved in the run's folder; the model only words the summary."""
+(pending, not high-risk, no failing check). The review is saved with the run (input `argus_review`); the model only words the summary."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from pydantic import BaseModel
 from arp.argus.assist_text import assist_message
 from arp.argus.flows import FlowStore
 from arp.config import Settings
-from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.auth import Principal
 from arp.db.session import require_dsn
 from arp.extraction.steps import StepSettings
@@ -28,7 +27,7 @@ from arp.schemas.review import results_field_key
 from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
-REVIEW_FILE = "argus_review.json"
+REVIEW_INPUT = "argus_review"
 INTERRUPTED = "The review was interrupted."
 _SYSTEM = Principal(user_id="system", name="system", role="analyst")
 # Route reasons (arp/extraction/routing.py) that still leave a value as "only needs a yes".
@@ -71,22 +70,20 @@ def reason_label(kind: str) -> str:
 
 
 def read_review(run_store: RunStore, run_id: str) -> RunReview:
-    path = run_store.run_dir(run_id) / REVIEW_FILE
-    if not path.is_file():
-        return RunReview(run_id=run_id)
-    return RunReview.model_validate_json(read_text_utf8(path))
+    body = run_store.get_input(run_id, REVIEW_INPUT)
+    return RunReview(run_id=run_id) if body is None else RunReview.model_validate(body)
 
 
 def _save(run_store: RunStore, review: RunReview) -> None:
-    atomic_write_text(run_store.run_dir(review.run_id) / REVIEW_FILE, review.model_dump_json(indent=2))
+    run_store.put_input(review.run_id, REVIEW_INPUT, review.model_dump(mode="json"))
 
 
 def _threshold(run_store: RunStore, run_id: str, params: dict, settings: Settings) -> float:
     """The confidence below which the run sent a value to review: its profile's `send_below_score`."""
     if (own := (params.get("settings") or {}).get("confidence_review_threshold")) is not None:
         return float(own)
-    path = run_store.run_dir(run_id) / "step_settings.json"
-    if path.is_file() and (saved := StepSettings.model_validate_json(read_text_utf8(path)).confidence_review_threshold) is not None:
+    body = run_store.get_input(run_id, "step_settings")
+    if body is not None and (saved := StepSettings.model_validate(body).confidence_review_threshold) is not None:
         return saved
     return settings.confidence_review_threshold
 
@@ -173,11 +170,10 @@ def sweep(settings: Settings, run_store: RunStore) -> int:
     """`running` reviews started more than `ORPHAN_AFTER_MINUTES` ago that no `argus_run_review` job names: failed."""
     cutoff = (datetime.now(UTC) - timedelta(minutes=ORPHAN_AFTER_MINUTES)).isoformat()
     ended = 0
-    for path in settings.runs_dir.glob(f"*/{REVIEW_FILE}"):
-        run_id = path.parent.name
+    for run_id in run_store.inputs_named(REVIEW_INPUT):
         try:
             review = read_review(run_store, run_id)
-        except (OSError, ValueError):
+        except ValueError:
             continue
         if (review.status == "running" and (review.started_at or "") < cutoff
                 and not has_active_job(run_store.dsn, "argus_run_review", "run_id", run_id)):

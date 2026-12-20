@@ -44,7 +44,10 @@ def _start(run_store=None, settings=None, **body):
 
 
 class _Store:
-    """Just enough RunStore for /start: somewhere to write step_settings.json."""
+    """Just enough RunStore for /start: somewhere to write the run's inputs and files."""
+
+    def put_input(self, run_id, name, body):
+        pass
 
     def run_dir(self, run_id):
         import tempfile
@@ -84,7 +87,7 @@ def test_step_settings_reach_the_pipeline_and_are_recorded(calls, tmp_path, pg):
     used = calls[0][2]["settings"]
     assert used.llm_model == "model-b" and used.hybrid_retrieval_enabled is False
     assert used.llm_verifier_model == base.llm_verifier_model  # left out, kept
-    recorded = StepSettings.model_validate_json((store.run_dir(started["run_id"]) / "step_settings.json").read_text())
+    recorded = StepSettings.model_validate(store.get_input(started["run_id"], "start_request")["step_settings"])
     assert recorded.llm_model == "model-b" and recorded.grounding_fuzzy_threshold == base.grounding_fuzzy_threshold
 
 
@@ -93,9 +96,9 @@ def test_the_saved_universe_a_run_read_is_recorded(calls, tmp_path, pg):
     universe = tmp_path / "u.json"
     universe.write_text(json.dumps([{"company_id": "c1", "name": "Acme"}]))
     started = _start(run_store=store, profile="custom", datapoint_schema=SCHEMA, universe_path=str(universe))
-    assert json.loads((store.run_dir(started["run_id"]) / "inputs.json").read_text()) == {"universe_path": str(universe)}
+    assert store.get_input(started["run_id"], "inputs") == {"universe_path": str(universe)}
     without = _start(run_store=store, profile="custom", datapoint_schema=SCHEMA)  # companies passed directly: no saved universe to record
-    assert not (store.run_dir(without["run_id"]) / "inputs.json").exists()
+    assert store.get_input(without["run_id"], "inputs") is None
 
 
 def test_step_settings_are_bounded():
@@ -162,7 +165,7 @@ def test_restart_refuses_a_running_run_or_an_unknown_step(calls, tmp_path, monke
 
 
 def test_restart_of_a_pre_gate_custom_run_runs_as_trial(calls, tmp_path, monkeypatch, pg):
-    # A start_request.json saved before the release gate has no `trial`: that run was ungated,
+    # A start_request saved before the release gate has no `trial`: that run was ungated,
     # so its restart runs as a trial rather than being refused for draft fields.
     from arp.job_runtime.job_manager import JobManager
 
@@ -174,13 +177,13 @@ def test_restart_of_a_pre_gate_custom_run_runs_as_trial(calls, tmp_path, monkeyp
         "datapoint_schema": {"schema_id": "s", "name": "s", "fields": []},
         "companies": [{"company_id": "c1", "name": "Acme"}],
     }
-    (store.run_dir(run_id) / "start_request.json").write_text(json.dumps(saved))
+    store.put_input(run_id, "start_request", saved)
     _restart(store, run_id, from_step="extract")
     (_, req, _), = calls
     assert req.trial is True
 
     calls.clear()  # a saved request that says trial=false stays gated
-    (store.run_dir(run_id) / "start_request.json").write_text(json.dumps({**saved, "trial": False}))
+    store.put_input(run_id, "start_request", {**saved, "trial": False})
     _restart(store, run_id, from_step="extract")
     (_, req, _), = calls
     assert req.trial is False
@@ -313,11 +316,11 @@ def test_restart_of_an_argus_run_keeps_its_kept_documents(calls, tmp_path, monke
 
     store = RunStore(pg, tmp_path)
     run_id = _finished_run(store, calls, monkeypatch)
-    (store.run_dir(run_id) / ONLY_DOCUMENTS).write_text(json.dumps({"c1": ["k1"]}))
+    store.put_input(run_id, ONLY_DOCUMENTS, {"c1": ["k1"]})
     calls.clear()
     new_id = JobManager(store).create_run("extraction", {}, 1).run_id
     monkeypatch.setattr(extraction, "_create_run", lambda req, settings, run_store, principal: (new_id, req.companies))
     started = _restart(store, run_id, from_step="verify")
-    # the kept files are in the new run's folder before its job is queued, so its job reads only them
+    # the kept files are stored with the new run before its job is queued, so its job reads only them
     assert started["run_id"] == new_id
-    assert json.loads((store.run_dir(new_id) / ONLY_DOCUMENTS).read_text()) == {"c1": ["k1"]}
+    assert store.get_input(new_id, ONLY_DOCUMENTS) == {"c1": ["k1"]}

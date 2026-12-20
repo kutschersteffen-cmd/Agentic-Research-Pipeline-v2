@@ -44,11 +44,8 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
     jobs.set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
     if settings.llm_batch:
         jobs.mark_batch(run_id)
-    run_dir = run_store.run_dir(run_id)
-    effective = StepSettings.effective(settings)
-    (run_dir / "step_settings.json").write_text(effective.model_dump_json())
-    saved = req.model_copy(update={"step_settings": effective})
-    (run_dir / "start_request.json").write_text(saved.model_dump_json())
+    saved = req.model_copy(update={"step_settings": StepSettings.effective(settings)})
+    run_store.put_input(run_id, "start_request", saved.model_dump(mode="json"))
 
     enqueue_new_run(run_store, run_id, settings, review_after=True)
     return run_id

@@ -97,7 +97,7 @@ def test_cli_writes_cases_that_the_harness_loads(monkeypatch, tmp_path):
     store.read_decisions = lambda run_id: [
         legacy, _decision("scope2", DecisionKind.APPROVE, DecisionReason.CONFIRMED).model_dump(mode="json")
     ]
-    store.run_dir = lambda run_id: tmp_path  # no schema.json: values stay as stored
+    store.get_input = lambda run_id, name: None  # no stored schema: values stay as stored
     monkeypatch.setattr(cli, "_run_store", lambda: store)
     out = tmp_path / "cases.json"
     result = CliRunner().invoke(cli.golden_set_app, ["export-labels", "--run-id", "run", "--out", str(out)])

@@ -115,11 +115,13 @@ def cancel_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dic
 @router.post("/{run_id}/resume", dependencies=[Depends(require_role("analyst"))])
 async def resume_run_endpoint(
     run_id: str,
+    use_current_settings: bool = False,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """Continues a killed, failed or cancelled run of any batch run type in
     the background (see arp.orchestration.jobs.resume_run)."""
+    # An extraction run that did not store the settings it started with is refused unless `use_current_settings`.
     if run_store.load_manifest(run_id) is None:
         raise HTTPException(404, "Run not found")
     try:
@@ -128,11 +130,11 @@ async def resume_run_endpoint(
     except RunBusy as exc:
         raise HTTPException(409, str(exc)) from exc
     try:
-        check_resumable(run_store, run_id)
+        check_resumable(run_store, run_id, use_current_settings=use_current_settings)
     except NotResumable as exc:
         raise HTTPException(400, str(exc)) from exc
     try:
-        enqueue_run(run_store, run_id, settings, mode="resume")
+        enqueue_run(run_store, run_id, settings, mode="resume", use_current_settings=use_current_settings)
     except RunBusy as exc:
         raise HTTPException(409, str(exc)) from exc
     return {"run_id": run_id, "status": "resumed"}

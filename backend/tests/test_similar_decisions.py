@@ -83,8 +83,7 @@ def _context_with(tmp_path, alternatives, schema_fields=None):
     rs = RunStore(pg_dsn(), tmp_path / "runs")
     rs.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))
     if schema_fields:
-        (rs.run_dir("ext1") / "schema.json").write_text(
-            DataPointSchema(schema_id="s1", name="s", fields=schema_fields).model_dump_json())
+        rs.put_input("ext1", "schema", DataPointSchema(schema_id="s1", name="s", fields=schema_fields).model_dump(mode="json"))
     field = _field("2024-12-31", alternatives=alternatives)
     key = f"{ISSUER}:f1:2024-12-31"
     rs.append_review_item("ext1", {"item_key": key, "issuer_key": ISSUER, "company_id": "C1",
