@@ -919,6 +919,7 @@ class DeskUpload(Base):
     saved_company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     saved_doc_type: Mapped[str | None] = mapped_column(Text, nullable=True)
     saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    parser_version: Mapped[str | None] = mapped_column(Text, nullable=True)  # the label the upload was read with; null: before this column
     created_at: Mapped[datetime] = _ts()
 
 

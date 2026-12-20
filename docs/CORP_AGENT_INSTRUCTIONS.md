@@ -188,6 +188,8 @@ stop and report. The last command (about 90 s) fills the company ledger with the
 **Already imported before a new chunker** (the import printed no `ok document index` line): after pulling, run once from `backend/` `python -m arp documents index --stale`. It re-indexes only the documents
 the package had indexed, reuses the stored vectors where the text did not change, prints `vectors: <r> reused, <e> embedded`
 and the summary line; a second run prints `indexed 0 documents, ...`. It needs the MiniLM model the app already uses.
+The migration `0032_evidence_reindex` (run by `arp db upgrade`) prints `evidence_reindex: deleted <n> chunks, <m> documents without index state`:
+those `<m>` documents have chunks of several parser versions, and the same `--stale` run decides which one they are read under.
 
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 

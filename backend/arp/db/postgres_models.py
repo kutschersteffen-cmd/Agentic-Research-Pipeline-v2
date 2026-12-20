@@ -1802,13 +1802,15 @@ class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
 class DocumentSectionModel(Base):
     __tablename__ = "document_sections"
     __table_args__ = (
-        UniqueConstraint("content_key", "parser_version", "ordinal", name="uq_document_sections_ordinal"),
+        UniqueConstraint("content_key", "parser_version", "chunker_version", "ordinal", name="uq_document_sections_ordinal"),
         CheckConstraint("kind IN ('text', 'table')", name="ck_document_sections_kind"),
     )
 
-    section_id: Mapped[str] = mapped_column(String, primary_key=True)  # sec_<content_key>_<parser_version>_<ordinal>
+    # sec_<content_key>_<parser_version>_<chunker_version>_<ordinal>; a row from before the chunker was part of the id keeps its old id
+    section_id: Mapped[str] = mapped_column(String, primary_key=True)
     content_key: Mapped[str] = mapped_column(String, nullable=False)
     parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String, nullable=False)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     heading: Mapped[str] = mapped_column(Text, nullable=False)
     heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)
@@ -1844,6 +1846,16 @@ class DocumentChunkModel(Base):
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True))
+
+
+class DocumentIndexStateModel(Base):
+    """The parser version a document is read under when a reader does not pin one (spec evidence-reindex, D2)."""
+
+    __tablename__ = "document_index_state"
+
+    doc_id: Mapped[str] = mapped_column(String, primary_key=True)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class SectionHitModel(Base):

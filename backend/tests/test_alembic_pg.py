@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0028_vds_voting_analytics"
+HEAD_REV = "0032_evidence_reindex"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0027_ontology_action_logs"
+    assert head_script.down_revision == "0028_vds_voting_analytics"
+    assert script.get_revision("0028_vds_voting_analytics").down_revision == "0027_ontology_action_logs"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
@@ -292,6 +293,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
                 "saved_company_id",
                 "saved_doc_type",
                 "saved_at",
+                "parser_version",
                 "created_at",
             }
             assert upload_cols["id"].get("identity") is not None

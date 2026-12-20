@@ -15,7 +15,7 @@ import numpy as np
 from arp import models
 from arp.config import Settings
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
-from arp.retrieval.sections import Chunk, chunks_of, sections_of
+from arp.retrieval.sections import CHUNKER_VERSION, Chunk, chunks_of, sections_of
 from arp.schemas.common import DocumentChunk, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import ActivityDefinition, FunnelRecord, ThemeDefinition
@@ -172,9 +172,11 @@ _PASSAGE_SENTENCES = 3  # NLI entailment saturates on whole chunks; 3-sentence p
 
 
 def _stored_style_chunk(doc: SourceDocument, chunk: Chunk) -> DocumentChunk:
-    """A chunk of the document index's chunker, as the funnel's passage type."""
+    """A chunk of the document index's chunker, as the funnel's passage type. Its id names the parser and the chunker, so a
+    re-parse or a re-cut never reuses the stored vector of the old text (`f` keeps it apart from the index's own ids)."""
+    chunk_id = f"chk_{doc.doc_id}_{doc.parser_version or 'none'}_{CHUNKER_VERSION}_f{chunk.char_start}_{chunk.char_end}"
     return DocumentChunk(
-        chunk_id=f"chk_{doc.doc_id}_{chunk.char_start}_{chunk.char_end}", doc_id=doc.doc_id, company_id=doc.company_id,
+        chunk_id=chunk_id, doc_id=doc.doc_id, company_id=doc.company_id,
         doc_type=doc.doc_type, page=chunk.page, text=chunk.text, char_start=chunk.char_start, char_end=chunk.char_end)
 
 
