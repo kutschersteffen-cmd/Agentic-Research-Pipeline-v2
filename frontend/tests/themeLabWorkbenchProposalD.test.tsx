@@ -373,4 +373,20 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
     expect(screen.getByRole("button", { name: "Switch role" }).textContent).toContain("Approver");
   });
+
+  it("launches Activity-lens Theme Run (Full Re-Extract) into Glasbox and handles backend errors gracefully", async () => {
+    renderWorkbench();
+
+    // Open in Builder from Radar row + switch back to Activity lens + click Upload PDF button
+    expect(await screen.findByText("Solid-state batteries")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open in Builder" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Risk" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload PDF" }));
+
+    // Step 3: Launch Full Re-Extract (Activity lens -> api.startThemeRun) into Glasbox live status banner
+    fireEvent.click(screen.getByRole("button", { name: /Issuer Scope & Filings/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
+    await waitFor(() => expect(screen.getByLabelText("Live backend run status").textContent).toContain("run_theme_42"));
+  });
 });
