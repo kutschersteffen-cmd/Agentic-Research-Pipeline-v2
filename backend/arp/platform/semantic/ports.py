@@ -62,6 +62,10 @@ class EntityResolver(Protocol):
 
     def describe(self, company_uuids: list[str]) -> dict[str, CompanyInfo]: ...
 
+    def restricted(self, company_uuids: list[str]) -> list[str]:
+        """The sorted ids among `company_uuids` that are restricted, without describing the others."""
+        ...
+
     def bridge_company_keys(self, company_uuids: list[str]) -> dict[str, list[str]]: ...
 
 
