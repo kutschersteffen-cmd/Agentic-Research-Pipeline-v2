@@ -264,8 +264,14 @@ describe("Review Ask card", () => {
   });
 });
 
-describe("the panel opens below 1600 px (spec research-workbench, slice 5)", () => {
-  it("with the first row and on a click on another row, so the decision box can be reached", async () => {
+const atWidth = (w: number) => vi.stubGlobal("matchMedia", (q: string) => {
+  const min = /min-width: (\d+)px/.exec(q); const max = /max-width: (\d+)px/.exec(q);
+  return { matches: (min ? w >= +min[1] : true) && (max ? w <= +max[1] : true), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined };
+});
+
+describe("the panel on Review (spec research-workbench, slice 5; Steffen 2026-12-20: on load only from 1101 px)", () => {
+  it("from 1101 px it opens with the first row, once, and on a click on another row", async () => {
+    atWidth(1440);
     stub();
     const show = vi.fn();
     render(<QueryClientProvider client={createQueryClient()}><PanelHost show={show}><ArgusReview runId="R" itemKey={null} /></PanelHost></QueryClientProvider>);
@@ -273,5 +279,16 @@ describe("the panel opens below 1600 px (spec research-workbench, slice 5)", () 
     await waitFor(() => expect(show).toHaveBeenCalledTimes(1)); // once, with the first row chosen
     fireEvent.click(rows()[2]);
     expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("below 1101 px it starts closed and opens on a click on a row", async () => {
+    atWidth(1000);
+    stub();
+    const show = vi.fn();
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost show={show}><ArgusReview runId="R" itemKey={null} /></PanelHost></QueryClientProvider>);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(show).not.toHaveBeenCalled();
+    fireEvent.click(rows()[2]);
+    expect(show).toHaveBeenCalledTimes(1);
   });
 });

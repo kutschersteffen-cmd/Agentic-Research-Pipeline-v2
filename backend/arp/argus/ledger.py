@@ -12,7 +12,7 @@ from arp.checks.numeric import parse_number
 from arp.job_runtime.review_queue import effective_decisions
 from arp.review.context import field_documents, field_evidence
 from arp.schemas.common import CompanyRef, RunManifest
-from arp.schemas.review import results_field_key
+from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 from arp.storage.run_store import RunStore
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -128,6 +128,8 @@ def _run_values(run_store: RunStore, run_id: str, company_id: str):
             a = accepted_field(record, f, *review)
             if a is None or a.get("value") is None or not a.get("period_end"):
                 continue
+            if str(a.get("basis") or "").startswith(LIST_ITEM_BASES):  # a region, target or action item is no total
+                continue
             yield record, a, str(a["period_end"])[:4]
 
 
@@ -192,14 +194,16 @@ def _cells(run_store: RunStore, company_id: str) -> tuple[dict[str, dict[str, _C
     names: dict[str, str] = {}
     contributing: list[RunManifest] = []
     for m in reversed(run_store.extraction_runs()):  # oldest first, so a newer run's value replaces an older one
-        found = False
+        latest: dict[tuple[str, str], tuple[str, _Cell]] = {}  # (field, year) -> the run's row with the greatest period_end
         for record, a, year in _run_values(run_store, m.run_id, company_id):
-            field_id = a["field_id"]
-            cells.setdefault(field_id, {})[year] = _Cell(a["value"], m.created_at, a.get("unit"), a.get("canonical_value"),
-                                                         a.get("canonical_unit"), m.run_id, record, a)
+            field_id, end = a["field_id"], str(a["period_end"])
+            if (field_id, year) not in latest or end >= latest[(field_id, year)][0]:
+                latest[(field_id, year)] = (end, _Cell(a["value"], m.created_at, a.get("unit"), a.get("canonical_value"),
+                                                       a.get("canonical_unit"), m.run_id, record, a))
             names[field_id] = a.get("field_name") or field_id
-            found = True
-        if found:
+        for (field_id, year), (_, cell) in latest.items():
+            cells.setdefault(field_id, {})[year] = cell
+        if latest:
             contributing.append(m)
     return cells, names, contributing
 

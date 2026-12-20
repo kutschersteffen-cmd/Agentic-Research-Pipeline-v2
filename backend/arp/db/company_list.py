@@ -72,12 +72,20 @@ def top_segment(points: list[Point], revenue: Point | None) -> SegmentShare | No
     return SegmentShare(name=best.basis.partition(":")[2], share_pct=pct(best.value, revenue.value))
 
 
+def share_of(part: Point | None, revenue: Point | None) -> float | None:
+    """`part` as a percentage of revenue, only when both are of one period end and one unit: each metric takes its own
+    latest period, and capex of one year over revenue of another is not a share."""
+    if part is None or revenue is None or part.period_end != revenue.period_end or part.unit != revenue.unit:
+        return None
+    return pct(part.value, revenue.value)
+
+
 def metrics_of(points: list[Point], filing: Filing | None) -> Metrics:
     revenue, capex, rnd = (total_of(points, k) for k in HEAD_METRICS)
     return Metrics(
         latest_filing=filing, revenue=money(revenue), capex=money(capex), rnd=money(rnd),
-        capex_pct=pct(capex.value, revenue.value) if capex and revenue else None,
-        rnd_pct=pct(rnd.value, revenue.value) if rnd and revenue else None,
+        capex_pct=share_of(capex, revenue),
+        rnd_pct=share_of(rnd, revenue),
         top_segment=top_segment(points, revenue))
 
 

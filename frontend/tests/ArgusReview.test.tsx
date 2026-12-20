@@ -64,6 +64,15 @@ describe("Review pills and rows", () => {
     expect(screen.getByText("4 need you")).toBeTruthy();
   });
 
+  it("an item I decided first waits for someone else: its row stays, the Needs you pill does not count it (F4-14)", async () => {
+    const waiting = { ...value("w", ["low_confidence"]), state: "first_done" as const, decision: { mine: true } as ReviewItem["decision"] };
+    stub([...ITEMS, waiting]);
+    mount();
+    expect(await screen.findByRole("button", { name: "Needs you · 4" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All · 5" })).toBeTruthy();
+    expect(rows()).toHaveLength(5);
+  });
+
   it("AC-73: a pill filters the table and is pressed", async () => {
     stub();
     mount();

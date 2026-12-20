@@ -6,7 +6,7 @@
 .rq-table td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: anywhere; }
 .rq-table tr[data-row] { cursor: pointer; }
 .rq-table tr[aria-selected="true"] td { font-weight: 500; }
-.rq-table tr[aria-selected="true"] td:first-child { border-left: 2px solid var(--arp-run); }
+.rq-table tr[aria-selected="true"] td { background: var(--arp-sel); }
 .rq.scr-page .rq-table button.rq-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
 .rq-kind { color: var(--arp-ink2); font-size: 13px; }
 .rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

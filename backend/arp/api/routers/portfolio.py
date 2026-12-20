@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
@@ -32,7 +32,7 @@ from arp.portfolio.climate import esg_intake
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.monitoring import evaluator as monitoring_evaluator
 from arp.portfolio.monthly_run import MonthlyRunResult, load_status, run_month
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.portfolio import (
     Portfolio,
     PortfolioGroup,
@@ -193,7 +193,7 @@ class AskAnswer(qa_agent.QAAnswer):
     chart_spec: PortfolioChartSpec | None = None
 
 
-@router.post("/ask", response_model=AskAnswer)
+@router.post("/ask", response_model=AskAnswer, dependencies=[Depends(require_holdings_reader)])  # answers are exposures and weights
 async def ask(
     req: AskRequest,
     store: PortfolioStore = Depends(get_portfolio_store),
@@ -238,8 +238,33 @@ def list_monitoring_rules(store: PortfolioStore = Depends(get_portfolio_store)) 
     return store.list_rules()
 
 
+HOLDINGS_RULE_TYPES = ("concentration_threshold", "portfolio_aggregate_threshold")  # their alerts carry weights
+
+
+def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) -> list[Alert]:
+    """Without the holdings grant, an alert of a holdings rule keeps its status and names but not its figures."""
+    if "holdings_reader" in principal.roles:
+        return alerts
+    types = {r.rule_id: r.rule_type for r in store.list_rules()}
+    # a breach whose rule is gone (cleared and deleted) is redacted too: only a known non-holdings rule keeps its figures
+    def hides_weights(a: Alert) -> bool:
+        kind = types.get(a.rule_id)
+        return kind in HOLDINGS_RULE_TYPES or a.scope_id.startswith("portfolio__") or (kind is None and a.category == "threshold_breach")
+
+    return [a.model_copy(update={"observed_value": None, "data_point_values": None, "rationale": "Needs holdings access."})
+            if hides_weights(a) else a for a in alerts]
+
+
 @router.post("/monitoring/rules", response_model=AlertRule)
-def create_monitoring_rule(rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store)) -> AlertRule:
+def create_monitoring_rule(
+    rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> AlertRule:
+    granted = "holdings_reader" in principal.roles
+    stored = store.get_rule(rule.rule_id)
+    if not granted and (rule.rule_type in HOLDINGS_RULE_TYPES or (stored and stored.rule_type in HOLDINGS_RULE_TYPES)):
+        raise HTTPException(403, "Requires role 'holdings_reader'")  # evaluating or retyping it would list or unhide the weights
+    if stored is None:  # the server names a new rule: a client-chosen id could take over the id of a deleted holdings rule's alerts
+        rule = rule.model_copy(update={"rule_id": new_id("rule")})
     store.save_rule(rule)
     return rule
 
@@ -273,8 +298,10 @@ def clear_monitoring_rule_alerts(
 
 
 @router.get("/monitoring/alerts", response_model=list[Alert])
-def list_monitoring_alerts(status: AlertStatus | None = None, store: PortfolioStore = Depends(get_portfolio_store)) -> list[Alert]:
-    return monitoring_evaluator.named_alerts(store, monitoring_evaluator.list_alerts(store, status=status))
+def list_monitoring_alerts(
+    status: AlertStatus | None = None, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> list[Alert]:
+    return _redacted(monitoring_evaluator.named_alerts(store, monitoring_evaluator.list_alerts(store, status=status)), store, principal)
 
 
 class AlertTransitionRequest(BaseModel):
@@ -300,7 +327,7 @@ def transition_monitoring_alert(
         )
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
-    return monitoring_evaluator.named_alerts(store, [alert])[0]
+    return _redacted(monitoring_evaluator.named_alerts(store, [alert]), store, principal)[0]
 
 
 @router.post("/monitoring/evaluate-now")
@@ -350,7 +377,7 @@ def post_monthly_run(
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.get("/monitor", response_model=MonitorResponse)
+@router.get("/monitor", response_model=MonitorResponse, dependencies=[Depends(require_holdings_reader)])
 def portfolio_monitor(
     portfolio_id: str | None = None,
     asset_class: str | None = None,

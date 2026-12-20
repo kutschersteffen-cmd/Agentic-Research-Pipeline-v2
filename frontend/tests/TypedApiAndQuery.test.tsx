@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { createTypedClient, unwrap } from "../src/api/typedClient";
 import { clearToken, getToken, setToken } from "../src/lib/auth";
-import { createQueryClient } from "../src/lib/queryClient";
+import { createQueryClient, queryKeys } from "../src/lib/queryClient";
 import { AppEntry } from "../src/App";
 
 function requestUrl(input: RequestInfo | URL): string {
@@ -101,7 +101,7 @@ describe("typed openapi-fetch client", () => {
 
 describe("TanStack Query integration in App", () => {
   it("refetches the Inbox count when arp:decided fires and hides the badge on error", async () => {
-    let itemCalls = 0;
+    let summaryCalls = 0;
     let failItems = false;
     const item = (n: number) => ({ item_key: `k${n}`, kind: "sector_code", run_id: "r1", run_type: "extraction", payload: { name: `C${n}` }, state: "pending", escalated: false, high_risk: false, decision: null });
     const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -109,11 +109,12 @@ describe("TanStack Query integration in App", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
-        if (url.includes("/api/review/items")) {
-          itemCalls += 1;
+        if (url.includes("/api/review/items/summary")) {
+          summaryCalls += 1;
           if (failItems) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
-          return ok({ items: [item(1), item(2), item(3)] });
+          return ok({ total: 3, by_kind: { sector_code: 3 }, value_runs: [] });
         }
+        if (url.includes("/api/review/items")) return ok({ items: [item(1), item(2), item(3)] }); // the rail no longer downloads the items
         if (url.includes("/api/me")) return ok({ id: "u1", name: "Ana", role: "analyst" });
         if (url.includes("/api/stewardship/drafts")) return ok({ drafts: [] });
         if (url.includes("/api/runs")) return ok({ runs: [] });
@@ -131,10 +132,47 @@ describe("TanStack Query integration in App", () => {
     );
 
     await waitFor(() => expect(document.querySelector(".wb-count")?.textContent).toBe("3"));
-    const before = itemCalls;
+    const before = summaryCalls;
     failItems = true;
     window.dispatchEvent(new Event("arp:decided"));
-    await waitFor(() => expect(itemCalls).toBeGreaterThan(before));
+    await waitFor(() => expect(summaryCalls).toBeGreaterThan(before));
     await waitFor(() => expect(document.querySelector(".wb-count")).toBeNull());
+  });
+  it("marks the review items stale on a route change without downloading them", async () => {
+    let listCalls = 0;
+    const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes("/api/review/items/summary")) return ok({ total: 1, by_kind: { sector_code: 1 }, value_runs: [] });
+        if (url.includes("/api/review/items")) {
+          listCalls += 1;
+          return ok({ items: [] });
+        }
+        if (url.includes("/api/me")) return ok({ id: "u1", name: "Ana", role: "analyst" });
+        if (url.includes("/api/runs")) return ok({ runs: [] });
+        return ok([]);
+      }),
+    );
+    const client = createQueryClient();
+    client.setQueryData(queryKeys.reviewItems, []);
+    let go: (to: string) => void = () => {};
+    function Grab() {
+      go = useNavigate();
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/home"]}>
+          <Grab />
+          <AppEntry />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(document.querySelector(".wb-count")?.textContent).toBe("1"));
+    go("/argus");
+    await waitFor(() => expect(client.getQueryState(queryKeys.reviewItems)?.isInvalidated).toBe(true));
+    expect(listCalls).toBe(0);
   });
 });

@@ -18,7 +18,7 @@ from tests.transition_alignment_helpers import seed_defaults  # noqa: F401  (fix
 pytestmark = pytest.mark.usefixtures("sample_house_universe")
 
 BASE = "/api/transition-projects/climate_transition"
-ANALYST = Principal(user_id="analyst1", name="analyst1", role="analyst")
+ANALYST = Principal(user_id="analyst1", name="analyst1", role="analyst", roles=["holdings_reader"])
 APPROVER1 = Principal(user_id="approver1", name="approver1", role="approver")
 APPROVER2 = Principal(user_id="approver2", name="approver2", role="approver")
 YES_NO = {"type": "yes_no"}

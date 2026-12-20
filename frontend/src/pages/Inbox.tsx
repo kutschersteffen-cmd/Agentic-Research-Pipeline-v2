@@ -171,6 +171,12 @@ export function Inbox({ search }: { search: string }) {
     const next = neighbour(deciding, at);
     setDone((d) => new Set(d).add(chosen.key));
     setPicked(next?.key ?? null);
+    // The decided row and the button that was pressed are gone: keyboard focus goes to the next row, not to the top of the page (F2-10).
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const target = next ? table.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(next.key)}"] .inbox-pick`) : document.querySelector<HTMLElement>(".inbox-chips button");
+      target?.focus();
+    });
   }
   const latest = useRef(finish);
   latest.current = finish;
@@ -190,17 +196,10 @@ export function Inbox({ search }: { search: string }) {
     };
   }, [chosen, context.data, context.isError]);
   useContextSelection(selection);
-  // Below 1600 px the panel starts closed: choosing a row opens it, so its decision box and the A, O and R keys work.
+  // Below 1101 px the panel starts closed: choosing a row opens it, so its decision box and the A, O and R keys work.
   const showPanel = useContext(PanelShowContext);
   const showRef = useRef(showPanel);
   showRef.current = showPanel;
-  // Once, when the first row is chosen for the person (not on a phone): the panel shows its details at once.
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current || phone || !chosen) return;
-    opened.current = true;
-    showRef.current();
-  }, [chosen, phone]);
   const pick = (row: InboxRow) => {
     if (!inPanel(row)) {
       window.location.hash = row.href.slice(1);

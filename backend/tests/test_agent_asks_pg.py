@@ -122,6 +122,13 @@ def test_viewer_reads_but_cannot_ask(env, pg):  # noqa: F811 - AC-71c, AC-71e
     assert env["client"].get("/api/agent/ask-threads").status_code == 200
 
 
+def test_portfolio_ask_without_the_grant_is_stored_with_that_reason(env, pg):  # noqa: F811 - B3-02
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="u_a", name="A", role="analyst")
+    script(env, AskRouting=[routing("portfolio", "Exposure to BMW?")])
+    body = post(env, "exposure to bmw").json()
+    assert (body["tool"], body["response"], body["error"]) == (None, None, "Requires role 'holdings_reader'")
+
+
 def test_refused_requests_leave_no_audit_row(env):  # noqa: F811 - AC-71f
     script(env, AskRouting=[routing("none")])
     assert post(env, "x", ZERO).status_code == 404

@@ -175,6 +175,30 @@ def _row(run_store: RunStore, run_id: str, company: str) -> dict | None:
         return None
 
 
+def _card(run_store: RunStore, principal: Principal, runs: list, i: int, row: dict) -> tuple[TransitionPlanCard, str]:
+    """The card and answer text for `row` of `runs[i]`, with the two newest older runs that include the same company."""
+    m = runs[i]
+    chosen = _key(row["Company"])
+    older: list[OlderRun] = []
+    for o in runs[i + 1:]:
+        if len(older) == 2:
+            break
+        if any(_key(n) == chosen for n in _names(run_store, o.run_id)):
+            older.append(OlderRun(run_id=o.run_id, run_type=o.run_type, run_date=o.created_at))
+    open_items = sum(
+        1 for item in list_open_items(run_store, principal, run_id=m.run_id) if item.payload.get("company_id") == row["Company_Id"]
+    )
+    card = TransitionPlanCard(
+        company=row["Company"], company_id=row["Company_Id"], run_id=m.run_id, run_type=m.run_type, run_date=m.created_at,
+        figures=TransitionPlanFigures(**{k: float(row[c]) if row.get(c) not in (None, "") else None for k, c in _FIGURES.items()}),
+        open_review_items=open_items, older_runs=older,
+    )
+    text = f"{card.company}: newest transition plan assessment from {card.run_date[:10]} (run {card.run_id})."
+    if open_items:
+        text += " 1 item still waits for review." if open_items == 1 else f" {open_items} items still wait for review."
+    return card, text
+
+
 def newest_transition_plan(run_store: RunStore, principal: Principal, company: str | None) -> tuple[TransitionPlanCard | None, str]:
     """The newest finished transition plan assessment (stored `transition_plan` runs and preset extraction runs, never
     trial runs) that includes `company`. Returns (card, answer_text); the card is None when nothing or more than one
@@ -187,30 +211,14 @@ def newest_transition_plan(run_store: RunStore, principal: Principal, company: s
          if (m.run_type == "transition_plan" or is_transition_plan_preset_run(m)) and m.status in _FINISHED and not m.params.get("trial")),
         key=lambda m: (m.created_at, m.run_id), reverse=True,
     )
-    for i, m in enumerate(runs):
-        names = _names(run_store, m.run_id)
-        matched = sorted({n for n in names if _key(n) == key} or {n for n in names if key in _key(n)})
-        if len(matched) > 1:
-            return None, f'Several companies match "{company}": {", ".join(matched)}. Which one do you mean?'
-        if not matched or (row := _row(run_store, m.run_id, matched[0])) is None:
-            continue
-        chosen = _key(row["Company"])
-        older: list[OlderRun] = []
-        for o in runs[i + 1:]:
-            if len(older) == 2:
-                break
-            if any(_key(n) == chosen for n in _names(run_store, o.run_id)):
-                older.append(OlderRun(run_id=o.run_id, run_type=o.run_type, run_date=o.created_at))
-        open_items = sum(
-            1 for item in list_open_items(run_store, principal, run_id=m.run_id) if item.payload.get("company_id") == row["Company_Id"]
-        )
-        card = TransitionPlanCard(
-            company=row["Company"], company_id=row["Company_Id"], run_id=m.run_id, run_type=m.run_type, run_date=m.created_at,
-            figures=TransitionPlanFigures(**{k: float(row[c]) if row.get(c) not in (None, "") else None for k, c in _FIGURES.items()}),
-            open_review_items=open_items, older_runs=older,
-        )
-        text = f"{card.company}: newest transition plan assessment from {card.run_date[:10]} (run {card.run_id})."
-        if open_items:
-            text += " 1 item still waits for review." if open_items == 1 else f" {open_items} items still wait for review."
-        return card, text
+    names: dict[str, list[str]] = {}
+    for exact in (True, False):  # an exact name in any run beats a partial name in a newer one
+        for i, m in enumerate(runs):
+            names.setdefault(m.run_id, _names(run_store, m.run_id))
+            matched = sorted({n for n in names[m.run_id] if (_key(n) == key if exact else key in _key(n))})
+            if len(matched) > 1:
+                return None, f'Several companies match "{company}": {", ".join(matched)}. Which one do you mean?'
+            if not matched or (row := _row(run_store, m.run_id, matched[0])) is None:
+                continue
+            return _card(run_store, principal, runs, i, row)
     return None, f"No completed transition plan assessment includes {company}."

@@ -47,7 +47,8 @@ def _lands_on_a_new_flow(page, route: str) -> str:
     page.goto(f"{URL}/#/{route}")
     page.wait_for_url(NEW_FLOW)
     page.locator("aside.wb-list ol.dot-stepper").wait_for()
-    assert _flow_count(page) == before + 1, f"{route} must create exactly one flow"
+    # An untouched draft is reused, so a visit makes at most one flow, never one per visit (audit F2-05, PR 725).
+    assert before <= _flow_count(page) <= before + 1, f"{route} must create at most one flow"
     return NEW_FLOW.search(page.url).group(1)
 
 
@@ -210,7 +211,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
                 assert page.locator("main#main table tbody tr").count() == reviews, run_type
             else:
                 page.wait_for_url("**/#/inbox")
-                page.get_by_role("heading", name="Inbox").wait_for()
+                page.get_by_role("heading", name="Inbox", level=1).wait_for()  # the open context panel has its own h2 "Inbox"
     assert page.console_errors == []
 
 

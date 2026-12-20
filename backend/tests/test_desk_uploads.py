@@ -231,6 +231,14 @@ def test_a_company_with_two_universe_ids_gets_one_key_however_it_is_found(env):
     assert by_lei["detected_company_id"] == by_name["detected_company_id"] == "acme"
 
 
+def test_a_company_with_two_different_universe_ids_is_not_a_tie_with_itself(env):  # B2-B08
+    with transaction() as s:
+        acme = s.scalars(select(m.Company).where(m.Company.name == "Acme Power")).one()
+        s.add(m.CompanyIdentifier(company_id=acme.id, scheme="UNIVERSE", value="US0000000001"))
+    row = env.ready(env.chat(), data=pdf("Acme Power annual report. Acme Power sells power."))
+    assert (row["detected_company_id"], row["detection"]) == ("acme", "name")
+
+
 def test_the_issuer_named_most_often_wins_over_a_customer_named_once(env, monkeypatch):
     with transaction() as s:
         customer = m.Company(name="Northwind Grid Holdings")

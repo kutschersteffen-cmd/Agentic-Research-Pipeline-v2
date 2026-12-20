@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
+from arp.api.auth import Principal, current_user
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.config import Settings
 from arp.db import company_view as view
@@ -32,9 +33,12 @@ def search_companies(q: str = Query("", max_length=200), limit: int = Query(20, 
 
 
 @router.get("/companies/{ref}")
-def get_company(ref: str, store=Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)) -> view.CompanySummary:
+def get_company(
+    ref: str, store=Depends(get_portfolio_store), settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user),
+) -> view.CompanySummary:
+    holders_store = store if "holdings_reader" in user.roles else None  # weights are holdings: no grant, no holders
     with transaction() as s:
-        return view.summary(s, _resolve(s, ref), today=date.today(), store=store, documents_dir=settings.documents_dir)
+        return view.summary(s, _resolve(s, ref), today=date.today(), store=holders_store, documents_dir=settings.documents_dir)
 
 
 @router.get("/companies/{ref}/simulated-esg")
