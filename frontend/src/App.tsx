@@ -296,8 +296,9 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
+  const proposalDWorkbench = active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
-  const listShown = !!list && !leftHidden && !autoHideLeft;
+  const listShown = !!list && !leftHidden && !autoHideLeft && !proposalDWorkbench;
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>

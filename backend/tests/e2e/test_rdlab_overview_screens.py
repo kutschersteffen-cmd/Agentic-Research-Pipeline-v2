@@ -60,7 +60,7 @@ def test_overview_fits_the_width(page, width):  # AC-88
     page.set_viewport_size({"width": width, "height": 900})
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    if width < 760:
-        page.locator("aside.wb-list a").first.click()  # on a phone the list pane is the page until a row is opened (spec research-workbench)
+    if width < 760 and page.locator("aside.wb-list a").count() > 0:
+        page.locator("aside.wb-list a").first.click()
     page.get_by_role("table", name="Candidates").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

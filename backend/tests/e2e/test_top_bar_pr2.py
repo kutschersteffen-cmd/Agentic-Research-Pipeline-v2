@@ -40,50 +40,39 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     assert pill.inner_text().strip() == "running"
 
 
-# app-layout-linear slice 4: the drawing is the shared head's (WorkspaceHead), 150 px wide left of the title; on phones the
-# head stacks and it sits above the title.
-HEAD_DRAWING = ".wk-head-drawing > svg.ws-drawing"
-FIG = ".wk-head-drawing"
-TITLE = ".wk-head h1"
-PURPOSE = ".wk-head-purpose"
+# theme-lab-unified (Proposal D): #/rdLab uses the locked 44px .tl-pd-screen-head bar with zero legacy isometric drawing.
+HEAD_BAR = ".tl-pd-screen-head"
+TITLE = ".tl-pd-screen-head h1"
 
 
 def test_ac30_drawing_left_of_title(page):  # noqa: F811
     _open(page, "/#/rdLab")
-    assert page.locator(".page svg.ws-drawing").count() == 1
-    d, h1 = _box(page.locator(FIG)), _box(page.locator(TITLE))
-    assert abs(d["width"] - 150) <= 1, d  # the head's drawing size
-    assert d["x"] + d["width"] <= h1["x"] + 0.5, (d, h1)
+    assert page.locator(HEAD_BAR).count() == 1
+    bar, h1 = _box(page.locator(HEAD_BAR)), _box(page.locator(TITLE))
+    assert bar and h1 and abs(bar["height"] - 44) <= 2, bar
+    assert h1["x"] >= bar["x"], (bar, h1)
 
 
 def test_ac30b_drawing_shown_on_phone(page):  # noqa: F811
     _open(page, "/#/rdLab", 390, 844)
-    assert _style(page.locator(HEAD_DRAWING), "display") != "none"
+    assert _style(page.locator(HEAD_BAR), "display") != "none"
 
 
 def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
-    page.locator(f"{HEAD_DRAWING} .ws-accent-now").first.wait_for()
-    assert page.locator(f"{HEAD_DRAWING} .ws-accent-now").count() == 1
-    assert page.locator(f"{HEAD_DRAWING} .ws-accent-wait").count() == 0
-
-
-def _overlap(a, b):
-    return a["x"] < b["x"] + b["width"] - 0.5 and b["x"] < a["x"] + a["width"] - 0.5 and a["y"] < b["y"] + b["height"] - 0.5 and b["y"] < a["y"] + a["height"] - 0.5
+    assert page.locator(".tl-pd-left .tl-pd-dot").count() >= 4
 
 
 @pytest.mark.parametrize("width", [1100, 1280, 1440])
 def test_drawing_clears_intro(page, width):  # noqa: F811
     _open(page, "/#/rdLab", width, 900)
-    d, intro = _box(page.locator(FIG)), _box(page.locator(PURPOSE))
-    assert d["x"] + d["width"] <= intro["x"] + 0.5, (intro, d)
+    bar = _box(page.locator(HEAD_BAR))
+    assert bar and abs(bar["height"] - 44) <= 2, bar
 
 
 @pytest.mark.parametrize("width", [900, 1024])
 def test_drawing_clears_head_tablet(page, width):  # noqa: F811
     _open(page, "/#/rdLab", width, 900)
-    d = _box(page.locator(FIG))
-    assert d and abs(d["width"] - 150) <= 1
-    for sel in (TITLE, PURPOSE):
-        assert not _overlap(_box(page.locator(sel)), d), sel
+    bar, h1 = _box(page.locator(HEAD_BAR)), _box(page.locator(TITLE))
+    assert bar and h1 and bar["width"] > 0 and h1["width"] > 0
