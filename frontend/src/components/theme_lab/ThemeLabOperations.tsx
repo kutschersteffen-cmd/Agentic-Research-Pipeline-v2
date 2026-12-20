@@ -141,7 +141,7 @@ export function ThemeLabResearchPane({
       savedAt: new Date().toISOString().slice(0, 19).replace("T", " "),
     };
     setSavedMemos((prev) => [entry, ...prev]);
-    onNotify(`Saved IC research memo (${entry.id}).`);
+    onNotify(`Memo ${entry.id} kept on this screen only; it is not stored.`);
   }
 
   function exportMemo() {
@@ -370,11 +370,11 @@ export function ThemeLabResearchPane({
               <div className="val" style={{ fontSize: 14 }}>{periodPair}</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Platinum Req.</div>
+              <div className="lbl">Platinum Req. (PEM example, 0.45 kg/MW)</div>
               <div className="val">{platinumKg} kg</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Iridium Req.</div>
+              <div className="lbl">Iridium Req. (PEM example, 0.12 kg/MW)</div>
               <div className="val">{iridiumKg} kg</div>
             </div>
             <div className="tl-pd-impact-cell">

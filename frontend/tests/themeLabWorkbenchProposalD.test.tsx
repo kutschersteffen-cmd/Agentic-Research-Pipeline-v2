@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
+import { DEFAULT_SCOPE_ISSUERS } from "./fixtures/themeLabIssuers";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import {
-  DEFAULT_SCOPE_ISSUERS,
   DEFAULT_STD_FIELDS,
   DEFAULT_FUNNEL_PARAMS,
   computeSequentialCascade,
@@ -403,6 +403,37 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     const body = mockPut.mock.calls[0][1].body;
     expect(body.authority_sources.map((a: { title: string }) => a.title)).toEqual(["EU Taxonomy Delegated Act"]);
+  });
+
+  it("reads the stored schema config back and sends it with the next save", async () => {
+    const base = mockGet.getMockImplementation()!;
+    mockGet.mockImplementation(async (path: string) => {
+      const res = await base(path);
+      return path.includes("/api/rd-lab/workspaces/")
+        ? { data: { ...res.data, schema_config: { funnelParams: DEFAULT_FUNNEL_PARAMS, stdFields: DEFAULT_STD_FIELDS, customKpis: [], addonPresets: [], status: "Released" } } }
+        : res;
+    });
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
+  });
+
+  it("keeps Save Draft off until the workspace has loaded", async () => {
+    const base = mockGet.getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    mockGet.mockImplementation(async (path: string) => {
+      if (path.includes("/api/rd-lab/workspaces/")) await gate;
+      return base(path);
+    });
+    renderWorkbench();
+    fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
+    expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it("says so when a save, a graph synthesis or a run fails", async () => {

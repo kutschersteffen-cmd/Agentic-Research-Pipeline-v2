@@ -1212,6 +1212,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <ThemeLabReviewQueuePane
                   items={reviewQueue}
                   readOnly={readOnly}
+                  // Local only: replace with the review API when the queue is loaded from it (spec theme-lab-real-data).
                   onDecide={(id, decision, rationale) => {
                     const item = reviewQueue.find((r) => r.id === id);
                     setReviewQueue((prev) =>
@@ -1273,6 +1274,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           selectedCandidateTheme={selectedCandidate ?? undefined}
           selectedIssuerForOverride={selectedIssuerForOverride}
           readOnly={readOnly}
+          // Local only: replace with POST .../override when issuers come from the API (spec theme-lab-real-data).
           onSaveOverride={(issuerId, bucket, rationale) => {
             const co = issuers.find((c) => c.id === issuerId);
             setIssuers((prev) =>
