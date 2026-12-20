@@ -28,7 +28,7 @@ ROUTES = [
     ("POST", "/api/portfolio/monitoring/rules", {**RULE, "rule_type": "concentration_threshold"}),
     ("POST", "/api/portfolio/monitoring/rules", {**RULE, "rule_type": "portfolio_aggregate_threshold", "field_id": "climate_carbon_intensity"}),
 ]
-OPEN_TO_VIEWERS = ["/api/portfolio/portfolios", "/api/stewardship/worklist/scopes", "/api/stewardship/programmes"]
+OPEN_TO_VIEWERS = ["/api/stewardship/mandates/clients", "/api/portfolio/portfolios", "/api/stewardship/worklist/scopes", "/api/stewardship/programmes"]
 
 
 @pytest.fixture
