@@ -91,6 +91,9 @@ def extract_run(
     use_current_settings: bool = typer.Option(
         False, "--use-current-settings", help="With --run-id: resume a run that did not store its settings with today's settings."),
 ) -> None:
+    if use_current_settings and not run_id:
+        typer.echo("--use-current-settings needs --run-id.", err=True)
+        raise typer.Exit(1)
     settings = batch_settings(get_settings(), batch)
     if run_id:
         run_store = _run_store()

@@ -785,7 +785,7 @@ async def start_flow(
     try:
         started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
             extraction.StartRequest(**body), settings, run_store, principal,
-            {ONLY_DOCUMENTS: json.dumps({k: sorted(v) for k, v in only.items()}), KEPT_NAMES: json.dumps(kept_names(files))})
+            {ONLY_DOCUMENTS: {k: sorted(v) for k, v in only.items()}, KEPT_NAMES: json.dumps(kept_names(files))})
     except BaseException:
         store.update(flow_id, lambda f: setattr(f, "starting", False))
         raise

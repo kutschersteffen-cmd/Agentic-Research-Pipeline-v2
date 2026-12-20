@@ -235,3 +235,52 @@ def test_inputs_named_reads_every_run_in_one_query(run_store):
         run_store.put_input(run_id, "argus_review", {"run_id": run_id})
     run_store.put_input("r3", "theme", {})
     assert run_store.inputs_named("argus_review") == {"r1": {"run_id": "r1"}, "r2": {"run_id": "r2"}}
+
+
+# --- review of PR 734: old runs, old themes, a theme run without its theme ---
+
+def test_init_postgres_copies_the_old_run_files(tmp_path, monkeypatch, pg):
+    from arp.cli.db import db_app
+
+    settings = _settings(tmp_path)
+    store = RunStore(pg, settings.runs_dir)
+    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
+    (store.run_dir(run_id) / "schema.json").write_text(SCHEMA.model_dump_json())
+    (store.run_dir(run_id) / "only_documents.json").write_text(json.dumps({"c1": ["k1"]}))
+    monkeypatch.setenv("ARP_RUNS_DIR", str(settings.runs_dir))
+    from arp.config import get_settings
+
+    get_settings.cache_clear()
+    res = CliRunner().invoke(db_app, ["init-postgres"])
+    assert res.exit_code == 0, res.output
+    assert "2 run inputs" in res.output
+    assert load_run_schema(store, run_id).schema_id == "s_inputs"
+    assert store.get_input(run_id, "only_documents") == {"c1": ["k1"]}
+
+
+def test_migrate_exiobase_converts_a_runs_theme(run_store):
+    from arp.research.indirect_exposure import migrate
+
+    run_id = JobManager(run_store).create_run("theme", {}, 1).run_id
+    run_store.put_input(run_id, "theme", {"name": "T", "description": "", "activities": [
+        {"name": "n", "in_scope_description": "i", "out_of_scope_description": "o", "core_isic_codes": ["C20"]}]})
+    plan = migrate.plan_all(None, [], run_store=run_store)
+    assert [line for line, _ in plan] == [f"run {run_id} theme"]
+    for _, write in plan:
+        write()
+    assert "core_isic_codes" not in run_store.get_input(run_id, "theme")["activities"][0]
+
+
+def test_a_theme_run_without_its_theme_says_so(tmp_path, run_store):
+    import asyncio
+
+    from arp.research.pipeline import resume_theme_run
+
+    run_id = JobManager(run_store).create_run("theme", {"extraction_schema_id": "x", "extraction_schema_version": 1}, 1).run_id
+    with pytest.raises(LookupError, match="has no stored theme"):
+        asyncio.run(resume_theme_run(run_id, llm=object(), registry=object(), settings=_settings(tmp_path), run_store=run_store))
+
+
+def test_the_cli_flag_needs_a_run_id():
+    res = CliRunner().invoke(extract_app, ["run", "--use-current-settings"])
+    assert res.exit_code == 1 and "needs --run-id" in res.output

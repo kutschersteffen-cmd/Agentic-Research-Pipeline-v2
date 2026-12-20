@@ -406,10 +406,13 @@ class RunStore:
         with self._tx(run_id) as s:
             return s.scalar(select(RunInput.body).where(RunInput.run_id == run_id, RunInput.name == name))
 
-    def inputs_named(self, name: str) -> dict[str, dict | list]:
-        """Run id -> the body of its input `name`, for every run that stored one."""
+    def inputs_named(self, name: str, *, status: str | None = None) -> dict[str, dict | list]:
+        """Run id -> the body of its input `name`, for every run that stored one (`status`: only bodies whose `status` is this)."""
+        query = select(RunInput.run_id, RunInput.body).where(RunInput.name == name).order_by(RunInput.run_id)
+        if status is not None:
+            query = query.where(RunInput.body["status"].astext == status)
         with transaction(self.dsn) as s:
-            return dict(s.execute(select(RunInput.run_id, RunInput.body).where(RunInput.name == name).order_by(RunInput.run_id)).all())
+            return dict(s.execute(query).all())
 
     def list_runs_with_input(self, name: str) -> list[tuple[RunManifest, dict | list | None]]:
         """`list_runs()`, each run with its input `name` (None when it stored none), in one statement."""

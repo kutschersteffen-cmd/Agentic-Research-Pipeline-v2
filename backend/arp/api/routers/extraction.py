@@ -328,16 +328,16 @@ async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(g
 
 
 def _write_run_files(run_store: RunStore, run_id: str, req: StartRequest, companies: list[CompanyRef], settings: Settings,
-                     files: dict[str, str] | None) -> None:
+                     files: dict[str, str | dict] | None) -> None:
     # What it was started with, companies resolved, so it can be restarted (the step settings it used, overrides or
     # not, are stored when the run is created). `files`: an input name (`only_documents`) or a file for the run's folder.
     saved = req.model_copy(update={"companies": companies, "universe_path": None, "step_settings": StepSettings.effective(settings)})
     run_store.put_input(run_id, "start_request", saved.model_dump(mode="json"))
     if req.universe_path:  # the saved universe it read: the output catalog's "used by" link
         run_store.put_input(run_id, "inputs", {"universe_path": req.universe_path})
-    for name, text in (files or {}).items():
+    for name, text in (files or {}).items():  # text: a file's text, or the body of a run input
         if name in RUN_INPUT_NAMES:
-            run_store.put_input(run_id, name, json.loads(text))
+            run_store.put_input(run_id, name, text)
         else:
             (run_store.run_dir(run_id) / name).write_text(text)
 
@@ -475,7 +475,7 @@ async def restart_run(
     old_dir = run_store.run_dir(run_id)
     files = {"restarted_from.json": json.dumps({"run_id": run_id, "step": req.from_step, "company_count": len(companies)})}
     if (only := run_store.get_input(run_id, ONLY_DOCUMENTS)) is not None:  # an Argus run's kept files (and their names) carry over
-        files[ONLY_DOCUMENTS] = json.dumps(only)
+        files[ONLY_DOCUMENTS] = only
     if (old_dir / KEPT_NAMES).is_file():
         files[KEPT_NAMES] = (old_dir / KEPT_NAMES).read_text()
     return await _dispatch(original.model_copy(update={"companies": companies}), run_settings, run_store, principal, files)

@@ -322,7 +322,10 @@ async def resume_theme_run(
     if companies is None and (universe_path := manifest.params.get("universe_path")):
         companies = load_company_universe(universe_path)
 
-    theme = ThemeDefinition.model_validate(run_store.get_input(run_id, "theme"))
+    stored_theme = run_store.get_input(run_id, "theme")
+    if stored_theme is None:
+        raise LookupError(f"Run {run_id} has no stored theme; start a new run.")
+    theme = ThemeDefinition.model_validate(stored_theme)
     # check_resumable refused runs without one
     schema = SchemaRegistry(settings.postgres_dsn).get(
         manifest.params["extraction_schema_id"], manifest.params["extraction_schema_version"]

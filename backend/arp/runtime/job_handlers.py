@@ -126,7 +126,10 @@ async def _taxonomy_research(params: dict, settings: Settings, run_store: RunSto
 async def _risk_theme(params: dict, settings: Settings, run_store: RunStore) -> None:
     """Kind `risk_theme_run`: not resumable (`create_risk_theme_run` stores no extraction schema), so one attempt."""
     run_id = params["_run_id"]
-    theme = ThemeDefinition.model_validate(run_store.get_input(run_id, "theme"))
+    stored_theme = run_store.get_input(run_id, "theme")
+    if stored_theme is None:
+        raise LookupError(f"Run {run_id} has no stored theme; start a new run.")
+    theme = ThemeDefinition.model_validate(stored_theme)
     await execute_theme_run(
         run_id, theme, run_store.load_companies(run_id), llm=build_llm_client(settings),
         verifier_llm=build_verifier_llm_client(settings), registry=registry_for(settings), settings=settings,

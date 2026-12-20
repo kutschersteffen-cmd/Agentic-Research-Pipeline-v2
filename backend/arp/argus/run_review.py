@@ -170,7 +170,7 @@ def sweep(settings: Settings, run_store: RunStore) -> int:
     """`running` reviews started more than `ORPHAN_AFTER_MINUTES` ago that no `argus_run_review` job names: failed."""
     cutoff = (datetime.now(UTC) - timedelta(minutes=ORPHAN_AFTER_MINUTES)).isoformat()
     ended = 0
-    for run_id in run_store.inputs_named(REVIEW_INPUT):
+    for run_id in run_store.inputs_named(REVIEW_INPUT, status="running"):
         try:
             review = read_review(run_store, run_id)
         except ValueError:
