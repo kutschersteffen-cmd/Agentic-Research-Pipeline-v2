@@ -428,6 +428,20 @@ const SAMPLE_DASHBOARDS: DashboardOut[] = [
   },
 ];
 
+// The same rows with the vote, clause and rationale missing: the views fall back to dashes and default wording.
+const BLANK_FIELDS = { house_vote: "", mgmt_rec: "", policy_clause: "", rationale: "" };
+const BLANK_PROPOSALS: ProposalRowOut[] = SAMPLE_PROPOSALS.map((p, i) => ({
+  ...p,
+  ...BLANK_FIELDS,
+  policy_clause: ["2.1.1.4", "9.9.9", ""][i] ?? "",
+  proposal_category: i === 0 ? "" : p.proposal_category,
+}));
+const BLANK_EVENTS: CompanyTimelineEventOut[] = SAMPLE_EVENTS.map((ev) => ({
+  ...ev,
+  top_dissents: ev.top_dissents.map((d) => ({ ...d, house_vote: "" })),
+  agenda: ev.agenda.map((a) => ({ ...a, ...BLANK_FIELDS, house_vote: undefined, policy_clause: "9.9.9", topic_key: "" })),
+}));
+
 describe("ChartRenderer", () => {
   const cols = [
     { key: "unique_meetings", label: "Unique Meetings", format: "int" },
@@ -638,6 +652,61 @@ describe("ProxyDesk standalone widgets", () => {
     expect(onGl).toHaveBeenCalledWith("2.1.1", 1);
   });
 
+  it("shows dashes and the default guideline title in CompanyTimeline and ProposalCategoryExplorer when fields are missing", async () => {
+    const origRect = HTMLElement.prototype.getBoundingClientRect;
+    const origSW = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
+    const origSH = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    let callIdx = 0;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      const idx = callIdx++;
+      return { left: 10 + (idx % 4) * 120, top: 20 + (idx % 3) * 40, right: 200 + (idx % 4) * 120, bottom: 90, width: 600, height: 400, x: 10, y: 20, toJSON: () => ({}) } as DOMRect;
+    };
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => 800 });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 400 });
+    const onGl = vi.fn();
+    try {
+      const { container, unmount } = render(
+        <CompanyTimeline companyName="UniCredit SpA" events={BLANK_EVENTS} selectedMeetingId={null} onSelectEvent={vi.fn()} onSelectGuideline={onGl} />,
+      );
+      await waitFor(() => {
+        expect(container.querySelectorAll("svg.vs-canvas-svg path[stroke='transparent']").length).toBeGreaterThan(0);
+      });
+      fireEvent.click(container.querySelectorAll("svg.vs-canvas-svg path[stroke='transparent']")[0]);
+      expect(onGl).toHaveBeenCalled();
+      expect(container.querySelectorAll(".vs-ag-vote")[0].textContent).toBe("—");
+      unmount();
+
+      render(<CompanyTimeline companyName="UniCredit SpA" events={BLANK_EVENTS} forceTable selectedMeetingId={null} onSelectEvent={vi.fn()} onSelectGuideline={onGl} />);
+      expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origRect;
+      if (origSW) Object.defineProperty(HTMLElement.prototype, "scrollWidth", origSW);
+      if (origSH) Object.defineProperty(HTMLElement.prototype, "scrollHeight", origSH);
+    }
+  });
+
+  it("names a sub-clause by its parent guideline and falls back to the generic title in ProposalCategoryExplorer", () => {
+    render(
+      <ProposalCategoryExplorer
+        categories={[]}
+        selectedCategory=""
+        onSelectCategory={vi.fn()}
+        rows={BLANK_PROPOSALS}
+        totalCount={3}
+        loading={false}
+        forceTable
+        selectedRowKey={null}
+        onSelectRow={vi.fn()}
+        onSelectGuideline={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("option", { name: /9\.9\.9 — Corporate Governance Guideline/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /2\.1\.1\.4 — (?!Corporate)/ })).toBeTruthy();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText(/Our Vote/));
+    fireEvent.change(screen.getByLabelText("Filter by guideline"), { target: { value: "9.9.9" } });
+  });
+
   it("renders WidgetBuilderModal for creating and editing multi-column widgets", () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
@@ -793,6 +862,59 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     vi.spyOn(analyticsApi, "saveFundGroup").mockResolvedValue({ group_id: "fg2", name: "New Group", description: "", fund_ids: [1], created_at: "2026-01-01" });
     vi.spyOn(analyticsApi, "deleteFundGroup").mockResolvedValue(undefined);
   }
+
+  it("falls back to dashes and default wording in the Company Analysis, meeting and proposal panels when fields are missing", async () => {
+    mockAnalyticsApis();
+    vi.spyOn(analyticsApi, "proposals").mockResolvedValue({ total: 3, items: BLANK_PROPOSALS });
+    vi.spyOn(analyticsApi, "companyTimeline").mockResolvedValue({
+      company_name: "UniCredit SpA",
+      company_profile: null,
+      legal_entity_holdings: [],
+      fund_holdings: [],
+      persistence_status: "Persistent",
+      persistent_issues: [{ ...SAMPLE_REPEAT.items![0], latest_rationale: "", policy_clause: "9.9.9" }],
+      events: BLANK_EVENTS,
+    } as Awaited<ReturnType<typeof analyticsApi.companyTimeline>>);
+    const qc = createQueryClient();
+    const { unmount } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/proxybeacon/analytics"]}>
+          <WithPanel>
+            <ProxyBeacon sub="analytics" search="" />
+          </WithPanel>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/Portfolio-Wide Repeat Offenders/)).toBeTruthy();
+
+    // new fund group: the modal lists the funds to pick
+    fireEvent.click(screen.getByRole("button", { name: "Saved Fund Group" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ New Fund Group" }));
+    expect(await screen.findByPlaceholderText(/Filter .* funds/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // the proposal table without votes, then its detail panel
+    const propRows = await screen.findAllByText(/Approve 2026 Remuneration Policy|Approve 2026 Group Remuneration Policy/);
+    fireEvent.click(propRows[0]);
+    expect(await screen.findByText("No policy rationale disclosed.")).toBeTruthy();
+
+    // Company scope shows every company in the picker
+    fireEvent.click(screen.getByRole("button", { name: "Company (Issuer)" }));
+    const sapOptions = await screen.findAllByRole("option", { name: "SAP SE" });
+    expect(sapOptions.length).toBeGreaterThan(0);
+    fireEvent.change(sapOptions[0].closest("select")!, { target: { value: "UniCredit SpA" } });
+
+    expect(await screen.findByText(/Governance Persistence & Recurring Issue Details/)).toBeTruthy();
+    expect(await screen.findByText(/Voted against management across multiple AGMs under this guideline/)).toBeTruthy();
+    fireEvent.click(screen.getAllByText("§9.9.9").find((el) => /Persistent|Remediated/.test(el.closest("tr")?.textContent ?? ""))!);
+    expect((await screen.findAllByText(/Recurring Guideline §9\.9\.9/)).length).toBeGreaterThan(0);
+    for (const tb of screen.getAllByRole("button", { name: "Table" })) fireEvent.click(tb);
+    fireEvent.click(screen.getByRole("button", { name: "Visuals" }));
+    const agenda = await screen.findAllByText("Approve 2026 Remuneration Policy");
+    fireEvent.click(agenda[agenda.length - 1]);
+    expect((await screen.findAllByText(/Supported management recommendation|Voted against management per policy/)).length).toBeGreaterThan(0);
+    unmount();
+  });
 
   it("navigates all 4 ProxyDesk dashboards, Scope modes, custom studio, detail panels, and StewardIQList", async () => {
     mockAnalyticsApis();
