@@ -120,6 +120,18 @@ def test_a_blank_name_fails_the_read_instead_of_the_request(pg, capability, args
         resolve_read_args(capability, args, WHO)
 
 
+def test_a_merged_away_company_is_not_a_name_match_but_its_survivor_is(pg):  # review: empty duplicates
+    from uuid import UUID
+
+    from arp.db.companies import merge
+
+    survivor = _company("Kinder Morgan Inc.", "KMI")
+    shell = _company("KINDER MORGAN", "KINDER_SHELL")
+    with transaction() as s:
+        merge(s, UUID(survivor), UUID(shell))
+    assert companies("Kinder Morgan") == [survivor]
+
+
 def _portfolio(portfolio_id, name):
     with transaction() as s:
         s.add(PortfolioModel(portfolio_id=portfolio_id, name=name, tags=[]))
