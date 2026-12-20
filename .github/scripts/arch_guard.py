@@ -39,8 +39,14 @@ any new layer violation or cycle fails; the baselines named below only shrink:
 
 6. No new ad-hoc LLM clients:
    - Only the modules listed under llm_client_modules in the same file may call
-     build_llm_client or build_verifier_llm_client. A new caller takes the client as an argument
-     (built once in an entrypoint or wire()); a module that stops calling it leaves the list.
+     build_llm_client, build_verifier_llm_client or build_router_llm_client. Entrypoints (api, cli,
+     worker) and arp.runtime build clients and are exempt; any other module takes the client as an
+     argument. A module that stops calling it leaves the list.
+
+7. The baselines only shrink in a PR:
+   - With --growth-base <git ref> the guard compares arch_frozen.json and arch_domain_baseline.json
+     with the same files on that ref. An entry that is new fails, unless --allow-growth is given
+     (CI passes it when the PR carries the owner label arch-baseline-grows).
 
 Any violation already present in the allowlist is permitted temporarily so the
 guard can land immediately; ANY new violation fails CI. Deleting or fixing
@@ -59,6 +65,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import subprocess
 import sys
 import tempfile
 from collections import defaultdict
@@ -71,7 +78,7 @@ DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
 DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
 DEFAULT_SHIM_DIR = REPO_ROOT / ".github" / "arch_shims"
 DEFAULT_FROZEN = REPO_ROOT / ".github" / "arch_frozen.json"
-LLM_CLIENT_BUILDERS = frozenset({"build_llm_client", "build_verifier_llm_client"})
+LLM_CLIENT_BUILDERS = frozenset({"build_llm_client", "build_verifier_llm_client", "build_router_llm_client"})
 LLM_FACTORY_MODULE = "arp.llm.factory"
 SHIM_SCAN_DIRS = ("arp", "tests", "scripts", "migrations")
 
@@ -636,7 +643,8 @@ def write_frozen(path: Path, frozen: dict[str, list[str]]) -> None:
             "Two ratchets in .github/scripts/arch_guard.py, rules 5 and 6. top_level_packages: the modules and "
             "packages directly under backend/arp/ (no new ones; new code goes under arp/domains/<x>/). "
             "llm_client_modules: the modules that call build_llm_client or build_verifier_llm_client "
-            "(a new caller takes the client as an argument). Entries only leave this file."
+            "outside the entrypoints and arp.runtime (a new caller takes the client as an argument). "
+            "Entries only leave this file; a PR that adds one needs the owner label arch-baseline-grows."
         ),
         "top_level_packages": sorted(frozen["top_level_packages"]),
         "llm_client_modules": sorted(frozen["llm_client_modules"]),
@@ -650,10 +658,10 @@ def top_level_packages(package_root: Path) -> set[str]:
 
 
 def llm_client_modules(package_root: Path) -> set[str]:
-    """Modules that name an LLM client builder, other than the factory that defines them."""
+    """Modules that name an LLM client builder, other than the factory and the entrypoints/runtime."""
     found: set[str] = set()
     for mod, (path, _) in discover_modules(package_root).items():
-        if mod == LLM_FACTORY_MODULE:
+        if mod == LLM_FACTORY_MODULE or layer_of(mod)[0] in ("entrypoint", "runtime"):
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
             name = getattr(node, "id", None) or getattr(node, "attr", None) or getattr(node, "name", None)
@@ -669,8 +677,7 @@ def report_frozen(package_root: Path, frozen: dict[str, list[str]]) -> bool:
         (
             "top_level_packages",
             top_level_packages(package_root),
-            "new top-level package(s) under arp/. Put the code under arp/domains/<x>/ "
-            "(or arp/platform, arp/core for infrastructure)",
+            ("new top-level package(s) under arp/. Put the code under arp/domains/<x>/ (or arp/platform, arp/core for infrastructure)"),
             "package(s) no longer exist under arp/. Remove them from top_level_packages in .github/arch_frozen.json",
         ),
         (
@@ -690,6 +697,33 @@ def report_frozen(package_root: Path, frozen: dict[str, list[str]]) -> bool:
                 for item in items:
                     print(f"  {item}")
     return failed
+
+
+def added_entries(base_text: str, head_text: str, keys: tuple[str, ...]) -> list[str]:
+    """Entries under `keys` in the head JSON that the base JSON does not have, as `key: entry`."""
+    base, head = json.loads(base_text), json.loads(head_text)
+    return [f"{key}: {entry}" for key in keys for entry in sorted(set(head.get(key, [])) - set(base.get(key, [])))]
+
+
+def report_baseline_growth(base_ref: str, allow: bool) -> bool:
+    """Print entries that this branch adds to the baselines compared with `base_ref`; True if that fails."""
+    added: list[str] = []
+    for path, keys in (
+        (DEFAULT_FROZEN, ("top_level_packages", "llm_client_modules")),
+        (DEFAULT_DOMAIN_BASELINE, ("cross_domain_edges",)),
+    ):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        shown = subprocess.run(["git", "show", f"{base_ref}:{rel}"], cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+        if shown.returncode == 0 and path.exists():  # a file that is new on this branch has no base to compare
+            added += [f"{rel} {item}" for item in added_entries(shown.stdout, path.read_text(encoding="utf-8"), keys)]
+    if not added:
+        return False
+    print(f"\n{'Allowed (label arch-baseline-grows)' if allow else 'FAIL'}: {len(added)} baseline entr(ies) added since {base_ref}:")
+    for item in added:
+        print(f"  {item}")
+    if not allow:
+        print("Baselines only shrink. Fix the import instead, or ask the owner for the label arch-baseline-grows.")
+    return not allow
 
 
 def _write_tree(base: Path, files: dict[str, str]) -> Path:
@@ -948,6 +982,19 @@ def selftest() -> None:
         (root / "old_user.py").write_text("x = 1\n", encoding="utf-8")
         assert report_frozen(root, frozen)  # stale: old_user no longer builds a client
 
+        # An entrypoint may build its own client; a router client builder counts like the others.
+        (root / "cli").mkdir()
+        (root / "cli" / "__init__.py").write_text("", encoding="utf-8")
+        (root / "cli" / "cmd.py").write_text("from arp.llm.factory import build_llm_client\n", encoding="utf-8")
+        (root / "old_user.py").write_text("from arp.llm.factory import build_router_llm_client\n", encoding="utf-8")
+        assert not report_frozen(root, frozen)
+        assert llm_client_modules(root) == {"arp.old_user"}
+
+        # Baseline growth: only entries missing on the base count.
+        base_json = '{"llm_client_modules": ["a"], "cross_domain_edges": ["x -> y"]}'
+        head_json = '{"llm_client_modules": ["a", "b"], "cross_domain_edges": []}'
+        assert added_entries(base_json, head_json, ("llm_client_modules", "cross_domain_edges")) == ["llm_client_modules: b"]
+
     print("arch_guard selftest ok")
 
 
@@ -962,8 +1009,9 @@ def report_domain_isolation(result: AnalysisResult, baseline: list[str]) -> bool
     if result.unmapped_packages:
         failed = True
         print(
-            "\nFAIL: legacy package(s) missing from LEGACY_DOMAINS in .github/scripts/arch_guard.py "
-            "(map each to a domain or SHARED):"
+            "\nFAIL: legacy package(s) missing from LEGACY_DOMAINS in .github/scripts/arch_guard.py. "
+            "A new top-level package is not allowed (rule 5): put the code under arp/domains/<x>/. "
+            "Map it only if it is listed in .github/arch_frozen.json:"
         )
         for name in result.unmapped_packages:
             print(f"  arp.{name}")
@@ -992,6 +1040,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST, help="Path to arch_allowlist.json")
     parser.add_argument("--shims", type=Path, default=DEFAULT_SHIM_DIR, help="Directory of <shim>.txt baselines")
     parser.add_argument("--frozen", type=Path, default=DEFAULT_FROZEN, help="Path to arch_frozen.json")
+    parser.add_argument("--growth-base", help="Git ref whose baselines this branch may not grow (rule 7)")
+    parser.add_argument("--allow-growth", action="store_true", help="Let the baselines grow (owner label in CI)")
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
     parser.add_argument("--selftest", action="store_true", help="Run built-in self-tests and exit")
@@ -1062,6 +1112,8 @@ def main(argv: list[str] | None = None) -> int:
 
     domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
     domain_failed |= report_frozen(args.root, load_frozen(args.frozen))
+    if args.growth_base:
+        domain_failed |= report_baseline_growth(args.growth_base, args.allow_growth)
 
     total_new = sum(len(v) for v in new_bad.values())
     if total_new:
