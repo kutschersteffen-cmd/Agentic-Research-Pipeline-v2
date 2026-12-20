@@ -532,6 +532,34 @@ class StwEventModel(Base):
 WATCH_TABLES = ("stw_watch_topics", "stw_evidence_suggestions")
 
 
+# House policy versions (spec run-inputs-in-postgres, slice 2). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
+POLICY_TABLES = ("stw_policy_versions", "stw_policy_activations")
+
+
+class StwPolicyVersionModel(Base):
+    __tablename__ = "stw_policy_versions"
+
+    policy_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    note: Mapped[str] = mapped_column(Text, server_default="")
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    content: Mapped[dict] = mapped_column(JSONB)
+
+
+class StwPolicyActivationModel(Base):
+    """The activation log only grows; a policy's active version is its last row."""
+
+    __tablename__ = "stw_policy_activations"
+    __table_args__ = (Index("ix_stw_policy_activations_policy_id_id", "policy_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    policy_id: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    approved_by: Mapped[str] = mapped_column(Text)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StwWatchTopicModel(Base):
     __tablename__ = "stw_watch_topics"
     __table_args__ = (_src_unique(__tablename__), Index("ix_stw_watch_topics_engagement_id", "engagement_id"))

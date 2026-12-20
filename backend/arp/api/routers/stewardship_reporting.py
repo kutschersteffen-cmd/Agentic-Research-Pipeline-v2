@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
-from arp.config import Settings
+from arp.config import Settings, get_settings
 from arp.core.auth import ROLE_RANK
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.public import ApprovalRefused, layer_a, layer_b, runs
@@ -131,7 +131,7 @@ def _ledger_for(audience: str, principal: Principal, settings: Settings) -> dict
 
 
 def _blocklist(streams: StreamStore) -> dict:
-    return PolicyStore(streams.root).active("phrase_blocklist")
+    return PolicyStore(get_settings().postgres_dsn).active("phrase_blocklist")
 
 
 @router.get("/reporting/layer-a", response_model=LayerAResponse)

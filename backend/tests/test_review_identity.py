@@ -53,7 +53,7 @@ def test_cli_principal_requires_token(tmp_path, monkeypatch):
         cli_principal(settings)
 
 
-def test_stewardship_approved_by_comes_from_principal(tmp_path):
+def test_stewardship_approved_by_comes_from_principal(tmp_path, pg):
     from arp.api.auth import current_user
 
     streams = StreamStore(tmp_path / "streams")

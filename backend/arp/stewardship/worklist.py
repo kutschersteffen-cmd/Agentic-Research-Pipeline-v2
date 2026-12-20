@@ -390,13 +390,14 @@ def build(
     scope: dict | None = None,
     funds: dict[str, dict] | None = None,
     labels: dict[str, str] | None = None,
-    dsn: str | None = None,
+    *,
+    dsn: str,
 ) -> dict:
     """The worklist of a scope (default: the house). `root` is the stewardship streams dir; `meetings` maps a company
     to its newest vote-ledger meeting date; `observations` maps a company to {field_id: latest observation}; `funds`
     is `fund_holdings()`; `labels` names the other scopes for `selected_elsewhere`."""
     today = today or datetime.now(UTC).date()
-    policies = PolicyStore(root)
+    policies = PolicyStore(dsn)
     version = policies.active_version(POLICY)
     weights = policies.content(POLICY, version)
     activation = policies.activations(POLICY)[-1] if version else {}

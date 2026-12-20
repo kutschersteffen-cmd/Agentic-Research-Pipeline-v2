@@ -42,6 +42,7 @@ VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
+POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -117,6 +118,9 @@ BUGS: list[dict] = [
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SR1-1", "file": SR_RULES, "find": 'return doc["status"] == "draft"', "replace": "return True", "test": SCREEN},
+    {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
+    {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
+    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
 ]
 # fmt: on
@@ -137,7 +141,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, POLICY_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

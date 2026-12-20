@@ -17,6 +17,7 @@ break: it is not a proof.
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_screen_rules.py` | Design Studio screen rules (draft, ratify, delete) | SR1..SR2 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
+| `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
 
 ## Run
 

@@ -12,12 +12,10 @@ check (E8), approved at the checkpoint (stage 5) before anything is sent.
 
 from __future__ import annotations
 
-import json
 import re
 from datetime import UTC, datetime
-from pathlib import Path
 
-from arp.core.atomic_io import atomic_write_text
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import new_id
 from arp.schemas.engagement import (
     ESCALATION_ORDER,
@@ -52,30 +50,23 @@ def propose_interaction_type(text: str, issue: EngagementIssue) -> tuple[Interac
 
 
 class DraftStore:
-    """One JSON file per draft."""
+    """One `app_documents` row per draft (namespace `stewardship_drafts`, key = draft id; the last save wins)."""
 
-    def __init__(self, root: Path) -> None:
-        self.root = root / "drafts"
-
-    def _path(self, draft_id: str) -> Path:
-        if not re.fullmatch(r"drf_[a-z0-9]+", draft_id):
-            raise KeyError(draft_id)
-        return self.root / f"{draft_id}.json"
+    def __init__(self, dsn: str) -> None:
+        self.repo = JsonDocumentRepo(dsn, "stewardship_drafts")
 
     def get(self, draft_id: str) -> dict:
-        path = self._path(draft_id)
-        if not path.exists():
+        if not re.fullmatch(r"drf_[a-z0-9]+", draft_id) or (draft := self.repo.get(draft_id)) is None:
             raise KeyError(draft_id)
-        return json.loads(path.read_text())
+        return draft
 
     def list(self) -> list[dict]:
-        if not self.root.exists():
-            return []
-        return sorted((json.loads(p.read_text()) for p in self.root.glob("drf_*.json")), key=lambda d: d["created_at"])
+        return [d for _, d in sorted(self.repo.list_items(), key=lambda kv: (kv[1]["created_at"], kv[0]))]
 
     def save(self, draft: dict) -> dict:
-        self.root.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(self._path(draft["draft_id"]), json.dumps(draft, indent=2, ensure_ascii=False))
+        if not re.fullmatch(r"drf_[a-z0-9]+", draft["draft_id"]):
+            raise KeyError(draft["draft_id"])
+        self.repo.put(draft["draft_id"], draft)
         return draft
 
 

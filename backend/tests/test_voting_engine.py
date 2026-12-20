@@ -41,7 +41,7 @@ def outcomes(result):
 
 def test_draft_is_the_default_guidelines():  # AC-1
     assert len(POSITIONS) == 46
-    assert PolicyStore(Path("/nonexistent")).content("voting_guidelines", 0)["positions"] == POSITIONS
+    assert PolicyStore("").content("voting_guidelines", 0)["positions"] == POSITIONS
 
 
 @pytest.mark.parametrize(

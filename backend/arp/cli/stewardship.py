@@ -30,6 +30,16 @@ def intake_cmd(file: Path = typer.Argument(..., exists=True, dir_okay=False), ki
         raise typer.Exit(1)
 
 
+@stewardship_app.command("import-files")
+def import_files_cmd(streams_dir: Path = typer.Option(None, "--streams-dir", help="default: the configured stewardship_streams_dir")) -> None:
+    """Copies the policy versions, activation log, outreach drafts and house universe setting that older versions kept as
+    files in the streams folder into Postgres. Rows that exist are skipped; the files stay where they are."""
+    from arp.stewardship.files_import import import_stewardship_files
+
+    settings = get_settings()
+    typer.echo(import_stewardship_files(require_dsn(settings), streams_dir or settings.stewardship_streams_dir).summary())
+
+
 @stewardship_app.command("seed-demo")
 def seed_demo_cmd(
     companies: int = typer.Option(400, "--companies", help="How many MSCI World companies (heaviest first)."),
