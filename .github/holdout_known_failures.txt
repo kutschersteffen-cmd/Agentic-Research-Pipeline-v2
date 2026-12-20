@@ -3,14 +3,6 @@
 # (audit B6-05). Seeded from the nightly of 2026-12-20 (main 4be1e2d); the test-writer triage of these rows removes
 # each one it fixes or retires. The run prints `listed row no longer fails: <row>`: take that row off the list so it is guarded again.
 # One row ID per line, `<spec> AC-n`, optionally followed by `# reason`.
-agent-panel AC-1
-agent-panel AC-12
-agent-panel AC-22
-agent-panel AC-3
-agent-panel AC-4
-agent-panel AC-5
-agent-panel AC-8
-agent-panel AC-9
 agent-register AC-13
 agent-register AC-8
 agent-semantic-layer-ontology AC-66
@@ -22,10 +14,6 @@ app-layout-linear AC-2
 argus-bench AC-18
 argus-profile-keys AC-27
 argus-profile-keys AC-28
-argus-profile-keys AC-31
-argus-profile-keys AC-32
-argus-profile-keys AC-39
-argus-profile-keys AC-40
 audit-package AC-24
 audit-package AC-25
 audit-package AC-26
@@ -48,10 +36,6 @@ expressive-ui-orb AC-63
 expressive-ui-orb AC-64
 expressive-ui-orb AC-80
 extraction-retrieval-bundle AC-11
-frontend-polling AC-10
-frontend-polling AC-13
-frontend-polling AC-14
-frontend-polling AC-2
 hardened-execution-sandbox AC-4
 process-flow-viewer AC-48
 rd-lab-rename AC-4
@@ -66,14 +50,6 @@ rd-lab-stepper AC-44
 retrieval-gold-set-and-question-queries AC-13d
 run-review-agent AC-47
 run-review-agent AC-58
-signin-headers-containers AC-34
-signin-headers-containers AC-35
-signin-headers-containers AC-36
-signin-headers-containers AC-37
-signin-headers-containers AC-38
-signin-headers-containers AC-39
-signin-headers-containers AC-40
-signin-headers-containers AC-41
 state-model-tests AC-17
 state-model-tests AC-18
 state-model-tests AC-2
@@ -83,10 +59,5 @@ state-model-tests AC-7
 stewardship-three-tiers AC-33
 strata-electrolyser-pilot AC-27
 strata-electrolyser-pilot AC-39
-theme-dossier-design AC-15
-theme-dossier-design AC-16
-theme-dossier-design AC-17
-theme-dossier-design AC-40
-theme-dossier-design AC-41
 ui-trim-workspaces AC-1
 ui-trim-workspaces AC-17
