@@ -2,7 +2,6 @@
 schema version; count the files added since (spec, The repeat rule)."""
 
 import hashlib
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -96,7 +95,7 @@ def test_a_run_using_only_documents_warns(client, run_store, tmp_path):
     run_store.save_manifest(RunManifest(run_id="extraction_only1", run_type="extraction", created_at="2026-10-02T00:00:00Z",
                                         company_count=1, params={"schema_id": "sch_x", "schema_version": V2}))
     run_store.append_result("extraction_only1", {"company_id": "aapl", "name": "Apple Inc", "issuer_key": "k", "fields": []})  # no documents
-    (run_store.run_dir("extraction_only1") / ONLY_DOCUMENTS).write_text(json.dumps({"aapl": [key]}))
+    run_store.put_input("extraction_only1", ONLY_DOCUMENTS, {"aapl": [key]})
     flow = client.patch(f"/api/argus/flows/{fid}", json={"schema_choice": {"kind": "schema", "schema_id": "sch_x", "version": 2}}).json()
     assert [(r["kind"], r["run_id"]) for r in flow["repeat_rows"]] == [("same", "extraction_only1")]
 
