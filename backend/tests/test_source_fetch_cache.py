@@ -1,4 +1,5 @@
 import json
+import os
 
 import httpx
 
@@ -39,7 +40,7 @@ async def test_corrupted_cache_entry_is_not_fatal(tmp_path, monkeypatch):
         async def __aexit__(self, *exc_info):
             return False
 
-        async def get(self, *args, **kwargs):
+        def stream(self, *args, **kwargs):
             raise httpx.ConnectError("simulated network failure")
 
     monkeypatch.setattr(fetch_module.httpx, "AsyncClient", _FailingClient)
@@ -49,3 +50,43 @@ async def test_corrupted_cache_entry_is_not_fatal(tmp_path, monkeypatch):
     # just falls back to a real fetch, which then fails cleanly.
     result = await fetch_source_original(url, "test-agent", tmp_path)
     assert result is None
+
+
+def _answer_with(monkeypatch, handler):
+    """`fetch_source_original` talks through an httpx client whose transport answers with `handler`."""
+    real = httpx.AsyncClient
+    monkeypatch.setattr(fetch_module.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+
+
+async def test_a_body_over_the_cap_is_refused_and_not_cached(tmp_path, monkeypatch, offline_dns):  # B3-06
+    monkeypatch.setattr(fetch_module, "_MAX_ORIGINAL_BYTES", 10)
+    _answer_with(monkeypatch, lambda request: httpx.Response(200, content=b"x" * 11, headers={"content-type": "application/pdf"}))
+    assert await fetch_source_original("https://example.org/big.pdf", "ua", tmp_path) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+async def test_a_declared_length_over_the_cap_is_refused_before_reading(tmp_path, monkeypatch, offline_dns):  # B3-06
+    monkeypatch.setattr(fetch_module, "_MAX_ORIGINAL_BYTES", 10)
+    _answer_with(monkeypatch, lambda request: httpx.Response(200, content=b"x", headers={"content-length": "11"}))
+    assert await fetch_source_original("https://example.org/big.pdf", "ua", tmp_path) is None
+
+
+async def test_a_body_within_the_cap_is_served_and_cached(tmp_path, monkeypatch, offline_dns):  # B3-06
+    _answer_with(monkeypatch, lambda request: httpx.Response(200, content=b"<p>hi</p>", headers={"content-type": "text/html; charset=utf-8"}))
+    assert await fetch_source_original("https://example.org/a", "ua", tmp_path) == (b"<p>hi</p>", "text/html")
+    assert len(list(tmp_path.glob("*.bin"))) == 1
+
+
+async def test_the_cache_drops_its_oldest_entries_at_the_cap(tmp_path, monkeypatch, offline_dns):  # B3-06
+    monkeypatch.setattr(fetch_module, "_MAX_CACHED_ORIGINALS", 2)
+    seeded = []
+    for age, name in ((1000, "old"), (2000, "newer")):
+        body, meta = _cache_paths(tmp_path, f"https://example.org/{name}")
+        body.write_bytes(name.encode())
+        meta.write_text(json.dumps({"content_type": "text/html", "url": name}))
+        os.utime(body, (age, age))
+        seeded.append((body, meta))
+    _answer_with(monkeypatch, lambda request: httpx.Response(200, content=b"fresh", headers={"content-type": "text/html"}))
+    await fetch_source_original("https://example.org/fresh", "ua", tmp_path)
+    assert not seeded[0][0].exists() and not seeded[0][1].exists()  # the oldest entry, body and meta
+    assert seeded[1][0].exists() and len(list(tmp_path.glob("*.bin"))) == 2
