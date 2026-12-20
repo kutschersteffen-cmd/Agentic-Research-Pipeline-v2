@@ -202,13 +202,43 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(await screen.findByText("No values yet.")).toBeTruthy();
   });
 
-  it("the filter chips narrow the rows", async () => {
+  it("the filter chips narrow the rows: the server cuts them, the page asks again", async () => {
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": results });
+    const plain = globalThis.fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+      if (url.pathname === "/api/extraction/runs/rA/results") asked.push(url.search);
+      return url.pathname === "/api/extraction/runs/rA/results" && url.searchParams.get("needs_review") === "true" ? json({ total: 1, results: [results.results[0]] }) : plain(input, init);
+    }));
     mount(<ArgusRunPage runId="rA" />);
     await screen.findByText(/6 of 12 values/);
     fireEvent.click(screen.getByRole("button", { name: "Needs review" }));
-    expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(1));
     expect(screen.getByRole("button", { name: "Needs review" }).getAttribute("aria-pressed")).toBe("true");
+    expect(asked[0]).toBe("?offset=0&limit=50&slim=true");
+    expect(asked.at(-1)).toBe("?offset=0&limit=50&slim=true&needs_review=true");
+  });
+
+  it("B5-01: one page of 50 companies is read, Next reads the next, and the totals are the run's (summary), not the page's", async () => {
+    const many = (from: number, n: number) => Array.from({ length: n }, (_, i) => record(`c${from + i}`, [1, null]));
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results/summary": { companies: 120, fields: [{ field_id: "f0", field_name: "Field f0", found: 100 }, { field_id: "f1", field_name: "Field f1", found: 20 }] } });
+    const plain = globalThis.fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
+      if (url.pathname !== "/api/extraction/runs/rA/results") return plain(input, init);
+      asked.push(url.search);
+      const offset = Number(url.searchParams.get("offset"));
+      return json({ total: 120, results: many(offset, Math.min(50, 120 - offset)) });
+    }));
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText(/1–50 of 120 companies/)).toBeTruthy();
+    expect(screen.getByText(/120 of 240 values/)).toBeTruthy(); // 100 + 20 found of 120 companies x 2 fields
+    expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(50);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(asked).toContain("?offset=50&limit=50&slim=true"));
+    expect(await screen.findByText(/51–100 of 120 companies/)).toBeTruthy();
   });
 
   it("AC-42: the Log tab lists the run's model calls", async () => {
