@@ -920,24 +920,24 @@ describe("VotingAnalytics & StewardIQList integration", () => {
 
     unmount();
 
-    // Render StewardIQList with search filter and verify Fund Groups is absent + click dashboard
+    // Render StewardIQList and verify neither Fund Groups nor duplicated Dashboards appear + ProxyDesk link picks
     const onPick = vi.fn();
     const { rerender: rerenderList } = render(
       <QueryClientProvider client={createQueryClient()}>
         <StewardIQList hash="#/proxybeacon/analytics" search="" onPick={onPick} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Dashboards")).toBeTruthy();
+    expect(screen.queryByText("Dashboards")).toBeNull();
     expect(screen.queryByText("Fund Groups")).toBeNull();
-    await waitFor(() => expect(screen.getByText("Overview")).toBeTruthy());
-    fireEvent.click(screen.getByText("Overview"));
+    expect(screen.getByText("ProxyDesk · Analytics")).toBeTruthy();
+    fireEvent.click(screen.getByText("ProxyDesk · Analytics"));
     expect(onPick).toHaveBeenCalled();
 
     rerenderList(
       <QueryClientProvider client={createQueryClient()}>
-        <StewardIQList hash="#/proxybeacon/analytics" search="Over" onPick={onPick} />
+        <StewardIQList hash="#/proxybeacon" search="" onPick={onPick} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Overview")).toBeTruthy();
+    expect(screen.getByText("Ballots & grounding")).toBeTruthy();
   });
 });
