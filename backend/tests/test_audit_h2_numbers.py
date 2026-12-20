@@ -56,6 +56,20 @@ def test_adjudicated_value_is_scaled_once():  # AC-5
     assert (f.method, f.canonical_value, f.canonical_unit) == ("adjudicated", 1234500000.0, "USD")
 
 
+def test_adjudicated_value_far_from_the_extractors_goes_to_review():  # AC-5b
+    field = FieldDefinition(name="revenue_usd", description="Total revenue.", data_type=FieldDataType.CURRENCY_AMOUNT,
+                            unit="USD", extraction_instructions="Total revenue.", seed_keywords=["revenues"])
+    draft = ExtractionDraft(values=[PeriodValue(value=1234.5, raw_value_text="$1,234.5 million", unit_text="USD million",
+                                                period_text="fiscal 2024", citations=_cite("Acme Corp annual report 2024"))],
+                            confidence=0.9)
+    verifier = VerifierOutput(agrees=False, corrected_value=1300.0, confidence=0.8, notes="x",
+                              disagreement_type=DisagreementType.VALUE)
+    already_scaled = AdjudicatorOutput(settled=True, value=1234500000.0, raw_value_text="$1,234.5 million",
+                                       unit_text="USD million", citations=_cite("Total revenues were $1,234.5 million"), notes="x")
+    (f,) = build_extracted_fields(field, draft, verifier, {DOC.doc_id: DOC}, 0.92, 0.5, adjudicator=already_scaled)
+    assert ReasonCode.CHECK_FAILED in f.review_reasons and f.route != "auto_accept"
+
+
 def test_adjudicator_prompt_asks_for_the_number_as_printed():  # AC-6
     assert "as printed" in _SYSTEM_PROMPT and "in the field's unit" not in _SYSTEM_PROMPT
 
