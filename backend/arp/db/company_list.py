@@ -17,6 +17,7 @@ from arp.db import models as m
 from arp.db import postgres_models as pm
 from arp.db.companies import normalise_identifier
 from arp.db.company_ledger_models import CompanyList, CompanyListRow, Filing, Metrics, Money, SegmentShare
+from arp.db.company_merge import not_merged_away
 from arp.db.company_view import named_by_people
 
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
@@ -118,7 +119,7 @@ def tickers(session: Session, company_ids: list[UUID]) -> dict[UUID, str]:
 
 def _filters(q: str, country: str | None, nace: str | None, portfolio: str | None) -> list:
     c, k, h = m.Company, m.CompanyClassification, pm.HoldingModel
-    where = [named_by_people()]
+    where = [named_by_people(), not_merged_away()]
     if q.strip():
         alias = select(m.CompanyIdentifier.company_id).where(
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q.strip())}%"))
