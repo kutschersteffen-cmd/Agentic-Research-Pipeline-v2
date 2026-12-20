@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from arp.agent import sandbox
-from arp.agent.presentation.gather import GatherPlan, PresentationIn, _Gathered, brief_title, gather
+from arp.agent import read_args, sandbox
+from arp.agent.presentation import gather as gather_mod
+from arp.agent.presentation.gather import _SYSTEM, GatherPlan, PresentationIn, _Gathered, brief_title, gather
 from arp.agent.presentation.sources import Source
 from arp.core.auth import Principal
 from arp.schemas.reporting import OutputFormat
@@ -14,6 +15,11 @@ ALICE = Principal(user_id="alice", name="alice", role="analyst")
 
 def _plan(*reads) -> GatherPlan:
     return GatherPlan.model_validate({"reads": [{"capability_id": c, "args": a} for c, a in reads]})
+
+
+@pytest.fixture(autouse=True)
+def no_metric_registry(monkeypatch):
+    monkeypatch.setattr(read_args, "_registered_metrics", list)  # name resolution needs the wired registry, not these tests
 
 
 @pytest.fixture
@@ -112,3 +118,46 @@ async def test_ask_answer_and_plan_runs(fake_llm):  # AC-4d, AC-4e
     plan, _ = await gather(PresentationIn(prompt="x", run_refs=[{"kind": "run", "ref_id": "run_1"}]),
                            Source("plan", "pl_1", run_ids=["run_1", "run_2"]), llm, ALICE)
     assert [r.ref_id for r in plan.run_refs] == ["run_1", "run_2"]
+
+
+async def test_read_args_are_resolved_before_the_read_runs(fake_llm, monkeypatch):  # AC-31
+    seen = []
+
+    def resolve(capability_id, args, principal):
+        return {**args, "company_ids": ["c-uuid"]}
+
+    async def fake(capability_id, model, principal):
+        seen.append(model.company_ids)
+        return {"rows": [{"a": 1}]}
+
+    monkeypatch.setattr(gather_mod, "resolve_read_args", resolve)
+    monkeypatch.setattr(sandbox, "call_capability", fake)
+    plan = _plan(("query_facts", {"company_ids": ["RWE"], "field_ids": ["x"]}))
+    request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
+    assert seen == [["c-uuid"]] and [d.dataset_id for d in request.datasets] == ["query_facts_1"]
+
+
+async def test_a_name_that_matches_nothing_is_a_note(fake_llm, fake_reads, monkeypatch):  # AC-40
+    def refuse(capability_id, args, principal):
+        raise read_args.ReadArgError('No company matches "Zzyzx".')
+
+    monkeypatch.setattr(gather_mod, "resolve_read_args", refuse)
+    plan = _plan(("query_facts", {"company_ids": ["Zzyzx"]}))
+    request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
+    assert fake_reads == [] and '(read not run: No company matches "Zzyzx".)' in request.qualitative_notes
+
+
+async def test_gather_prompt_names_the_portfolios_and_says_names_work(fake_llm, monkeypatch):  # AC-32, AC-43
+    monkeypatch.setattr(gather_mod, "portfolios_line", lambda: "Portfolios: portfolio_dax = DAX")
+    llm = fake_llm({"GatherPlan": [GatherPlan()]})
+    await gather(PresentationIn(prompt="x"), None, llm, ALICE)
+    assert llm.prompts[0].endswith("\nPortfolios: portfolio_dax = DAX")
+    assert "Companies, portfolios and metrics may be given by name.\n" in _SYSTEM
+    assert '"portfolio_ids": ["<portfolio id or name>", ...] | null' in _SYSTEM
+
+
+async def test_gather_prompt_has_no_portfolios_line_without_portfolios(fake_llm, monkeypatch):
+    monkeypatch.setattr(gather_mod, "portfolios_line", lambda: "")
+    llm = fake_llm({"GatherPlan": [GatherPlan()]})
+    await gather(PresentationIn(prompt="x"), None, llm, ALICE)
+    assert "Portfolios:" not in llm.prompts[0]

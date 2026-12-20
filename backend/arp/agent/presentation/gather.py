@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from arp.agent import sandbox
 from arp.agent.presentation.sources import Source, SourceKind
+from arp.agent.read_args import ReadArgError, portfolios_line, resolve_read_args
 from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.datasets import _build_dataset
@@ -64,9 +65,10 @@ class GatherPlan(BaseModel):
 _SYSTEM = f"""You help draft a presentation from ARP's own data. Given a deck brief and the data already gathered for
 it, name the read calls that would add figures the deck needs, or none. You may only use these capabilities, at most
 {MAX_READS} calls in all:
-- aggregate_holdings, args {{"metric_id": "<metric id>", "group_by": null | "sector" | "country" | "company_id" | ...}}
+- aggregate_holdings, args {{"metric_id": "<metric id>", "portfolio_ids": ["<portfolio id or name>", ...] | null, "group_by": null | "sector" | "country" | "company_id" | ...}}
 - query_facts, args {{"field_ids": ["<field id>", ...], "company_ids": ["<company id>", ...] | null}}
 - query_operations, args {{"target": "issues" | "outputs" | "feeds", "contains": "<text>" | null}}
+Companies, portfolios and metrics may be given by name.
 Answer {{"reads": []}} when the gathered data already covers the brief."""
 
 
@@ -155,8 +157,11 @@ def _chart_values(source: Any) -> list[dict] | None:
 
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
-        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(args)
+        named = resolve_read_args(capability_id, args, principal)
+        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(named)
         return await sandbox.call_capability(capability_id, model, principal)
+    except ReadArgError as exc:
+        return f"(read not run: {exc})"
     except ValidationError as exc:
         return f"(read not run: {exc.errors(include_input=False)[0]['msg']})"
     except Exception as exc:  # noqa: BLE001 -- the deck names the failed read instead of losing the whole brief
@@ -165,7 +170,9 @@ async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
 
 async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, principal: Principal) -> LLMUsage:
     have = ", ".join(d.dataset_id for d in g.datasets) or "none"
-    prompt = f"Deck brief:\n{body.prompt}\n\nDatasets gathered: {have}\nRuns referenced: {len(g.run_refs)}"
+    portfolios = portfolios_line()
+    prompt = (f"Deck brief:\n{body.prompt}\n\nDatasets gathered: {have}\nRuns referenced: {len(g.run_refs)}"
+              + (f"\n{portfolios}" if portfolios else ""))
     plan, usage = await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=GatherPlan)
     counts: dict[str, int] = {}
     for read in [r for r in plan.reads if r.capability_id in READS][:MAX_READS]:
