@@ -449,14 +449,13 @@ jobs:
       - name: Import the demo pack
         working-directory: backend
         run: |
+          mkdir -p "$ARP_STANDINS_DIR" && cp -r tests/e2e/journeys/standins/. "$ARP_STANDINS_DIR"/
           python ../.demo-data/reassemble.py
           psql postgresql://arp:arp@localhost:5432/arp_test -qc "create extension if not exists vector"
           python scripts/demo_pack.py import ../.demo-data/arpv2-demo-pack.tar.gz
 
       - name: Start the app stack (model stand-ins)
-        run: |
-          mkdir -p "$ARP_STANDINS_DIR" && cp -r backend/tests/e2e/journeys/standins/. "$ARP_STANDINS_DIR"/
-          bash backend/scripts/e2e_stack.sh up
+        run: bash backend/scripts/e2e_stack.sh up
 
       - name: Journeys
         working-directory: backend
