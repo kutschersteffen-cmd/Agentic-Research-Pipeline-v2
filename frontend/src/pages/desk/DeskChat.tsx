@@ -157,117 +157,117 @@ export function DeskChat({ chatId }: { chatId: string }) {
       <header className="scr-head">
         <h1 className="scr-crumb">Research Desk</h1>
       </header>
-      <div className="desk-shell">
       <DeskChatNav current={chatId} />
-      <div className="desk-content">
-      <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
-        <div className="desk-main">
-          <ChatUploads chatId={chatId} onUploaded={addUploads} />
-          <OrbChat
-            context="Research Desk"
-            phase={running ? "WORKING" : turn?.status === "failed" ? "FAILED" : turn ? "DONE" : "READY"}
-            placeholder="Ask a follow-up or a new question"
-            ready={!running}
-            onAction={ask}
-            say={turn && (
-              <div className="desk-question">
-                <span className="desk-cap">Your question</span>
-                <p>{turn.question}</p>
-              </div>
-            )}
-          >
-            {running ? <StageList stages={stages} /> : (
-              <div className="desk-controls">
-                <div className="desk-scope-row">
-                  <ScopeChips scope={scope} onChange={setScope} />
-                  <UniverseSelect scope={scope} onChange={setScope} />
-                </div>
-                <ModeToggle mode={mode} onChange={setMode} />
-              </div>
-            )}
-          </OrbChat>
-          {error && <p className="error-text" role="alert">{error}</p>}
-          {turn?.status === "failed" && <p className="error-text" role="alert">This question failed: {turn.error}</p>}
+      <div className="desk-scroll-area">
+        <div className={cited !== null ? "desk-layout desk-layout-panel" : "desk-layout"}>
+          <div className="desk-main">
+            {error && <p className="error-text" role="alert">{error}</p>}
+            {turn?.status === "failed" && <p className="error-text" role="alert">This question failed: {turn.error}</p>}
 
-          {answer && view === "answer" && (
-            <article className="desk-answer">
-              {answer.sentences[0] && <h2 className="desk-lead">{answer.sentences[0].text}</h2>}
-              <AnswerTable rows={answerTableRows(answer, turn!.sources)} />
-              <FigureCheck check={answer.check} />
-              {answer.sentences.map((s) => (
-                <p key={s.n} className="desk-sentence" data-status={s.status}>
-                  {s.text}
-                  {s.status === "calculated" && <span className="desk-mark" data-kind="calculated"> (calculated)</span>}
-                  {s.status === "to_check" && <span className="desk-mark" data-kind="to_check"> to check</span>}
-                  {s.citations.map((c) => {
-                    const at = citations.indexOf(c);
-                    return <button key={at} type="button" className="desk-cite" data-cite={at} aria-pressed={cited === at} onClick={(e) => { opener.current = e.currentTarget; setCited(at); }}>{c.source}{c.source_kind && ` ${SOURCE_KIND_LABEL[c.source_kind] ?? c.source_kind}`}</button>;
-                  })}
-                </p>
-              ))}
-              {answer.calculations.filter((c) => !c.error).map((c) => (
-                <details key={c.id} className="desk-calc" open>
-                  <summary>How the {c.display}{c.unit} was worked out</summary>
-                  <code>{c.formula}</code>
-                </details>
-              ))}
-              <p><button type="button" className="secondary desk-copy" onClick={copy}>{copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy answer with sources"}</button></p>
-              <p>
-                <button type="button" className="secondary" disabled={sending} onClick={sendToExtraction}>{sending ? "Drafting fields…" : "Send to full extraction"}</button>
-              </p>
-              {sendError && <p className="error-text" role="alert">{sendError}</p>}
-              <p><a href={href} ref={howLink} onClick={(e) => { e.preventDefault(); switched.current = true; setCited(null); setView("how"); }}>How was this found?</a></p>
-            </article>
-          )}
-
-          {answer && view === "how" && turn && (
-            <article className="desk-how">
-              <p><span aria-hidden="true">← </span><a href={href} onClick={(e) => { e.preventDefault(); switched.current = true; setView("answer"); }}>Back to the answer</a></p>
-              <h2 ref={howHeading} tabIndex={-1}>How this answer was found</h2>
-              <p className="muted">{turn.question}</p>
-              <h3>Where the time went</h3>
-              <ul className="desk-time">
-                {turn.stages.filter((s) => s.status !== "skipped").map((s) => (
-                  <li key={s.name}><span>{STAGE_LABEL[s.name] ?? s.name}</span> <span className="desk-stage-ms">{s.ms !== null ? seconds(s.ms) : "–"}</span></li>
+            {answer && view === "answer" && (
+              <article className="desk-answer">
+                {answer.sentences[0] && <h2 className="desk-lead">{answer.sentences[0].text}</h2>}
+                <AnswerTable rows={answerTableRows(answer, turn!.sources)} />
+                <FigureCheck check={answer.check} />
+                {answer.sentences.map((s) => (
+                  <p key={s.n} className="desk-sentence" data-status={s.status}>
+                    {s.text}
+                    {s.status === "calculated" && <span className="desk-mark" data-kind="calculated"> (calculated)</span>}
+                    {s.status === "to_check" && <span className="desk-mark" data-kind="to_check"> to check</span>}
+                    {s.citations.map((c) => {
+                      const at = citations.indexOf(c);
+                      return <button key={at} type="button" className="desk-cite" data-cite={at} aria-pressed={cited === at} onClick={(e) => { opener.current = e.currentTarget; setCited(at); }}>{c.source}{c.source_kind && ` ${SOURCE_KIND_LABEL[c.source_kind] ?? c.source_kind}`}</button>;
+                    })}
+                  </p>
                 ))}
-              </ul>
-              <h3>Every figure, checked</h3>
-              <ul className="desk-checked">
-                {answer.sentences.map((s) => <li key={s.n}><span className="desk-pill" data-kind={s.status}>{STATUS_WORD[s.status]}</span> {cut(s.text)}</li>)}
-              </ul>
-              <p className="muted">{turn.sources.length} passages found · {used.length} cited</p>
-              <h3>The {used.length} passages the answer used</h3>
-              <div className="desk-table-wrap">
-                <table className="desk-passages">
-                  <thead><tr><th>#</th><th>Passage</th><th>Same words</th><th>Same meaning</th><th>Rank</th></tr></thead>
-                  <tbody>
-                    {used.map((s) => (
-                      <tr key={s.n}>
-                        <td>{s.n}</td>
-                        <td>{(s.text ?? "").slice(0, 200)}<div className="muted">{s.company_name} · {s.filename ?? SOURCE_KIND_LABEL[s.kind]}</div></td>
-                        <td>{s.scores?.fulltext?.toFixed(2) ?? "–"}</td>
-                        <td>{s.scores?.vector?.toFixed(2) ?? "–"}</td>
-                        <td>{ordinal(s.n)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </article>
-          )}
+                {answer.calculations.filter((c) => !c.error).map((c) => (
+                  <details key={c.id} className="desk-calc" open>
+                    <summary>How the {c.display}{c.unit} was worked out</summary>
+                    <code>{c.formula}</code>
+                  </details>
+                ))}
+                <p><button type="button" className="secondary desk-copy" onClick={copy}>{copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy answer with sources"}</button></p>
+                <p>
+                  <button type="button" className="secondary" disabled={sending} onClick={sendToExtraction}>{sending ? "Drafting fields…" : "Send to full extraction"}</button>
+                </p>
+                {sendError && <p className="error-text" role="alert">{sendError}</p>}
+                <p><a href={href} ref={howLink} onClick={(e) => { e.preventDefault(); switched.current = true; setCited(null); setView("how"); }}>How was this found?</a></p>
+              </article>
+            )}
 
-          {earlier.length > 0 && (
-            <section className="desk-earlier" aria-labelledby="desk-earlier-h">
-              <h2 id="desk-earlier-h">Earlier</h2>
-              <ul>{earlier.map((t) => <li key={t.id}>{t.question}</li>)}</ul>
-            </section>
+            {answer && view === "how" && turn && (
+              <article className="desk-how">
+                <p><span aria-hidden="true">← </span><a href={href} onClick={(e) => { e.preventDefault(); switched.current = true; setView("answer"); }}>Back to the answer</a></p>
+                <h2 ref={howHeading} tabIndex={-1}>How this answer was found</h2>
+                <p className="muted">{turn.question}</p>
+                <h3>Where the time went</h3>
+                <ul className="desk-time">
+                  {turn.stages.filter((s) => s.status !== "skipped").map((s) => (
+                    <li key={s.name}><span>{STAGE_LABEL[s.name] ?? s.name}</span> <span className="desk-stage-ms">{s.ms !== null ? seconds(s.ms) : "–"}</span></li>
+                  ))}
+                </ul>
+                <h3>Every figure, checked</h3>
+                <ul className="desk-checked">
+                  {answer.sentences.map((s) => <li key={s.n}><span className="desk-pill" data-kind={s.status}>{STATUS_WORD[s.status]}</span> {cut(s.text)}</li>)}
+                </ul>
+                <p className="muted">{turn.sources.length} passages found · {used.length} cited</p>
+                <h3>The {used.length} passages the answer used</h3>
+                <div className="desk-table-wrap">
+                  <table className="desk-passages">
+                    <thead><tr><th>#</th><th>Passage</th><th>Same words</th><th>Same meaning</th><th>Rank</th></tr></thead>
+                    <tbody>
+                      {used.map((s) => (
+                        <tr key={s.n}>
+                          <td>{s.n}</td>
+                          <td>{(s.text ?? "").slice(0, 200)}<div className="muted">{s.company_name} · {s.filename ?? SOURCE_KIND_LABEL[s.kind]}</div></td>
+                          <td>{s.scores?.fulltext?.toFixed(2) ?? "–"}</td>
+                          <td>{s.scores?.vector?.toFixed(2) ?? "–"}</td>
+                          <td>{ordinal(s.n)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            )}
+
+            {earlier.length > 0 && (
+              <section className="desk-earlier" aria-labelledby="desk-earlier-h">
+                <h2 id="desk-earlier-h">Earlier</h2>
+                <ul>{earlier.map((t) => <li key={t.id}>{t.question}</li>)}</ul>
+              </section>
+            )}
+          </div>
+          {answer && cited !== null && citations[cited] && (
+            <CitationPanel key={cited} citations={citations} at={cited} sources={turn!.sources} onMove={(at) => { opener.current = document.querySelector<HTMLButtonElement>(`[data-cite="${at}"]`); setCited(at); }} onClose={closeCitation} />
           )}
         </div>
-        {answer && cited !== null && citations[cited] && (
-          <CitationPanel key={cited} citations={citations} at={cited} sources={turn!.sources} onMove={(at) => { opener.current = document.querySelector<HTMLButtonElement>(`[data-cite="${at}"]`); setCited(at); }} onClose={closeCitation} />
-        )}
       </div>
-      </div>
+      <div className="desk-composer">
+        <OrbChat
+          context="Research Desk"
+          phase={running ? "WORKING" : turn?.status === "failed" ? "FAILED" : turn ? "DONE" : "READY"}
+          placeholder="Ask a follow-up or a new question"
+          ready={!running}
+          onAction={ask}
+          say={turn && (
+            <div className="desk-question">
+              <span className="desk-cap">Your question</span>
+              <p>{turn.question}</p>
+            </div>
+          )}
+        >
+          {running ? <StageList stages={stages} /> : (
+            <div className="desk-controls">
+              <div className="desk-scope-row">
+                <ScopeChips scope={scope} onChange={setScope} />
+                <UniverseSelect scope={scope} onChange={setScope} />
+              </div>
+              <ModeToggle mode={mode} onChange={setMode} />
+            </div>
+          )}
+          <ChatUploads chatId={chatId} onUploaded={addUploads} />
+        </OrbChat>
       </div>
     </div>
   );
