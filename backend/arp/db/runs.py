@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import cast, column, delete, func, literal, select, union_all, update
+from sqlalchemy import cast, column as sql_column, delete, func, literal, select, union_all, update
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
@@ -185,7 +185,7 @@ class RunStore:
     def results_summary(self, run_id: str) -> dict:
         """What the run has found, counted in SQL: `{"companies", "fields": [{"field_id", "field_name", "found"}]}`, where
         `found` is the number of companies with a value for the field, in the order the fields first appear."""
-        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
+        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(sql_column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
         where = (RunResult.run_id == run_id, func.jsonb_typeof(RunResult.result["fields"]) == "array")
         position = RunResult.id * 100_000 + field.c.ord  # a field's first place: the first row that holds it, then its place in that row
         name = field.c.value["field_name"].astext
