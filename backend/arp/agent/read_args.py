@@ -2,6 +2,7 @@
 the capability needs the company UUID, the metric `field_id` or the portfolio id. Deterministic, no model call."""
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from typing import Any
@@ -25,6 +26,7 @@ from arp.platform.semantic.query_engine import (
 )
 from arp.storage.taxonomy_store import TaxonomyStore
 
+log = logging.getLogger(__name__)
 PROMPT_NAMES_LIMIT = 50
 SIMILAR_LIMIT = 5
 UNKNOWN_METRIC = "unknown field or metric: "
@@ -100,6 +102,8 @@ def similar_metrics_suffix(error: str) -> str:
 def _entity_id(value: str, kind: str, label: str) -> str:
     """The id of the one `kind` entity `value` names: an exact match, or the only candidate that holds the value as
     whole words."""
+    if not value.strip():
+        raise ReadArgError(f'No {label} matches "{value}".')
     found = resolve_entities(ResolveEntitiesRequest(query=value, kind=kind, limit=_LOOKUP_LIMIT))
     candidates = found.candidates
     if found.status == "exact":
@@ -162,6 +166,7 @@ def stored_portfolios() -> list[tuple[str, str]]:
         with transaction() as session:
             rows = sorted((pid, name) for pid, name in session.execute(select(PortfolioModel.portfolio_id, PortfolioModel.name)))
     except Exception:  # noqa: BLE001 - the prompt goes on without the line
+        log.warning("Router prompt: the stored portfolios could not be read", exc_info=True)
         return []
     return rows[:PROMPT_NAMES_LIMIT]
 
@@ -181,5 +186,6 @@ def stored_themes(settings: Settings) -> list[tuple[str, str]]:
             if ratified is not None:
                 found.append((taxonomy.taxonomy_id, ratified.name))
     except Exception:  # noqa: BLE001
+        log.warning("Router prompt: the ratified themes could not be read", exc_info=True)
         return []
     return found[:PROMPT_NAMES_LIMIT]

@@ -110,6 +110,16 @@ def test_a_company_name_that_is_a_whole_word_of_one_candidate_wins(pg):  # AC-7
     assert companies("E.ON") == [eon]
 
 
+@pytest.mark.parametrize("capability, args, label", [
+    ("query_stewardship", {"company_ids": [""]}, "company"),
+    ("query_themes", {"taxonomy_id": " "}, "theme"),
+    ("query_stewardship", {"portfolio_id": ""}, "portfolio"),
+])
+def test_a_blank_name_fails_the_read_instead_of_the_request(pg, capability, args, label):  # review S1
+    with pytest.raises(ReadArgError, match=f"^No {label} matches"):
+        resolve_read_args(capability, args, WHO)
+
+
 def _portfolio(portfolio_id, name):
     with transaction() as s:
         s.add(PortfolioModel(portfolio_id=portfolio_id, name=name, tags=[]))
