@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { useMe } from "../../lib/reviewer";
 import { isActive, newestFirst } from "../../lib/runTrace";
 import { runListQuery } from "../../lib/sharedQueries";
+import { ARGUS_SCREENS } from "../../lib/sidebar";
 import { computeStatusDots } from "../../lib/workbenchGuidance";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import { ArgusMeridianRightPane } from "./ArgusMeridianRightPane";
@@ -50,6 +51,7 @@ export function ArgusMeridianShell({
   const statusDots = useMemo(() => computeStatusDots(runs, inboxCount), [runs, inboxCount]);
 
   const parts = hash.replace(/^#\/?/, "").split("/");
+  const isFlowRoute = parts[0] === "argus" && (parts[1] === "new" || (!!parts[1] && !ARGUS_SCREENS.has(parts[1])));
   const routeRunId = (parts[1] === "glasbox" || parts[1] === "run" || parts[1] === "review" || parts[1] === "inspector") && parts[2]
     ? decodeURIComponent(parts[2])
     : new URLSearchParams(search).get("run");
@@ -69,8 +71,8 @@ export function ArgusMeridianShell({
           ? "done"
           : "warn";
 
-  // Yield the static right inspector whenever ContextPanel (Run / Review Item / Setup / Ask ARP) is open so there are never two right panels.
-  const showRight = rightOpen && !contextPanelShown;
+  // Yield the static right inspector on ArgusFlow (which renders its own split rail & FlowSetup) or whenever ContextPanel is open.
+  const showRight = rightOpen && !contextPanelShown && !isFlowRoute;
 
   function onSelectContext(value: string) {
     if (!value) return;

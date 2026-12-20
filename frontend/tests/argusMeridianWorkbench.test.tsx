@@ -223,6 +223,24 @@ describe("ArgusMeridianShell", () => {
     );
     expect(screen.queryByRole("complementary", { name: "Argus inspector panel" })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Argus View" })).toBeNull();
+
+    rerender(
+      <QueryClientProvider client={client}>
+        <ArgusMeridianShell
+          hash="#/argus/flow-123/1"
+          search=""
+          inboxCount={2}
+          leftHidden={false}
+          contextPanelShown={false}
+          onSearch={onSearch}
+          onPick={() => {}}
+        >
+          <div>Flow step 1</div>
+        </ArgusMeridianShell>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole("complementary", { name: "Argus inspector panel" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Argus View" })).toBeTruthy();
   });
 });
 
