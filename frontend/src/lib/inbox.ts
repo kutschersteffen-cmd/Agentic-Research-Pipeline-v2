@@ -117,15 +117,29 @@ export function inboxRows(
   return [...fromItems, ...fromRatings, ...fromActions, ...pageRows(items, runs, second, now)];
 }
 
-/** How many rows `inboxRows` would return, from the review summary instead of the items: the classification and document items, one row per run
- * with an open value, the draft ratings, the pending actions, the runs that failed in the last 7 days and StewardIQ's one row. */
+/** How many rows of each kind `inboxRows` would return, from the review summary instead of the items: the classification and document
+ * items, one Fields row per run with an open value, the draft ratings, the pending actions, the runs that failed in the last 7 days
+ * and StewardIQ's one row. All seven kinds are present, 0 included. */
+export function inboxCountByKind(
+  summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+): Record<InboxKind, number> {
+  const ofKinds = (kinds: ReviewItemKind[]) => kinds.reduce((n, k) => n + (summary.by_kind[k] ?? 0), 0);
+  return {
+    Fields: summary.value_runs.length,
+    Classification: ofKinds(CLASSIFICATION),
+    Document: ofKinds(DOCUMENT),
+    Rating: ratings.reduce((n, r) => n + r.versions.filter((v) => v.status === "draft").length, 0),
+    Action: actions.filter((a) => a.status === "PENDING_APPROVAL").length,
+    Runs: runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).length,
+    Stewardship: second > 0 ? 1 : 0,
+  };
+}
+
+/** How many rows `inboxRows` would return: the sum of `inboxCountByKind`. */
 export function inboxCount(
   summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
 ): number {
-  const items = [...CLASSIFICATION, ...DOCUMENT].reduce((n, k) => n + (summary.by_kind[k] ?? 0), 0);
-  const drafts = ratings.reduce((n, r) => n + r.versions.filter((v) => v.status === "draft").length, 0);
-  const failed = runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).length;
-  return items + drafts + actions.filter((a) => a.status === "PENDING_APPROVAL").length + summary.value_runs.length + failed + (second > 0 ? 1 : 0);
+  return Object.values(inboxCountByKind(summary, ratings, runs, actions, second, now)).reduce((n, c) => n + c, 0);
 }
 
 const MINUTE = 60_000;
