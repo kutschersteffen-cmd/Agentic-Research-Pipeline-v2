@@ -171,7 +171,7 @@ Rules:
   in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
   the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call (there are
   none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill) and `job_runtime/jobs.py` (the heartbeat);
-  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`); a `code` or `plan` agent turn is an `agent_turn` job (the turn is stored `running`, the job writes its outcome). A run's input and side files
+  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`); a `code` or `plan` agent turn is an `agent_turn` job (the turn is stored `running`, the job writes its outcome); a barrier derivation is a `barrier_derivation` job on its run. A run's input and side files
   (`runs/<run_id>/step_settings.json`, `inputs.json`, ...) are still files, so the API and the worker need the same disk.
 - **Database.** Postgres is the system of record and startup requires a DSN, but it is not yet the only store: StewardIQ
   policy and draft stores, reports, run input files, saved universes and some state directories are still files, and a

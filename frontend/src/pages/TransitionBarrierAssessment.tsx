@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
 import { RATING_CLASS, REFRESH_OFF_NOTE, cellHash, errorDetail } from "../lib/barrier";
+import { useRunOutcome } from "../lib/poll";
 import { CLIMATE_FRAMEWORK, useFrameworkChoice } from "../lib/frameworkAssess";
 import type { Barriers } from "../lib/frameworkBarriers";
 import { BarrierCellDetail } from "./BarrierCellDetail";
@@ -16,6 +17,7 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
 }) {
   const { criterion, scores, sources } = detail;
   const [derived, setDerived] = useState<{ runId: string } | { error: string } | null>(null);
+  const outcome = useRunOutcome(derived && "runId" in derived ? derived.runId : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // it opens below the 35-row table: bring it into view, or the click looks like it did nothing
   useEffect(() => {
@@ -144,16 +146,18 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
 
       <div className="section-heading">
         <h3>Ratings by region</h3>
-        <button type="button" className="secondary" onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
+        <button type="button" className="secondary" disabled={outcome === "working"} onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
           Derive all regions
         </button>
       </div>
       {!refreshEnabled && <p className="muted" id="refresh-off-all">{REFRESH_OFF_NOTE}</p>}
-      {derived && "runId" in derived && (
+      {derived && "runId" in derived && outcome === "working" && <p role="status">Deriving the regions… <span className="mono">{derived.runId}</span></p>}
+      {derived && "runId" in derived && outcome === "finished" && (
         <p role="status">
           Derivation <span className="mono">{derived.runId}</span> finished. <a href={`#/review/transition_barrier_derivation/${encodeURIComponent(derived.runId)}`}>Review the results</a>
         </p>
       )}
+      {typeof outcome === "object" && outcome !== null && <p className="error-text" role="alert">Derivation failed: {outcome.error}</p>}
       {derived && "error" in derived && <p className="error-text" role="alert">{derived.error}</p>}
       <div className="table-wrap">
         <table className="data-table">

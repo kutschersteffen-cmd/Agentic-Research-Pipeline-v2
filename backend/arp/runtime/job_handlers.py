@@ -73,6 +73,7 @@ from arp.themes.research import (
     read_sources,
     write_note,
 )
+from arp.transition_barrier.derivation import run_derivation
 from arp.transition_barrier.refresh.pipeline import execute_refresh_run
 
 logger = logging.getLogger(__name__)
@@ -316,6 +317,10 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
     await execute_refresh_run(params["_run_id"], settings=settings, run_store=run_store)
 
 
+async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await run_derivation(run_store, params["_run_id"], settings)
+
+
 risk_theme_run = handler(_risk_theme)
 taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
@@ -326,6 +331,7 @@ authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
 emerging_themes_run = handler(_emerging_themes)
 transition_refresh_run = handler(_transition_refresh)
+barrier_derivation = handler(_barrier_derivation)
 
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own

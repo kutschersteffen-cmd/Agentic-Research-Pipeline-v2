@@ -10406,6 +10406,7 @@ export interface paths {
         /**
          * Add Choice
          * @description For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["add_choice_api_transition_barrier_cells__code___region__choices_post"];
         delete?: never;
@@ -10488,7 +10489,7 @@ export interface paths {
         /**
          * Start Derivation
          * @description Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.
-         *     The run has finished when this answers.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["start_derivation_api_transition_barrier_derive_post"];
         delete?: never;
