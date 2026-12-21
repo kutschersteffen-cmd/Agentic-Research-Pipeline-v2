@@ -4,20 +4,31 @@
 - `monitoring_rules` (ESG portfolio monitoring triggers)
 - `voting_guidelines` (the positions the voting recommendation engine checks, `arp/stewardship/voting.py`)
 
-Stored under `<stewardship_root>/policies/<policy_id>/vN.json` + `activations.jsonl`.
+Stored in `stw_policy_versions` and `stw_policy_activations` (spec run-inputs-in-postgres, slice 2); version 0 is the
+bundled draft and stays in code. Older versions kept `policies/<policy_id>/vN.json` + `activations.jsonl` files:
+`arp stewardship import-files` copies them.
 """
 
 from __future__ import annotations
 
-import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arp.core.atomic_io import atomic_write_text, read_text_utf8
+from sqlalchemy import func, insert, select, text
+from sqlalchemy.orm import Session
+
+from arp.db.engine import get_engine
+from arp.db.postgres_models import StwPolicyActivationModel as Activation
+from arp.db.postgres_models import StwPolicyVersionModel as Version
 from arp.stewardship import monitoring, style
 from arp.stewardship.style import load
+
+
+def _iso(at: datetime) -> str:
+    return at.astimezone(UTC).isoformat()
 
 
 def _validate_monitoring(graph: dict, sample: dict) -> None:
@@ -94,8 +105,12 @@ POLICIES: dict[str, dict[str, Callable]] = {
 
 
 class PolicyStore:
-    def __init__(self, root: Path) -> None:
-        self.root = root / "policies"
+    """Versions and the activation log of the house policies, in `stw_policy_versions` / `stw_policy_activations`.
+    Save and activate each run under one advisory lock per policy, so two at once never share a version number
+    and the four-eyes check sees the version it activates."""
+
+    def __init__(self, dsn: str) -> None:
+        self.dsn = dsn
 
     def _spec(self, policy_id: str, key: str) -> Callable:
         fn = POLICIES.get(policy_id, {}).get(key)
@@ -103,69 +118,82 @@ class PolicyStore:
             raise KeyError(policy_id)
         return fn
 
-    def _dir(self, policy_id: str) -> Path:
+    @contextmanager
+    def _locked(self, policy_id: str) -> Iterator[Session]:
         self._spec(policy_id, "default")
-        return self.root / policy_id
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"stw_policy:{policy_id}"})
+            yield s
 
     def versions(self, policy_id: str) -> list[dict]:
-        d = self._dir(policy_id)
+        self._spec(policy_id, "default")
         metas = [{"version": 0, "note": "Bundled draft", "created_by": "system", "created_at": None}]
-        if d.exists():
-            for path in sorted(d.glob("v*.json"), key=lambda p: int(p.stem[1:])):
-                metas.append({k: v for k, v in json.loads(read_text_utf8(path)).items() if k != "content"})
+        with Session(get_engine(self.dsn)) as s:
+            rows = s.execute(
+                select(Version.version, Version.note, Version.created_by, Version.created_at)
+                .where(Version.policy_id == policy_id).order_by(Version.version)
+            )
+            metas += [{"version": v, "note": n, "created_by": by, "created_at": _iso(at)} for v, n, by, at in rows]
         return metas
 
-    def content(self, policy_id: str, version: int) -> dict:
-        if version == 0:
-            return self._spec(policy_id, "default")()
-        path = self._dir(policy_id) / f"v{version}.json"
-        if not path.exists():
-            raise KeyError(f"{policy_id} v{version}")
-        content = json.loads(read_text_utf8(path))["content"]
+    def _complete(self, policy_id: str, content: dict) -> dict:
         if policy_id == "priority_weights":
             have = {c["id"] for c in content["components"]}
             content = {**content, "components": [*content["components"], *({"id": i, "weight": 0} for i in component_ids() if i not in have)]}
         return content
 
+    def content(self, policy_id: str, version: int) -> dict:
+        if version == 0:
+            return self._spec(policy_id, "default")()
+        self._spec(policy_id, "default")
+        with Session(get_engine(self.dsn)) as s:
+            content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == version))
+        if content is None:
+            raise KeyError(f"{policy_id} v{version}")
+        return self._complete(policy_id, content)
+
     def activations(self, policy_id: str) -> list[dict]:
-        path = self._dir(policy_id) / "activations.jsonl"
-        return [json.loads(line) for line in read_text_utf8(path).splitlines() if line.strip()] if path.exists() else []
+        self._spec(policy_id, "default")
+        with Session(get_engine(self.dsn)) as s:
+            rows = s.execute(
+                select(Activation.version, Activation.approved_by, Activation.approved_at)
+                .where(Activation.policy_id == policy_id).order_by(Activation.id)
+            )
+            return [{"version": v, "approved_by": by, "approved_at": _iso(at)} for v, by, at in rows]
 
     def active_version(self, policy_id: str) -> int:
-        log = self.activations(policy_id)
-        return log[-1]["version"] if log else 0
+        self._spec(policy_id, "default")
+        with Session(get_engine(self.dsn)) as s:
+            return s.scalar(select(Activation.version).where(Activation.policy_id == policy_id).order_by(Activation.id.desc()).limit(1)) or 0
 
     def active(self, policy_id: str) -> dict:
-        return self.content(policy_id, self.active_version(policy_id))
+        """The content of the active version, in one statement."""
+        self._spec(policy_id, "default")
+        last = select(Activation.version).where(Activation.policy_id == policy_id).order_by(Activation.id.desc()).limit(1).scalar_subquery()
+        with Session(get_engine(self.dsn)) as s:
+            content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == last))
+        return self.content(policy_id, 0) if content is None else self._complete(policy_id, content)
 
     def save(self, policy_id: str, content: dict, note: str, created_by: str, sample: dict) -> int:
         if not created_by.strip():
             raise ValueError("A policy version needs created_by")
         self._spec(policy_id, "validate")(content, sample)
-        version = max(v["version"] for v in self.versions(policy_id)) + 1
-        d = self._dir(policy_id)
-        d.mkdir(parents=True, exist_ok=True)
-        record = {
-            "version": version,
-            "note": note,
-            "created_by": created_by,
-            "created_at": datetime.now(UTC).isoformat(),
-            "content": content,
-        }
-        atomic_write_text(d / f"v{version}.json", json.dumps(record, indent=2, ensure_ascii=False))
+        with self._locked(policy_id) as s:
+            version = (s.scalar(select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1
+            s.add(Version(policy_id=policy_id, version=version, note=note, created_by=created_by, content=content))
         return version
 
     def activate(self, policy_id: str, version: int, approved_by: str) -> dict:
         if not approved_by.strip():
             raise ValueError("Activating a policy version needs approved_by")
-        self.content(policy_id, version)
-        meta = next(v for v in self.versions(policy_id) if v["version"] == version)
-        if version > 0 and meta["created_by"].strip().lower() == approved_by.strip().lower():
-            raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
-        row = {"version": version, "approved_by": approved_by, "approved_at": datetime.now(UTC).isoformat()}
-        log = [*self.activations(policy_id), row]
-        atomic_write_text(self._dir(policy_id) / "activations.jsonl", "\n".join(json.dumps(r) for r in log) + "\n")
-        return row
+        with self._locked(policy_id) as s:
+            created_by = s.scalar(select(Version.created_by).where(Version.policy_id == policy_id, Version.version == version))
+            if version < 0 or (version > 0 and created_by is None):  # no such version: nothing goes in the log
+                raise KeyError(f"{policy_id} v{version}")
+            if version > 0 and created_by.strip().lower() == approved_by.strip().lower():
+                raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
+            at = s.scalar(insert(Activation).values(policy_id=policy_id, version=version, approved_by=approved_by).returning(Activation.approved_at))
+        return {"version": version, "approved_by": approved_by, "approved_at": _iso(at)}
 
 
 class StreamStore:

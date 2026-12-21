@@ -44,7 +44,7 @@ CLEAR = (
     "DELETE FROM vote_shadow_disagreements; DELETE FROM vote_meeting_freezes; DELETE FROM vote_npx_rows; "
     "DELETE FROM vote_provider_recommendations; DELETE FROM vote_recommendation_events; DELETE FROM vote_recommendations; DELETE FROM vote_governance_facts; "
     "DELETE FROM vote_documents; DELETE FROM vote_decisions; DELETE FROM vote_items; DELETE FROM vote_meetings; "
-    "DELETE FROM stw_engagements; DELETE FROM stw_companies; DELETE FROM companies;"
+    "DELETE FROM stw_engagements; DELETE FROM stw_companies; DELETE FROM companies; DELETE FROM stw_policy_activations; DELETE FROM stw_policy_versions;"
 )
 
 

@@ -214,7 +214,7 @@ def funds(client, pg):
         store.save_snapshot(pid, "2026-11-02", [Holding(holder_id=pid, security_id=s, as_of_date="2026-11-02", market_value_eur=v) for s, v in held])
     for fid, value in (("climate_evic_eur_m", 10000.0), ("norms_violation", True), ("coal_revenue_pct", 0.1)):  # read as of the snapshot
         store.append_observation(DataPointObservation(company_id="A", field_id=fid, field_name=fid, value=value, source="simulated", observed_at="2026-11-01"))
-    HouseUniverseSetting(settings.stewardship_streams_dir).set("portfolio", "tests")
+    HouseUniverseSetting(settings.postgres_dsn).set("portfolio", "tests")
     return store
 
 
@@ -263,12 +263,12 @@ def test_ownership_and_equity_in_build(tmp_path):
     funds = {"P": {"name": "P", "companies": {"C": [50e6, 30e6]}}}
     evic = {"C": {"climate_evic_eur_m": DataPointObservation(company_id="C", field_id="climate_evic_eur_m", field_name="e", value=10000.0, source="extracted")}}
     scope = {"key": "portfolio:P", "label": "P", "kind": "portfolio", "members": None, "portfolios": ["P"]}
-    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=funds)["rows"][0]
+    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=funds, dsn=get_settings().postgres_dsn)["rows"][0]
     assert (row["equity_held_eur_m"], row["aum_held_eur_m"]) == (30.0, 50.0)
     assert row["ownership_pct"] == {"value": 0.5, "simulated": False}
     # the share divides the unrounded value: EUR 1.04 m of 10,000 m is 0.0104 %, not 1.0 m's 0.0100 %
     small = {"P": {"name": "P", "companies": {"C": [1.04e6, 0.0]}}}
-    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=small)["rows"][0]
+    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=small, dsn=get_settings().postgres_dsn)["rows"][0]
     assert (row["aum_held_eur_m"], row["ownership_pct"]["value"]) == (1.0, 0.0104)
 
 

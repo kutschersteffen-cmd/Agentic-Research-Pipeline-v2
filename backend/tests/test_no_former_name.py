@@ -2,7 +2,7 @@
 
 Matches the name inside identifiers too (`<name>_vote`, `ingest_<name>_vds`, `<name>Vote`), but not as the tail of
 a longer word. Not matched: the ticker DWSN (data) and the E.ON report line and "Deutsche Global Liquidity" row (data).
-Allowed files: the historic column in migration 0028, its rename in 0033 and the test of that rename."""
+Allowed files: the historic column in migration 0028, its rename in 0034 and the test of that rename."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ SUFFIXES = {".py", ".ts", ".tsx", ".json", ".md", ".sql", ".sh", ".yaml", ".yml"
 NAME = re.compile("(?<![a-z])" + "d" + "ws" + "(?!n)", re.IGNORECASE)
 ALLOWED = {
     "backend/migrations/versions/0028_vds_voting_analytics.py",
-    "backend/migrations/versions/0033_vds_neutral_vote_column.py",
+    "backend/migrations/versions/0034_vds_neutral_vote_column.py",
     "backend/tests/test_alembic_pg.py",
     "backend/tests/test_no_former_name.py",
 }
