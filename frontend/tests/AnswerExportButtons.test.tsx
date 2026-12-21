@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { API_BASE } from "../src/api/client";
 import { TurnCard } from "../src/components/TurnCard";
 import { turn } from "./agentTurn";
 
@@ -45,7 +46,8 @@ describe("answer export buttons (spec answer-export, slice 2)", () => {
       await waitFor(() => expect(button(label).disabled).toBe(false));
     }
     expect(urls).toEqual([
-      "/api/agent/turns/export/pptx", "/api/agent/turns/export/xlsx", "/api/agent/turns/export/pdf", "/api/agent/turns/export-docx",
+      `${API_BASE}/api/agent/turns/export/pptx`, `${API_BASE}/api/agent/turns/export/xlsx`,
+      `${API_BASE}/api/agent/turns/export/pdf`, `${API_BASE}/api/agent/turns/export-docx`,
     ]);
     expect(names).toEqual(["arp-answer-turn_abc.pptx", "arp-answer-turn_abc.xlsx", "arp-answer-turn_abc.pdf", "arp-brief-turn_abc.docx"]);
   });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { API_BASE } from "../src/api/client";
 import { TurnCard } from "../src/components/TurnCard";
 import {
   buildTurnHtmlDocument,
@@ -73,7 +74,7 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     expect(fakeWin.print).toHaveBeenCalledTimes(1);
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe("/api/agent/turns/export-docx");
+      expect(String(input)).toBe(`${API_BASE}/api/agent/turns/export-docx`);
       expect(init?.method).toBe("POST");
       return new Response("PK\x03\x04", { status: 200 });
     });

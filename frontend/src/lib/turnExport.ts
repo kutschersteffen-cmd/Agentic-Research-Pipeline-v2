@@ -4,7 +4,7 @@
  * - Native Word (.docx) download via POST /api/agent/turns/export-docx
  * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
-import { fetchFile, saveBlob } from "../api/client";
+import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
@@ -203,7 +203,7 @@ export function printTurnBrief(turn: AgentTurn): boolean {
 
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
 async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
-  const { blob } = await fetchFile(url, {
+  const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
     skill: turn.skill ?? null,
