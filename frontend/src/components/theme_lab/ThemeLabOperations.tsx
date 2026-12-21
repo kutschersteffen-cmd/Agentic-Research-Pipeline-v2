@@ -521,6 +521,7 @@ export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPanePro
     return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
   }
   if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
+  if (run.status === "error" && !run.runId) return <p role="alert">Could not load the run: {run.error}</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {run.error && <p role="alert">Could not load the run: {run.error}</p>}
@@ -554,6 +555,7 @@ export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPanePro
               </div>
             ))}
           </div>
+          <div style={{ overflowX: "auto" }}>
           <table className="tl-pd-table" aria-label="Glasbox run companies">
             <thead>
               <tr>
@@ -570,6 +572,7 @@ export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPanePro
               ))}
             </tbody>
           </table>
+          </div>
         </>
       ) : (
         <p className="muted">No stage detail for this run.</p>

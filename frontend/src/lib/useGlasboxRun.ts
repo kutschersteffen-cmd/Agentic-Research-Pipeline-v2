@@ -58,6 +58,11 @@ export function useGlasboxRun(taxonomyId: string | undefined, startedRunId: stri
   const failed = [runsQ, manifestQ, progressQ].find((q) => q.isError);
   const rows = progressQ.data?.companies ?? [];
   const done = (stage: string, c: (typeof rows)[number]) => c.stages[stage]?.status === "done";
+  const touched = rows.some((c) => GLASBOX_RUN_STAGES.some((s) => (c.stages[s.id]?.status ?? "not_reached") !== "not_reached"));
+  // The endpoint lists every stored company, and fills the stages in when a run has no stage events: all `not_reached`
+  // while it runs, all `done` once it completed. Neither is stage detail.
+  const filled = manifestQ.data?.status === "completed" && rows.every((c) => GLASBOX_RUN_STAGES.every((s) => done(s.id, c)));
+  const hasDetail = touched && !filled;
   const status = failed ? "error" : !runId ? (runsQ.isPending ? "loading" : "none") : manifestQ.data ? "ready" : "loading";
   return {
     status,
@@ -66,7 +71,7 @@ export function useGlasboxRun(taxonomyId: string | undefined, startedRunId: stri
     runStatus: manifestQ.data?.status ?? "running",
     companyCount: manifestQ.data?.company_count ?? null,
     failedCount: manifestQ.data?.failed_count ?? 0,
-    stageCounts: rows.length > 0 ? GLASBOX_RUN_STAGES.map((s) => rows.filter((c) => done(s.id, c)).length) : null,
-    companies: rows.map((c) => ({ id: c.company_id, name: c.name, stages: GLASBOX_RUN_STAGES.map((s) => c.stages[s.id]?.status ?? "not_reached") })),
+    stageCounts: hasDetail ? GLASBOX_RUN_STAGES.map((s) => rows.filter((c) => done(s.id, c)).length) : null,
+    companies: !hasDetail ? [] : rows.map((c) => ({ id: c.company_id, name: c.name, stages: GLASBOX_RUN_STAGES.map((s) => c.stages[s.id]?.status ?? "not_reached") })),
   };
 }

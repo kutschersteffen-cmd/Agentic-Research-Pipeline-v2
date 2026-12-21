@@ -124,6 +124,32 @@ describe("Glasbox from the run", () => {
     expect(screen.queryByText("not_reached")).toBeNull();
   });
 
+  it("shows no stage detail for a completed run whose stages the endpoint filled in as all done", async () => {
+    const all = ["read", "find", "extract", "check", "combine"];
+    progress = { companies: [company("a", ...all), company("b", ...all), company("c", ...all)] };
+    renderLab();
+    fireEvent.click(await screen.findByRole("button", { name: "Glasbox Batch" }));
+    expect(await screen.findByText("No stage detail for this run.")).toBeTruthy();
+    expect(document.querySelector("[data-stage]")).toBeNull();
+  });
+
+  it("shows no stage detail for a running run whose stages the endpoint filled in as not reached", async () => {
+    vi.mocked(api.getRun).mockResolvedValue({ run_id: "run_1", status: "running", company_count: 3, failed_count: 0 } as never);
+    progress = { companies: [company("a"), company("b"), company("c")] };
+    renderLab();
+    fireEvent.click(await screen.findByRole("button", { name: "Glasbox Batch" }));
+    expect(await screen.findByText("No stage detail for this run.")).toBeTruthy();
+    expect(screen.queryByText("not_reached")).toBeNull();
+  });
+
+  it("shows the stages of a completed run that stored real events", async () => {
+    progress = { companies: [company("a", "read", "find", "extract", "check", "combine"), company("b", "read", "find", "extract", "check")] };
+    renderLab();
+    fireEvent.click(await screen.findByRole("button", { name: "Glasbox Batch" }));
+    await screen.findByText("Latest run", { exact: false });
+    expect(document.querySelector('[data-stage="combine"] .val')?.textContent).toBe("1");
+  });
+
   it("has no Advance Stage or Retry Issuer, and nothing on any screen says it is not connected", async () => {
     renderLab();
     fireEvent.click(await screen.findByRole("button", { name: "Glasbox Batch" }));
@@ -202,6 +228,18 @@ describe("Release Schema", () => {
     expect(screen.queryByText("Schema released.")).toBeNull();
     answer();
     expect(await screen.findByText("Schema released.")).toBeTruthy();
+  });
+
+  it("sends one PUT for a double click", async () => {
+    mockPut.mockImplementation(() => new Promise(() => {}));
+    renderLab();
+    await open("Next: ThemeGraph →");
+    fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
+    const button = screen.getByRole("button", { name: "Release Schema" });
+    fireEvent.click(button);
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(button);
+    expect(mockPut).toHaveBeenCalledTimes(1);
   });
 
   it("reads a stored released schema back as Released", async () => {

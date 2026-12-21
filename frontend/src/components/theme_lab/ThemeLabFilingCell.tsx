@@ -26,10 +26,12 @@ export function ThemeLabFilingCell({ companyId, name, readOnly, lookUp }: { comp
       void qc.invalidateQueries({ queryKey: key });
     },
   });
-  const file = listing.data?.documents[0]?.filename ?? basename(listing.data?.registered[0]?.local_path ?? "");
+  const stored = listing.data?.documents ?? [];
+  const file = (stored.find((d) => d.doc_type === ATTACHED_DOC_TYPE) ?? stored[0])?.filename ?? basename(listing.data?.registered[0]?.local_path ?? "");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
       {file && !upload.isError && <span style={{ fontSize: 12 }}>{file}</span>}
+      {!lookUp && !file && <span className="muted" style={{ fontSize: 11 }}>filing not checked</span>}
       <input
         ref={input}
         type="file"

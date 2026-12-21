@@ -92,6 +92,8 @@ export interface ThemeLabBuilderStepsProps {
   onRemoveCustomKpi: (id: string) => void;
   onToggleAddonPreset: (presetId: string) => void;
   onReleaseSchema: () => void;
+  /** A save is running or the workspace has not loaded: Release Schema waits, so one click sends one PUT. */
+  releaseBusy: boolean;
   // Step 3 & 4
   scope: ThemeScope;
   exposure: ThemeExposure;
@@ -166,6 +168,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onRemoveCustomKpi,
     onToggleAddonPreset,
     onReleaseSchema,
+    releaseBusy,
     scope,
     exposure,
     exposureRows,
@@ -837,7 +840,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               ) : (
                 <>
                   {schemaConfig.status !== "Released" && (
-                    <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly || releaseBusy} onClick={onReleaseSchema}>
                       Release Schema
                     </button>
                   )}

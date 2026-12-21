@@ -1177,6 +1177,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     }))
                   }
                   onReleaseSchema={() => saveMut.mutate(true)}
+                  releaseBusy={saveMut.isPending || workspaceQ.isPending}
                   scope={scope}
                   exposure={exposure}
                   exposureRows={exposureRows}
