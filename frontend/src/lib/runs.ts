@@ -20,7 +20,7 @@ export const decisionRunType = (r: RunManifest): string =>
 
 const RESUMABLE_STATUSES = new Set(["failed", "partially_completed", "cancelled"]);
 
-export const NEEDS_ATTENTION_DAYS = 14;
+const NEEDS_ATTENTION_DAYS = 14;
 
 export const canResumeRun = (runType: string, status: string): boolean =>
   RESUMABLE_RUN_TYPES.has(runType) && RESUMABLE_STATUSES.has(status);

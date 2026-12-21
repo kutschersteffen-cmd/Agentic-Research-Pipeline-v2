@@ -15,7 +15,7 @@ export interface Step {
   answer: unknown;
 }
 
-export interface WalkthroughParams { runId?: string; companyId?: string; item?: string; periodEnd?: string; basis?: string }
+interface WalkthroughParams { runId?: string; companyId?: string; item?: string; periodEnd?: string; basis?: string }
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});

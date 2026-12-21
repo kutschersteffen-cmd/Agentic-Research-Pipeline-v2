@@ -9,7 +9,7 @@ const TYPES = ["letter", "email", "call", "meeting"];
 const CATEGORIES = ["overclaiming", "unsupported_claim", "regulated_term", "legal_risk", "other"];
 
 /** The text with every flagged phrase marked; the text itself is never changed. */
-export function FlaggedText({ text, flags }: { text: string; flags: StyleFlag[] }) {
+function FlaggedText({ text, flags }: { text: string; flags: StyleFlag[] }) {
   const parts: React.ReactNode[] = [];
   let at = 0;
   flags.forEach((f, i) => {
