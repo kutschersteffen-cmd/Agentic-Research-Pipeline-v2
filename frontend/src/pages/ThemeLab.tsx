@@ -18,8 +18,8 @@ import { useMe } from "../lib/reviewer";
 import { useThemeReview } from "../lib/useThemeReview";
 import { useGlasboxRun } from "../lib/useGlasboxRun";
 import { useReview } from "../components/ThemeGraphReview";
-import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
-import { flaggedFirst, latestThemes, type OverrideLogEntry } from "../lib/themeLab";
+import { exposureTableRows, useThemeBoms, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
+import { flaggedFirst, latestThemes, readStoredDataRules, storedDataRules, type OverrideLogEntry } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
   ThemeLabLeftPane,
@@ -68,14 +68,6 @@ function parseCandidateParam(): string | null {
   return new URLSearchParams(hash.slice(qIdx + 1)).get("candidate");
 }
 
-const DEFAULT_ACTIVITY_RULES: ActivityScopeRule[] = [
-  { id: "act_in_1", label: "PEM & Alkaline Electrolysers", kind: "include", rationale: "Core green hydrogen stack manufacturing (EU Taxonomy 3.2)." },
-  { id: "act_in_2", label: "Hydrogen Liquefaction & Storage", kind: "include", rationale: "Dedicated transport, pipelines, and salt-cavern storage." },
-  { id: "act_in_3", label: "PGM Catalyst Coating", kind: "include", rationale: "Critical upstream iridium/platinum anode bottleneck." },
-  { id: "act_ex_1", label: "Unabated Grey Hydrogen (SMR)", kind: "exclude", rationale: "Excluded under EU Taxonomy 3.10 (>3 tCO2e/tH2)." },
-  { id: "act_ex_2", label: "Coal Gasification", kind: "exclude", rationale: "High lifecycle GHG intensity; out of scope." },
-];
-
 const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
   funnelParams: DEFAULT_FUNNEL_PARAMS,
   stdFields: DEFAULT_STD_FIELDS,
@@ -85,16 +77,22 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
-const SCREEN_SEGMENTS: WorkbenchScreen[] = ["glasbox", "review", "portfolio"];
+const SCREENS: WorkbenchScreen[] = ["overview", "builder", "research", "glasbox", "review", "portfolio"];
 
-/** The workbench screen an address names: `#/rdLab`, `/builder/<1-4>`, `/research/<1-5>`, `/glasbox`, `/review`, `/portfolio`. */
-function parseThemeLabPath(pathname: string): { screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+/** Where an address points: `#/rdLab?theme=<taxonomy_id>&screen=<overview|builder|research|glasbox|review|portfolio>&step=<n>`. Older links
+ * carry the screen and step in the path (`#/rdLab/builder/2`) and no theme; they still open the same place. */
+function parseThemeLabAddress(pathname: string, search: string): { theme: string; screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+  const query = new URLSearchParams(search);
   const [, , seg, num] = pathname.split("/");
-  const n = Number(num);
-  if (seg === "builder") return { screen: "builder", builderStep: (n >= 1 && n <= 4 ? n : 1) as BuilderStep, researchStep: 1 };
-  if (seg === "research") return { screen: "research", builderStep: 1, researchStep: (n >= 1 && n <= 5 ? n : 1) as ResearchStepNum };
-  const screen = SCREEN_SEGMENTS.find((x) => x === seg) ?? "overview";
-  return { screen, builderStep: 1, researchStep: 1 };
+  const named = query.get("screen") ?? seg;
+  const screen = SCREENS.find((x) => x === named) ?? "overview";
+  const n = Number(query.has("screen") ? query.get("step") : num);
+  return {
+    theme: query.get("theme") ?? "",
+    screen,
+    builderStep: (screen === "builder" && n >= 1 && n <= 4 ? n : 1) as BuilderStep,
+    researchStep: (screen === "research" && n >= 1 && n <= 5 ? n : 1) as ResearchStepNum,
+  };
 }
 
 /** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
@@ -122,8 +120,11 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   });
 
   const themes = useMemo(() => latestThemes(taxonomiesQ.data ?? []), [taxonomiesQ.data]);
-  const [selectedThemeId, setSelectedThemeId] = useState<string>("");
-  const activeTheme = themes.find((t) => t.taxonomy_id === selectedThemeId) ?? themes[0] ?? null;
+  // The theme, screen and step are the address, so a reload, Back and a shared link open the same place.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { theme: addressTheme, screen, builderStep, researchStep } = parseThemeLabAddress(location.pathname, location.search);
+  const activeTheme = themes.find((t) => t.taxonomy_id === addressTheme) ?? themes[0] ?? null;
 
   const workspaceQ = useQuery({
     queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id],
@@ -139,16 +140,17 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphQ = useThemeGraph(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
 
   // Navigation & shell state
-  // Screen and step are the address (`#/rdLab/builder/2`), so a reload or a shared link opens the same place (spec workbench-shell 3.5).
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { screen, builderStep, researchStep } = parseThemeLabPath(location.pathname);
   const lastStep = useRef({ builder: 1, research: 1 });
   if (screen === "builder") lastStep.current.builder = builderStep;
   if (screen === "research") lastStep.current.research = researchStep;
-  const goTo = useStableCallback((to: WorkbenchScreen, step?: number) => {
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number, theme?: string) => {
     const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
-    navigate(to === "overview" ? "/rdLab" : n === undefined ? `/rdLab/${to}` : `/rdLab/${to}/${n}`);
+    const query = new URLSearchParams();
+    const id = theme ?? activeTheme?.taxonomy_id;
+    if (id) query.set("theme", id);
+    query.set("screen", to);
+    if (n !== undefined) query.set("step", String(n));
+    navigate(`/rdLab?${query}`);
   });
   const setScreen = (to: WorkbenchScreen) => goTo(to);
   const setBuilderStep = (n: number) => goTo("builder", n);
@@ -202,10 +204,11 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [dataRules, setDataRules] = useState<StandardizedDataRule[]>([]);
   const [granularGraphRuleActive, setGranularGraphRuleActive] = useState(true);
   const [authoritySources, setAuthoritySources] = useState<AuthoritySourceItem[]>([]);
-  const [thesis, setThesis] = useState(
-    "Focus on commercial-scale green hydrogen electrolyser OEMs, critical PGM catalyst enablers, and dedicated liquefaction/pipeline infrastructure.",
-  );
-  const [activityRules, setActivityRules] = useState<ActivityScopeRule[]>(DEFAULT_ACTIVITY_RULES);
+  // The Granular rule and the rules Step 1 cannot edit, as the workspace stored them; a save writes them back.
+  const [storedGranular, setStoredGranular] = useState<Record<string, unknown> | null>(null);
+  const [otherDataRules, setOtherDataRules] = useState<Record<string, unknown>[]>([]);
+  const [thesis, setThesis] = useState("");
+  const [activityRules, setActivityRules] = useState<ActivityScopeRule[]>([]);
 
   // Step 2 graph & schema state
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -234,7 +237,17 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     setMcapMin(ws.market_cap_min_usd_m != null ? String(ws.market_cap_min_usd_m) : "");
     setMcapMax(ws.market_cap_max_usd_m != null ? String(ws.market_cap_max_usd_m) : "");
     if (typeof ws.reuse_cached_filings === "boolean") setReuseCachedFilings(ws.reuse_cached_filings);
-    if (typeof ws.thesis_text === "string" && ws.thesis_text) setThesis(ws.thesis_text);
+    setThesis(typeof ws.thesis_text === "string" ? ws.thesis_text : "");
+    const stored = readStoredDataRules(ws.data_rules);
+    setDataRules(stored.rules);
+    setStoredGranular(stored.granular);
+    setGranularGraphRuleActive(stored.granular ? stored.granular.enabled !== false : true);
+    setOtherDataRules(stored.other);
+    const labels = (x: unknown) => (Array.isArray(x) ? x.filter((l): l is string => typeof l === "string") : []);
+    setActivityRules([
+      ...labels(ws.inclusion_rules).map((label, i): ActivityScopeRule => ({ id: `act_in_${i}`, label, kind: "include", rationale: "" })),
+      ...labels(ws.exclusion_rules).map((label, i): ActivityScopeRule => ({ id: `act_ex_${i}`, label, kind: "exclude", rationale: "" })),
+    ]);
     setScopeOverrides(ws.scope_overrides && typeof ws.scope_overrides === "object" ? (ws.scope_overrides as Record<string, "in" | "out">) : {});
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
@@ -284,6 +297,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       : null,
   });
   const exposure = useThemeExposure(activeTheme?.taxonomy_id);
+  const boms = useThemeBoms(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
   const overrideLog = useMemo(
     () => (workspaceQ.data?.override_log ?? []) as OverrideLogEntry[],
     [workspaceQ.data?.override_log],
@@ -360,7 +374,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             universe_source_id: selectedUniverseId || null,
             inclusion_rules: activityRules.filter((r) => r.kind === "include").map((r) => r.label),
             exclusion_rules: activityRules.filter((r) => r.kind === "exclude").map((r) => r.label),
-            data_rules: dataRules as unknown as Array<Record<string, unknown>>,
+            data_rules: storedDataRules(dataRules, { raw: storedGranular, active: granularGraphRuleActive }, otherDataRules),
             lifecycle_state: ws?.lifecycle_state ?? "draft",
             taxonomy_version: activeTheme.version,
             reuse_cached_filings: reuseCachedFilings,
@@ -659,7 +673,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               className="tl-pd-select"
               style={{ width: "auto", minWidth: 200, maxWidth: 260, fontWeight: 600 }}
               value={activeTheme?.taxonomy_id ?? ""}
-              onChange={(e) => setSelectedThemeId(e.target.value)}
+              onChange={(e) => goTo(screen, undefined, e.target.value)}
             >
               {themes.length === 0 ? (
                 <option value="">Clean Hydrogen Economy (v1)</option>
@@ -834,8 +848,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               key={t.taxonomy_id}
                               className={`click${isSelected ? " sel" : ""}`}
                               onClick={() => {
-                                setSelectedThemeId(t.taxonomy_id);
-                                goTo("builder", 1);
+                                goTo("builder", 1, t.taxonomy_id);
                               }}
                             >
                               <td>
@@ -861,8 +874,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   type="button"
                                   className="tl-pd-btn"
                                   onClick={() => {
-                                    setSelectedThemeId(t.taxonomy_id);
-                                    goTo("builder", 1);
+                                    goTo("builder", 1, t.taxonomy_id);
                                   }}
                                 >
                                   Builder →
@@ -1215,6 +1227,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   readOnly={readOnly}
                   exposure={exposure}
                   exposureRows={exposureRows}
+                  boms={boms}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);

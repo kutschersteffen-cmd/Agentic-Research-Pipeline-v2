@@ -9959,7 +9959,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read */
+        /**
+         * Read
+         * @description The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`).
+         */
         get: operations["read_api_theme_graph__taxonomy_id___version__get"];
         put?: never;
         post?: never;
