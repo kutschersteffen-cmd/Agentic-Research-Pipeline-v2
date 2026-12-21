@@ -424,6 +424,24 @@ def test_the_desk_scope_keeps_the_universe_id(client, llm, pg, monkeypatch):  # 
     assert scopes == ["RWE"]
 
 
+def test_a_company_uuid_reaches_the_desk_scope_as_its_desk_key(client, llm, pg, monkeypatch):  # agent check F4
+    from types import SimpleNamespace
+
+    from arp.api.routers import desk
+
+    uuid_ = _company_with_universe_alias(pg)
+
+    async def fake_post_turn(chat_id, body, user):
+        return SimpleNamespace(turn_id=7)
+
+    monkeypatch.setattr(desk, "post_turn", fake_post_turn)
+    llm.routings = [routing("documents")]
+    turn = ask(client, context={"workspace": "data_hub", "company_id": uuid_}).json()
+    assert (turn["status"], turn["desk_turn_id"]) == ("running", 7)
+    with Session(get_engine(pg)) as s:
+        assert s.execute(text("SELECT ref FROM desk_scope WHERE chat_id = :c"), {"c": turn["desk_chat_id"]}).scalars().all() == ["RWE"]
+
+
 def test_the_stored_turn_keeps_the_universe_id(client, llm, pg, monkeypatch):  # AC-36
     _company_with_universe_alias(pg)
     _capture_facts(monkeypatch)

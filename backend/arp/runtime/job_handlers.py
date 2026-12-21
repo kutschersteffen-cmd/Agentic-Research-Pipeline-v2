@@ -40,7 +40,7 @@ from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
-from arp.orchestration.plan_planner import PlanRejected, check_sources, current_planner_context, draft_plan
+from arp.orchestration.plan_planner import PlanRejected, check_sources, current_planner_context, draft_plan, unknown_schemas
 from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.resume import NotResumable
 from arp.platform.llm.base import LLMClient
@@ -409,7 +409,8 @@ async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skil
         context += skill.prompt_block()
     try:
         plan_id = await draft_plan(question, llm, store, context,
-                                   check=lambda steps: [*check_sources(steps), *_steps_outside_skill(steps, skill)])
+                                   check=lambda steps: [*check_sources(steps), *unknown_schemas(steps),
+                                                         *_steps_outside_skill(steps, skill)])
     except PlanRejected as exc:
         return agent_turns.failed(str(exc))
     except NotConfigured:
