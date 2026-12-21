@@ -119,7 +119,7 @@ def _flow_row(rs, pg, tmp_path, company):
     flow = ArgusFlow(flow_id="f", created_at="t", updated_at="t", started_by="u", started_by_name="U", companies=[company])
     with Session(engine(pg)) as session:
         [row] = flow_rows(flow, session=session, run_store=rs, content_store=Docs(), xbrl_store=XbrlStore(tmp_path / "xbrl"),
-                          idmap=IdentifierMapStore(tmp_path / "idmap.jsonl"), principal=PRINCIPAL, documents_dir=tmp_path / "d")
+                          idmap=IdentifierMapStore(pg), principal=PRINCIPAL, documents_dir=tmp_path / "d")
     return row.extracted_before
 
 

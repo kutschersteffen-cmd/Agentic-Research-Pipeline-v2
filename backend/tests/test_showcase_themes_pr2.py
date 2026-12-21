@@ -47,7 +47,7 @@ async def test_emerging_run_records_cost_and_model(tmp_path, monkeypatch, pg):  
     run_id = create_emerging_themes_run(run_store, companies, "manual")
     await execute_emerging_themes_run(run_id, companies, llm=llm, sources=[_FixedMentionSource(_mentions())],
                                       settings=settings, run_store=run_store,
-                                      topic_store=TopicStateStore(tmp_path / "topics"))
+                                      topic_store=TopicStateStore(pg))
     manifest = run_store.load_manifest(run_id)
     assert len(llm.calls) == 7
     assert manifest.estimated_cost_usd == 3.0 * len(llm.calls)

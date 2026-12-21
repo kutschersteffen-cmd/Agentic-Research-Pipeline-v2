@@ -7,8 +7,8 @@ from arp.storage.identifier_map import IdentifierMapStore
 LEI_X = "5493001KJTIIGC8Y1R12"
 
 
-def test_expired_mapping_ignored(tmp_path):
-    store = IdentifierMapStore(tmp_path / "map.jsonl")
+def test_expired_mapping_ignored(tmp_path, pg):
+    store = IdentifierMapStore(pg)
     store.add(IdentifierMap(issuer_key=LEI_X, scheme="CIK", value="1", valid_to="2020-01-01"))
     store.add(IdentifierMap(issuer_key="B", scheme="CIK", value="1", valid_from="2020-01-01", valid_to="2020-06-01"))
 
@@ -18,8 +18,8 @@ def test_expired_mapping_ignored(tmp_path):
     assert apply_identifier_rules(CompanyRef(company_id="c", name="C", cik="1"), store).rule == MatchRule.SUPPLIED
 
 
-def test_missing_map_file_is_empty_and_isin_normalised(tmp_path):
-    store = IdentifierMapStore(tmp_path / "none.jsonl")
+def test_missing_map_file_is_empty_and_isin_normalised(tmp_path, pg):
+    store = IdentifierMapStore(pg)
     assert store.resolve("ISIN", "us0378331005") == []
     store.add(IdentifierMap(issuer_key=LEI_X, scheme="ISIN", value="US0378331005"))
     assert store.resolve("ISIN", "us03783 31005") == [LEI_X]
@@ -43,8 +43,8 @@ def test_old_identity_result_loads():
     assert result.verdict == IdentityVerdict.RESOLVED
 
 
-def test_isin_resolves_and_cik_is_tried_first(tmp_path):
-    store = IdentifierMapStore(tmp_path / "map.jsonl")
+def test_isin_resolves_and_cik_is_tried_first(tmp_path, pg):
+    store = IdentifierMapStore(pg)
     store.add(IdentifierMap(issuer_key="A", scheme="ISIN", value="US0378331005"))
     isin_only = CompanyRef(company_id="c", name="C", isin="US0378331005")
     assert apply_identifier_rules(isin_only, store).issuer_key == "A"

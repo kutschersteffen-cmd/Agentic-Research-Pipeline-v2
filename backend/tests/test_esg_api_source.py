@@ -86,28 +86,28 @@ def test_empty_file_is_rejected_and_records_failed_load(store):
         assert latest_load(store, "esg", "default", MONTH).status == "failed"
 
 
-def _ingest(tmp_path, store):
+def _ingest(tmp_path, pg, store):
     v = validate([{"_row": 2, "isin": "US0378331005", "weight": 100, "market_value": 1, "currency": "EUR"}],
                  kind="index", as_of="2026-10-31", today=date(2027, 1, 31))
     return ingest(store, v, kind="index", holder_id="IX1", as_of="2026-10-31", source="file", source_ref="f.csv",
-                  principal=None, override_reason=None, idmap=IdentifierMapStore(tmp_path / "id.jsonl"))
+                  principal=None, override_reason=None, idmap=IdentifierMapStore(pg))
 
 
-def test_holdings_ingest_records_load_and_unchanged_reingest_keeps_ok(tmp_path):
+def test_holdings_ingest_records_load_and_unchanged_reingest_keeps_ok(tmp_path, pg):
     store = PortfolioStore(tmp_path / "pf")
-    assert _ingest(tmp_path, store).status == "written"
+    assert _ingest(tmp_path, pg, store).status == "written"
     first = latest_load(store, "holdings", "IX1", "2026-10")
     assert first.status == "ok" and first.content_hash
-    assert _ingest(tmp_path, store).status == "unchanged"
+    assert _ingest(tmp_path, pg, store).status == "unchanged"
     assert latest_load(store, "holdings", "IX1", "2026-10").status == "ok"
 
 
-def test_holdings_validation_failure_records_failed_load(tmp_path):
+def test_holdings_validation_failure_records_failed_load(tmp_path, pg):
     store = PortfolioStore(tmp_path / "pf")
     v = validate([{"_row": 2, "isin": "bad", "weight": 100}], kind="index", as_of="2026-10-31", today=date(2027, 1, 31))
     with pytest.raises(IntakeError):
         ingest(store, v, kind="index", holder_id="IX1", as_of="2026-10-31", source="file", source_ref=None, principal=None,
-               override_reason=None, idmap=IdentifierMapStore(tmp_path / "id.jsonl"))
+               override_reason=None, idmap=IdentifierMapStore(pg))
     assert latest_load(store, "holdings", "IX1", "2026-10").status == "failed"
 
 

@@ -159,37 +159,43 @@ def _write(path, doc) -> None:
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def _snapshot(tdir, store) -> dict:
-    files = {str(p): p.read_bytes() for p in sorted(tdir.rglob("*")) if p.is_file()}
-    return {"files": files, "rules": {k: v.model_dump() for k, v in store.list_link_rules().items()}}
+def _versions(dsn):
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    return JsonDocumentRepo(dsn, "taxonomy_versions")
 
 
-def _install(tmp_path, monkeypatch, store):
-    tdir = tmp_path / "taxonomies"
-    (tdir / "t1").mkdir(parents=True)
-    _write(tdir / "t1" / "v1.json", _doc(1, status="ratified", ratified_by="bob", ratified_at="2026-01-01T00:00:00Z"))
-    _write(tdir / "t1" / "v2.json", _doc(2, based_on_version=1))
-    (tdir / "t1" / "latest.json").write_text('{"version": 2}')
-    (tdir / "t1" / "notes.txt").write_text("core_isic_codes stray")
-    monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(tdir))
+def _snapshot(dsn, store) -> dict:
+    docs = dict(_versions(dsn).list_items())
+    return {"docs": docs, "rules": {k: v.model_dump() for k, v in store.list_link_rules().items()}}
+
+
+def _install(tmp_path, pg, monkeypatch, store):
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    versions = _versions(pg)
+    versions.put("t1:v1", _doc(1, status="ratified", ratified_by="bob", ratified_at="2026-01-01T00:00:00Z"))
+    versions.put("t1:v2", _doc(2, based_on_version=1))
+    JsonDocumentRepo(pg, "taxonomy_latest").put("t1", {"latest_version": 2})
+    monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(pg))
     monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [store])
     store.save_link_rule("company:c1", LinkRule(**C1))
     store.save_link_rule("company:c2", LinkRule(**C2))
-    return tdir
+    return pg
 
 
 @pytest.fixture
-def m(tmp_path, monkeypatch):
+def m(tmp_path, monkeypatch, pg):
     store = PortfolioStore(tmp_path / "pf")
-    return _install(tmp_path, monkeypatch, store), store
+    return _install(tmp_path, pg, monkeypatch, store), store
 
 
 def _run(*args):
     return runner.invoke(app, ["io", "migrate-exiobase", *args])
 
 
-def _load(tdir, n):
-    return json.loads((tdir / "t1" / f"v{n}.json").read_text())
+def _load(dsn, n):
+    return _versions(dsn).get(f"t1:v{n}")
 
 
 def test_taxonomies_converted(m):  # AC-1, 2, 3, 55, 56, 57
@@ -205,7 +211,7 @@ def test_taxonomies_converted(m):  # AC-1, 2, 3, 55, 56, 57
     assert v1["theme"]["activities"][0]["standards_mapping"] == {"unmapped_sectors": S("B07")}
     v2 = _load(tdir, 2)
     assert (v2["version"], v2["based_on_version"]) == (2, 1)
-    assert not (tdir / "t1" / "v3.json").exists()
+    assert _versions(tdir).get("t1:v3") is None
 
 
 def test_links_converted_and_stdout(m):  # AC-4, 5, 6
@@ -250,10 +256,10 @@ def test_unknown_code_in_taxonomy_names_version(m):
     tdir, store = m
     d = _doc(2, based_on_version=1)
     d["theme"]["activities"][0]["core_isic_codes"] = ["ZZZ"]
-    _write(tdir / "t1" / "v2.json", d)
+    _versions(tdir).put("t1:v2", d)
     res = _run()
     assert res.exit_code == 1 and res.stderr == "unknown ICIO code 'ZZZ' in taxonomy t1 v2\n"
-    assert "core_isic_codes" in (tdir / "t1" / "v1.json").read_text()
+    assert "core_isic_codes" in json.dumps(_load(tdir, 1))
 
 
 def test_file_mode(m, tmp_path):  # AC-11, 60, 61, 12, 13
@@ -268,21 +274,23 @@ def test_file_mode(m, tmp_path):  # AC-11, 60, 61, 12, 13
     assert _snapshot(tdir, store) == snap
     # AC-13: a copy of unmigrated v1 ends byte-identical to what the full run writes
     copy_v1 = tmp_path / "v1.json"
-    copy_v1.write_bytes((tdir / "t1" / "v1.json").read_bytes())
+    _write(copy_v1, _load(tdir, 1))
     assert _run("--file", str(copy_v1)).exit_code == 0
     _run()
-    assert copy_v1.read_bytes() == (tdir / "t1" / "v1.json").read_bytes()
+    assert json.loads(copy_v1.read_text()) == _load(tdir, 1)
 
 
-def test_latest_and_stray_files_untouched(m):  # Review Focus 3
+def test_latest_pointer_and_other_documents_untouched(m):  # Review Focus 3
+    from arp.db.json_document_repo import JsonDocumentRepo
+
     tdir, _ = m
     _run()
-    assert (tdir / "t1" / "latest.json").read_text() == '{"version": 2}'
-    assert (tdir / "t1" / "notes.txt").read_text() == "core_isic_codes stray"
+    assert JsonDocumentRepo(tdir, "taxonomy_latest").get("t1") == {"latest_version": 2}
+    assert sorted(k for k, _ in _versions(tdir).list_items()) == ["t1:v1", "t1:v2"]
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_postgres_store(tmp_path, monkeypatch):  # AC-58
+def test_postgres_store(tmp_path, monkeypatch, pg):  # AC-58
     from arp.db.migrations import upgrade_head
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
     from tests.postgres_helpers import reset_postgres_tables
@@ -291,7 +299,7 @@ def test_postgres_store(tmp_path, monkeypatch):  # AC-58
     reset_postgres_tables(DSN)
     try:
         store = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
-        _install(tmp_path, monkeypatch, store)
+        _install(tmp_path, pg, monkeypatch, store)
         assert _run().exit_code == 0
         assert store.get_link_rule("company:c1").parts == [{"sectors": S("B07"), "share": 0.4}, {"sectors": S("D_GEN_REN"), "share": 0.6}]
     finally:
@@ -316,7 +324,7 @@ def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
         versions_repo.put("t1:v2", _valid_taxonomy_doc("t1", 2, based_on_version=1))
         latest_repo.put("t1", {"latest_version": 2})
 
-        pg_store = TaxonomyStore(tmp_path / "empty_tdir", dsn=DSN)
+        pg_store = TaxonomyStore(DSN)
         pf_store = PortfolioStore(tmp_path / "empty_pf")
         monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: pg_store)
         monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
@@ -365,12 +373,9 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
     upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
-        tdir = tmp_path / "taxonomies"
-        (tdir / "t_file").mkdir(parents=True)
-        _write(tdir / "t_file" / "v1.json", _doc(1, taxonomy_id="t_file"))
-        file_before = (tdir / "t_file" / "v1.json").read_bytes()
-
         versions_repo = JsonDocumentRepo(DSN, "taxonomy_versions")
+        versions_repo.put("t_ok:v1", _valid_taxonomy_doc("t_ok", 1))
+        ok_before = versions_repo.get_with_version("t_ok:v1")
         versions_repo.put("t_pg:v1", _valid_taxonomy_doc("t_pg", 1))
         bad_v2 = _valid_taxonomy_doc("t_pg", 2, based_on_version=1)
         bad_v2["theme"]["activities"][0]["core_isic_codes"] = ["ZZZ"]
@@ -379,13 +384,13 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
         pf_store = PortfolioStore(tmp_path / "pf")
         pf_store.save_link_rule("company:c1", LinkRule(**C1))
 
-        monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(tdir, dsn=DSN))
+        monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(DSN))
         monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
 
         res = _run()
         assert res.exit_code == 1
         assert res.stderr == "unknown ICIO code 'ZZZ' in taxonomy t_pg v2\n"
-        assert (tdir / "t_file" / "v1.json").read_bytes() == file_before
+        assert versions_repo.get_with_version("t_ok:v1") == ok_before
         pg_v1, pg_ver = versions_repo.get_with_version("t_pg:v1")
         assert pg_ver == 1 and "core_isic_codes" in pg_v1["theme"]["activities"][0]
         assert pf_store.get_link_rule("company:c1").parts == C1["parts"]
@@ -394,7 +399,7 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_dual_mode_file_and_postgres_taxonomies_both_migrated(tmp_path, monkeypatch):
+def test_every_taxonomy_row_is_migrated_including_a_custom_key(tmp_path, monkeypatch):
     from arp.db.json_document_repo import JsonDocumentRepo
     from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
@@ -402,26 +407,23 @@ def test_dual_mode_file_and_postgres_taxonomies_both_migrated(tmp_path, monkeypa
     upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
-        tdir = tmp_path / "taxonomies"
-        (tdir / "t_file").mkdir(parents=True)
-        _write(tdir / "t_file" / "v1.json", _doc(1, taxonomy_id="t_file"))
-
         versions_repo = JsonDocumentRepo(DSN, "taxonomy_versions")
+        versions_repo.put("t_other:v1", _doc(1, taxonomy_id="t_other"))
         versions_repo.put("t_pg:v1", _valid_taxonomy_doc("t_pg", 1))
         versions_repo.put("custom_key", _valid_taxonomy_doc("custom_key", 1))
 
         pf_store = PortfolioStore(tmp_path / "pf")
-        monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(tdir, dsn=DSN))
+        monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(DSN))
         monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
 
         res = _run()
         assert res.exit_code == 0
         lines = res.stdout.splitlines()
-        assert "taxonomy t_file v1" in lines
+        assert "taxonomy t_other v1" in lines
         assert "taxonomy t_pg v1" in lines
         assert "taxonomy custom_key" in lines
         assert lines[-1] == "3 changed"
-        assert json.loads((tdir / "t_file" / "v1.json").read_text())["theme"]["activities"][0]["core_sectors"] == S("B07")
+        assert versions_repo.get("t_other:v1")["theme"]["activities"][0]["core_sectors"] == S("B07")
         assert versions_repo.get("t_pg:v1")["theme"]["activities"][0]["core_sectors"] == S("B07")
     finally:
         reset_postgres_tables(DSN)
@@ -500,16 +502,14 @@ def test_file_mode_non_object_json(m, tmp_path):
     assert f.read_text() == "[1, 2]"
 
 
-def _env_file_store(tmp_path, monkeypatch):
-    """Config through env only (no patched internals): a taxonomy and link rule c1 in ARP_PORTFOLIOS_DIR's file store."""
+def _env_store(tmp_path, monkeypatch, dsn):
+    """Config through env only (no patched internals): a taxonomy in Postgres and link rule c1 in ARP_PORTFOLIOS_DIR."""
     from arp.config import get_settings
 
-    tdir = tmp_path / "taxonomies"
-    (tdir / "t1").mkdir(parents=True)
-    _write(tdir / "t1" / "v1.json", _doc(1))
+    if dsn:
+        _versions(dsn).put("t1:v1", _doc(1))
     store = PortfolioStore(tmp_path / "pf")
     store.save_link_rule("company:c1", LinkRule(**C1))
-    monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tdir))
     monkeypatch.setenv("ARP_PORTFOLIOS_DIR", str(tmp_path / "pf"))
     get_settings.cache_clear()
     return store
@@ -522,29 +522,23 @@ def _assert_env_run(store):
     assert store.get_link_rule("company:c1").parts == [{"sectors": S("B07"), "share": 0.4}, {"sectors": S("D_GEN_REN"), "share": 0.6}]
 
 
-def test_env_file_store_without_postgres(tmp_path, monkeypatch):
+def test_without_postgres_the_command_refuses(tmp_path, monkeypatch):
     monkeypatch.delenv("ARP_POSTGRES_DSN", raising=False)
-    store = _env_file_store(tmp_path, monkeypatch)
+    _env_store(tmp_path, monkeypatch, None)
     try:
-        _assert_env_run(store)
+        result = _run()
+        assert result.exit_code == 1 and "requires a dsn" in result.stderr
     finally:
         from arp.config import get_settings
 
         get_settings.cache_clear()
 
 
-def test_env_file_store_with_whitespace_postgres_dsn(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARP_POSTGRES_DSN", "   ")
-    store = _env_file_store(tmp_path, monkeypatch)
-    try:
-        assert TaxonomyStore(tmp_path / "tax_ws", dsn="   ")._versions_repo is None
-        _assert_env_run(store)
-    finally:
-        from arp.config import get_settings
-
-        get_settings.cache_clear()
+def test_a_blank_postgres_dsn_is_refused_by_the_store():
+    with pytest.raises(ValueError, match="requires a dsn"):
+        TaxonomyStore("   ")
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_env_file_store_with_postgres_configured(pg, tmp_path, monkeypatch):  # spec: "Postgres or file"
-    _assert_env_run(_env_file_store(tmp_path, monkeypatch))
+def test_env_store_with_postgres_configured(pg, tmp_path, monkeypatch):
+    _assert_env_run(_env_store(tmp_path, monkeypatch, pg))

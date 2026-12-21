@@ -326,7 +326,7 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
         command.downgrade(alembic_config(pg), BASELINE_REV)
         assert current_revision(pg) == BASELINE_REV
         with engine.connect() as conn:
-            assert M2_TABLES <= set(inspect(conn).get_table_names())
+            assert set(inspect(conn).get_table_names()) >= M2_TABLES
 
         # Re-upgrade back to head recreates all 3 tables cleanly with zero drift.
         upgrade_head(pg)
@@ -553,7 +553,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         assert schema_report(pg)["drift"] == []
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
-            assert SANDBOX_TABLES <= set(inspect(conn).get_table_names())  # in the baseline, so 0006 keeps them
+            assert set(inspect(conn).get_table_names()) >= SANDBOX_TABLES  # in the baseline, so 0006 keeps them
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
     finally:

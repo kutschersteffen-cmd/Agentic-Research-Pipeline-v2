@@ -40,7 +40,7 @@ PUBLISHED = "2026-12-02T09:00:00Z"
 
 @pytest.fixture
 def taxonomies(pg, tmp_path, monkeypatch):
-    store = TaxonomyStore(tmp_path / "tax", dsn=pg)
+    store = TaxonomyStore(pg)
     monkeypatch.setattr("arp.cli.theme_catalog._taxonomy_store", lambda: store)
     monkeypatch.setattr("arp.cli.theme_tracking._taxonomy_store", lambda: store)
     monkeypatch.setattr(SignalStore, "_embed", lambda self, rows: None)

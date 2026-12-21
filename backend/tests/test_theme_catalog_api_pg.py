@@ -22,7 +22,7 @@ SECTORS = sorted(exiobase_sector_codes())
 
 @pytest.fixture
 def api(pg, tmp_path):
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     app.dependency_overrides[deps.get_taxonomy_store] = lambda: store  # signed in as PRINCIPAL by the autouse fixture
     yield TestClient(app), store
     app.dependency_overrides.pop(deps.get_taxonomy_store)

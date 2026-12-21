@@ -98,18 +98,14 @@ def _import_selection(pg, root, lines):
 
 def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog, pg):
     # AC-22 (a selection file is read once, by `arp stewardship import-files`)
-    programmes = ProgrammeLog(tmp_path)
+    programmes = ProgrammeLog(pg)
     good_programme = {"event": "proposed", "programme_id": "climate", "issuer_id": "A", "by": "u", "at": "t"}
-    for path, good, damaged in (
-        (programmes.path, good_programme, {k: v for k, v in good_programme.items() if k != "issuer_id"}),
-    ):
-        path.parent.mkdir(parents=True)
-        path.write_text("not json\n" + json.dumps(good) + "\n" + json.dumps(damaged) + "\n")
+    damaged = {k: v for k, v in good_programme.items() if k != "issuer_id"}
+    LogRows(pg, "stewardship_programmes").append(good_programme, damaged)  # a row is JSON already: only a missing key can damage it
     with caplog.at_level(logging.WARNING):
         for _ in range(2):
             assert [m["issuer_id"] for m in programmes.programme("climate")["members"]] == ["A"]
-    warnings = sorted(r.getMessage() for r in caplog.records if r.levelno == logging.WARNING)
-    assert warnings == [f"Skipped damaged line 3 in {programmes.path}"]
+    assert LogRows(pg, "stewardship_programmes").rows() == [good_programme, damaged]  # kept as written, skipped by the fold
     good_selection = {"event": "added", "issuer_id": "A", "by": "u", "at": "t", "weights_version": 0}
     caplog.clear()
     with caplog.at_level(logging.WARNING):
@@ -119,14 +115,14 @@ def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog, pg):
     assert skipped == [f"Skipped damaged line 3 in {tmp_path / 'sel' / 'selection' / Q / 'house.jsonl'}"]
 
 
-def test_parallel_programme_creates_in_two_processes(tmp_path):
+def test_parallel_programme_creates_in_two_processes(tmp_path, pg):
     # AC-23
     names = [f"Programme {n}" for n in range(50)]
     script = (
-        "from pathlib import Path; from arp.stewardship.programmes import ProgrammeLog\n"
-        f"log = ProgrammeLog(Path({str(tmp_path)!r}))\n"
-        "import time; write = ProgrammeLog._write\n"  # 5 ms between reading the log and appending: a lock must cover that
-        "ProgrammeLog._write = lambda self, *args: time.sleep(0.005) or write(self, *args)\n"
+        "import time; from arp.stewardship import programmes\n"
+        f"log = programmes.ProgrammeLog({pg!r})\n"
+        "stamp = programmes._stamp_events\n"  # 5 ms between reading the log and appending: a lock must cover that
+        "programmes._stamp_events = lambda *args: time.sleep(0.005) or stamp(*args)\n"
         f"for name in {names!r}:\n"
         "    try:\n"
         "        log.create(name, 'u')\n"
@@ -134,7 +130,7 @@ def test_parallel_programme_creates_in_two_processes(tmp_path):
         "        print(exc)\n"
     )
     refused = [line for out in _parallel(script, script) for line in out.splitlines()]
-    created = [e for e in map(json.loads, ProgrammeLog(tmp_path).path.read_text().splitlines()) if e["event"] == "created"]
+    created = [e for e in LogRows(pg, "stewardship_programmes").rows() if e["event"] == "created"]
     assert sorted(e["name"] for e in created) == sorted(names)
     ids = {n: n.lower().replace(" ", "_") for n in names}
     assert sorted(refused) == sorted(
@@ -142,16 +138,16 @@ def test_parallel_programme_creates_in_two_processes(tmp_path):
     )
 
 
-def test_parallel_notes_in_two_processes(tmp_path):
+def test_parallel_notes_in_two_processes(tmp_path, pg):
     # AC-24
     script = (
-        "from pathlib import Path; from arp.stewardship.notes import NoteLog\n"
-        f"log = NoteLog(Path({str(tmp_path)!r}))\n"
+        "from arp.stewardship.notes import NoteLog\n"
+        f"log = NoteLog({pg!r})\n"
         "for n in range(500): log.add('SYN01', 'x' * 1500 + str(n), 'u', 'house')\n"
     )
     _parallel(script, script)
-    log = NoteLog(tmp_path)
-    assert all(json.loads(line) for line in log.path.read_text().splitlines())
+    log = NoteLog(pg)
+    assert all(isinstance(n, dict) for n in log._all_notes())
     assert len(log.notes("SYN01")) == 1000
 
 
@@ -241,16 +237,14 @@ def test_programme_log_skips_damaged_lines(client, root):
 
 def test_a_line_with_a_wrong_typed_key_is_damaged(tmp_path, caplog, pg):
     # review #548 optional 1: such a line made the fold raise (unhashable id, `None.lower()` on the next create)
-    programmes = ProgrammeLog(tmp_path)
-    for path, lines in (
-        (programmes.path, [{"event": "proposed", "programme_id": {"x": 1}, "by": "u", "at": "t", "issuer_id": "S"},
-                           {"event": "created", "programme_id": "p", "name": None, "by": "u", "at": "t"}]),
-    ):  # fmt: skip
-        path.parent.mkdir(parents=True)
-        path.write_text("".join(json.dumps(line) + "\n" for line in lines))
+    programmes = ProgrammeLog(pg)
+    LogRows(pg, "stewardship_programmes").append(
+        {"event": "proposed", "programme_id": {"x": 1}, "by": "u", "at": "t", "issuer_id": "S"},
+        {"event": "created", "programme_id": "p", "name": None, "by": "u", "at": "t"},
+    )
     with caplog.at_level(logging.WARNING):
         assert programmes.create("New", "u")["name"] == "New"
         wrong_typed = {"event": "added", "issuer_id": ["x"], "by": "u", "at": "t", "weights_version": 0}
         assert _import_selection(pg, tmp_path / "sel", [json.dumps(wrong_typed)]) == 0
     assert worklist.SelectionLog(pg).rows(Q) == []
-    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 3
+    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 1

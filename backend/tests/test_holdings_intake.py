@@ -25,7 +25,7 @@ BOB = Principal(user_id="u_bob", name="Bob", role="analyst")
 
 @pytest.fixture
 def env(tmp_path, pg):
-    yield PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(tmp_path / "idmap.jsonl")
+    yield PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
     app.dependency_overrides.pop(get_run_store, None)
     app.dependency_overrides.pop(current_user, None)
 

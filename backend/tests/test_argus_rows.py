@@ -43,7 +43,7 @@ def rows_for(store, pg, tmp_path):
         flow = ArgusFlow(flow_id="f", created_at="t", updated_at="t", started_by="u", started_by_name="U", companies=list(companies))
         with Session(engine(pg)) as session:
             return flow_rows(flow, session=session, run_store=store, content_store=_Docs(docs or {}),
-                             xbrl_store=XbrlStore(tmp_path / "xbrl"), idmap=IdentifierMapStore(tmp_path / "idmap.jsonl"),
+                             xbrl_store=XbrlStore(tmp_path / "xbrl"), idmap=IdentifierMapStore(pg),
                              principal=PRINCIPAL, documents_dir=tmp_path / "docs")
     return rows
 

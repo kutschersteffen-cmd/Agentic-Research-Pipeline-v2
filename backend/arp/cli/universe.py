@@ -57,7 +57,7 @@ def universe_narrow(
     universe: Path = typer.Option(..., help="Company universe CSV or JSON."),
     taxonomy_id: str = typer.Option(..., "--taxonomy", help="The taxonomy whose activity sector codes to keep."),
     taxonomy_version: int = typer.Option(None, "--taxonomy-version", help="Defaults to the latest version."),
-    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="Taxonomy store directory (default: configured)."),
+    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="A folder of taxonomy version files, read only (default: the taxonomy library in Postgres)."),
     out: Path = typer.Option(..., help="Where to write the narrowed universe JSON."),
     keep: list[str] = typer.Option([], "--keep", help="A company_id to keep even if its codes don't match (repeatable)."),
     cases: Path = typer.Option(None, "--cases", help="Exposure golden cases.json: print dropped counts per label."),

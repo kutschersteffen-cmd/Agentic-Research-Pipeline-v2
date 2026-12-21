@@ -51,8 +51,8 @@ def test_score_text_ranks_phrase_above_partial_tokens():
     assert _score_text(["solar"], "solar", [("Coal Mining", 3.0)]) == 0.0
 
 
-def test_search_taxonomies_matches_activities_and_theme_fallback(tmp_path):
-    store = TaxonomyStore(tmp_path / "taxonomies")
+def test_search_taxonomies_matches_activities_and_theme_fallback(tmp_path, pg):
+    store = TaxonomyStore(pg)
     grid = store.create(
         name="Grid Modernisation",
         theme=ThemeDefinition(
@@ -92,8 +92,8 @@ def test_search_taxonomies_matches_activities_and_theme_fallback(tmp_path):
     assert theme_hits[0].link == f"/api/taxonomies/{water.taxonomy_id}"
 
 
-def test_search_taxonomy_only_does_not_require_postgres(tmp_path):
-    store = TaxonomyStore(tmp_path / "taxonomies")
+def test_search_taxonomy_only_does_not_require_postgres(tmp_path, pg):
+    store = TaxonomyStore(pg)
     store.create(
         name="Electrification",
         theme=ThemeDefinition(name="Electrification", description="Electric vehicles and charging.", activities=[]),
@@ -111,8 +111,8 @@ def test_search_taxonomy_only_does_not_require_postgres(tmp_path):
     assert res.hits[0].title == "Electrification"
 
 
-def test_search_documents_without_postgres_raises_not_configured(tmp_path):
-    store = TaxonomyStore(tmp_path / "taxonomies")
+def test_search_documents_without_postgres_raises_not_configured(tmp_path, pg):
+    store = TaxonomyStore(pg)
     with pytest.raises(NotConfigured):
         search(
             q="annual report",
@@ -123,7 +123,7 @@ def test_search_documents_without_postgres_raises_not_configured(tmp_path):
         )
 
 
-def test_search_merges_sorts_and_truncates_across_types(tmp_path, monkeypatch):
+def test_search_merges_sorts_and_truncates_across_types(tmp_path, monkeypatch, pg):
     @contextmanager
     def _fake_tx(_dsn):
         yield object()
@@ -144,7 +144,7 @@ def test_search_merges_sorts_and_truncates_across_types(tmp_path, monkeypatch):
             SearchHit(type=SearchResultType.COMPANY, id="c_mid", title="Mid", score=4.0),
         ],
     )
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     res = search(
         q="x",
         types=[SearchResultType.DOCUMENT, SearchResultType.COMPANY],
@@ -175,7 +175,7 @@ def test_search_postgres_fts_documents_and_companies(tmp_path, pg):
             )
         )
 
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     settings = _settings(tmp_path, postgres_dsn=pg)
 
     doc_res = search(q="Sustainability Report", types=[SearchResultType.DOCUMENT], limit=10, settings=settings, taxonomy_store=store)

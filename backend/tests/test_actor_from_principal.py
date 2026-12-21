@@ -29,7 +29,7 @@ def _client(router, overrides) -> TestClient:
 
 
 def test_taxonomy_ratify_ignores_supplied_ratified_by(pg, tmp_path):  # `pg`: ratify reads the graph queue in Postgres
-    store = TaxonomyStore(tmp_path)
+    store = TaxonomyStore(pg)
     tax = store.create("Electrification", _theme(), DerivationMethod.LLM_DRAFT)
     client = _client(taxonomies, {deps.get_taxonomy_store: lambda: store})
     res = client.post(f"/api/taxonomies/{tax.taxonomy_id}/ratify", json={"version": 1, "ratified_by": MALLORY})

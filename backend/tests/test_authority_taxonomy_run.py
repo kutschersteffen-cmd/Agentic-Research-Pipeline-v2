@@ -31,7 +31,7 @@ def env(monkeypatch, tmp_path, pg):
     monkeypatch.setattr(run, "extract_source", fake_extract)
     store = RunStore(pg, tmp_path / "runs")
     deps = dict(llm=_fake(10), settings=_settings(tmp_path), user_agent="t", value_chain_model=None)
-    return store, TaxonomyStore(tmp_path / "tax"), deps, tmp_path
+    return store, TaxonomyStore(pg), deps, tmp_path
 
 
 def _start(store):

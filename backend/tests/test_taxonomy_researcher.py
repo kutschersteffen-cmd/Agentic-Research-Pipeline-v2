@@ -103,7 +103,7 @@ async def test_research_taxonomy_proposes_new_version_when_activity_added(fake_l
 
 
 async def test_execute_taxonomy_research_run_writes_draft_version_never_ratifies(fake_llm, fake_search, tmp_path, monkeypatch, pg):
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     theme = ThemeDefinition(
         name="Electrification", description="", activities=[ActivityDefinition(name="EV manufacturing", in_scope_description="x", out_of_scope_description="y")]
     )
@@ -160,7 +160,7 @@ async def test_execute_taxonomy_research_run_writes_draft_version_never_ratifies
 
 
 async def test_execute_taxonomy_research_run_skips_unratified_taxonomies(fake_llm, fake_search, tmp_path, pg):
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     theme = ThemeDefinition(name="Draft Theme", description="", activities=[ActivityDefinition(name="x", in_scope_description="x", out_of_scope_description="y")])
     store.create("Draft Theme", theme, DerivationMethod.LLM_DRAFT)  # never ratified
 

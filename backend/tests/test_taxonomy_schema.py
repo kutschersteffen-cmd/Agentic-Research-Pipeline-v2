@@ -159,7 +159,7 @@ def test_schema_is_deterministic_and_refuses_drafts():
 @pytest.fixture
 def api(tmp_path, pg):
     """tax_a: v1 ratified, v2 a draft, nothing registered."""
-    store = TaxonomyStore(tmp_path / "taxonomies", dsn=pg)
+    store = TaxonomyStore(pg)
     t = _taxonomy()
     created = store.create("Grid", t.theme, DerivationMethod.MANUAL)
     tid = created.taxonomy_id
@@ -360,7 +360,7 @@ def test_cli_ratify_registers_the_schema(pg, tmp_path, monkeypatch):  # the CLI 
 
     monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "taxonomies"))
     get_settings.cache_clear()
-    created = TaxonomyStore(tmp_path / "taxonomies", dsn=pg).create("Grid", _taxonomy().theme, DerivationMethod.MANUAL)
+    created = TaxonomyStore(pg).create("Grid", _taxonomy().theme, DerivationMethod.MANUAL)
     result = CliRunner().invoke(taxonomy_app, ["ratify", created.taxonomy_id, "--by", "ana"])
     assert result.exit_code == 0, result.output
     saved = SchemaRegistry(pg).get(f"sch_{created.taxonomy_id}_v1", None)
@@ -379,7 +379,7 @@ def test_cli_ratify_survives_a_schema_save_that_fails(pg, tmp_path, monkeypatch)
     monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "taxonomies"))
     monkeypatch.setattr(SchemaRegistry, "save", down)
     get_settings.cache_clear()
-    store = TaxonomyStore(tmp_path / "taxonomies", dsn=pg)
+    store = TaxonomyStore(pg)
     created = store.create("Grid", _taxonomy().theme, DerivationMethod.MANUAL)
     result = CliRunner().invoke(taxonomy_app, ["ratify", created.taxonomy_id, "--by", "ana"])
     assert result.exit_code == 0, result.output

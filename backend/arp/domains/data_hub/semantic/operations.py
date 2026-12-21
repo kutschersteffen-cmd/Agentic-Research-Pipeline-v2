@@ -26,7 +26,7 @@ class DataHubOperationsSource:
 
         settings = get_settings()
         store = factories.get_portfolio_store()
-        idmap = IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+        idmap = IdentifierMapStore(settings.postgres_dsn)
         if target == "issues":
             rows = issues.open_issues(store, idmap, factories.get_run_store(), date.today())
         elif target == "outputs":

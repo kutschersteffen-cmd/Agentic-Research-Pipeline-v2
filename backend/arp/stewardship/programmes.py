@@ -1,25 +1,21 @@
 """Engagement programmes (spec `stewardship-priority-worklist`): standing, named company lists such as "Climate
 engagement programme", not tied to a quarter or a scope.
 
-The log is append-only (`programmes/events.jsonl`): `created`, `proposed`, `removed`, `confirmed` and `ended`
+The log is append-only (log `stewardship_programmes` in `app_log_rows`): `created`, `proposed`, `removed`, `confirmed` and `ended`
 events. Members are proposed, then confirmed by a person, and stay until someone ends them with a reason; an ended
 company can be proposed again. Programmes change no score.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TypeVar
 
-from arp.core.jsonl_io import complete_rows
 from arp.db.log_rows import LogRows
 from arp.schemas.engagement import EngagementRecord
 from arp.stewardship.monitoring import OPEN
-from arp.storage.locks import KeyedLock
 
 _T = TypeVar("_T")
 
@@ -35,9 +31,6 @@ THEMES = {
     "ai": "digital_responsibility",
     "governance": "governance_board_pay",
 }
-# a change reads the log, then appends: one at a time, across processes too
-_LOCKS = KeyedLock(lock_path=lambda key: Path(key).with_name(Path(key).name + ".lock"))
-
 
 def _needs(e: dict) -> tuple[str, ...]:
     """The keys `_fold` reads from a line; a line without one of them is damaged."""
@@ -107,40 +100,27 @@ def _fold_rows(rows: list[dict]) -> tuple[dict[str, dict], dict[str, dict[str, d
 
 
 class ProgrammeLog:
-    def __init__(self, root: Path | None = None, *, dsn: str | None = None) -> None:
-        if root is None and not dsn:
-            raise ValueError("ProgrammeLog requires either root or dsn")
-        self.path = root / "programmes" / "events.jsonl" if root is not None else None
-        self._log = LogRows(dsn, "stewardship_programmes") if dsn else None
+    def __init__(self, dsn: str) -> None:
+        self._log = LogRows(dsn, "stewardship_programmes")
 
     def _fold(self) -> tuple[dict[str, dict], dict[str, dict[str, dict]]]:
-        if self._log is not None:
-            return _fold_rows(self._log.rows())
-        assert self.path is not None
-        return _fold_rows(list(complete_rows(self.path, _needs)))
+        return _fold_rows(self._log.rows())
 
     def _mutate(
         self,
         compute: Callable[[dict[str, dict], dict[str, dict[str, dict]]], tuple[list[dict], _T]],
         by: str,
     ) -> _T:
-        if self._log is not None:
-            result_box: list[_T] = []
+        result_box: list[_T] = []
 
-            def decide(existing: list[dict]) -> list[dict]:
-                progs, members = _fold_rows(existing)
-                events, result = compute(progs, members)
-                result_box.append(result)
-                return _stamp_events(events, by)
-
-            self._log.update(decide)
-            return result_box[0]
-        assert self.path is not None
-        with _LOCKS.acquire(str(self.path)):
-            progs, members = self._fold()
+        def decide(existing: list[dict]) -> list[dict]:
+            progs, members = _fold_rows(existing)
             events, result = compute(progs, members)
-            self._write(events, by)
-        return result
+            result_box.append(result)
+            return _stamp_events(events, by)
+
+        self._log.update(decide)
+        return result_box[0]
 
     @staticmethod
     def _summary(prog: dict, members: dict[str, dict]) -> dict:
@@ -248,12 +228,3 @@ class ProgrammeLog:
             if issues and iid not in members:
                 out.append({"issuer_id": iid, "company": company, "issues": issues})
         return out
-
-    def _write(self, events: list[dict], by: str) -> None:
-        stamped = _stamp_events(events, by)
-        if not stamped:
-            return
-        assert self.path is not None
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as f:  # one write, so a change lands whole or not at all
-            f.write("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in stamped))

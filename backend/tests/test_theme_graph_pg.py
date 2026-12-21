@@ -44,7 +44,7 @@ BODY = {"methodology_version": "sag-v1", "proposer": {"kind": "model", "id": "m1
 @pytest.fixture
 def elec(pg, tmp_path, monkeypatch):
     """ELEC: taxonomy v1 (draft) with a human-approved activity `act_ev` and an unapproved `act_cell`."""
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     ev = ActivityDefinition(
         activity_id="act_ev", name="EV manufacturing", in_scope_description=SCOPE,
         out_of_scope_description="Making combustion engine vehicles.", human_approved=True,
@@ -196,8 +196,8 @@ def test_every_call_but_init_needs_a_graph(client, elec):
         assert (res.status_code, res.json()["detail"]) == (404, "no graph")
 
 
-def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_have(client, elec, tmp_path):
-    store = TaxonomyStore(tmp_path / "long")
+def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_have(client, elec, tmp_path, pg):
+    store = TaxonomyStore(pg)
     act = ActivityDefinition(activity_id="act_long", name="A" * 300, in_scope_description=SCOPE, out_of_scope_description="y")
     tax = store.create("T" * 300, ThemeDefinition(name="T" * 300, description="d", activities=[act]), DerivationMethod.MANUAL)
     app.dependency_overrides[deps.get_taxonomy_store] = lambda: store

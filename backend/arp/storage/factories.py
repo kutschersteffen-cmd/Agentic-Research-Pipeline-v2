@@ -25,7 +25,7 @@ def get_run_store() -> RunStore:
 @lru_cache
 def get_taxonomy_store() -> TaxonomyStore:
     settings = get_settings()
-    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    return TaxonomyStore(settings.postgres_dsn)
 
 
 @lru_cache

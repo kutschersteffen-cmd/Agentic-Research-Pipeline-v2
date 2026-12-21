@@ -37,7 +37,7 @@ from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.thematic import MatchVerdict, ThemeDefinition
 from arp.storage.run_store import RunStore
-from arp.storage.taxonomy_store import TaxonomyStore
+from arp.storage.taxonomy_store import TaxonomyStore, read_taxonomy_files
 from arp.universe import load_company_universe
 
 theme_app = typer.Typer(help="Thematic investment universe screening.")
@@ -344,10 +344,10 @@ def _funnel_taxonomy(taxonomy_id: str | None, version: int | None, taxonomies_di
         typer.echo("Provide --taxonomy.", err=True)
         raise typer.Exit(1)
     settings = get_settings()
-    taxonomy = TaxonomyStore(
-        taxonomies_dir or settings.taxonomies_dir,
-        dsn=None if taxonomies_dir else settings.postgres_dsn,
-    ).get(taxonomy_id, version)
+    if taxonomies_dir:  # a folder of version files, read only
+        taxonomy = read_taxonomy_files(taxonomies_dir, taxonomy_id, version)
+    else:
+        taxonomy = TaxonomyStore(settings.postgres_dsn).get(taxonomy_id, version)
     if taxonomy is None:
         typer.echo(f"Taxonomy not found: {taxonomy_id}", err=True)
         raise typer.Exit(1)

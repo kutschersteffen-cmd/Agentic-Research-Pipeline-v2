@@ -22,7 +22,7 @@ HEADER = "ISIN,LEI,Name,Weight (%),Quantity,Price,Market value,Currency,FX rate 
 def env(tmp_path, pg):
     store = PortfolioStore(tmp_path / "pf")
     app.dependency_overrides[get_portfolio_store] = lambda: store
-    app.dependency_overrides[get_identifier_map] = lambda: IdentifierMapStore(tmp_path / "idmap.jsonl")
+    app.dependency_overrides[get_identifier_map] = lambda: IdentifierMapStore(pg)
     app.dependency_overrides[get_run_store] = lambda: RunStore(pg, tmp_path / "runs")
     yield TestClient(app), store
     for dep in (get_portfolio_store, get_identifier_map, get_run_store):

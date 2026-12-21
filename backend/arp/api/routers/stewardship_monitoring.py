@@ -36,7 +36,7 @@ def list_stored_triggers(
     status: Literal["open", "acknowledged", "resolved"] | None = None,
     streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
-    store = TriggerStore(streams.root, dsn=get_settings().postgres_dsn)
+    store = TriggerStore(get_settings().postgres_dsn)
     names = store.companies()
     return {"triggers": [{**t.model_dump(), "company": names.get(t.trigger_id, "")} for t in store.list_triggers(status)]}
 
@@ -54,7 +54,7 @@ def post_trigger_transition(
     streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
     try:
-        return TriggerStore(streams.root, dsn=get_settings().postgres_dsn).transition(
+        return TriggerStore(get_settings().postgres_dsn).transition(
             trigger_id, body.status, body.decided_by, body.reason
         ).model_dump()
     except KeyError as exc:
@@ -82,7 +82,7 @@ def open_engagement_from_trigger(
     triggers = monitoring.evaluate(PolicyStore(get_settings().postgres_dsn).active("monitoring_rules"), sample, records)
     trigger = next((t for t in triggers if t["issuer_id"] == body.issuer_id and t["rule"] == body.rule), None)
     if trigger is None and (
-        stored := TriggerStore(streams.root, dsn=get_settings().postgres_dsn).stored_trigger(
+        stored := TriggerStore(get_settings().postgres_dsn).stored_trigger(
             trigger_id(body.issuer_id, body.rule)
         )
     ):
