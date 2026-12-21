@@ -136,6 +136,8 @@ def universe_key(session: Session, company_id: UUID) -> str:
 
 def universe_keys(session: Session, company_ids: list[UUID]) -> dict[UUID, str]:
     """`universe_key` of many companies in one query."""
+    if not company_ids:
+        return {}
     first: dict[UUID, str] = {}
     for company_id, value in session.execute(select(CompanyIdentifier.company_id, CompanyIdentifier.value).where(
             CompanyIdentifier.company_id.in_(company_ids), CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
