@@ -226,3 +226,22 @@ def test_the_cli_waits_for_a_job_the_scan_queued_first(store, monkeypatch):
     result = CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])
     assert (result.exit_code, result.stdout.strip()) == (0, "done")
     assert dict(stubs.starts) == {1: 1, 2: 1, 3: 1}
+
+
+def test_a_plan_cancelled_during_a_step_starts_no_later_step(store, pg):  # AC-10
+    plan_id = _running(store)
+    stubs = P3Stubs()
+    steps = stubs.steps()
+    first = steps["universe_build"].start
+
+    def cancelling_start(launch_key, **kw):
+        out = first(launch_key, **kw)
+        cancel_plan(plan_id, store)  # the cancel lands while step 1 runs
+        return out
+
+    steps["universe_build"] = Step(cancelling_start, steps["universe_build"].finish)
+    enqueue_plan(store, plan_id)
+    scan_and_run(store, steps, lambda c: True)
+    assert dict(stubs.starts) == {1: 1}
+    assert store.get(plan_id)["status"] == "cancelled"
+    assert [j["status"] for j in _jobs(pg, plan_id)] == ["done"]

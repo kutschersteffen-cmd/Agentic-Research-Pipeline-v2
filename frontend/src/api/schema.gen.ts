@@ -374,7 +374,8 @@ export interface paths {
         /**
          * Post Agent Turn
          * @description Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
-         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.
+         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code
+         *     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.
          */
         post: operations["post_agent_turn_api_agent_turns_post"];
         delete?: never;

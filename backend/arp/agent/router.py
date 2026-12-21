@@ -1,6 +1,6 @@
 """The agent turn router's shared parts (spec agent-turn-router): the routing model output, its prompts, the read
-dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (code,
-documents, plan, edit) live in `arp/api/routers/agent.py`."""
+dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (documents,
+edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_run.py`."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import and_, func, select, text
+from sqlalchemy import and_, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -20,6 +20,7 @@ from arp.db.agent_models import AgentTurnModel as Turn
 from arp.db.companies import company_for
 from arp.db.engine import get_engine
 from arp.db.session import transaction
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.platform.semantic.query_engine import (
@@ -287,6 +288,12 @@ class TurnStore:
             seq = s.scalar(select(func.coalesce(func.max(Turn.seq) + 1, 0)).where(Turn.thread_id == thread_id))
             s.add(Turn(turn_id=turn["turn_id"], thread_id=thread_id, seq=seq, asked_by=user_id, body=stored, created_at=now))
 
+    def finish(self, turn_id: str, outcome: dict) -> bool:
+        """Writes a job's outcome into a turn that is still `running`. False when the turn is not (a sweep ended it)."""
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            return s.execute(update(Turn).where(Turn.turn_id == turn_id, Turn.body["status"].astext == "running")
+                             .values(body=Turn.body.concat(outcome))).rowcount > 0
+
     def get(self, turn_id: str, user_id: str) -> dict | None:
         with Session(get_engine(self.dsn)) as s:
             body = s.scalar(select(Turn.body).where(Turn.turn_id == turn_id, Turn.asked_by == user_id))
@@ -316,3 +323,24 @@ class TurnStore:
                  "updated_at": updated_at.astimezone(UTC).isoformat()}
                 for thread_id, updated_at, turns, question, workspace in s.execute(query)
             ]
+
+
+INTERRUPTED = "interrupted"
+JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
+
+
+def fail_running(dsn: str, turn_id: str) -> None:
+    """Kind `agent_turn`, after the job was given up: the turn is `failed`."""
+    TurnStore(dsn).finish(turn_id, failed(INTERRUPTED))
+
+
+def sweep(dsn: str) -> int:
+    """`running` code and plan turns older than `ORPHAN_AFTER_MINUTES` that no `agent_turn` job names: failed."""
+    routes = ", ".join(f"'{r}'" for r in JOB_ROUTES)
+    with get_engine(dsn).begin() as conn:
+        return conn.execute(text(
+            "UPDATE agent_turns t SET body = t.body || CAST(:outcome AS jsonb) "
+            f"WHERE t.body->>'status' = 'running' AND t.body->>'route' IN ({routes}) "
+            "AND t.created_at < now() - make_interval(mins => :age) "
+            f"AND {no_job_names('agent_turn', 'turn_id', 't.turn_id')}"),
+            {"outcome": json.dumps(failed(INTERRUPTED)), "age": ORPHAN_AFTER_MINUTES}).rowcount
