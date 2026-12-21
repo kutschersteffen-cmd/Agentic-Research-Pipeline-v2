@@ -107,7 +107,7 @@ export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref
           thumbs={citedPages}
         />
       ) : (
-        <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
+        <div ref={page} className="rv-page" data-box="paper" style={{ fontSize: `${zoom}%` }}>
           {line ? (
             <p>
               {before}

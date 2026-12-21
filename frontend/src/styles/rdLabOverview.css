@@ -95,7 +95,7 @@
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
 
 /* The two forms side by side, each one labelled the same way */
-.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; padding: 18px 20px 20px; }
+.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; }
 .scr-page .radar-form + .radar-form { margin-right: 0; }
 .scr-page .radar-form h2 { margin: 0 0 14px; }
 .scr-page .radar-form .field-label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--arp-ink2); }

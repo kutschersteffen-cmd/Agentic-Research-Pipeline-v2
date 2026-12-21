@@ -359,14 +359,14 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Elevation & Depth
 
-Depth comes from the ground, wash and card steps and from hairlines. Cards on the Linear pages (Home's workspace cards, a workspace's step cards, the ask popover) take `--arp-shadow`, one soft two-layer shadow that is fainter in Schneeweiß than in Marine. Popovers and menus take `--shadow-md`, modals `--shadow-lg`.
+Depth comes from the ground and rail steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, the phone drawer) do, with `--shadow-md` or `--shadow-lg`. `--arp-shadow` stays declared for them.
 
 ### Named Rules
-**The Flat Inside Rule.** Nothing inside a card takes a shadow. Never stack a card on a card; tables, wells and inputs stay flat. Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.
+**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a card, a filled band or a shadow. A frame marks one of the five `data-box` kinds and nothing else. Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.
 
 ## Shapes
 
-Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of older screens `--r-sm` / `--r-md` (4px); sidebar rows and the selection indicator 5px; Linear buttons and older panels `--r-lg` (6px); cards 10px; bands 12px; status pills fully round. Chart segments are square; status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
+Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of older screens `--r-sm` / `--r-md` (4px); sidebar rows and the selection indicator 5px; Linear buttons and older panels `--r-lg` (6px); `data-box` boxes 10px (8px inside the right panel); status pills fully round. Chart segments are square; status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
 
 ## Motion & Micro-interaction
 
@@ -413,12 +413,13 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
-- **Phone tables:** at 560px and below a stacked table's rows become cards (hairline, 4px corners, panel fill, 8px apart), each cell still labelled.
+- **Phone tables:** at 560px and below every stacked table row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
 
-### Cards / Containers
-- **Card (Linear pages):** `--arp-ground` or `--arp-ghost` fill, 1px `--arp-line` or `--arp-cardEdge`, 10px corners, `--arp-shadow`, about 14–16px padding. A card that leads somewhere is one link.
-- **Band:** `--arp-wash`, 12px corners, 22px padding, a title and one line of explanation, cards inside.
-- **Panel (older screens):** `--panel` fill, hairline, `--r-lg`, no shadow; a card that waits on you takes the waiting edge.
+### Sections and boxes
+- **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
+- **Table:** no outer frame; a hairline under the header row and between rows.
+- **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), never tiles.
+- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of five kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) and `node` (a node of a flow or graph diagram). Anything else with a frame, a fill or a shadow is a bug.
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -430,10 +431,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Compact sidebar:** 641–1279px, 64px wide, icons only, a tooltip with the name on hover and focus, counts become 6px dots.
 - **Phone bar:** 640px and less, a 52px bar with an `Open navigation` button (44 × 44px), the workspace and the current screen; the button opens the sidebar as a 240px drawer over `--arp-scrim`, links 44px high; Escape, a backdrop click or a link closes it.
 - **Workspace overview header:** a 48px breadcrumb row (`<workspace> / Overview`), a status pill, the animated workspace drawing (150 × 117px) left of the mono title, a purpose line and a button row: primary, ghost and the `Ask about <workspace>` ghost button.
-- **Process flow** (workspace pages): one band per process (title, cadence chip, Run button, a "Done when" line), then its steps as numbered cards in a row; each step card is a link to its screen with a status line in `--arp-amber` and an amber edge when it waits on you, in `--run` (`--arp-run`) while it runs, in `--arp-red` when it failed; a planned step is `--arp-ink3`, not a link and without shadow. The header's `Ask about <workspace>` button carries `aria-expanded` and opens the ask popover.
-
-### Workspace Card (signature component)
-Home shows the five workspaces (Argus View, Theme Lab, StewardIQ, Design Studio, Data Hub) as one row of links in the Workspaces section. Each link carries its 24 px line icon, the name, the one-line purpose and, when runs are going, "<n> running". Waiting work is counted under Needs your decision. The animated workspace drawing stays in the workspace overview header.
+- **Process flow** (workspace pages): one band per process (title, cadence chip, Run button, a "Done when" line), then its steps as numbered steps in a row divided by hairlines (a step that waits on you is a `data-box="decision"`); each step is a link to its screen with a status line in `--arp-amber` and an amber edge when it waits on you, in `--run` (`--arp-run`) while it runs, in `--arp-red` when it failed; a planned step is `--arp-ink3`, not a link and without shadow. The header's `Ask about <workspace>` button carries `aria-expanded` and opens the ask popover.
 
 ## Do's and Don'ts
 
