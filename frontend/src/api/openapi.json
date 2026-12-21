@@ -42453,6 +42453,7 @@
       "type": "integer"
      },
      "rank": {
+      "description": "`ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.",
       "title": "Rank",
       "type": "number"
      },

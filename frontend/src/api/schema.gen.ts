@@ -27161,7 +27161,10 @@ export interface components {
             heading_path: string[];
             /** Page */
             page: number;
-            /** Rank */
+            /**
+             * Rank
+             * @description `ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.
+             */
             rank: number;
             /** Section Id */
             section_id: string;

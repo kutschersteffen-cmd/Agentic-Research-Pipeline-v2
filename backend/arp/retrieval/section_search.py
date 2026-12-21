@@ -22,7 +22,7 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.postgres_models import DocumentSectionModel as Section
 from arp.db.session import transaction
 from arp.platform.semantic.query_engine import check_company_ids, split_company_id
-from arp.retrieval.evidence import _content_words, _stems
+from arp.retrieval.evidence import _content_words, _word_terms
 from arp.retrieval.financial_tokens import uk_us_variants
 from arp.retrieval.sections import CHAT_ONLY_PREFIX, CHUNKER_VERSION
 from arp.schemas.common import DocType
@@ -49,7 +49,7 @@ class SectionHit(BaseModel):
     heading_path: list[str]
     page: int
     text: str = Field(description="The chunk, not the whole section.")
-    rank: float
+    rank: float = Field(description="`ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.")
 
 
 class SearchSectionsResponse(BaseModel):
@@ -75,8 +75,7 @@ def _plain_words(query: str) -> list[str] | None:
 
 def _clause(word: str) -> str:
     """One word as a tsquery: its UK/US spellings, and `<stem>:*` for each stem of each spelling."""
-    spellings = uk_us_variants(word)
-    return "(" + " | ".join(sorted({*spellings, *(f"{stem}:*" for w in spellings for stem in _stems(w))})) + ")"
+    return "(" + " | ".join(sorted({t for spelling in uk_us_variants(word) for t in _word_terms(spelling)})) + ")"
 
 
 def _tsquery(text: str):
@@ -106,25 +105,25 @@ def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
     with transaction(get_settings().postgres_dsn) as s:
         unmapped: list[str] = []
         company_filter: list[str] | None = None
+        words = _plain_words(req.query)
         if req.company_ids:
             resolved = {raw: _canonical(s, raw) for raw in req.company_ids}
             unmapped = [raw for raw, cid in resolved.items() if cid is None]
             company_filter = [cid for cid in resolved.values() if cid is not None]
             if not company_filter:
-                return SearchSectionsResponse(hits=[], unmapped_ids=unmapped, match="syntax")
+                return SearchSectionsResponse(hits=[], unmapped_ids=unmapped, match="syntax" if words is None else "all")
         where = [Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk),
                  ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)]
         if company_filter is not None:
             where.append(Chunk.company_id.in_(company_filter))
         if req.doc_types:
             where.append(Chunk.doc_type.in_([str(t) for t in req.doc_types]))
-        words = _plain_words(req.query)
         if words is None:
             match, rows = "syntax", _rows(s, where, func.websearch_to_tsquery(cast("simple", REGCONFIG), req.query), req.limit)
         else:
             clauses = [_clause(w) for w in words]
             match, rows = "all", _rows(s, where, _tsquery(" & ".join(clauses)), req.limit)
-            if not rows:
+            if not rows and len(clauses) > 1:
                 match, parts = "any", [_tsquery(c) for c in clauses]
                 rows = _rows(s, where, _tsquery(" | ".join(clauses)), req.limit, _rarity_score(s, where, parts))
         hits = [SectionHit(chunk_id=c.chunk_id, doc_id=c.doc_id, company_id=c.company_id, doc_type=c.doc_type,
