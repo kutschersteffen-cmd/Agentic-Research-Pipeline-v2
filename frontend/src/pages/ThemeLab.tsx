@@ -238,6 +238,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             role: n.kind,
             node_type: n.kind,
             status: n.status,
+            hasQuote: (n.sources ?? []).some((s) => Boolean(s.quote?.trim())),
           };
         })
       : [];

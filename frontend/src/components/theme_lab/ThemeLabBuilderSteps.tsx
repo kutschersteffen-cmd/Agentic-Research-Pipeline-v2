@@ -1200,6 +1200,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
 
       {activeTheme && workspace && (
         <GovernanceControls
+          key={workspace.version}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}

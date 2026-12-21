@@ -40,6 +40,7 @@ let decided: { item: ReturnType<typeof row>; decision: Record<string, unknown> }
 let overrideLog: Record<string, unknown>[];
 let version: number;
 let graphStatus: string;
+let graphSources: { title: string; quote: string }[];
 
 const workspace = () => ({
   taxonomy_id: "tax_a", version, sources: [], graph_enabled: true, roles: [], depth: 2, descoped_activity_ids: [], regions_excluded: [],
@@ -54,6 +55,7 @@ beforeEach(() => {
   overrideLog = [];
   version = 4;
   graphStatus = "proposed";
+  graphSources = [{ title: "IEA", quote: "Stack intensity is 0.45 kg Pt/MW." }];
   mockGet.mockReset();
   mockPost.mockReset();
   vi.mocked(api.listTaxonomies).mockResolvedValue({
@@ -72,7 +74,7 @@ beforeEach(() => {
   }) as never);
   mockGet.mockImplementation(async (path: string) => {
     if (path === "/api/rd-lab/universe-sources") return { data: { sources: [] } };
-    if (path.includes("/api/theme-graph/")) return { data: { nodes: [{ node_id: "n1", preferred_label: "Stack", kind: "Core", status: graphStatus }], edges: [] } };
+    if (path.includes("/api/theme-graph/")) return { data: { nodes: [{ node_id: "n1", preferred_label: "Stack", kind: "Core", status: graphStatus, sources: graphSources }], edges: [] } };
     return { data: workspace() };
   });
   mockPost.mockImplementation(async (path: string, opts: { body: Record<string, unknown> }) => {
@@ -258,6 +260,16 @@ describe("Theme Lab Approve Node", () => {
     const body = mockPost.mock.calls.find((c) => String(c[0]).endsWith("/review"))![1].body;
     expect(body).toMatchObject({ item_id: "n1", decision: "approve" });
     await waitFor(() => expect(screen.getByText("Approved", { selector: ".tl-pd-pill" })).toBeTruthy());
+  });
+
+  it("keeps Approve Node off for a node without a quoted source, which the server would refuse", async () => {
+    role = "approver";
+    graphSources = [{ title: "IEA", quote: "  " }];
+    renderLab();
+    await selectNode();
+    const button = (await screen.findByRole("button", { name: "Approve Node" })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("Approving needs a source with a quote.");
   });
 
   it("keeps Approve Node off for an analyst", async () => {

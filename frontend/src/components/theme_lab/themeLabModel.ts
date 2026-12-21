@@ -14,6 +14,8 @@ export interface ProposalDGraphNode {
   role?: string | null;
   node_type?: string | null;
   status?: string | null;
+  /** False when no source of the node carries a quote; the server refuses to approve such a node. */
+  hasQuote?: boolean;
   bom_lines?: ProposalDBomLine[];
 }
 

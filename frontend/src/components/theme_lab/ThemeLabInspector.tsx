@@ -212,8 +212,16 @@ export function NodePane({
           <button
             type="button"
             className="tl-pd-btn pri"
-            disabled={selectedNode.status !== "Proposed" || role !== "approver" || approving}
-            title={selectedNode.status === "Proposed" && role !== "approver" ? "Approving a node needs the approver role." : undefined}
+            disabled={selectedNode.status !== "Proposed" || role !== "approver" || selectedNode.hasQuote === false || approving}
+            title={
+              selectedNode.status !== "Proposed"
+                ? undefined
+                : role !== "approver"
+                  ? "Approving a node needs the approver role."
+                  : selectedNode.hasQuote === false
+                    ? "Approving needs a source with a quote."
+                    : undefined
+            }
             onClick={() => onApprove(selectedNode)}
           >
             {selectedNode.status === "Proposed" ? "Approve Node" : (selectedNode.status ?? "Approved")}
