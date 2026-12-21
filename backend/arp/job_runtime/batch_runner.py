@@ -61,6 +61,12 @@ def run_sinks(run_store: RunStore, run_id: str) -> BatchSinks:
                       append_error=append_error)
 
 
+def _keep_cost(job_manager: JobManager, run_id: str, usage, cost: float) -> None:
+    """What a job that lost its lease still records: tokens and cost of calls that were paid for."""
+    if usage is not None or cost:
+        retrying(job_manager.record_progress, run_id, usage=usage, cost_delta_usd=cost)
+
+
 async def run_batch(
     items: list[ItemT],
     *,
@@ -183,7 +189,9 @@ async def run_company_batch(
         progress. Runs in a worker thread, which finishes both even if the batch task is cancelled
         meanwhile, so a stored result always has its progress counted. A job that lost its lease writes nothing:
         another attempt runs the company."""
-        if not still_mine():
+        cost = cost_usd(result) if cost_usd else 0.0
+        if not still_mine():  # nothing is stored, but the calls were made: their cost stays in the run's total
+            _keep_cost(job_manager, run_id, getattr(result, "usage", None), cost)
             return
         items = review_items(company, result) if review_items else []
         errors: list[dict] = []
@@ -203,7 +211,7 @@ async def run_company_batch(
             run_id,
             recount=True,  # from the rows: this company's result and its review items (and conflict items, data rule 1)
             usage=getattr(result, "usage", None),
-            cost_delta_usd=cost_usd(result) if cost_usd else 0.0,
+            cost_delta_usd=cost,
         )
 
     async def _write_result(company: CompanyRef, result: ResultT, row: dict) -> None:
@@ -213,6 +221,7 @@ async def run_company_batch(
         # The calls a company finished before it stopped were made: their cost stays in the run's total.
         spent = settle_cost(run_id, company.company_id)
         if not still_mine():
+            _keep_cost(job_manager, run_id, None, spent)
             return
         if isinstance(exc, BatchRequestFailed) and exc.result_type == "canceled" and _cancel_check():
             log_event(run_store, run_id, company.name, "stopped")

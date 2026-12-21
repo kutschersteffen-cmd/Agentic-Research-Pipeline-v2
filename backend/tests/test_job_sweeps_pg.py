@@ -84,6 +84,15 @@ def test_a_run_no_job_ever_named_and_a_young_run_are_left_alone(pg, tmp_path):  
     assert _status(foreground, foreground_id)[0] == "running" and _status(young, young_id)[0] == "running"
 
 
+def test_an_authority_taxonomy_run_waiting_for_the_user_is_left_alone(pg, tmp_path):  # AC-23
+    store, run_id = _run(pg, tmp_path)
+    _sql(pg, "UPDATE runs SET run_type = 'authority_taxonomy' WHERE run_id = :r", r=run_id)
+    job_id = enqueue(pg, "sweep_probe", {}, run_id=run_id)
+    _sql(pg, "UPDATE jobs SET status = 'done', finished_at = now() WHERE id = :id", id=job_id)  # a stage ended, the next waits for the user
+    assert sweep_orphans(pg) == 0
+    assert _status(store, run_id) == ("running", None)
+
+
 def test_a_failed_on_fail_is_written_on_the_job_row(pg):  # AC-24
     job_id = enqueue(pg, "sweep_bad_cleanup", {})
     assert _Runner(get_settings()).claim(job_id) is not None
@@ -156,7 +165,9 @@ async def test_a_job_that_lost_its_lease_writes_nothing(pg, tmp_path, caplog):  
         with caplog.at_level(logging.WARNING):
             await _batch(store, run_id, _companies("a", "b"))
     assert store.read_results(run_id) == []
-    assert store.load_manifest(run_id).completed_count == 0
+    m = store.load_manifest(run_id)
+    assert m.completed_count == 0
+    assert (m.input_tokens, round(m.estimated_cost_usd, 2)) == (2, 0.2)  # the calls were paid for: their cost stays
     assert any(str(job_id) in r.getMessage() and "no longer holds its lease" in r.getMessage() for r in caplog.records)
 
 

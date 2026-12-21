@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -25,6 +26,7 @@ from sqlalchemy.pool import NullPool
 from arp.core.errors import NotConfigured
 from arp.db.engine import get_engine
 from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
+from arp.db.session import retrying
 from arp.job_runtime.job_manager import JobManager
 from arp.storage.run_store import RunStore
 
@@ -325,6 +327,7 @@ def sweep_orphans(dsn: str) -> int:
 _DEAD_RUNS = text("""
     SELECT r.run_id FROM runs r
     WHERE r.status IN ('pending', 'running') AND r.updated_at < now() - make_interval(mins => :age)
+      AND r.run_type <> 'authority_taxonomy'  -- its stages wait for the user between jobs and its state document tells where it stands
       AND EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id)
       AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id AND j.status IN ('queued', 'running'))
 """)
@@ -334,8 +337,6 @@ def sweep_runs(dsn: str) -> int:
     """A run that is `pending` or `running`, untouched for `ORPHAN_AFTER_MINUTES`, that a job has named and that has no
     `queued` or `running` job any more: `failed` (`interrupted`) with a `run_failed` event. A queued batch sub-run has a
     queued job, and a run no job ever named (a CLI run in the foreground) is left alone. Returns how many it ended."""
-    from datetime import UTC, datetime
-
     from arp.config import get_settings
 
     with get_engine(dsn).connect() as conn:
@@ -355,17 +356,22 @@ _HELD_JOB: ContextVar[tuple[int, str, str] | None] = ContextVar("held_job", defa
 def still_mine() -> bool:
     """For a write made on behalf of a job (in its task or in a thread it started): False once the job no longer holds
     its lease, because its worker was taken over and another attempt may be running it. The write is then dropped and
-    a warning names the job. True when no job runs this code (the CLI in the foreground)."""
+    a warning names the job. True when no job runs this code (the CLI in the foreground). It checks, then the caller
+    writes: a takeover in between is not caught, only the unique result key keeps that to one row."""
     held = _HELD_JOB.get()
     if held is None:
         return True
     job_id, owner, dsn = held
-    with get_engine(dsn).connect() as conn:
-        mine = conn.scalar(text("SELECT EXISTS (SELECT 1 FROM jobs WHERE id = :id AND lease_owner = :owner AND status = 'running')"),
-                           {"id": job_id, "owner": owner})
+    mine = retrying(_holds_lease, dsn, job_id, owner)  # a short database outage backs off like the write after it
     if not mine:
         logger.warning("job %s no longer holds its lease: a write it made is dropped", job_id)
-    return bool(mine)
+    return mine
+
+
+def _holds_lease(dsn: str, job_id: int, owner: str) -> bool:
+    with get_engine(dsn).connect() as conn:
+        return bool(conn.scalar(text("SELECT EXISTS (SELECT 1 FROM jobs WHERE id = :id AND lease_owner = :owner AND status = 'running')"),
+                                {"id": job_id, "owner": owner}))
 
 
 @contextmanager
