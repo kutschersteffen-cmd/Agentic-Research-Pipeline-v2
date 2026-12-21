@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from arp.agent.router import _compact_schema, system_prompt, try_fast_route
-from arp.api.routers.agent import _router_llm
+from arp.api.routers.agent import _router_llm, _summary_llm, _turn_settings
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.llm.gemini_client import GeminiClient
@@ -63,6 +63,23 @@ def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_p
 
     fake = SimpleNamespace(complete_structured=lambda **kw: None)
     assert _router_llm(fake, s) is fake
+
+
+def test_vote_summary_client_uses_the_turns_thinking_level_and_preserves_fakes(tmp_path) -> None:
+    s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path, llm_model="gemini-3.8-flash")
+    primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path, thinking_level=s.gemini_thinking_level)
+    assert _summary_llm(primary, s) is primary  # no level picked: the request's client
+    summary = _summary_llm(primary, _turn_settings(s, "high"))
+    assert isinstance(summary, GeminiClient) and (summary.model, summary.thinking_level) == ("gemini-3.8-flash", "high")
+
+    fake = SimpleNamespace(complete_structured=lambda **kw: None)
+    assert _summary_llm(fake, _turn_settings(s, "high")) is fake
+
+
+def test_vote_rows_lead_with_the_columns_the_answer_table_shows() -> None:
+    # TurnCard shows a row's first six keys: a vote answer's table starts with when, who, what and how we voted
+    assert list(qe.VoteRow.model_fields)[:6] == [
+        "meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"]
 
 
 def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:

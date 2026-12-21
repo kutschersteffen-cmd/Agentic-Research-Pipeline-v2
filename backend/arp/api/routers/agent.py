@@ -450,14 +450,27 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM) -> dict[str, Any]:
-    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`."""
+async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM,
+                             settings: Settings) -> dict[str, Any]:
+    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`, written at the
+    turn's Thinking level (`settings` are the turn's own)."""
     if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
             or not vote_summary.asked_for(question, routing.write_summary)):
         return outcome
     result = outcome["result"]
     payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    return {**outcome, **await vote_summary.write_summary(llm, question, payload)}
+    return {**outcome, **await vote_summary.write_summary(_summary_llm(llm, settings), question, payload)}
+
+
+def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:
+    """The request's Gemini client, rebuilt when the turn picked another Thinking level; injected fakes in tests stay."""
+    from arp.llm.factory import build_llm_client
+    from arp.llm.gemini_client import GeminiClient
+
+    real = llm.get() if isinstance(llm, LazyLLM) else llm
+    if isinstance(real, GeminiClient) and real.thinking_level != settings.gemini_thinking_level:
+        return build_llm_client(settings)
+    return llm
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
@@ -528,7 +541,8 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         outcome = failed(refusal)
     elif routing.route == "read":
         outcome = await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            effective_settings)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     else:
@@ -599,7 +613,8 @@ async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context:
         return failed(refusal)
     if routing.route == "read":
         return await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            settings)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
