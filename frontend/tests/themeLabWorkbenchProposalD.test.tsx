@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { DEFAULT_SCOPE_ISSUERS } from "./fixtures/themeLabIssuers";
 import { ThemeLab } from "../src/pages/ThemeLab";
+import { PanelHost } from "./PanelHost";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import {
   DEFAULT_STD_FIELDS,
   DEFAULT_FUNNEL_PARAMS,
@@ -159,12 +161,23 @@ afterEach(() => {
   cleanup();
 });
 
+/** The header's one menu button: opens it and returns the item. */
+function menuItem(name: string | RegExp) {
+  if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Save / Publish" }));
+  return screen.getByRole("menuitem", { name }) as HTMLButtonElement;
+}
+const pick = (name: string | RegExp) => fireEvent.click(menuItem(name));
+
 function renderWorkbench() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter initialEntries={["/rdLab"]}>
       <QueryClientProvider client={qc}>
-        <ThemeLab canAsk />
+        <PanelHost>
+          <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+            <ThemeLab canAsk />
+          </WorkbenchShell>
+        </PanelHost>
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -212,7 +225,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Promote" }));
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     fireEvent.click(candCell);
-    expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Source" })).toBeTruthy();
 
     // Topbar actions: Keyboard Ctrl+K + Escape, Cmd+K button, Role switch, Ask, Save Draft
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
@@ -224,7 +237,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Builder Step 1: Define & Pre-Screen" }));
     expect(screen.getByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
 
@@ -291,7 +304,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approved" }));
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
-    expect(screen.getByRole("tab", { name: "Node" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Node" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve Node" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
@@ -366,10 +379,9 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
 
     // Glasbox Batch + Pipeline Waterfall & Done Right Pane tabs
     fireEvent.click(screen.getByRole("button", { name: "Glasbox Batch" }));
-    expect(screen.getByText("PIPELINE")).toBeTruthy();
     expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /Done \(/ }));
-    fireEvent.click(screen.getByRole("tab", { name: "Waterfall" }));
+    expect(screen.getByRole("tabpanel", { name: "Done" })).toBeTruthy();
+    expect(screen.getByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
@@ -383,14 +395,15 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
     // Role switch cycle + Publish Theme + Builder ← Back + Brand mark return to Overview
-    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
+    pick("Publish theme");
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Back" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Role:/ }));
-    expect(screen.getByRole("button", { name: /^Role:/ }).textContent).toContain("Approver");
-    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
-    fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
+    pick(/^Role: Analyst/);
+    expect(menuItem(/^Role:/).textContent).toContain("Approver");
+    fireEvent.keyDown(document, { key: "Escape" });
+    pick("Publish theme");
+    fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
 
@@ -398,8 +411,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     expect(await screen.findByText(/EU Taxonomy Delegated Act/)).toBeTruthy();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     const body = mockPut.mock.calls[0][1].body;
     expect(body.authority_sources.map((a: { title: string }) => a.title)).toEqual(["EU Taxonomy Delegated Act"]);
@@ -415,8 +428,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     });
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
   });
@@ -431,17 +444,17 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     });
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(menuItem("Save draft").disabled).toBe(true);
     release();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
   });
 
   it("says so when a save, a graph synthesis or a run fails", async () => {
     mockPut.mockRejectedValue(new Error("version conflict"));
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
   });

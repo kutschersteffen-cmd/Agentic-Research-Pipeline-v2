@@ -2,8 +2,6 @@
  * Scoped cleanly under `.ag-pd` so global `:root` tokens and `nightDeskTokens.test.ts` remain untouched. */
 
 .ag-pd {
-  --ag-left-w: 228px;
-  --ag-right-w: 340px;
   --pad-x: 22px;
   --pad-y: 16px;
 
@@ -45,20 +43,25 @@
   color: var(--arp-ink3);
 }
 
-/* ---- Zone 1: Left Process Pane (228px default, resizable, .wb-list compatible) ---- */
+/* ---- Zone 1: Left Process Pane (the shell's left column: --list-w wide, .wb-list compatible) ---- */
 .ag-pd-left.wb-list {
-  flex: 0 0 var(--ag-left-w);
-  width: var(--ag-left-w);
-  height: 100%;
   min-height: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  background: var(--arp-rail);
-  border-right: 0;
   color: var(--arp-ink);
-  font-size: 12.5px;
+  font: 400 12.5px/1.45 var(--font-sans);
+}
+.ag-pd-left *,
+.ag-pd-left *::before,
+.ag-pd-left *::after {
+  box-sizing: border-box;
+}
+.ag-pd-left .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ag-pd-left .dim {
+  color: var(--arp-ink3);
 }
 
 .ag-pd-pane-head {
@@ -204,7 +207,6 @@
 .ag-step-dot.run, .ag-step-dot.active { background: var(--arp-run); }
 .ag-step-dot.warn { background: var(--arp-amber); }
 .ag-step-dot.fail { background: var(--arp-red); }
-
 .ag-step-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -268,7 +270,7 @@
   padding-right: 10px;
 }
 
-.ag-pd button.ag-ext-step {
+.ag-pd-left button.ag-ext-step {
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -287,7 +289,7 @@
   cursor: pointer;
 }
 
-.ag-pd button.ag-ext-step::before {
+.ag-pd-left button.ag-ext-step::before {
   content: "";
   position: absolute;
   left: -12px;
@@ -297,11 +299,11 @@
   background: var(--arp-line);
 }
 
-.ag-pd button.ag-ext-step:last-child::before {
+.ag-pd-left button.ag-ext-step:last-child::before {
   display: none;
 }
 
-.ag-pd button.ag-ext-step:hover .ag-step-title {
+.ag-pd-left button.ag-ext-step:hover .ag-step-title {
   color: var(--arp-run);
 }
 
@@ -329,7 +331,7 @@
   background: color-mix(in srgb, var(--arp-ground) 45%, var(--arp-rail));
 }
 
-.ag-pd button.ag-sub-item {
+.ag-pd-left button.ag-sub-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -347,11 +349,11 @@
   cursor: pointer;
 }
 
-.ag-pd button.ag-sub-item .ag-step-dot {
+.ag-pd-left button.ag-sub-item .ag-step-dot {
   margin-top: 0;
 }
 
-.ag-pd button.ag-sub-item:hover {
+.ag-pd-left button.ag-sub-item:hover {
   color: var(--arp-ink);
 }
 
@@ -406,25 +408,7 @@
 }
 
 /* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
-.ag-done-when {
-  flex: none;
-  margin-top: auto;
-  padding: 10px 14px;
-  border-top: 1px solid var(--arp-line);
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--arp-ink2);
-  background: var(--arp-ground);
-}
 
-.ag-done-when strong {
-  display: block;
-  margin-bottom: 3px;
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
-}
 
 /* ---- Zone 2: Center Main Canvas (1fr, crisp Prototype B hairline density) ---- */
 .ag-pd-main {
@@ -685,79 +669,6 @@
   background: var(--arp-band);
 }
 
-/* ---- Zone 3: Right Evidence / Context Pane (340px default, resizable) ---- */
-.ag-pd-right {
-  position: relative;
-  flex: 0 0 var(--ag-right-w);
-  width: var(--ag-right-w);
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--arp-rail);
-  color: var(--arp-ink2);
-}
-
-.ag-pd-right-head {
-  flex: none;
-  height: 42px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-rail);
-}
-
-.ag-pd-right-head h3 {
-  margin: 0;
-  font: 600 11px/1 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink2);
-  white-space: nowrap;
-}
-
-.ag-pd-rtabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.ag-pd-right .ag-pd-rtab {
-  height: 24px;
-  min-height: 0;
-  margin: 0;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink3);
-  font: 500 11.5px/1 var(--font-sans);
-  cursor: pointer;
-}
-
-.ag-pd-right .ag-pd-rtab:hover {
-  color: var(--arp-ink);
-  background: var(--arp-hover);
-}
-
-.ag-pd-right .ag-pd-rtab.on {
-  color: var(--arp-ink);
-  background: var(--arp-sel);
-  font-weight: 600;
-}
-
-.ag-pd-right-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 0 16px;
-}
-
 /* Paper-tinted Evidence Preview Card (1:1 arpv2_workbench_v2.html .paper) */
 .ag-paper {
   margin: 12px 14px;
@@ -785,133 +696,6 @@
   margin-bottom: 6px;
   padding-bottom: 5px;
   border-bottom: 1px solid color-mix(in srgb, var(--arp-paper-ink) 14%, transparent);
-}
-
-/* Hairline Key-Value List (1:1 arpv2_workbench_v2.html .kv) */
-.ag-kv {
-  margin: 0;
-  padding: 0 14px;
-}
-
-.ag-kv-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--arp-line);
-  font-size: 12px;
-}
-
-.ag-kv-k {
-  color: var(--arp-ink3);
-  font: 500 11px/1.2 var(--font-mono);
-}
-
-.ag-kv-v {
-  text-align: right;
-  color: var(--arp-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ag-pd-right-pad {
-  padding: 14px;
-}
-
-.ag-pd-sec-lbl {
-  margin: 0 0 8px;
-  color: var(--arp-ink3);
-  font: 600 10px/1.2 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.ag-pd-quick {
-  display: grid;
-  gap: 4px;
-}
-
-.ag-pd-quick a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 9px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-ground);
-  color: var(--arp-ink);
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.ag-pd-quick a:hover {
-  background: var(--arp-hover);
-  border-color: var(--arp-ghostEdge);
-}
-
-.ag-pd-stage-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 6px;
-}
-
-.ag-pd-stage-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 9px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-ground);
-  font-size: 12px;
-}
-
-.ag-pd-stage-row .name {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--arp-ink);
-}
-
-.ag-pd-stage-row .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-pd-audit-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-}
-
-.ag-pd-audit-row {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--arp-line);
-  display: grid;
-  gap: 3px;
-}
-
-.ag-pd-audit-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.ag-pd-audit-top a {
-  color: var(--arp-ink);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.ag-pd-audit-top a:hover {
-  text-decoration: underline;
 }
 
 /* ---- Research Desk: Full-width layout, slim top chats strip, bottom-pinned Ask ARP composer + integrated Upload ---- */
@@ -1165,7 +949,6 @@
   0%, 100% { opacity: 0.7; transform: scale(0.88); }
   50% { opacity: 1; transform: scale(1.22); }
 }
-
 .ag-pd-main .desk-page.scr-page .orb-chat-form input {
   flex: 1 1 auto;
   min-width: 0;
@@ -1282,7 +1065,6 @@
     animation: none;
   }
 }
-
 /* ---- Prototype B Enhancements: Glasbox Engine Room, Stage Waterfall, Review Decision Box & Profile Trial Preview ---- */
 .ag-pd-main .ag-eng-drawer {
   margin-top: 14px;
@@ -1335,168 +1117,6 @@
   grid-column: 1 / -1;
 }
 
-/* Stage Timing Waterfall (Right Pane) */
-.ag-wf-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ag-wf-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.ag-wf-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.ag-wf-top .name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--arp-ink);
-  font-weight: 500;
-}
-
-.ag-wf-top .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-wf-bar-bg {
-  position: relative;
-  height: 6px;
-  border-radius: var(--r-xs);
-  background: var(--arp-band);
-  overflow: hidden;
-}
-
-.ag-wf-bar {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: var(--r-xs);
-  background: var(--arp-run);
-  transition: width 180ms ease;
-}
-
-.ag-wf-bar.done { background: var(--arp-green); }
-.ag-wf-bar.fail { background: var(--arp-red); }
-.ag-wf-bar.idle { background: var(--arp-ghostEdge); }
-
-.ag-wf-sub {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
-  color: var(--arp-ink3);
-}
-
-.ag-done-list {
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 4px;
-}
-
-.ag-done-list li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-ground);
-  font-size: 12px;
-  color: var(--arp-ink);
-}
-
-.ag-done-list li .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-done-list li span:last-child {
-  margin-left: auto;
-  font-size: 10.5px;
-}
-
-.ag-pd-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--arp-btn);
-  border-radius: var(--r-sm);
-  background: var(--arp-btn);
-  color: var(--arp-onBtn);
-  font: 500 12px/1 var(--font-sans);
-  text-decoration: none;
-}
-
-.ag-pd-cta:hover {
-  opacity: 0.92;
-}
-
-/* Review Docked Amber Decision Box */
-.ag-decision-box {
-  margin: 12px 14px 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--arp-amber);
-  border-radius: var(--r-md);
-  background: transparent;
-}
-
-.ag-decision-box.decided {
-  border-color: var(--arp-line);
-}
-
-.ag-decision-box h3 {
-  margin: 0 0 4px;
-  font: 600 12.5px/1.3 var(--font-sans);
-  color: var(--arp-amber);
-}
-
-.ag-decision-box.decided h3 {
-  color: var(--arp-ink);
-}
-
-.ag-decision-box p {
-  margin: 0 0 8px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--arp-ink2);
-}
-
-.ag-key-hints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: 10.5px;
-  color: var(--arp-ink3);
-}
-
-.ag-key-hints b {
-  display: inline-block;
-  padding: 1px 4px;
-  margin-right: 3px;
-  border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--r-sm);
-  color: var(--arp-ink);
-  font-weight: 600;
-}
 
 /* Extraction FlowSetup Live Trial Preview & hairline form polish */
 .ag-trial-preview {
@@ -1507,28 +1127,3 @@
 .flow-setup .flow-set-row input {
   border-radius: var(--r-sm);
 }
-
-/* Responsive collapse below 1200px & mobile */
-@media (max-width: 1199px) {
-  .ag-pd-right {
-    display: none;
-  }
-}
-
-@media (max-width: 759px) {
-  .ag-pd {
-    flex-direction: column;
-    height: auto;
-    min-height: calc(100vh - 56px);
-    overflow: visible;
-  }
-  .ag-pd-left.wb-list {
-    flex: none;
-    width: auto;
-    height: auto;
-    border-bottom: 1px solid var(--arp-line);
-  }
-}
-
-/* The way back to the Glasbox pane after its × (F1-11). */
-.ag-pd-reopen { display: block; margin: 0 0 var(--s-2) auto; padding: 0 10px; height: 28px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ghost); color: var(--arp-ink2); font: inherit; font-size: 12px; cursor: pointer; }

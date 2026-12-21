@@ -100,7 +100,7 @@ describe("Theme Lab (AC-48)", () => {
   it("opens a selected candidate in the Theme tab with a signal chart, and a row click names it in the address", async () => {
     lab("/rdLab?candidate=r2");
     const panel = await screen.findByRole("complementary", { name: "Context" });
-    expect(within(panel).getByRole("heading", { name: "Fast one" })).toBeTruthy();
+    expect(await within(panel).findByRole("heading", { name: "Fast one" })).toBeTruthy();
     expect(within(panel).getByRole("tabpanel", { name: "Theme" }).querySelector("svg")).toBeTruthy();
     fireEvent.click(screen.getByText("Steady one", { selector: "td" }));
     expect(window.location.hash).toBe("#/rdLab?candidate=r1");
