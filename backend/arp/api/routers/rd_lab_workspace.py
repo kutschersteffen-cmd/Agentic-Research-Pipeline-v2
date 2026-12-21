@@ -113,8 +113,12 @@ def put_workspace(
     user: Principal = Depends(current_user),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> ThemeWorkspace:
+    # The audit log, the MNPI documents and the review stamps belong to the governance routes: a draft save
+    # (which sends none of them) keeps what is stored instead of wiping it.
+    stored = store.get(taxonomy_id)
+    kept = {k: getattr(stored, k) for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at")}
     try:
-        return store.save(taxonomy_id, body, updated_by=user.user_id)
+        return store.save(taxonomy_id, body.model_copy(update=kept), updated_by=user.user_id)
     except WorkspaceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
 
@@ -143,7 +147,7 @@ def prefilter_cascade_workspace(
 def override_workspace(
     taxonomy_id: str,
     body: OverrideRequest,
-    user: Principal = Depends(current_user),
+    user: Principal = Depends(require_role("analyst")),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> ThemeWorkspace:
     try:

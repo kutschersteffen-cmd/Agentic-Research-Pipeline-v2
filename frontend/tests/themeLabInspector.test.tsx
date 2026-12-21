@@ -5,6 +5,8 @@ import type { ScopeIssuerRow } from "../src/components/theme_lab/themeLabModel";
 
 afterEach(cleanup);
 
+const nodeProps = { role: "approver" as const, approving: false, error: null, onApprove: vi.fn() };
+
 const issuer = (over: Partial<ScopeIssuerRow>): ScopeIssuerRow => ({
   id: "i1", name: "Acme", ticker: "ACM", region: "Europe", sector: "Industrials", mcapM: 1000, revenueM: 200, capexM: 20, greenRevPct: 40,
   doc: "10-K", docClass: "Public", cached: true, exposureBucket: "Leader", revenueSharePct: 35, confidence: 0.9, matchedActivityIds: [],
@@ -44,15 +46,15 @@ describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
   });
 
   it("Node: a picked node with and without cited BoM lines, and the hint with none", () => {
-    render(<NodePane selectedNode={null} />);
+    render(<NodePane {...nodeProps} selectedNode={null} />);
     expect(screen.getByText(/Click any activity node/)).toBeTruthy();
     cleanup();
-    render(<NodePane selectedNode={{ id: "n1", label: "Stack", status: "Approved", bom_lines: [{ component: "Platinum", share_pct: 12, source_ref: "IEA" }, { component: "Iridium" }] } as never} />);
+    render(<NodePane {...nodeProps} selectedNode={{ id: "n1", label: "Stack", status: "Approved", bom_lines: [{ component: "Platinum", share_pct: 12, source_ref: "IEA" }, { component: "Iridium" }] } as never} />);
     expect(screen.getByText("Platinum")).toBeTruthy();
     expect(screen.getByText("12% share · IEA")).toBeTruthy();
     expect(screen.getByText("Cited material")).toBeTruthy();
     cleanup();
-    render(<NodePane selectedNode={{ id: "n2", label: "Coating", status: null }} />);
+    render(<NodePane {...nodeProps} selectedNode={{ id: "n2", label: "Coating", status: null }} />);
     expect(screen.getByText(/IEA Global Hydrogen Review/)).toBeTruthy();
   });
 
@@ -79,22 +81,28 @@ describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
     expect(screen.getByText(/Click any Authoritative Source/)).toBeTruthy();
   });
 
-  it("Audit: saves an override only with a rationale, read-only stops it, and the trail lists entries", () => {
+  it("Audit: saves an override only with a rationale and a new tier, read-only stops it, and the trail lists entries", () => {
     const save = vi.fn();
-    const entries = [{ id: "e1", timestamp: "10:00:00", actor: "analyst", target: "Acme", action: "Override → Leader", rationale: "checked" }];
-    render(<AuditPane selectedIssuerForOverride={issuer({})} readOnly={false} onSaveOverride={save} auditEntries={entries} />);
+    const entries = [{ id: "e1", timestamp: "10:00:00", actor: "analyst", target: "Acme", action: "Medium → High", rationale: "checked" }];
+    const row = { key: "c1:a1", id: "c1", name: "Acme", ticker: "ACM", matchedActivityIds: ["a1"], bucket: "Medium" as const, revenueLabel: "40%", confidenceLabel: "0.90", rationale: "" };
+    const props = { saving: false, error: null, onReload: vi.fn(), onSaveOverride: save, auditEntries: entries };
+    render(<AuditPane {...props} selectedRow={row} readOnly={false} />);
     expect(screen.getByText("AUDIT TRAIL (1)")).toBeTruthy();
     expect(screen.getByText("checked")).toBeTruthy();
     const save_ = screen.getByRole("button", { name: "Save Audited Override" }) as HTMLButtonElement;
     expect(save_.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Override exposure bucket"), { target: { value: "Enabler" } });
+    fireEvent.change(screen.getByLabelText("Override exposure bucket"), { target: { value: "High" } });
+    expect(save_.disabled).toBe(true); // still no rationale
     fireEvent.change(screen.getByLabelText("Override rationale"), { target: { value: "  new view  " } });
     fireEvent.click(save_);
-    expect(save).toHaveBeenCalledWith("i1", "Enabler", "new view");
+    expect(save).toHaveBeenCalledWith(row, "High", "new view");
     expect((screen.getByLabelText("Override rationale") as HTMLTextAreaElement).value).toBe("");
     cleanup();
-    render(<AuditPane selectedIssuerForOverride={null} readOnly onSaveOverride={save} auditEntries={[]} />);
+    render(<AuditPane {...props} selectedRow={null} readOnly auditEntries={[]} />);
     expect(screen.getByText(/No overrides recorded yet/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save Audited Override" })).toBeNull();
+    cleanup();
+    render(<AuditPane {...props} selectedRow={row} readOnly />);
+    expect((screen.getByRole("button", { name: "Save Audited Override" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

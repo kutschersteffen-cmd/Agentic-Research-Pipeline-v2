@@ -633,7 +633,13 @@ export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneP
 export interface ThemeLabReviewQueuePaneProps {
   items: ReviewQueueItem[];
   readOnly: boolean;
-  onDecide: (id: string, decision: "Approved" | "Overridden" | "Rejected", rationale: string) => void;
+  /** The queue could not be read or a decision was refused: the server's text. */
+  error: string | null;
+  loading: boolean;
+  /** No completed run for this theme yet, so no queue. */
+  noRun: boolean;
+  deciding: boolean;
+  onDecide: (id: string, decision: "approve" | "edit" | "reject", comment: string, editedValue?: string) => void;
   onInspectSource: (title: string, passage: string) => void;
 }
 
@@ -641,12 +647,24 @@ export interface ThemeLabReviewQueuePaneProps {
 export function ThemeLabReviewQueuePane({
   items,
   readOnly,
+  error,
+  loading,
+  noRun,
+  deciding,
   onDecide,
   onInspectSource,
 }: ThemeLabReviewQueuePaneProps) {
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rationale, setRationale] = useState("");
-  const current = items[Math.min(selectedIdx, Math.max(0, items.length - 1))] ?? null;
+  const [editedValue, setEditedValue] = useState("");
+  const current = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
+  const pending = current?.status === "Pending";
+  const decide = (decision: "approve" | "edit" | "reject") => {
+    if (!current) return;
+    onDecide(current.id, decision, rationale.trim(), decision === "edit" ? editedValue.trim() : undefined);
+    setRationale("");
+    setEditedValue("");
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -655,19 +673,21 @@ export function ThemeLabReviewQueuePane({
           <h3>Side-by-Side Split Review Queue ({items.filter((i) => i.status === "Pending").length} pending)</h3>
           <p className="tl-pd-sec-sub">Verify extracted claims against warm-paper source passages with mandatory audit rationale.</p>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {items.map((item, idx) => (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`tl-pd-btn${idx === selectedIdx ? " pri" : ""}`}
-              onClick={() => setSelectedIdx(idx)}
+              className={`tl-pd-btn${item.id === current?.id ? " pri" : ""}`}
+              onClick={() => setSelectedId(item.id)}
             >
-              {item.issuerName.split(" ")[0]} · {item.status}
+              {item.issuerName.split(" ")[0]} · {item.decision ?? "pending"}
             </button>
           ))}
         </div>
       </div>
+
+      {error && <p role="alert">{error}</p>}
 
       {current ? (
         <div className="tl-pd-2col">
@@ -680,53 +700,54 @@ export function ThemeLabReviewQueuePane({
             <div className="muted" style={{ fontSize: 12 }}>
               Extracted: <strong>{current.extractedValue}</strong> · Confidence: {Math.round(current.confidence * 100)}%
             </div>
-            <label className="tl-pd-field-col">
-              <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
-              <textarea
-                aria-label="Review rationale"
-                className="tl-pd-textarea"
-                style={{ minHeight: 54 }}
-                placeholder="Explain approval, override, or rejection…"
-                value={rationale}
-                disabled={readOnly}
-                onChange={(e) => setRationale(e.target.value)}
-              />
-            </label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="tl-pd-btn pri"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Approved", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Approve
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Overridden", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Override
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Rejected", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Reject
-              </button>
-            </div>
+            {pending ? (
+              <>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
+                  <textarea
+                    aria-label="Review rationale"
+                    className="tl-pd-textarea"
+                    style={{ minHeight: 54 }}
+                    placeholder="Explain approval, override, or rejection…"
+                    value={rationale}
+                    disabled={readOnly}
+                    onChange={(e) => setRationale(e.target.value)}
+                  />
+                </label>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Edited value (for Override)</span>
+                  <input
+                    aria-label="Edited value"
+                    className="tl-pd-input"
+                    placeholder="High, Medium, Low or None"
+                    value={editedValue}
+                    disabled={readOnly}
+                    onChange={(e) => setEditedValue(e.target.value)}
+                  />
+                </label>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button type="button" className="tl-pd-btn pri" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("approve")}>
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="tl-pd-btn"
+                    disabled={readOnly || deciding || !rationale.trim() || !editedValue.trim()}
+                    onClick={() => decide("edit")}
+                  >
+                    Override
+                  </button>
+                  <button type="button" className="tl-pd-btn" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("reject")}>
+                    Reject
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 12.5 }}>
+                Decision: <strong>{current.decision}</strong> · <span className="muted">{current.decidedBy}</span>
+                {current.rationale ? <div className="muted" style={{ marginTop: 4 }}>{current.rationale}</div> : null}
+              </div>
+            )}
           </div>
 
           <div className="tl-pd-paper" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -744,7 +765,9 @@ export function ThemeLabReviewQueuePane({
           </div>
         </div>
       ) : (
-        <div className="tl-pd-card muted">Review queue is empty.</div>
+        <div className="tl-pd-card muted">
+          {loading ? "Loading the review queue…" : noRun ? "No completed run for this theme yet, so nothing to review." : "Review queue is empty."}
+        </div>
       )}
     </div>
   );
