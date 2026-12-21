@@ -46,7 +46,7 @@ def head_dsn():
         command.upgrade(alembic_config(dsn), "head")
         yield dsn
     finally:
-        from arp.db.postgres import get_engine
+        from arp.db.engine import get_engine
 
         get_engine(dsn).dispose()
         with admin.connect() as conn:

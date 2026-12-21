@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import ipaddress
 import re
@@ -112,10 +113,27 @@ def enter_fact(
     return client.post(f"{cell}/facts", data=form, files=files)
 
 
+def run_derivations() -> None:
+    """What `arp worker run` does: runs the queued `barrier_derivation` jobs, which the API only queues."""
+    from sqlalchemy import text
+
+    from arp.config import get_settings
+    from arp.db.engine import get_engine
+    from arp.job_runtime.jobs import run_now
+    from arp.runtime.job_kinds import register_job_kinds
+    from tests.postgres_helpers import pg_dsn
+
+    register_job_kinds()
+    with get_engine(pg_dsn()).connect() as conn:
+        ids = [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE kind = 'barrier_derivation' AND status = 'queued' ORDER BY id"))]
+    asyncio.run(run_now(get_settings(), ids))
+
+
 def derive(client, cells=(("STL-R1", "European Union"),)):
-    """`POST /derive` for the cells (code, region); returns the id of the finished run."""
+    """`POST /derive` for the cells (code, region), then the job; returns the id of the finished run."""
     r = client.post("/api/transition-barrier/derive", json={"cells": [{"code": c, "region": g} for c, g in cells]})
     assert r.status_code == 200, r.text
+    run_derivations()
     return r.json()["run_id"]
 
 

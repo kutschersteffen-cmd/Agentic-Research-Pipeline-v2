@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from arp.core.errors import ClientInputError
 from arp.db import models as m
+from arp.db.companies import lookup
 from arp.db.company_view import resolve_ref
 from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel, VoteNpxRowModel
 from arp.db.session import transaction
@@ -76,6 +77,40 @@ def quarantine_reasons(rows: list[dict]) -> list[str | None]:
         if reason is None:
             votes.setdefault(row["item"], set()).add(row["vote"])
     return [reason or ("conflicting_votes" if len(votes[row["item"]]) > 1 else None) for reason, row in zip(reasons, rows, strict=True)]
+
+
+def registry_company(s, isin: str | None, cusip: str | None):
+    """The registry company an N-PX meeting names: the one `resolve_ref` finds for its ISIN, else for its CUSIP, a merged-away
+    company replaced by its final survivor. None when neither matches."""
+    for ref in (isin and f"ISIN:{isin}", cusip and f"CUSIP:{cusip}"):
+        uid = ref and resolve_ref(s, ref)
+        for _ in range(10):  # a merge chain; the bound stops a cycle
+            into = uid and lookup(s, m.IdScheme.MERGED_INTO, str(uid))
+            if not into or into == uid:
+                break
+            uid = into
+        if uid:
+            return uid
+    return None
+
+
+def link_meetings(dsn: str, apply: bool) -> tuple[int, int]:
+    """Set `vote_meetings.company_uuid` on every meeting that has none (`registry_company`); (linked, unlinked meetings seen).
+    Writes nothing unless `apply`; a meeting with a `company_uuid` is not touched. Unlike `arp db companies link` this follows
+    `MERGED_INTO`, falls back to the CUSIP and changes only `vote_meetings`, never the items or decisions."""
+    found: dict = {}
+    with transaction(dsn) as s:
+        rows = s.execute(select(VoteMeetingModel.meeting_id, VoteMeetingModel.isin, VoteMeetingModel.cusip).where(VoteMeetingModel.company_uuid.is_(None))).all()
+        by_company: dict = {}
+        for meeting_id, isin, cusip in rows:
+            if (isin, cusip) not in found:
+                found[isin, cusip] = registry_company(s, isin, cusip)
+            if found[isin, cusip]:
+                by_company.setdefault(found[isin, cusip], []).append(meeting_id)
+        if apply:
+            for uid, ids in by_company.items():
+                s.execute(update(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(ids)).values(company_uuid=uid))
+    return sum(len(v) for v in by_company.values()), len(rows)
 
 
 class _Companies:
@@ -168,7 +203,8 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
                     )
                 continue
             meeting_ids[ext] = new_id("mtg")
-            new.append({"meeting_id": meeting_ids[ext], "source": SOURCE, "external_id": ext, "company_id": company, **v})
+            uuid = registry_company(s, v["isin"], v["cusip"])
+            new.append({"meeting_id": meeting_ids[ext], "source": SOURCE, "external_id": ext, "company_id": company, "company_uuid": uuid, **v})
         created["meetings"] = _insert(s, VoteMeetingModel, new)
 
         item_ids = dict(

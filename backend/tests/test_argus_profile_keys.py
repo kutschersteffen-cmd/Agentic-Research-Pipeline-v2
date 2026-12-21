@@ -27,6 +27,7 @@ from arp.argus.profiles import (
 )
 from arp.cli import app as cli
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.extraction.steps import MODES, StepSettings
 from arp.ingestion import local_files
 from arp.ingestion.registry import KeptDocuments
@@ -35,7 +36,6 @@ from arp.retrieval.evidence import EvidenceRequest, find_evidence
 from arp.retrieval.index import index_documents
 from arp.retrieval.registry_factory import registry_for_run
 from arp.schemas.common import Citation, DocType, RunManifest
-from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.test_argus_bench import PAGES, small_set  # noqa: F401  (small_set is a fixture)
 from tests.test_evidence_service import source, wide_section

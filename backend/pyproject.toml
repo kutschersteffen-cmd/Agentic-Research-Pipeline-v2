@@ -135,6 +135,7 @@ include = ["arp*"]
 [tool.setuptools.package-data]
 "arp.research.indirect_exposure" = ["sample_data/*.csv", "sample_data/*.md", "sample_data/*.json", "sample_data/*.npy", "reference/*.csv", "migrate/*.csv"]
 "arp.golden_set" = ["data/*.json"]
+"arp.platform.semantic" = ["agent_semantic_openapi.json"]
 "arp.agent.skills" = ["*/SKILL.md"]
 "arp.domains.stewardiq" = ["data/*.json"]
 "arp.domains.rd_lab" = ["theme_graph_shapes.ttl", "data/*.csv"]
@@ -155,6 +156,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "e2e: browser flow against the running app (scripts/e2e_stack.sh; set ARP_E2E_URL); skipped otherwise",
+    "journey: a user journey on the demo pack at 1440 and 390 px (tests/e2e/journeys; the stack is set up as in the Journeys CI job); skipped without ARP_JOURNEY_URL",
     "slow: seeds the full 400-company demo set; deselect with -m 'not slow'",
 ]
 

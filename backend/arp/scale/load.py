@@ -6,6 +6,7 @@ import asyncio
 from pathlib import Path
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.extraction.pipeline import create_extraction_run
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
@@ -13,7 +14,6 @@ from arp.job_runtime.jobs import run_as_job
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 from arp.universe import load_company_universe
 
 

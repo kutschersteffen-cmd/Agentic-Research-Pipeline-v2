@@ -5,11 +5,11 @@ from collections.abc import Callable
 
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import enqueue_other
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

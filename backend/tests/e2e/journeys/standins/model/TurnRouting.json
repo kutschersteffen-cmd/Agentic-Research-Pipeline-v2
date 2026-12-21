@@ -1,0 +1,1 @@
+{"output":{"route":"read","capability":"query_operations","args":{"target":"issues"},"standalone_question":"Which Data Hub issues are open?","reason":"stand-in router"}}

@@ -43,5 +43,5 @@ def get_review_queue(settings: Settings = Depends(settings_dep), streams: Stream
     exceptions = overlay.pending_exceptions(build_portfolio_store(settings), dsn)
     with transaction(dsn) as session:
         return review_queue.review_queue(
-            session, drafts=DraftStore(streams.root).list(), guidelines=PolicyStore(streams.root), exceptions=exceptions
+            session, drafts=DraftStore(dsn).list(), guidelines=PolicyStore(dsn), exceptions=exceptions
         )

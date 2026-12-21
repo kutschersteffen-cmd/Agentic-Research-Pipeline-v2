@@ -4,12 +4,12 @@ per-company `RiskAssessment` of a risk run (`assess_risk`, in `risk_assessment` 
 from __future__ import annotations
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.research.pipeline import create_theme_run
 from arp.research.risk_assessment import assess_risk
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 
 __all__ = ["assess_risk", "build_risk_theme", "create_risk_theme_run"]
 

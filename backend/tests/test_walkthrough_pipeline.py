@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from arp.api.deps import get_run_store
 from arp.api.main import app
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import RunTrace
 from arp.extraction import pipeline
@@ -37,7 +38,6 @@ from arp.schemas.datapoints import (
     FieldDefinition,
 )
 from arp.schemas.golden_set import GoldenSetCase
-from arp.storage.run_store import RunStore
 from tests.postgres_helpers import pg_dsn
 from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
 from tests.test_transition_alignment_plan_extraction import _plan, _record, _script

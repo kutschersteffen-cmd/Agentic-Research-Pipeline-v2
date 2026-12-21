@@ -36,6 +36,12 @@ PR merges, not who may merge it.
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
 
+A PR does not have to be up to date with `main` to merge, except one that adds or changes a file under
+`backend/migrations/versions/`: the `Backend (lint + tests)` check fails it (step "Migration PRs contain main",
+`.github/scripts/migration_sync.py`) while `origin/main` is not in its history, so two migrations never land side by
+side as two Alembic heads. The result is as of the run: after `main` moves, merge `origin/main` into the branch, or
+re-run the job, and read it again before merging. The `Main` ruleset's "Require branches to be up to date" stays off.
+
 ## Plugins
 
 `.claude/settings.json` enables seven plugins: ponytail, ui-ux-pro-max, impeccable, i-have-adhd,
@@ -165,7 +171,7 @@ Rules:
   in `arp/runtime/job_kinds.py`, run by `arp worker run`. A row the work owns (a turn, an upload, a review) gets
   the kind's `on_fail` and `sweep`, so it never stays `running` without a job. Don't add a `keep_task` call (there are
   none left) or a thread. Daemon threads remain in `stewardship/universe.py` (observation fill) and `job_runtime/jobs.py` (the heartbeat);
-  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`). A run's input and side files
+  they are debt, not a pattern to copy. A plan is a `plan_run` job (one active per plan, unique index `uq_jobs_active_plan`); a `code` or `plan` agent turn is an `agent_turn` job (the turn is stored `running`, the job writes its outcome); a barrier derivation is a `barrier_derivation` job on its run. A run's input and side files
   (`runs/<run_id>/step_settings.json`, `inputs.json`, ...) are still files, so the API and the worker need the same disk.
 - **Database.** Postgres is the system of record and startup requires a DSN, but it is not yet the only store: StewardIQ
   policy and draft stores, reports, run input files, saved universes and some state directories are still files, and a
@@ -201,6 +207,7 @@ Rules:
   then `cd frontend && npm run gen:api`, fix the type errors `tsc -b` reports, and commit both generated files.
   A new `request<T>()` against an endpoint with a response model gets a line in `frontend/src/api/contract.ts`
   (the file has about 36 lines for about 318 calls, so older calls are not covered; don't use that as a reason to skip it).
+- User journeys on the demo pack (CI job "Journeys (demo pack)", not required yet): `.claude/skills/verify/features/README.md`.
 - Browser flow (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
   `e2e_stack.sh down` when done. CI runs it as the "E2E (browser)" job.

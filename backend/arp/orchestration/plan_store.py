@@ -67,7 +67,7 @@ def _usd(amount: float) -> Decimal:
 
 class PlanStore:
     def __init__(self, dsn: str):
-        from arp.db.postgres import get_engine
+        from arp.db.engine import get_engine
 
         self.dsn = dsn  # the plan_run job queries use it
         self.engine = get_engine(dsn)

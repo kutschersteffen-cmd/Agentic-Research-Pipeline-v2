@@ -68,7 +68,7 @@ def store_s(pg, monkeypatch, tmp_path):
     settings = get_settings()
     store = build_portfolio_store(settings)
     fill_store_s(store)
-    HouseUniverseSetting(settings.stewardship_streams_dir).set("portfolio", "tests")
+    HouseUniverseSetting(settings.postgres_dsn).set("portfolio", "tests")
     app.dependency_overrides[get_stream_store] = lambda: StreamStore(settings.stewardship_streams_dir)
     yield store
     app.dependency_overrides.pop(get_stream_store, None)
@@ -435,7 +435,7 @@ def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path):
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(new / "streams"))
     monkeypatch.setenv("ARP_IDENTIFIER_MAP_PATH", str(new / "map" / "identifier_map.jsonl"))
     get_settings.cache_clear()
-    HouseUniverseSetting(get_settings().stewardship_streams_dir).set("portfolio", "tests")
+    HouseUniverseSetting(get_settings().postgres_dsn).set("portfolio", "tests")
     c1 = next(i for i in house.house_universe()["issuers"] if i["issuer_id"] == "C1")
     assert c1["sector"] == "S2 Sector" and len(logs(BUILT)) == 2
 

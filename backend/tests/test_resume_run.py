@@ -13,6 +13,7 @@ from arp.api.main import app
 from arp.cli.extraction import extract_app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -26,7 +27,6 @@ from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import jobs, run_queued
 from tests.postgres_helpers import forget_companies, pg_dsn

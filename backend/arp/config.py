@@ -440,11 +440,6 @@ class Settings(BaseSettings):
         default=0.05, ge=0.0, le=1.0,
         description="Known-answer items seeded per open review item when `golden-set seed-known-answers` gets no --count.",
     )
-    require_ratified_taxonomy: bool = Field(
-        default=False,
-        description="No longer has any effect: theme runs always need a ratified taxonomy version with a released "
-        "schema (arp.research.taxonomy_schema.released_run_schema), whatever this says.",
-    )
 
     # Engagement & voting stewardship module
     engagement_sla_days: int = Field(

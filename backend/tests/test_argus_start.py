@@ -14,11 +14,11 @@ from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.extraction.steps import StepSettings
 from arp.ingestion.registry import KeptDocuments
 from arp.schemas.common import CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import FILLER, make_pdf
 
 

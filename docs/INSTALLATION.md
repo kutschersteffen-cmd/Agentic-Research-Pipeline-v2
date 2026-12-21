@@ -316,7 +316,7 @@ that. Runs made before revision `0025_run_artifacts` kept their live log, snapsh
 and traces as files in the run folder, and runs made before `0031_run_inputs` kept their schema,
 step settings, start request and the other run inputs there too. `arp db init-postgres` copies all
 of them into Postgres (`arp runs import-files`, idempotent: it skips what is already there); after a plain
-`arp db upgrade`, run `arp runs import-files` once, before starting the worker (`scripts/demo_pack.py import` runs it itself). The test
+`arp db upgrade`, run `arp runs import-files` once, before starting the worker (`scripts/demo_pack.py import` runs it itself). Stewardship policy versions with their four-eyes activation log, outreach drafts, the house universe setting and the selection logs (revisions `0033_stw_policy_versions` and `0034_app_logs_agent_threads`) were files in `stewardship_streams/` before; `arp db init-postgres` copies them too (`arp stewardship import-files`, idempotent, the files stay). A policy that already has rows in Postgres is skipped (the run says so with `already in Postgres, not imported`; that is not an error), never mixed with its files. A downgrade of `0033` loses every version and activation saved since the upgrade; the next import then reads whatever older files are left. Revision `0034` also moves the trigger, note, programme, identifier-map and topic-candidate logs and the Ask threads out of `app_documents` into `app_log_rows`, `agent_threads` and `agent_turns`; its downgrade writes them back. The test
 suite needs a separate, empty database named in the environment variable
 `ARP_TEST_POSTGRES_DSN` (e.g. create `arp_test` and set
 `postgresql+psycopg://arp:arp@localhost:5432/arp_test`); it empties its

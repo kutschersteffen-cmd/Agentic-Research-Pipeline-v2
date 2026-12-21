@@ -2,9 +2,9 @@ import threading
 import time
 from unittest.mock import patch
 
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.storage.locks import KeyedLock
-from arp.storage.run_store import RunStore
 
 
 def test_keyed_lock_serializes_same_key():

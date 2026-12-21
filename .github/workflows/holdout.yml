@@ -136,6 +136,7 @@ jobs:
           rows: ${{ needs.setup.outputs.rows }}
           commit: ${{ needs.setup.outputs.commit }}
           token: ${{ secrets.HOLDOUT_TOKEN }}
+          demo-token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
 
       - name: Remove the hidden tests
         if: always()
@@ -221,6 +222,7 @@ jobs:
           rows: ${{ steps.fastplan.outputs.rows }}
           commit: ${{ steps.fastplan.outputs.commit }}
           token: ${{ secrets.HOLDOUT_TOKEN }}
+          demo-token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
 
       - name: Merge queue entry
         if: env.MERGE_GROUP == 'true'
