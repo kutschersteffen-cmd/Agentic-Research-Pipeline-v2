@@ -2,11 +2,10 @@ import { useState } from "react";
 import { ThemeConcentrationPanel } from "../ThemeConcentrationPanel";
 import { DownstreamHandoffPanel } from "../DownstreamHandoffPanel";
 import {
-  GLASBOX_STAGES,
   type ExposureRow,
   type ReviewQueueItem,
-  type ScopeIssuerRow,
 } from "./themeLabModel";
+import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
 import type { ThemeExposure } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
@@ -508,124 +507,73 @@ export function ResearchStepsPane({
   );
 }
 
-export interface ActiveRunBanner {
-  runId: string;
-  mode: "delta" | "full" | "risk";
-  status: string;
-  companyCount?: number;
-  error?: string | null;
-}
-
 export interface ThemeLabGlasboxPaneProps {
-  issuers: ScopeIssuerRow[];
-  activeRun: ActiveRunBanner | null;
+  run: GlasboxRun;
+  /** The mode of the run just started from Step 3, when this screen shows it. */
+  startedMode: "delta" | "full" | "risk" | null;
 }
 
-/** Interactive 6-stage Glasbox Batch execution monitor with live backend run status, Step Stage, and Retry Failed controls. */
-export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneProps) {
-  const completedCount = issuers.filter((c) => !c.failed && c.gbStage >= 6).length;
-  const failedCount = issuers.filter((c) => c.failed).length;
-  const activeStage = Math.min(
-    6,
-    Math.max(1, Math.round(issuers.reduce((acc, c) => acc + c.gbStage, 0) / Math.max(1, issuers.length))),
-  );
+const MODE_LABEL = { risk: "Risk", delta: "Delta", full: "Full" } as const;
 
+/** Glasbox: the status of the theme's run and, when the run stored stage events, how many companies finished each stage. */
+export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPaneProps) {
+  if (run.status === "none") {
+    return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
+  }
+  if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {activeRun && (
-        <div
-          className="tl-pd-card"
-          role="status"
-          aria-label="Live backend run status"
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
-        >
-          <div>
-            <strong style={{ fontSize: 12.5 }}>
-              Live {activeRun.mode === "risk" ? "Risk" : activeRun.mode === "delta" ? "Delta" : "Full"} Run:{" "}
-              <code>{activeRun.runId}</code>
-            </strong>
-            <div className="muted" style={{ fontSize: 11.5 }}>
-              {activeRun.companyCount != null ? `${activeRun.companyCount} issuers queued · ` : ""}
-              {activeRun.error ? activeRun.error : "Streaming status from /api/runs"}
-            </div>
-          </div>
-          <span className={`tl-pd-pill ${activeRun.status === "completed" ? "ok" : activeRun.status === "failed" ? "warn" : ""}`}>
-            {activeRun.status}
-          </span>
-        </div>
-      )}
-
-      <div className="tl-pd-sec-head">
+      {run.error && <p role="alert">Could not load the run: {run.error}</p>}
+      <div
+        className="tl-pd-card"
+        role="status"
+        aria-label="Live backend run status"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+      >
         <div>
-          <h3>6-Stage Glasbox Pipeline ({completedCount}/{issuers.length} verified · {failedCount} failed)</h3>
-          <p className="tl-pd-sec-sub">Inspect per-stage execution progress, advance queued issuers, or retry failed filings.</p>
+          <strong style={{ fontSize: 12.5 }}>
+            {startedMode ? `Live ${MODE_LABEL[startedMode]} Run` : "Latest run"}: <code>{run.runId}</code>
+          </strong>
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            {run.companyCount != null && <span>{run.companyCount} companies</span>}
+            {run.failedCount > 0 && <span>{run.companyCount != null ? " · " : ""}{run.failedCount} failed</span>}
+          </div>
         </div>
-        <button type="button" className="tl-pd-btn pri" disabled title="Not connected yet: this only changed the screen and was never saved.">
-          Advance Stage →
-        </button>
+        <span className={`tl-pd-pill ${run.runStatus === "completed" ? "ok" : run.runStatus === "failed" ? "warn" : ""}`}>
+          {run.runStatus}
+        </span>
       </div>
 
-      <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}>
-        {GLASBOX_STAGES.map((st) => {
-          const isCurrent = st.id === activeStage;
-          return (
-            <div
-              key={st.id}
-              className="tl-pd-impact-cell"
-              style={{
-                borderColor: isCurrent ? "var(--arp-run)" : undefined,
-                background: isCurrent ? "var(--arp-run-wash)" : undefined,
-              }}
-            >
-              <div className="lbl">
-                {st.id}. {st.label}
+      {run.stageCounts ? (
+        <>
+          <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+            {GLASBOX_RUN_STAGES.map((st, i) => (
+              <div key={st.id} className="tl-pd-impact-cell" data-stage={st.id}>
+                <div className="lbl">{st.label}</div>
+                <div className="val" style={{ fontSize: 14 }}>{run.stageCounts![i]}</div>
               </div>
-              <div className="val" style={{ fontSize: 14 }}>
-                {issuers.filter((c) => c.gbStage >= st.id && !c.failed).length}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <table className="tl-pd-table" aria-label="Glasbox batch issuers">
-        <thead>
-          <tr>
-            <th>Issuer</th>
-            <th>Filing</th>
-            <th>Stage</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {issuers.map((co) => (
-            <tr key={co.id}>
-              <td>{co.name}</td>
-              <td>{co.doc}</td>
-              <td>{GLASBOX_STAGES[Math.min(5, Math.max(0, co.gbStage - 1))].label} ({co.gbStage}/6)</td>
-              <td>
-                {co.failed ? (
-                  <span className="tl-pd-pill warn">Failed</span>
-                ) : co.gbStage >= 6 ? (
-                  <span className="tl-pd-pill ok">Verified</span>
-                ) : (
-                  <span className="tl-pd-pill">Running</span>
-                )}
-              </td>
-              <td>
-                {co.failed ? (
-                  <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-                    Retry Issuer
-                  </button>
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            ))}
+          </div>
+          <table className="tl-pd-table" aria-label="Glasbox run companies">
+            <thead>
+              <tr>
+                <th>Issuer</th>
+                {GLASBOX_RUN_STAGES.map((st) => <th key={st.id}>{st.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {run.companies.map((co) => (
+                <tr key={co.id}>
+                  <td>{co.name}</td>
+                  {co.stages.map((status, i) => <td key={GLASBOX_RUN_STAGES[i].id}>{status}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p className="muted">No stage detail for this run.</p>
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
 import { useMe } from "../lib/reviewer";
 import { useThemeReview } from "../lib/useThemeReview";
+import { useGlasboxRun } from "../lib/useGlasboxRun";
 import { useReview } from "../components/ThemeGraphReview";
 import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
 import { flaggedFirst, latestThemes, type OverrideLogEntry } from "../lib/themeLab";
@@ -35,7 +36,6 @@ import {
   ThemeLabPortfoliosPane,
   ResearchStepsPane,
   ThemeLabReviewQueuePane,
-  type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
   DEFAULT_FUNNEL_PARAMS,
@@ -166,18 +166,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     runId: string;
     mode: "delta" | "full" | "risk";
     companyCount?: number;
+    taxonomyId?: string;
   } | null>(null);
   const readOnly = role === "viewer";
-
-  const activeRunQ = useQuery({
-    queryKey: ["rd-lab-live-run", activeRunMeta?.runId],
-    queryFn: () => api.getRun(activeRunMeta!.runId),
-    enabled: Boolean(activeRunMeta?.runId),
-    refetchInterval: (q) => {
-      const st = (q.state.data as { status?: string } | undefined)?.status;
-      return st === "completed" || st === "failed" || st === "cancelled" ? false : 3000;
-    },
-  });
 
   // Command Palette & Undo Toast
   const [cmdkOpen, setCmdkOpen] = useState(false);
@@ -248,7 +239,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
-    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? sc : DEFAULT_SCHEMA_CONFIG);
+    // The server stores `released` / `draft`; the screen says `Released` / `Draft`.
+    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? { ...sc, status: String(sc.status).toLowerCase() === "released" ? "Released" : "Draft" } : DEFAULT_SCHEMA_CONFIG);
   }, [workspaceQ.data]);
 
   const rawGraphNodes: ProposalDGraphNode[] =
@@ -347,9 +339,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (release?: boolean | void) => {
       if (!activeTheme) return null;
       const ws = workspaceQ.data;
+      const status = release || schemaConfig.status === "Released" ? "released" : "draft";
       return unwrap(
         await typedApi.PUT("/api/rd-lab/workspaces/{taxonomy_id}", {
           params: { path: { taxonomy_id: activeTheme.taxonomy_id } },
@@ -373,17 +366,17 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             reuse_cached_filings: reuseCachedFilings,
             thesis_text: thesis,
             authority_sources: authoritySources as unknown as Array<Record<string, unknown>>,
-            schema_config: schemaConfig as unknown as Record<string, unknown>,
+            schema_config: { ...schemaConfig, status } as unknown as Record<string, unknown>,
             scope_overrides: scopeOverrides,
           },
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_saved, release) => {
       void qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
-      showToast("Saved draft workspace to Postgres.");
+      showToast(release ? "Schema released." : "Saved draft workspace to Postgres.");
     },
-    onError: (err) => showToast(`Draft not saved: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Save failed: ${errorDetail(err)}`),
   });
 
   const discoverMut = useMutation({
@@ -407,7 +400,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         showToast(`Discovered ${added.length} authoritative source(s).`);
       }
     },
-    onError: (err) => showToast(`Could not reach discovery service: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Discovery failed: ${errorDetail(err)}`),
   });
 
   const synthMut = useMutation({
@@ -470,11 +463,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       return { runId: res.run_id, mode, companyCount: res.company_count };
     },
     onSuccess: (res) => {
-      setActiveRunMeta(res);
+      setActiveRunMeta({ ...res, taxonomyId: activeTheme?.taxonomy_id });
+      void qc.invalidateQueries({ queryKey: ["rd-lab-theme-runs"] });
       setScreen("glasbox");
       showToast(`Started live ${res.mode} run (${res.runId}).`);
     },
-    onError: (err) => showToast(`Run not started: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Run start failed: ${errorDetail(err)}`),
   });
 
   const radarScanMut = useMutation({
@@ -512,15 +506,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     onError: (err) => showToast(`Reject failed: ${errorDetail(err)}`),
   });
 
-  const activeRunBanner: ActiveRunBanner | null = activeRunMeta
-    ? {
-        runId: activeRunMeta.runId,
-        mode: activeRunMeta.mode,
-        status: ((activeRunQ.data as { status?: string } | undefined)?.status ?? "running"),
-        companyCount: activeRunMeta.companyCount,
-        error: activeRunQ.isError ? errorDetail(activeRunQ.error) : null,
-      }
-    : null;
+  const startedHere = activeRunMeta?.taxonomyId === activeTheme?.taxonomy_id ? activeRunMeta : null; // a run started on another theme is not this one's
+  const glasbox = useGlasboxRun(activeTheme?.taxonomy_id, startedHere?.runId ?? null);
 
   // Radar candidates table
   const radarThemes: RadarTheme[] = useMemo(() => flaggedFirst(radarQ.data?.themes ?? []), [radarQ.data]);
@@ -1189,10 +1176,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                         : [...prev.addonPresets, presetId],
                     }))
                   }
-                  onReleaseSchema={() => {
-                    setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
-                    showToast("Schema marked Released in this draft. Save Draft to keep it.");
-                  }}
+                  onReleaseSchema={() => saveMut.mutate(true)}
                   scope={scope}
                   exposure={exposure}
                   exposureRows={exposureRows}
@@ -1243,10 +1227,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "glasbox" && (
               <div className="tl-pd-pad">
-                <ThemeLabGlasboxPane
-                  issuers={NO_GLASBOX_ROWS}
-                  activeRun={activeRunBanner}
-                />
+                <ThemeLabGlasboxPane run={glasbox} startedMode={startedHere?.mode ?? null} />
               </div>
             )}
 

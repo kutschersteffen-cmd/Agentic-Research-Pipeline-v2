@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { components } from "../../api/schema.gen";
 import { PreFlightCheck } from "../PreFlightCheck";
 import { GovernanceControls } from "../GovernanceControls";
+import { ThemeLabFilingCell } from "./ThemeLabFilingCell";
 import { ThemeLabValueChainSvg } from "./ThemeLabValueChainSvg";
 import { ThemeLabSchemaPanel } from "./ThemeLabSchemaPanel";
 import {
@@ -22,6 +23,9 @@ import {
 } from "./themeLabModel";
 import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
+
+/** Step 3 looks up the stored filings of the first rows only: each lookup reads the whole document registry. */
+const FILING_LOOKUPS = 50;
 
 type UniverseSourceOption = { source_id: string; name: string; company_count: number };
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
@@ -939,12 +943,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Crawl Missing Filings
-            </button>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Bulk Import
-            </button>
             <button
               type="button"
               className="tl-pd-btn pri"
@@ -1004,7 +1002,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </tr>
           </thead>
           <tbody>
-            {scope.rows.map((co) => {
+            {scope.rows.map((co, index) => {
               const isIn = scope.inScopeIds.has(co.id);
               return (
                 <tr key={co.id} data-company-id={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
@@ -1030,14 +1028,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="tl-pd-btn"
-                      disabled
-                      title="Not connected yet: this only changed the screen and was never saved."
-                    >
-                      + Attach PDF
-                    </button>
+                    <ThemeLabFilingCell companyId={co.id} name={co.name} readOnly={readOnly} lookUp={index < FILING_LOOKUPS} />
                   </td>
                 </tr>
               );
