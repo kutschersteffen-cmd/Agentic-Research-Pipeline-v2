@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+
 import pytest
 from alembic import command
 from alembic.script import ScriptDirectory
@@ -130,3 +132,13 @@ def test_a_downgrade_drops_the_ten_constraints(pg):
 
 def test_there_is_one_alembic_head(pg):  # AC-75
     assert len(ScriptDirectory.from_config(alembic_config(pg)).get_heads()) == 1
+
+
+def test_the_revision_also_runs_as_offline_sql(pg):
+    """Like every revision: `alembic upgrade 0035:0036 --sql` prints one DO block that counts, then adds the ten constraints."""
+    cfg = alembic_config(pg)
+    cfg.output_buffer = io.StringIO()
+    command.upgrade(cfg, f"{BEFORE}:{AFTER}", sql=True)
+    sql = cfg.output_buffer.getvalue()
+    assert sql.count("DO $$") == 1
+    assert all(f"ADD CONSTRAINT {name} CHECK" in sql for name in NAMES)
