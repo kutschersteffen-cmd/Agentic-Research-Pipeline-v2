@@ -320,6 +320,7 @@
 }
 
 .aprj-route {
+  overflow-wrap: anywhere;
   color: var(--arp-ink3);
   font: 500 10.5px/1.3 var(--font-mono);
   letter-spacing: 0.03em;
@@ -343,7 +344,7 @@
   display: block;
 }
 
-.aprj-field-inline {
+.aprj-dry th .aprj-field-inline {
   display: none;
   color: var(--arp-ink3);
   font-weight: 400;
@@ -361,7 +362,7 @@
     display: none;
   }
 
-  .aprj-field-inline {
+  .aprj-dry th .aprj-field-inline {
     display: block;
   }
 
