@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
+import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, DataPointSchema, FieldRule, RunManifest } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
@@ -70,12 +71,6 @@ export const isProjectRun = (r: Pick<RunManifest, "params">, id: string): boolea
 
 type Choices = readonly (readonly [string, string])[];
 export type SettingRow = { key: keyof ArgusProfileSettings; label: string; kind: "choice" | "number" | "text" | "flag"; choices?: Choices; min?: number; max?: number; step?: number };
-
-const MODES: Choices = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]];
-const OCR: Choices = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]];
-const PARSERS: Choices = [["docling", "Docling"], ["hybrid", "Hybrid"], ["text", "Text only"]];
-const SEARCHES: Choices = [["words", "Words"], ["words_and_meaning", "Words and meaning"]];
-const RERANKERS: Choices = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]];
 
 export const SETTING_ROWS: SettingRow[] = [
   { key: "mode", label: "Quality", kind: "choice", choices: MODES },
