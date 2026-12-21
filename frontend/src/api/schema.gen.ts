@@ -27136,7 +27136,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Web-search syntax: quotes, OR, -word.
+             * @description Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.
              */
             query: string;
         };
@@ -27144,6 +27144,12 @@ export interface components {
         SearchSectionsResponse: {
             /** Hits */
             hits: components["schemas"]["SectionHit"][];
+            /**
+             * Match
+             * @description `all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.
+             * @enum {string}
+             */
+            match: "all" | "any" | "syntax";
             /**
              * Unmapped Ids
              * @description Requested company ids that name no company; they match nothing.
@@ -27166,7 +27172,10 @@ export interface components {
             heading_path: string[];
             /** Page */
             page: number;
-            /** Rank */
+            /**
+             * Rank
+             * @description `ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.
+             */
             rank: number;
             /** Section Id */
             section_id: string;
