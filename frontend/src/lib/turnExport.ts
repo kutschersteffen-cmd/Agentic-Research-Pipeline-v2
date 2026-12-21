@@ -34,15 +34,25 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const VOTE_COLUMNS = ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"];
+
+/** The first `max` columns of a result table. A stored turn comes back from JSONB with its keys reordered, so a vote
+ * row (spec ask-voting-answers AC-40) leads with its columns by name: when, who, what, how we voted. */
+export function tableColumns(rows: Row[], max: number): string[] {
+  const keys = Object.keys(rows[0]);
+  const lead = VOTE_COLUMNS.every((c) => c in rows[0]) ? VOTE_COLUMNS : [];
+  return [...lead, ...keys.filter((k) => !lead.includes(k))].slice(0, max);
+}
+
 function extractTable(result: unknown): { columns: string[]; rows: Row[] } | null {
   if (isRowList(result) && result.length > 0) {
-    return { columns: Object.keys(result[0]).slice(0, MAX_EXPORT_COLS), rows: result };
+    return { columns: tableColumns(result, MAX_EXPORT_COLS), rows: result };
   }
   if (isRow(result)) {
     const key = Object.keys(result).find((k) => isRowList(result[k]) && (result[k] as Row[]).length > 0);
     if (key) {
       const rows = result[key] as Row[];
-      return { columns: Object.keys(rows[0]).slice(0, MAX_EXPORT_COLS), rows };
+      return { columns: tableColumns(rows, MAX_EXPORT_COLS), rows };
     }
   }
   return null;
