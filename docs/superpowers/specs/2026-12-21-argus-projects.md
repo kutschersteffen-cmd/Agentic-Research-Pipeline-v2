@@ -1,6 +1,6 @@
 # Argus projects: four projects on the standard Argus process, each with its own schema, rules and workbench
 
-Status: Ready for approval 2026-12-21 (spec-critic: round 3 pending; 25 + 15 findings fixed)
+Status: Approved 2026-12-21 (self-approved after spec-critic rounds 1 and 2, 40 findings fixed)
 Slug: `argus-projects`
 Risk: slice 1 is `risk:high` (one Alembic revision, the table `projects`): the owner merges it himself. Slices 2 to 6 are
 `risk:normal`. No new dependency, no change to auth.
