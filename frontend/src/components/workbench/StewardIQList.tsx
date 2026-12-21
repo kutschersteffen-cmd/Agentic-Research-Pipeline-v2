@@ -2,7 +2,7 @@ import "../../styles/stewardMeridian.css";
 import { useState } from "react";
 import { WORKSPACES } from "../../lib/processes";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
-import { screenMeta, WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/workbenchGuidance";
+import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
 const PROXYBEACON_SUBS = [
   { href: "#/proxybeacon", label: "Ballots & grounding" },
@@ -83,10 +83,6 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
             </ul>
           </div>
         ))}
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.stewardiq}
       </div>
     </aside>
   );

@@ -21,6 +21,7 @@ from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
@@ -49,7 +50,6 @@ from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
@@ -519,9 +519,10 @@ def get_extraction_results(
 @router.get("/runs/{run_id}/results/summary")
 def get_extraction_results_summary(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
-    a run page needs no result rows to show its totals."""
+    a run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before
+    the first row is stored."""
     _manifest_or_404(run_store, run_id)
-    return run_store.results_summary(run_id)
+    return run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
 
 
 @router.get("/runs/{run_id}/green-summary")

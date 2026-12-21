@@ -404,6 +404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Turn
+         * @description The answer as one file; the disclosure guard answers 422 as for the Word export.
+         */
+        post: operations["export_turn_api_agent_turns_export__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/stream": {
         parameters: {
             query?: never;
@@ -3950,7 +3970,8 @@ export interface paths {
         /**
          * Get Extraction Results Summary
          * @description How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
-         *     a run page needs no result rows to show its totals.
+         *     a run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before
+         *     the first row is stored.
          */
         get: operations["get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get"];
         put?: never;
@@ -5639,6 +5660,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rd-lab/universe-sources/{source_id}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Universe Source Companies
+         * @description The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take.
+         */
+        get: operations["list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rd-lab/workspaces/{taxonomy_id}": {
         parameters: {
             query?: never;
@@ -6532,7 +6573,7 @@ export interface paths {
         put?: never;
         /**
          * Sync Stewardship Library
-         * @description Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).
+         * @description Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).
          */
         post: operations["sync_stewardship_library_api_rfp_library_sync_stewardship_post"];
         delete?: never;
@@ -7606,7 +7647,7 @@ export interface paths {
         put?: never;
         /**
          * Query Vds Benchmarks
-         * @description ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.
+         * @description ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics.
          */
         post: operations["query_vds_benchmarks"];
         delete?: never;
@@ -10406,6 +10447,7 @@ export interface paths {
         /**
          * Add Choice
          * @description For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["add_choice_api_transition_barrier_cells__code___region__choices_post"];
         delete?: never;
@@ -10488,7 +10530,7 @@ export interface paths {
         /**
          * Start Derivation
          * @description Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.
-         *     The run has finished when this answers.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["start_derivation_api_transition_barrier_derive_post"];
         delete?: never;
@@ -19068,12 +19110,12 @@ export interface components {
             company_baskets?: string[];
             /** Countries */
             countries: string[];
-            /** Dws Votes */
-            dws_votes: string[];
             /** Fund Families */
             fund_families: string[];
             /** Funds */
             funds?: components["schemas"]["FundOptionOut"][];
+            /** House Votes */
+            house_votes: string[];
             /** Meeting Types */
             meeting_types: string[];
             /** Policy Clauses */
@@ -19098,8 +19140,6 @@ export interface components {
             company_basket?: string | null;
             /** Countries */
             countries?: string[];
-            /** Dws Votes */
-            dws_votes?: string[];
             /** Esg Pillars */
             esg_pillars?: string[];
             /** Fund Families */
@@ -19108,6 +19148,8 @@ export interface components {
             fund_group_id?: string | null;
             /** Fund Ids */
             fund_ids?: number[];
+            /** House Votes */
+            house_votes?: string[];
             /** Meeting Types */
             meeting_types?: string[];
             /** Policy Clauses */
@@ -23623,13 +23665,13 @@ export interface components {
             company_name: string;
             /** Country */
             country: string;
-            /** Dws Vote */
-            dws_vote: string;
             /**
              * Esg Pillar
              * @default G
              */
             esg_pillar: string;
+            /** House Vote */
+            house_vote: string;
             /** Id */
             id: number;
             /** Item Number */
@@ -24257,7 +24299,7 @@ export interface components {
         };
         /**
          * QueryVdsVotingRequest
-         * @description ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).
+         * @description ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record).
          */
         QueryVdsVotingRequest: {
             /**
@@ -24276,14 +24318,14 @@ export interface components {
              * @default year
              */
             dimension: string;
-            /** Dws Votes */
-            dws_votes?: string[];
             /** Esg Pillars */
             esg_pillars?: string[];
             /** Fund Families */
             fund_families?: string[];
             /** Fund Ids */
             fund_ids?: number[];
+            /** House Votes */
+            house_votes?: string[];
             /**
              * Limit
              * @default 50
@@ -29360,15 +29402,15 @@ export interface components {
         /** TimelineDissentOut */
         TimelineDissentOut: {
             /**
-             * Dws Vote
-             * @default
-             */
-            dws_vote: string;
-            /**
              * Esg Pillar
              * @default G
              */
             esg_pillar: string;
+            /**
+             * House Vote
+             * @default
+             */
+            house_vote: string;
             /**
              * Item Number
              * @default
@@ -31129,7 +31171,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "dws_vote" | "policy_clause" | "company_name" | "voting_policy";
+            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "house_vote" | "policy_clause" | "company_name" | "voting_policy";
             filters?: components["schemas"]["FilterPayload"];
             /**
              * Limit
@@ -31177,7 +31219,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "dws_vote" | "policy_clause" | "company_name" | "voting_policy";
+            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "house_vote" | "policy_clause" | "company_name" | "voting_policy";
             /**
              * Limit
              * @default 12
@@ -32166,6 +32208,41 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_turn_api_agent_turns_export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "docx" | "xlsx" | "pptx" | "pdf";
+            };
             cookie?: never;
         };
         requestBody: {
@@ -42262,6 +42339,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UniverseSourcesResponse"];
+                };
+            };
+        };
+    };
+    list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CascadeCompany"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

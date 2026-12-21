@@ -101,7 +101,7 @@ def test_a_running_turn_without_a_job_is_failed_by_the_sweep_when_old_enough(cli
     orphan, queued = _post(client).json(), _post(client).json()
     with get_engine(pg).begin() as conn:
         conn.execute(text("UPDATE jobs SET status = 'failed' WHERE params->>'turn_id' = :t"), {"t": orphan["turn_id"]})
-        conn.execute(text("UPDATE app_documents SET created_at = now() - interval '10 minutes' WHERE namespace = 'agent_turn'"))
+        conn.execute(text("UPDATE agent_turns SET created_at = now() - interval '10 minutes'"))
     assert sweep_orphans(pg) >= 1
     states = {t["turn_id"]: client.get(f"/api/agent/turns/{t['turn_id']}").json() for t in (orphan, queued)}
     assert (states[orphan["turn_id"]]["status"], states[orphan["turn_id"]]["error"]) == ("failed", "interrupted")
@@ -114,10 +114,9 @@ def test_the_sweep_leaves_a_young_turn_and_the_desk_and_edit_turns_alone(pg):
     for turn_id, route in (("young", "code"), ("desk", "documents"), ("edit", "edit")):
         store.add({"turn_id": turn_id, "thread_id": turn_id, "route": route, "status": "running"}, "u", {})
     with get_engine(pg).begin() as conn:
-        conn.execute(text("UPDATE app_documents SET created_at = now() - interval '10 minutes' "
-                          "WHERE namespace = 'agent_turn' AND doc_key IN ('desk', 'edit')"))
+        conn.execute(text("UPDATE agent_turns SET created_at = now() - interval '10 minutes' WHERE turn_id IN ('desk', 'edit')"))
     assert sweep(pg) == 0
-    assert [store._turns.get(i)["status"] for i in ("young", "desk", "edit")] == ["running"] * 3
+    assert [store.get(i, "u")["status"] for i in ("young", "desk", "edit")] == ["running"] * 3
 
 
 def test_a_turn_that_cannot_be_queued_fails_at_once(client, llm, pg, monkeypatch):

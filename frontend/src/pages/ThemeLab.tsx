@@ -1,18 +1,20 @@
 import "../styles/themeLabProposalD.css";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
-import { PaneGrip } from "../components/workbench/PaneGrip";
+import { LeftPane } from "../components/workbench/WorkbenchShell";
+import { PanelHost, PanelPortal } from "../components/PanelHost";
 import { SignalChart } from "../components/workbench/SignalChart";
-import { PANE_MAX, PANE_MIN, usePaneWidth } from "../lib/paneWidth";
-import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { PanelShownContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { useStableCallback } from "../lib/useStableCallback";
 import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
+import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
 import { flaggedFirst, latestThemes } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
@@ -22,19 +24,19 @@ import {
   type ResearchStepNum,
   type WorkbenchScreen,
 } from "../components/theme_lab/ThemeLabLeftPane";
-import { ThemeLabRightPane, type RightTab } from "../components/theme_lab/ThemeLabRightPane";
+import { AuditPane, GlasboxDonePane, GlasboxWaterfallPane, NodePane, SourcePane, SummaryPane, type InspectorPane } from "../components/theme_lab/ThemeLabInspector";
+import { ThemeLabSaveMenu } from "../components/theme_lab/ThemeLabSaveMenu";
 import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSteps";
 import {
   ThemeLabGlasboxPane,
   ThemeLabPortfoliosPane,
-  ThemeLabResearchPane,
+  ResearchStepsPane,
   ThemeLabReviewQueuePane,
   type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
   DEFAULT_FUNNEL_PARAMS,
   DEFAULT_STD_FIELDS,
-  computeSequentialCascade,
   type ActivityScopeRule,
   type AuditTrailEntry,
   type AuthoritySourceItem,
@@ -43,14 +45,16 @@ import {
   type ProposalDGraphNode,
   type ReviewQueueItem,
   type RoleMode,
-  type SchemaFieldDef,
   type ScopeIssuerRow,
+  type SchemaFieldDef,
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "../components/theme_lab/themeLabModel";
 import type { RadarTheme, Taxonomy } from "../types";
 
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
+// Glasbox rows come from the run's progress rows (spec theme-lab-real-data, slice 3); until then it lists none.
+const NO_GLASBOX_ROWS: ScopeIssuerRow[] = [];
 type UniverseSourceOption = { source_id: string; name: string; company_count: number };
 
 function parseCandidateParam(): string | null {
@@ -77,9 +81,21 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
-/** The right pane's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
+const SCREEN_SEGMENTS: WorkbenchScreen[] = ["glasbox", "review", "portfolio"];
+
+/** The workbench screen an address names: `#/rdLab`, `/builder/<1-4>`, `/research/<1-5>`, `/glasbox`, `/review`, `/portfolio`. */
+function parseThemeLabPath(pathname: string): { screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+  const [, , seg, num] = pathname.split("/");
+  const n = Number(num);
+  if (seg === "builder") return { screen: "builder", builderStep: (n >= 1 && n <= 4 ? n : 1) as BuilderStep, researchStep: 1 };
+  if (seg === "research") return { screen: "research", builderStep: 1, researchStep: (n >= 1 && n <= 5 ? n : 1) as ResearchStepNum };
+  const screen = SCREEN_SEGMENTS.find((x) => x === seg) ?? "overview";
+  return { screen, builderStep: 1, researchStep: 1 };
+}
+
+/** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
  * the review queue about the audit trail; every other screen about its scope. */
-function rightTabFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): RightTab {
+function inspectorFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): InspectorPane {
   if (screen === "builder") return builderStep === 2 ? "node" : builderStep === 4 ? "source" : "summary";
   if (screen === "research") return researchStep === 4 ? "source" : "summary";
   return screen === "review" ? "audit" : "summary";
@@ -89,7 +105,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const ask = useContext(AskPanelContext);
   const showPanel = useContext(PanelShowContext);
   const qc = useQueryClient();
-  const rightPane = usePaneWidth("rdLab");
 
   // Live backend queries
   const taxonomiesQ = useQuery({
@@ -120,14 +135,26 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphQ = useThemeGraph(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
 
   // Navigation & shell state
-  const [screen, setScreen] = useState<WorkbenchScreen>("overview");
-  const [builderStep, setBuilderStep] = useState<BuilderStep>(1);
-  const [researchStep, setResearchStep] = useState<ResearchStepNum>(1);
+  // Screen and step are the address (`#/rdLab/builder/2`), so a reload or a shared link opens the same place (spec workbench-shell 3.5).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { screen, builderStep, researchStep } = parseThemeLabPath(location.pathname);
+  const lastStep = useRef({ builder: 1, research: 1 });
+  if (screen === "builder") lastStep.current.builder = builderStep;
+  if (screen === "research") lastStep.current.research = researchStep;
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number) => {
+    const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
+    navigate(to === "overview" ? "/rdLab" : n === undefined ? `/rdLab/${to}` : `/rdLab/${to}/${n}`);
+  });
+  const setScreen = (to: WorkbenchScreen) => goTo(to);
+  const setBuilderStep = (n: number) => goTo("builder", n);
+  const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
-  const [rightTab, setRightTab] = useState<RightTab>("summary");
-  // The right pane shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
-  useEffect(() => { setRightTab(rightTabFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep]);
+  // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
+  const panelShown = useContext(PanelShownContext);
+  const followScreen = useStableCallback((tab: InspectorPane) => { if (panelShown) showPanel(`tl-${tab}`); });
+  useEffect(() => { if (screen !== "glasbox") followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
   const [role, setRole] = useState<RoleMode>("analyst");
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
   const [activeRunMeta, setActiveRunMeta] = useState<{
@@ -190,7 +217,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedSchemaFieldId, setSelectedSchemaFieldId] = useState<string | null>(null);
 
   // Step 3, 4, Glasbox & Review state
-  const [issuers, setIssuers] = useState<ScopeIssuerRow[]>([]);
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
   const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
@@ -199,22 +225,20 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedAuthority, setSelectedAuthority] = useState<AuthoritySourceItem | null>(null);
   const [selectedActivityRule, setSelectedActivityRule] = useState<ActivityScopeRule | null>(null);
   const [selectedSourceCitation, setSelectedSourceCitation] = useState<{ title: string; passage: string } | null>(null);
-  const [selectedIssuerForOverride, setSelectedIssuerForOverride] = useState<ScopeIssuerRow | null>(null);
 
   // Hydrate from persisted workspace JSONB on load
   useEffect(() => {
     const ws = workspaceQ.data as (ThemeWorkspace & Record<string, unknown>) | undefined;
     if (!ws) return;
-    if (ws.universe_source_id) setSelectedUniverseId(ws.universe_source_id);
-    if (Array.isArray(ws.regions_excluded)) setExcludedRegions(ws.regions_excluded);
-    if (Array.isArray(ws.sectors_excluded)) setExcludedSectors(ws.sectors_excluded);
-    if (ws.market_cap_min_usd_m != null) setMcapMin(String(ws.market_cap_min_usd_m));
-    if (ws.market_cap_max_usd_m != null) setMcapMax(String(ws.market_cap_max_usd_m));
+    // A theme without a saved value shows none, not the value of the theme viewed before.
+    setSelectedUniverseId(ws.universe_source_id ?? "");
+    setExcludedRegions(Array.isArray(ws.regions_excluded) ? ws.regions_excluded : []);
+    setExcludedSectors(Array.isArray(ws.sectors_excluded) ? ws.sectors_excluded : []);
+    setMcapMin(ws.market_cap_min_usd_m != null ? String(ws.market_cap_min_usd_m) : "");
+    setMcapMax(ws.market_cap_max_usd_m != null ? String(ws.market_cap_max_usd_m) : "");
     if (typeof ws.reuse_cached_filings === "boolean") setReuseCachedFilings(ws.reuse_cached_filings);
     if (typeof ws.thesis_text === "string" && ws.thesis_text) setThesis(ws.thesis_text);
-    if (ws.scope_overrides && typeof ws.scope_overrides === "object") {
-      setScopeOverrides(ws.scope_overrides as Record<string, "in" | "out">);
-    }
+    setScopeOverrides(ws.scope_overrides && typeof ws.scope_overrides === "object" ? (ws.scope_overrides as Record<string, "in" | "out">) : {});
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
@@ -242,21 +266,25 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
 
-  const cascade = useMemo(
-    () =>
-      computeSequentialCascade({
-        issuers,
-        excludedRegions,
-        excludedSectors,
-        mcapMin,
-        mcapMax,
-        dataRules,
-        granularGraphRuleActive,
-        graphReady,
-        scopeOverrides,
-      }),
-    [issuers, excludedRegions, excludedSectors, mcapMin, mcapMax, dataRules, granularGraphRuleActive, graphReady, scopeOverrides],
-  );
+  const scope = useThemeScope(activeTheme?.taxonomy_id, selectedUniverseId, {
+    regionsExcluded: excludedRegions,
+    sectorsExcluded: excludedSectors,
+    mcapMin,
+    mcapMax,
+    dataRules,
+    scopeOverrides,
+    saved: workspaceQ.data
+      ? {
+          version: workspaceQ.data.version,
+          regionsExcluded: workspaceQ.data.regions_excluded ?? [],
+          sectorsExcluded: workspaceQ.data.sectors_excluded ?? [],
+          mcapMin: workspaceQ.data.market_cap_min_usd_m ?? null,
+          mcapMax: workspaceQ.data.market_cap_max_usd_m ?? null,
+        }
+      : null,
+  });
+  const exposure = useThemeExposure(activeTheme?.taxonomy_id);
+  const exposureRows = exposureTableRows(exposure, scope);
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
@@ -362,7 +390,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const launchBatchMut = useMutation({
     mutationFn: async (mode: "delta" | "full") => {
-      const inScope = issuers.filter((c) => cascade.inScopeIds.has(c.id));
+      const inScope = scope.rows.filter((c) => scope.inScopeIds.has(c.id));
       if (scopeLens === "risk") {
         const res = unwrap(
           await typedApi.POST("/api/themes/risk-runs", {
@@ -377,7 +405,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       }
       const res = await api.startThemeRun({
         taxonomy_id: activeTheme?.taxonomy_id,
-        companies: inScope.map((c) => ({ name: c.name, ticker: c.ticker })),
+        companies: inScope.map((c) => ({ company_id: c.id, name: c.name, ...(c.sector ? { sector: c.sector } : {}) })),
         reuse_cached: mode === "delta",
       });
       return { runId: res.run_id, mode, companyCount: res.company_count };
@@ -436,33 +464,44 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     : null;
 
   // Radar candidates table
-  const location = useLocation();
   const radarThemes: RadarTheme[] = useMemo(() => flaggedFirst(radarQ.data?.themes ?? []), [radarQ.data]);
   const selectedCandidateId =
     new URLSearchParams(location.search).get("candidate") ?? parseCandidateParam();
   const selectedCandidate =
     radarThemes.find((t) => t.radar_id === selectedCandidateId) ?? null;
 
-  const contextSelection = useMemo<PanelSelection | null>(() => {
-    if (!selectedCandidate) return null;
-    return {
-      title: selectedCandidate.label,
-      detail: flagLine(selectedCandidate),
-      tabs: {},
-      panes: [
-        {
-          id: "theme",
-          label: "Theme",
-          content: (
-            <div style={{ display: "grid", gap: 8 }}>
-              <p className="muted" style={{ margin: 0 }}>{flagLine(selectedCandidate)}</p>
-              <SignalChart theme={selectedCandidate} label={selectedCandidate.label} />
-            </div>
-          ),
-        },
-      ],
-    };
-  }, [selectedCandidate]);
+  // The inspector's panes keep their state here, so the selection holds only stable hosts (see PanelHost) and repeats nothing.
+  const inGlasbox = screen === "glasbox";
+  const contextSelection = useMemo<PanelSelection>(() => ({
+    title: selectedCandidate?.label ?? "Inspector",
+    detail: selectedCandidate ? flagLine(selectedCandidate) : undefined,
+    tabs: {},
+    panes: [
+      ...(selectedCandidate
+        ? [{
+            id: "theme",
+            label: "Theme",
+            content: (
+              <div style={{ display: "grid", gap: 8 }}>
+                <p className="muted" style={{ margin: 0 }}>{flagLine(selectedCandidate)}</p>
+                <SignalChart theme={selectedCandidate} label={selectedCandidate.label} />
+              </div>
+            ),
+          }]
+        : []),
+      ...(inGlasbox
+        ? [
+            { id: "tl-waterfall", label: "Waterfall", content: <PanelHost id="tl-waterfall" className="tl-pd-pane" /> },
+            { id: "tl-done", label: "Done", content: <PanelHost id="tl-done" className="tl-pd-pane" /> },
+          ]
+        : [
+            { id: "tl-summary", label: "Summary", content: <PanelHost id="tl-summary" className="tl-pd-pane" /> },
+            { id: "tl-node", label: "Node", content: <PanelHost id="tl-node" className="tl-pd-pane" /> },
+            { id: "tl-source", label: "Source", content: <PanelHost id="tl-source" className="tl-pd-pane" /> },
+            { id: "tl-audit", label: "Audit", content: <PanelHost id="tl-audit" className="tl-pd-pane" /> },
+          ]),
+    ],
+  }), [selectedCandidate, inGlasbox]);
   useContextSelection(contextSelection);
 
   // Screen headline text (locked 44px .tl-pd-screen-head)
@@ -504,12 +543,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { setScreen("builder"); setBuilderStep(1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { setScreen("builder"); setBuilderStep(2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { setScreen("builder"); setBuilderStep(3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { setScreen("builder"); setBuilderStep(4); } },
-    { label: "Research Step 1: Select Questions", run: () => { setScreen("research"); setResearchStep(1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { setScreen("research"); setResearchStep(4); } },
+    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
@@ -528,7 +567,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const stepDots: Record<BuilderStep, DotState> = {
     1: "done",
     2: graphReady ? "done" : "idle",
-    3: cascade.inScopeIds.size > 0 ? "done" : "idle",
+    3: scope.inScopeIds.size > 0 ? "done" : "idle",
     4: activeTheme?.status === "ratified" ? "done" : "idle",
   };
   const researchDots: Record<ResearchStepNum, DotState> = {
@@ -540,123 +579,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   };
 
   return (
-    <div className="tl-pd" data-role={role} style={{ ["--tl-right-w" as string]: `${rightPane.width}px` }}>
-      {/* Calm 52px Meridian Topbar */}
-      <header className="tl-pd-topbar">
-        <div className="tl-pd-brand">
-          <button
-            type="button"
-            className="tl-pd-brand-mark"
-            onClick={() => setScreen("overview")}
-          >
-            <span className="tl-pd-brand-sq" aria-hidden="true">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />
-              </svg>
-            </span>
-            <span>
-              <span className="tl-pd-brand-title">THEME LAB</span>
-              <span className="tl-pd-brand-sub">ARP v2 Research</span>
-            </span>
-          </button>
-          <span className="muted" style={{ margin: "0 2px" }}>/</span>
-          <select
-            aria-label="Active theme"
-            className="tl-pd-select"
-            style={{ width: "auto", minWidth: 200, maxWidth: 260, fontWeight: 600 }}
-            value={activeTheme?.taxonomy_id ?? ""}
-            onChange={(e) => setSelectedThemeId(e.target.value)}
-          >
-            {themes.length === 0 ? (
-              <option value="">Clean Hydrogen Economy (v1)</option>
-            ) : (
-              themes.map((t) => (
-                <option key={t.taxonomy_id} value={t.taxonomy_id}>
-                  {t.name} (v{t.version})
-                </option>
-              ))
-            )}
-          </select>
-          <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
-        </div>
-
-        <div className="tl-pd-top-actions">
-          <button
-            type="button"
-            className="tl-pd-btn"
-            title="Open command palette"
-            onClick={() => setCmdkOpen(true)}
-          >
-            Jump to… ⌘K
-          </button>
-          <button
-            type="button"
-            className="tl-pd-btn"
-            title="Switch role"
-            onClick={() => {
-              const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
-              setRole(next);
-              showToast(`Role switched to ${next.toUpperCase()}.`);
-            }}
-          >
-            Role: {role === "analyst" ? "Analyst" : role === "approver" ? "Approver" : "Viewer"}
-          </button>
-          <button
-            type="button"
-            className="tl-pd-btn"
-            onClick={() => {
-              window.location.hash = "#/rdLab/new";
-            }}
-          >
-            New theme
-          </button>
-          {canAsk && (
-            <button
-              type="button"
-              className="tl-pd-btn"
-              onClick={ask.show}
-            >
-              Ask about Theme Lab
-            </button>
-          )}
-          <button
-            type="button"
-            className="tl-pd-btn"
-            disabled={readOnly || saveMut.isPending || workspaceQ.isPending}
-            onClick={() => saveMut.mutate()}
-          >
-            {saveMut.isPending ? "Saving…" : "Save Draft"}
-          </button>
-          <button
-            type="button"
-            className="tl-pd-btn pri"
-            disabled={readOnly}
-            onClick={() => {
-              setScreen("builder");
-              setBuilderStep(4);
-              showToast(
-                role === "approver"
-                  ? "Ready to ratify and publish theme in Step 4."
-                  : "Opened Step 4 Analytics & Ratify — switch role to Approver to publish.",
-              );
-            }}
-          >
-            Publish Theme
-          </button>
-        </div>
-      </header>
-
-      {/* 3-Pane Body */}
-      <div className="tl-pd-shell">
+    <div className="tl-pd" data-role={role}>
+      <LeftPane>
         <ThemeLabLeftPane
           versionLabel={`v${activeTheme?.version ?? 1}`}
           screen={screen}
@@ -668,19 +592,85 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           onToggleResearch={() => setResearchOpen((v) => !v)}
           onScreen={setScreen}
           onBuilderStep={(st) => {
-            setScreen("builder");
-            setBuilderStep(st);
+            goTo("builder", st);
           }}
           onResearchStep={(st) => {
-            setScreen("research");
-            setResearchStep(st);
+            goTo("research", st);
           }}
           stepDots={stepDots}
           researchDots={researchDots}
-          glasboxDot={issuers.some((c) => c.failed) ? "warn" : "done"}
+          glasboxDot="idle"
           reviewDot={reviewQueue.some((r) => r.status === "Pending") ? "warn" : "done"}
           portfolioDot="done"
         />
+      </LeftPane>
+
+      <div className="tl-pd-body">
+        <header className="tl-pd-topbar">
+          <div className="tl-pd-brand">
+            <select
+              aria-label="Active theme"
+              className="tl-pd-select"
+              style={{ width: "auto", minWidth: 200, maxWidth: 260, fontWeight: 600 }}
+              value={activeTheme?.taxonomy_id ?? ""}
+              onChange={(e) => setSelectedThemeId(e.target.value)}
+            >
+              {themes.length === 0 ? (
+                <option value="">Clean Hydrogen Economy (v1)</option>
+              ) : (
+                themes.map((t) => (
+                  <option key={t.taxonomy_id} value={t.taxonomy_id}>
+                    {t.name} (v{t.version})
+                  </option>
+                ))
+              )}
+            </select>
+            <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
+          </div>
+
+          <div className="tl-pd-top-actions">
+            <button type="button" className="tl-pd-btn" title="Open command palette" onClick={() => setCmdkOpen(true)}>
+              Jump to… ⌘K
+            </button>
+            <button type="button" className="tl-pd-btn" onClick={() => { window.location.hash = "#/rdLab/new"; }}>
+              New theme
+            </button>
+            {canAsk && (
+              <button type="button" className="tl-pd-btn" onClick={ask.show}>
+                Ask about Theme Lab
+              </button>
+            )}
+            <ThemeLabSaveMenu
+              items={[
+                {
+                  label: saveMut.isPending ? "Saving…" : "Save draft",
+                  disabled: readOnly || saveMut.isPending || workspaceQ.isPending,
+                  onSelect: () => saveMut.mutate(),
+                },
+                {
+                  label: "Publish theme",
+                  disabled: readOnly,
+                  onSelect: () => {
+                    goTo("builder", 4);
+                    showToast(
+                      role === "approver"
+                        ? "Ready to ratify and publish theme in Step 4."
+                        : "Opened Step 4 Analytics & Ratify — switch role to Approver to publish.",
+                    );
+                  },
+                },
+                {
+                  label: `Role: ${role === "analyst" ? "Analyst" : role === "approver" ? "Approver" : "Viewer"} (switch)`,
+                  onSelect: () => {
+                    const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
+                    setRole(next);
+                    showToast(`Role switched to ${next.toUpperCase()}.`);
+                  },
+                },
+              ]}
+            />
+          </div>
+        </header>
 
         <section className="tl-pd-center" aria-label="Theme Lab workspace">
           <div className="tl-pd-screen-head">
@@ -717,8 +707,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("research");
-                    setResearchStep(1);
+                    goTo("research", 1);
                   }}
                 >
                   Open Research →
@@ -754,8 +743,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("builder");
-                    setBuilderStep(1);
+                    goTo("builder", 1);
                   }}
                 >
                   Open Theme Builder →
@@ -809,8 +797,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               className={`click${isSelected ? " sel" : ""}`}
                               onClick={() => {
                                 setSelectedThemeId(t.taxonomy_id);
-                                setScreen("builder");
-                                setBuilderStep(1);
+                                goTo("builder", 1);
                               }}
                             >
                               <td>
@@ -837,8 +824,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={() => {
                                     setSelectedThemeId(t.taxonomy_id);
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Builder →
@@ -906,7 +892,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               setSelectedAuthority(null);
                               setSelectedActivityRule(null);
                               setSelectedSourceCitation(null);
-                              setRightTab("source");
+                              showPanel("tl-source");
                               showPanel?.();
                             }}
                           >
@@ -964,8 +950,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Open in Builder
@@ -1043,8 +1028,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   onToggleGranularGraphRule={() => setGranularGraphRuleActive((v) => !v)}
                   graphReady={graphReady}
                   onEvaluateCascade={() => {
-                    setRightTab("summary");
-                    showToast(`Cascade evaluated: ${cascade.inScopeIds.size}/${issuers.length} issuers in scope ($0).`);
+                    showPanel("tl-summary");
+                    showToast(`Cascade evaluated: ${scope.inScopeIds.size}/${scope.baseCount} issuers in scope ($0).`);
                   }}
                   authoritySources={authoritySources}
                   onToggleAuthority={(id) =>
@@ -1054,7 +1039,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSelectedAuthority(src);
                     setSelectedActivityRule(null);
                     setSelectedSourceCitation(null);
-                    setRightTab("source");
+                    showPanel("tl-source");
                   }}
                   onAddAuthority={(title, authority) => {
                     const item: AuthoritySourceItem = {
@@ -1087,13 +1072,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(rule);
                     setSelectedSourceCitation(null);
-                    setRightTab("source");
+                    showPanel("tl-source");
                   }}
                   graphNodes={graphNodes}
                   selectedNodeId={selectedNodeId}
                   onSelectNode={(node) => {
                     setSelectedNodeId(node.id);
-                    setRightTab("node");
+                    showPanel("tl-node");
                   }}
                   onSynthesizeGraph={() => synthMut.mutate()}
                   synthesizing={synthMut.isPending}
@@ -1101,7 +1086,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   selectedSchemaFieldId={selectedSchemaFieldId}
                   onSelectSchemaField={(id) => {
                     setSelectedSchemaFieldId(id);
-                    setRightTab("summary");
                   }}
                   onUpdateFunnelParam={(key: keyof FunnelParams, value) =>
                     setSchemaConfig((prev) => ({
@@ -1158,9 +1142,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
                     showToast("Schema marked Released in this draft. Save Draft to keep it.");
                   }}
-                  issuers={issuers}
-                  inScopeIds={cascade.inScopeIds}
-                  excludedReasons={cascade.excludedReasons}
+                  scope={scope}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onToggleScopeOverride={(issuerId, currentlyIn) => {
                     const prev = scopeOverrides;
                     setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
@@ -1169,24 +1153,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       () => setScopeOverrides(prev),
                     );
                   }}
-                  onToggleDocClass={(issuerId) =>
-                    setIssuers((prev) =>
-                      prev.map((c) =>
-                        c.id === issuerId ? { ...c, docClass: c.docClass === "MNPI" ? "Public" : "MNPI" } : c,
-                      ),
-                    )
-                  }
                   onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
                   launchingBatch={launchBatchMut.isPending}
-                  onSelectIssuerForOverride={(co) => {
-                    setSelectedIssuerForOverride(co);
-                    setRightTab("audit");
-                  }}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
                     setSelectedSourceCitation({ title, passage });
-                    setRightTab("source");
+                    showPanel("tl-source");
                   }}
                 />
               </div>
@@ -1194,17 +1167,18 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "research" && (
               <div className="tl-pd-pad">
-                <ThemeLabResearchPane
+                <ResearchStepsPane
                   step={researchStep}
                   onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
                   readOnly={readOnly}
-                  issuers={issuers}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
                     setSelectedSourceCitation({ title, passage });
-                    setRightTab("source");
+                    showPanel("tl-source");
                   }}
                   onNotify={(m) => showToast(m)}
                 />
@@ -1214,7 +1188,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             {screen === "glasbox" && (
               <div className="tl-pd-pad">
                 <ThemeLabGlasboxPane
-                  issuers={issuers}
+                  issuers={NO_GLASBOX_ROWS}
                   activeRun={activeRunBanner}
                 />
               </div>
@@ -1250,7 +1224,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
                     setSelectedSourceCitation({ title, passage });
-                    setRightTab("source");
+                    showPanel("tl-source");
                   }}
                 />
               </div>
@@ -1264,52 +1238,43 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           </div>
         </section>
 
-        <ThemeLabRightPane
-          tab={rightTab}
-          onSelectTab={setRightTab}
+      </div>
+
+      <PanelPortal id="tl-waterfall"><GlasboxWaterfallPane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
+      <PanelPortal id="tl-done"><GlasboxDonePane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
+      <PanelPortal id="tl-summary">
+        <SummaryPane
           activeTheme={activeTheme}
-          isGlasbox={screen === "glasbox"}
-          issuers={issuers}
           selectedUniverseName={selectedUniverseName}
-          cascadeSteps={cascade.steps}
-          inScopeCount={cascade.inScopeIds.size}
-          totalUniverseCount={issuers.length}
+          cascadeSteps={scope.steps}
+          inScopeCount={scope.inScopeIds.size}
+          totalUniverseCount={scope.baseCount}
           regionsExcludedCount={excludedRegions.length}
           sectorsExcludedCount={excludedSectors.length}
           mcapMin={mcapMin}
           mcapMax={mcapMax}
           graphReady={graphReady}
-          selectedNode={selectedNode}
+        />
+      </PanelPortal>
+      <PanelPortal id="tl-node"><NodePane selectedNode={selectedNode} /></PanelPortal>
+      <PanelPortal id="tl-source">
+        <SourcePane
           selectedAuthority={selectedAuthority}
           selectedActivityRule={selectedActivityRule}
           selectedSourceCitation={selectedSourceCitation}
-          grip={<PaneGrip label="Resize inspector panel" side="left" value={rightPane.width} min={PANE_MIN} max={PANE_MAX} onChange={rightPane.setWidth} onReset={rightPane.reset} />}
           selectedCandidateLabel={selectedCandidate?.label ?? null}
           selectedCandidateTheme={selectedCandidate ?? undefined}
-          selectedIssuerForOverride={selectedIssuerForOverride}
+        />
+      </PanelPortal>
+      <PanelPortal id="tl-audit">
+        <AuditPane
+          selectedIssuerForOverride={null}
           readOnly={readOnly}
-          // Local only: replace with POST .../override when issuers come from the API (spec theme-lab-real-data).
-          onSaveOverride={(issuerId, bucket, rationale) => {
-            const co = issuers.find((c) => c.id === issuerId);
-            setIssuers((prev) =>
-              prev.map((c) => (c.id === issuerId ? { ...c, exposureBucket: bucket } : c)),
-            );
-            setAuditEntries((prev) => [
-              {
-                id: `aud_${Date.now()}`,
-                timestamp: new Date().toISOString().slice(11, 19),
-                actor: role,
-                target: co?.name ?? issuerId,
-                action: `Override → ${bucket}`,
-                rationale,
-              },
-              ...prev,
-            ]);
-            showToast(`Saved audited override for ${co?.name ?? issuerId}.`);
-          }}
+          // The override form opens from Step 4 once it saves through POST .../override (spec theme-lab-real-data, slice 2).
+          onSaveOverride={() => undefined}
           auditEntries={auditEntries}
         />
-      </div>
+      </PanelPortal>
 
       {/* Cmd/Ctrl+K Command Palette */}
       {cmdkOpen && (

@@ -33,17 +33,6 @@ const ALL_HREFS = [
   "#/argus/docs",
 ];
 
-const DONE_WHEN: Record<string, string> = {
-  "#/argus": "All scheduled extraction runs are healthy and open review items are resolved.",
-  "#/argus/new": "Universe mapped, filings ready, trial hits verified, and run launched to Glasbox.",
-  "#/argus/glasbox": "Every company finishes all 5 extraction stages without unresolved failures.",
-  "#/argus/review": "Every flagged value is verified against its source excerpt and approved or overridden.",
-  "#/argus/runs": "Historical runs audited and spend/completion metrics verified.",
-  "#/argus/inspector": "Model prompts, retrieval chunks, and retries inspected for accuracy.",
-  "#/argus/desk": "Research questions answered with grounded filing citations.",
-  "#/argus/docs": "Required filings parsed, cached, and ready for extraction.",
-};
-
 /** Zone 1 — Reference Prototype B (arpv2_workbench_v2.html) Left Process Pane (228px default, `.wb-list` compatible). */
 export function ArgusMeridianLeftPane({
   hash,
@@ -79,8 +68,11 @@ export function ArgusMeridianLeftPane({
   const here = isFlowRoute ? "#/argus/new" : currentHref(hash, ALL_HREFS);
   const latestDraftId = drafts[0]?.flow_id ?? null;
   const activeCount = runs.filter((r) => isActive(r)).length;
-  const doneCount = runs.filter((r) => r.status === "completed").length;
-  const failedCount = runs.filter((r) => r.status === "failed").length;
+  // The Glasbox row counts the studies it shows (extraction runs), not every run of the app, and opens the active study's run.
+  const studyActive = studies.filter((r) => isActive(r)).length;
+  const doneCount = studies.filter((r) => r.status === "completed").length;
+  const failedCount = studies.filter((r) => r.status === "failed").length;
+  const glasboxTo = selectValue.startsWith("run:") ? `#/argus/glasbox/${encodeURIComponent(selectValue.slice(4))}` : "#/argus/glasbox";
   const selectedRun = new URLSearchParams(search).get("run");
   const sortedRuns = [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)).slice(0, 5);
 
@@ -90,6 +82,8 @@ export function ArgusMeridianLeftPane({
 
   const rows: {
     href: string;
+    /** Where the link goes when that is more than the screen it stands for. */
+    to?: string;
     label: string;
     meta: string;
     dot: string;
@@ -110,9 +104,10 @@ export function ArgusMeridianLeftPane({
     },
     {
       href: "#/argus/glasbox",
+      to: glasboxTo,
       label: "Glasbox",
-      meta: `${doneCount}/${runs.length} done${failedCount > 0 ? ` · ${failedCount} failed` : ""}`,
-      dot: statusDots["#/argus/glasbox"] ?? (failedCount > 0 ? "fail" : activeCount > 0 ? "run" : "idle"),
+      meta: `${doneCount}/${studies.length} done${failedCount > 0 ? ` · ${failedCount} failed` : ""}`,
+      dot: statusDots["#/argus/glasbox"] ?? (failedCount > 0 ? "fail" : studyActive > 0 ? "run" : "idle"),
       expandable: "glasbox",
     },
     {
@@ -214,7 +209,7 @@ export function ArgusMeridianLeftPane({
                     className="ag-proc-step"
                     onClick={(e) => {
                       if ((e.target as HTMLElement).closest("a")) return;
-                      window.location.hash = row.href;
+                      window.location.hash = row.to ?? row.href;
                       onPick();
                     }}
                   >
@@ -222,7 +217,7 @@ export function ArgusMeridianLeftPane({
                     <span className="ag-step-main">
                       <a
                         className="ag-step-title"
-                        href={row.href}
+                        href={row.to ?? row.href}
                         aria-current={active ? "page" : undefined}
                       >
                         {row.label}
@@ -251,16 +246,16 @@ export function ArgusMeridianLeftPane({
 
                 {row.expandable === "glasbox" && open && (
                   <div className="ag-sub-tree">
-                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
-                      <span className="ag-step-dot" aria-hidden="true" />All ({runs.length})
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = glasboxTo; onPick(); }}>
+                      <span className="ag-step-dot" aria-hidden="true" />All ({studies.length})
                     </button>
-                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
-                      <span className="ag-step-dot run" aria-hidden="true" />Running ({activeCount})
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = glasboxTo; onPick(); }}>
+                      <span className="ag-step-dot run" aria-hidden="true" />Running ({studyActive})
                     </button>
-                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = glasboxTo; onPick(); }}>
                       <span className="ag-step-dot fail" aria-hidden="true" />Failed ({failedCount})
                     </button>
-                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = "#/argus/glasbox"; onPick(); }}>
+                    <button type="button" className="ag-sub-item" onClick={() => { window.location.hash = glasboxTo; onPick(); }}>
                       <span className="ag-step-dot done" aria-hidden="true" />Done ({doneCount})
                     </button>
                   </div>
@@ -321,10 +316,6 @@ export function ArgusMeridianLeftPane({
         )}
       </nav>
 
-      <div className="ag-done-when">
-        <strong>Done when</strong>
-        {(here && DONE_WHEN[here]) ?? DONE_WHEN["#/argus"]}
-      </div>
     </aside>
   );
 }

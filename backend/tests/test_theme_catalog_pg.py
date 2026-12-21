@@ -107,8 +107,8 @@ def make_taxonomy(store: TaxonomyStore, name: str) -> str:
 
 
 @pytest.fixture
-def taxonomies(tmp_path, monkeypatch):
-    store = TaxonomyStore(tmp_path / "tax")
+def taxonomies(tmp_path, monkeypatch, pg):
+    store = TaxonomyStore(pg)
     monkeypatch.setattr("arp.cli.theme_catalog._taxonomy_store", lambda: store)
     return store
 

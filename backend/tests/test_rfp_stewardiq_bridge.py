@@ -1,4 +1,4 @@
-"""Tests for the zero-LLM DWS Stewardship Statement Q&A library builder and live external-safe StewardIQ RFP bridge."""
+"""Tests for the zero-LLM AM Stewardship Statement Q&A library builder and live external-safe StewardIQ RFP bridge."""
 from __future__ import annotations
 
 from datetime import date
@@ -9,8 +9,8 @@ from arp.platform.semantic import registry
 from arp.rfp.draft import DRAFTED, Cited, DraftOut, Entry, FactCheck, draft_answer
 from arp.rfp.stewardship_bridge import LIVE_STEWARDSHIP_DOC_ID, is_stewardship_question, live_stewardship_refdoc
 from arp.rfp.stewardship_library import (
-    DWS_SOURCE_FILE,
-    DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+    AM_SOURCE_FILE,
+    AM_STEWARDSHIP_STATEMENT_SECTIONS,
     build_section_qa_pairs,
     headline_to_question,
 )
@@ -77,7 +77,7 @@ class _StubLLM:
         return self.out, {}
 
 
-def test_headline_to_question_and_dws_stewardship_statement_qa_pairs():
+def test_headline_to_question_and_am_stewardship_statement_qa_pairs():
     assert headline_to_question("Our Stewardship Approach") == "What is our Stewardship Approach?"
     assert headline_to_question("Exercising Voting Rights") == "What is our approach to exercising Voting Rights?"
     assert headline_to_question("Corporate Governance: Executive Remuneration") == (
@@ -85,16 +85,16 @@ def test_headline_to_question_and_dws_stewardship_statement_qa_pairs():
     )
 
     pairs = build_section_qa_pairs(
-        DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+        AM_STEWARDSHIP_STATEMENT_SECTIONS,
         approved_on=date(2026, 1, 15),
         review_by=date(2027, 1, 15),
     )
-    assert len(pairs) == 14
-    assert all(p["source_file"] == DWS_SOURCE_FILE for p in pairs)
+    assert len(pairs) == 25
+    assert all(p["source_file"] == AM_SOURCE_FILE for p in pairs)
     assert all(p["status"] == "active" for p in pairs)
-    assert all(p["question"].endswith("?") for p in pairs)
+    assert all(p["question"].strip() for p in pairs)  # the AM library has imperative questions too ("Please describe ...")
     joined = " ".join(p["answer"] for p in pairs)
-    assert "one share, one vote" in joined
+    assert "proxy voting guidelines" in joined
     assert "artificial intelligence" in joined
     assert "ISS" in joined and "IVOX Glass Lewis" in joined
 
@@ -121,14 +121,14 @@ def test_live_stewardship_refdoc_enforces_external_audience(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_draft_answer_combines_dws_library_and_live_stewardiq_evidence(monkeypatch):
+async def test_draft_answer_combines_am_library_and_live_stewardiq_evidence(monkeypatch):
     fake = _FakeStewardshipSource()
     existing = dict(registry._adapters or {})
     existing["StewardshipSource"] = fake
     monkeypatch.setattr(registry, "_adapters", existing)
 
     pairs = build_section_qa_pairs(
-        DWS_STEWARDSHIP_STATEMENT_SECTIONS,
+        AM_STEWARDSHIP_STATEMENT_SECTIONS,
         approved_on=date(2026, 1, 15),
         review_by=date(2027, 1, 15),
     )
@@ -136,28 +136,28 @@ async def test_draft_answer_combines_dws_library_and_live_stewardiq_evidence(mon
         Entry(id=i + 1, question=p["question"], answer=p["answer"], review_by=p["review_by"])
         for i, p in enumerate(pairs)
     ]
-    shareholder_entry = next(e for e in entries if "one share, one vote" in e.answer)
+    advisor_entry = next(e for e in entries if "proxy voting service providers" in e.answer)
 
     drafter = _StubLLM(DraftOut(
         answer=(
-            "We strongly support the 'one share, one vote' principle and cast 42 ballot items across 6 meetings."
+            "All voting decisions are made by AM according to our proxy voting guidelines, and we cast 42 ballot items across 6 meetings."
         ),
-        base_entry_id=shareholder_entry.id,
+        base_entry_id=advisor_entry.id,
         citations=[
-            Cited(entry_id=shareholder_entry.id, quote="We strongly support the 'one share, one vote' principle"),
+            Cited(entry_id=advisor_entry.id, quote="All voting decisions are made by AM according to our proxy voting guidelines"),
             Cited(document_id=LIVE_STEWARDSHIP_DOC_ID, quote="42 ballot items across 6 meetings"),
         ],
     ))
     verifier = _StubLLM(FactCheck(unsupported=[], unanswered=[]))
 
     draft = await draft_answer(
-        "What is our stance on shareholder rights (one share, one vote) and how have we voted historically?",
+        "Do you use proxy advisors, and how have we voted historically?",
         entries, drafter, verifier, today=date(2026, 12, 17), include_live_stewardship=True,
     )
     assert draft.status == DRAFTED
-    assert "one share, one vote" in draft.answer
+    assert "proxy voting guidelines" in draft.answer
     assert "42 ballot items across 6 meetings" in draft.answer
-    assert any(s.get("entry_id") == shareholder_entry.id for s in draft.sources)
+    assert any(s.get("entry_id") == advisor_entry.id for s in draft.sources)
     assert any(s.get("document_id") == LIVE_STEWARDSHIP_DOC_ID for s in draft.sources)
     assert fake.voice_audiences == ["external"]
 
@@ -165,9 +165,9 @@ async def test_draft_answer_combines_dws_library_and_live_stewardiq_evidence(mon
 def test_sync_stewardship_library_route_returns_counts(monkeypatch):
     from arp.api.routers import rfp as rfp_router
 
-    monkeypatch.setattr(rfp_router, "seed_dws_stewardship_library", lambda: {"inserted": 14, "skipped": 0, "total": 14})
+    monkeypatch.setattr(rfp_router, "seed_am_stewardship_library", lambda: {"inserted": 25, "skipped": 0, "total": 25})
     out = rfp_router.sync_stewardship_library()
-    assert out.model_dump() == {"inserted": 14, "skipped": 0, "total": 14}
+    assert out.model_dump() == {"inserted": 25, "skipped": 0, "total": 25}
 
 
 @pytest.mark.asyncio

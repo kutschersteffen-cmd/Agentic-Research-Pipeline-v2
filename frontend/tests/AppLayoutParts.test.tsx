@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DecisionPanel } from "../src/components/DecisionPanel";
 import { WorkspaceHead } from "../src/components/WorkspaceHead";
-import { WorkspaceIcon } from "../src/components/WorkspaceIcon";
 import { createQueryClient } from "../src/lib/queryClient";
 import { itemTitle } from "../src/lib/itemTitle";
 import { WORKSPACES } from "../src/lib/processes";
@@ -37,22 +36,6 @@ const panel = (i: ReviewItem, props: { onDecided?: () => void; onClose?: () => v
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("WorkspaceIcon", () => {
-  it("AC-27: the highlighted piece is amber when hot, else a faint copy of the outline", () => {
-    const { container, rerender } = render(<WorkspaceIcon id="argus" hot />);
-    const piece = () => container.querySelector("[data-hot]")!;
-    expect(piece().getAttribute("fill")).toBe("var(--arp-amberDot)");
-    expect(piece().getAttribute("opacity")).toBeNull();
-    rerender(<WorkspaceIcon id="rdLab" hot={false} />);
-    expect(piece().getAttribute("fill")).toBe("currentColor");
-    expect(piece().getAttribute("opacity")).toBe("0.35");
-    expect(container.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
-  });
-  it("draws all five workspaces", () => {
-    for (const w of WORKSPACES) expect(render(<WorkspaceIcon id={w.id} hot />).container.querySelectorAll("path")).toHaveLength(2);
-  });
 });
 
 describe("WorkspaceHead", () => {

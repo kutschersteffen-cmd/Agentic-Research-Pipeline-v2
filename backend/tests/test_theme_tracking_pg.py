@@ -15,6 +15,7 @@ from arp.cli.theme_catalog import theme_catalog_app
 from arp.cli.theme_tracking import theme_tracking_app
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.theme_catalog import NAMESPACE as CATALOG
 from arp.domains.rd_lab.theme_catalog import Catalog, Row
@@ -31,7 +32,6 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import MentionSourceType, RawMention
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 WEEK = "2026-W49"
@@ -40,7 +40,7 @@ PUBLISHED = "2026-12-02T09:00:00Z"
 
 @pytest.fixture
 def taxonomies(pg, tmp_path, monkeypatch):
-    store = TaxonomyStore(tmp_path / "tax", dsn=pg)
+    store = TaxonomyStore(pg)
     monkeypatch.setattr("arp.cli.theme_catalog._taxonomy_store", lambda: store)
     monkeypatch.setattr("arp.cli.theme_tracking._taxonomy_store", lambda: store)
     monkeypatch.setattr(SignalStore, "_embed", lambda self, rows: None)

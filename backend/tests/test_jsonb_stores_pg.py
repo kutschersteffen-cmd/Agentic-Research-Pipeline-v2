@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import pytest
 
 from arp.schemas.common import CompanyRef
@@ -32,14 +34,15 @@ def _theme(name: str = "Electrification") -> ThemeDefinition:
     )
 
 
-def test_stores_require_path_or_dsn():
+def test_stores_take_only_a_dsn():  # AC-65
     for cls in (IssuerSectorStore, IdentifierMapStore, TopicStateStore, TaxonomyStore, NoteLog, TriggerStore, ProgrammeLog):
-        with pytest.raises(ValueError, match="dsn"):
+        assert list(inspect.signature(cls).parameters) == ["dsn"]
+        with pytest.raises(TypeError, match="dsn"):
             cls()
 
 
-def test_identifier_map_file_replace(tmp_path):
-    store = IdentifierMapStore(tmp_path / "idmap.jsonl")
+def test_identifier_map_file_replace(tmp_path, pg):
+    store = IdentifierMapStore(pg)
     store.add(IdentifierMap(issuer_key="i1", scheme="LEI", value="5493001KJTIIGC8Y1R12"))
     store.replace([IdentifierMap(issuer_key="i2", scheme="ISIN", value="US0378331005")])
     assert [r.issuer_key for r in store.rows()] == ["i2"]
@@ -197,7 +200,7 @@ def test_security_master_load_writes_pg_idmap_and_sectors(pg, tmp_path):
 
     settings = Settings(postgres_dsn=pg, portfolios_dir=tmp_path / "portfolios", identifier_map_path=tmp_path / "idmap.jsonl")
     store = build_portfolio_store(settings)
-    idmap = IdentifierMapStore(settings.identifier_map_path, dsn=pg)
+    idmap = IdentifierMapStore(pg)
     header = ",".join(security_master.COLUMNS)
     row = "acme,Acme Corp,US0378331005,,,,,,,,,35.11,2.1,,"
     csv_bytes = f"{header}\n{row}\n".encode()

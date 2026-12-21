@@ -113,9 +113,9 @@ def _filter_summary(flt: VotingFilter) -> str:
 def _executive_highlights(overview: dict[str, Any], widgets: list[dict[str, Any]]) -> list[str]:
     ov = overview
     lines = [
-        f"Executed {ov['fund_meetings']:,} fund-level ballots across {ov['unique_meetings']:,} unique shareholder meetings in {ov['countries']} markets ({ov['active_funds']:,} active DWS funds).",
+        f"Executed {ov['fund_meetings']:,} fund-level ballots across {ov['unique_meetings']:,} unique shareholder meetings in {ov['countries']} markets ({ov['active_funds']:,} active funds).",
         f"Evaluated {ov['proposals']:,} resolutions ({ov['votable_proposals']:,} votable), voting against management on {ov['dissent_count']:,} items ({ov['dissent_rate_pct']:.1f}% dissent rate).",
-        f"Disclosed structured DWS Corporate Governance & Proxy Voting Policy rationales on {ov['with_rationale']:,} items.",
+        f"Disclosed structured Corporate Governance & Proxy Voting Policy rationales on {ov['with_rationale']:,} items.",
     ]
     for w in widgets:
         if w["data"]["dimension"] == "proposal_category" and w["data"]["points"]:
@@ -142,7 +142,7 @@ def _append_company_export_widgets(
             for e in ent_holdings
         ]
         resolved_widgets.append({
-            "spec": {"widget_id": "exp-co-holdings", "title": "DWS Legal Entities Holding Equity Positions", "subtitle": f"Legal entities & funds voting at {tl.get('company_name') or 'Company'}", "chart_type": "table"},
+            "spec": {"widget_id": "exp-co-holdings", "title": "Legal Entities Holding Equity Positions", "subtitle": f"Legal entities & funds voting at {tl.get('company_name') or 'Company'}", "chart_type": "table"},
             "data": {"dimension": "legal_entity", "metric": "fund_count", "metrics": ["fund_count", "meetings_voted"], "columns": [{"key": "fund_count", "label": "Funds Holding Equity"}, {"key": "meetings_voted", "label": "Meetings Voted"}], "total": len(pts), "points": pts},
         })
     events = tl.get("events") or []
@@ -154,14 +154,14 @@ def _append_company_export_widgets(
                 "value": 1 if it.get("voted_against_mgmt") else 0,
                 "secondary": 0,
                 "share_pct": 0.0,
-                "values": {"dws_vote": (it.get("dws_vote") or "—").upper(), "guideline": f"§{it['policy_clause']}" if it.get("policy_clause") else "—"},
+                "values": {"house_vote": (it.get("house_vote") or "—").upper(), "guideline": f"§{it['policy_clause']}" if it.get("policy_clause") else "—"},
             }
             for i, it in enumerate((latest.get("agenda") or [])[:25])
         ]
         if ag_pts:
             resolved_widgets.append({
-                "spec": {"widget_id": "exp-co-agenda", "title": f"Most Recent Meeting Agenda ({latest.get('meeting_date')})", "subtitle": f"DWS vote decisions & triggered guidelines for {tl.get('company_name') or 'Company'}", "chart_type": "table"},
-                "data": {"dimension": "agenda_item", "metric": "dws_vote", "metrics": ["dws_vote", "guideline"], "columns": [{"key": "dws_vote", "label": "DWS Vote"}, {"key": "guideline", "label": "DWS Guideline"}], "total": len(ag_pts), "points": ag_pts},
+                "spec": {"widget_id": "exp-co-agenda", "title": f"Most Recent Meeting Agenda ({latest.get('meeting_date')})", "subtitle": f"vote decisions & triggered guidelines for {tl.get('company_name') or 'Company'}", "chart_type": "table"},
+                "data": {"dimension": "agenda_item", "metric": "house_vote", "metrics": ["house_vote", "guideline"], "columns": [{"key": "house_vote", "label": "Our Vote"}, {"key": "guideline", "label": "Guideline"}], "total": len(ag_pts), "points": ag_pts},
             })
     peers = query_company_peer_benchmark(session, flt, company_name=tl.get("company_name") or None)
     worst = peers.get("worst_performers") or []
@@ -216,7 +216,7 @@ def _append_exec_export_widgets(
             for r in split_items
         ]
         resolved_widgets.append({
-            "spec": {"widget_id": "exp-split-votes", "title": "Cross-Entity Split-Vote Summary", "subtitle": f"Cross-entity alignment: {splits.get('alignment_pct')}% ({splits.get('split_count')} split resolutions)", "chart_type": "table"},
+            "spec": {"widget_id": "exp-split-votes", "title": "Split-Vote Summary", "subtitle": f"Alignment: {splits.get('alignment_pct')}% ({splits.get('split_count')} split resolutions)", "chart_type": "table"},
             "data": {"dimension": "resolution", "metric": "entities", "metrics": ["entities"], "columns": [{"key": "entities", "label": "Entity Votes"}], "total": len(s_pts), "points": s_pts},
         })
 
@@ -251,7 +251,7 @@ def collect_export_bundle(
 
     proposals = query_proposals(session, flt, limit=proposal_limit, offset=0)
     return {
-        "title": dashboard.get("name") or "DWS Investment GmbH Voting Report",
+        "title": dashboard.get("name") or "Institutional Voting Report",
         "description": dashboard.get("description") or "",
         "generated_at": datetime.now(UTC).strftime("%d %b %Y, %H:%M UTC"),
         "filter_summary": _filter_summary(flt),
@@ -337,18 +337,18 @@ def _autofit_xlsx(ws: Any, max_width: int = 46) -> None:
 def _xlsx_exec_sheet(wb: Any, bundle: dict[str, Any], used: set[str], st: dict[str, Any]) -> None:
     ws = wb.active
     ws.title = _safe_sheet_name("Executive Summary", used)
-    _xlsx_banner(ws, bundle["title"], f"DWS Investment GmbH (ISS VDS)  ·  {bundle['filter_summary']}  ·  {bundle['generated_at']}", 4, st)
+    _xlsx_banner(ws, bundle["title"], f"ISS VDS  ·  {bundle['filter_summary']}  ·  {bundle['generated_at']}", 4, st)
 
     ws.cell(row=4, column=1, value="Key Stewardship Metrics").font = st["section_font"]
     _xlsx_header_row(ws, 5, ["Metric", "Value", "Context"], st, right_from=2)
     ov = bundle["overview"]
     kpi_rows = [
         ("Unique Shareholder Meetings", ov["unique_meetings"], f"Across {ov['countries']} global markets"),
-        ("Fund × Meeting Ballots", ov["fund_meetings"], f"{ov['active_funds']} active DWS funds"),
+        ("Fund × Meeting Ballots", ov["fund_meetings"], f"{ov['active_funds']} active funds"),
         ("Proposals Analysed", ov["proposals"], f"{ov['votable_proposals']:,} votable resolutions"),
         ("Votes Against Management", ov["dissent_count"], "Against, Abstain, and Withhold"),
         ("Dissent Rate (%)", ov["dissent_rate_pct"], "Share of votable resolutions"),
-        ("Policy Rationales Disclosed", ov["with_rationale"], "Citing DWS Proxy Voting Guidelines"),
+        ("Policy Rationales Disclosed", ov["with_rationale"], "Citing Proxy Voting Guidelines"),
     ]
     for idx, (label, val, note) in enumerate(kpi_rows, start=6):
         ws.row_dimensions[idx].height = 20
@@ -384,7 +384,7 @@ def _xlsx_widget_sheet(wb: Any, w: dict[str, Any], used: set[str], st: dict[str,
     cols = data.get("columns") or [{"key": data["metric"], "label": data["metric"].replace("_", " ").title()}]
     ncols = 1 + len(cols)
     ws = wb.create_sheet(title=_safe_sheet_name(spec["title"], used))
-    _xlsx_banner(ws, spec["title"], spec.get("subtitle") or "DWS Investment GmbH · ISS VDS Analytics", max(ncols, 5), st)
+    _xlsx_banner(ws, spec["title"], spec.get("subtitle") or "ISS VDS Analytics", max(ncols, 5), st)
     _xlsx_header_row(ws, 4, [data["dimension"].replace("_", " ").title(), *[c["label"] for c in cols]], st, right_from=2)
 
     for idx, pt in enumerate(data["points"], start=5):
@@ -427,9 +427,9 @@ def _xlsx_proposals_sheet(wb: Any, bundle: dict[str, Any], used: set[str], st: d
     ws = wb.create_sheet(title=_safe_sheet_name("Proposals & Rationales", used))
     headers = [
         "Year", "Date", "Company", "Country", "ESG", "Sponsor", "Category",
-        "Item", "Proposal", "Mgmt Rec", "DWS Vote", "Clause", "DWS Policy Rationale",
+        "Item", "Proposal", "Mgmt Rec", "Our Vote", "Clause", "Policy Rationale",
     ]
-    _xlsx_banner(ws, "Filtered Proposals & DWS Policy Rationales", f"Showing {len(bundle['proposals'])} of {bundle['proposals_total']:,} matching resolutions", len(headers), st)
+    _xlsx_banner(ws, "Filtered Proposals & Policy Rationales", f"Showing {len(bundle['proposals'])} of {bundle['proposals_total']:,} matching resolutions", len(headers), st)
     _xlsx_header_row(ws, 4, headers, st, right_from=99)
 
     for idx, r in enumerate(bundle["proposals"], start=5):
@@ -437,7 +437,7 @@ def _xlsx_proposals_sheet(wb: Any, bundle: dict[str, Any], used: set[str], st: d
             r["year"], _safe_cell(r["meeting_date"]), _safe_cell(r["company_name"]), _safe_cell(r["country"]),
             _safe_cell(r.get("esg_pillar", "G")), _safe_cell(r.get("sponsor", "Management")),
             _safe_cell(r.get("proposal_category", "")), _safe_cell(r["item_number"]), _safe_cell(r["proposal_text"]),
-            _safe_cell(r["mgmt_rec"]), _safe_cell(r["dws_vote"]),
+            _safe_cell(r["mgmt_rec"]), _safe_cell(r["house_vote"]),
             _safe_cell(f"§{r['policy_clause']}" if r["policy_clause"] else "—"), _safe_cell(r["rationale"]),
         ]
         for ci, v in enumerate(vals, start=1):
@@ -448,7 +448,7 @@ def _xlsx_proposals_sheet(wb: Any, bundle: dict[str, Any], used: set[str], st: d
             if idx % 2 == 0:
                 c.fill = st["band_fill"]
         vote_cell = ws.cell(row=idx, column=11)
-        v_low = str(r["dws_vote"]).lower()
+        v_low = str(r["house_vote"]).lower()
         if v_low == "for":
             vote_cell.fill, vote_cell.font = st["mint_fill"], st["for_font"]
         elif v_low in ("against", "withhold"):
@@ -524,7 +524,7 @@ def _pptx_add_chrome(slide: Any, title: str, subtitle: str, slide_num: int, tota
 
     ft = slide.shapes.add_textbox(Inches(0.65), Inches(7.10), Inches(10.0), Inches(0.3))
     fp = ft.text_frame.paragraphs[0]
-    fp.text = "DWS Investment GmbH  ·  StewardIQ ProxyDesk Institutional Voting Report  ·  Source: ISS VDS (customerID 4585)"
+    fp.text = "StewardIQ ProxyDesk Institutional Voting Report  ·  Source: ISS VDS"
     _pptx_style_run(fp.runs[0], 9, muted)
 
     pg = slide.shapes.add_textbox(Inches(11.3), Inches(7.10), Inches(1.4), Inches(0.3))
@@ -557,7 +557,7 @@ def _pptx_cover_slide(prs: Any, bundle: dict[str, Any]) -> None:
     tf = tb.text_frame
     tf.word_wrap = True
     p0 = tf.paragraphs[0]
-    p0.text = "STEWARDIQ  ·  DWS INVESTMENT GMBH PROXY VOTING"
+    p0.text = "STEWARDIQ  ·  PROXY VOTING"
     _pptx_style_run(p0.runs[0], 12, ice, bold=True)
 
     p1 = tf.add_paragraph()
@@ -591,7 +591,7 @@ def _pptx_scorecard_slide(prs: Any, bundle: dict[str, Any], slide_num: int, tota
     ov = bundle["overview"]
     kpis = [
         ("Unique Meetings", f"{ov['unique_meetings']:,}", f"{ov['countries']} global markets"),
-        ("Fund × Meetings", f"{ov['fund_meetings']:,}", f"{ov['active_funds']} active DWS funds"),
+        ("Fund × Meetings", f"{ov['fund_meetings']:,}", f"{ov['active_funds']} active funds"),
         ("Proposals Analysed", f"{ov['proposals']:,}", f"{ov['votable_proposals']:,} votable items"),
         ("Votes Against Mgmt", f"{ov['dissent_rate_pct']:.1f}%", f"{ov['dissent_count']:,} dissents · {ov['with_rationale']:,} rationales"),
     ]
@@ -721,11 +721,11 @@ def _pptx_dissents_slide(prs: Any, dissents: list[dict[str, Any]], slide_num: in
     band = RGBColor(0xF4, 0xF7, 0xFA)
 
     sl = prs.slides.add_slide(prs.slide_layouts[6])
-    _pptx_add_chrome(sl, "Selected Votes Against Management & Policy Rationales", "Representative 2026 dissents citing DWS Corporate Governance & Proxy Voting Guidelines", slide_num, total_slides)
+    _pptx_add_chrome(sl, "Selected Votes Against Management & Policy Rationales", "Representative 2026 dissents citing Corporate Governance & Proxy Voting Guidelines", slide_num, total_slides)
 
     rows = dissents[:8]
     tbl = sl.shapes.add_table(len(rows) + 1, 6, Inches(0.65), Inches(1.35), Inches(12.03), Inches(5.45)).table
-    for ci, name in enumerate(["ESG / Sponsor", "Issuer", "Date", "Vote", "Clause", "Proposal & DWS Policy Rationale"]):
+    for ci, name in enumerate(["ESG / Sponsor", "Issuer", "Date", "Vote", "Clause", "Proposal & Policy Rationale"]):
         cell = tbl.cell(0, ci)
         cell.text = name
         cell.fill.solid()
@@ -736,7 +736,7 @@ def _pptx_dissents_slide(prs: Any, dissents: list[dict[str, Any]], slide_num: in
             f"{item.get('esg_pillar', 'G')} · {item.get('sponsor', 'Mgmt')[:4]}",
             f"{item['company_name']} ({item['country']})",
             item["meeting_date"],
-            item["dws_vote"],
+            item["house_vote"],
             f"§{item['policy_clause']}" if item["policy_clause"] else "—",
             f"{item['proposal_text'][:70]} — {item['rationale'][:105]}",
         ]
@@ -855,7 +855,7 @@ def _docx_widget_tables(doc: Any, widgets: list[dict[str, Any]], colors_map: dic
 def _docx_dissents_section(doc: Any, dissents: list[dict[str, Any]], colors_map: dict[str, Any]) -> None:
     if not dissents:
         return
-    h3 = doc.add_heading("3. Selected Votes Against Management & DWS Policy Rationales", level=1)
+    h3 = doc.add_heading("3. Selected Votes Against Management & Policy Rationales", level=1)
     for r in h3.runs:
         r.font.name, r.font.color.rgb = FONT_NAME, colors_map["navy"]
     dtbl = doc.add_table(rows=1, cols=6)
@@ -871,7 +871,7 @@ def _docx_dissents_section(doc: Any, dissents: list[dict[str, Any]], colors_map:
         _docx_cell_text(row[0], f"{item.get('esg_pillar', 'G')} · {item.get('sponsor', 'Mgmt')}", size_pt=8.5, color_rgb=colors_map["muted"])
         _docx_cell_text(row[1], f"{item['company_name']} ({item['country']})", size_pt=8.5, bold=True, color_rgb=colors_map["navy"])
         _docx_cell_text(row[2], item["meeting_date"], size_pt=8.5, color_rgb=colors_map["muted"])
-        _docx_cell_text(row[3], item["dws_vote"], size_pt=8.5, bold=True, color_rgb=colors_map["red"])
+        _docx_cell_text(row[3], item["house_vote"], size_pt=8.5, bold=True, color_rgb=colors_map["red"])
         _docx_cell_text(row[4], f"§{item['policy_clause']}" if item["policy_clause"] else "—", size_pt=8.5, bold=True, color_rgb=colors_map["teal"])
         _docx_cell_text(row[5], f"{item['proposal_text']}\n{item['rationale'][:200]}", size_pt=8.5, color_rgb=colors_map["ink"])
 
@@ -896,9 +896,9 @@ def build_docx(bundle: dict[str, Any]) -> bytes:
         sec.bottom_margin = Inches(0.75)
         sec.left_margin = Inches(0.75)
         sec.right_margin = Inches(0.75)
-        hr = sec.header.paragraphs[0].add_run("DWS Investment GmbH  ·  StewardIQ ProxyDesk Voting & Stewardship Report")
+        hr = sec.header.paragraphs[0].add_run("StewardIQ ProxyDesk Voting & Stewardship Report")
         hr.font.name, hr.font.size, hr.font.color.rgb = FONT_NAME, Pt(8.5), colors_map["muted"]
-        fr = sec.footer.paragraphs[0].add_run(f"Confidential  ·  Source: ISS VDS (customerID 4585)  ·  Generated {bundle['generated_at']}")
+        fr = sec.footer.paragraphs[0].add_run(f"Confidential  ·  Source: ISS VDS  ·  Generated {bundle['generated_at']}")
         fr.font.name, fr.font.size, fr.font.color.rgb = FONT_NAME, Pt(8.5), colors_map["muted"]
 
     normal = doc.styles["Normal"]
@@ -909,7 +909,7 @@ def build_docx(bundle: dict[str, Any]) -> bytes:
     _docx_shade_cell(bcell, NAVY_HEX)
     bp0 = bcell.paragraphs[0]
     bp0.paragraph_format.space_before, bp0.paragraph_format.space_after = Pt(8), Pt(8)
-    r_eye = bp0.add_run("STEWARDIQ  ·  DWS INVESTMENT GMBH PROXY VOTING\n")
+    r_eye = bp0.add_run("STEWARDIQ  ·  PROXY VOTING\n")
     r_eye.font.name, r_eye.font.size, r_eye.bold, r_eye.font.color.rgb = FONT_NAME, Pt(9), True, RGBColor(0xA9, 0xD8, 0xE2)
     r_title = bp0.add_run(f"{bundle['title']}\n")
     r_title.font.name, r_title.font.size, r_title.bold, r_title.font.color.rgb = FONT_NAME, Pt(20), True, colors_map["white"]
@@ -1030,7 +1030,7 @@ def build_pdf(bundle: dict[str, Any]) -> bytes:
             canvas.rect(0, h - 35.5 * mm, w, 1.5 * mm, stroke=0, fill=1)
             canvas.setFillColor(ice)
             canvas.setFont(f_bold, 8.5)
-            canvas.drawString(16 * mm, h - 11 * mm, "STEWARDIQ  ·  DWS INVESTMENT GMBH PROXY VOTING")
+            canvas.drawString(16 * mm, h - 11 * mm, "STEWARDIQ  ·  PROXY VOTING")
             canvas.setFillColor(colors.white)
             canvas.setFont(f_bold, 18)
             canvas.drawString(16 * mm, h - 20 * mm, bundle["title"][:65])
@@ -1043,13 +1043,13 @@ def build_pdf(bundle: dict[str, Any]) -> bytes:
             canvas.line(16 * mm, h - 12 * mm, w - 16 * mm, h - 12 * mm)
             canvas.setFillColor(muted)
             canvas.setFont(f_reg, 8)
-            canvas.drawString(16 * mm, h - 10 * mm, f"DWS Investment GmbH  ·  {bundle['title']}")
+            canvas.drawString(16 * mm, h - 10 * mm, f"{bundle['title']}")
         canvas.setStrokeColor(border)
         canvas.setLineWidth(0.5)
         canvas.line(16 * mm, 13 * mm, w - 16 * mm, 13 * mm)
         canvas.setFillColor(muted)
         canvas.setFont(f_reg, 8)
-        canvas.drawString(16 * mm, 8.5 * mm, "Confidential  ·  Source: ISS Vote Disclosure Service (customerID 4585)")
+        canvas.drawString(16 * mm, 8.5 * mm, "Confidential  ·  Source: ISS Vote Disclosure Service")
         canvas.drawRightString(w - 16 * mm, 8.5 * mm, f"Page {doc_obj.page}")
         canvas.restoreState()
 
@@ -1116,13 +1116,13 @@ def build_pdf(bundle: dict[str, Any]) -> bytes:
     # Selected Dissents Table
     dissents = [p for p in bundle["proposals"] if p["voted_against_mgmt"]][:15]
     if dissents:
-        rows = [["ESG", "Issuer", "Date", "Vote", "Clause", "Proposal & DWS Policy Rationale"]]
+        rows = [["ESG", "Issuer", "Date", "Vote", "Clause", "Proposal & Policy Rationale"]]
         for item in dissents:
             rows.append([
                 f"{item.get('esg_pillar', 'G')}\n{item.get('sponsor', 'Mgmt')[:4]}",
                 Paragraph(f"<b>{item['company_name']}</b><br/>{item['country']}", body),
                 item["meeting_date"],
-                item["dws_vote"],
+                item["house_vote"],
                 f"§{item['policy_clause']}" if item["policy_clause"] else "—",
                 Paragraph(f"{item['proposal_text'][:78]} — <i>{item['rationale'][:125]}</i>", body),
             ])
@@ -1144,7 +1144,7 @@ def build_pdf(bundle: dict[str, Any]) -> bytes:
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
             ])
         )
-        story.extend([Paragraph("Selected Votes Against Management & DWS Policy Rationales", h2), dtbl])
+        story.extend([Paragraph("Selected Votes Against Management & Policy Rationales", h2), dtbl])
 
     doc.build(story, onFirstPage=_draw_chrome, onLaterPages=_draw_chrome)
     return buf.getvalue()

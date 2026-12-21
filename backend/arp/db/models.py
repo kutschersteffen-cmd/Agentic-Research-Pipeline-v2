@@ -36,6 +36,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arp.db.postgres_models import Base
+from arp.schemas.common import JobStatus
+from arp.schemas.datapoints import ValueState
 
 
 class IdScheme(StrEnum):
@@ -61,13 +63,6 @@ class SourceKind(StrEnum):
     PROVIDER = "provider"
     XBRL = "xbrl"
     MANUAL = "manual"
-
-
-class ValueState(StrEnum):
-    FOUND = "found"
-    ZERO = "zero"
-    NOT_FOUND = "not_found"
-    NOT_APPLICABLE = "not_applicable"
 
 
 class Route(StrEnum):
@@ -123,13 +118,7 @@ class LoadStatus(StrEnum):
     FAILED = "failed"
 
 
-class RunStatus(StrEnum):
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    PARTIALLY_COMPLETED = "partially_completed"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
+RunStatus = JobStatus  # old name, kept for tests and hidden tests that still import it; code uses JobStatus
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:
@@ -416,7 +405,7 @@ class Run(Base):
 
     run_id: Mapped[str] = mapped_column(Text, primary_key=True)
     run_type: Mapped[str] = mapped_column(Text)
-    status: Mapped[RunStatus] = mapped_column(_enum(RunStatus, "run_status"))
+    status: Mapped[JobStatus] = mapped_column(_enum(JobStatus, "run_status"))
     params: Mapped[dict | None] = mapped_column(JSONB)
     company_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completed_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

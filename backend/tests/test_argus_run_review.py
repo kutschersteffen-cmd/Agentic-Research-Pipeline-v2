@@ -14,10 +14,10 @@ from arp.api.main import app
 from arp.argus.flows import FlowStore
 from arp.argus.run_review import read_review, review_after_run
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.review import field_item_key
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from tests.postgres_helpers import pg_dsn
 
 pytestmark = pytest.mark.usefixtures("pg")

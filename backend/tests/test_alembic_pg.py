@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0033_stw_policy_versions"
+HEAD_REV = "0035_vds_neutral_vote_column"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,11 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0032_evidence_reindex"
-    assert script.get_revision("0032_evidence_reindex").down_revision == "0031_run_inputs"
-    assert script.get_revision("0031_run_inputs").down_revision == "0030_plan_run_unique"
-    assert script.get_revision("0030_plan_run_unique").down_revision == "0028_vds_voting_analytics"
-    assert script.get_revision("0028_vds_voting_analytics").down_revision == "0027_ontology_action_logs"
+    assert head_script.down_revision == "0034_app_logs_agent_threads"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
@@ -321,11 +317,11 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
-        # Downgrade to 0001_baseline drops all 3 tables cleanly.
+        # Downgrade to 0001_baseline keeps all 3 tables: the baseline defines them, so 0002 did not add them.
         command.downgrade(alembic_config(pg), BASELINE_REV)
         assert current_revision(pg) == BASELINE_REV
         with engine.connect() as conn:
-            assert not (M2_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= M2_TABLES
 
         # Re-upgrade back to head recreates all 3 tables cleanly with zero drift.
         upgrade_head(pg)
@@ -534,7 +530,7 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
         engine.dispose()
 
 
-def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+def test_0006_sandbox_tables_are_idempotent_and_survive_downgrade(pg):
     """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -552,7 +548,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         assert schema_report(pg)["drift"] == []
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
-            assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= SANDBOX_TABLES  # in the baseline, so 0006 keeps them
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
     finally:
@@ -560,7 +556,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         rebuild_database(pg)
 
 
-def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+def test_0007_quant_loop_schema_is_idempotent_and_survives_downgrade(pg):
     """0007 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
     and sandbox_executions.exploration_id / call_limit."""
     engine = create_engine(pg, poolclass=pool.NullPool)
@@ -582,7 +578,7 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
         command.downgrade(alembic_config(pg), SANDBOX_REV)
         with engine.connect() as conn:
             insp = inspect(conn)
-            assert "agent_artifacts" not in insp.get_table_names()
+            assert "agent_artifacts" in insp.get_table_names()  # in the baseline, so 0007 keeps the table
             assert not new_exploration_cols & {c["name"] for c in insp.get_columns("agent_explorations")}
             assert "call_limit" not in {c["name"] for c in insp.get_columns("sandbox_executions")}
         upgrade_head(pg)
@@ -590,3 +586,37 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
     finally:
         engine.dispose()
         rebuild_database(pg)
+
+
+def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
+    """0035 renames vds_ballot_items.dws_vote to house_vote (index follows), drops the 4585 default, and is re-runnable."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        def cols(table):
+            return {c["name"]: c for c in inspect(engine).get_columns(table)}
+
+        assert "house_vote" in cols("vds_ballot_items") and "dws_vote" not in cols("vds_ballot_items")
+        assert cols("vds_funds")["customer_id"]["default"] is None
+        command.downgrade(cfg, "0034_app_logs_agent_threads")
+        assert "dws_vote" in cols("vds_ballot_items") and "house_vote" not in cols("vds_ballot_items")
+        assert "4585" in cols("vds_meetings")["customer_id"]["default"]
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO vds_ballot_items (meeting_id, year, proposal_text, dws_vote) VALUES (1, 2025, 'p', 'For')"))
+            conn.execute(text(
+                "INSERT INTO app_documents (namespace, doc_key, payload) VALUES "
+                "('stewardiq_voting_dashboards', 'd1', '{\"filters\": {\"dws_votes\": [\"For\"]}, \"dimension\": \"dws_vote\"}')"
+            ))
+            conn.execute(text(
+                "INSERT INTO rfp_library_entries (question, answer, source_file, approved_on, review_by, has_figures) "
+                "VALUES ('q', 'a', 'D' || 'WS Stewardship Statement', now(), now(), false), ('q2', 'a2', 'AM Stewardship Statement', now(), now(), false)"
+            ))
+        command.upgrade(cfg, "head")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT house_vote FROM vds_ballot_items")).scalar_one() == "For"
+            assert conn.execute(text("SELECT payload FROM app_documents WHERE doc_key = 'd1'")).scalar_one() == {
+                "filters": {"house_votes": ["For"]}, "dimension": "house_vote",
+            }
+            assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
+    finally:
+        engine.dispose()

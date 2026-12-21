@@ -65,6 +65,12 @@ describe("ArgusGlasbox", () => {
     // Click stage header -> opens Stage details in Right Panel
     fireEvent.click(within(findNode as HTMLElement).getByRole("button", { name: /Find/ }));
     expect(await screen.findByRole("tabpanel", { name: "Stage" })).toBeTruthy();
+    // ... and carries the run-level stage waterfall plus the completed list with the Review link
+    const wf = await screen.findByTestId("glasbox-waterfall");
+    expect(wf.querySelectorAll("li")).toHaveLength(5);
+    expect(within(wf).getByText(/1 failed/)).toBeTruthy();
+    expect(within(wf).getByText(/1 active/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open completed in Review/ }).getAttribute("href")).toBe("#/argus/review/run-1");
 
     // Engine stream is visible and collapsible
     const stream = screen.getByRole("region", { name: "Engine stream" });

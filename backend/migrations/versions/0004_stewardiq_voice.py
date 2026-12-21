@@ -1,7 +1,11 @@
 """StewardIQ slice 1: 12 stw_* tables, VOICE columns on 8 existing tables, CHECKs, 3 triggers, 6 programmes, 3 views.
 
-Spec: docs/superpowers/specs/2026-11-28-stewardiq-voice-schema-design.md. Not idempotent (plain CREATE). Imports
-nothing from `arp` (D1: none of this is declared on the shared ORM `Base`). No inspector calls, so `--sql` works.
+Spec: docs/superpowers/specs/2026-11-28-stewardiq-voice-schema-design.md. Not idempotent (plain CREATE): running it
+twice fails, so a database that has it must not be stamped below it. Imports nothing from `arp` (D1: none of this is
+declared on the shared ORM `Base`). No inspector calls, so `--sql` works.
+
+Where it sits in the chain: ids are not monotonic. The chain runs 0001 -> 0002 -> 0003 -> 0006 -> 0007 -> 0005 -> 0004
+-> 0008 -> 0009 -> 0011 -> 0014 -> 0015 -> 0016 and on, one head; read it with `arp db current` and `alembic heads`.
 
 Revision ID: 0004_stewardiq_voice
 Revises: 0005_transition_workbench

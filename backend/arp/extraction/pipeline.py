@@ -12,6 +12,7 @@ from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry, UnreleasedFieldError
+from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
@@ -56,7 +57,6 @@ from arp.schemas.datapoints import (
 from arp.schemas.issuer import issuer_key
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
 from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 
 logger = logging.getLogger(__name__)
@@ -732,7 +732,7 @@ async def execute_extraction_run(
     history = RunHistory.load(run_store, exclude_run_id=run_id)
     registry_store = SchemaRegistry(settings.postgres_dsn)
     qualities = {(f.field_id, f.version): registry_store.quality(f.field_id, f.version) for f in schema.fields}
-    identifier_map = IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+    identifier_map = IdentifierMapStore(settings.postgres_dsn)
     manifest = run_store.load_manifest(run_id)
     trial = bool(manifest and manifest.params.get("trial"))
     field_limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)

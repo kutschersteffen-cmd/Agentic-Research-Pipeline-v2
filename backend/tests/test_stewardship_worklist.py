@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_stream_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
+from arp.db.log_rows import LogRows
 from arp.db.session import require_dsn
 from arp.schemas.engagement import Commitment, CommitmentStatus, EngagementIssue, EngagementRecord
 from arp.stewardship import worklist
@@ -53,7 +54,7 @@ def _part(row: dict, cid: str) -> dict:
 
 
 def _run(root: Path, *triggers: tuple[str, str, str]) -> None:
-    TriggerStore(root, dsn=get_settings().postgres_dsn).record_run(datetime.now(UTC).strftime("%Y-%m"), [
+    TriggerStore(get_settings().postgres_dsn).record_run(datetime.now(UTC).strftime("%Y-%m"), [
         {"issuer_id": i, "rule": rule, "type": "controversy", "theme": "climate", "severity": sev, "reason": "test"}
         for i, sev, rule in triggers
     ])  # fmt: skip
@@ -338,7 +339,7 @@ def test_2500_companies_build_in_under_a_second(tmp_path):
     issuers = [{"issuer_id": f"C{n}", "name": f"C{n}", "region": "EU", "sector": "Energy", "fields": {},
                 "holding": {"index_weight_pct": n / 1000, "aum_held_eur_m": n / 10, "change_pct": 0}} for n in range(2500)]  # fmt: skip
     _run(tmp_path, *((f"C{n}", ("high", "medium", "low")[n % 3], "r") for n in range(1000)))
-    assert len(TriggerStore(tmp_path, dsn=get_settings().postgres_dsn).list_triggers()) == 1000
+    assert len(TriggerStore(get_settings().postgres_dsn).list_triggers()) == 1000
     past = (date.today() - timedelta(days=5)).isoformat()
     records = [
         EngagementRecord(company_id=f"C{n}", name=f"C{n}", issues=[EngagementIssue(theme="t", commitments=[Commitment(text="x", target_date=past)])])
@@ -441,7 +442,7 @@ def test_programme_unknown_company_and_programme(client):
         assert r.status_code == 404, path
 
 
-def test_programme_suggestions(client, root):
+def test_programme_suggestions(client, root, pg):
     # AC-121, AC-122 (logic); the route returns [] when nothing matches
     from arp.stewardship.programmes import ProgrammeLog
 
@@ -452,7 +453,7 @@ def test_programme_suggestions(client, root):
                record("SYN09", "stalled", "climate_mitigation"), record("SYN10", "open", "natural_capital"),
                record("GONE", "open", "climate_mitigation")]  # fmt: skip
     names = {i: i for i in ("SYN07", "SYN08", "SYN09", "SYN10")}
-    log = ProgrammeLog(root)
+    log = ProgrammeLog(pg)
     got = log.suggestions("climate", names, records)
     assert [s["issuer_id"] for s in got] == ["SYN07", "SYN09"]
     assert got[0]["issues"] == [{"issue_id": records[0].issues[0].issue_id, "fir_theme": "climate_mitigation"}]
@@ -481,9 +482,9 @@ def test_viewer_cannot_create_programme(tmp_path):
 # carried over from the code review of #451
 
 
-def test_selection_removes_a_company_that_left_the_universe(root):
+def test_selection_removes_a_company_that_left_the_universe(pg):
     # finding 1: only `add` ids are checked against the universe
-    log, today = worklist.SelectionLog(root), datetime.now(UTC).date()
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
     q = worklist.cycle_of(today)
     log.change(q, today, {"SYN01": "One"}, ["SYN01"], [], "T", 0)
     log.change(q, today, {}, [], ["SYN01"], "T", 0)
@@ -497,15 +498,12 @@ def test_selection_remove_of_an_unknown_id_is_a_422(client):
     assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
 
 
-def test_selection_later_added_never_overwrites_a_confirmed_row(root):
+def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
     # finding 2
-    log, q = worklist.SelectionLog(root), worklist.cycle_of(datetime.now(UTC).date())
-    path = root / "selection" / q / "house.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    log, q = worklist.SelectionLog(pg), worklist.cycle_of(datetime.now(UTC).date())
     e = {"issuer_id": "SYN01", "company": "One", "at": "2026-11-01", "weights_version": 0}
-    path.write_text("".join(json.dumps(x) + "\n" for x in [
-        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"}
-    ]))  # fmt: skip
+    LogRows(pg, "stewardship_selection", f"{q}/house").append(
+        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"})
     [row] = log.rows(q)
     assert (row["status"], row["proposed_by"], row["confirmed_by"]) == ("confirmed", "a", "b")
 

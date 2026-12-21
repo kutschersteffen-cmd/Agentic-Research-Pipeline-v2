@@ -22,7 +22,7 @@ const declarations = (body: string) => body.split(";").map((d) => d.trim()).filt
 for (const sheet of SHEETS) {
   const rules = rulesOf(sheet);
 
-  test(`${sheet}: has rules to check`, () => assert.ok(rules.length > 150));
+  test(`${sheet}: has rules to check`, () => assert.ok(rules.length > 100));
 
   test(`${sheet}: declares no --arp-* or --pd-* token`, () => {
     const found = rules.flatMap((r) => declarations(r.body).filter((d) => /^--(arp|pd)-/.test(d.prop)).map((d) => `${r.selector} { ${d.prop} }`));

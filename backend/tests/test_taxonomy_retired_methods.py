@@ -1,5 +1,4 @@
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -12,6 +11,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.routers import taxonomies
 from arp.cli import taxonomy as cli
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.postgres_helpers import seed_taxonomy_folder
 
 FIXTURES = Path(__file__).parent / "fixtures" / "taxonomy"
 METHODS = ("empirical", "etf_index_holdings")
@@ -38,9 +38,9 @@ def test_api_refuses_retired_method(m):  # AC-48
 
 
 @pytest.mark.parametrize("m", METHODS)
-def test_saved_taxonomy_shows_as_on_main(m, tmp_path, monkeypatch):  # AC-50
-    shutil.copytree(FIXTURES / "store", tmp_path / "store")
-    store = TaxonomyStore(tmp_path / "store")
+def test_saved_taxonomy_shows_as_on_main(m, tmp_path, monkeypatch, pg):  # AC-50
+    seed_taxonomy_folder(pg, FIXTURES / "store")
+    store = TaxonomyStore(pg)
     tid = next(t.taxonomy_id for t in store.list_all() if t.derivation_method.value == m)
     monkeypatch.setattr(cli, "_taxonomy_store", lambda: store)
     res = CliRunner().invoke(cli.taxonomy_app, ["show", tid])

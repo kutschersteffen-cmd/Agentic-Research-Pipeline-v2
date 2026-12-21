@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { screenMeta, WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
+import { screenMeta } from "../../lib/workbenchGuidance";
 import { groupsQuery, portfoliosQuery } from "../../pages/portfolios/portfolioQueries";
 import { savedGroups } from "../../pages/portfolios/portfolioRows";
 
@@ -50,10 +50,6 @@ export function PortfolioListPane({ hash, search, onPick }: { hash: string; sear
             </ul>
           </>
         )}
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.portfolios}
       </div>
     </aside>
   );

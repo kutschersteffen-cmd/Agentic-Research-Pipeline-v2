@@ -4,7 +4,7 @@ Spec: docs/superpowers/specs/2026-12-20-run-inputs-in-postgres.md. Idempotent (a
 alone). Imports nothing from `arp`. The downgrade drops both tables; the data is lost, the files are not written back.
 
 Revision ID: 0033_stw_policy_versions
-Revises: 0031_run_inputs
+Revises: 0032_evidence_reindex
 Create Date: 2026-12-20
 """
 

@@ -84,7 +84,7 @@ def _programme_of(req: HandoffRequest, log) -> dict | None:
 def propose_to_programme(
     req: HandoffRequest, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user),
 ) -> HandoffResponse:
-    log = stewardiq.ProgrammeLog(dsn=settings.postgres_dsn)
+    log = stewardiq.ProgrammeLog(settings.postgres_dsn)
     programme = _programme_of(req, log)
     ids = list(dict.fromkeys(req.company_ids))
     names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}

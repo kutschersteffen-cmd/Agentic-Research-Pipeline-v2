@@ -30,6 +30,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.core.errors import NotConfigured
 from arp.db import models as m
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
@@ -63,7 +64,6 @@ from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.reporting_store import ReportingStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
     ResearchRecord,
@@ -73,6 +73,7 @@ from arp.themes.research import (
     read_sources,
     write_note,
 )
+from arp.transition_barrier.derivation import run_derivation
 from arp.transition_barrier.refresh.pipeline import execute_refresh_run
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ def _reporting_store(settings: Settings) -> ReportingStore:
 
 
 def _taxonomy_store(settings: Settings) -> TaxonomyStore:
-    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    return TaxonomyStore(settings.postgres_dsn)
 
 
 def registry_for(settings: Settings):
@@ -316,6 +317,10 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
     await execute_refresh_run(params["_run_id"], settings=settings, run_store=run_store)
 
 
+async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await run_derivation(run_store, params["_run_id"], settings)
+
+
 risk_theme_run = handler(_risk_theme)
 taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
@@ -326,6 +331,7 @@ authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
 emerging_themes_run = handler(_emerging_themes)
 transition_refresh_run = handler(_transition_refresh)
+barrier_derivation = handler(_barrier_derivation)
 
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own

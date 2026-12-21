@@ -5,6 +5,7 @@ from datetime import datetime
 import pytest
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes.context_brief import _ContextBriefDraft, _pct, isic_division, isic_divisions
 from arp.emerging_themes.ingestion.base import MentionSource
@@ -23,7 +24,6 @@ from arp.schemas.emerging_themes import (
     RawMention,
     TopicCluster,
 )
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from arp.themes.dossiers import Dossier, context_brief
 from tests.conftest import FakeLLMClient
@@ -103,7 +103,7 @@ async def _run(tmp_path, pg, monkeypatch, *, brief=None, isic=None, mentions=MEN
         script["_ContextBriefDraft"] = [brief or _draft()]
     run_id = create_emerging_themes_run(run_store, companies, "manual")
     await execute_emerging_themes_run(run_id, companies, llm=FakeLLMClient(script), sources=[_Source(raw)], settings=settings,
-                                      run_store=run_store, topic_store=TopicStateStore(tmp_path / "topics"), xbrl_source=object())
+                                      run_store=run_store, topic_store=TopicStateStore(pg), xbrl_source=object())
     return run_store, run_id, load_candidates_with_status(run_store, run_id)
 
 

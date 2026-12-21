@@ -1,4 +1,4 @@
-"""DWS Investment GmbH ISS VDS Postgres ingest & non-VDS vote purge (spec stewardiq-voting-studio).
+"""ISS VDS Postgres ingest & non-VDS vote purge (spec stewardiq-voting-studio).
 
 Loads downloaded VDS JSON/JSONL files (`funds.json`, `meetings_{year}.json`, `ballots_{year}.jsonl`)
 idempotently into `vds_funds`, `vds_meetings`, `vds_meeting_funds`, and `vds_ballot_items`, and provides
@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import (
@@ -150,7 +150,7 @@ _LEGACY_VOTE_MODELS = (
 
 
 def extract_policy_clause(rationale: str | None) -> str | None:
-    """Extract the leading DWS policy clause number (e.g. '1.1.11', '3.2.8') from ResearchNotes."""
+    """Extract the leading policy clause number (e.g. '1.1.11', '3.2.8') from ResearchNotes."""
     if not rationale:
         return None
     m = CLAUSE_RE.search(rationale)
@@ -167,6 +167,11 @@ def _parse_date(raw: Any) -> date | None:
         return date.fromisoformat(text)
     except ValueError:
         return None
+
+
+def count_non_vds_vote_rows(session: Session) -> dict[str, int]:
+    """How many rows `purge_non_vds_vote_rows` would delete, per table."""
+    return {m.__tablename__: int(session.scalar(select(func.count()).select_from(m)) or 0) for m in _LEGACY_VOTE_MODELS}
 
 
 def purge_non_vds_vote_rows(session: Session) -> dict[str, int]:
@@ -198,6 +203,15 @@ def _upsert_funds(session: Session, funds_path: Path, customer_id: int) -> int:
     return len(objs)
 
 
+def _clear_year(session: Session, year: int, customer_id: int, *, links: bool, ballots: bool) -> None:
+    """Delete this customer's meeting-fund links and ballot items of `year`; another customer's rows stay."""
+    own = select(VdsMeetingModel.meeting_id).where(VdsMeetingModel.year == year, VdsMeetingModel.customer_id == customer_id)
+    if links:
+        session.execute(delete(VdsMeetingFundModel).where(VdsMeetingFundModel.year == year, VdsMeetingFundModel.meeting_id.in_(own)))
+    if ballots:
+        session.execute(delete(VdsBallotItemModel).where(VdsBallotItemModel.year == year, VdsBallotItemModel.meeting_id.in_(own)))
+
+
 def _ingest_year_meetings(session: Session, year: int, path: Path, customer_id: int) -> tuple[int, int]:
     rows = json.loads(path.read_text(encoding="utf-8")).get("data", [])
     by_mid: dict[int, dict[str, Any]] = {}
@@ -208,10 +222,17 @@ def _ingest_year_meetings(session: Session, year: int, path: Path, customer_id: 
         mid = int(r["meetingid"])
         fid = int(r["FundID"])
         pairs.add((mid, fid))
-        fund_counts[mid] = fund_counts.get(mid, 0) + 1
         by_mid.setdefault(mid, r)
+    for mid, _fid in pairs:
+        fund_counts[mid] = fund_counts.get(mid, 0) + 1
 
-    session.execute(delete(VdsMeetingFundModel).where(VdsMeetingFundModel.year == year))
+    clash = session.scalars(
+        select(VdsMeetingModel.meeting_id).where(
+            VdsMeetingModel.meeting_id.in_(by_mid), (VdsMeetingModel.year != year) | (VdsMeetingModel.customer_id != customer_id)
+        )
+    ).all()
+    if clash:
+        raise ValueError(f"meeting ids already loaded for another year or customer: {sorted(clash)[:10]}")
     session.execute(delete(VdsMeetingModel).where(VdsMeetingModel.year == year, VdsMeetingModel.customer_id == customer_id))
 
     meetings = [
@@ -238,9 +259,9 @@ def _ingest_year_meetings(session: Session, year: int, path: Path, customer_id: 
 
 
 def _ingest_year_ballots(session: Session, year: int, path: Path) -> int:
-    session.execute(delete(VdsBallotItemModel).where(VdsBallotItemModel.year == year))
+    """Insert the year's ballot items. `_ingest_year_meetings` already deleted this customer's old ones."""
     batch: list[VdsBallotItemModel] = []
-    total = 0
+    total = voted = 0
     with path.open("r", encoding="utf-8") as fh:
         for line in fh:
             text = line.strip()
@@ -260,7 +281,7 @@ def _ingest_year_ballots(session: Session, year: int, path: Path) -> int:
                         item_number=str(p.get("item_number") or "").strip() or None,
                         proposal_text=prop_text,
                         mgmt_rec=mgmt_rec,
-                        dws_vote=str(p.get("dws_vote") or "").strip() or None,
+                        house_vote=str(p.get("house_vote") or "").strip() or None,
                         voted_against_mgmt=bool(p.get("voted_against_mgmt")),
                         esg_pillar=classify_esg_pillar(prop_text, rat, p.get("esg_pillar")),
                         sponsor=sponsor,
@@ -269,6 +290,7 @@ def _ingest_year_ballots(session: Session, year: int, path: Path) -> int:
                         rationale=rat,
                     )
                 )
+                voted += bool(batch[-1].house_vote)
                 if len(batch) >= 2000:
                     session.bulk_save_objects(batch)
                     total += len(batch)
@@ -276,6 +298,8 @@ def _ingest_year_ballots(session: Session, year: int, path: Path) -> int:
     if batch:
         session.bulk_save_objects(batch)
         total += len(batch)
+    if total and not voted:
+        raise ValueError(f"{path.name}: no proposal has a `house_vote` value; the ballots file needs that key per proposal")
     return total
 
 
@@ -284,10 +308,12 @@ def ingest_vds_directory(
     data_dir: Path,
     *,
     years: list[int] | None = None,
-    customer_id: int = 4585,
-    purge_legacy: bool = True,
+    customer_id: int,
+    purge_legacy: bool = False,
 ) -> dict[str, Any]:
-    """Load DWS VDS files from `data_dir` into Postgres and optionally purge all non-VDS vote rows."""
+    """Load VDS files from `data_dir` into Postgres. `purge_legacy=True` also deletes every row of the legacy
+    `vote_*` tables (recommendations, approvals, audit events, N-PX rows): only on request, count it first
+    with `count_non_vds_vote_rows`."""
     summary: dict[str, Any] = {
         "purged_legacy_tables": purge_non_vds_vote_rows(session) if purge_legacy else {},
         "funds": _upsert_funds(session, data_dir / "funds.json", customer_id),
@@ -298,11 +324,12 @@ def ingest_vds_directory(
     target_years = years or [2023, 2024, 2025, 2026]
     for yr in target_years:
         m_path = data_dir / f"meetings_{yr}.json"
+        b_path = data_dir / f"ballots_{yr}.jsonl"
+        _clear_year(session, yr, customer_id, links=m_path.exists(), ballots=b_path.exists())
         if m_path.exists():
             mc, fc = _ingest_year_meetings(session, yr, m_path, customer_id)
             summary["meetings_by_year"][yr] = mc
             summary["meeting_funds_by_year"][yr] = fc
-        b_path = data_dir / f"ballots_{yr}.jsonl"
         if b_path.exists():
             summary["ballot_items_by_year"][yr] = _ingest_year_ballots(session, yr, b_path)
     return summary

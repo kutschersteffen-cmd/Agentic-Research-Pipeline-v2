@@ -12,12 +12,12 @@ from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
 from arp.api.routers import taxonomy_researcher, themes
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import _KINDS, enqueue_other, recover
 from arp.orchestration import resume
 from arp.runtime.job_kinds import REFINE_TIMEOUT_S
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import jobs, run_queued
 
@@ -119,7 +119,7 @@ def app_client(tmp_path, pg, monkeypatch):
     app.include_router(taxonomy_researcher.router)
     app.dependency_overrides.update({
         deps.settings_dep: lambda: settings, deps.get_run_store: lambda: store, deps.get_registry: lambda: None,
-        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(settings.taxonomies_dir),
+        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(pg),
         current_user: lambda: Principal(user_id="u", name="U", role="analyst"),
     })
     return TestClient(app), store, settings

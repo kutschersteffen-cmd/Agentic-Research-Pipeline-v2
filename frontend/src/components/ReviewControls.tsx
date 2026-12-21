@@ -25,7 +25,7 @@ function decisionBadgeClass(decision: string): string {
   return "badge badge-low";
 }
 
-export function decisionLabel(d: ReviewDecision): string {
+function decisionLabel(d: ReviewDecision): string {
   if (d.decision === "approve") return "approved";
   if (d.decision === "reject") return "rejected";
   if (d.decision === "escalate") return "escalated";

@@ -15,6 +15,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0014_classification_backbone"
 down_revision: str | Sequence[str] | None = "0011_document_index"
 branch_labels: str | Sequence[str] | None = None
@@ -53,4 +55,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("backbone_links", "backbone_codes"):
-        op.drop_table(table, if_exists=True)
+        drop_added_table(table)

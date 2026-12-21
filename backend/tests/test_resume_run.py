@@ -13,6 +13,7 @@ from arp.api.main import app
 from arp.cli.extraction import extract_app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -26,7 +27,6 @@ from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import jobs, run_queued
 from tests.postgres_helpers import forget_companies, pg_dsn
@@ -198,7 +198,7 @@ async def test_resume_resets_failed_and_retries(tmp_path, fake, pg):
     store = RunStore(pg, settings.runs_dir)
     run_id = _theme_run(COMPANIES[:2], settings, store)
     store.append_error(run_id, {"key": "c1", "error": "boom"})
-    # review_delta with no review_queue row, as discovery records it: resume keeps it.
+    store.append_review_item(run_id, {"item_key": "kept", "company_id": "c1"})  # a review item the resume keeps
     JobManager(store).record_progress(run_id, failed_delta=1, review_delta=1, usage=LLMUsage(input_tokens=7), cost_delta_usd=0.5)
     JobManager(store).finish_run(run_id)
     assert store.load_manifest(run_id).status == JobStatus.PARTIALLY_COMPLETED
@@ -376,12 +376,12 @@ def test_cli_theme_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
     assert seen["settings"].llm_batch is True
 
 
-def _theme_cli(tmp_path, monkeypatch, *extras):
+def _theme_cli(tmp_path, pg, monkeypatch, *extras):
     """Runs `arp theme run` once per `extras` list, with the theme execution faked (the run's job calls it in this
     process); returns what each call was given and the manifests' params."""
     import arp.cli.theme as cli_theme
 
-    taxonomies = TaxonomyStore(tmp_path / "taxonomies")  # theme runs start from a ratified version with a released schema
+    taxonomies = TaxonomyStore(pg)  # theme runs start from a ratified version with a released schema
     tax = taxonomies.create("T", ThemeDefinition(name="T", description=""), DerivationMethod.MANUAL)
     taxonomies.ratify(tax.taxonomy_id, 1, "own")
     registry = SchemaRegistry(pg_dsn())
@@ -419,14 +419,14 @@ def _theme_cli(tmp_path, monkeypatch, *extras):
 
 
 def test_theme_cli_batch_flag(tmp_path, monkeypatch, pg):
-    seen, params = _theme_cli(tmp_path, monkeypatch, [], ["--batch"])
+    seen, params = _theme_cli(tmp_path, pg, monkeypatch, [], ["--batch"])
     plain, batched = seen[0]["llm"], seen[1]["llm"]
     assert not isinstance(plain, BatchingLLMClient) and isinstance(batched, BatchingLLMClient)
     assert [p.get("batch") for p in params] == [None, True]
 
 
 def test_theme_cli_rd_exposure_lets_the_resolver_ask_the_model(tmp_path, monkeypatch, pg):  # AC-68h
-    seen, (params,) = _theme_cli(tmp_path, monkeypatch, ["--enable-rd-exposure"])
+    seen, (params,) = _theme_cli(tmp_path, pg, monkeypatch, ["--enable-rd-exposure"])
     assert params["resolver_extract"] is True
     assert seen[0]["rd_resolver"].extract_enabled is True
 

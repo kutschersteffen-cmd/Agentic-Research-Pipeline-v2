@@ -20,10 +20,10 @@ from arp.api.routers import (
 )
 from arp.config import Settings
 from arp.core.safe_path import file_inside
+from arp.db.runs import RunStore
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.emerging_themes.scheduler import EmergingThemesScheduler
 from arp.runtime import schedulers
-from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 from tests.schedule_store import FakeScheduleStore
 

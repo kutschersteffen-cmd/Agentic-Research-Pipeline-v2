@@ -206,7 +206,7 @@ export async function fetchFile(url: string, body?: unknown): Promise<{ blob: Bl
   return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition"), "") || null };
 }
 
-function saveBlob(blob: Blob, filename: string) {
+export function saveBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = href;
@@ -397,7 +397,7 @@ export const api = {
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
   autofillRfp: (id: number, includeLiveStewardship = false) =>
     request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
-  syncDwsStewardshipLibrary: () =>
+  syncStewardshipLibrary: () =>
     request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
@@ -573,8 +573,6 @@ export const api = {
   },
 
   // Themes
-  decomposeTheme: (name: string, description: string) =>
-    request("/api/themes/decompose", { method: "POST", body: JSON.stringify({ name, description }) }),
   startThemeRun: (body: unknown) => request<{ run_id: string; company_count: number }>("/api/themes/runs", { method: "POST", body: JSON.stringify(body) }),
   getThemeResults: (runId: string, offset = 0, limit = 500) =>
     request(`/api/themes/runs/${runId}/results?offset=${offset}&limit=${limit}`),
@@ -610,7 +608,7 @@ export const api = {
     ),
   /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
   getExtractionResultsSummary: (runId: string) =>
-    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[] }>(
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string> }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),

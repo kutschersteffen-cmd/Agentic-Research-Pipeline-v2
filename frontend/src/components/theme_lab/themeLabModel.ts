@@ -102,6 +102,32 @@ export interface ScopeIssuerRow {
   failed: boolean;
 }
 
+/** How a run's `exposure_estimate` reads on screen: pure_play High, significant Medium, minor Low, none None. */
+export type ExposureBucket = "High" | "Medium" | "Low" | "None";
+
+/** One issuer of the theme's saved universe that passed the Step 1 pre-filters (Step 3). */
+export interface ScopeCompany {
+  id: string;
+  name: string;
+  region: string;
+  sector: string;
+  mcapM: number | null;
+}
+
+/** One Step 4 / Research step 4 row: a match of the taxonomy's latest completed run, or (no run yet) a scoped issuer. */
+export interface ExposureRow {
+  key: string;
+  id: string;
+  name: string;
+  ticker: string;
+  matchedActivityIds: string[];
+  /** `null` until a run has matched the company. */
+  bucket: ExposureBucket | null;
+  revenueLabel: string;
+  confidenceLabel: string;
+  rationale: string;
+}
+
 export interface ReviewQueueItem {
   id: string;
   issuerId: string;
@@ -210,155 +236,6 @@ export interface CascadeStepResult {
   removed: number;
   remaining: number;
   statusTag?: string;
-}
-
-/** Computes exact sequential reduced-universe counts after every active Step 1 pre-filter. */
-export function computeSequentialCascade(args: {
-  issuers: ScopeIssuerRow[];
-  excludedRegions: string[];
-  excludedSectors: string[];
-  mcapMin: string;
-  mcapMax: string;
-  dataRules: StandardizedDataRule[];
-  granularGraphRuleActive: boolean;
-  graphReady: boolean;
-  scopeOverrides: Record<string, "in" | "out">;
-}): { steps: CascadeStepResult[]; inScopeIds: Set<string>; excludedReasons: Record<string, string> } {
-  const {
-    issuers,
-    excludedRegions,
-    excludedSectors,
-    mcapMin,
-    mcapMax,
-    dataRules,
-    granularGraphRuleActive,
-    graphReady,
-    scopeOverrides,
-  } = args;
-
-  let active = [...issuers];
-  const excludedReasons: Record<string, string> = {};
-  const steps: CascadeStepResult[] = [
-    { id: "base", label: "Base Universe", removed: 0, remaining: active.length },
-  ];
-
-  if (excludedRegions.length > 0) {
-    const before = active.length;
-    active = active.filter((c) => {
-      const ok = !excludedRegions.includes(c.region);
-      if (!ok) excludedReasons[c.id] = `Region excluded (${c.region})`;
-      return ok;
-    });
-    steps.push({
-      id: "regions",
-      label: `Regions (-${excludedRegions.length})`,
-      removed: before - active.length,
-      remaining: active.length,
-    });
-  }
-
-  if (excludedSectors.length > 0) {
-    const before = active.length;
-    active = active.filter((c) => {
-      const ok = !excludedSectors.includes(c.sector);
-      if (!ok) excludedReasons[c.id] = `Sector excluded (${c.sector})`;
-      return ok;
-    });
-    steps.push({
-      id: "sectors",
-      label: `GICS Sectors (-${excludedSectors.length})`,
-      removed: before - active.length,
-      remaining: active.length,
-    });
-  }
-
-  const minVal = mcapMin.trim() ? Number(mcapMin) : null;
-  const maxVal = mcapMax.trim() ? Number(mcapMax) : null;
-  if ((minVal !== null && Number.isFinite(minVal)) || (maxVal !== null && Number.isFinite(maxVal))) {
-    const before = active.length;
-    active = active.filter((c) => {
-      const okMin = minVal === null || !Number.isFinite(minVal) || c.mcapM >= minVal;
-      const okMax = maxVal === null || !Number.isFinite(maxVal) || c.mcapM <= maxVal;
-      if (!okMin || !okMax) excludedReasons[c.id] = `Market cap ($${c.mcapM}M)`;
-      return okMin && okMax;
-    });
-    steps.push({
-      id: "mcap",
-      label: `Market Cap (${mcapMin || "0"}–${mcapMax || "∞"} $M)`,
-      removed: before - active.length,
-      remaining: active.length,
-    });
-  }
-
-  for (const rule of dataRules.filter((r) => r.enabled)) {
-    const before = active.length;
-    active = active.filter((c) => {
-      const metric =
-        rule.field === "Revenue ($M)"
-          ? c.revenueM
-          : rule.field === "CapEx ($M)"
-            ? c.capexM
-            : rule.field === "Green Revenue Share (%)"
-              ? c.greenRevPct
-              : null;
-      if (metric === null) {
-        if (rule.missingPolicy === "exclude") {
-          excludedReasons[c.id] = `Missing ${rule.field}`;
-          return false;
-        }
-        return true;
-      }
-      const pass =
-        rule.op === ">="
-          ? metric >= rule.value
-          : rule.op === "<="
-            ? metric <= rule.value
-            : rule.op === ">"
-              ? metric > rule.value
-              : rule.op === "<"
-                ? metric < rule.value
-                : metric === rule.value;
-      if (!pass) excludedReasons[c.id] = `${rule.field} ${rule.op} ${rule.value}`;
-      return pass;
-    });
-    steps.push({
-      id: rule.id,
-      label: `${rule.field} ${rule.op} ${rule.value}`,
-      removed: before - active.length,
-      remaining: active.length,
-    });
-  }
-
-  if (granularGraphRuleActive) {
-    const before = active.length;
-    if (graphReady) {
-      active = active.filter((c) => {
-        const ok = c.matchedActivityIds.length > 0;
-        if (!ok) excludedReasons[c.id] = "0% granular activity overlap";
-        return ok;
-      });
-    }
-    steps.push({
-      id: "granular_graph",
-      label: "Granular Activity vs. Graph",
-      removed: before - active.length,
-      remaining: active.length,
-      statusTag: graphReady ? "READY" : "Pending Step 2",
-    });
-  }
-
-  const inScopeIds = new Set(active.map((c) => c.id));
-  for (const [cid, ov] of Object.entries(scopeOverrides)) {
-    if (ov === "in") {
-      inScopeIds.add(cid);
-      delete excludedReasons[cid];
-    } else if (ov === "out") {
-      inScopeIds.delete(cid);
-      excludedReasons[cid] = "Manual override (Out)";
-    }
-  }
-
-  return { steps, inScopeIds, excludedReasons };
 }
 
 export function deriveSchemaStats(config: Step2SchemaConfig, approvedActivities: number) {

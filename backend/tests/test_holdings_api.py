@@ -12,12 +12,12 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import get_portfolio_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.holdings.intake import ingest
 from arp.holdings.validate import validate
 from arp.schemas.portfolio import HolderConfig
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.portfolio_store import PortfolioStore
-from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 
 ISIN, ISIN2 = "US0378331005", "DE0007164600"
@@ -29,7 +29,7 @@ HEADER = "ISIN,LEI,Name,Weight (%),Market value,Currency\n"
 
 @pytest.fixture
 def env(tmp_path, pg):
-    store, rs, idmap = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(tmp_path / "id.jsonl")
+    store, rs, idmap = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
     store.save_holder(HolderConfig(holder_id="P1", kind="portfolio", source="api"))
     yield store, rs, idmap
     for dep in (get_portfolio_store, get_run_store, settings_dep, current_user):

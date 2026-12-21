@@ -16,13 +16,13 @@ from uuid import UUID
 from sqlalchemy import select
 
 from arp.db import company_view
-from arp.db.models import Run, RunResult, RunStatus
+from arp.db.models import Run, RunResult
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_catalog import normalise
 from arp.emerging_themes.company_role import classify_company_role
 from arp.emerging_themes.entity_resolution import resolve_mention_companies
 from arp.platform.llm.base import LLMClient
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.emerging_themes import ExtractedTag, SignalItem
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 
@@ -99,7 +99,7 @@ def _included(session, taxonomy_id: str, uuids: set[UUID]) -> set[UUID]:
     """The companies the latest completed theme run of the taxonomy included (at least one `include` verdict)."""
     run_id = session.scalar(
         select(Run.run_id)
-        .where(Run.run_type == "theme", Run.status == RunStatus.COMPLETED, Run.params["taxonomy_id"].astext == taxonomy_id)
+        .where(Run.run_type == "theme", Run.status == JobStatus.COMPLETED, Run.params["taxonomy_id"].astext == taxonomy_id)
         .order_by(Run.created_at.desc(), Run.run_id.desc()).limit(1)
     )
     if run_id is None or not uuids:

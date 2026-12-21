@@ -47,7 +47,7 @@ def get_scheduler() -> DiscoveryScheduler:
 @lru_cache
 def get_topic_store() -> TopicStateStore:
     settings = get_settings()
-    return TopicStateStore(settings.emerging_themes_state_dir / "topics", dsn=settings.postgres_dsn)
+    return TopicStateStore(settings.postgres_dsn)
 
 
 @lru_cache

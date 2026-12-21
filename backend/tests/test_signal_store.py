@@ -19,6 +19,7 @@ from arp.api.main import app
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
 from arp.db.migrations import alembic_config, upgrade_head
+from arp.db.runs import RunStore
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes import scheduler as scheduler_module
 from arp.emerging_themes.ingestion import base as ingestion_base
@@ -42,7 +43,6 @@ from arp.schemas.emerging_themes import (
     SignalSourceType,
     TopicCluster,
 )
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from tests.job_helpers import run_queued
 from tests.schedule_store import FakeScheduleStore
@@ -194,7 +194,7 @@ async def _scan(tmp_path, pg, store, sources, *, fetch: bool = True, llm=None, *
         sources=sources,
         settings=settings,
         run_store=run_store,
-        topic_store=TopicStateStore(tmp_path / "topics"),
+        topic_store=TopicStateStore(pg),
         signal_store=store,
         fetch=fetch,
     )
@@ -344,7 +344,7 @@ async def test_ac34_full_scan_unclustered_share_exact(tmp_path, pg, store, monke
         emerging_themes_min_action_score=1.0,  # forces build_candidate to yield no candidate without LLM call
     )
     run_store = RunStore(pg, settings.runs_dir)
-    topic_store = TopicStateStore(tmp_path / "topics")
+    topic_store = TopicStateStore(pg)
     run_id = await run_emerging_themes(
         [CompanyRef(company_id="acme", name="Acme")],
         llm=fake_llm({}),
@@ -419,7 +419,7 @@ async def test_ac21_ac22_ac23_ac24_ac35_run_light_scan(pg, store, tmp_path):
         emerging_themes_light_scan_lookback_days=2,
     )
     run_store = RunStore(pg, settings.runs_dir)
-    topic_store = TopicStateStore(settings.emerging_themes_state_dir / "topics", dsn=pg)
+    topic_store = TopicStateStore(pg)
     runs_before = run_store.list_runs("emerging_themes")
     periods_before = topic_store.list_periods()
 
@@ -578,7 +578,7 @@ async def test_emerging_themes_scheduler_forwards_signal_store(pg, store, tmp_pa
     sched = EmergingThemesScheduler(
         settings,
         RunStore(pg, settings.runs_dir),
-        TopicStateStore(tmp_path / "topics"),
+        TopicStateStore(pg),
         llm_factory=lambda: None,
         signal_store=store,
         config_store=FakeScheduleStore(),

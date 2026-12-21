@@ -91,7 +91,7 @@ def current_planner_context() -> str:
 
     settings = get_settings()
     return planner_context(
-        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
+        TaxonomyStore(settings.postgres_dsn).list_all(),
         saved_universes(settings.runs_dir),
         runnable_schemas(),
     )

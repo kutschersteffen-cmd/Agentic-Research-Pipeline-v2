@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from arp.agent.router import _compact_schema, system_prompt, try_fast_route
-from arp.api.routers.agent import _router_llm
+from arp.api.routers.agent import _router_llm, _summary_llm, _turn_settings
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.llm.gemini_client import GeminiClient
@@ -39,12 +39,14 @@ def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
     assert try_fast_route("How have we voted against management in 2025?", {}, None, []) is None
 
     # Pure policy -> query_stewardship_policy
-    r4 = try_fast_route("What is our DWS stewardship policy on dual-class shares?", {}, None, [])
+    r4 = try_fast_route("What is our stewardship policy on dual-class shares?", {}, None, [])
     assert r4 is not None and r4.capability == "query_stewardship_policy"
 
     # Pure engagements -> query_stewardship
-    r5 = try_fast_route("Which companies had engagement milestones this year?", {}, None, [])
+    r5 = try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, [])
     assert r5 is not None and r5.capability == "query_stewardship"
+    # without a company in the context the question goes to the router model (spec agent-reads-by-name item 4)
+    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
 
     # Skips fast-path when history or edit document is present, or unrelated question
     assert try_fast_route("How have we voted?", {}, None, ["Q: earlier -> read: earlier"]) is None
@@ -63,6 +65,17 @@ def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_p
     assert _router_llm(fake, s) is fake
 
 
+def test_vote_summary_client_uses_the_turns_thinking_level_and_preserves_fakes(tmp_path) -> None:
+    s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path, llm_model="gemini-3.8-flash")
+    primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path, thinking_level=s.gemini_thinking_level)
+    assert _summary_llm(primary, s) is primary  # no level picked: the request's client
+    summary = _summary_llm(primary, _turn_settings(s, "high"))
+    assert isinstance(summary, GeminiClient) and (summary.model, summary.thinking_level) == ("gemini-3.8-flash", "high")
+
+    fake = SimpleNamespace(complete_structured=lambda **kw: None)
+    assert _summary_llm(fake, _turn_settings(s, "high")) is fake
+
+
 def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
     qe.clear_policy_cache()
     calls = {"policy": 0, "votes": 0, "stewardship": 0}
@@ -73,7 +86,7 @@ def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
             return {
                 "programmes": [{"id": "gov"}],
                 "expectations": [{"title": "One share one vote", "description": "Oppose dual-class structures."}],
-                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "DWS generally opposes unequal voting rights."}],
+                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "AM generally opposes unequal voting rights."}],
                 "document_passages": [],
             }
 
@@ -187,9 +200,9 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
     # 1. Analytical voting questions must NOT be hijacked by try_fast_route into legacy query_votes
     analytical_qs = [
         "In how far was board independence a trigger for votes against Big Tech?",
-        "Which companies did DWS vote against 3+ years in a row for the same guideline?",
-        "Did DWS Investment GmbH and DWS Investment S.A. ever vote differently on the same resolution?",
-        "How does DWS dissent in Europe compare against peer median and emerging topics?",
+        "Which companies did our vote against 3+ years in a row for the same guideline?",
+        "Did Alpha Asset Management and Beta Funds S.A. ever vote differently on the same resolution?",
+        "How does our dissent in Europe compare against peer median and emerging topics?",
         "Which funds hold equity positions in Siemens and what is its voting timeline?",
     ]
     for q in analytical_qs:
@@ -244,4 +257,5 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
 def test_milestone_or_engaged_alone_is_not_a_stewardship_question() -> None:  # B2-C07
     assert try_fast_route("What milestone did Shell set for its 2030 net zero target?", {}, None, []) is None
     assert try_fast_route("How engaged is the board of Siemens on climate oversight?", {}, None, []) is None
-    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []).capability == "query_stewardship"
+    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
+    assert try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, []).capability == "query_stewardship"

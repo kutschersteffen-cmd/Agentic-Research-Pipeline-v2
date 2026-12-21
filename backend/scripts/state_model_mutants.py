@@ -65,6 +65,7 @@ BUGS: list[dict] = [
     {"id": "J5-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "false", "test": JOBM},
     {"id": "J6-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status NOT IN ('running', 'done', 'failed') AND j.kind", "test": JOBM},
     {"id": "J7-1", "file": JOBS, "find": "WHERE id = :id AND lease_owner = :owner AND status = 'running' RETURNING id", "replace": "WHERE id = :id AND status = 'running' RETURNING id", "test": JOBM},
+    {"id": "J8-1", "file": JOBS, "find": "if kind.sweep is not None] + [sweep_runs]:", "replace": "if kind.sweep is not None] + []:", "test": JOBM},
     {"id": "R1-1", "file": REVIEW_STATE, "find": 's.state, s.effective, s.escalated = "final", row, False', "replace": 's.state, s.effective, s.escalated = "finalised", row, False', "test": REVIEW},
     {"id": "R2-1", "file": DECIDE, "find": 'raise DecisionError(409, "second review must be a different person")', "replace": "pass", "test": REVIEW},
     {"id": "R3-1", "file": REVIEW_STATE, "find": "ok = s.first is not None and agrees(s.first, row)", "replace": "ok = s.first is not None", "test": REVIEW},
@@ -141,9 +142,9 @@ BUGS: list[dict] = [
     {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
     {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
-    {"id": "T1-1", "file": TURN_STORE, "find": 'if current is None or current["status"] != "running":', "replace": "if current is None:", "test": TURNS},
-    {"id": "T2-1", "file": TURN_STORE, "find": '"AND d.created_at < now() - make_interval(mins => :age) "', "replace": '"AND d.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
-    {"id": "T2-2", "file": TURN_STORE, "find": "d.payload->>'route' IN ({routes})", "replace": "d.payload->>'route' NOT IN ({routes})", "test": TURNS},
+    {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
+    {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
+    {"id": "T2-2", "file": TURN_STORE, "find": "t.body->>'route' IN ({routes})", "replace": "t.body->>'route' NOT IN ({routes})", "test": TURNS},
 ]
 # fmt: on
 

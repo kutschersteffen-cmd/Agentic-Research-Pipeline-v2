@@ -213,19 +213,6 @@ export function progressHeader(p: Pick<FlowProgress, "started_at" | "done" | "to
   return `Started ${two(at.getHours())}:${two(at.getMinutes())} · ${p.done} of ${p.total} done${left} · $${p.cost_usd.toFixed(2)} so far`;
 }
 
-/** Step 4's stage columns, in the order a company passes them. */
-export const STAGE_COLUMNS = ["read", "find", "extract", "check", "combine"] as const;
-export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐", waiting: "○" };
-
-/** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
-export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
-
-/** A log line as `HH:MM:SS company · text`. */
-export const logLine = (e: { at: string; company: string; text: string }) => {
-  const t = new Date(e.at);
-  return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())} ${e.company} · ${e.text}`;
-};
-
 export interface ResultRow {
   key: string;
   companyId: string;
@@ -355,7 +342,7 @@ export function lastRunText(runs: RunTimes[]): string {
     : `The last run of this template took ${min} min and $${last.estimated_cost_usd.toFixed(2)} for ${companies}.`;
 }
 
-export const TRANSITION_PLAN_TEMPLATE = "transition_plan_indicators";
+const TRANSITION_PLAN_TEMPLATE = "transition_plan_indicators";
 
 /** Step 3's template line: the transition-plan template counts its indicators apart from its supporting figures. */
 export function presetCountText(p: { preset_id: string; field_count: number }, indicators: number | null): string | null {

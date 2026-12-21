@@ -75,7 +75,7 @@
 .gb-stream-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arp-ink2); }
 
 /* Right Panel Waterfall */
-.gb-waterfall { display: grid; gap: 12px; }
+.gb-waterfall { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .gb-wf-row { display: grid; gap: 4px; }
 .gb-wf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; }
 .gb-wf-track { height: 6px; border-radius: 3px; background: var(--arp-band); overflow: hidden; }

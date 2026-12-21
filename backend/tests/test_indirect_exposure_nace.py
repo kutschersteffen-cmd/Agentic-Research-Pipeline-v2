@@ -8,6 +8,7 @@ import pytest
 from arp.cli import app
 from arp.config import Settings
 from arp.core import nace
+from arp.db.runs import RunStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
@@ -21,7 +22,6 @@ from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore
 from arp.storage.portfolio_store import PortfolioStore
-from arp.storage.run_store import RunStore
 from tests.io_tier_fixture import write_fixture_v
 from tests.test_io_tier import _round, runner
 from tests.test_research_pipeline import _FixedDocSource, _settings
@@ -140,7 +140,7 @@ def test_nace_code_without_a_sector(built):  # Review Focus 1
 def test_theme_run_sees_the_master_sectors(built, tmp_path, pg):  # Scope 5: theme runs get the merged company
     built()
     settings = _settings(tmp_path).model_copy(update={"identifier_map_path": tmp_path / "idmap" / "identifier_map.jsonl"})
-    IssuerSectorStore(settings.identifier_map_path.with_name("issuer_sectors.json"), dsn=settings.postgres_dsn).replace(
+    IssuerSectorStore(settings.postgres_dsn).replace(
         {"nw": {"nace_code": "07.29"}}
     )
     activity = ActivityDefinition(name="Copper mining", in_scope_description="x", out_of_scope_description="y",

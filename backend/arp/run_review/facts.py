@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from arp.argus.profiles import ProfileSettings, ProfileStore, standard_settings
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.db.trace_models import ModelCall, RunAttempt, StageEvent
 from arp.extraction.pipeline import load_run_schema
@@ -22,7 +23,6 @@ from arp.platform.trace import STAGES
 from arp.review.items import run_items
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.review import results_field_key
-from arp.storage.run_store import RunStore
 
 PROMPT_FACTS_LIMIT = 60_000  # characters of fact lines in the prompt
 MAX_NOTES = 20

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
@@ -19,6 +19,7 @@ type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
 const PAGE_SIZE = 50;
+const SUMMARY_MS = 20_000;
 
 /** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
 function stageText(c: CompanyProgress): string {
@@ -99,9 +100,22 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   });
   // The run's totals are counted in SQL: when the page opens, and again whenever a company is stored or the run stops being live
   // (one at a time: a refresh asked while one is running joins it).
-  const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
+  // While the run is live a reload is asked at most every SUMMARY_MS (each costs seconds at thousands of companies); the last
+  // company that finishes before the next one is due is counted by a trailing reload, and the end of the run reloads at once.
+  const summaryAt = useRef(0);
+  const summary = useQuery({
+    queryKey: ["run", runId, "results-summary"],
+    queryFn: () => { summaryAt.current = Date.now(); return api.getExtractionResultsSummary(runId); },
+    staleTime: Infinity,
+  });
   const finished = (progress.data?.companies ?? []).filter((c) => companyStatus(c) === "completed").length;
-  useEffect(() => { void queryClient.refetchQueries({ queryKey: ["run", runId, "results-summary"] }, { cancelRefetch: false }); }, [queryClient, runId, live, finished]);
+  useEffect(() => {
+    const reload = () => { void queryClient.refetchQueries({ queryKey: ["run", runId, "results-summary"] }, { cancelRefetch: false }); };
+    const wait = live ? SUMMARY_MS - (Date.now() - summaryAt.current) : 0;
+    if (wait <= 0) { reload(); return undefined; }
+    const timer = setTimeout(reload, wait);
+    return () => clearTimeout(timer);
+  }, [queryClient, runId, live, finished]);
 
   // The page's records with fields, the field columns (the run's, else the page's), each company's best cell per field.
   const grid = useMemo(() => {

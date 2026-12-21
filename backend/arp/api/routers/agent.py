@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from arp import ask
 from arp.agent import quant_loop, turn_run, vote_summary
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
@@ -457,14 +458,31 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM) -> dict[str, Any]:
-    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`."""
+async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM,
+                             settings: Settings) -> dict[str, Any]:
+    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`, written at the
+    turn's Thinking level (`settings` are the turn's own)."""
     if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
             or not vote_summary.asked_for(question, routing.write_summary)):
         return outcome
     result = outcome["result"]
     payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    return {**outcome, **await vote_summary.write_summary(llm, question, payload)}
+    try:
+        client = _summary_llm(llm, settings)
+    except Exception:  # noqa: BLE001 - like a model error: the read's own answer stands, the turn stays done
+        return {**outcome, "narrative": None, "narrative_unverified": []}
+    return {**outcome, **await vote_summary.write_summary(client, question, payload)}
+
+
+def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:
+    """The request's Gemini client, rebuilt when the turn picked another Thinking level; injected fakes in tests stay."""
+    from arp.llm.factory import build_llm_client
+    from arp.llm.gemini_client import GeminiClient
+
+    real = llm.get() if isinstance(llm, LazyLLM) else llm
+    if isinstance(real, GeminiClient) and real.thinking_level != settings.gemini_thinking_level:
+        return build_llm_client(settings)
+    return llm
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
@@ -516,9 +534,12 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         if routing is None:
             try:
                 router_client = _router_llm(llm, effective_settings, req.thinking_level)
+                portfolios = await run_in_threadpool(stored_portfolios)
+                themes = await run_in_threadpool(stored_themes, settings)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
+                                       portfolios=portfolios, themes=themes),
                     output_model=TurnRouting)
             except NotConfigured:
                 raise
@@ -532,7 +553,8 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         outcome = failed(refusal)
     elif routing.route == "read":
         outcome = await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            effective_settings)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     else:
@@ -603,7 +625,8 @@ async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context:
         return failed(refusal)
     if routing.route == "read":
         return await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            settings)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
@@ -654,9 +677,12 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         if routing is None:
             try:
                 router_client = _router_llm(llm, effective_settings, req.thinking_level)
+                portfolios = await run_in_threadpool(stored_portfolios)
+                themes = await run_in_threadpool(stored_themes, settings)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
+                                       portfolios=portfolios, themes=themes),
                     output_model=TurnRouting,
                 )
             except Exception as exc:  # noqa: BLE001

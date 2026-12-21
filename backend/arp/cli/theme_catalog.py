@@ -31,7 +31,7 @@ def _fail(message: str) -> typer.Exit:
 
 def _radar_rows() -> list[rd_lab.CatalogRow]:
     settings = get_settings()
-    topic_store = TopicStateStore(settings.emerging_themes_state_dir / "topics", dsn=settings.postgres_dsn)
+    topic_store = TopicStateStore(settings.postgres_dsn)
     if not topic_store.list_periods():
         raise rd_lab.CatalogError("no radar")
     return rd_lab.radar_rows(build_radar(topic_store, _run_store()))

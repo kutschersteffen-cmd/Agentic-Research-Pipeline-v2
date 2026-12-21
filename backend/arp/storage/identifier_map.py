@@ -1,49 +1,27 @@
 from __future__ import annotations
 
-import json
 from datetime import date
-from pathlib import Path
 
-from arp.core.atomic_io import atomic_write_text
-from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.db.companies import normalise_identifier  # noqa: F401  (re-export)
-from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.log_rows import LogRows
 from arp.schemas.issuer import IdentifierMap
 
 
 class IdentifierMapStore:
-    """External identifiers per issuer, backed by Postgres `app_documents` when `dsn` is provided
-    or by an append-only JSONL file otherwise."""
+    """External identifiers per issuer, the rows of log `identifier_map` in Postgres `app_log_rows`."""
 
-    def __init__(self, path: Path | None = None, *, dsn: str | None = None) -> None:
-        if path is None and not dsn:
-            raise ValueError("IdentifierMapStore requires either path or dsn")
-        self.path = path
+    def __init__(self, dsn: str) -> None:
         self.dsn = dsn
-        self._repo = JsonDocumentRepo(dsn, "identifier_map") if dsn else None
+        self._log = LogRows(dsn, "identifier_map")
 
     def add(self, row: IdentifierMap) -> None:
-        payload = row.model_dump(mode="json")
-        if self._repo is not None:
-            self._repo.update("rows", lambda cur: {"rows": [*(cur or {}).get("rows", []), payload]})
-            return
-        assert self.path is not None
-        append_jsonl(self.path, payload)
+        self._log.append(row.model_dump(mode="json"))
 
     def replace(self, rows: list[IdentifierMap]) -> None:
-        dumped = [row.model_dump(mode="json") for row in rows]
-        if self._repo is not None:
-            self._repo.put("rows", {"rows": dumped})
-            return
-        assert self.path is not None
-        atomic_write_text(self.path, "".join(json.dumps(r) + "\n" for r in dumped))
+        self._log.replace([row.model_dump(mode="json") for row in rows])
 
     def rows(self) -> list[IdentifierMap]:
-        if self._repo is not None:
-            doc = self._repo.get("rows") or {}
-            return [IdentifierMap.model_validate(r) for r in doc.get("rows", [])]
-        assert self.path is not None
-        return [IdentifierMap.model_validate(r) for r in read_jsonl(self.path)]
+        return [IdentifierMap.model_validate(r) for r in self._log.rows()]
 
     def resolve(self, scheme: str, value: str, *, on: str | None = None) -> list[str]:
         day = on or date.today().isoformat()

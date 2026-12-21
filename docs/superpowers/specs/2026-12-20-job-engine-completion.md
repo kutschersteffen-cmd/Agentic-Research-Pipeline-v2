@@ -72,7 +72,7 @@ things are still outside it:
    and the sweep of decision 7 picks the row up on its next pass.
 9. **Progress counters come from rows, not increments.** `completed_count` and `failed_count` of a run are set to the
    number of distinct company keys with a result row, and with an error row that is not a review row and no result
-   row; `review_count` to the number of distinct company keys with at least one review row; every time one is written.
+   row; `review_count` to the number of distinct review items (`item_key`) of the run, as the old per-item increments counted them; every time one is written.
    A job that runs again after a lost lease therefore cannot count a company twice, and a crash between a result row
    and its counter (D09) heals at the next write. The cost counter stays additive (a model call that was made was paid).
 10. **A re-run job does not repeat finished work.** Before a company's model calls, the handler reads whether its result

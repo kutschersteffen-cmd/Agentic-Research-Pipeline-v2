@@ -13,6 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from arp.db.migration_tables import drop_added_table
+
 # Kept <= 32 chars so it fits Alembic's default `alembic_version.version_num VARCHAR(32)` column.
 revision: str = "0002_signal_store_desk_uploads"
 down_revision: str | Sequence[str] | None = "0001_baseline"
@@ -94,6 +96,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Drop the tables introduced by revision 0002."""
-    op.drop_table("desk_uploads", if_exists=True)
-    op.drop_table("signal_scans", if_exists=True)
-    op.drop_table("signal_items", if_exists=True)
+    drop_added_table("desk_uploads")
+    drop_added_table("signal_scans")
+    drop_added_table("signal_items")

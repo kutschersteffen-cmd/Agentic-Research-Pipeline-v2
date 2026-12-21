@@ -6,14 +6,13 @@ exact: an identifier the master holds resolves to its issuer, anything else is u
 from __future__ import annotations
 
 import hashlib
-import shutil
 from datetime import date
 
 from arp.core.errors import ClientInputError
 from arp.db.source_loads import LoadRecord, record_load
 from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.validate import RowError, isin_is_valid, iso_date
-from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import IdentifierMap, lei_is_valid, normalise_lei
 from arp.storage.identifier_map import IdentifierMapStore, normalise_identifier
 from arp.storage.issuer_sectors import IssuerSectorStore
@@ -140,18 +139,15 @@ def _conflicts(rows: list[IdentifierMap]) -> list[RowError]:
 
 def load(store, idmap: IdentifierMapStore, data: bytes, filename: str) -> dict:
     """Replaces the identifier map with the file's rows, or changes nothing and raises ValueError listing the
-    problems. The previous master is kept next to it, named by load time."""
+    problems."""
     rows, errors, sectors = parse_with_sectors(data, filename)
     digest = hashlib.sha256(data).hexdigest()
     if errors or not rows:
         record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7],
                                       status="failed", content_hash=digest, detail=f"{len(errors)} errors"))
         raise MasterRejected(errors or [RowError(None, None, "the file has no rows")])
-    if idmap.path is not None and idmap.path.exists():
-        shutil.copy2(idmap.path, idmap.path.with_name(f"{idmap.path.stem}.{now_iso().replace(':', '')}.jsonl"))
     idmap.replace(rows)
-    sector_path = idmap.path.with_name("issuer_sectors.json") if idmap.path is not None else None
-    IssuerSectorStore(sector_path, dsn=idmap.dsn).replace(sectors)
+    IssuerSectorStore(idmap.dsn).replace(sectors)
     issuers = len({m.issuer_key for m in rows})
     record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7], status="ok",
                                   content_hash=digest, detail=f"{len(rows)} identifiers, {issuers} issuers"))

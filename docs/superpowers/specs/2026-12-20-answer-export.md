@@ -39,7 +39,8 @@ Present decks already export PPTX and PDF and are not changed.
      titled `_pretty(key)`, in key order. A table's columns are the keys of its first row, in order (as today). In each
      table, a column `company_id`, or a column whose name ends with
      `_company_id`, is changed this way: if the column is `company_id` and the table also has a `name` or
-     `company_name` column, it is dropped; otherwise it is renamed without `_id` (`largest_holding_company_id` →
+     `company_name` column, it is dropped; a column that would be renamed to a name the table already has is dropped
+     too (the model's own name column stays); otherwise it is renamed without `_id` (`largest_holding_company_id` →
      `largest_holding_company`, `company_id` → `company`) and keeps its position. Each value becomes `names[value]`,
      or stays as given when `names` has no entry. `names` maps company UUID strings to `companies.name`.
      `company_names(result) -> dict[str, str]` reads them from Postgres in one query, for every value in such columns
@@ -63,8 +64,9 @@ Present decks already export PPTX and PDF and are not changed.
      empty row, then the narrative (else `result.answer_text`) one line per row. Then one sheet per table, named by its
      title cut to 31 characters (a name already taken, `Answer` included, gets ` (2)`, ` (3)`, … within the 31): every
      table, no cap, all rows. Row 1 holds the raw column keys in bold and is frozen (`freeze_panes` `A2`); then the
-     rows with company names as in item 1. Numbers stay numbers, not text, and floats get the number format
-     `#,##0.00`; a dict or list cell holds `…`.
+     rows with company names as in item 1. Numbers stay numbers, not text, and floats with an absolute value of 1 or
+     more (or 0) get the number format `#,##0.00`, a smaller float the format `General`, so a fraction keeps its digits;
+     a dict or list cell holds `…`.
    - **pptx** (python-pptx, extra `reporting`), 16:9. Slide 1 has the question as title and `ARP answer · <YYYY-MM-DD>`
      as subtitle. Slide 1 uses the default template's `Title Slide` layout (title in `slide.shapes.title`, subtitle in
      `placeholders[1]`); every other slide uses `Title Only`, its title in `slide.shapes.title`. Slide 2, only when there are figures or a narrative (else `result.answer_text`), is titled

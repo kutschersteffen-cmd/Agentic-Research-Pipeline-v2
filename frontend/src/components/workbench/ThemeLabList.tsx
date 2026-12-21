@@ -5,7 +5,7 @@ import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { describeSteps, FLOW_STEPS, flowStepOf, themeFlowSteps, type FlowStep } from "../../lib/themeFlow";
 import { taxonomySchemaQuery } from "../../lib/taxonomySchemaQuery";
 import { useThemeGraph } from "../../lib/useThemeGraph";
-import { screenMeta, WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
+import { screenMeta } from "../../lib/workbenchGuidance";
 import type { Taxonomy } from "../../types";
 import { DotStepper } from "./DotStepper";
 
@@ -32,10 +32,6 @@ export function ThemeLabList({ hash, onPick }: { hash: string; onPick: () => voi
         {flow?.kind === "draft" && <DraftSteps id={flow.id} step={flow.step} />}
         {flow?.kind === "match" && <MatchSteps run={flow.run} review={flow.review} />}
         {!flow && <Lists hash={hash} />}
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.rdLab}
       </div>
     </aside>
   );

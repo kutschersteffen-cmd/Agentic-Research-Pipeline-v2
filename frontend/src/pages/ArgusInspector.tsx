@@ -39,8 +39,9 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: every });
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: every });
   // The field names only: they come with any one row (from the run's schema), so a live run is not read in full every few seconds.
-  const results = useQuery({ queryKey: ["run", runId, "field-names"], queryFn: () => api.getExtractionResultsPage(runId, { limit: 1, slim: true }), staleTime: Infinity });
-  const fieldNames = new Map(Object.entries(results.data?.results?.[0]?.field_names ?? {}));
+  // The run's field names: its schema, known before the first row is stored (the run page reads the same summary).
+  const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
+  const fieldNames = new Map(Object.entries(summary.data?.field_names ?? {}));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");

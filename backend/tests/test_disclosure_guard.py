@@ -50,7 +50,7 @@ class TestDisclosureScanner:
             ("Our engagement led to a 20% reduction in emissions.", "sole_or_implied_causality"),
             ("The chair privately told us ahead of the public announcement.", "mnpi_or_confidential"),
             ("Off-the-record board feedback indicated a divestment.", "mnpi_or_confidential"),
-            ("We voted in line with Deutsche Bank on the resolution.", "group_independence_conflict"),
+            ("We voted in line with our parent on the resolution.", "group_independence_conflict"),
         ],
     )
     def test_block_rules_detected(self, text: str, expected_rule: str) -> None:
@@ -115,7 +115,7 @@ class TestRfpSurface:
     def test_flags_for_omits_disclosure_wording_on_clean_answer(self) -> None:
         today = date(2026, 6, 1)
         clean = flags_for(
-            "DWS exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
+            "The firm exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
             [date(2027, 1, 1)],
             today,
         )

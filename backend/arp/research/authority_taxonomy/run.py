@@ -16,6 +16,7 @@ from arp.research.authority_taxonomy.consolidate import consolidate
 from arp.research.authority_taxonomy.discovery import Candidate, discover_candidates
 from arp.research.authority_taxonomy.extract import extract_source
 from arp.research.taxonomy_sources.fetch import extract_pdf_pages, fetch_source_pages
+from arp.schemas.common import JobStatus
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
 
@@ -61,8 +62,15 @@ def load_state(run_id: str, run_store) -> RunState:
     return RunState.model_validate(data)
 
 
+_RUN_STATUS = {"accepted": JobStatus.COMPLETED, "cancelled": JobStatus.CANCELLED, "failed": JobStatus.FAILED}
+
+
 def _save(state: RunState, run_store) -> RunState:
     run_store.save_snapshot(state.run_id, "state", state.model_dump(mode="json"))
+    if (status := _RUN_STATUS.get(state.stage)) is not None:  # run history reads the runs row, not this state
+        manifest = run_store.load_manifest(state.run_id)
+        manifest.status, manifest.error = status, state.error if status == JobStatus.FAILED else None
+        run_store.save_manifest(manifest)
     return state
 
 

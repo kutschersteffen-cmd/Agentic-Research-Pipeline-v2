@@ -19,7 +19,7 @@ import { ProposedTag } from "../components/ProposedTag";
 import { ThemeLayersTable } from "../components/ThemeLayersTable";
 import { ThemeRiskRegion } from "../components/ThemeRiskRegion";
 import { errorDetail } from "../lib/themeLayers";
-import { activityOptions, companies as companiesWord, savedDraftLine } from "../lib/themeBuilder";
+import { activityOptions, companies as companiesWord } from "../lib/themeBuilder";
 import { DraftInput } from "../components/DraftInput";
 import { listText, parseList } from "../lib/draftInput";
 
@@ -37,8 +37,6 @@ interface Props {
 }
 
 export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxonomyTaken, initialRunId }: Props = {}) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
   const [theme, setTheme] = useState<ThemeDefinition | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +68,6 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const [sendStatus, setSendStatus] = useState("");
   const [sentUniverse, setSentUniverse] = useState<{ path: string; runId: string | null } | null>(null);
   const { source: activeSource, open: setActiveSource } = useSourcePanel();
-  const [savedDraft, setSavedDraft] = useState<Taxonomy | null>(null);
   const [riskRunId, setRiskRunId] = useState<string | null>(null);
 
   const [taxonomiesLoaded, setTaxonomiesLoaded] = useState(false);
@@ -90,38 +87,6 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingTaxonomyId, taxonomiesLoaded]);
 
-  async function decompose() {
-    setBusy(true);
-    setError(null);
-    try {
-      const drafted = (await api.decomposeTheme(name, description)) as ThemeDefinition;
-      setTheme(drafted);
-      setLoadedTaxonomy(null);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveAsDraft() {
-    if (!theme) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const created = (await api.createTaxonomy({ name, description, derivation_method: "llm_draft", theme })) as Taxonomy;
-      setTaxonomies((ts) => [...ts, created]);
-      setSelectedTaxonomyId(created.taxonomy_id);
-      setVersions([created]);
-      loadVersion(created);
-      setSavedDraft(created);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function loadTaxonomyById(taxonomyId: string) {
     const t = taxonomies.find((tax) => tax.taxonomy_id === taxonomyId);
     if (!t) return;
@@ -132,8 +97,6 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   }
 
   function loadVersion(t: Taxonomy) {
-    setName(t.theme.name);
-    setDescription(t.theme.description);
     setTheme(t.theme);
     setLoadedTaxonomy(t);
   }
@@ -370,34 +333,10 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
   const formCards = (
     <div className="tb-stage">
       <section className="card tb-card">
-        <h2>1. Define the theme</h2>
-        <label className="field-label">
-          Macro theme name
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="field-label">
-          Description
-          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <button onClick={decompose} disabled={busy || !name.trim()}>
-          Decompose into activities
-        </button>
-        {theme && !loadedTaxonomy && (
-          <button className="secondary" onClick={saveAsDraft} disabled={busy}>
-            Save as taxonomy draft
-          </button>
-        )}
-        {savedDraft && loadedTaxonomy?.taxonomy_id === savedDraft.taxonomy_id && (
-          <p className="status-text" role="status">
-            {savedDraftLine(savedDraft.name)} <a href="#/taxonomy">Open Taxonomies</a>
-          </p>
-        )}
-
-        <p className="help-text tb-sub">
-          Or load an existing, versioned taxonomy from Taxonomies instead of drafting a new one:
-        </p>
+        <h2>1. Choose the theme</h2>
+        <p className="help-text tb-sub">A theme is drafted in New theme; here its companies are matched.</p>
         <div className="inline-fields">
-          <InputPicker kind="taxonomy" label="Saved taxonomy" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
+          <InputPicker kind="taxonomy" label="Theme" value={selectedTaxonomyId} onChange={(o) => setSelectedTaxonomyId(o?.id ?? "")} autoSelect />
           <button onClick={loadFromTaxonomy} disabled={!selectedTaxonomyId}>
             Load
           </button>

@@ -19,12 +19,12 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
+from arp.db.runs import RunStore
 from arp.job_runtime.step_tally import current_company, record_step
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.platform.trace import CallRecord, ChunkRef, StageRecord, TraceRecorder, get_trace_recorder
 from arp.schemas.common import DocumentChunk
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)

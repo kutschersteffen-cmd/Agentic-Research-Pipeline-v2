@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import cancel_queued
 from arp.schemas.common import JobStatus, RunManifest
-from arp.storage.run_store import RunStore
 
 
 def batch_runs(run_store: RunStore, batch_id: str) -> list[RunManifest]:

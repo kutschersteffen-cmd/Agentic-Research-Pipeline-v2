@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import create_engine, text
 
 from arp.config import Settings
 from arp.retention import RetentionViolation, cleanup, delete_expired
@@ -25,13 +26,15 @@ def _write(path, text="x", days=3651):
 
 
 @pytest.fixture
-def settings(tmp_path):
-    return Settings(runs_dir=tmp_path / "runs", blob_store_dir=tmp_path / "blobs")
+def settings(tmp_path, pg):
+    return Settings(runs_dir=tmp_path / "runs", blob_store_dir=tmp_path / "blobs", postgres_dsn=pg)
 
 
 def _run(settings, rid="r1", status="completed", days=3651):
     d = settings.runs_dir / rid
-    _write(d / "manifest.json", json.dumps({"status": status}), days)
+    with create_engine(settings.postgres_dsn).begin() as conn:  # the status comes from `runs`, not from a file
+        conn.execute(text("INSERT INTO runs (run_id, run_type, status) VALUES (:r, 'extraction', :s)"), {"r": rid, "s": status})
+    _write(d / "manifest.json", json.dumps({"status": "running"}), days)  # a stale file: nothing reads it now
     _write(d / "results.jsonl", days=days)
     return d
 
@@ -127,3 +130,12 @@ def test_cleanup_apply_leaves_untouched_empty_dirs(settings):
     prefix.mkdir(parents=True)
     cleanup(settings, apply=True)
     assert (run / "snapshots").is_dir() and prefix.is_dir()
+
+
+def test_cleanup_without_a_dsn_leaves_run_folders_alone_but_cleans_blobs(tmp_path):  # AC-60
+    settings = Settings(runs_dir=tmp_path / "runs", blob_store_dir=tmp_path / "blobs", postgres_dsn=None)
+    run = _write(settings.runs_dir / "r1" / "results.jsonl")
+    blob = _write(settings.blob_store_dir / "ab" / KEY)
+    report = cleanup(settings, apply=True)
+    assert run.exists() and not blob.exists()
+    assert not any(str(settings.runs_dir) in p for p in report.deleted)

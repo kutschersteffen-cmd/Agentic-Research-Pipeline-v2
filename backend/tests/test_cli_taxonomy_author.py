@@ -4,10 +4,10 @@ import pytest
 from typer.testing import CliRunner
 
 from arp.cli import taxonomy as cli
+from arp.db.runs import RunStore
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.discovery import Candidate
 from arp.research.authority_taxonomy.extract import SourceExtraction
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.test_authority_taxonomy_consolidate import _act, _fake, _settings
 
@@ -30,7 +30,7 @@ def env(monkeypatch, tmp_path, pg):
 
     monkeypatch.setattr(run, "fetch_source_pages", fake_pages)
     monkeypatch.setattr(run, "extract_source", fake_extract)
-    store, tax = RunStore(pg, tmp_path / "runs"), TaxonomyStore(tmp_path / "tax")
+    store, tax = RunStore(pg, tmp_path / "runs"), TaxonomyStore(pg)
     monkeypatch.setattr(cli, "_run_store", lambda: store)
     monkeypatch.setattr(cli, "_taxonomy_store", lambda: tax)
     monkeypatch.setattr(cli, "get_settings", lambda: _settings(tmp_path))

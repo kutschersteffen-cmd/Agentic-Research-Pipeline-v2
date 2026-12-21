@@ -20,6 +20,7 @@ from arp.cli.extraction import extract_app
 from arp.cli.runs import runs_app
 from arp.config import Settings
 from arp.db.migrations import alembic_config, current_revision, upgrade_head
+from arp.db.runs import RunStore
 from arp.extraction.pipeline import create_extraction_run, load_run_schema
 from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
@@ -27,7 +28,6 @@ from arp.job_runtime.jobs import enqueue_run
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
-from arp.storage.run_store import RunStore
 from tests.job_helpers import jobs, run_queued
 from tests.postgres_helpers import fresh_database
 
@@ -264,7 +264,7 @@ def test_migrate_exiobase_converts_a_runs_theme(run_store):
     run_id = JobManager(run_store).create_run("theme", {}, 1).run_id
     run_store.put_input(run_id, "theme", {"name": "T", "description": "", "activities": [
         {"name": "n", "in_scope_description": "i", "out_of_scope_description": "o", "core_isic_codes": ["C20"]}]})
-    plan = migrate.plan_all(None, [], run_store=run_store)
+    plan = migrate.plan_all([], run_store=run_store)
     assert [line for line, _ in plan] == [f"run {run_id} theme"]
     for _, write in plan:
         write()

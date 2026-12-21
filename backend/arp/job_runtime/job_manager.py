@@ -4,11 +4,11 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from arp.db.runs import RunStore
 from arp.job_runtime.run_events import log_event
 from arp.platform.hooks import get_exposure_sync
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
-from arp.storage.run_store import RunStore
 
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.
@@ -92,14 +92,21 @@ class JobManager:
         review_delta: int = 0,
         usage: LLMUsage | None = None,
         cost_delta_usd: float = 0.0,
+        recount: bool = False,
     ) -> RunManifest:
-        """`usage` adds an LLM call's tokens; a disk-cache hit (usage.cached) spent none."""
+        """`usage` adds an LLM call's tokens; a disk-cache hit (usage.cached) spent none. `recount` sets the three
+        counters from the run's rows (`RunStore.progress_counts`) instead of adding the deltas: a row that is stored
+        is counted once, however often a job wrote it, and a crash after the row heals at the next call. Tokens and
+        cost always add: a model call that was made was paid."""
         live = usage if usage is not None and not usage.cached else LLMUsage()
 
         def fn(manifest: RunManifest) -> None:
-            manifest.completed_count += completed_delta
-            manifest.failed_count += failed_delta
-            manifest.review_count += review_delta
+            if recount:
+                manifest.completed_count, manifest.failed_count, manifest.review_count = self.store.progress_counts(run_id)
+            else:
+                manifest.completed_count += completed_delta
+                manifest.failed_count += failed_delta
+                manifest.review_count += review_delta
             manifest.input_tokens += live.input_tokens
             manifest.output_tokens += live.output_tokens
             manifest.cache_read_tokens += live.cache_read_tokens

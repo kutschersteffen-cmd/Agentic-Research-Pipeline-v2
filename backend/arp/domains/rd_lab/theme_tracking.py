@@ -224,7 +224,7 @@ def _theme_groups(settings: Settings) -> list[list[str]]:
     if per_activity <= 0 or not settings.postgres_dsn:
         return []
     records = load_records(settings.postgres_dsn)
-    taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    taxonomies = TaxonomyStore(settings.postgres_dsn)
     by_id = {t.candidate_id: t for t in tracked_themes(records, taxonomies)}
     groups: list[list[str]] = []
     seen: set[str] = set()  # terms of the groups so far, after their cut
@@ -284,7 +284,7 @@ async def track_after_scan(
     if not settings.theme_tracking_enabled:
         return
     dsn = require_dsn(settings)
-    taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    taxonomies = TaxonomyStore(settings.postgres_dsn)
     themes = tracked_themes(load_records(dsn), taxonomies)
     for week in (period, period_before(period)):
         with suppress(TrackingError):

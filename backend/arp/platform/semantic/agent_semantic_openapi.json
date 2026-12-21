@@ -342,7 +342,7 @@
      "agent-semantic"
     ],
     "summary": "Query Vds Benchmarks",
-    "description": "ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.",
+    "description": "ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics.",
     "operationId": "query_vds_benchmarks",
     "requestBody": {
      "content": {
@@ -4534,12 +4534,12 @@
       "type": "array",
       "title": "Proposal Categories"
      },
-     "dws_votes": {
+     "house_votes": {
       "items": {
        "type": "string"
       },
       "type": "array",
-      "title": "Dws Votes"
+      "title": "House Votes"
      },
      "policy_clauses": {
       "items": {
@@ -4600,7 +4600,7 @@
     },
     "type": "object",
     "title": "QueryVdsVotingRequest",
-    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record)."
+    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record)."
    },
    "QueryVdsVotingResponse": {
     "properties": {

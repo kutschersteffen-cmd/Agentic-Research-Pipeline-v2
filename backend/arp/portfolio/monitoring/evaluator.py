@@ -46,6 +46,8 @@ def with_company_names(alerts: list[Alert], companies: dict[str, CompanyRef]) ->
 
 def named_alerts(store: PortfolioStore, alerts: list[Alert]) -> list[Alert]:
     """The one way the API returns alerts, so the list and the status-change answer read the same."""
+    if not any(a.company_id for a in alerts):  # nothing to name: do not read every company for it
+        return list(alerts)
     return with_company_names(alerts, {c.company_id: c for c in store.list_companies()})
 
 

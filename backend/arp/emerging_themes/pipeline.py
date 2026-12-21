@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from arp.config import Settings
+from arp.db.run_files import done_keys_from_rows
+from arp.db.runs import RunStore
 from arp.emerging_themes.action_evidence import check_company_action_evidence
 from arp.emerging_themes.company_exposure import (
     compute_action_strength,
@@ -43,7 +45,6 @@ from arp.schemas.emerging_themes import (
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.taxonomy_sources import CorpusSnippet, CorpusSourceType
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore, done_keys_from_rows
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 from arp.text_clustering import cluster_tags

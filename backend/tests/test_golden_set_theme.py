@@ -11,7 +11,7 @@ from typer.testing import CliRunner
 
 from arp.cli import app
 from arp.config import get_settings
-from arp.storage.taxonomy_store import TaxonomyStore
+from arp.storage.taxonomy_store import read_taxonomy_files
 
 pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
 
@@ -143,7 +143,7 @@ def test_refusals(env):
 
 
 def test_ai_datacentre_taxonomy():
-    tax = TaxonomyStore(EXPOSURE / "ai_datacentre_operators" / "taxonomies").get("tax_ai_datacentre_operators")
+    tax = read_taxonomy_files(EXPOSURE / "ai_datacentre_operators" / "taxonomies", "tax_ai_datacentre_operators")
     [activity] = tax.theme.activities
     assert activity.name == "AI data-centre operation"
     assert len(activity.seed_keywords) == 6 and len(activity.contrast_statements) == 2

@@ -300,8 +300,8 @@ def test_library_entry_point_and_old_option_gone(page):
     page.goto(f"{URL}/#/taxonomy/library")
     page.get_by_role("button", name="Build from authority sources").click()
     page.wait_for_url("**/#/taxonomy/authority")
-    page.goto(f"{URL}/#/taxonomy/library")
-    page.get_by_role("button", name="New taxonomy").click()
+    page.goto(f"{URL}/#/rdLab/new")  # the Library's New taxonomy tab moved here (spec workbench-shell, follow-up to slice 3)
+    page.get_by_label("Derivation method").wait_for()
     options = page.get_by_label("Derivation method").locator("option").all_inner_texts()
     assert options and not any("Authority source" in o for o in options)
 
@@ -319,9 +319,9 @@ def test_other_create_methods_and_fund_discovery_unchanged(page):
 
     page.route("**/api/taxonomies", lambda r: create(r) if r.request.method == "POST" else r.fallback())
     page.route("**/api/taxonomies/discover-sources", discover)
-    page.goto(f"{URL}/#/taxonomy/library")
-    page.get_by_role("button", name="New taxonomy").click()
-    page.get_by_role("button", name="Draft & save taxonomy").click()
+    page.goto(f"{URL}/#/rdLab/new")
+    page.get_by_label("Theme name").fill("Electrification")
+    page.get_by_role("button", name="Draft theme").click()
     page.get_by_text("stub").wait_for()
     assert sent["create"] == {"name": "Electrification", "description": "", "derivation_method": "llm_draft", "use_sample_io": False,
                               "authority_urls": [], "universe_path": None, "mine_news": True}

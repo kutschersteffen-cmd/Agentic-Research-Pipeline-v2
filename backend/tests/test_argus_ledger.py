@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, RunManifest
-from arp.storage.run_store import RunStore
 
 IK = "lei:RWE"
 

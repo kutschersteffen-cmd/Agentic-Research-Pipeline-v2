@@ -78,13 +78,13 @@ def test_a_propose_capability_is_accepted_by_the_type():
 
 
 @pytest.fixture
-def lab(monkeypatch, tmp_path):
+def lab(monkeypatch, tmp_path, pg):
     monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
     monkeypatch.setenv("ARP_TAXONOMIES_DIR", str(tmp_path / "tax"))
-    monkeypatch.setenv("ARP_POSTGRES_DSN", "")
+    monkeypatch.setenv("ARP_POSTGRES_DSN", pg)
     get_settings.cache_clear()
     wire()
-    yield TaxonomyStore(tmp_path / "tax"), DossierStore(tmp_path / "runs" / "_dossiers")
+    yield TaxonomyStore(pg), DossierStore(tmp_path / "runs" / "_dossiers")
     get_settings.cache_clear()
 
 

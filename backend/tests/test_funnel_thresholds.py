@@ -20,9 +20,9 @@ def test_activity_without_contrast_statements_loads():  # AC-16
     assert a.contrast_statements == []
 
 
-def test_saved_taxonomy_version_keeps_contrast_statements(tmp_path):
+def test_saved_taxonomy_version_keeps_contrast_statements(tmp_path, pg):
     act = ActivityDefinition(name="x", in_scope_description="i", out_of_scope_description="o", contrast_statements=["c1"])
-    store = TaxonomyStore(tmp_path)
+    store = TaxonomyStore(pg)
     t = store.create("t", ThemeDefinition(name="t", description="", activities=[act]), DerivationMethod.MANUAL)
     assert store.get(t.taxonomy_id, 1).theme.activities[0].contrast_statements == ["c1"]
 

@@ -23,7 +23,7 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
-from arp.rfp.stewardship_library import seed_dws_stewardship_library
+from arp.rfp.stewardship_library import seed_am_stewardship_library
 from arp.rfp.text import has_figures, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
@@ -102,8 +102,8 @@ async def import_library(files: list[UploadFile] = File(...), llm=Depends(get_ll
 
 @router.post("/library/sync-stewardship", response_model=RfpStewardshipSyncOut, dependencies=[Depends(_approver)])
 def sync_stewardship_library() -> RfpStewardshipSyncOut:
-    """Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls)."""
-    counts = seed_dws_stewardship_library()
+    """Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls)."""
+    counts = seed_am_stewardship_library()
     return RfpStewardshipSyncOut(**counts)
 
 

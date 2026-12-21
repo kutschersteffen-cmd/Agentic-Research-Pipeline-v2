@@ -15,6 +15,7 @@ from arp.config import Settings
 from arp.core.csv_safe import csv_row
 from arp.db import trace_store
 from arp.db.company_view import known_companies
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
 from arp.job_runtime.job_manager import JobManager
@@ -25,7 +26,6 @@ from arp.research.results_diff import diff_theme_results
 from arp.schemas.common import JobStatus
 from arp.schemas.thematic import CompanyMatch
 from arp.schemas.transition_barrier import BarrierRefreshFinding
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 
