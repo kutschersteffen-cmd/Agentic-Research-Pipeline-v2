@@ -147,7 +147,8 @@ def test_portfolios(walk):
 
     @w.step("click a holding row")
     def _():
-        row = page.locator("main#main table tbody tr").first
+        # the Holdings table is windowed: its first and last tbody rows are zero-height spacers
+        row = page.locator("main#main table tbody tr:not(.pm-spacer)").first
         name = row.inner_text().split("\n")[0]
         row.click()
         page.wait_for_timeout(2000)
