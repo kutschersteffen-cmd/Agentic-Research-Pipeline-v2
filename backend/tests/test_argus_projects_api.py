@@ -90,6 +90,35 @@ def test_patch_replaces_settings_whole_and_validates(client):  # AC-4..6, AC-8, 
     assert (after["universe"], after["document_kinds"], after["settings"]["mode"]) == ([a, b], ["10-K", "DEF-14A"], "max")
 
 
+def test_a_mistyped_settings_key_is_refused_and_keeps_the_overrides(client):  # AC-8
+    client.patch(f"{PROJECTS}/esg", json={"settings": {"cost_limit_usd": 10}})
+    assert client.patch(f"{PROJECTS}/esg", json={"settings": {"cost_limit": 10}}).status_code == 422
+    after = client.get(f"{PROJECTS}/esg").json()
+    assert (after["settings"]["cost_limit_usd"], after["rev"]) == (10, 2)
+
+
+def test_the_universe_is_read_in_a_fixed_number_of_statements(client, settings):
+    from sqlalchemy import event
+
+    from arp.db.engine import get_engine
+
+    _copy(client, _source(settings))
+    counts = []
+    for n in (2, 6):
+        client.patch(f"{PROJECTS}/esg", json={"universe": [_company(f"Co{n}-{i}") for i in range(n)]})
+        client.get(f"{PROJECTS}/esg/results")  # the flow store's one-time import runs on its first read
+        seen: list[str] = []
+        engine = get_engine(settings.postgres_dsn)
+        listener = (lambda log: lambda conn, cursor, statement, *a: log.append(statement))(seen)
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            assert client.get(f"{PROJECTS}/esg/results").status_code == 200
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)
+        counts.append(len(seen))
+    assert counts[0] == counts[1]
+
+
 def test_a_viewer_cannot_write(client, settings):  # AC-7
     source = _source(settings)
     app.dependency_overrides[current_user] = lambda: Principal(user_id="v", name="V", role="viewer")
@@ -172,18 +201,20 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
 
 
 def _started(client, settings, tmp_path, monkeypatch, *, project: bool):
-    """A flow with one kept file started through `POST /flows/{id}/start`; returns the run request the extraction router got."""
+    """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
 
     seen: list = []
 
-    def create(req, settings, run_store, principal):
-        seen.append(req)
+    def create(schema, companies, settings, run_store, *, trial=False, extra_params=None, already_registered=False):
+        seen.append(extra_params)  # what `_create_run` writes into the manifest params
         run_store.save_manifest(RunManifest(run_id="extraction_one", run_type="extraction", company_count=1, status="running"))
-        return "extraction_one", req.companies
+        return "extraction_one"
 
-    monkeypatch.setattr(extraction, "_create_run", create)
+    monkeypatch.setattr(extraction, "create_extraction_run", create)
+    monkeypatch.setattr(extraction, "build_llm_client", lambda settings: None)  # no model is called
+    monkeypatch.setattr(extraction, "build_verifier_llm_client", lambda settings: None)
     monkeypatch.setattr(extraction, "_enqueue_run", lambda *a, **k: None)
     schema = _source(settings)
     fid = client.post("/api/argus/flows").json()["flow_id"]
@@ -203,7 +234,7 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool):
 
     store.update(fid, mark)
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
-    return seen[0].profile_params.manifest_params()
+    return seen[0]
 
 
 def test_start_records_the_project_in_the_run_params(client, settings, tmp_path, monkeypatch):  # AC-18

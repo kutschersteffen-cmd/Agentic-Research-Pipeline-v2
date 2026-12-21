@@ -23956,7 +23956,7 @@ export interface components {
             document_kinds?: components["schemas"]["DocType"][] | null;
             /** Name */
             name?: string | null;
-            settings?: components["schemas"]["ProfileOverrides"] | null;
+            settings?: components["schemas"]["ProjectSettings"] | null;
             /** Universe */
             universe?: string[] | null;
         };
@@ -23968,6 +23968,40 @@ export interface components {
             rows: components["schemas"]["ResultRow"][];
             /** Year */
             year: number | null;
+        };
+        /**
+         * ProjectSettings
+         * @description `settings` replaces the stored object whole, so a mistyped key must be an error, not a silent reset.
+         */
+        ProjectSettings: {
+            /** Adjudicator Model */
+            adjudicator_model?: string | null;
+            /** Batch Size */
+            batch_size?: number | null;
+            /** Cost Limit Usd */
+            cost_limit_usd?: number | null;
+            /** Mode */
+            mode?: ("cheap" | "normal" | "max") | null;
+            /** Model */
+            model?: string | null;
+            /** Ocr */
+            ocr?: ("auto" | "always" | "off") | null;
+            /** Parser */
+            parser?: ("docling" | "hybrid" | "text") | null;
+            /** Passages Per Field */
+            passages_per_field?: number | null;
+            /** Rerank Candidates */
+            rerank_candidates?: number | null;
+            /** Reranker */
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            /** Run Review */
+            run_review?: boolean | null;
+            /** Search */
+            search?: ("words" | "words_and_meaning") | null;
+            /** Send Below Score */
+            send_below_score?: number | null;
+            /** Verifier Model */
+            verifier_model?: string | null;
         };
         /** ProjectSummary */
         ProjectSummary: {

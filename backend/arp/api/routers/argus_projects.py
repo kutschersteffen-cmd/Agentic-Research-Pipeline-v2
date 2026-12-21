@@ -14,7 +14,7 @@ from arp.api.deps import get_flow_store, get_run_store, settings_dep
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, safe_key
 from arp.argus.profiles import ProfileStore
 from arp.config import Settings
-from arp.db.companies import universe_key
+from arp.db.companies import universe_keys
 from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
@@ -80,9 +80,10 @@ def _company_refs(project: Project) -> list[CompanyRef]:
     keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
         by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(keys)))}
+        filed = universe_keys(session, [k for k in keys if k in by_id])
         return [
             CompanyRef(
-                company_id=safe_key(universe_key(session, k)), entity_id=k, name=by_id[k].name, country=by_id[k].country,
+                company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
                 sector=by_id[k].sector, isic_code=by_id[k].isic_code, fiscal_year_end=by_id[k].fiscal_year_end,
                 regimes=list(by_id[k].regimes or []))
             for k in keys if k in by_id]

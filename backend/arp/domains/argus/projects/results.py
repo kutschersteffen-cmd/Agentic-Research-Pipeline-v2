@@ -9,11 +9,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
-from arp.argus.ledger_grid import build_grid
+from arp.argus.ledger_grid import LedgerGrid, build_grid
 from arp.argus.run_list import run_list
 from arp.config import get_settings
 from arp.core.auth import Principal
-from arp.db.companies import universe_key
+from arp.db.companies import universe_keys
 from arp.db.fields import SchemaRegistry
 from arp.db.models import Company
 from arp.db.runs import RunStore
@@ -67,14 +67,14 @@ def _fields(project: Project) -> list[ResultField]:
 
 def _universe(project: Project) -> list[tuple[str, str, str]]:
     """(registry id, name, the key the company's runs are filed under) for each universe company, in universe order."""
+    keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
-        keys = [uuid.UUID(i) for i in project.universe]
         names = dict(session.execute(select(Company.id, Company.name).where(Company.id.in_(keys))).all())
-        return [(i, names[uuid.UUID(i)], safe_key(universe_key(session, uuid.UUID(i))))
-                for i in project.universe if uuid.UUID(i) in names]
+        filed = universe_keys(session, [k for k in keys if k in names])
+    return [(str(k), names[k], safe_key(filed[k])) for k in keys if k in names]
 
 
-def _grid_cells(project: Project, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]], year: int | None):
+def _grid_cells(project: Project, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]], year: int | None) -> LedgerGrid:
     flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
     return build_grid(
         run_store, flow_years, year=year, fields=",".join(f.field_id for f in _fields(project)),
