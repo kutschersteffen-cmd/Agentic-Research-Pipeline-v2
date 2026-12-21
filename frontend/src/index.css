@@ -3417,3 +3417,12 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 .tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }
 .tracked-detail h4:first-child { margin-top: 0; }
 .data-table button.tracked-toggle { min-height: 28px; padding-inline: var(--s-2); }
+
+/* The G key hint and the keyboard help (spec linear-a-brand, slice 4). */
+.g-hint { position: fixed; left: calc(var(--nav-w, 0px) + 16px); bottom: 16px; z-index: 90; margin: 0; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink2); font: 13px var(--font-mono); }
+@media (max-width: 759px) { .g-hint { left: 16px; bottom: 72px; } } /* above the 56 px phone bar */
+.key-help { display: grid; gap: 6px; margin: 0; }
+.key-help div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.key-help dt, .key-help dd { margin: 0; }
+.key-help dd { color: var(--arp-ink2); }
+.key-help kbd { padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; background: var(--arp-card); font: 13px var(--font-mono); }
