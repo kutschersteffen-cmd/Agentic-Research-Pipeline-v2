@@ -46,6 +46,13 @@ export function latestCompletedRun(runs: RunManifest[], taxonomyId: string): Run
   return done.reduce<RunManifest | null>((best, r) => (best === null || r.created_at > best.created_at ? r : best), null);
 }
 
+/** The taxonomy's newest theme run, whatever its status. */
+export function latestRun(runs: RunManifest[], taxonomyId: string): RunManifest | null {
+  return runs
+    .filter((r) => r.params?.taxonomy_id === taxonomyId)
+    .reduce<RunManifest | null>((best, r) => (best === null || r.created_at > best.created_at ? r : best), null);
+}
+
 /** One row per match, in the order of the run's results. A share the run did not disclose reads `Not Disclosed`, never 0%. */
 export function matchRows(matches: CompanyMatch[]): ExposureRow[] {
   return matches.map((m) => {

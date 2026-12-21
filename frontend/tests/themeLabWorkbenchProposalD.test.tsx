@@ -321,15 +321,16 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove H2 GW Backlog" }));
     fireEvent.click(screen.getByLabelText(/Carbon Intensity/));
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
-    expect(screen.getByText("Schema: Released")).toBeTruthy();
+    await waitFor(() => expect(mockPut).toHaveBeenCalled()); // the schema is released through the workspace save
+    expect(mockPut.mock.calls.at(-1)![1].body.schema_config.status).toBe("released");
 
     // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
     expect(await screen.findByText("Nel ASA")).toBeTruthy(); // the saved universe's issuer, from the API
     expect(screen.getByRole("button", { name: "In Scope" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Bulk Import" })).toBeNull(); // no route behind them yet
+    expect(screen.queryByRole("button", { name: "Crawl Missing Filings" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
     await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
@@ -371,7 +372,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
     expect(screen.getByRole("tabpanel", { name: "Done" })).toBeTruthy();
     expect(screen.getByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Advance Stage →" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
     // Review & Overrides: no sample queue, so nothing to approve
@@ -451,7 +452,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
     pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
-    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
+    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("released"); // stored lower case
   });
 
   it("keeps Save Draft off until the workspace has loaded", async () => {
@@ -475,7 +476,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
     pick("Save draft");
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Save failed: version conflict"));
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
   });
 
@@ -485,13 +486,13 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not reach discovery service"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Discovery failed: gateway down"));
     fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run not started: no workers"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run start failed: no workers"));
     expect(screen.queryByLabelText("Live backend run status")).toBeNull();
   });
 
