@@ -87,7 +87,7 @@ function argusMoved(path: string, query: string): string | null {
 /** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
  * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
 function themeLabMoved(hash: string): string | null {
-  if (hash === "#/taxonomy" || hash === "#/taxonomy/new") return "#/rdLab/new"; // New theme starts in one place (spec workbench-shell 3.5)
+  if (hash === "#/taxonomy" || hash === "#/taxonomy/new" || hash === "#/taxonomy/draft") return "#/rdLab/new"; // New theme starts in one place (spec workbench-shell 3.5)
   if (hash === "#/theme") return "#/rdLab/match";
   const run = /^#\/theme\/([^/]+)$/.exec(hash);
   return run ? `#/rdLab/match/${run[1]}/review` : null;
