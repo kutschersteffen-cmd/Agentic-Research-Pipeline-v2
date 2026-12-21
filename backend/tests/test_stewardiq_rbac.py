@@ -60,8 +60,8 @@ def test_blank_and_model_authors_are_ignored():  # AC-10
     assert check_approval(authors=["", "model"], approver_id="bo", approver_role="approver", action="x") == "bo"
 
 
-def _save_draft(root, by="ana"):
-    drafting.DraftStore(root).save(
+def _save_draft(dsn, by="ana"):
+    drafting.DraftStore(dsn).save(
         {
             "draft_id": "drf_s2",
             "status": "draft",
@@ -73,7 +73,7 @@ def _save_draft(root, by="ana"):
 
 
 @pytest.fixture
-def real_auth(monkeypatch, tmp_path):
+def real_auth(pg, monkeypatch, tmp_path):
     from arp.api.auth import authorize, current_user
     from arp.api.main import app
 
@@ -87,11 +87,11 @@ def real_auth(monkeypatch, tmp_path):
     get_stream_store.cache_clear()
 
 
-def test_dev_sign_in_as_model_cannot_approve(real_auth, monkeypatch, tmp_path):  # AC-16
+def test_dev_sign_in_as_model_cannot_approve(real_auth, pg, monkeypatch, tmp_path):  # AC-16
     monkeypatch.setenv("ARP_AUTH_MODE", "dev")
     monkeypatch.setenv("ARP_DEV_USER", "model")
     get_settings.cache_clear()
-    _save_draft(tmp_path)
+    _save_draft(pg)
     client = TestClient(real_auth, client=("127.0.0.1", 5000))
     r = client.post("/api/stewardship/drafts/drf_s2/approve", json={"note": ""})
     assert r.status_code == 403
@@ -106,14 +106,14 @@ def test_dev_sign_in_as_model_cannot_approve(real_auth, monkeypatch, tmp_path): 
         ("bo", "approver", 200, None),
     ],
 )
-def test_approve_route_maps_refusals_to_403(monkeypatch, tmp_path, user_id, role, status, detail):
+def test_approve_route_maps_refusals_to_403(pg, monkeypatch, tmp_path, user_id, role, status, detail):
     from arp.api.auth import authorize, current_user
     from arp.api.main import app
 
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path))
     get_settings.cache_clear()
     get_stream_store.cache_clear()
-    _save_draft(tmp_path)
+    _save_draft(pg)
     principal = Principal(user_id=user_id, name=user_id, role=role)
     app.dependency_overrides[authorize] = lambda: principal
     app.dependency_overrides[current_user] = lambda: principal
@@ -129,7 +129,7 @@ def test_approve_route_maps_refusals_to_403(monkeypatch, tmp_path, user_id, role
         assert r.json()["approved_by"] == user_id
 
 
-def test_unknown_draft_is_404_before_role(monkeypatch, tmp_path):
+def test_unknown_draft_is_404_before_role(pg, monkeypatch, tmp_path):
     from arp.api.auth import current_user
     from arp.api.main import app
 

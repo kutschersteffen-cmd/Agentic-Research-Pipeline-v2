@@ -174,7 +174,8 @@ def test_the_themes_are_the_taxonomies_with_a_ratified_version(tmp_path, monkeyp
 def test_the_user_prompt_prints_the_portfolio_and_theme_lines_after_the_context():  # AC-12, AC-13, AC-30
     prompt = user_prompt("q", {"workspace": "home"}, [], portfolios=[("portfolio_dax", "DAX")], themes=[("tax_e", "Electrolyser")])
     lines = prompt.splitlines()
-    assert lines[1].startswith("Context: ") and lines[2:4] == ["Portfolios: portfolio_dax = DAX", "Themes: tax_e = Electrolyser"]
+    context = next(i for i, line in enumerate(lines) if line.startswith("Context: "))
+    assert lines[context + 1:context + 3] == ["Portfolios: portfolio_dax = DAX", "Themes: tax_e = Electrolyser"]
     assert not any(line.startswith(("Portfolios:", "Themes:")) for line in user_prompt("q", {}, []).splitlines())
     assert names_line("Themes", []) == ""
 

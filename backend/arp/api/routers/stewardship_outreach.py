@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store
+from arp.config import get_settings
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval
 from arp.schemas.engagement import CorrespondenceType, InteractionType, IssueStatus
 from arp.stewardship import case_study, drafting
@@ -21,11 +22,11 @@ router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 
 
 def _drafts(streams: StreamStore) -> drafting.DraftStore:
-    return drafting.DraftStore(streams.root)
+    return drafting.DraftStore(get_settings().postgres_dsn)
 
 
 def _blocklist(streams: StreamStore) -> dict:
-    return PolicyStore(streams.root).active("phrase_blocklist")
+    return PolicyStore(get_settings().postgres_dsn).active("phrase_blocklist")
 
 
 class StyleCheckRequest(BaseModel):
