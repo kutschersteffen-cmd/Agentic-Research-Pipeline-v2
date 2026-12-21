@@ -174,6 +174,26 @@ describe("the page (AC-35)", () => {
     expect(window.location.hash).toBe("#/companies/rwe/overview");
   });
 
+  it("draws only the holdings in view and keeps the scrollbar true to all 1,249 (F2-24)", async () => {
+    stub();
+    const many = Array.from({ length: 1249 }, (_, n) => ({ ...monitor.issuers[0], company_id: `c${n + 1}`, issuer_name: `Issuer ${String(n + 1).padStart(4, "0")}` }));
+    api.GET.mockImplementation((path: string) => Promise.resolve({ data: path === "/api/portfolio/groups" ? GROUPS : { ...monitor, issuers: many } }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    await screen.findByRole("link", { name: "Issuer 0001" });
+    const box = screen.getByRole("region", { name: "Holdings table" });
+    const drawn = () => within(box).getAllByRole("row").length - 1;
+    expect(drawn()).toBeLessThanOrEqual(60);
+    expect(within(box).getByRole("table").getAttribute("aria-rowcount")).toBe("1250");
+    expect(screen.queryByRole("link", { name: "Issuer 1249" })).toBeNull();
+    const heights = Array.from(box.querySelectorAll<HTMLElement>("tr.pm-spacer")).map((tr) => Number.parseInt(tr.style.height, 10));
+    expect(heights[0] + heights[1] + drawn() * 40).toBe(1249 * 40);
+    box.scrollTop = 1249 * 40;
+    fireEvent.scroll(box);
+    const last = await screen.findByRole("link", { name: "Issuer 1249" });
+    expect(last.closest("tr")?.getAttribute("aria-rowindex")).toBe("1250");
+    expect(drawn()).toBeLessThanOrEqual(60);
+  });
+
   it("keeps the Holdings h2 when there are no holdings, and right-aligns only the number columns of Alerts", async () => {
     stub();
     api.GET.mockImplementation((path: string) => Promise.resolve({ data: path === "/api/portfolio/groups" ? GROUPS : { ...monitor, issuers: [] } }));

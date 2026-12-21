@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useWindowedRows } from "../../lib/useWindowedRows";
 import { KeyFigures } from "../../components/workbench/KeyFigures";
 import { ChartSpecView } from "../portfolio-monitoring/monitor/ChartSpecView";
 import { formatEur, formatNum, formatPct, type Issuer } from "../portfolio-monitoring/monitor/format";
@@ -92,24 +93,39 @@ function Table({ head, numeric, children }: { head: string[]; numeric: string[];
   );
 }
 
+const HOLDINGS_HEAD = ["Issuer", "Sector", "Region", "Exposure", "Financed emissions", "WACI", "Composite"];
+const HOLDINGS_NUMERIC = ["Exposure", "Financed emissions", "WACI", "Composite"];
+/** One row height for the Holdings table, so only the rows in view are drawn (a portfolio can hold 1,000+ issuers). */
+const HOLDINGS_ROW_HEIGHT = 40;
+
 function Holdings({ issuers }: { issuers: Issuer[] }) {
+  const rows = useWindowedRows(issuers.length, HOLDINGS_ROW_HEIGHT);
   return (
     <>
       <h2>Holdings</h2>
       {issuers.length === 0 ? <p className="muted" role="status">No registry-linked holdings yet.</p> : (
-        <Table head={["Issuer", "Sector", "Region", "Exposure", "Financed emissions", "WACI", "Composite"]} numeric={["Exposure", "Financed emissions", "WACI", "Composite"]}>
-          {issuers.map((i) => (
-            <tr key={i.company_id} onClick={() => { window.location.hash = `#/companies/${encodeURIComponent(i.company_id)}/overview`; }}>
-              <td><a href={`#/companies/${encodeURIComponent(i.company_id)}/overview`}>{i.issuer_name}</a></td>
-              <td>{i.sector}</td>
-              <td>{i.region}</td>
-              <td className="r">{formatEur(i.exposure_eur)}</td>
-              <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
-              <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
-              <td className="r">{formatNum(i.composite_risk_score)}</td>
-            </tr>
-          ))}
-        </Table>
+        // the scrolling box and its spacer rows are the issuer table of the portfolio monitor (`.pm-ledger`)
+        <div className="table-wrap pm-ledger" ref={rows.boxRef} role="region" aria-label="Holdings table" tabIndex={0}
+             style={{ "--pm-row-h": `${HOLDINGS_ROW_HEIGHT}px` } as CSSProperties}>
+          <table className="data-table pf-table" aria-rowcount={issuers.length + 1}>
+            <thead><tr aria-rowindex={1}>{HOLDINGS_HEAD.map((h) => <th key={h} className={HOLDINGS_NUMERIC.includes(h) ? "r" : undefined}>{h}</th>)}</tr></thead>
+            <tbody>
+              <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.before }}><td colSpan={HOLDINGS_HEAD.length} /></tr>
+              {issuers.slice(rows.start, rows.end).map((i, n) => (
+                <tr key={i.company_id} aria-rowindex={rows.start + n + 2} onClick={() => { window.location.hash = `#/companies/${encodeURIComponent(i.company_id)}/overview`; }}>
+                  <td><a href={`#/companies/${encodeURIComponent(i.company_id)}/overview`} title={i.issuer_name}>{i.issuer_name}</a></td>
+                  <td>{i.sector}</td>
+                  <td>{i.region}</td>
+                  <td className="r">{formatEur(i.exposure_eur)}</td>
+                  <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
+                  <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
+                  <td className="r">{formatNum(i.composite_risk_score)}</td>
+                </tr>
+              ))}
+              <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.after }}><td colSpan={HOLDINGS_HEAD.length} /></tr>
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );
