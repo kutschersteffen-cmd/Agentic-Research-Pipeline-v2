@@ -698,8 +698,12 @@ def _passages(dsn: str, context_chars: int, matches: list[_Match]) -> list[Passa
 
 
 def context_window(start: int, end: int, section_start: int, section_end: int, width: int) -> tuple[int, int]:
-    """At most `width` characters around [start, end), inside the section; width the section boundary cuts off goes to the other side."""
+    """At most `width` characters around [start, end), inside the section; width the section boundary cuts off goes to the other side.
+
+    A chunk that does not lie inside its section (a section of another chunker version took the id) has no section: its window is centred on it."""
     extra = max(0, width - (end - start))
+    if start < section_start or end > section_end:
+        return max(0, start - extra // 2), end + extra - extra // 2
     lo, hi = start - extra // 2, end + extra - extra // 2
     if lo < section_start:
         lo, hi = section_start, hi + section_start - lo
