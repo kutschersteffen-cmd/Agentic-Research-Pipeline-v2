@@ -12,7 +12,7 @@ import type { ArgusProfileOverrides, ArgusProfileSettings } from "../src/types";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
-const NAMES: Record<string, string> = { c1: "Acme", c2: "Beta", c3: "Gamma", c4: "Delta" };
+const NAMES: Record<string, string> = { c1: "Acme", c2: "Beta", c3: "Gamma", c4: "Delta", c5: "Eta", c6: "Zeta" };
 const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2", "c3", "c4"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
 const cell = (value: number | null, route: string | null, failed: string[] = []) => ({ value, route, failed_checks: failed });
 const dryRun = (status: DryRun["status"]): DryRun => ({
@@ -61,6 +61,7 @@ const mount = (w: World) => {
 const choose = async (...names: string[]) => { for (const n of names) fireEvent.click(await screen.findByRole("button", { name: n })); };
 
 afterEach(() => {
+  sessionStorage.clear();
   setMe(null);
   cleanup();
   vi.unstubAllGlobals();
@@ -78,12 +79,49 @@ describe("the workbench page", () => {
     expect(screen.queryByText("Choose 3 to 5 companies.")).toBeNull();
   });
 
-  it("is disabled again for a sixth company, and for a project without a schema", async () => {
-    const w = world({ current: project({ universe: ["c1", "c2", "c3", "c4", "c1"].slice(0, 4), schema_ref: null }) });
-    mount(w);
+  it("is disabled again for a sixth company", async () => {
+    mount(world({ current: project({ universe: ["c1", "c2", "c3", "c4", "c5", "c6"] }) }));
+    await choose("Acme", "Beta", "Gamma", "Delta", "Eta");
+    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(false);
+    await choose("Zeta");
+    expect(screen.getByText("Choose 3 to 5 companies.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("is disabled for a project without a schema", async () => {
+    mount(world({ current: project({ schema_ref: null }) }));
     await choose("Acme", "Beta", "Gamma");
     expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("This project has no schema yet. Copy one first.")).toBeTruthy();
+  });
+
+  it("Adopt takes the candidate the dry run started with: a changed form disables it until the next run", async () => {
+    const w = world();
+    mount(w);
+    await choose("Acme", "Beta", "Gamma");
+    fireEvent.change(await screen.findByLabelText("Cost limit for the candidate"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run dry run" }));
+    const adopt = await screen.findByRole("button", { name: "Adopt candidate" });
+    expect((adopt as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Cost limit for the candidate"), { target: { value: "20" } });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Adopt candidate" }) as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByText("The candidate changed since this dry run. Run it again to adopt it.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Cost limit for the candidate"), { target: { value: "10" } });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Adopt candidate" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("a dry run survives leaving the page: the form and the result come back", async () => {
+    const w = world();
+    mount(w);
+    await choose("Acme", "Beta", "Gamma");
+    fireEvent.change(await screen.findByLabelText("Cost limit for the candidate"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run dry run" }));
+    await screen.findByRole("button", { name: "Adopt candidate" });
+    cleanup();
+    mount(w);
+    expect(await screen.findByRole("button", { name: "Adopt candidate" })).toBeTruthy();
+    expect((screen.getByLabelText("Cost limit for the candidate") as HTMLInputElement).value).toBe("10");
+    expect(screen.getByRole("button", { name: "Acme" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("AC-78: runs, shows the result, adopts the candidate", async () => {

@@ -328,7 +328,7 @@
 }
 
 .aprj-route[data-route="review"] {
-  color: var(--arp-amber);
+  color: var(--arp-ink);
 }
 
 .ag-pd-main .aprj-dry tbody th[scope="row"] {
@@ -367,7 +367,9 @@
   }
 
   .aprj-dry-cell {
-    min-width: 96px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

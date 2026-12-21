@@ -38,7 +38,7 @@ export interface DryRow {
 interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null }
 export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[] }
 /** What the candidate changes; a null part keeps the project's own. */
-export interface DryRunVariantBody { settings: ArgusProfileOverrides | null; review: ReviewRules | null; rules: null }
+export interface DryRunVariantBody { settings: Partial<ArgusProfileOverrides> | null; review: ReviewRules | null; rules: null }
 export type ProjectPatch = Partial<Pick<Project, "name" | "universe" | "document_kinds" | "settings">>;
 
 // The generated client has no `/api/argus/projects` paths yet, so the calls go through a loosely typed view of it.

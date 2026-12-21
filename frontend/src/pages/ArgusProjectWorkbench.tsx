@@ -10,7 +10,27 @@ import { SettingControl } from "./ArgusProjectSettings";
 
 const MIN = 3;
 const MAX = 5;
-const NO_CHANGE = {} as ArgusProfileOverrides;
+const NO_CHANGE: Partial<ArgusProfileOverrides> = {};
+
+/** The form and the dry run it started, kept for the tab: leaving the page and coming back must not lose a running comparison. */
+interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[] }
+const storeKey = (id: string) => `arp.workbench.${id}`;
+function readSaved(id: string): Saved | null {
+  try {
+    const raw = sessionStorage.getItem(storeKey(id));
+    return raw ? (JSON.parse(raw) as Saved) : null;
+  } catch {
+    return null; // storage blocked or not JSON: the form starts empty
+  }
+}
+function writeSaved(id: string, saved: Saved | null) {
+  try {
+    if (saved) sessionStorage.setItem(storeKey(id), JSON.stringify(saved));
+    else sessionStorage.removeItem(storeKey(id));
+  } catch {
+    /* storage blocked: the comparison lasts until the page is left */
+  }
+}
 
 const routeText = (route: string | null) => (route ? route.replace(/_/g, " ") : "no value");
 
@@ -89,16 +109,18 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   const fields = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields ?? [];
   const names = useQueries({ queries: project.universe.map((c) => ({ queryKey: ["company", c], queryFn: () => api.getCompany(c), staleTime: Infinity })) });
 
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [change, setChange] = useState<ArgusProfileOverrides>(NO_CHANGE);
-  const [samplePct, setSamplePct] = useState("");
-  const [always, setAlways] = useState<string[]>(project.review.always_review_fields);
-  const [wid, setWid] = useState<string | null>(null);
+  const [saved] = useState(() => readSaved(id));
+  const [chosen, setChosen] = useState<string[]>(saved?.chosen ?? []);
+  const [change, setChange] = useState<Partial<ArgusProfileOverrides>>(saved?.change ?? NO_CHANGE);
+  const [samplePct, setSamplePct] = useState(saved?.samplePct ?? "");
+  const [always, setAlways] = useState<string[]>(saved?.always ?? project.review.always_review_fields);
+  const [wid, setWid] = useState<string | null>(saved?.wid ?? null);
+  const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify(saved) : null);
   const [onlyDiffs, setOnlyDiffs] = useState(false);
   const [adopted, setAdopted] = useState(false);
 
   // The always-reviewed fields start from the project's and follow it when it changes (adopting).
-  useEffect(() => { setAlways(project.review.always_review_fields); }, [project.review.always_review_fields]);
+  useEffect(() => { if (!saved) setAlways(project.review.always_review_fields); }, [saved, project.review.always_review_fields]);
 
   const pct = samplePct.trim() === "" ? null : Number(samplePct);
   const pctBad = pct !== null && !(Number.isFinite(pct) && pct >= 0 && pct <= 100);
@@ -113,7 +135,13 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
 
   const start = useMutation({
     mutationFn: () => projectApi.startDryRun(id, chosen, variant),
-    onSuccess: (r) => { setWid(r.workbench_id); setAdopted(false); },
+    onSuccess: (r) => {
+      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always };
+      writeSaved(id, snapshot);
+      setStarted(JSON.stringify(snapshot));
+      setWid(r.workbench_id);
+      setAdopted(false);
+    },
   });
   const dry = useQuery({
     queryKey: projectKeys.dryRun(id, wid ?? ""),
@@ -127,12 +155,15 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
     onSuccess: (next) => {
       queryClient.setQueryData(projectKeys.one(id), next);
       void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+      writeSaved(id, null);
       setChange(NO_CHANGE);
       setSamplePct("");
       setAdopted(true);
     },
   });
 
+  // Adopt takes the candidate the dry run was started with; a form changed since then is a different candidate.
+  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always });
   const status = dry.data?.status ?? (wid ? "running" : null);
   const working = start.isPending || status === "running";
   const countOk = chosen.length >= MIN && chosen.length <= MAX;
@@ -219,7 +250,8 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted} onClick={() => adopt.mutate()}>Adopt candidate</button>
+            <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted || stale} onClick={() => adopt.mutate()}>Adopt candidate</button>
+            {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "settings")}>See Settings</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}
           </div>
