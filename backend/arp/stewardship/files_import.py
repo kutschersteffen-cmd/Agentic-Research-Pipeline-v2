@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from arp.core.atomic_io import read_text_utf8
+from arp.core.jsonl_io import complete_rows
 from arp.db.engine import get_engine
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import AppLogRowModel as LogRow
@@ -101,7 +102,8 @@ def import_stewardship_files(dsn: str, root: Path) -> Imported:
 
 def _selection(dsn: str, root: Path) -> int:
     """`selection/<cycle>/<scope>.jsonl` becomes the rows of log `stewardship_selection` with scope `<cycle>/<scope>`. A
-    scope that already has rows is skipped, and so is a damaged line."""
+    scope that already has rows is skipped. A damaged line (not an object, or a key that is not a string or a number) is
+    skipped with a warning, as the file reader did: it would break the fold of every later read."""
     count = 0
     with Session(get_engine(dsn)) as s, s.begin():
         for path in sorted(root.glob("selection/*/*.jsonl")):
@@ -110,16 +112,9 @@ def _selection(dsn: str, root: Path) -> int:
                 select(LogRow.id).where(LogRow.log == "stewardship_selection", LogRow.scope == scope).limit(1)
             ):
                 continue
-            events = [e for e in map(_event, read_text_utf8(path).splitlines()) if all(k in e for k in SELECTION_KEYS)]
+            events = list(complete_rows(path, lambda e: SELECTION_KEYS))
             if events:
                 s.execute(insert(LogRow), [{"log": "stewardship_selection", "scope": scope, "body": e} for e in events])
                 count += len(events)
     return count
 
-
-def _event(line: str) -> dict:
-    try:
-        row = json.loads(line)
-    except ValueError:
-        return {}
-    return row if isinstance(row, dict) else {}

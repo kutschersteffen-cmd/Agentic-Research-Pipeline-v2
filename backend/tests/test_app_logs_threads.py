@@ -158,7 +158,9 @@ def test_import_files_copies_the_selection_files_once_and_skips_damaged_lines(pg
     folder.mkdir(parents=True)
     events = [{"event": "added", "issuer_id": f"C{n}", "company": f"Co {n}", "by": "u", "at": "2026-11-01T09:00:00+00:00", "weights_version": 1} for n in range(11)]
     events.append({"event": "confirmed", "issuer_id": "C0", "by": "v", "at": "2026-11-02T09:00:00+00:00", "weights_version": 1})
-    (folder / "house.jsonl").write_text("not json\n" + "".join(json.dumps(e) + "\n" for e in events) + json.dumps({"event": "added"}) + "\n")
+    wrong_typed = {**events[0], "issuer_id": ["x"]}  # a list there would break the fold of every later read
+    damaged = ["not json", json.dumps({"event": "added"}), json.dumps(wrong_typed), json.dumps(["x"])]
+    (folder / "house.jsonl").write_text(damaged[0] + "\n" + "".join(json.dumps(e) + "\n" for e in events) + "".join(line + "\n" for line in damaged[1:]))
 
     def run() -> str:
         done = CliRunner().invoke(stewardship_app, ["import-files", "--streams-dir", str(tmp_path)])

@@ -15,7 +15,7 @@ A scope decides which companies are rows and what Holdings weight, AUM held and 
 (every issuer of the house universe), one fund, or a saved portfolio group (of funds or of companies). Every other
 column is about the company and is the same in every scope.
 
-The engagement selection is an append-only log per cycle and scope (`selection/<cycle>/<scope file>.jsonl`):
+The engagement selection is an append-only log per cycle and scope (`app_log_rows`, log `stewardship_selection`, scope `<cycle>/<scope file>`):
 `added`, `removed` and `confirmed` events. It stores no score; selecting changes nothing in the rows but the
 `selection`, `held_in` and `selected_elsewhere` fields. Programme memberships (`programmes.py`) and notes
 (`notes.py`) likewise change nothing but the `programmes` and `notes` fields.
@@ -54,7 +54,6 @@ HOUSE = "All house holdings"
 FUND_SCOPE = "Fund scopes need the portfolio universe"
 TOP = 25
 CYCLE = re.compile(r"\d{4}-Q[1-4]")
-# a selection change reads the log, then appends: one at a time per log file, across processes too
 
 
 def cycle_of(today: date) -> str:
