@@ -25,6 +25,7 @@ from sqlalchemy import ColumnElement, func, select, tuple_
 
 from arp.config import Settings
 from arp.core import model_registry
+from arp.db.index_state import current_parser
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings, rerank
@@ -177,6 +178,8 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
     where.append(c.doc_id.in_(req.doc_ids) if req.doc_ids is not None else c.company_id == req.company_id)
     if req.parser_versions:  # a re-parsed document keeps its old chunks: their offsets do not fit the text in hand
         where.append(tuple_(c.doc_id, c.parser_version).in_(list(req.parser_versions.items())))
+    else:  # unpinned: each document's current parser version (spec evidence-reindex, D2)
+        where.append(current_parser(c))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
     return where
@@ -695,8 +698,12 @@ def _passages(dsn: str, context_chars: int, matches: list[_Match]) -> list[Passa
 
 
 def context_window(start: int, end: int, section_start: int, section_end: int, width: int) -> tuple[int, int]:
-    """At most `width` characters around [start, end), inside the section; width the section boundary cuts off goes to the other side."""
+    """At most `width` characters around [start, end), inside the section; width the section boundary cuts off goes to the other side.
+
+    A chunk that does not lie inside its section (a section of another chunker version took the id) has no section: its window is centred on it."""
     extra = max(0, width - (end - start))
+    if start < section_start or end > section_end:
+        return max(0, start - extra // 2), end + extra - extra // 2
     lo, hi = start - extra // 2, end + extra - extra // 2
     if lo < section_start:
         lo, hi = section_start, hi + section_start - lo

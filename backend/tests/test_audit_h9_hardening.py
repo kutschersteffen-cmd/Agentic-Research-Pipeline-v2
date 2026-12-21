@@ -117,6 +117,13 @@ def test_start_up_refuses_short_tokens_but_loading_accepts_them(tmp_path):
     check_token_strength(_read_users(_users_file(tmp_path, "x" * 48)), tmp_path / "users.json")
 
 
+def test_start_up_accepts_the_test_users_file():
+    from arp.api.auth import check_token_strength, load_users
+
+    path = Path(__file__).resolve().parents[2] / "config" / "users.e2e.json"  # e2e_stack.sh and the Journeys job run local mode on it
+    check_token_strength(load_users(path), path)
+
+
 # --- B3-10: a gcloud access token is masked in traces -----------------------------------------------------------
 
 

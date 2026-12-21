@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
+from arp.db.engine import get_engine
 from arp.db.migrations import upgrade_head
-from arp.db.postgres import get_engine
 from arp.db.postgres_models import STEWARDSHIP_TABLES
 
 

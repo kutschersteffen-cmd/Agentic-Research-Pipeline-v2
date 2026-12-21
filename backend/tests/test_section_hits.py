@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from arp.config import Settings
 from arp.db import models as m
@@ -120,3 +120,18 @@ def test_two_versions_and_no_grounded_chunk_leave_no_hit(pg, tmp_path):
     _index(settings, "d1", "c1", "# Risk factors\nSome risk.\n" + REPORT, parser_version="logic=10")
     _record(pg, "d1", REPORT.index("774"), route=None)
     assert _hits(pg) == []
+
+
+def test_a_new_hit_takes_the_section_of_the_newest_cut_never_an_older_one(pg, tmp_path):  # spec evidence-reindex, AC-30
+    settings = _settings(pg, tmp_path)
+    _index(settings, "d1", "c1")  # chunker 2
+    sql = ("INSERT INTO document_sections (section_id, content_key, parser_version, chunker_version, ordinal, heading, heading_path, role, "
+           "level, kind, char_start, char_end, page_start, page_end) VALUES ('sec_old', 'key_d1', 'pv1', '1', 0, 'h', '[]'::jsonb, "
+           "'untitled', 1, 'text', 0, :end, 1, 1)")
+    chunk = ("INSERT INTO document_chunks (chunk_id, doc_id, company_id, doc_type, content_key, parser_version, chunker_version, section_id, "
+             "char_start, char_end, page, token_count, text) VALUES ('chk_old', 'd1', 'c1', '10-K', 'key_d1', 'pv1', '1', 'sec_old', 0, 5, 1, 1, 'x')")
+    with transaction(pg) as s:  # a chunker-1 section that covers the whole report
+        s.execute(text(sql), {"end": len(REPORT)})
+        s.execute(text(chunk))
+    _record(pg, "d1", REPORT.index("774"), route=None)
+    assert _hits(pg) == [("segment_revenue", DocType.ANNUAL_REPORT_10K.value, "segment information", "d1")]

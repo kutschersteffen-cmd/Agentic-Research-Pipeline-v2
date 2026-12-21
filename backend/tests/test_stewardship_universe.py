@@ -52,8 +52,8 @@ def test_a_portfolio_alert_reaches_stewardship_on_held_companies(universe, tmp_p
     assert [t["issuer_id"] for t in raised] == ["isin_DE0005190003"]
 
 
-def test_the_setting_needs_a_known_source_and_a_name(tmp_path):
-    setting = HouseUniverseSetting(tmp_path)
+def test_the_setting_needs_a_known_source_and_a_name(pg):
+    setting = HouseUniverseSetting(pg)
     assert setting.get()["source"] == "portfolio"
     with pytest.raises(ValueError):
         setting.set("benchmark", "A. Reviewer")
@@ -63,9 +63,9 @@ def test_the_setting_needs_a_known_source_and_a_name(tmp_path):
     assert setting.get()["set_by"] == "A. Reviewer"
 
 
-def test_default_source_is_portfolio(tmp_path):
-    assert HouseUniverseSetting(tmp_path).get() == {"source": "portfolio", "set_by": None, "set_at": None}
-    assert HouseUniverseSetting(tmp_path).set("sample", "A. Reviewer")["source"] == "sample"  # still selectable
+def test_default_source_is_portfolio(pg):
+    assert HouseUniverseSetting(pg).get() == {"source": "portfolio", "set_by": None, "set_at": None}
+    assert HouseUniverseSetting(pg).set("sample", "A. Reviewer")["source"] == "sample"  # still selectable
 
 
 def test_empty_portfolio_returns_note_and_no_triggers(tmp_path, monkeypatch, pg):

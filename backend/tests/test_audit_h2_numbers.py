@@ -33,7 +33,7 @@ DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title=
 def ledger_env(tmp_path, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
     app.dependency_overrides[settings_dep] = lambda: settings
-    from arp.storage.run_store import RunStore
+    from arp.db.runs import RunStore
 
     yield TestClient(app), RunStore(pg, tmp_path / "runs")
     app.dependency_overrides.pop(settings_dep, None)

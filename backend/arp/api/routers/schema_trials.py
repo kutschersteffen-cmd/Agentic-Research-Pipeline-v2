@@ -14,6 +14,7 @@ from arp.api.routers.extraction import start_extraction
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import (
     baseline_version,
@@ -24,7 +25,6 @@ from arp.extraction.schema_trials import (
     trial_sample,
 )
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
-from arp.storage.run_store import RunStore
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/extraction/schemas/{schema_id}/versions/{version}", tags=["extraction"])

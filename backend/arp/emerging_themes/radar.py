@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 from statistics import mean, pstdev
 
+from arp.db.runs import RunStore
 from arp.schemas.emerging_themes import SOURCE_CATEGORY, EmergingThemeCandidate, LineageTransition, TopicCluster
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 
 BASELINE_SCANS = 4

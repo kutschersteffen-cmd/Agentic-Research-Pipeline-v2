@@ -10,6 +10,7 @@ from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, sett
 from arp.api.dossier_deps import get_dossier_store
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.emerging_themes.pipeline import (
@@ -33,7 +34,6 @@ from arp.schemas.emerging_themes import (
     SignalHealthResponse,
 )
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 from arp.themes.dossiers import DossierStore, TaxonomyTaken

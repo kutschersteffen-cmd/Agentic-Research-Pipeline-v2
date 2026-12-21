@@ -33,17 +33,6 @@ const ALL_HREFS = [
   "#/argus/docs",
 ];
 
-const DONE_WHEN: Record<string, string> = {
-  "#/argus": "All scheduled extraction runs are healthy and open review items are resolved.",
-  "#/argus/new": "Universe mapped, filings ready, trial hits verified, and run launched to Glasbox.",
-  "#/argus/glasbox": "Every company finishes all 5 extraction stages without unresolved failures.",
-  "#/argus/review": "Every flagged value is verified against its source excerpt and approved or overridden.",
-  "#/argus/runs": "Historical runs audited and spend/completion metrics verified.",
-  "#/argus/inspector": "Model prompts, retrieval chunks, and retries inspected for accuracy.",
-  "#/argus/desk": "Research questions answered with grounded filing citations.",
-  "#/argus/docs": "Required filings parsed, cached, and ready for extraction.",
-};
-
 /** Zone 1 — Reference Prototype B (arpv2_workbench_v2.html) Left Process Pane (228px default, `.wb-list` compatible). */
 export function ArgusMeridianLeftPane({
   hash,
@@ -321,10 +310,6 @@ export function ArgusMeridianLeftPane({
         )}
       </nav>
 
-      <div className="ag-done-when">
-        <strong>Done when</strong>
-        {(here && DONE_WHEN[here]) ?? DONE_WHEN["#/argus"]}
-      </div>
     </aside>
   );
 }

@@ -7,6 +7,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.pipeline import create_discovery_run
@@ -16,7 +17,6 @@ from arp.job_runtime.jobs import enqueue_new_run
 from arp.runtime.schedulers import get_scheduler
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/discovery", tags=["discovery"])
 

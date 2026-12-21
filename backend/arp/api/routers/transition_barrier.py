@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, get_run_store, settings_dep
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.transition_barrier import (
     BarrierCriterion,
@@ -18,7 +19,6 @@ from arp.schemas.transition_barrier import (
     RegistrySource,
     StalenessReport,
 )
-from arp.storage.run_store import RunStore
 from arp.transition_barrier import store
 from arp.transition_barrier.dataset import (
     build_matrix,
@@ -34,7 +34,6 @@ from arp.transition_barrier.derivation import (
     UnknownCell,
     cell_rules,
     create_derivation_run,
-    execute_derivation_run,
 )
 from arp.transition_barrier.facts import FactRefused, UploadMeta, check_fact
 from arp.transition_barrier.ratings import Ratings
@@ -233,7 +232,8 @@ def add_choice(
     code: str, region: str, req: ChoiceRequest, user: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
 ) -> dict:
-    """For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it."""
+    """For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.
+    The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running."""
     rules, registry = _cell(code, region)
     if req.fact not in {f.id for f in rules.facts if f.type}:
         raise HTTPException(422, f"Unknown fact {req.fact}")
@@ -245,7 +245,7 @@ def add_choice(
     except FactRefused as exc:
         raise HTTPException(exc.status, exc.message) from None
     run_id = create_derivation_run(run_store, [(code, region)])
-    execute_derivation_run(run_store, run_id, settings)
+    enqueue_other(run_store, "barrier_derivation", run_id, settings)
     return {"id": choice_id, "run_id": run_id}
 
 
@@ -274,12 +274,12 @@ def start_derivation(
     req: DeriveRequest, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     """Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.
-    The run has finished when this answers."""
+    The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running."""
     try:
         run_id = create_derivation_run(run_store, [(c.code, c.region) for c in req.cells])
     except UnknownCell as exc:
         raise HTTPException(404, str(exc)) from None
-    execute_derivation_run(run_store, run_id, settings)
+    enqueue_other(run_store, "barrier_derivation", run_id, settings)
     return {"run_id": run_id}
 
 

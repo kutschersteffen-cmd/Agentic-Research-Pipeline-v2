@@ -70,10 +70,14 @@ load_users.cache_clear = lambda: (_last_good.clear(), _logged.clear())  # tests:
 
 EXAMPLE_TOKEN_PREFIX = "change-me"
 MIN_TOKEN_LENGTH = 24  # `openssl rand -hex 24` is 48
+E2E_USERS_FILE = "users.e2e.json"  # config/users.e2e.json, the test users (t_approver1, ...)
 
 
 def check_token_strength(users: dict[str, Principal], path: Path) -> None:
     """Start-up check for local mode: a short token can be guessed. (Not at load: tests and tools use short ones.)"""
+    if path.name == E2E_USERS_FILE:  # its tokens are public in the repo anyway; the browser tests and journeys sign in with them
+        logger.warning("Users file %s holds the public test tokens: never use it outside tests.", path)
+        return
     short = sorted(u.user_id for token, u in users.items() if len(token) < MIN_TOKEN_LENGTH)
     if short:
         raise NotConfigured(f"Users file {path}: the token of {', '.join(short)} is shorter than {MIN_TOKEN_LENGTH} characters; use `openssl rand -hex 24`.")

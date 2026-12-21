@@ -16,13 +16,13 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_edgar_source, get_stream_store, settings_dep
+from arp.api.deps import get_edgar_source, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import overlay, vote_lab, vote_report, vote_shadow, vote_split, vote_store, vote_workflow
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
-from arp.stewardship.config_store import PolicyStore, StreamStore, validate_voting_guidelines
+from arp.stewardship.config_store import PolicyStore, validate_voting_guidelines
 from arp.storage.portfolio_store_factory import build_portfolio_store
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
@@ -443,10 +443,9 @@ def get_meeting(meeting_id: str, settings: Settings = Depends(settings_dep)) -> 
 def evaluate_meeting(
     meeting_id: str,
     settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
     principal: Principal = Depends(require_role("analyst")),
 ) -> dict:
-    policies = PolicyStore(streams.root)
+    policies = PolicyStore(require_dsn(settings))
     version = policies.active_version(POLICY)
     positions = policies.content(POLICY, version)["positions"]
     return _run(settings, vote_store.evaluate_meeting, meeting_id, positions, version, principal.user_id, principal.role)
@@ -566,10 +565,10 @@ def get_npx_coverage(settings: Settings = Depends(settings_dep), _: Principal = 
 
 
 @router.get("/rule-check", response_model=RuleCheck)
-def get_rule_check(issue_id: str, value: float, streams: StreamStore = Depends(get_stream_store),
+def get_rule_check(issue_id: str, value: float, settings: Settings = Depends(settings_dep),
                    _: Principal = Depends(current_user)) -> dict:  # fmt: skip
     try:
-        return vote_report.rule_check(PolicyStore(streams.root).active(POLICY)["positions"], issue_id, value)
+        return vote_report.rule_check(PolicyStore(require_dsn(settings)).active(POLICY)["positions"], issue_id, value)
     except vote_report.UnknownCheck as e:
         raise HTTPException(422, str(e)) from None
 
@@ -580,13 +579,13 @@ def get_catalogue(_: Principal = Depends(current_user)) -> dict:
 
 
 @router.post("/preview", response_model=PreviewResult, response_model_by_alias=True)
-def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep), streams: StreamStore = Depends(get_stream_store),
+def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep),
                  _: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
     try:
         validate_voting_guidelines(body.content)
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, str(e)) from None
-    return _run(settings, vote_report.preview, PolicyStore(streams.root).active(POLICY)["positions"], body.content)
+    return _run(settings, vote_report.preview, PolicyStore(require_dsn(settings)).active(POLICY)["positions"], body.content)
 
 
 @router.get("/audit/events", response_model=list[AuditEvent])

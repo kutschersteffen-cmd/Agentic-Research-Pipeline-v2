@@ -19,6 +19,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -195,6 +196,16 @@ def _index_stale(settings: Settings) -> bool:
     return True
 
 
+def _link_votes() -> None:
+    """Links the pack's N-PX meetings to registry companies; prints one `ok|FAIL vote links` line."""
+    link = subprocess.run([sys.executable, "-m", "arp", "stewardship", "link-meetings", "--apply"], capture_output=True, text=True)
+    linked = re.match(r"linked (\d+) of", link.stdout)
+    if link.returncode == 0 and linked:
+        print(f"ok vote links: {linked.group(1)} meetings linked")
+    else:
+        print(f"FAIL vote links: {(link.stdout + link.stderr).strip().splitlines()[-1:]}")
+
+
 def import_pack(settings: Settings, archive: Path) -> int:
     dsn = settings.postgres_dsn
     if shutil.which("psql") is None:
@@ -226,6 +237,7 @@ def import_pack(settings: Settings, archive: Path) -> int:
         stopped = _psql(dsn, f"with u as (update runs set status = 'failed', error = '{INTERRUPTED}', updated_at = now() "
                              "where status in ('running', 'pending') returning 1) select count(*) from u")
         print(f"ok interrupted runs: {stopped} marked failed")
+        _link_votes()
         for field in manifest["folders"]:
             src, dest = pack / "folders" / field, Path(getattr(settings, field))
             for f in src.rglob("*"):
@@ -236,6 +248,9 @@ def import_pack(settings: Settings, archive: Path) -> int:
             print(f"ok folder {field}: {dest}")
         files = subprocess.run([sys.executable, "-m", "arp", "runs", "import-files", "--runs-dir", str(settings.runs_dir)], capture_output=True, text=True)
         print(f"{'ok' if files.returncode == 0 else 'FAIL'} run files: {(files.stdout + files.stderr).strip().splitlines()[-1:]}")
+        policies = subprocess.run([sys.executable, "-m", "arp", "stewardship", "import-files", "--streams-dir", str(settings.stewardship_streams_dir)], capture_output=True, text=True)
+        lines = [ln for ln in policies.stdout.splitlines() if ln.startswith("imported")] if policies.returncode == 0 else (policies.stdout + policies.stderr).strip().splitlines()
+        print(f"{'ok' if policies.returncode == 0 else 'FAIL'} stewardship files: {lines[-1:]}")
         sync = subprocess.run([sys.executable, "-m", "arp", "db", "exposures", "sync", "--all"], capture_output=True, text=True)
         print(f"{'ok' if sync.returncode == 0 else 'FAIL'} theme exposures: {(sync.stdout + sync.stderr).strip().splitlines()[-1:]}")
         for rel, sha in manifest.get("documents_from_blobs", {}).items():

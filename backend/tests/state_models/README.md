@@ -7,16 +7,20 @@ break: it is not a proof.
 
 | File | Workflow | Rules |
 |------|----------|-------|
-| `test_batch_runs.py` | batch sub-runs with cancel | B1..B6 |
+| `test_batch_runs.py` | batch sub-runs with cancel, and a lost worker whose job is queued again | B1..B7 |
 | `test_review_item.py` | review decision with a second review | R1..R7 |
 | `test_plan_steps.py` | plan steps with a review gate, run as `plan_run` jobs | P1..P7 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
-| `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete) | FW1..FW5 |
+| `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete; scale, indicators, ESMA edits) | FW1..FW8 |
 | `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_screen_rules.py` | Design Studio screen rules (draft, ratify, delete) | SR1..SR2 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
+| `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
+| `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
+| `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
+| `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
 
 ## Run
 

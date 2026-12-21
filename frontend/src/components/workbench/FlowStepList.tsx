@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { checkHref, flowHref, flowStepOf, reviewHref } from "../../lib/argusFlow";
-import { WORKSPACE_DONE_WHEN, type ScreenDotState } from "../../lib/workbenchGuidance";
+import { type ScreenDotState } from "../../lib/workbenchGuidance";
 import { DotStepper, type DotStep } from "./DotStepper";
 import { WorkspaceScreenLinks } from "./ListPane";
 
@@ -41,10 +41,6 @@ export function FlowStepList({ hash, onPick, statusDots }: { hash: string; onPic
             </div>
           }
         />
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.argus}
       </div>
     </aside>
   );

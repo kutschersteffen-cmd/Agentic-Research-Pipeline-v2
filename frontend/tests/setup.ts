@@ -1,0 +1,5 @@
+import { configure } from "@testing-library/react";
+
+// findBy*/waitFor give up after 1 s by default. On a loaded CI runner with coverage on, a lazy page's first import can take
+// longer than that, so a test that passes alone failed in the full run at ~1.06 s (ContextPanel "a run page sends the run").
+configure({ asyncUtilTimeout: 5000 });

@@ -30,6 +30,19 @@ def intake_cmd(file: Path = typer.Argument(..., exists=True, dir_okay=False), ki
         raise typer.Exit(1)
 
 
+@stewardship_app.command("import-files")
+def import_files_cmd(streams_dir: Path = typer.Option(None, "--streams-dir", help="default: the configured stewardship_streams_dir")) -> None:
+    """Copies the policy versions, activation log, outreach drafts and house universe setting that older versions kept as
+    files in the streams folder into Postgres. Rows that exist are skipped; the files stay where they are."""
+    from arp.stewardship.files_import import import_stewardship_files
+
+    settings = get_settings()
+    done = import_stewardship_files(require_dsn(settings), streams_dir or settings.stewardship_streams_dir)
+    for line in done.skipped:
+        typer.echo(line, err=True)
+    typer.echo(done.summary())
+
+
 @stewardship_app.command("seed-demo")
 def seed_demo_cmd(
     companies: int = typer.Option(400, "--companies", help="How many MSCI World companies (heaviest first)."),
@@ -53,6 +66,18 @@ def load_npx_cmd(directory: Path = typer.Argument(..., help="Folder with the N-P
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"meetings {counts['meetings']}, items {counts['items']}, decisions {counts['decisions']} created")
+
+
+@stewardship_app.command("link-meetings")
+def link_meetings_cmd(apply: bool = typer.Option(False, "--apply", help="Write the links; without it nothing is written.")) -> None:
+    """Link each N-PX meeting without a registry company to the company its ISIN, else CUSIP, names; never changes a linked one."""
+    from arp.stewardship.npx_load import link_meetings
+
+    linked, total = link_meetings(require_dsn(get_settings()), apply)
+    typer.echo(f"linked {linked} of {total} unlinked meetings")
+    typer.echo(f"unmatched {total - linked}")
+    if apply:
+        typer.echo("applied")
 
 
 @stewardship_app.command("npx-coverage")

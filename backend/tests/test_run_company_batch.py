@@ -1,11 +1,11 @@
 import asyncio
 from dataclasses import dataclass
 
+from arp.db.runs import RunStore
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus
-from arp.storage.run_store import RunStore
 
 
 @dataclass
