@@ -2,6 +2,7 @@
 (spec agent-turn-router). The routing model is scripted; the reads run against the empty test database."""
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from dataclasses import replace
@@ -10,7 +11,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from arp.agent.explorations import ExplorationStore
@@ -18,15 +19,17 @@ from arp.agent.router import TurnRouting, TurnStore
 from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_llm_client, settings_dep
 from arp.api.main import app as main_app
-from arp.api.routers import agent, plans, refine
-from arp.config import Settings
+from arp.api.routers import agent, refine
+from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
 from arp.db.engine import get_engine
 from arp.db.models import AppDocument
 from arp.db.session import transaction
+from arp.job_runtime.jobs import run_now
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.agent import catalog as cat
 from arp.platform.semantic import query_engine as qe
+from arp.runtime import job_handlers
 from tests.plan_fixtures import planned, ref, step, universe
 from tests.test_agent_explorations_pg import sandbox_service, standins  # noqa: F401  (fixtures)
 
@@ -64,8 +67,9 @@ def llm():
 @pytest.fixture
 def client(pg, standins, llm, monkeypatch):  # noqa: F811
     settings = Settings(standins_dir=standins, anthropic_api_key=None, gemini_api_key=None, sandbox_url="http://sandbox.test")
-    monkeypatch.setattr(plans, "_context", lambda: "")
-    monkeypatch.setattr(plans, "_check_sources", lambda steps: [])
+    monkeypatch.setattr(job_handlers, "current_planner_context", lambda: "")
+    monkeypatch.setattr(job_handlers, "check_sources", lambda steps: [])
+    monkeypatch.setattr(job_handlers, "build_llm_client", lambda settings: llm)  # the job builds its own client
     app = FastAPI()
     app.include_router(agent.router)
     app.dependency_overrides[agent.exploration_store] = lambda: ExplorationStore(pg)
@@ -74,11 +78,26 @@ def client(pg, standins, llm, monkeypatch):  # noqa: F811
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[get_llm_client] = lambda: llm
     app.dependency_overrides[current_user] = lambda: Principal(user_id="alice", name="alice", role="analyst")
-    return TestClient(app)
+    client = TestClient(app)
+    client.pg = pg
+    return client
+
+
+def run_agent_jobs(pg) -> None:
+    """What `arp worker run` does: runs the queued `agent_turn` jobs."""
+    with get_engine(pg).connect() as conn:
+        ids = [r[0] for r in conn.execute(text("SELECT id FROM jobs WHERE kind = 'agent_turn' AND status = 'queued' ORDER BY id"))]
+    asyncio.run(run_now(get_settings(), ids))
 
 
 def ask(client, question="q", context=None, **extra):
-    return client.post("/api/agent/turns", json={"question": question, "context": context or {"workspace": "home"}, **extra})
+    """POSTs a turn. A `code` or `plan` turn answers `running` and its job runs here; the answer is then the stored turn."""
+    res = client.post("/api/agent/turns", json={"question": question, "context": context or {"workspace": "home"}, **extra})
+    body = res.json()
+    if res.status_code != 200 or body["status"] != "running" or body["route"] not in ("code", "plan"):
+        return res
+    run_agent_jobs(client.pg)
+    return client.get(f"/api/agent/turns/{body['turn_id']}")
 
 
 def test_a_read_returns_what_the_typed_endpoint_returns(client, llm):
