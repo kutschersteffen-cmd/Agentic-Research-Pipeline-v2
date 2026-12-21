@@ -4447,8 +4447,7 @@
        "overview",
        "widget",
        "proposals",
-       "repeat_offenders",
-       "split_votes"
+       "repeat_offenders"
       ],
       "title": "View",
       "default": "overview"

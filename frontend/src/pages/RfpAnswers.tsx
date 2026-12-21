@@ -71,7 +71,6 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
   /** The number of files of a running library import; its result line stays until the next import starts. */
   const [importing, setImporting] = useState<number | null>(null);
   const [importResult, setImportResult] = useState<string | null>(null);
-  const [syncResult, setSyncResult] = useState<string | null>(null);
   const load = () => {
     api.listRfpProjects().then(setProjects, (e: Error) => setError(e.message));
     api.listRfpLibrary().then(setLibrary, (e: Error) => setError(e.message));
@@ -118,16 +117,6 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
     });
   }
 
-  function syncLibrary() {
-    setSyncResult(null);
-    void act(async () => {
-      const res = await api.syncStewardshipLibrary();
-      const line = `AM Stewardship Statement synced: ${res.inserted} added, ${res.skipped} already present (${res.total} total).`;
-      setSyncResult(line);
-      announce(line);
-    });
-  }
-
   const approver = me?.role === "approver";
   return (
     <div className="rfp-library">
@@ -171,14 +160,10 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
               <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
               <button disabled={busy}>Import past responses</button>
             </form>
-            <button type="button" className="secondary" disabled={busy} onClick={syncLibrary}>
-              Sync AM Stewardship Statement
-            </button>
           </div>
         )}
         {importing !== null && <ElapsedLine text={(seconds) => importingLine(importing, seconds)} />}
         {importResult && <p className="muted" role="status">{importResult}</p>}
-        {syncResult && <p className="muted" role="status">{syncResult}</p>}
         <div className="table-wrap">
           <table className="data-table">
             <thead><tr><th>Question</th><th>Answer</th><th>Source</th><th>Review by</th><th>Status</th><th /></tr></thead>

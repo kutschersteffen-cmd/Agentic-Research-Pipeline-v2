@@ -489,8 +489,6 @@ class PostgresStewardshipSource:
                 res = va.query_proposals(s, flt, limit=limit, offset=offset)
             elif view == "repeat_offenders":
                 res = va.query_repeat_offenders(s, flt, limit=limit)
-            elif view == "split_votes":
-                res = va.query_split_votes(s, flt, limit=limit)
             else:
                 res = {
                     "overview": va.get_overview(s, flt),

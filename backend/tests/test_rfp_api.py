@@ -397,6 +397,16 @@ def test_approve_twice_adds_one_entry(env):
     assert len(_entries()) == 1
 
 
+def test_editing_an_approved_answer_retires_its_library_entry(env):
+    project, a4 = _a4_written_by(env, "alice")
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    fixed = "No, we use derivatives only to hedge currency."
+    assert env.as_("alice").put(_url(project, a4), json={"answer": fixed}).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired")]
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired"), (fixed, "active")]
+
+
 def test_left_blank_with_text_cannot_be_approved(env):
     project, a4 = _a4_written_by(env, "alice")
     env.as_("alice").post(_url(project, a4, "/leave-blank"))
