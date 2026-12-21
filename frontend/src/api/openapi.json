@@ -58053,6 +58053,58 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/review-rules": {
+   "put": {
+    "operationId": "save_review_rules_api_argus_projects__project_id__review_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Review Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/schema": {
    "post": {
     "description": "Copies a released schema version into the project as its own schema.",
@@ -58101,6 +58153,58 @@
      }
     },
     "summary": "Copy Project Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/rules": {
+   "put": {
+    "operationId": "save_rules_api_argus_projects__project_id__schema_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RulesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Rules",
     "tags": [
      "argus"
     ]
