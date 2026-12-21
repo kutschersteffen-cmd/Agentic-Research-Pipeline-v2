@@ -266,6 +266,7 @@ def test_design_studio_whatif(walk):
 
     @w.step("try on a company")
     def _():
+        page.get_by_role("button", name="Open What-If").click()  # the What-If is a tab of the right pane
         select = page.locator("label", has_text="Try it on a company").locator("select")
         select.wait_for()
         select.select_option(index=1)

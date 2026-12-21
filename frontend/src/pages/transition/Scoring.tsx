@@ -8,7 +8,8 @@ import { useMe } from "../../lib/reviewer";
 import { FrameworkSwitch } from "./FrameworkSwitch";
 import { ScorecardBuilder } from "./ScorecardBuilder";
 import { ScoringStep } from "./frameworks/ScoringStep";
-import { TryOnCompany } from "./TryOnCompany";
+import { WhatIfPane } from "../../components/DsWhatIfPane";
+import { frameworkPath } from "../../lib/frameworkSteps";
 
 /** Screen 5 (`#/transition/scorecard?fw=<framework_id>`): the live version's components, rules and grades of the chosen
  * framework, read-only, and a try-out on one of its companies. The Scorecard Builder is `?tab=builder` (spec design-studio-part2, slice 11). */
@@ -49,11 +50,13 @@ function Scoring() {
           <p>
             Version {live.data.version}, live.{" "}
             <a href={SCORECARD_BUILDER_HREF}>Component points: Scorecard Builder</a>
+            {" · "}
+            <a href={`#${frameworkPath(chosen, 3)}`}>Rating Architecture / Synthesis Paradigm (framework step 4)</a>
             {me && me.role !== "viewer" && <> <button type="button" className="secondary" onClick={editAsNewVersion}>Edit as new version</button></>}
           </p>
           {error && <p className="error-text" role="alert">{error}</p>}
-          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked />
-          <TryOnCompany frameworkId={chosen} scoring={live.data.scoring} />
+          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked architecture={false} />
+          <WhatIfPane frameworkId={chosen} scoring={live.data.scoring} />
         </>
       )}
     </div>

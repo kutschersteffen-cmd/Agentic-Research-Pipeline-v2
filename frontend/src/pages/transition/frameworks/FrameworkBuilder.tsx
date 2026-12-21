@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { barriersApi } from "../../../lib/frameworkBarriers";
+import { FRAMEWORK_STEPS as STEPS, frameworkPath, frameworkStepIn } from "../../../lib/frameworkSteps";
 import { BLANK_FIELDS, fieldsOf, frameworksApi, templateCriteria, useSchemaChoices, type Fields, type Framework } from "../../../lib/frameworks";
 import { useMe } from "../../../lib/reviewer";
 import { BarriersStep } from "./BarriersStep";
@@ -13,11 +14,11 @@ import { SchemaStep } from "./SchemaStep";
 import { ScoringStep } from "./ScoringStep";
 import { ThemeStep } from "./ThemeStep";
 
-const STEPS = ["Theme", "Schema", "Barriers", "Scoring", "Rules", "Ratify and publish"];
 const message = (err: unknown) => (err as Error).message;
 const sameFields = (a: Fields, b: Fields) => JSON.stringify(a) === JSON.stringify(b);
 
-/** `#/transition/frameworks/<id>` (and `/new`): six steps that turn a theme into a framework, saved as one draft version. */
+/** `#/transition/frameworks/<id>[/<step>]` (and `/new`): six steps that turn a theme into a framework, saved as one draft version.
+ * The step is in the address; the left pane's stepper links to each (spec workbench-shell 3.6). */
 export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,7 +28,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
   const [version, setVersion] = useState<Framework | null>(null);
   const [fields, setFields] = useState<Fields>(BLANK_FIELDS);
   const returned = new URLSearchParams(location.search);
-  const [step, setStep] = useState(returned.has("schema") && returned.has("draft") ? 1 : 0);
+  const step = frameworkStepIn(location.pathname) ?? (returned.has("schema") && returned.has("draft") ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,7 +45,6 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     if (!frameworkId) {
       setVersion(null);
       setFields(BLANK_FIELDS);
-      setStep(0);
       return;
     }
     if (version?.framework_id === frameworkId) return;
@@ -73,7 +73,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
       }
       const base = fieldsOf(version);
       adopt(await frameworksApi.save(version, { ...base, schema_id: schema, standards: base.standards.length || !title ? base.standards : [title] }));
-      navigate(location.pathname, { replace: true });
+      navigate(frameworkPath(frameworkId, 1), { replace: true });
     });
   }, [version, location.search]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the version or the address changes
 
@@ -93,7 +93,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     if (!doc) {
       doc = await frameworksApi.create(fields);
       adopt(doc);
-      navigate(`/transition/frameworks/${doc.framework_id}`, { replace: true });
+      navigate(frameworkPath(doc.framework_id, step), { replace: true });
     } else if (!sameFields(fieldsOf(doc), fields)) {
       doc = await frameworksApi.save(doc, fields);
       adopt(doc);
@@ -114,7 +114,15 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     }
   };
 
-  const goTo = (to: number) => run(async () => { await save(); setStep(to); });
+  const goTo = (to: number) => run(async () => { const saved = await save(); navigate(frameworkPath(saved?.framework_id ?? frameworkId, to)); });
+
+  // A step picked in the left pane's stepper is a plain link: save the draft's edits when the step changes.
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    if (version && !locked && !sameFields(fieldsOf(version), fields)) void run(async () => { await save(); });
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the step changes
   const act = (what: "submit" | "ratify" | "return") => run(async () => {
     const saved = await save();
     if (!saved) return;
@@ -136,17 +144,6 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
       {!loadError && frameworkId && !version && <p className="muted" role="status">Loading the framework…</p>}
       {(version || !frameworkId) && (
         <div className="fw-builder">
-          <nav aria-label="Steps" className="fw-steps">
-            <ol>
-              {STEPS.map((label, i) => (
-                <li key={label}>
-                  <button type="button" aria-current={i === step ? "step" : undefined} disabled={busy} onClick={() => goTo(i)}>
-                    <span className="fw-n">{i + 1}</span> {label}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
           <div className="fw-step">
             {version && version.status !== "draft" && version.status !== "to_ratify" && me && me.role !== "viewer" && (
               <p className="fw-lock">
