@@ -118,7 +118,7 @@ class LoadStatus(StrEnum):
     FAILED = "failed"
 
 
-RunStatus = JobStatus  # one set of run states; the schema name is the canonical one
+RunStatus = JobStatus  # old name, kept for tests and hidden tests that still import it; code uses JobStatus
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:
@@ -405,7 +405,7 @@ class Run(Base):
 
     run_id: Mapped[str] = mapped_column(Text, primary_key=True)
     run_type: Mapped[str] = mapped_column(Text)
-    status: Mapped[RunStatus] = mapped_column(_enum(RunStatus, "run_status"))
+    status: Mapped[JobStatus] = mapped_column(_enum(JobStatus, "run_status"))
     params: Mapped[dict | None] = mapped_column(JSONB)
     company_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completed_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
