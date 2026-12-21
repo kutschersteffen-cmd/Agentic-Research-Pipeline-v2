@@ -402,7 +402,7 @@ def test_cli_stale_brings_old_documents_up_and_then_has_nothing_left(stale_regis
     lines = result.output.strip().splitlines()
     assert result.exit_code == 0, result.output
     assert lines[0] == f"vectors: {n - 1} reused, 1 embedded"
-    assert lines[1] == f"indexed 1 documents, 0 sections, {n} chunks (0 unchanged, 0 unreadable)"
+    assert lines[1] == f"indexed 1 documents, 3 sections, {n} chunks (0 unchanged, 0 unreadable)"  # its own sections now: a section belongs to one chunker
     assert chunk_versions(pg, doc_id) == {"1", "2"} and chunk_versions(pg, never_indexed) == set()
     _, last = run_index("--stale")
     assert last == "indexed 0 documents, 0 sections, 0 chunks (0 unchanged, 0 unreadable)"

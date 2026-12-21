@@ -532,6 +532,34 @@ class StwEventModel(Base):
 WATCH_TABLES = ("stw_watch_topics", "stw_evidence_suggestions")
 
 
+# House policy versions (spec run-inputs-in-postgres, slice 2). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
+POLICY_TABLES = ("stw_policy_versions", "stw_policy_activations")
+
+
+class StwPolicyVersionModel(Base):
+    __tablename__ = "stw_policy_versions"
+
+    policy_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    note: Mapped[str] = mapped_column(Text, server_default="")
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    content: Mapped[dict] = mapped_column(JSONB)
+
+
+class StwPolicyActivationModel(Base):
+    """The activation log only grows; a policy's active version is its last row."""
+
+    __tablename__ = "stw_policy_activations"
+    __table_args__ = (Index("ix_stw_policy_activations_policy_id_id", "policy_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    policy_id: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    approved_by: Mapped[str] = mapped_column(Text)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StwWatchTopicModel(Base):
     __tablename__ = "stw_watch_topics"
     __table_args__ = (_src_unique(__tablename__), Index("ix_stw_watch_topics_engagement_id", "engagement_id"))
@@ -1802,13 +1830,15 @@ class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
 class DocumentSectionModel(Base):
     __tablename__ = "document_sections"
     __table_args__ = (
-        UniqueConstraint("content_key", "parser_version", "ordinal", name="uq_document_sections_ordinal"),
+        UniqueConstraint("content_key", "parser_version", "chunker_version", "ordinal", name="uq_document_sections_ordinal"),
         CheckConstraint("kind IN ('text', 'table')", name="ck_document_sections_kind"),
     )
 
-    section_id: Mapped[str] = mapped_column(String, primary_key=True)  # sec_<content_key>_<parser_version>_<ordinal>
+    # sec_<content_key>_<parser_version>_<chunker_version>_<ordinal>; a row from before the chunker was part of the id keeps its old id
+    section_id: Mapped[str] = mapped_column(String, primary_key=True)
     content_key: Mapped[str] = mapped_column(String, nullable=False)
     parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(String, nullable=False)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     heading: Mapped[str] = mapped_column(Text, nullable=False)
     heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)
@@ -1844,6 +1874,16 @@ class DocumentChunkModel(Base):
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True))
+
+
+class DocumentIndexStateModel(Base):
+    """The parser version a document is read under when a reader does not pin one (spec evidence-reindex, D2)."""
+
+    __tablename__ = "document_index_state"
+
+    doc_id: Mapped[str] = mapped_column(String, primary_key=True)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class SectionHitModel(Base):

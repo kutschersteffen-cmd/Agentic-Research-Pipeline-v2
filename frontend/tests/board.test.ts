@@ -184,7 +184,7 @@ const read = (rel: string) => {
 test("board-diagram.html opens with the frame's Content-Security-Policy and loads a plain .ts entry (AC-55b)", () => {
   const html = read("board-diagram.html");
   const head = html.slice(html.indexOf("<head>") + 6).trimStart();
-  assert.ok(head.startsWith(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src data:" />`));
+  assert.ok(head.startsWith(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:" />`));
   assert.ok(html.includes('src="/src/boardDiagram.ts"'));
   const entry = read("src/boardDiagram.ts");
   assert.ok(!/from "react"|from "react-dom"/.test(entry));

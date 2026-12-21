@@ -8,8 +8,9 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_llm_client, get_registry, get_taxonomy_store, settings_dep
+from arp.api.inline_file import inline_headers
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
@@ -75,7 +76,7 @@ async def discover_sources(req: DiscoverSourcesRequest, settings: Settings = Dep
                                    search_unreachable=report.unreachable)
 
 
-@router.get("/sources/inspect")
+@router.get("/sources/inspect", dependencies=[Depends(require_role("analyst"))])  # it makes the server fetch any public URL
 async def inspect_source(url: str, settings: Settings = Depends(settings_dep)) -> Response:
     """Streams a user-selected source's original bytes (PDF or HTML) for
     in-app inspection -- the document as published, not the plain-text
@@ -87,7 +88,7 @@ async def inspect_source(url: str, settings: Settings = Depends(settings_dep)) -
     if result is None:
         raise HTTPException(502, f"Could not fetch source: {url}")
     content, content_type = result
-    return Response(content=content, media_type=content_type)
+    return Response(content=content, media_type=content_type, headers=inline_headers(content_type))
 
 
 class CreateTaxonomyRequest(BaseModel):

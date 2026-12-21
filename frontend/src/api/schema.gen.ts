@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Ask Threads */
+        /**
+         * List Ask Threads
+         * @description The caller's own threads.
+         */
         get: operations["list_ask_threads_api_agent_ask_threads_get"];
         put?: never;
         post?: never;
@@ -30,7 +33,7 @@ export interface paths {
         };
         /**
          * List Thread Asks
-         * @description The thread's asks, oldest first.
+         * @description The thread's asks, oldest first. A thread is its starter's: anyone else gets the not-found answer.
          */
         get: operations["list_thread_asks_api_agent_asks_get"];
         put?: never;

@@ -25,6 +25,7 @@ from sqlalchemy import ColumnElement, func, select, tuple_
 
 from arp.config import Settings
 from arp.core import model_registry
+from arp.db.index_state import current_parser
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
 from arp.retrieval import embeddings, rerank
@@ -177,6 +178,8 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
     where.append(c.doc_id.in_(req.doc_ids) if req.doc_ids is not None else c.company_id == req.company_id)
     if req.parser_versions:  # a re-parsed document keeps its old chunks: their offsets do not fit the text in hand
         where.append(tuple_(c.doc_id, c.parser_version).in_(list(req.parser_versions.items())))
+    else:  # unpinned: each document's current parser version (spec evidence-reindex, D2)
+        where.append(current_parser(c))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
     return where

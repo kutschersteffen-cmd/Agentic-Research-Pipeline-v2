@@ -136,7 +136,7 @@ class AskThread(BaseModel):
 @router.post("/asks", response_model=AgentAsk)
 async def post_agent_ask(req: AgentAskRequest, asks: AskStore = Depends(ask_store), d: AskDeps = Depends(ask_deps)) -> dict:
     """One ask, stored in its thread (a new one without `thread_id`). A failed ask is stored and answered with 200."""
-    if req.thread_id is not None and not await run_in_threadpool(asks.is_thread, req.thread_id):
+    if req.thread_id is not None and not await run_in_threadpool(asks.is_thread, req.thread_id, d.principal.user_id):
         raise HTTPException(404, THREAD_NOT_FOUND)
     history = await run_in_threadpool(asks.history, req.thread_id) if req.thread_id else []
     try:
@@ -152,16 +152,17 @@ async def post_agent_ask(req: AgentAskRequest, asks: AskStore = Depends(ask_stor
 
 
 @router.get("/asks", response_model=list[AgentAsk])
-def list_thread_asks(thread_id: str, asks: AskStore = Depends(ask_store)) -> list[dict]:
-    """The thread's asks, oldest first."""
-    if not asks.is_thread(thread_id):
+def list_thread_asks(thread_id: str, asks: AskStore = Depends(ask_store), principal: Principal = Depends(current_user)) -> list[dict]:
+    """The thread's asks, oldest first. A thread is its starter's: anyone else gets the not-found answer."""
+    if not asks.is_thread(thread_id, principal.user_id):
         raise HTTPException(404, THREAD_NOT_FOUND)
     return asks.thread(thread_id)
 
 
 @router.get("/ask-threads", response_model=list[AskThread])
-def list_ask_threads(asks: AskStore = Depends(ask_store)) -> list[dict]:
-    return asks.threads()
+def list_ask_threads(asks: AskStore = Depends(ask_store), principal: Principal = Depends(current_user)) -> list[dict]:
+    """The caller's own threads."""
+    return asks.threads(principal.user_id)
 
 
 class ExplorationRequest(BaseModel):

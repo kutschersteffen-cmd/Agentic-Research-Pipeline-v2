@@ -30,6 +30,8 @@ BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN
     )
 )
 DRIVER_LINKS, DRIVERS = "tests/state_models/test_driver_links.py", "arp/domains/rd_lab/drivers.py"
+WORKSPACE, WS_STORE = "tests/state_models/test_theme_workspace.py", "arp/domains/rd_lab/workspace_store.py"
+ARGUS_FLOW, FLOWS = "tests/state_models/test_argus_flow.py", "arp/argus/flows.py"
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 SR_RULES = "arp/domains/transition/screen_rules.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
@@ -42,6 +44,7 @@ VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
+POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -52,6 +55,7 @@ BUGS: list[dict] = [
     {"id": "B3-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "b.batch_index > j.batch_index", "test": BATCH},
     {"id": "B4-1", "file": JOB_MANAGER, "find": "if manifest.status == JobStatus.PENDING:", "replace": "if True:", "test": BATCH},
     {"id": "B5-1", "file": JOB_MANAGER, "find": "if manifest.cancel_requested:\n                manifest.status = JobStatus.CANCELLED", "replace": "if manifest.cancel_requested:\n                return", "test": BATCH},
+    {"id": "B7-1", "file": "arp/job_runtime/batches.py", "find": "            jobs.finish_run(m.run_id)  # would ever read the request", "replace": "            pass", "test": BATCH},
     {"id": "B6-1", "file": JOB_MANAGER, "find": "elif manifest.cancel_requested and manifest.completed_count + manifest.failed_count < manifest.company_count:", "replace": "elif False:", "test": BATCH},
     {"id": "J1-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status IN ('queued', 'running') AND j.kind", "test": JOBM},
     {"id": "J2-1", "file": JOBS, "find": 'if run_id is not None and "uq_jobs_active_run" in str(exc):', "replace": "if False:", "test": JOBM},
@@ -98,11 +102,26 @@ BUGS: list[dict] = [
     {"id": "F2-1", "file": VOTE_SEASON, "find": '    if row["decided_class"]:\n        raise VoteRefused(409, "Disagreement class already decided")', "replace": "", "test": SHADOW},
     {"id": "F3-1", "file": VOTE_SEASON, "find": 'authors=[row["proposed_by"]] if row else []', "replace": "authors=[]", "test": SHADOW},
     {"id": "F4-1", "file": VOTE_SEASON, "find": '"version": latest["version"] + 1 if latest else 1,', "replace": '"version": latest["version"] if latest else 1,', "test": SHADOW},
+    {"id": "TW1-1", "file": WS_STORE, "find": "return ThemeWorkspace.model_validate(raw)", "replace": 'return ThemeWorkspace.model_validate({**raw, "thesis_text": ""})', "test": WORKSPACE},
+    {"id": "TW2-1", "file": WS_STORE, "find": "if current_version != update.expected_version:", "replace": "if False:", "test": WORKSPACE},
+    {"id": "TW3-1", "file": WS_STORE, "find": "version=current_version + 1,", "replace": "version=1,", "test": WORKSPACE},
+    {"id": "TW4-1", "file": WS_STORE, "find": "raw = self._repo.get(taxonomy_id)", "replace": 'raw = self._repo.get(taxonomy_id) or self._repo.get(taxonomy_id.replace("tax_b", "tax_a"))', "test": WORKSPACE},
+    {"id": "TW5-1", "file": WS_STORE, "find": 'update.model_dump(exclude={"expected_version"})', "replace": 'update.model_dump(exclude={"expected_version", "scope_overrides"})', "test": WORKSPACE},
+    {"id": "AF1-1", "file": FLOWS, "find": '            return flow.model_dump(mode="json")\n\n        try:', "replace": '            return flow.model_dump(mode="json", exclude={"decisions"})\n\n        try:', "test": ARGUS_FLOW},
+    {"id": "AF2-1", "file": FLOWS, "find": "return not (flow.run_id or in_use)", "replace": "return not in_use", "test": ARGUS_FLOW},
+    {"id": "AF3-1", "file": FLOWS, "find": "in_use = flow.companies or flow.step > 1 if only_empty else is_starting(flow)", "replace": "in_use = False if only_empty else is_starting(flow)", "test": ARGUS_FLOW},
+    {"id": "AF4-1", "file": FLOWS, "find": "return flow.starting and datetime.now(UTC) - began < timedelta(seconds=60)", "replace": "return flow.starting", "test": ARGUS_FLOW},
+    {"id": "AF5-1", "file": FLOWS, "find": "if payload is None:\n                raise _NoSuchFlow", "replace": 'if payload is None:\n                payload = {"flow_id": key, "created_at": now_iso(), "updated_at": now_iso(), "started_by": "x", "started_by_name": "x"}', "test": ARGUS_FLOW},
+    {"id": "AF6-1", "file": FLOWS, "find": "return self._repo.delete_if(key, may_go)", "replace": "return self._repo.exists(key) and may_go(self._repo.get(key))", "test": ARGUS_FLOW},
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
     {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    return {**doc, "status": "to_ratify"', "replace": '    return {**doc, "status": "to_ratify"', "test": FRAMEWORKS},
     {"id": "FW5-1", "file": FW_RULES, "find": 'newest["version"] + 1, user.user_id, newest["project_id"])', "replace": 'newest["version"] + 1, user.user_id, "prj_other")', "test": FRAMEWORKS},
+    {"id": "FW8-1", "file": FW_RULES, "find": "if s_max <= s_min:", "replace": "if False:", "test": FRAMEWORKS},
+    {"id": "FW8-2", "file": FW_RULES, "find": "abs(mins[-1] - s_min) > 1e-6", "replace": "False", "test": FRAMEWORKS},
+    {"id": "FW7-1", "file": FW_RULES, "find": "fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}",
+     "replace": 'fields = {k: copy.deepcopy(defaults[k] if k == "indicators" else newest.get(k, defaults[k])) for k in EDITABLE}', "test": FRAMEWORKS},
     {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},
     {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
     {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
@@ -117,6 +136,9 @@ BUGS: list[dict] = [
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SR1-1", "file": SR_RULES, "find": 'return doc["status"] == "draft"', "replace": "return True", "test": SCREEN},
+    {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
+    {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
+    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
 ]
 # fmt: on
@@ -137,7 +159,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

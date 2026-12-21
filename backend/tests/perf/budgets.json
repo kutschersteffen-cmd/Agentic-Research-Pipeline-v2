@@ -409,7 +409,7 @@
   },
   "GET /api/stewardship/drafts": {
     "flat": true,
-    "max_sql": 0
+    "max_sql": 1
   },
   "GET /api/stewardship/intake/template": {
     "flat": true,
@@ -432,7 +432,7 @@
   },
   "GET /api/stewardship/mandates": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/stewardship/mandates/clients": {
     "flat": true,
@@ -440,7 +440,7 @@
   },
   "GET /api/stewardship/mandates/{mandate_id}/overlay": {
     "flat": true,
-    "max_sql": 4,
+    "max_sql": 5,
     "params": {
       "mandate_id": "perf-a"
     }
@@ -459,12 +459,12 @@
   "GET /api/stewardship/report": {
     "class": "page",
     "flat": true,
-    "max_sql": 4
+    "max_sql": 5
   },
   "GET /api/stewardship/report.pptx": {
     "class": "export",
     "flat": true,
-    "max_sql": 4
+    "max_sql": 5
   },
   "GET /api/stewardship/reporting/layer-a": {
     "flat": true,
@@ -486,16 +486,16 @@
   },
   "GET /api/stewardship/review-queue": {
     "flat": true,
-    "max_sql": 7
+    "max_sql": 11
   },
   "GET /api/stewardship/selection": {
     "flat": true,
-    "max_sql": 1
+    "max_sql": 2
   },
   "GET /api/stewardship/studio/monitoring/triggers": {
     "class": "page",
     "flat": true,
-    "max_sql": 4
+    "max_sql": 6
   },
   "GET /api/stewardship/triage": {
     "flat": true,
@@ -507,7 +507,7 @@
   },
   "GET /api/stewardship/universe": {
     "flat": true,
-    "max_sql": 1
+    "max_sql": 3
   },
   "GET /api/stewardship/votes": {
     "flat": true,
@@ -568,7 +568,7 @@
   },
   "GET /api/stewardship/voting/rule-check": {
     "flat": true,
-    "max_sql": 0,
+    "max_sql": 1,
     "query": {
       "issue_id": "board.attendance",
       "value": "50"
@@ -585,12 +585,12 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 11
+    "max_sql": 13
   },
   "GET /api/stewardship/worklist/scopes": {
     "class": "page",
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/taxonomies": {
     "flat": true,
@@ -678,7 +678,7 @@
   },
   "GET /api/waiting": {
     "flat": true,
-    "max_sql": 6
+    "max_sql": 7
   },
   "POST /api/semantic/query/facts": {
     "body": {

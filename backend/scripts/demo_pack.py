@@ -248,6 +248,9 @@ def import_pack(settings: Settings, archive: Path) -> int:
             print(f"ok folder {field}: {dest}")
         files = subprocess.run([sys.executable, "-m", "arp", "runs", "import-files", "--runs-dir", str(settings.runs_dir)], capture_output=True, text=True)
         print(f"{'ok' if files.returncode == 0 else 'FAIL'} run files: {(files.stdout + files.stderr).strip().splitlines()[-1:]}")
+        policies = subprocess.run([sys.executable, "-m", "arp", "stewardship", "import-files", "--streams-dir", str(settings.stewardship_streams_dir)], capture_output=True, text=True)
+        lines = [ln for ln in policies.stdout.splitlines() if ln.startswith("imported")] if policies.returncode == 0 else (policies.stdout + policies.stderr).strip().splitlines()
+        print(f"{'ok' if policies.returncode == 0 else 'FAIL'} stewardship files: {lines[-1:]}")
         sync = subprocess.run([sys.executable, "-m", "arp", "db", "exposures", "sync", "--all"], capture_output=True, text=True)
         print(f"{'ok' if sync.returncode == 0 else 'FAIL'} theme exposures: {(sync.stdout + sync.stderr).strip().splitlines()[-1:]}")
         for rel, sha in manifest.get("documents_from_blobs", {}).items():

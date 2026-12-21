@@ -36,6 +36,12 @@ PR merges, not who may merge it.
 Branch off `main` when starting work. If a branch was created from anything else, merge
 `origin/main` into it before opening the PR so the diff shows only the intended change.
 
+A PR does not have to be up to date with `main` to merge, except one that adds or changes a file under
+`backend/migrations/versions/`: the `Backend (lint + tests)` check fails it (step "Migration PRs contain main",
+`.github/scripts/migration_sync.py`) while `origin/main` is not in its history, so two migrations never land side by
+side as two Alembic heads. The result is as of the run: after `main` moves, merge `origin/main` into the branch, or
+re-run the job, and read it again before merging. The `Main` ruleset's "Require branches to be up to date" stays off.
+
 ## Plugins
 
 `.claude/settings.json` enables seven plugins: ponytail, ui-ux-pro-max, impeccable, i-have-adhd,
@@ -201,6 +207,7 @@ Rules:
   then `cd frontend && npm run gen:api`, fix the type errors `tsc -b` reports, and commit both generated files.
   A new `request<T>()` against an endpoint with a response model gets a line in `frontend/src/api/contract.ts`
   (the file has about 36 lines for about 318 calls, so older calls are not covered; don't use that as a reason to skip it).
+- User journeys on the demo pack (CI job "Journeys (demo pack)", not required yet): `.claude/skills/verify/features/README.md`.
 - Browser flow (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
   `e2e_stack.sh down` when done. CI runs it as the "E2E (browser)" job.
