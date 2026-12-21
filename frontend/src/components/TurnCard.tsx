@@ -199,10 +199,11 @@ function ReadResult({ result, csvName, turn }: { result: unknown; csvName: strin
   const votes = turn?.capability === "query_votes";
   const head = (
     <>
-      {turn && <Narrative turn={turn} />}
       {votes && <VoteScope found={found} />}
+      {turn && <Narrative turn={turn} />}
     </>
   );
+  const hasNarrative = typeof turn?.narrative === "string" && turn.narrative.trim() !== "";
   const tiles = votes ? <VoteTiles found={found} /> : <SummaryStrip found={found} />;
   if (typeof found.answer_text === "string") {
     return (
@@ -210,7 +211,7 @@ function ReadResult({ result, csvName, turn }: { result: unknown; csvName: strin
         {head}
         {tiles}
         <Warnings found={found} />
-        <RichText text={found.answer_text} />
+        {!hasNarrative && <RichText text={found.answer_text} />}
         <ComplianceFootnote found={found} />
       </>
     );

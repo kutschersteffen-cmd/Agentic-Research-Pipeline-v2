@@ -57,7 +57,7 @@ def prompts(question: str, result: dict[str, Any]) -> tuple[str, str]:
     system = (
         f"You write a short executive summary of a proxy-voting result, in {lang}. Use only the result you are given. "
         f"Write Markdown with these `##` headings, in this order: {headings}. Write dates as YYYY-MM-DD. "
-        "Take percentages from the `_pct` fields. Copy every number exactly as it appears in the result; never compute a new one. "
+        "Take percentages from the `_pct` fields. Copy every number exactly as it appears in the result, with a decimal point and no thousands separator; never compute a new one. "
         f"{trend}"
     )
     shown = {k: (v[:MAX_ROWS] if k == "rows" and isinstance(v, list) else v) for k, v in result.items() if k != "provenance"}

@@ -51,6 +51,7 @@
 .ask-new:hover { background: var(--arp-hover); }
 
 .ask-md { display: flex; flex-direction: column; gap: 6px; }
+.ask-md .ask-answer { font-size: 13px; font-weight: 400; }
 .ask-md-h { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--text); }
 .ask-md-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .ask-code-result { display: flex; flex-direction: column; gap: 10px; }

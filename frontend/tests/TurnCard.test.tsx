@@ -209,6 +209,16 @@ describe("proxy-vote answers (spec ask-voting-answers)", () => {
     expect(container.querySelectorAll(".ask-warning")).toHaveLength(2);
   });
 
+  it("puts the scope line before the narrative and hides the fixed brief text when there is a narrative", () => {
+    const { container } = vote(votes({ answer_text: "Fixed English brief text." }, { companies: [{ query: "Tesla", matched_issuers: ["Tesla, Inc."], meetings: 1 }] }), { narrative: "## Bottom line\nText.", narrative_unverified: [] });
+    const scope = screen.getByText(/^Scope:/);
+    expect(scope.compareDocumentPosition(screen.getByText("Bottom line")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).not.toContain("Fixed English brief text.");
+    cleanup();
+    vote(votes({ answer_text: "Fixed English brief text." }));
+    expect(screen.getByText("Fixed English brief text.")).toBeTruthy();
+  });
+
   it("flags figures the narrative states but the result lacks", () => {
     vote(votes(), { narrative: "12345 votes.", narrative_unverified: [12345] });
     expect(screen.getByText("Check figures: 12345")).toBeTruthy();

@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
+# `43,75` (one or two digits after a comma) is a German decimal; three digits after it are a thousands group.
 # A minus is a sign only when no word character comes before it ("2019-2023" is a range); a number that follows a
 # letter is part of a name ("CO2e", "Q3"). A scale word after the number multiplies it.
 _NUMBER = re.compile(
-    r"(?<![A-Za-z])(?:(?<!\w)-)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+    r"(?<![A-Za-z])(?:(?<!\w)-)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?!\d)|\d+(?:\.\d+)?)"
     r"(?:\s*(?P<scale>trillion|billion|million|thousand|tn|bn|mn)\b)?", re.IGNORECASE)
 _SCALES = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
 
@@ -42,7 +43,8 @@ def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     for match in _NUMBER.finditer(_ISO_DATE.sub(" ", narrative or "")):
         scale = match.group("scale")
         token = match.group()[: match.start("scale") - match.start()] if scale else match.group()
-        token = token.strip().replace(",", "")
+        token = token.strip()
+        token = token.replace(",", ".") if re.fullmatch(r"-?\d+,\d{1,2}", token) else token.replace(",", "")
         n = float(token)
         if scale:
             n *= _SCALES[scale.lower()]
