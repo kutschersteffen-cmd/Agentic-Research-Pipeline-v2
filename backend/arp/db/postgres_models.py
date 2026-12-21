@@ -1217,7 +1217,7 @@ class VoteProviderRecommendationModel(Base):
 
 
 class VdsFundModel(Base):
-    """DWS Investment GmbH ISS VDS fund registry (customerID=4585)."""
+    """ISS VDS fund registry. `customer_id` is the ISS customer id of the export (ARP_VDS_CUSTOMER_ID)."""
 
     __tablename__ = "vds_funds"
 
@@ -1225,11 +1225,11 @@ class VdsFundModel(Base):
     fund_name: Mapped[str] = mapped_column(Text, nullable=False)
     fund_family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fund_family_name: Mapped[str | None] = _text()
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class VdsMeetingModel(Base):
-    """Deduplicated shareholder meeting from DWS Investment GmbH ISS VDS (2023-2026)."""
+    """Deduplicated shareholder meeting from ISS VDS (2023-2026)."""
 
     __tablename__ = "vds_meetings"
     __table_args__ = (
@@ -1251,11 +1251,11 @@ class VdsMeetingModel(Base):
     meeting_type: Mapped[str | None] = _text()
     voting_policy: Mapped[str | None] = _text()
     fund_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
+    customer_id: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class VdsMeetingFundModel(Base):
-    """Many-to-many link between a VDS meeting and each participating DWS fund."""
+    """Many-to-many link between a VDS meeting and each participating fund."""
 
     __tablename__ = "vds_meeting_funds"
     __table_args__ = (Index("ix_vds_meeting_funds_fund_id", "fund_id"),)
@@ -1266,13 +1266,13 @@ class VdsMeetingFundModel(Base):
 
 
 class VdsBallotItemModel(Base):
-    """Proposal-level vote decision and DWS policy-clause rationale from ISS VDS."""
+    """Proposal-level vote decision and policy-clause rationale from ISS VDS."""
 
     __tablename__ = "vds_ballot_items"
     __table_args__ = (
         Index("ix_vds_ballot_items_meeting_id", "meeting_id"),
         Index("ix_vds_ballot_items_year", "year"),
-        Index("ix_vds_ballot_items_vote", "dws_vote"),
+        Index("ix_vds_ballot_items_vote", "house_vote"),
         Index("ix_vds_ballot_items_clause", "policy_clause"),
         Index("ix_vds_ballot_items_against", "voted_against_mgmt"),
         Index("ix_vds_ballot_items_esg", "esg_pillar"),
@@ -1286,7 +1286,7 @@ class VdsBallotItemModel(Base):
     item_number: Mapped[str | None] = _text()
     proposal_text: Mapped[str] = mapped_column(Text, nullable=False)
     mgmt_rec: Mapped[str | None] = _text()
-    dws_vote: Mapped[str | None] = _text()
+    house_vote: Mapped[str | None] = _text()
     voted_against_mgmt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     esg_pillar: Mapped[str] = mapped_column(Text, nullable=False, default="G")
     sponsor: Mapped[str] = mapped_column(Text, nullable=False, default="Management")

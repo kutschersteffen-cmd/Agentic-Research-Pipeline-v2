@@ -25,23 +25,23 @@ export function SplitVoteDetector({
       <header className="vs-card-head">
         <div className="vs-card-title">
           <h3>
-            Cross-Entity Split-Vote Detector
+            Split-Vote Detector
             <span className="vs-cnt">{dateRange}{data ? ` · ${data.split_count} split resolutions` : ""}</span>
           </h3>
           <p>
-            Resolutions where DWS legal entities cast different votes on the same ballot item · click a row to inspect entity breakdown
+            Resolutions where legal entities cast different votes on the same ballot item · click a row to inspect entity breakdown
           </p>
         </div>
         {data && (
           <div className="vs-card-actions" style={{ gap: 14 }}>
             <span className="vs-mono" style={{ fontSize: 12, color: alignPct >= 98 ? C_GREEN : C_VIOLET, fontWeight: 700 }}>
-              Cross-Entity Alignment: {alignPct.toFixed(1)}% ({data.total_resolutions_checked.toLocaleString("en-US")} checked)
+              Alignment: {alignPct.toFixed(1)}% ({data.total_resolutions_checked.toLocaleString("en-US")} checked)
             </span>
           </div>
         )}
       </header>
       <div className="vs-card-body" style={{ minHeight: 150 }}>
-        {loading && <p className="vs-muted">Checking cross-entity ballot alignment across DWS legal entities…</p>}
+        {loading && <p className="vs-muted">Checking cross-entity ballot alignment across legal entities…</p>}
         {!loading && items.length === 0 && (
           <p className="vs-muted">
             100% cross-entity voting alignment under the active filter scope — no split-vote resolutions detected.

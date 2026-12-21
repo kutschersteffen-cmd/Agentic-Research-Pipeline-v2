@@ -88,7 +88,7 @@ export function RegionalBenchmark({
           <header className="vs-card-head">
             <div className="vs-card-title">
               <h3>New &amp; Emerging Stewardship Topics<span className="vs-cnt">{dateRange}</span></h3>
-              <p>Multi-year surge, DWS support &amp; regional hotspot · click a topic to inspect matching proposals</p>
+              <p>Multi-year surge, support &amp; regional hotspot · click a topic to inspect matching proposals</p>
             </div>
           </header>
           <div className="vs-card-body">
@@ -250,7 +250,7 @@ export function RegionalBenchmark({
         <header className="vs-card-head">
           <div className="vs-card-title">
             <h3>New &amp; Emerging Stewardship Topics<span className="vs-cnt">{dateRange} · {topics.length}</span></h3>
-            <p>Rising governance &amp; E&amp;S themes, DWS FOR support &amp; hotspots · click a topic to drill into Proposal Categories</p>
+            <p>Rising governance &amp; E&amp;S themes, FOR support &amp; hotspots · click a topic to drill into Proposal Categories</p>
           </div>
         </header>
         <div className="vs-card-body">

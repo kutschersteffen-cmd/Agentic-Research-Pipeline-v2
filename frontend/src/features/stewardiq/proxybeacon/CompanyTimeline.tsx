@@ -10,7 +10,7 @@ const C_AMBER = "#C98A2E";
 
 type AgendaFilter = "all" | "against" | "repeat_item" | "repeat_reason";
 
-const DWS_GUIDELINE_TITLES: Record<string, string> = {
+const GUIDELINE_TITLES: Record<string, string> = {
   "1.1.1.b": "Climate Risk Board Accountability",
   "1.1.3": "Annual Board Elections (Declassified Board)",
   "1.1.5": "Separation of Chair and CEO Roles",
@@ -115,7 +115,7 @@ export function CompanyTimeline({
           const rk = `reason:${item.policy_clause}`;
           const list = byReason.get(rk) ?? [];
           if (!list.some((x) => x.year === ev.year)) {
-            const glTitle = DWS_GUIDELINE_TITLES[item.policy_clause] ?? "DWS Corporate Governance Guideline";
+            const glTitle = GUIDELINE_TITLES[item.policy_clause] ?? "Corporate Governance Guideline";
             list.push({
               year: ev.year,
               key: domKey,
@@ -215,8 +215,8 @@ export function CompanyTimeline({
                 <td className="vs-mono">{ev.meeting_date}</td>
                 <td className="vs-mono">{item.item_number}</td>
                 <td>{item.proposal_text}</td>
-                <td className="vs-mono" style={{ color: voteColor(item.dws_vote ?? ""), fontWeight: 600 }}>
-                  {item.dws_vote || "—"}
+                <td className="vs-mono" style={{ color: voteColor(item.house_vote ?? ""), fontWeight: 600 }}>
+                  {item.house_vote || "—"}
                 </td>
                 <td className="vs-mono">
                   {(item.repeat_reason_years?.length ?? 0) >= 2
@@ -316,7 +316,7 @@ export function CompanyTimeline({
                         setHoveredLine(null);
                         onSelectGuideline?.({
                           clause: c.clause,
-                          title: DWS_GUIDELINE_TITLES[c.clause] ?? c.label,
+                          title: GUIDELINE_TITLES[c.clause] ?? c.label,
                           topic: c.topic,
                           kind: c.kind,
                           years: c.years,
@@ -415,8 +415,8 @@ export function CompanyTimeline({
                         >
                           <div className="vs-ag-top">
                             <span className="vs-mono vs-muted">#{item.item_number || idx + 1}</span>
-                            <span className="vs-ag-vote vs-mono" style={{ color: voteColor(item.dws_vote ?? "") }}>
-                              {item.dws_vote || "—"}
+                            <span className="vs-ag-vote vs-mono" style={{ color: voteColor(item.house_vote ?? "") }}>
+                              {item.house_vote || "—"}
                             </span>
                           </div>
                           <div className="vs-ag-title">{item.proposal_text}</div>

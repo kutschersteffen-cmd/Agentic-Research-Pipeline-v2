@@ -118,11 +118,11 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
     });
   }
 
-  function syncDwsLibrary() {
+  function syncLibrary() {
     setSyncResult(null);
     void act(async () => {
-      const res = await api.syncDwsStewardshipLibrary();
-      const line = `DWS Stewardship Statement synced: ${res.inserted} added, ${res.skipped} already present (${res.total} total).`;
+      const res = await api.syncStewardshipLibrary();
+      const line = `AM Stewardship Statement synced: ${res.inserted} added, ${res.skipped} already present (${res.total} total).`;
       setSyncResult(line);
       announce(line);
     });
@@ -171,8 +171,8 @@ function Library({ onOpen, onCreated }: { onOpen: (id: number) => void; onCreate
               <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
               <button disabled={busy}>Import past responses</button>
             </form>
-            <button type="button" className="secondary" disabled={busy} onClick={syncDwsLibrary}>
-              Sync DWS Stewardship Statement
+            <button type="button" className="secondary" disabled={busy} onClick={syncLibrary}>
+              Sync AM Stewardship Statement
             </button>
           </div>
         )}

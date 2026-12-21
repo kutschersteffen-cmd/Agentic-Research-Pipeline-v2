@@ -55,9 +55,9 @@ const RULES: readonly Rule[] = [
     ruleId: "group_independence_conflict",
     category: "Group Independence / Conflict of Interest",
     severity: "BLOCK",
-    pattern: /\b(voted\s+in\s+line\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|aligned\s+(?:our\s+vote|voting)\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|supported\s+our\s+parent\s+(?:bank|company|group)|voted\s+on\s+DWS\s+shares)\b/gi,
-    reason: "Conflicts with DWS voting independence and conflict-of-interest walls.",
-    suggestion: "State that DWS exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
+    pattern: /\b(voted\s+in\s+line\s+with\s+our\s+parent|aligned\s+(?:our\s+vote|voting)\s+with\s+our\s+parent|supported\s+our\s+parent\s+(?:bank|company|group)|voted\s+on\s+(?:our\s+)?parent(?:'s)?\s+shares)\b/gi,
+    reason: "Conflicts with voting independence and conflict-of-interest walls.",
+    suggestion: "State that the firm exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
   },
   {
     ruleId: "guarantee_or_absolute",

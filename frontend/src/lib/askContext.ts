@@ -92,7 +92,7 @@ const WORKSPACE_SUGGESTIONS: Record<TurnContext["workspace"], string[]> = {
 export function suggestionsFor(page: AskPage): string[] {
   if (page.context.document?.kind === "rfp") {
     return [
-      "Summarize our DWS Stewardship Policy stance and verified external voting counts for this RFP",
+      "Summarize our AM Stewardship Policy stance and verified external voting counts for this RFP",
       "Which VOICE-eligible engagements are approved for external client reporting?",
     ];
   }

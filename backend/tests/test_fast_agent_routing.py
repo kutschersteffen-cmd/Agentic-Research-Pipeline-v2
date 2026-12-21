@@ -39,7 +39,7 @@ def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
     assert try_fast_route("How have we voted against management in 2025?", {}, None, []) is None
 
     # Pure policy -> query_stewardship_policy
-    r4 = try_fast_route("What is our DWS stewardship policy on dual-class shares?", {}, None, [])
+    r4 = try_fast_route("What is our stewardship policy on dual-class shares?", {}, None, [])
     assert r4 is not None and r4.capability == "query_stewardship_policy"
 
     # Pure engagements -> query_stewardship
@@ -75,7 +75,7 @@ def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
             return {
                 "programmes": [{"id": "gov"}],
                 "expectations": [{"title": "One share one vote", "description": "Oppose dual-class structures."}],
-                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "DWS generally opposes unequal voting rights."}],
+                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "AM generally opposes unequal voting rights."}],
                 "document_passages": [],
             }
 
@@ -189,9 +189,9 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
     # 1. Analytical voting questions must NOT be hijacked by try_fast_route into legacy query_votes
     analytical_qs = [
         "In how far was board independence a trigger for votes against Big Tech?",
-        "Which companies did DWS vote against 3+ years in a row for the same guideline?",
-        "Did DWS Investment GmbH and DWS Investment S.A. ever vote differently on the same resolution?",
-        "How does DWS dissent in Europe compare against peer median and emerging topics?",
+        "Which companies did our vote against 3+ years in a row for the same guideline?",
+        "Did Alpha Asset Management and Beta Funds S.A. ever vote differently on the same resolution?",
+        "How does our dissent in Europe compare against peer median and emerging topics?",
         "Which funds hold equity positions in Siemens and what is its voting timeline?",
     ]
     for q in analytical_qs:

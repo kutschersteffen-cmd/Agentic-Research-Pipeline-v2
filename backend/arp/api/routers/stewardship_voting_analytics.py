@@ -1,8 +1,7 @@
 """StewardIQ Institutional Voting Analytics & Dashboard Studio API routes
 (spec stewardiq-voting-studio).
 
-Mounted under `/api/stewardship/voting/analytics/*`. Backed exclusively by DWS Investment GmbH
-ISS VDS Postgres tables (`vds_funds`, `vds_meetings`, `vds_meeting_funds`, `vds_ballot_items`)
+Mounted under `/api/stewardship/voting/analytics/*`. Backed exclusively by the ISS VDS Postgres tables (`vds_funds`, `vds_meetings`, `vds_meeting_funds`, `vds_ballot_items`)
 and Postgres JSONB custom dashboard persistence (`app_documents`).
 """
 
@@ -41,7 +40,7 @@ class FilterPayload(BaseModel):
     esg_pillars: list[str] = Field(default_factory=list)
     sponsors: list[str] = Field(default_factory=list)
     proposal_categories: list[str] = Field(default_factory=list)
-    dws_votes: list[str] = Field(default_factory=list)
+    house_votes: list[str] = Field(default_factory=list)
     policy_clauses: list[str] = Field(default_factory=list)
     against_only: bool = False
     search: str | None = None
@@ -57,7 +56,7 @@ class FilterOptionsOut(BaseModel):
     fund_families: list[str]
     funds: list[FundOptionOut] = Field(default_factory=list)
     proposal_categories: list[str] = Field(default_factory=list)
-    dws_votes: list[str]
+    house_votes: list[str]
     policy_clauses: list[str]
 
 
@@ -117,7 +116,7 @@ class ProposalRowOut(BaseModel):
     item_number: str
     proposal_text: str
     mgmt_rec: str
-    dws_vote: str
+    house_vote: str
     voted_against_mgmt: bool
     esg_pillar: str = "G"
     sponsor: str = "Management"
@@ -225,9 +224,9 @@ def _resolve_filter(dsn: str, body: FilterPayload) -> vds_analytics.VotingFilter
     raw = body.model_dump()
     if body.fund_group_id:
         grp = vds_dashboards.get_fund_group(dsn, body.fund_group_id)
-        if grp is not None:
-            merged = sorted({*raw.get("fund_ids", []), *grp.get("fund_ids", [])})
-            raw["fund_ids"] = merged
+        if grp is None:
+            raise HTTPException(status_code=404, detail=f"Fund group '{body.fund_group_id}' not found")
+        raw["fund_ids"] = sorted({*raw.get("fund_ids", []), *grp.get("fund_ids", [])})
     return vds_analytics.VotingFilter.from_dict(raw)
 
 
@@ -276,7 +275,7 @@ def post_widget_query(
 class TimelineDissentOut(BaseModel):
     item_number: str = ""
     proposal_text: str
-    dws_vote: str = ""
+    house_vote: str = ""
     mgmt_rec: str = ""
     voted_against_mgmt: bool = False
     esg_pillar: str = "G"

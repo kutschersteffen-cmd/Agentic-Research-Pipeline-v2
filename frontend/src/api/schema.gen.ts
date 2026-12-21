@@ -6553,7 +6553,7 @@ export interface paths {
         put?: never;
         /**
          * Sync Stewardship Library
-         * @description Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).
+         * @description Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).
          */
         post: operations["sync_stewardship_library_api_rfp_library_sync_stewardship_post"];
         delete?: never;
@@ -7627,7 +7627,7 @@ export interface paths {
         put?: never;
         /**
          * Query Vds Benchmarks
-         * @description ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.
+         * @description ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics.
          */
         post: operations["query_vds_benchmarks"];
         delete?: never;
@@ -19090,12 +19090,12 @@ export interface components {
             company_baskets?: string[];
             /** Countries */
             countries: string[];
-            /** Dws Votes */
-            dws_votes: string[];
             /** Fund Families */
             fund_families: string[];
             /** Funds */
             funds?: components["schemas"]["FundOptionOut"][];
+            /** House Votes */
+            house_votes: string[];
             /** Meeting Types */
             meeting_types: string[];
             /** Policy Clauses */
@@ -19120,8 +19120,6 @@ export interface components {
             company_basket?: string | null;
             /** Countries */
             countries?: string[];
-            /** Dws Votes */
-            dws_votes?: string[];
             /** Esg Pillars */
             esg_pillars?: string[];
             /** Fund Families */
@@ -19130,6 +19128,8 @@ export interface components {
             fund_group_id?: string | null;
             /** Fund Ids */
             fund_ids?: number[];
+            /** House Votes */
+            house_votes?: string[];
             /** Meeting Types */
             meeting_types?: string[];
             /** Policy Clauses */
@@ -23645,13 +23645,13 @@ export interface components {
             company_name: string;
             /** Country */
             country: string;
-            /** Dws Vote */
-            dws_vote: string;
             /**
              * Esg Pillar
              * @default G
              */
             esg_pillar: string;
+            /** House Vote */
+            house_vote: string;
             /** Id */
             id: number;
             /** Item Number */
@@ -24279,7 +24279,7 @@ export interface components {
         };
         /**
          * QueryVdsVotingRequest
-         * @description ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).
+         * @description ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record).
          */
         QueryVdsVotingRequest: {
             /**
@@ -24298,14 +24298,14 @@ export interface components {
              * @default year
              */
             dimension: string;
-            /** Dws Votes */
-            dws_votes?: string[];
             /** Esg Pillars */
             esg_pillars?: string[];
             /** Fund Families */
             fund_families?: string[];
             /** Fund Ids */
             fund_ids?: number[];
+            /** House Votes */
+            house_votes?: string[];
             /**
              * Limit
              * @default 50
@@ -29382,15 +29382,15 @@ export interface components {
         /** TimelineDissentOut */
         TimelineDissentOut: {
             /**
-             * Dws Vote
-             * @default
-             */
-            dws_vote: string;
-            /**
              * Esg Pillar
              * @default G
              */
             esg_pillar: string;
+            /**
+             * House Vote
+             * @default
+             */
+            house_vote: string;
             /**
              * Item Number
              * @default
@@ -31151,7 +31151,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "dws_vote" | "policy_clause" | "company_name" | "voting_policy";
+            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "house_vote" | "policy_clause" | "company_name" | "voting_policy";
             filters?: components["schemas"]["FilterPayload"];
             /**
              * Limit
@@ -31199,7 +31199,7 @@ export interface components {
              * Dimension
              * @enum {string}
              */
-            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "dws_vote" | "policy_clause" | "company_name" | "voting_policy";
+            dimension: "year" | "month" | "country" | "meeting_type" | "fund_family" | "fund_name" | "esg_pillar" | "sponsor" | "proposal_category" | "house_vote" | "policy_clause" | "company_name" | "voting_policy";
             /**
              * Limit
              * @default 12

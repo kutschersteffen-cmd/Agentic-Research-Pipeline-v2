@@ -176,7 +176,7 @@ def query_vds_voting(
 def query_vds_benchmarks(
     req: qe.QueryVdsBenchmarksRequest, user: Principal = Depends(current_user),
 ) -> qe.QueryVdsBenchmarksResponse:
-    """ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics."""
+    """ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics."""
     return _run(qe.query_vds_benchmarks, req, user)
 
 
