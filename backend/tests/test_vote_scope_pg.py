@@ -208,7 +208,8 @@ def test_router_sends_vote_questions_to_the_model_and_names_today():
         assert try_fast_route(q, {"workspace": "stewardiq"}, None, []) is None
     assert try_fast_route("What is our FIR VOICE ledger for RWE?", {}, None, []).reason.startswith("Fast-path")
     assert try_fast_route("What is our house stance on climate?", {}, None, []).capability == "query_stewardship_policy"
-    assert try_fast_route("Show our engagements with BASF", {}, None, []).capability == "query_stewardship"
+    assert try_fast_route("Show our engagements with BASF", {}, None, []) is None  # no company in the context: the model reads the name
+    assert try_fast_route("Show our engagements", {"company_id": "c1"}, None, []).capability == "query_stewardship"
     assert f"Today: {datetime.now(UTC).date().isoformat()}" in user_prompt("q", {}, []).splitlines()
 
 

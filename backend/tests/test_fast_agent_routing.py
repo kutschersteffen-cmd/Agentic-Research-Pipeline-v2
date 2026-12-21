@@ -43,8 +43,10 @@ def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
     assert r4 is not None and r4.capability == "query_stewardship_policy"
 
     # Pure engagements -> query_stewardship
-    r5 = try_fast_route("Which companies had engagement milestones this year?", {}, None, [])
+    r5 = try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, [])
     assert r5 is not None and r5.capability == "query_stewardship"
+    # without a company in the context the question goes to the router model (spec agent-reads-by-name item 4)
+    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
 
     # Skips fast-path when history or edit document is present, or unrelated question
     assert try_fast_route("How have we voted?", {}, None, ["Q: earlier -> read: earlier"]) is None
@@ -244,4 +246,5 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
 def test_milestone_or_engaged_alone_is_not_a_stewardship_question() -> None:  # B2-C07
     assert try_fast_route("What milestone did Shell set for its 2030 net zero target?", {}, None, []) is None
     assert try_fast_route("How engaged is the board of Siemens on climate oversight?", {}, None, []) is None
-    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []).capability == "query_stewardship"
+    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
+    assert try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, []).capability == "query_stewardship"

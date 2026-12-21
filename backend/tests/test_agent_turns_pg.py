@@ -110,13 +110,14 @@ def test_a_read_returns_what_the_typed_endpoint_returns(client, llm):
 
 
 def test_the_context_company_and_the_trust_floor_fill_the_arguments(client, llm, monkeypatch):
+    c1, x = "5e0c7f3a-0000-4000-8000-000000000001", "ISIN:DE0000000001"
     seen = []
     facts = next(c for c in cat.catalog() if c.id == "query_facts")
     monkeypatch.setitem(cat._CATALOG, "query_facts", replace(facts, handler=lambda req, who: seen.append(req.model_dump()) or {}))
-    llm.routings = [routing(capability="query_facts", args=FACTS), routing(capability="query_facts", args={**FACTS, "company_ids": ["X"]})]
-    ask(client, context={"workspace": "argus", "company_id": "C1"}, trust_floor="published")
-    ask(client, context={"workspace": "argus", "company_id": "C1"})
-    assert [(s["company_ids"], s["trust_floor"]) for s in seen] == [(["C1"], "published"), (["X"], "accepted")]
+    llm.routings = [routing(capability="query_facts", args=FACTS), routing(capability="query_facts", args={**FACTS, "company_ids": [x]})]
+    ask(client, context={"workspace": "argus", "company_id": c1}, trust_floor="published")
+    ask(client, context={"workspace": "argus", "company_id": c1})
+    assert [(s["company_ids"], s["trust_floor"]) for s in seen] == [([c1], "published"), ([x], "accepted")]
 
 
 @pytest.mark.parametrize("capability, error", [
@@ -406,7 +407,7 @@ def test_an_argus_universe_id_in_the_context_reaches_the_read_as_the_company_uui
 def test_an_unknown_universe_id_still_fails_the_read(client, llm):  # AC-34
     llm.routings = [routing(capability="query_facts", args=FACTS)]
     turn = ask(client, context={"workspace": "argus", "company_id": "NOPE"}).json()
-    assert turn["status"] == "failed" and "Pass a canonical company UUID or typed ID" in turn["error"]
+    assert turn["status"] == "failed" and turn["error"] == 'No company matches "NOPE".'
 
 
 def test_the_desk_scope_keeps_the_universe_id(client, llm, pg, monkeypatch):  # AC-35
@@ -433,11 +434,33 @@ def test_the_stored_turn_keeps_the_universe_id(client, llm, pg, monkeypatch):  #
     assert body["context"]["company_id"] == "RWE"
 
 
-def test_company_ids_the_model_wrote_are_not_translated(client, llm, pg):  # AC-37
-    _company_with_universe_alias(pg)
+def test_company_names_the_model_wrote_resolve(client, llm, pg, monkeypatch):  # AC-37, agent-reads-by-name AC-6
+    uuid_ = _company_with_universe_alias(pg)
+    seen = _capture_facts(monkeypatch)
     llm.routings = [routing(capability="query_facts", args={**FACTS, "company_ids": ["RWE"]})]
-    turn = ask(client, context={"workspace": "argus", "company_id": "RWE"}).json()
-    assert turn["status"] == "failed" and "Pass a canonical company UUID or typed ID" in turn["error"]
+    turn = ask(client, context={"workspace": "home"}).json()
+    assert turn["status"] == "done" and [s["company_ids"] for s in seen] == [[uuid_]]
+
+
+def test_names_that_match_nothing_fail_the_turn_with_the_reason(client, llm):  # agent-reads-by-name AC-5, AC-11
+    llm.routings = [routing(capability="query_facts", args={"field_ids": ["emissions_scope"]}),
+                    routing(capability="query_themes", args={"taxonomy_id": "Elektrolyseur"})]
+    metric = ask(client).json()
+    assert metric["status"] == "failed"
+    assert metric["error"].startswith("unknown field or metric: emissions_scope. Metrics with a similar name: scope1_emissions (Scope 1 emissions), ")
+    theme = ask(client).json()
+    assert (theme["status"], theme["error"]) == ("failed", 'No theme matches "Elektrolyseur".')
+
+
+def test_the_router_prompt_lists_the_stored_portfolios(client, llm, pg):  # agent-reads-by-name AC-12
+    from arp.db.postgres_models import PortfolioModel
+    from arp.db.session import transaction
+
+    with transaction() as s:
+        s.add(PortfolioModel(portfolio_id="portfolio_dax", name="DAX", tags=[]))
+    llm.routings = [routing("code")]
+    ask(client, "Which suppliers?")
+    assert "\nPortfolios: portfolio_dax = DAX\n" in llm.calls[-1][1] + "\n"
 
 
 def as_user(client, user_id):
@@ -518,7 +541,9 @@ def test_a_model_error_that_is_not_a_runtime_error_is_a_failed_turn(client, llm,
     assert client.get(f"/api/agent/turns/{turn['turn_id']}").status_code == 200  # the turn is stored
 
 
-def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(client, monkeypatch):  # F4-10
+def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(client, pg, monkeypatch):  # F4-10
+    _company_with_universe_alias(pg)
+    on_company = {"workspace": "stewardiq", "company_id": "RWE"}
     built = []
 
     def no_key():
@@ -526,8 +551,8 @@ def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(clie
         raise NotConfigured("ARP_GEMINI_API_KEY is not set")
 
     client.app.dependency_overrides[get_llm_client] = no_key
-    assert ask(client, "Which companies had engagement milestones this year?").status_code == 200  # the fast route reads StewardIQ without a model
-    assert ask(client, "Show engagements").status_code == 200  # the plural too (the audit's own question)
+    assert ask(client, "Which companies had engagement milestones this year?", on_company).status_code == 200  # the fast route reads StewardIQ without a model
+    assert ask(client, "Show engagements", on_company).status_code == 200  # the plural too (the audit's own question)
     assert built == []
     with pytest.raises(NotConfigured):  # a question that needs the router model still says what is missing
         ask(client, "Compare carbon intensity across our holdings and explain the multi-year trend")

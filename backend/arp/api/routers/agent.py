@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from arp import ask
 from arp.agent import quant_loop, turn_run, vote_summary
 from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
@@ -508,9 +509,12 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         if routing is None:
             try:
                 router_client = _router_llm(llm, effective_settings, req.thinking_level)
+                portfolios = await run_in_threadpool(stored_portfolios)
+                themes = await run_in_threadpool(stored_themes, settings)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
+                                       portfolios=portfolios, themes=themes),
                     output_model=TurnRouting)
             except NotConfigured:
                 raise
@@ -646,9 +650,12 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         if routing is None:
             try:
                 router_client = _router_llm(llm, effective_settings, req.thinking_level)
+                portfolios = await run_in_threadpool(stored_portfolios)
+                themes = await run_in_threadpool(stored_themes, settings)
                 routing, _usage = await router_client.complete_structured(
                     system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
+                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
+                                       portfolios=portfolios, themes=themes),
                     output_model=TurnRouting,
                 )
             except Exception as exc:  # noqa: BLE001
