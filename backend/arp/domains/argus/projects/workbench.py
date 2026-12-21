@@ -305,5 +305,5 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     if candidate.schema_ref is not None:
         SchemaRegistry(settings.postgres_dsn).release(candidate.schema_ref.schema_id, candidate.schema_ref.version, released_by=by)
     return store.update_project(
-        project_id, by, patch=ProjectPatch(settings=candidate.settings), review=candidate.review, schema_ref=candidate.schema_ref,
+        project_id, by, patch=ProjectPatch(settings=candidate.settings.model_dump()), review=candidate.review, schema_ref=candidate.schema_ref,
         require=unchanged)
