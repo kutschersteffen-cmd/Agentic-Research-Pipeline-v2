@@ -30,7 +30,8 @@ def _check_new(project: Project, label: str) -> None:
 
 def add_addon(project_id: str, label: str, source_ref: SchemaRef, by: str) -> Project:
     """Registers and releases the copy, then lists it. The copy's number is read first; a second add at the same time
-    finds the number taken under the row lock and gets the 409."""
+    finds the number taken under the row lock and gets the 409. The loser's released copy stays in the registry, unused:
+    accepted, because two adds at the same moment are rare and an unused schema harms no run."""
     project = store.get_project(project_id)
     _check_new(project, label)
     number = _next_number(store.stored_addons(project_id))

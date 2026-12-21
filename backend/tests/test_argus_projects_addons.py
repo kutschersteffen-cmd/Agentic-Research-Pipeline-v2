@@ -239,3 +239,12 @@ def test_line_breaks_in_the_project_name_become_a_space(monkeypatch):
 def test_the_add_on_number_never_repeats():
     assert project_addons._next_number([]) == 1
     assert project_addons._next_number([{"addon_id": "a1", "removed": True}, {"addon_id": "a2"}]) == 3
+
+
+def test_an_empty_add_on_means_the_main_schema(client, settings):
+    _ready(client, settings)
+    client.patch(f"{PROJECTS}/esg", json={"universe": [_company("Alpha")]})
+    assert [f["field_id"] for f in client.get(f"{PROJECTS}/esg/results", params={"addon": ""}).json()["fields"]] == ["esg__f1", "esg__f2"]
+    r = client.get(f"{PROJECTS}/esg/results.csv", params={"addon": ""})
+    assert r.status_code == 200 and r.headers["content-disposition"] == 'attachment; filename="esg-results.csv"'
+    assert client.post(f"{PROJECTS}/esg/flows", json={"addon_id": ""}).json()["project_addon"] is None

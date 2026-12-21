@@ -85,7 +85,7 @@ async def get_results(
     project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> project_results.ProjectResults:
-    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon))
+    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None))
 
 
 @router.get("/{project_id}/results.csv", dependencies=[Depends(current_user)], response_class=Response)
@@ -93,8 +93,8 @@ async def get_results_csv(
     project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> Response:
-    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon))
-    name = f"{project_id}-{addon + '-' if addon else ''}results.csv"
+    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None))
+    name = f"{project_id}-{addon + '-' if addon else ''}results.csv"  # an empty `addon` means the main schema
     return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
 
 
@@ -161,7 +161,7 @@ async def create_project_flow(
 ) -> ArgusFlow:
     """An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and
     document kinds."""
-    addon_id = body.addon_id if body else None
+    addon_id = (body.addon_id if body else None) or None
     return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal, addon_id))
 
 

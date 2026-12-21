@@ -637,7 +637,9 @@ def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
         with engine.begin() as conn:
             conn.execute(text("UPDATE projects SET name = 'ESG kept' WHERE project_id = 'esg'"))
         command.upgrade(cfg, "head")
+        command.stamp(cfg, "0038_argus_projects")  # 0039 runs again over the existing column
         command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
         with engine.connect() as conn:
             assert conn.execute(text("SELECT name, addons FROM projects WHERE project_id = 'esg'")).one() == ("ESG kept", [])
     finally:
