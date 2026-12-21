@@ -49,6 +49,7 @@ def api_without_model():
 
 def test_fast_route_question_needs_no_model(api_without_model):
     r = httpx.post(f"{api_without_model}/api/agent/turns", headers={"Authorization": f"Bearer {TOKEN}"}, timeout=60,
-                   json={"question": "Show engagements", "context": {"workspace": "stewardiq"}})
+                   json={"question": "Show engagements",  # the engagement fast route needs a company in the context (agent-reads-by-name item 4)
+                         "context": {"workspace": "stewardiq", "company_id": "7c3df530-407b-468c-9459-b0957ddeb6c8"}})
     assert r.status_code == 200, f"{r.status_code}: {r.text[:300]}"
     assert r.json()["status"] == "done", r.text[:300]

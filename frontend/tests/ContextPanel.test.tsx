@@ -56,7 +56,7 @@ const composer = () => screen.getByRole("textbox", { name: "Question" }) as HTML
 /** `/` (the panel lies over the page here: no media query matches in jsdom), then waits until the person's role is known, as the composer is disabled before. */
 async function openPanel() {
   fireEvent.keyDown(document.body, { key: "/" });
-  await waitFor(() => expect(composer().disabled).toBe(false));
+  await waitFor(() => expect(composer().disabled).toBe(false), { timeout: 5000 }); // a lazy page chunk can load slowly under coverage
 }
 const press = (key: string, o: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...o });
 
@@ -279,6 +279,7 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     await screen.findByRole("heading", { level: 1 });
     await openPanel();
     fireEvent.click(screen.getByRole("button", { name: "go to /rdLab" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Ask" })); // Theme Lab's inspector tabs come first
     await waitFor(() => expect(document.querySelector(".ask-context")!.textContent).toBe("Theme Lab Workspace Use this page"));
     fireEvent.click(screen.getByRole("button", { name: "go to /home" }));
     await waitFor(() => expect(document.querySelector(".ask-context b")!.textContent).toBe("Everything you can see"));
@@ -289,6 +290,7 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     await waitFor(() => expect(panel()!.querySelectorAll("div.ask-card")).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "go to /rdLab" }));
     await waitFor(() => expect(document.title).toContain("Theme Lab"));
+    fireEvent.click(await screen.findByRole("tab", { name: "Ask" }));
     expect(document.querySelector(".ask-context b")!.textContent).toBe("Everything you can see");
     fireEvent.click(screen.getByRole("button", { name: "Use this page" }));
     expect(document.querySelector(".ask-context")!.textContent).toBe("Theme Lab Workspace Use this page");

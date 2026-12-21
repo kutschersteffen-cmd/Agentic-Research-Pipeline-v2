@@ -25,6 +25,7 @@ import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { PaneGrip } from "./components/workbench/PaneGrip";
+import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
@@ -241,7 +242,10 @@ function App() {
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
   const [picked, setPicked] = useState(false);
-  useEffect(() => setPicked(false), [location.pathname]);
+  // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
+  const phone = useNarrow("(max-width: 759px)");
+  const [phoneList, setPhoneList] = useState(false);
+  useEffect(() => { setPicked(false); setPhoneList(false); }, [location.pathname]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   const { closeForRoute } = panel;
   useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
@@ -318,11 +322,27 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
-  const proposalDWorkbench = active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research";
-  const argusMeridianWorkbench = active === "argus";
+  // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
+  const pageOwnsLeftPane = active === "argus" || (active === "rdLab" && !["new", "match", "research"].includes(route.params[0]));
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
-  const listShown = !!list && !leftHidden && !autoHideLeft && !proposalDWorkbench && !argusMeridianWorkbench;
+  const listShown = !!list && !leftHidden && !autoHideLeft;
   const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
+
+  // The workspace's own list pane, for every screen that is not a page of Argus or Theme Lab with its own left pane state.
+  const leftPaneNode = !list ? null : (
+    <>
+      {!list.workspace && (list.root === "#/companies"
+        ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+        : list.name
+          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+    </>
+  );
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
@@ -333,7 +353,7 @@ function App() {
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
       className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
-      data-phone={showList && !proposalDWorkbench && !argusMeridianWorkbench ? "list" : "page"}
+      data-phone={showList || phoneList ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compactNow ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
@@ -359,28 +379,13 @@ function App() {
           askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
-          leftShown={listShown || (argusMeridianWorkbench && !leftHidden)}
-          onToggleLeft={list ? toggleLeft : undefined}
+          leftShown={phone ? showList || phoneList : listShown}
+          onToggleLeft={list ? (phone ? () => setPhoneList((v) => !v) : toggleLeft) : undefined}
           compact={compactNow}
           onToggleCompact={toggleCompact}
         />
         {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
-      {listShown && (
-        <div className="wb-list-wrap">
-          {!list.workspace && (list.root === "#/companies"
-            ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
-            : list.name
-              ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-              : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-          {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-          {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} onReset={() => updateListW(228)} />
-        </div>
-      )}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
@@ -389,8 +394,14 @@ function App() {
           keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
         />
       )}
-      <main className="app-main" id="main" tabIndex={-1}>
-        {list && !argusMeridianWorkbench && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
+      <WorkbenchShell
+        leftPane={listShown ? (pageOwnsLeftPane ? "page" : leftPaneNode) : null}
+        listW={listW}
+        onListW={updateListW}
+        onPick={() => setPicked(true)}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+      >
+        {list && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
@@ -401,9 +412,6 @@ function App() {
             hash={`#${location.pathname}`}
             search={location.search}
             inboxCount={inboxCount}
-            leftHidden={leftHidden}
-            contextPanelShown={panel.shown}
-            onSearch={() => setPaletteOpen(true)}
             onPick={() => setPicked(true)}
           >
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
@@ -466,8 +474,7 @@ function App() {
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
-      </main>
-      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+      </WorkbenchShell>
     </div>
     </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>
