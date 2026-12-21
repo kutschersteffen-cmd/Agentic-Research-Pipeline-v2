@@ -4,6 +4,7 @@ never dropped (spec agent-semantic-layer-ontology, Phase 2.1 + StewardIQ semanti
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -28,6 +29,8 @@ from arp.db.postgres_models import (
     StwProgrammeModel,
     StwSectorMaterialRiskModel,
     StwTransitionModel,
+    VdsBallotItemModel,
+    VdsMeetingModel,
     VoteDecisionModel,
     VoteDocumentModel,
     VoteItemModel,
@@ -220,9 +223,11 @@ class PostgresStewardshipSource:
     def votes(
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
-        summary_only: bool = False, limit: int = 200,
+        summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
     ) -> dict[str, Any]:
-        """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats."""
+        """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats.
+        `name_scopes` is one `(typed name, company UUIDs it resolves to)` per name; a meeting is in scope when its company
+        is one of those or its issuer name holds the name as whole words, and the scope is the union with `company_uuids`."""
         dt_from, dt_to = _parse_date_bound(date_from), _parse_date_bound(date_to, end_of_day=True)
         with transaction(self.dsn) as s:
             keys, names = self._bridge(s)
@@ -234,23 +239,31 @@ class PostgresStewardshipSource:
                 mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
             if dt_to is not None:
                 mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
-            meetings = {
-                m.meeting_id: m for m in s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc()))
-                if wanted_uuids is None
-                or (m.company_uuid is not None and str(m.company_uuid) in wanted_uuids)
-                or (m.company_id is not None and m.company_id in wanted_keys)
-            }
+            by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
+            meetings: dict[str, VoteMeetingModel] = {}
+            for m in s.scalars(mq.order_by(VoteMeetingModel.meeting_date.desc())):
+                named = [q for q, ids in name_scopes or [] if _meeting_named(m, q, ids)]
+                for q in named:
+                    by_name[q].append(m)
+                if named or (wanted_uuids is None and name_scopes is None) or (
+                    wanted_uuids is not None and (
+                        (m.company_uuid is not None and str(m.company_uuid) in wanted_uuids)
+                        or (m.company_id is not None and m.company_id in wanted_keys))):
+                    meetings[m.meeting_id] = m
+            name_scope = [_name_scope(q, ms, names) for q, ms in by_name.items()]
             if not meetings:
-                return _empty_votes_result()
+                return {**_empty_votes_result(), "name_scope": name_scope}
 
             items = s.scalars(
                 select(VoteItemModel).where(VoteItemModel.meeting_id.in_(meetings))
                 .order_by(VoteItemModel.meeting_id, VoteItemModel.item_number, VoteItemModel.item_id)
             ).all()
             item_ids = [i.item_id for i in items]
-            decisions = {
-                d.item_id: d for d in s.scalars(select(VoteDecisionModel).where(VoteDecisionModel.item_id.in_(item_ids)))
-            } if item_ids else {}
+            decisions: defaultdict[str, list[VoteDecisionModel]] = defaultdict(list)
+            if item_ids:
+                for d in s.scalars(select(VoteDecisionModel).where(VoteDecisionModel.item_id.in_(item_ids))
+                                   .order_by(VoteDecisionModel.decision_id)):
+                    decisions[d.item_id].append(d)
             recs = {
                 r.item_id: r for r in s.scalars(
                     select(VoteRecommendationModel).where(VoteRecommendationModel.item_id.in_(item_ids))
@@ -277,6 +290,7 @@ class PostgresStewardshipSource:
             "truncated": (not summary_only) and len(matched) > limit,
             "rows": [] if summary_only else matched[:limit],
             "unmapped_keys": sorted({r["stw_company_id"] for r in matched if r["company_id"] is None and r["stw_company_id"]}),
+            "name_scope": name_scope,
         }
 
     def voice_ledger(
@@ -460,6 +474,7 @@ class PostgresStewardshipSource:
 
         flt = va.VotingFilter.from_dict(filters or {})
         with transaction(self.dsn) as s:
+            warnings = _vds_empty_warning(s)
             if view == "widget":
                 res = va.query_widget(
                     s,
@@ -484,7 +499,7 @@ class PostgresStewardshipSource:
                         "company_baskets": list(va.COMPANY_BASKETS.keys()),
                     },
                 }
-        return {"view": view, "filters": filters or {}, "data": res}
+        return {"view": view, "filters": filters or {}, "data": res, "warnings": warnings}
 
     def vds_benchmarks(
         self,
@@ -507,6 +522,7 @@ class PostgresStewardshipSource:
             raw["companies"] = [company_name]
         flt = va.VotingFilter.from_dict(raw)
         with transaction(self.dsn) as s:
+            warnings = _vds_empty_warning(s)
             if view == "company_peers":
                 res = va.query_company_peer_benchmark(
                     s,
@@ -520,7 +536,19 @@ class PostgresStewardshipSource:
                 res = va.query_regional_benchmark(s, focus=focus, benchmark=benchmark, sector=sector, flt=flt)
             else:
                 res = va.query_company_timeline(s, flt)
-        return {"view": view, "filters": raw, "data": res}
+        return {"view": view, "filters": raw, "data": res, "warnings": warnings}
+
+
+VDS_EMPTY_WARNING = (
+    "No ISS VDS voting data is loaded; ISS recommendations and fund-level votes are not available. "
+    "The N-PX votes carry the management recommendation only."
+)
+
+
+def _vds_empty_warning(s) -> list[str]:
+    """The warning to show when neither VDS table holds a row."""
+    loaded = s.scalar(select(VdsMeetingModel.meeting_id).limit(1)) is not None or s.scalar(select(VdsBallotItemModel.id).limit(1)) is not None
+    return [] if loaded else [VDS_EMPTY_WARNING]
 
 
 def _empty_votes_result() -> dict[str, Any]:
@@ -528,15 +556,32 @@ def _empty_votes_result() -> dict[str, Any]:
         "summary": {
             "total_items": 0, "meetings_count": 0, "for_count": 0, "against_count": 0,
             "abstain_count": 0, "against_management_count": 0, "override_count": 0,
-            "linked_to_engagement_count": 0, "by_company": {}, "by_category": {},
+            "linked_to_engagement_count": 0, "by_company": {}, "by_category": {}, "by_year": {},
+            "against_management_pct": 0.0, "against_management_by_category": {}, "notable": [],
         },
-        "total_matching": 0, "truncated": False, "rows": [], "unmapped_keys": [],
+        "total_matching": 0, "truncated": False, "rows": [], "unmapped_keys": [], "name_scope": [],
     }
+
+
+def _meeting_named(m: VoteMeetingModel, name: str, company_uuids: list[str]) -> bool:
+    """The meeting's company is one of the name's registry companies, or its issuer name holds the name as whole words."""
+    if m.company_uuid is not None and str(m.company_uuid) in company_uuids:
+        return True
+    return bool(m.issuer_name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", m.issuer_name, re.IGNORECASE))
+
+
+def _name_scope(name: str, meetings: list[VoteMeetingModel], names: dict[str, str | None]) -> dict[str, Any]:
+    issuers = {m.issuer_name or (names.get(m.company_id) if m.company_id else None) for m in meetings} - {None}
+    return {"query": name, "matched_issuers": sorted(issuers)[:10], "meetings": len(meetings)}
+
+
+def _pct(part: int, whole: int) -> float:
+    return round(part / whole * 100, 2) if whole else 0.0
 
 
 def _assemble_vote_rows(
     items: list[VoteItemModel], meetings: dict[str, VoteMeetingModel],
-    decisions: dict[str, VoteDecisionModel], recs: dict[str, VoteRecommendationModel],
+    decisions: dict[str, list[VoteDecisionModel]], recs: dict[str, VoteRecommendationModel],
     links: dict[str, list[dict[str, Any]]], keys: dict[str, str | None], names: dict[str, str | None],
     *, category: str | None, against_management_only: bool, overrides_only: bool,
 ) -> list[dict[str, Any]]:
@@ -545,9 +590,10 @@ def _assemble_vote_rows(
     for item in items:
         if cat_low and not any(cat_low in c.casefold() for c in (item.categories or [])):
             continue
-        dec = decisions.get(item.item_id)
+        decs = decisions.get(item.item_id) or []
+        dec = decs[-1] if decs else None  # the vote of the decision with the greatest decision_id
         rec = recs.get(item.item_id)
-        against_mgmt = bool(dec.against_management) if dec and dec.against_management is not None else False
+        against_mgmt = any(d.against_management for d in decs)
         is_override = bool(rec and (rec.override_reason or rec.policy_direction != rec.final_direction))
         if against_management_only and not against_mgmt:
             continue
@@ -577,7 +623,24 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
     vote_counts = Counter((r.get("vote") or "").upper() for r in rows)
     by_company = Counter(r.get("issuer_name") or r.get("company_id") or "unknown" for r in rows)
     by_category = Counter(cat for r in rows for cat in (r.get("categories") or []))
+    against = [r for r in rows if r.get("against_management")]
+    years: dict[str, list[int]] = {}
+    for r in rows:
+        if r.get("meeting_date"):
+            tally = years.setdefault(str(r["meeting_date"])[:4], [0, 0])
+            tally[0] += 1
+            tally[1] += bool(r.get("against_management"))
+    newest = sorted(against, key=lambda r: r.get("meeting_date") or "", reverse=True)
+    notable = sorted(newest, key=lambda r: r.get("proponent") != "shareholder")[:10]  # shareholder proposals first
     return {
+        "by_year": {y: {"items": n, "against_management": a, "against_management_pct": _pct(a, n)} for y, (n, a) in sorted(years.items())},
+        "against_management_pct": _pct(len(against), len(rows)),
+        "against_management_by_category": dict(Counter(c for r in against for c in (r.get("categories") or [])).most_common(10)),
+        "notable": [
+            {"issuer": r.get("issuer_name"), "meeting_date": r.get("meeting_date"), "description": _clip(r.get("description"), 200),
+             "vote": r.get("vote"), "management_recommendation": r.get("management_recommendation"), "categories": r.get("categories")}
+            for r in notable
+        ],
         "total_items": len(rows),
         "meetings_count": len({r["meeting_id"] for r in rows}),
         "for_count": vote_counts.get("FOR", 0),
