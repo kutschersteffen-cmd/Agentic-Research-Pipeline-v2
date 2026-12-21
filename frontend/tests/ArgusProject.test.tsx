@@ -22,7 +22,7 @@ const SUMMARIES: ProjectSummary[] = [
   { project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
   { project_id: "themes", name: "Themes", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
 ];
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
 const run = (id: string, params: Record<string, unknown>) => ({ run_id: id, run_type: "extraction", status: "completed", created_at: "2026-12-21T10:00:00Z", updated_at: "2026-12-21T10:05:00Z", params,
   company_count: 2, completed_count: 2, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0.5 });
 const RUNS = [run("esg-run", { project_id: "esg" }), run("dry-run", { project_id: "esg", workbench_id: "w1" }), run("std-run", {}), run("themes-run", { project_id: "themes" })];

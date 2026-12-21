@@ -47,6 +47,7 @@ export type ArgusProfileTemplate = Served<S["ProfileTemplate"]>;
 export type ArgusProfileTest = Served<S["ProfileTest"]>;
 export type ArgusProfileTestView = Served<S["ProfileTestView"]>;
 export type Project = Served<S["Project"]>; // an Argus project (spec argus-projects)
+export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 export type ProjectResults = Served<S["ProjectResults"]>;
 export type ProjectPatch = S["ProjectPatch"];

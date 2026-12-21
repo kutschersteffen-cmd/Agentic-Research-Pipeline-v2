@@ -1,17 +1,21 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
-import { projectResultsQuery } from "../lib/argusProjects";
+import { projectApi, projectResultsQuery } from "../lib/argusProjects";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
 
 type Picked = { company: string; field: string; cell: ResultCell };
 
-/** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema, each cell with the schema version it was checked under. */
+/** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
 export function ArgusProjectResults({ project }: { project: Project }) {
-  const results = useQuery(projectResultsQuery(project.project_id));
+  const [chosenAddon, setAddon] = useState<string | undefined>(undefined);
+  // An add-on that was removed meanwhile falls back to the main schema.
+  const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
+  const results = useQuery(projectResultsQuery(project.project_id, addon));
+  const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon) });
   const [picked, setPicked] = useState<Picked | null>(null);
   const showPanel = useShowPanel();
   const data = results.data;
@@ -35,45 +39,61 @@ export function ArgusProjectResults({ project }: { project: Project }) {
   } : null, [picked]);
   useContextSelection(selection);
 
-  if (results.isError) return <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
   if (!project.schema_ref) return <p className="scr-empty">This project has no schema yet. Copy one first.</p>;
-  if (data.rows.length === 0) return <p className="scr-empty">This project has no companies yet. Choose them in Settings.</p>;
-
+  const hasRows = !!data && data.rows.length > 0;
   return (
     <div className="aprj-body">
-      {data.year !== null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-      {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
-      <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
-        <table className="plain-table">
-          <thead>
-            <tr>
-              <th scope="col">Company</th>
-              {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => (
-              <tr key={r.company_id}>
-                <th scope="row">{r.name}</th>
-                {data.fields.map((f) => {
-                  const cell = r.values[f.field_id];
-                  if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
-                  const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
-                  return (
-                    <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
-                      <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                        <span className="mono">{cellText(cell.value)}</span>
-                        {cell.needs_review && <span className="visually-hidden"> needs review</span>}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
+      <div className="aprj-results-head">
+        {project.addons.length > 0 && (
+          <div className="wb-chips" role="group" aria-label="Schema">
+            <button type="button" className="wb-chip-button" aria-pressed={!addon} onClick={() => setAddon(undefined)}>Main schema</button>
+            {project.addons.map((a) => (
+              <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => setAddon(a.addon_id)}>{a.label}</button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        )}
+        {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
+        {hasRows && <button type="button" className="secondary aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
       </div>
+      {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
+      {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
+      {!data && !results.isError && <p className="muted" role="status">Loading…</p>}
+      {data && !hasRows && <p className="scr-empty">This project has no companies yet. Choose them in Settings.</p>}
+      {data && hasRows && (
+        <>
+          {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
+        <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
+          <table className="plain-table">
+            <thead>
+              <tr>
+                <th scope="col">Company</th>
+                {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((r) => (
+                <tr key={r.company_id}>
+                  <th scope="row">{r.name}</th>
+                  {data.fields.map((f) => {
+                    const cell = r.values[f.field_id];
+                    if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
+                    const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
+                    return (
+                      <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
+                        <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
+                          <span className="mono">{cellText(cell.value)}</span>
+                          {cell.needs_review && <span className="visually-hidden"> needs review</span>}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        </>
+      )}
     </div>
   );
 }

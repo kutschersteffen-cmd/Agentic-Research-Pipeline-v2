@@ -295,3 +295,52 @@
 .aprj-save {
   padding-bottom: 8px;
 }
+
+/* The start button with add-ons is a menu; only the floating list takes a shadow. */
+.aprj-menu {
+  position: relative;
+}
+
+.aprj-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--arp-line);
+  border-radius: var(--r-md);
+  background: var(--arp-ground);
+  box-shadow: var(--shadow-md);
+}
+
+.ag-pd-main .aprj-menu-list button.aprj-menu-item {
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--arp-ink);
+  font: 500 13px/1 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ag-pd-main .aprj-menu-list button.aprj-menu-item:hover {
+  background: var(--arp-hover);
+}
+
+/* The schema switch, the year and the export share one line and wrap on a phone. */
+.aprj-results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.aprj-results-head .aprj-export {
+  margin-left: auto;
+}
