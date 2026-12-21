@@ -393,3 +393,18 @@ def test_a_dry_run_is_listed_but_not_counted_as_the_projects_work(env):  # AC-75
     summary = next(p for p in env.client.get("/api/argus/projects").json()["projects"] if p["project_id"] == PROJECT)
     assert (summary["runs"], summary["open_review"]) == (0, 0)
     assert env.client.get("/api/review/items", params={"project": PROJECT}).json()["items"] == []
+
+
+def test_an_abandoned_draft_does_not_block_a_later_one(env):  # decision 7
+    ids = env.project("c1", "c2", "c3")
+    env.start(ids, rules={"fields": {"f1": {"check_config": {"max_value": 70}}}})  # never adopted
+    wid = env.start(ids, rules={"fields": {"f1": {"check_config": {"max_value": 80}}}})["workbench_id"]
+    runs = env.runs(wid)
+    assert env.store.load_manifest(runs["B"]).params["schema_version"] == f"{SCHEMA}:v3"
+    for v in "AB":
+        env.finish(runs[v], {i: [_row("f1", 5)] for i in ids})
+    got = env.client.post(f"{URL}/{wid}/adopt", json={"variant": "B"}).json()
+    assert got["schema_ref"]["version"] == 3
+    released = env.registry.get(SCHEMA, 3)
+    assert released.release_flag and released.fields[0].check_config.max_value == 80
+    assert env.registry.get(SCHEMA, 2).fields[0].check_config.max_value == 70  # the abandoned draft keeps its content
