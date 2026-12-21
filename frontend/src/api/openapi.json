@@ -81760,6 +81760,7 @@
   },
   "/api/theme-graph/{taxonomy_id}/{version}": {
    "get": {
+    "description": "The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`).",
     "operationId": "read_api_theme_graph__taxonomy_id___version__get",
     "parameters": [
      {
