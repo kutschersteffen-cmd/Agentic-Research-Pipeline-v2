@@ -1,6 +1,7 @@
 """Copies the stewardship files older versions kept in the streams folder into Postgres (spec
-run-inputs-in-postgres, slice 2): policy versions and their activation log, outreach drafts and the house universe
-setting. A row that exists is skipped, so a second run imports nothing; the files stay where they are."""
+run-inputs-in-postgres, slices 2 and 3): policy versions and their activation log, outreach drafts, the house universe
+setting and the selection logs. A row that exists is skipped, so a second run imports nothing; the files stay where
+they are."""
 
 from __future__ import annotations
 
@@ -10,16 +11,21 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from arp.core.atomic_io import read_text_utf8
+from arp.core.jsonl_io import complete_rows
 from arp.db.engine import get_engine
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.postgres_models import AppLogRowModel as LogRow
 from arp.db.postgres_models import StwPolicyActivationModel as Activation
 from arp.db.postgres_models import StwPolicyVersionModel as Version
 from arp.stewardship.config_store import POLICIES
+from arp.stewardship.worklist import CYCLE
+
+SELECTION_KEYS = ("event", "issuer_id", "by", "at", "weights_version")  # a line without one of them is damaged
 
 
 @dataclass
@@ -28,10 +34,11 @@ class Imported:
     activations: int = 0
     drafts: int = 0
     house: int = 0
+    selection: int = 0
     skipped: tuple[str, ...] = ()
 
     def summary(self) -> str:
-        return f"imported versions={self.versions} activations={self.activations} drafts={self.drafts} house={self.house}"
+        return f"imported versions={self.versions} activations={self.activations} drafts={self.drafts} house={self.house} selection={self.selection}"
 
 
 def _load(path: Path) -> dict:
@@ -89,4 +96,25 @@ def import_stewardship_files(dsn: str, root: Path) -> Imported:
     house = root / "house" / "universe.json"
     if house.is_file():
         out.house += JsonDocumentRepo(dsn, "stewardship_house").put_if_absent("universe", _load(house))
+    out.selection = _selection(dsn, root)
     return out
+
+
+def _selection(dsn: str, root: Path) -> int:
+    """`selection/<cycle>/<scope>.jsonl` becomes the rows of log `stewardship_selection` with scope `<cycle>/<scope>`. A
+    scope that already has rows is skipped. A damaged line (not an object, or a key that is not a string or a number) is
+    skipped with a warning, as the file reader did: it would break the fold of every later read."""
+    count = 0
+    with Session(get_engine(dsn)) as s, s.begin():
+        for path in sorted(root.glob("selection/*/*.jsonl")):
+            scope = f"{path.parent.name}/{path.stem}"
+            if not CYCLE.fullmatch(path.parent.name) or s.scalar(
+                select(LogRow.id).where(LogRow.log == "stewardship_selection", LogRow.scope == scope).limit(1)
+            ):
+                continue
+            events = list(complete_rows(path, lambda e: SELECTION_KEYS))
+            if events:
+                s.execute(insert(LogRow), [{"log": "stewardship_selection", "scope": scope, "body": e} for e in events])
+                count += len(events)
+    return count
+

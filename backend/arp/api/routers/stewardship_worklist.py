@@ -132,15 +132,14 @@ def get_selection(
     cycle: str | None = None,
     scope: str = "house",
     settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
     """The engagement selection of a scope and cycle (default: the current one), folded from its log."""
     cycle = _cycle(cycle)
-    return _selection(cycle, scope, _in_scope(scope, house_universe(), settings), streams)
+    return _selection(cycle, scope, _in_scope(scope, house_universe(), settings), settings.postgres_dsn)
 
 
-def _selection(cycle: str, scope: str, in_scope: set[str], streams: StreamStore) -> dict:
-    rows = [{**r, "in_scope": r["issuer_id"] in in_scope} for r in worklist.SelectionLog(streams.root).rows(cycle, scope)]
+def _selection(cycle: str, scope: str, in_scope: set[str], dsn: str) -> dict:
+    rows = [{**r, "in_scope": r["issuer_id"] in in_scope} for r in worklist.SelectionLog(dsn).rows(cycle, scope)]
     return {"cycle": cycle, "current": cycle == worklist.cycle_of(datetime.now(UTC).date()), "rows": rows}
 
 
@@ -148,7 +147,6 @@ def _selection(cycle: str, scope: str, in_scope: set[str], streams: StreamStore)
 def post_selection(
     body: SelectionChange,
     settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Adds companies of the scope as proposed and removes proposed ones; confirmed rows stay."""
@@ -157,19 +155,18 @@ def post_selection(
     in_scope = _in_scope(body.scope, sample, settings)
     version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
     try:
-        worklist.SelectionLog(streams.root).change(
+        worklist.SelectionLog(settings.postgres_dsn).change(
             cycle, datetime.now(UTC).date(), names, body.add, body.remove, principal.name, version, body.scope, in_scope
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return _selection(cycle, body.scope, in_scope, streams)
+    return _selection(cycle, body.scope, in_scope, settings.postgres_dsn)
 
 
 @router.post("/selection/confirm", response_model=SelectionConfirmed)
 def post_selection_confirm(
     body: SelectionConfirm,
     settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Every proposed row of the scope and cycle whose company is still in the scope becomes confirmed, recorded as the
@@ -179,7 +176,7 @@ def post_selection_confirm(
         raise HTTPException(409, "No holdings are loaded for this scope, so nothing was confirmed.")
     version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
     try:
-        n, dropped = worklist.SelectionLog(streams.root).confirm(
+        n, dropped = worklist.SelectionLog(settings.postgres_dsn).confirm(
             _cycle(body.cycle), datetime.now(UTC).date(), principal.name, version, body.scope, in_scope
         )
     except ValueError as exc:

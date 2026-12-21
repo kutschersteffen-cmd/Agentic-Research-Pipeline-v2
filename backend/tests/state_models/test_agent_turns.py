@@ -24,7 +24,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/agent/router.py", "arp/agent/turn_run.py")
-SYNC = "83e079a87"
+SYNC = "63d1e95c"
 
 
 class TurnMachine(RuleBasedStateMachine):
@@ -33,7 +33,7 @@ class TurnMachine(RuleBasedStateMachine):
         register_job_kinds()
         self.dsn, self.store, self.engine = dsn, TurnStore(dsn), get_engine(dsn)
         with self.engine.begin() as conn:
-            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'agent_turn'"))
+            conn.execute(text("DELETE FROM agent_threads"))  # its turns go with it
             conn.execute(text("DELETE FROM jobs WHERE kind = 'agent_turn'"))
         self.turns: list[str] = []
         self.seen: dict[str, dict] = {}  # turn id -> its stored turn after the previous step
@@ -70,8 +70,7 @@ class TurnMachine(RuleBasedStateMachine):
     @rule()
     def time_passes(self):
         with self.engine.begin() as conn:
-            conn.execute(text("UPDATE app_documents SET created_at = created_at - make_interval(mins => :m) "
-                              "WHERE namespace = 'agent_turn'"), {"m": ORPHAN_AFTER_MINUTES + 1})
+            conn.execute(text("UPDATE agent_turns SET created_at = created_at - make_interval(mins => :m)"), {"m": ORPHAN_AFTER_MINUTES + 1})
 
     @rule(i=st.integers(0, 9))
     def worker_lost_long_ago(self, i):
@@ -96,16 +95,16 @@ class TurnMachine(RuleBasedStateMachine):
     def _facts(self, turn_id: str) -> tuple[bool, bool, bool]:
         with self.engine.connect() as conn:
             row = conn.execute(text(
-                "SELECT d.payload->>'status' = 'running', d.created_at < now() - make_interval(mins => :age), EXISTS ("
+                "SELECT d.body->>'status' = 'running', d.created_at < now() - make_interval(mins => :age), EXISTS ("
                 "SELECT 1 FROM jobs j WHERE j.kind = 'agent_turn' AND j.status IN ('queued', 'running') "
-                "AND j.params->>'turn_id' = d.doc_key) FROM app_documents d WHERE d.namespace = 'agent_turn' AND d.doc_key = :t"),
+                "AND j.params->>'turn_id' = d.turn_id) FROM agent_turns d WHERE d.turn_id = :t"),
                 {"age": ORPHAN_AFTER_MINUTES, "t": turn_id}).one()
         return tuple(row)
 
     @invariant()
     def rules_hold(self):
         for turn_id in self.turns:
-            now = self.store._turns.get(turn_id)
+            now = self.store.get(turn_id, "u")
             before = self.seen.get(turn_id)
             assert before is None or before["status"] == "running" or json.dumps(now, sort_keys=True) == json.dumps(
                 before, sort_keys=True) or "T1" in KNOWN_BROKEN, f"T1: turn {turn_id} left {before['status']} and changed again"

@@ -22,9 +22,9 @@ from arp.api.main import app as main_app
 from arp.api.routers import agent, refine
 from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
+from arp.db.agent_models import AgentThreadModel as Thread
+from arp.db.agent_models import AgentTurnModel as Turn
 from arp.db.engine import get_engine
-from arp.db.models import AppDocument
-from arp.db.session import transaction
 from arp.job_runtime.jobs import run_now
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.agent import catalog as cat
@@ -255,7 +255,7 @@ def test_a_failing_routing_model_is_502_and_stores_nothing(client, llm, pg):
     turn = ask(client)
     assert (turn.status_code, turn.json()) == (502, {"detail": "router model failed"})
     with Session(get_engine(pg)) as s:
-        assert s.scalar(select(func.count()).select_from(AppDocument).where(AppDocument.namespace.in_(["agent_turn", "agent_thread"]))) == 0
+        assert s.scalar(select(func.count()).select_from(Turn)) == 0 and s.scalar(select(func.count()).select_from(Thread)) == 0
 
 
 @pytest.mark.parametrize("body", [
@@ -430,8 +430,8 @@ def test_the_stored_turn_keeps_the_universe_id(client, llm, pg, monkeypatch):  #
     llm.routings = [routing(capability="query_facts", args=FACTS)]
     turn_id = ask(client, context={"workspace": "argus", "company_id": "RWE"}).json()["turn_id"]
     with Session(get_engine(pg)) as s:
-        doc = s.scalars(select(AppDocument).where(AppDocument.namespace == "agent_turn", AppDocument.doc_key == turn_id)).one()
-    assert doc.payload["context"]["company_id"] == "RWE"
+        body = s.scalars(select(Turn.body).where(Turn.turn_id == turn_id)).one()
+    assert body["context"]["company_id"] == "RWE"
 
 
 def test_company_names_the_model_wrote_resolve(client, llm, pg, monkeypatch):  # AC-37, agent-reads-by-name AC-6
@@ -454,6 +454,7 @@ def test_names_that_match_nothing_fail_the_turn_with_the_reason(client, llm):  #
 
 def test_the_router_prompt_lists_the_stored_portfolios(client, llm, pg):  # agent-reads-by-name AC-12
     from arp.db.postgres_models import PortfolioModel
+    from arp.db.session import transaction
 
     with transaction() as s:
         s.add(PortfolioModel(portfolio_id="portfolio_dax", name="DAX", tags=[]))
@@ -479,8 +480,8 @@ def test_turn_threads_list_the_persons_own_threads_newest_first(client, llm, pg)
     assert threads[1]["title"] == "a" * 80 + "…" and threads[1]["workspace"] == "argus" and threads[1]["turns"] == 2
     assert threads[0]["title"] == "other thread"
     with Session(get_engine(pg)) as s:
-        second = s.scalars(select(AppDocument).where(AppDocument.namespace == "agent_turn", AppDocument.payload["question"].astext == "second")).one()
-    assert threads[1]["updated_at"] == second.payload["created_at"]
+        second = s.scalars(select(Turn.body).where(Turn.body["question"].astext == "second")).one()
+    assert threads[1]["updated_at"] == second["created_at"]
 
 
 def test_a_turn_thread_is_read_oldest_first_by_its_owner_only(client, llm):  # AC-39
