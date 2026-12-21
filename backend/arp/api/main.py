@@ -25,6 +25,7 @@ from arp.api.routers import (
     argus,
     argus_profiles,
     argus_project_workbench,
+    argus_projects,
     argus_review,
     argus_schedules,
     ask,
@@ -98,6 +99,7 @@ from arp.api.routers import (
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.argus.projects.store import ProjectError
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
@@ -215,6 +217,7 @@ app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
+app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
@@ -272,6 +275,11 @@ async def runtime_error_handler(request: Request, exc: NotConfigured) -> JSONRes
 
 @app.exception_handler(WorkbenchError)
 async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ProjectError)
+async def project_error_handler(request: Request, exc: ProjectError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 

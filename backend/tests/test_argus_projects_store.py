@@ -74,10 +74,10 @@ def test_require_sees_the_locked_row_and_can_refuse(pg):
 
 
 def test_a_second_upgrade_keeps_four_rows(pg):  # AC-26
-    from arp.db.migrations import current_revision, upgrade_head
+    from arp.db.migrations import current_revision, head_revision, upgrade_head
 
     store.list_projects()
     upgrade_head(pg)
     with get_engine(pg).connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM projects")).scalar() == 4
-    assert current_revision(pg) == "0038_argus_projects"
+    assert current_revision(pg) == head_revision()  # head_revision raises when there is more than one head
