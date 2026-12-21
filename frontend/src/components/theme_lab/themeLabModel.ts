@@ -228,15 +228,6 @@ export const ADDON_PRESETS: Array<{ id: string; name: string; fieldCount: number
   { id: "supply_conc", name: "Supply Chain Geographic Concentration", fieldCount: 4, note: "Facility country exposure and trade-tariff sensitivity." },
 ];
 
-export const GLASBOX_STAGES = [
-  { id: 1, label: "Queued", detail: "Scope locked & deduplicated" },
-  { id: 2, label: "Fetch", detail: "10-K / URD / PDF retrieval" },
-  { id: 3, label: "Parse", detail: "Table-aware chunking" },
-  { id: 4, label: "Role-NLI", detail: "Producer vs. Customer filter" },
-  { id: 5, label: "Extract", detail: "Schema KPI & BoM extraction" },
-  { id: 6, label: "Verify", detail: "Cross-model citation check" },
-] as const;
-
 export interface CascadeStepResult {
   id: string;
   label: string;

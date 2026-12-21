@@ -145,11 +145,15 @@ export interface ThemeExposure {
 }
 
 /** Step 4 and Research step 4: the matches of the taxonomy's latest completed theme run. */
-export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure {
-  const runsQ = useQuery({
+export function useThemeRuns() {
+  return useQuery({
     queryKey: ["rd-lab-theme-runs"],
     queryFn: async () => ((await api.listRuns("theme")) as { runs: Parameters<typeof latestCompletedRun>[0] }).runs,
   });
+}
+
+export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure {
+  const runsQ = useThemeRuns();
   const run = taxonomyId && runsQ.data ? latestCompletedRun(runsQ.data, taxonomyId) : null;
   const resultsQ = useQuery({
     queryKey: ["rd-lab-theme-results", run?.run_id],
