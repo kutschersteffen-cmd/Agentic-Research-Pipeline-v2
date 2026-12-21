@@ -409,7 +409,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** pastel (see Signal and status), 2px corners.
-- **Status pill:** an 8px dot in the status colour, then the status word; no border (running is `--run` agent blue). The Linear pages put it in a round 26–34px pill with a 7px dot.
+- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` agent blue). The Linear pages put it in a round 26–34px pill with a 7px square dot.
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
