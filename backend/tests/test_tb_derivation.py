@@ -122,7 +122,11 @@ def test_ac11_no_model_call(client, monkeypatch):
 
     for name in ("build_llm_client", "build_verifier_llm_client"):
         monkeypatch.setattr(factory, name, boom)
-    for cls in (factory.LangChainAnthropicClient, factory.BatchingLLMClient, factory.GeminiClient):
+    from arp.llm.batching_client import BatchingLLMClient  # the factory imports the client classes only when it builds one
+    from arp.llm.gemini_client import GeminiClient
+    from arp.llm.langchain_client import LangChainAnthropicClient
+
+    for cls in (LangChainAnthropicClient, BatchingLLMClient, GeminiClient):
         monkeypatch.setattr(cls, "__init__", boom)
     defaults(as_user(client, B_APPROVER))
     derive(as_user(client, A_ANALYST))

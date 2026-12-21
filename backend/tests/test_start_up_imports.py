@@ -5,13 +5,12 @@ from __future__ import annotations
 import subprocess
 import sys
 
-import pytest
-
 _HEAVY = ("google.genai", "anthropic", "llama_index")
+_ENTRIES = ("arp.api.main", "arp.worker.main", "arp.cli")
 
 
-@pytest.mark.parametrize("entry", ["arp.api.main", "arp.worker.main", "arp.cli"])
-def test_an_entry_point_does_not_import_the_llm_client_libraries(entry):
-    code = f"import sys, {entry}; print([m for m in {_HEAVY!r} if m in sys.modules])"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True)
-    assert out.stdout.strip() == "[]"
+def test_an_entry_point_does_not_import_the_llm_client_libraries():
+    code = "import sys, {}; print([m for m in {!r} if m in sys.modules])".format(", ".join(_ENTRIES), _HEAVY)
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180, check=False)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "[]"

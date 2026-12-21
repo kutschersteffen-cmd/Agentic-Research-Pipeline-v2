@@ -13,7 +13,8 @@ if TYPE_CHECKING:  # the client modules import google.genai and anthropic (about
 log = logging.getLogger("arp.llm.fallback_client")
 
 
-def load_token_provider(spec: str):
+def load_token_provider(spec: str | None):
+    """Kept here, not imported from gemini_client, so that gemini_client stays out of the start-up import; tests patch it."""
     from arp.llm.gemini_client import load_token_provider as load
 
     return load(spec)
