@@ -108,14 +108,18 @@ function Holdings({ issuers }: { issuers: Issuer[] }) {
         <div className="table-wrap pm-ledger" ref={rows.boxRef} role="region" aria-label="Holdings table" tabIndex={0}
              style={{ "--pm-row-h": `${HOLDINGS_ROW_HEIGHT}px` } as CSSProperties}>
           <table className="data-table pf-table" aria-rowcount={issuers.length + 1}>
+            <colgroup>
+              <col />
+              {["sector", "region", "exposure", "emissions", "waci", "composite"].map((c) => <col key={c} className={`pf-col-${c}`} />)}
+            </colgroup>
             <thead><tr aria-rowindex={1}>{HOLDINGS_HEAD.map((h) => <th key={h} className={HOLDINGS_NUMERIC.includes(h) ? "r" : undefined}>{h}</th>)}</tr></thead>
             <tbody>
               <tr className="pm-spacer" aria-hidden="true" style={{ height: rows.before }}><td colSpan={HOLDINGS_HEAD.length} /></tr>
               {issuers.slice(rows.start, rows.end).map((i, n) => (
                 <tr key={i.company_id} aria-rowindex={rows.start + n + 2} onClick={() => { window.location.hash = `#/companies/${encodeURIComponent(i.company_id)}/overview`; }}>
                   <td><a href={`#/companies/${encodeURIComponent(i.company_id)}/overview`} title={i.issuer_name}>{i.issuer_name}</a></td>
-                  <td>{i.sector}</td>
-                  <td>{i.region}</td>
+                  <td title={i.sector ?? undefined}>{i.sector}</td>
+                  <td title={i.region ?? undefined}>{i.region}</td>
                   <td className="r">{formatEur(i.exposure_eur)}</td>
                   <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
                   <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
