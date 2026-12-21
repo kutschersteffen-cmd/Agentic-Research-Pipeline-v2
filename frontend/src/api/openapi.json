@@ -55252,7 +55252,7 @@
   },
   "/api/agent/turns": {
    "post": {
-    "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.",
+    "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code\nor plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.",
     "operationId": "post_agent_turn_api_agent_turns_post",
     "requestBody": {
      "content": {

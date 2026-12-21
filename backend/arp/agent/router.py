@@ -1,6 +1,6 @@
 """The agent turn router's shared parts (spec agent-turn-router): the routing model output, its prompts, the read
-dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (code,
-documents, plan, edit) live in `arp/api/routers/agent.py`."""
+dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (documents,
+edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_run.py`."""
 from __future__ import annotations
 
 import json
@@ -9,12 +9,15 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import text
 
 from arp.agent.skills import ROUTE_ORDER, Skill
 from arp.core.auth import Principal
 from arp.db.companies import company_for
+from arp.db.engine import get_engine
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.platform.semantic.query_engine import (
@@ -244,6 +247,7 @@ class TurnStore:
     """Turns by id and the ordered turn ids of each thread, in `app_documents` (spec agent-turn-router D6)."""
 
     def __init__(self, dsn: str) -> None:
+        self.dsn = dsn
         self._turns = JsonDocumentRepo(dsn, "agent_turn")
         self._threads = JsonDocumentRepo(dsn, "agent_thread")
 
@@ -270,6 +274,21 @@ class TurnStore:
         self._turns.put(turn["turn_id"], stored)
         self._threads.update(turn["thread_id"], lambda cur: {
             "asked_by": user_id, "turn_ids": [*(cur["turn_ids"] if cur else []), turn["turn_id"]]})
+
+    def finish(self, turn_id: str, outcome: dict) -> bool:
+        """Writes a job's outcome into a turn that is still `running`. False when the turn is not (a sweep ended it)."""
+        wrote = False
+
+        def apply(current: dict | None) -> dict:
+            nonlocal wrote
+            if current is None or current["status"] != "running":
+                return current or {}
+            wrote = True
+            return {**current, **outcome}
+
+        if self._turns.exists(turn_id):
+            self._turns.update(turn_id, apply)
+        return wrote
 
     def get(self, turn_id: str, user_id: str) -> dict | None:
         turn = self._turns.get(turn_id)
@@ -299,3 +318,24 @@ class TurnStore:
                               "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
                               "updated_at": last["created_at"]})
         return sorted(found, key=lambda t: t["updated_at"], reverse=True)[:THREAD_LIST_LIMIT]
+
+
+INTERRUPTED = "interrupted"
+JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
+
+
+def fail_running(dsn: str, turn_id: str) -> None:
+    """Kind `agent_turn`, after the job was given up: the turn is `failed`."""
+    TurnStore(dsn).finish(turn_id, failed(INTERRUPTED))
+
+
+def sweep(dsn: str) -> int:
+    """`running` code and plan turns older than `ORPHAN_AFTER_MINUTES` that no `agent_turn` job names: failed."""
+    routes = ", ".join(f"'{r}'" for r in JOB_ROUTES)
+    with get_engine(dsn).begin() as conn:
+        return conn.execute(text(
+            "UPDATE app_documents d SET payload = d.payload || CAST(:outcome AS jsonb), version = d.version + 1, updated_at = now() "
+            f"WHERE d.namespace = 'agent_turn' AND d.payload->>'status' = 'running' AND d.payload->>'route' IN ({routes}) "
+            "AND d.created_at < now() - make_interval(mins => :age) "
+            f"AND {no_job_names('agent_turn', 'turn_id', 'd.doc_key')}"),
+            {"outcome": json.dumps(failed(INTERRUPTED)), "age": ORPHAN_AFTER_MINUTES}).rowcount

@@ -1,0 +1,6242 @@
+{
+ "paths": {
+  "/api/semantic/query/describe-ontology": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Describe Ontology",
+    "description": "Compact entity, edge and trust-tier schema, optionally for one entity kind.",
+    "operationId": "describe_ontology",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DescribeOntologyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DescribeOntologyResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/search-metrics": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Search Metrics",
+    "description": "Metrics by keyword, domain, synonym, XBRL tag or id, with unit, aggregation policy and relations.",
+    "operationId": "search_metrics",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SearchMetricsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchMetricsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/resolve-entities": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Resolve Entities",
+    "description": "Free text or a typed identifier to canonical ids: `exact`, `ambiguous` (ranked candidates) or `not_found`.",
+    "operationId": "resolve_entities",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveEntitiesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolveEntitiesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/facts": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Facts",
+    "description": "Company facts at a trust floor (default `accepted`), filtered to the caller's entitled sources.",
+    "operationId": "query_facts",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryFactsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryFactsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/aggregate-holdings": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Aggregate Holdings",
+    "description": "A metric over portfolio holdings under its aggregation policy, with coverage and weight accounting.",
+    "operationId": "aggregate_holdings",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AggregateHoldingsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AggregateHoldingsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/stewardship": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Stewardship",
+    "description": "StewardIQ engagements with objectives, commitments, activities, transitions, vote meetings and portfolio coverage.",
+    "operationId": "query_stewardship",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/votes": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Votes",
+    "description": "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals.",
+    "operationId": "query_votes",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVotesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVotesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/vds-voting": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Vds Voting",
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "operationId": "query_vds_voting",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVdsVotingRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVdsVotingResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/vds-benchmarks": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Vds Benchmarks",
+    "description": "ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.",
+    "operationId": "query_vds_benchmarks",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVdsBenchmarksRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVdsBenchmarksResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/voice-ledger": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Voice Ledger",
+    "description": "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
+    "operationId": "query_voice_ledger",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryVoiceLedgerRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryVoiceLedgerResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/stewardship-policy": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Stewardship Policy",
+    "description": "Hybrid house stewardship stance: structured programmes, expectations, sector risks and cited policy passages.",
+    "operationId": "query_stewardship_policy",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipPolicyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipPolicyResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/stewardship-brief": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Stewardship Brief",
+    "description": "Parallel composite stewardship executive brief combining house stance, proxy votes and engagements.",
+    "operationId": "query_stewardship_brief",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryStewardshipBriefRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryStewardshipBriefResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/operations": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Operations",
+    "description": "Data Hub open issues, output catalog or feed freshness, filtered without any model call.",
+    "operationId": "query_operations",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryOperationsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryOperationsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/traverse-relations": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Traverse Relations",
+    "description": "Multi-hop typed traversal (`depth <= 3`) over the company relations `SUPPLIES_TO`, `PPA_SUPPLIES_TO` and\n`PARENT_OF` and optional EXIOBASE `FLOWS_TO`; an unconfigured store answers `available: false` with its\n`unavailable_reason`.",
+    "operationId": "traverse_relations",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TraverseRelationsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TraverseRelationsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/themes": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Themes",
+    "description": "R&D Lab: a Theme Dossier with its candidate, ratified taxonomy and activities, approved research notes and the\n3-layer company exposure (`direct`, `supply_chain`, `io_indirect`) of the newest completed theme run.",
+    "operationId": "query_themes",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryThemesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryThemesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/theme-graph": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Query Theme Graph",
+    "description": "R&D Lab: the approved theme knowledge graph of a taxonomy version (nodes, edges, knowledge entries), each node\nwith its `distance` (hops, sub-themes free) and `path_to_theme` (edge ids) to the theme node, valid on `as_of`.",
+    "operationId": "query_theme_graph",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QueryThemeGraphRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QueryThemeGraphResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/ontology-context": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Ontology Context",
+    "description": "A company's theme-node exposures (with each node's path to the theme and approved codes) and classifications, or\na theme graph node's approved codes, neighbours, bills of materials and exposed companies. Approved knowledge only.",
+    "operationId": "ontology_context",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OntologyContextRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OntologyContextResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/driver-impact": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Driver Impact",
+    "description": "A theme driver's affected graph nodes (walked along the flow edges by mechanism and band) and the companies\nexposed to them, or, with `company_id`, the drivers that reach that company. Approved links and graph items only.",
+    "operationId": "driver_impact",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DriverImpactRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DriverImpactResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/search-sections": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Search Sections",
+    "description": "Full-text search over the stored filing chunks (`document_chunks`, current chunker version): web-search syntax,\noptional company and document-type filters; each hit is a chunk with its section heading and page.",
+    "operationId": "search_sections",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SearchSectionsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchSectionsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActivitySummary": {
+    "properties": {
+     "activity_id": {
+      "type": "string",
+      "title": "Activity Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "in_scope_description": {
+      "type": "string",
+      "title": "In Scope Description"
+     }
+    },
+    "type": "object",
+    "required": [
+     "activity_id",
+     "name",
+     "in_scope_description"
+    ],
+    "title": "ActivitySummary"
+   },
+   "AggregateGroup": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "value",
+     "provenance"
+    ],
+    "title": "AggregateGroup"
+   },
+   "AggregateHoldingsRequest": {
+    "properties": {
+     "portfolio_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Ids"
+     },
+     "metric_id": {
+      "type": "string",
+      "title": "Metric Id"
+     },
+     "aggregation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aggregation"
+     },
+     "group_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "portfolio_id",
+         "company_id",
+         "sector",
+         "country",
+         "currency",
+         "asset_class"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group By"
+     },
+     "filters": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Filters",
+      "default": {}
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "trust_floor": {
+      "type": "string",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "default": "accepted"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metric_id"
+    ],
+    "title": "AggregateHoldingsRequest"
+   },
+   "AggregateHoldingsResponse": {
+    "properties": {
+     "metric_id": {
+      "type": "string",
+      "title": "Metric Id"
+     },
+     "aggregation": {
+      "type": "string",
+      "title": "Aggregation"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "numerator_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numerator Count"
+     },
+     "denominator_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Denominator Count"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/AggregateGroup"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metric_id",
+     "aggregation",
+     "value",
+     "provenance"
+    ],
+    "title": "AggregateHoldingsResponse"
+   },
+   "AggregationPolicy": {
+    "type": "string",
+    "enum": [
+     "sum",
+     "mv_weighted_avg",
+     "evic_weighted",
+     "ratio_of_sums",
+     "latest",
+     "count",
+     "count_distinct",
+     "non_additive"
+    ],
+    "title": "AggregationPolicy"
+   },
+   "CompanyClassificationSummary": {
+    "properties": {
+     "scheme": {
+      "type": "string",
+      "title": "Scheme"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct"
+     },
+     "basis": {
+      "type": "string",
+      "title": "Basis"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scheme",
+     "code",
+     "share_pct",
+     "basis"
+    ],
+    "title": "CompanyClassificationSummary"
+   },
+   "CompanyDriver": {
+    "properties": {
+     "driver_id": {
+      "type": "string",
+      "title": "Driver Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/DriverHit"
+      },
+      "type": "array",
+      "title": "Hits"
+     }
+    },
+    "type": "object",
+    "required": [
+     "driver_id",
+     "title",
+     "kind",
+     "stage",
+     "hits"
+    ],
+    "title": "CompanyDriver"
+   },
+   "CompanyNodeExposure": {
+    "properties": {
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "taxonomy_version": {
+      "type": "integer",
+      "title": "Taxonomy Version"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "node_name": {
+      "type": "string",
+      "title": "Node Name"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "include",
+       "exclude",
+       "uncertain"
+      ],
+      "title": "Verdict"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "path": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Path",
+      "description": "Node names from the theme to this node; empty when it is not approved or cannot reach the theme."
+     },
+     "codes": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "type": "array",
+      "title": "Codes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "verdict",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id",
+     "path",
+     "codes"
+    ],
+    "title": "CompanyNodeExposure"
+   },
+   "DescribeOntologyRequest": {
+    "properties": {
+     "entity_kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntityKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "DescribeOntologyRequest"
+   },
+   "DescribeOntologyResponse": {
+    "properties": {
+     "ontology": {
+      "$ref": "#/components/schemas/OntologySpec"
+     },
+     "skeleton": {
+      "type": "string",
+      "title": "Skeleton"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ontology",
+     "skeleton"
+    ],
+    "title": "DescribeOntologyResponse"
+   },
+   "DocType": {
+    "type": "string",
+    "enum": [
+     "10-K",
+     "DEF-14A",
+     "sustainability_report",
+     "earnings_transcript",
+     "investor_presentation",
+     "product_page",
+     "research_paper",
+     "transition_plan",
+     "other"
+    ],
+    "title": "DocType"
+   },
+   "DriverHit": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "exposure",
+       "classification"
+      ],
+      "title": "Source"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "taxonomy_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Version"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "node_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Name"
+     },
+     "scheme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scheme"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "step": {
+      "type": "integer",
+      "title": "Step"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "negative"
+      ],
+      "title": "Direction"
+     },
+     "mechanism": {
+      "type": "string",
+      "title": "Mechanism"
+     },
+     "band": {
+      "type": "string",
+      "enum": [
+       "weak",
+       "medium",
+       "strong"
+      ],
+      "title": "Band"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "scheme",
+     "code",
+     "step",
+     "direction",
+     "mechanism",
+     "band",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id"
+    ],
+    "title": "DriverHit",
+    "description": "`exposure`: through a node (node fields and exposure share set). `classification`: through a code link\n(`scheme` and `code` set, `share` = share_pct / 100, no node, `step` 0)."
+   },
+   "DriverImpactCompany": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/DriverHit"
+      },
+      "type": "array",
+      "title": "Hits"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "name",
+     "hits"
+    ],
+    "title": "DriverImpactCompany"
+   },
+   "DriverImpactNode": {
+    "properties": {
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "taxonomy_version": {
+      "type": "integer",
+      "title": "Taxonomy Version"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "node_name": {
+      "type": "string",
+      "title": "Node Name"
+     },
+     "node_kind": {
+      "type": "string",
+      "title": "Node Kind"
+     },
+     "step": {
+      "type": "integer",
+      "title": "Step",
+      "description": "0 for a linked node, 1 or 2 for a node reached along the flow edges."
+     },
+     "via": {
+      "type": "string",
+      "enum": [
+       "node",
+       "code",
+       "flow"
+      ],
+      "title": "Via"
+     },
+     "link_id": {
+      "type": "string",
+      "title": "Link Id"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "positive",
+       "negative"
+      ],
+      "title": "Direction"
+     },
+     "mechanism": {
+      "type": "string",
+      "title": "Mechanism"
+     },
+     "band": {
+      "type": "string",
+      "enum": [
+       "weak",
+       "medium",
+       "strong"
+      ],
+      "title": "Band"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy_id",
+     "taxonomy_version",
+     "node_id",
+     "node_name",
+     "node_kind",
+     "step",
+     "via",
+     "link_id",
+     "direction",
+     "mechanism",
+     "band"
+    ],
+    "title": "DriverImpactNode"
+   },
+   "DriverImpactRequest": {
+    "properties": {
+     "driver_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driver Id",
+      "description": "A driver: the nodes and companies its approved links reach."
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id",
+      "description": "A company: the drivers that reach it."
+     }
+    },
+    "type": "object",
+    "title": "DriverImpactRequest"
+   },
+   "DriverImpactResponse": {
+    "properties": {
+     "driver_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driver Id"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactNode"
+      },
+      "type": "array",
+      "title": "Nodes",
+      "default": []
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/DriverImpactCompany"
+      },
+      "type": "array",
+      "title": "Companies",
+      "default": []
+     },
+     "companies_more": {
+      "type": "integer",
+      "title": "Companies More",
+      "default": 0
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "drivers": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyDriver"
+      },
+      "type": "array",
+      "title": "Drivers",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provenance"
+    ],
+    "title": "DriverImpactResponse",
+    "description": "With `driver_id`: `nodes`, `companies` and `companies_more`. With `company_id`: `drivers`."
+   },
+   "EmergingCandidateSummary": {
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "theme_id": {
+      "type": "string",
+      "title": "Theme Id"
+     },
+     "theme_name": {
+      "type": "string",
+      "title": "Theme Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_id",
+     "theme_id",
+     "theme_name",
+     "status",
+     "description"
+    ],
+    "title": "EmergingCandidateSummary"
+   },
+   "EngagementRow": {
+    "properties": {
+     "engagement_id": {
+      "type": "string",
+      "title": "Engagement Id"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "stw_company_id": {
+      "type": "string",
+      "title": "Stw Company Id"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "fir_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fir Theme"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Severity"
+     },
+     "interaction_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interaction Class"
+     },
+     "voice_eligible": {
+      "type": "boolean",
+      "title": "Voice Eligible",
+      "default": false
+     },
+     "collaboration_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collaboration Mode"
+     },
+     "coalition_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coalition Role"
+     },
+     "milestone_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Milestone Stage"
+     },
+     "escalation_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Escalation Stage"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "objectives": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Objectives",
+      "default": []
+     },
+     "commitments": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Commitments",
+      "default": []
+     },
+     "vote_meetings": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Vote Meetings",
+      "default": []
+     },
+     "activities": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Activities",
+      "default": []
+     },
+     "transitions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Transitions",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "engagement_id",
+     "company_id",
+     "stw_company_id"
+    ],
+    "title": "EngagementRow"
+   },
+   "EntityCandidate": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "is_restricted": {
+      "type": "boolean",
+      "title": "Is Restricted",
+      "default": false
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/Identifier"
+      },
+      "type": "array",
+      "title": "Identifiers",
+      "default": []
+     },
+     "match_reason": {
+      "type": "string",
+      "title": "Match Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "name",
+     "match_reason"
+    ],
+    "title": "EntityCandidate"
+   },
+   "EntityKind": {
+    "type": "string",
+    "enum": [
+     "Company",
+     "Sector",
+     "Security",
+     "Portfolio",
+     "Holding",
+     "Fact",
+     "Document",
+     "TransitionBarrier",
+     "ThemeDossier",
+     "EmergingThemeCandidate",
+     "Taxonomy",
+     "BusinessActivity",
+     "ThemeResearchNote",
+     "ValueChainSector",
+     "Engagement",
+     "VoteMeeting",
+     "Run",
+     "Theme",
+     "SubTheme",
+     "ProductTechnology",
+     "InputMaterial",
+     "Application",
+     "Driver"
+    ],
+    "title": "EntityKind"
+   },
+   "EntitySpec": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "store": {
+      "type": "string",
+      "title": "Store"
+     },
+     "workspaces": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Workspaces"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "key",
+     "store",
+     "workspaces"
+    ],
+    "title": "EntitySpec"
+   },
+   "ExternalId": {
+    "properties": {
+     "scheme": {
+      "type": "string",
+      "enum": [
+       "wikidata",
+       "eurovoc",
+       "eclass",
+       "conceptnet",
+       "bonsai"
+      ],
+      "title": "Scheme"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "scheme",
+     "id"
+    ],
+    "title": "ExternalId",
+    "description": "A node's id in a public vocabulary; a Wikidata id is a `Q` number, any other id just must not be blank."
+   },
+   "FactRow": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "field_id": {
+      "type": "string",
+      "title": "Field Id"
+     },
+     "stored_field_id": {
+      "type": "string",
+      "title": "Stored Field Id"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "basis": {
+      "type": "string",
+      "title": "Basis"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "canonical_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Value"
+     },
+     "canonical_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Unit"
+     },
+     "tier": {
+      "$ref": "#/components/schemas/TrustTier"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "valid_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid From"
+     },
+     "citations": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Citations",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "field_id",
+     "stored_field_id",
+     "period_end",
+     "basis",
+     "value",
+     "tier"
+    ],
+    "title": "FactRow"
+   },
+   "GraphEdge": {
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "proposed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Proposed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "methodology_version": {
+      "type": "string",
+      "title": "Methodology Version"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "edge_id": {
+      "type": "string",
+      "title": "Edge Id"
+     },
+     "relation": {
+      "type": "string",
+      "title": "Relation"
+     },
+     "from_node_id": {
+      "type": "string",
+      "title": "From Node Id"
+     },
+     "to_node_id": {
+      "type": "string",
+      "title": "To Node Id"
+     },
+     "specificity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Specificity"
+     },
+     "dependency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dependency"
+     },
+     "substitutability": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Substitutability"
+     },
+     "geography": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Geography"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sources",
+     "status",
+     "proposer",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason",
+     "methodology_version",
+     "effective_from",
+     "effective_to",
+     "edge_id",
+     "relation",
+     "from_node_id",
+     "to_node_id",
+     "specificity",
+     "dependency",
+     "substitutability",
+     "geography"
+    ],
+    "title": "GraphEdge"
+   },
+   "GraphEntry": {
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "proposed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Proposed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "methodology_version": {
+      "type": "string",
+      "title": "Methodology Version"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "entry_id": {
+      "type": "string",
+      "title": "Entry Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "boundary_case",
+       "metric_pattern",
+       "reference_company"
+      ],
+      "title": "Kind"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     },
+     "body": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sources",
+     "status",
+     "proposer",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason",
+     "methodology_version",
+     "effective_from",
+     "effective_to",
+     "entry_id",
+     "kind",
+     "node_id",
+     "body"
+    ],
+    "title": "GraphEntry"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Identifier": {
+    "properties": {
+     "scheme": {
+      "type": "string",
+      "title": "Scheme"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scheme",
+     "value"
+    ],
+    "title": "Identifier"
+   },
+   "IndirectExposure": {
+    "properties": {
+     "upstream": {
+      "type": "number",
+      "title": "Upstream"
+     },
+     "downstream": {
+      "type": "number",
+      "title": "Downstream"
+     }
+    },
+    "type": "object",
+    "required": [
+     "upstream",
+     "downstream"
+    ],
+    "title": "IndirectExposure"
+   },
+   "IndustryCode": {
+    "properties": {
+     "scheme": {
+      "type": "string",
+      "enum": [
+       "ISIC",
+       "NACE",
+       "NAICS",
+       "SIC",
+       "GICS",
+       "CPC",
+       "CPA",
+       "HS"
+      ],
+      "title": "Scheme"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "scheme",
+     "code"
+    ],
+    "title": "IndustryCode"
+   },
+   "MetricDef": {
+    "properties": {
+     "field_id": {
+      "type": "string",
+      "title": "Field Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "default": ""
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "canonical_unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Canonical Unit"
+     },
+     "aggregation_policy": {
+      "$ref": "#/components/schemas/AggregationPolicy"
+     },
+     "numerator_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numerator Field Id"
+     },
+     "denominator_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Denominator Field Id"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Synonyms",
+      "default": []
+     },
+     "xbrl_tags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Xbrl Tags",
+      "default": []
+     },
+     "relations": {
+      "items": {
+       "$ref": "#/components/schemas/MetricRelation"
+      },
+      "type": "array",
+      "title": "Relations",
+      "default": []
+     },
+     "source_kind": {
+      "type": "string",
+      "enum": [
+       "builtin",
+       "extracted",
+       "provider",
+       "preset"
+      ],
+      "title": "Source Kind"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Field Id"
+     },
+     "provider_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Provider Codes",
+      "default": []
+     },
+     "retired": {
+      "type": "boolean",
+      "title": "Retired",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "field_id",
+     "name",
+     "aggregation_policy",
+     "source_kind"
+    ],
+    "title": "MetricDef"
+   },
+   "MetricRelation": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "part_of",
+       "sum_of",
+       "ratio_of",
+       "le_of",
+       "alias_of",
+       "xbrl_equivalent"
+      ],
+      "title": "Kind"
+     },
+     "target": {
+      "type": "string",
+      "title": "Target"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "target"
+    ],
+    "title": "MetricRelation"
+   },
+   "NodeCompany": {
+    "properties": {
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "name",
+     "share",
+     "share_low",
+     "share_high",
+     "basis",
+     "run_id"
+    ],
+    "title": "NodeCompany"
+   },
+   "NoteCitationRef": {
+    "properties": {
+     "source_id": {
+      "type": "string",
+      "title": "Source Id"
+     },
+     "quote": {
+      "type": "string",
+      "title": "Quote"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source_id",
+     "quote"
+    ],
+    "title": "NoteCitationRef"
+   },
+   "NoteItemSummary": {
+    "properties": {
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/NoteCitationRef"
+      },
+      "type": "array",
+      "title": "Citations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "section",
+     "title",
+     "text",
+     "citations"
+    ],
+    "title": "NoteItemSummary"
+   },
+   "OntologyBom": {
+    "properties": {
+     "bom_id": {
+      "type": "string",
+      "title": "Bom Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "line_count": {
+      "type": "integer",
+      "title": "Line Count",
+      "description": "Approved lines only."
+     }
+    },
+    "type": "object",
+    "required": [
+     "bom_id",
+     "label",
+     "line_count"
+    ],
+    "title": "OntologyBom"
+   },
+   "OntologyCode": {
+    "properties": {
+     "scheme": {
+      "type": "string",
+      "title": "Scheme"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label",
+      "description": "The backbone label; None when the code left the backbone."
+     },
+     "match": {
+      "type": "string",
+      "enum": [
+       "exact",
+       "broader",
+       "narrower",
+       "related"
+      ],
+      "title": "Match"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scheme",
+     "code",
+     "label",
+     "match"
+    ],
+    "title": "OntologyCode"
+   },
+   "OntologyContextRequest": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id",
+      "description": "A company: its theme-node exposures and classifications."
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id",
+      "description": "With `version` and `node_id`: one theme graph node."
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Node Id"
+     }
+    },
+    "type": "object",
+    "title": "OntologyContextRequest"
+   },
+   "OntologyContextResponse": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "company",
+       "node"
+      ],
+      "title": "Kind"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "exposures": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyNodeExposure"
+      },
+      "type": "array",
+      "title": "Exposures",
+      "default": []
+     },
+     "classifications": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyClassificationSummary"
+      },
+      "type": "array",
+      "title": "Classifications",
+      "default": []
+     },
+     "node": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OntologyNode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "codes": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyCode"
+      },
+      "type": "array",
+      "title": "Codes",
+      "default": []
+     },
+     "neighbours": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyNeighbour"
+      },
+      "type": "array",
+      "title": "Neighbours",
+      "default": []
+     },
+     "boms": {
+      "items": {
+       "$ref": "#/components/schemas/OntologyBom"
+      },
+      "type": "array",
+      "title": "Boms",
+      "default": []
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/NodeCompany"
+      },
+      "type": "array",
+      "title": "Companies",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "provenance"
+    ],
+    "title": "OntologyContextResponse",
+    "description": "`kind` \"company\" fills company_id, name, exposures and classifications; \"node\" fills the other fields."
+   },
+   "OntologyNeighbour": {
+    "properties": {
+     "relation": {
+      "type": "string",
+      "title": "Relation"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "out",
+       "in"
+      ],
+      "title": "Direction"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "relation",
+     "direction",
+     "node_id",
+     "name",
+     "kind"
+    ],
+    "title": "OntologyNeighbour"
+   },
+   "OntologyNode": {
+    "properties": {
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "definition": {
+      "type": "string",
+      "title": "Definition"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "status"
+    ],
+    "title": "OntologyNode"
+   },
+   "OntologySpec": {
+    "properties": {
+     "entity_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/EntitySpec"
+      },
+      "type": "array",
+      "title": "Entity Kinds"
+     },
+     "relation_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/RelationSpec"
+      },
+      "type": "array",
+      "title": "Relation Kinds"
+     },
+     "trust_tiers": {
+      "items": {
+       "$ref": "#/components/schemas/TrustTier"
+      },
+      "type": "array",
+      "title": "Trust Tiers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entity_kinds",
+     "relation_kinds",
+     "trust_tiers"
+    ],
+    "title": "OntologySpec"
+   },
+   "PortfolioStewardshipCoverage": {
+    "properties": {
+     "portfolio_id": {
+      "type": "string",
+      "title": "Portfolio Id"
+     },
+     "total_company_count": {
+      "type": "integer",
+      "title": "Total Company Count"
+     },
+     "engaged_company_count": {
+      "type": "integer",
+      "title": "Engaged Company Count"
+     },
+     "engaged_weight_pct": {
+      "type": "number",
+      "title": "Engaged Weight Pct"
+     },
+     "unengaged_top_companies": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Unengaged Top Companies",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "portfolio_id",
+     "total_company_count",
+     "engaged_company_count",
+     "engaged_weight_pct"
+    ],
+    "title": "PortfolioStewardshipCoverage"
+   },
+   "Proposer": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "model",
+       "user"
+      ],
+      "title": "Kind"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "Proposer"
+   },
+   "ProvenanceEnvelope": {
+    "properties": {
+     "trust_floor": {
+      "type": "string",
+      "title": "Trust Floor"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "coverage_by_tier": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Coverage By Tier"
+     },
+     "missing_count": {
+      "type": "integer",
+      "title": "Missing Count"
+     },
+     "covered_weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Covered Weight Pct"
+     },
+     "unresolved_weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unresolved Weight Pct"
+     },
+     "unmapped_keys": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unmapped Keys",
+      "default": []
+     },
+     "conflicting_sources_count": {
+      "type": "integer",
+      "title": "Conflicting Sources Count",
+      "default": 0
+     },
+     "simulated_count": {
+      "type": "integer",
+      "title": "Simulated Count",
+      "default": 0
+     },
+     "simulated_note": {
+      "type": "string",
+      "title": "Simulated Note",
+      "default": ""
+     },
+     "licences": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Licences",
+      "default": []
+     },
+     "filtered_unentitled_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Filtered Unentitled Sources",
+      "default": []
+     },
+     "restricted_issuers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Restricted Issuers",
+      "default": []
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "trust_floor",
+     "as_of",
+     "coverage_by_tier",
+     "missing_count"
+    ],
+    "title": "ProvenanceEnvelope"
+   },
+   "QueryFactsRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "field_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Field Ids"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "trust_floor": {
+      "type": "string",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "default": "accepted"
+     },
+     "include_citations": {
+      "type": "boolean",
+      "title": "Include Citations",
+      "default": false
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 5000.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 500
+     }
+    },
+    "type": "object",
+    "required": [
+     "field_ids"
+    ],
+    "title": "QueryFactsRequest"
+   },
+   "QueryFactsResponse": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/FactRow"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryFactsResponse"
+   },
+   "QueryOperationsRequest": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "issues",
+       "outputs",
+       "feeds"
+      ],
+      "title": "Target"
+     },
+     "filters": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Filters",
+      "default": {}
+     },
+     "contains": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contains"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 2000.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 200
+     }
+    },
+    "type": "object",
+    "required": [
+     "target"
+    ],
+    "title": "QueryOperationsRequest"
+   },
+   "QueryOperationsResponse": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "title": "Target"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "target",
+     "total",
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryOperationsResponse"
+   },
+   "QueryStewardshipBriefRequest": {
+    "properties": {
+     "query": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience",
+      "default": "external"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 20
+     }
+    },
+    "type": "object",
+    "title": "QueryStewardshipBriefRequest"
+   },
+   "QueryStewardshipBriefResponse": {
+    "properties": {
+     "audience": {
+      "type": "string",
+      "title": "Audience",
+      "default": "external"
+     },
+     "summary": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Summary",
+      "default": {}
+     },
+     "answer_text": {
+      "type": "string",
+      "title": "Answer Text"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rows",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer_text",
+     "provenance"
+    ],
+    "title": "QueryStewardshipBriefResponse"
+   },
+   "QueryStewardshipPolicyRequest": {
+    "properties": {
+     "query": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "sector_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector Code"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "include_documents": {
+      "type": "boolean",
+      "title": "Include Documents",
+      "default": true
+     },
+     "doc_limit": {
+      "type": "integer",
+      "maximum": 30.0,
+      "minimum": 1.0,
+      "title": "Doc Limit",
+      "default": 10
+     }
+    },
+    "type": "object",
+    "title": "QueryStewardshipPolicyRequest"
+   },
+   "QueryStewardshipPolicyResponse": {
+    "properties": {
+     "programmes": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Programmes",
+      "default": []
+     },
+     "expectations": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Expectations",
+      "default": []
+     },
+     "objective_library": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Objective Library",
+      "default": []
+     },
+     "sector_material_risks": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Sector Material Risks",
+      "default": []
+     },
+     "rfp_library_entries": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rfp Library Entries",
+      "default": []
+     },
+     "document_passages": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Document Passages",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provenance"
+    ],
+    "title": "QueryStewardshipPolicyResponse"
+   },
+   "QueryStewardshipRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "include_commitments": {
+      "type": "boolean",
+      "title": "Include Commitments",
+      "default": true
+     },
+     "include_votes": {
+      "type": "boolean",
+      "title": "Include Votes",
+      "default": false
+     },
+     "include_activities": {
+      "type": "boolean",
+      "title": "Include Activities",
+      "default": false
+     },
+     "include_transitions": {
+      "type": "boolean",
+      "title": "Include Transitions",
+      "default": false
+     },
+     "voice_eligible_only": {
+      "type": "boolean",
+      "title": "Voice Eligible Only",
+      "default": false
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 200
+     }
+    },
+    "type": "object",
+    "title": "QueryStewardshipRequest"
+   },
+   "QueryStewardshipResponse": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/EngagementRow"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "portfolio_coverage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PortfolioStewardshipCoverage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rows",
+     "provenance"
+    ],
+    "title": "QueryStewardshipResponse"
+   },
+   "QueryThemeGraphRequest": {
+    "properties": {
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version",
+      "description": "Taxonomy version; None is the highest ratified one with a graph."
+     },
+     "include_proposed": {
+      "type": "boolean",
+      "title": "Include Proposed",
+      "description": "Also return proposed (not yet reviewed) nodes, edges and entries.",
+      "default": false
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of",
+      "description": "Keep items whose effective window contains this date; None is today."
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy_id"
+    ],
+    "title": "QueryThemeGraphRequest"
+   },
+   "QueryThemeGraphResponse": {
+    "properties": {
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "taxonomy_status": {
+      "type": "string",
+      "title": "Taxonomy Status"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeGraphNode"
+      },
+      "type": "array",
+      "title": "Nodes"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEdge"
+      },
+      "type": "array",
+      "title": "Edges"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/GraphEntry"
+      },
+      "type": "array",
+      "title": "Entries"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy_id",
+     "version",
+     "taxonomy_status",
+     "nodes",
+     "edges",
+     "entries",
+     "provenance"
+    ],
+    "title": "QueryThemeGraphResponse"
+   },
+   "QueryThemesRequest": {
+    "properties": {
+     "dossier_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dossier Id"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "include_notes": {
+      "type": "boolean",
+      "title": "Include Notes",
+      "default": false
+     },
+     "include_exposures": {
+      "type": "boolean",
+      "title": "Include Exposures",
+      "default": true
+     },
+     "min_tier": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pure_play",
+         "significant",
+         "minor",
+         "none"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Tier",
+      "description": "Keep exposures whose best exposure estimate is at least this."
+     },
+     "trust_floor": {
+      "type": "string",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "default": "accepted"
+     }
+    },
+    "type": "object",
+    "title": "QueryThemesRequest"
+   },
+   "QueryThemesResponse": {
+    "properties": {
+     "dossier": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeDossierSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "candidate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EmergingCandidateSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "taxonomy": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaxonomySummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivitySummary"
+      },
+      "type": "array",
+      "title": "Activities",
+      "default": []
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeNoteSummary"
+      },
+      "type": "array",
+      "title": "Notes",
+      "default": []
+     },
+     "exposures": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeExposure"
+      },
+      "type": "array",
+      "title": "Exposures",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provenance"
+    ],
+    "title": "QueryThemesResponse"
+   },
+   "QueryVdsBenchmarksRequest": {
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "company_timeline",
+       "company_peers",
+       "regional_benchmark"
+      ],
+      "title": "View",
+      "default": "company_timeline"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "focus": {
+      "type": "string",
+      "title": "Focus",
+      "default": "Europe (ex-UK)"
+     },
+     "benchmark": {
+      "type": "string",
+      "title": "Benchmark",
+      "default": "all_other"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Years"
+     },
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Countries"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sectors"
+     },
+     "company_basket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Basket"
+     },
+     "fund_families": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fund Families"
+     },
+     "esg_pillars": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Esg Pillars"
+     },
+     "sponsors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sponsors"
+     },
+     "proposal_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Proposal Categories"
+     },
+     "policy_clauses": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Policy Clauses"
+     },
+     "against_only": {
+      "type": "boolean",
+      "title": "Against Only",
+      "default": false
+     },
+     "search": {
+      "type": "string",
+      "title": "Search",
+      "default": ""
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 12
+     }
+    },
+    "type": "object",
+    "title": "QueryVdsBenchmarksRequest",
+    "description": "ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics."
+   },
+   "QueryVdsBenchmarksResponse": {
+    "properties": {
+     "view": {
+      "type": "string",
+      "title": "View"
+     },
+     "filters": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Filters"
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "view",
+     "provenance"
+    ],
+    "title": "QueryVdsBenchmarksResponse"
+   },
+   "QueryVdsVotingRequest": {
+    "properties": {
+     "view": {
+      "type": "string",
+      "enum": [
+       "overview",
+       "widget",
+       "proposals",
+       "repeat_offenders",
+       "split_votes"
+      ],
+      "title": "View",
+      "default": "overview"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Years"
+     },
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Countries"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sectors"
+     },
+     "company_basket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Basket"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Companies"
+     },
+     "meeting_types": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Meeting Types"
+     },
+     "fund_families": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fund Families"
+     },
+     "fund_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Fund Ids"
+     },
+     "esg_pillars": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Esg Pillars"
+     },
+     "sponsors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sponsors"
+     },
+     "proposal_categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Proposal Categories"
+     },
+     "dws_votes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Dws Votes"
+     },
+     "policy_clauses": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Policy Clauses"
+     },
+     "against_only": {
+      "type": "boolean",
+      "title": "Against Only",
+      "default": false
+     },
+     "search": {
+      "type": "string",
+      "title": "Search",
+      "default": ""
+     },
+     "dimension": {
+      "type": "string",
+      "title": "Dimension",
+      "default": "year"
+     },
+     "metric": {
+      "type": "string",
+      "title": "Metric",
+      "default": "dissent_rate"
+     },
+     "metrics": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Metrics"
+     },
+     "sort_dir": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "title": "Sort Dir",
+      "default": "desc"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 50
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Offset",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "QueryVdsVotingRequest",
+    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record)."
+   },
+   "QueryVdsVotingResponse": {
+    "properties": {
+     "view": {
+      "type": "string",
+      "title": "View"
+     },
+     "filters": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Filters"
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "view",
+     "provenance"
+    ],
+    "title": "QueryVdsVotingResponse"
+   },
+   "QueryVoiceLedgerRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience",
+      "default": "external"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "min_level": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 4.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Level"
+     },
+     "include_assessments": {
+      "type": "boolean",
+      "title": "Include Assessments",
+      "default": true
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 200
+     }
+    },
+    "type": "object",
+    "title": "QueryVoiceLedgerRequest"
+   },
+   "QueryVoiceLedgerResponse": {
+    "properties": {
+     "audience": {
+      "type": "string",
+      "enum": [
+       "external",
+       "internal_audit"
+      ],
+      "title": "Audience"
+     },
+     "view": {
+      "type": "string",
+      "title": "View"
+     },
+     "total_matching": {
+      "type": "integer",
+      "title": "Total Matching"
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated",
+      "default": false
+     },
+     "masked_l3_count": {
+      "type": "integer",
+      "title": "Masked L3 Count"
+     },
+     "excluded_dialogues_count": {
+      "type": "integer",
+      "title": "Excluded Dialogues Count"
+     },
+     "rows": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Rows",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "audience",
+     "view",
+     "total_matching",
+     "masked_l3_count",
+     "excluded_dialogues_count",
+     "provenance"
+    ],
+    "title": "QueryVoiceLedgerResponse"
+   },
+   "QueryVotesRequest": {
+    "properties": {
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "portfolio_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolio Id"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "against_management_only": {
+      "type": "boolean",
+      "title": "Against Management Only",
+      "default": false
+     },
+     "overrides_only": {
+      "type": "boolean",
+      "title": "Overrides Only",
+      "default": false
+     },
+     "summary_only": {
+      "type": "boolean",
+      "title": "Summary Only",
+      "default": false
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 200
+     }
+    },
+    "type": "object",
+    "title": "QueryVotesRequest"
+   },
+   "QueryVotesResponse": {
+    "properties": {
+     "summary": {
+      "$ref": "#/components/schemas/VoteSummary"
+     },
+     "total_matching": {
+      "type": "integer",
+      "title": "Total Matching"
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated",
+      "default": false
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/VoteRow"
+      },
+      "type": "array",
+      "title": "Rows",
+      "default": []
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "summary",
+     "total_matching",
+     "provenance"
+    ],
+    "title": "QueryVotesResponse"
+   },
+   "RelationEdge": {
+    "properties": {
+     "hop": {
+      "type": "integer",
+      "title": "Hop"
+     },
+     "source_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source",
+      "description": "Canonical id (company UUID, value-chain node id); None when unmapped."
+     },
+     "source_key": {
+      "type": "string",
+      "title": "Source Key",
+      "description": "The key in the backing store (company id, EXIOBASE node id)."
+     },
+     "target_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "target_key": {
+      "type": "string",
+      "title": "Target Key"
+     },
+     "attributes": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Attributes",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "hop",
+     "source_kind",
+     "source",
+     "source_key",
+     "target_kind",
+     "target",
+     "target_key"
+    ],
+    "title": "RelationEdge"
+   },
+   "RelationKind": {
+    "type": "string",
+    "enum": [
+     "HELD_IN",
+     "ISSUES",
+     "HAS_FACT",
+     "CITES",
+     "EXPOSED_TO_THEME",
+     "EXPOSED_TO_NODE",
+     "SUPPLIES_TO",
+     "PPA_SUPPLIES_TO",
+     "PARENT_OF",
+     "FLOWS_TO",
+     "IN_SECTOR",
+     "CLASSIFIED_AS",
+     "SUBJECT_TO_BARRIER",
+     "ORIGINATED_FROM",
+     "DEFINED_BY",
+     "HAS_RESEARCH_NOTE",
+     "HAS_ENGAGEMENT",
+     "HAS_VOTE_MEETING",
+     "HAS_SUBTHEME",
+     "INCLUDES_ACTIVITY",
+     "PRODUCES",
+     "PROVIDES_SERVICE",
+     "USES_TECHNOLOGY",
+     "INPUT_TO",
+     "COMPONENT_OF",
+     "PROCESSED_INTO",
+     "USED_IN",
+     "ENABLES",
+     "CONTRIBUTES_TO",
+     "DRIVES_DEMAND_FOR",
+     "SUBSTITUTES_FOR",
+     "DISPLACED_BY",
+     "REDUCES_NEED_FOR",
+     "THREATENED_BY",
+     "DEPENDS_ON",
+     "AFFECTS"
+    ],
+    "title": "RelationKind"
+   },
+   "RelationResult": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/RelationEdge"
+      },
+      "type": "array",
+      "title": "Edges",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "available"
+    ],
+    "title": "RelationResult"
+   },
+   "RelationSpec": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/RelationKind"
+     },
+     "from_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "to_kind": {
+      "$ref": "#/components/schemas/EntityKind"
+     },
+     "attributes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Attributes"
+     },
+     "store": {
+      "type": "string",
+      "title": "Store"
+     },
+     "optional": {
+      "type": "boolean",
+      "title": "Optional"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason"
+     },
+     "family": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Family"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "from_kind",
+     "to_kind",
+     "attributes",
+     "store",
+     "optional",
+     "available"
+    ],
+    "title": "RelationSpec"
+   },
+   "ResolveEntitiesRequest": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Query"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "company",
+       "portfolio",
+       "taxonomy",
+       "dossier",
+       "sector"
+      ],
+      "title": "Kind",
+      "default": "company"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 10
+     }
+    },
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "title": "ResolveEntitiesRequest"
+   },
+   "ResolveEntitiesResponse": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "exact",
+       "ambiguous",
+       "not_found"
+      ],
+      "title": "Status"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/EntityCandidate"
+      },
+      "type": "array",
+      "title": "Candidates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "candidates"
+    ],
+    "title": "ResolveEntitiesResponse"
+   },
+   "SearchMetricsRequest": {
+    "properties": {
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "field_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Ids"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 25
+     }
+    },
+    "type": "object",
+    "title": "SearchMetricsRequest"
+   },
+   "SearchMetricsResponse": {
+    "properties": {
+     "metrics": {
+      "items": {
+       "$ref": "#/components/schemas/MetricDef"
+      },
+      "type": "array",
+      "title": "Metrics"
+     }
+    },
+    "type": "object",
+    "required": [
+     "metrics"
+    ],
+    "title": "SearchMetricsResponse"
+   },
+   "SearchSectionsRequest": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Query",
+      "description": "Web-search syntax: quotes, OR, -word."
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 50
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids",
+      "description": "Company UUIDs or typed ids (ISIN:...); null or [] = all."
+     },
+     "doc_types": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DocType"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Types",
+      "description": "Only these document types; null or [] = all."
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 10
+     }
+    },
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "title": "SearchSectionsRequest"
+   },
+   "SearchSectionsResponse": {
+    "properties": {
+     "hits": {
+      "items": {
+       "$ref": "#/components/schemas/SectionHit"
+      },
+      "type": "array",
+      "title": "Hits"
+     },
+     "unmapped_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unmapped Ids",
+      "description": "Requested company ids that name no company; they match nothing."
+     }
+    },
+    "type": "object",
+    "required": [
+     "hits",
+     "unmapped_ids"
+    ],
+    "title": "SearchSectionsResponse"
+   },
+   "SectionHit": {
+    "properties": {
+     "chunk_id": {
+      "type": "string",
+      "title": "Chunk Id"
+     },
+     "doc_id": {
+      "type": "string",
+      "title": "Doc Id"
+     },
+     "company_id": {
+      "type": "string",
+      "title": "Company Id"
+     },
+     "doc_type": {
+      "type": "string",
+      "title": "Doc Type"
+     },
+     "section_id": {
+      "type": "string",
+      "title": "Section Id"
+     },
+     "heading": {
+      "type": "string",
+      "title": "Heading"
+     },
+     "heading_path": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Heading Path"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "The chunk, not the whole section."
+     },
+     "rank": {
+      "type": "number",
+      "title": "Rank"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chunk_id",
+     "doc_id",
+     "company_id",
+     "doc_type",
+     "section_id",
+     "heading",
+     "heading_path",
+     "page",
+     "text",
+     "rank"
+    ],
+    "title": "SectionHit"
+   },
+   "Source": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "type": "string",
+      "title": "Quote"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title",
+     "quote"
+    ],
+    "title": "Source"
+   },
+   "TaxonomySummary": {
+    "properties": {
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taxonomy_id",
+     "version",
+     "name",
+     "status",
+     "ratified_by"
+    ],
+    "title": "TaxonomySummary"
+   },
+   "ThemeDossierSummary": {
+    "properties": {
+     "dossier_id": {
+      "type": "string",
+      "title": "Dossier Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "origin": {
+      "type": "string",
+      "title": "Origin"
+     },
+     "taxonomy_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Taxonomy Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dossier_id",
+     "name",
+     "status",
+     "origin",
+     "taxonomy_id"
+    ],
+    "title": "ThemeDossierSummary"
+   },
+   "ThemeExposure": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id",
+      "description": "Canonical company UUID; None when the run company does not bridge."
+     },
+     "company_key": {
+      "type": "string",
+      "title": "Company Key",
+      "description": "The company's id in the theme run."
+     },
+     "issuer_key": {
+      "type": "string",
+      "title": "Issuer Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "taxonomy_id": {
+      "type": "string",
+      "title": "Taxonomy Id"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "exposure_tier": {
+      "type": "string",
+      "enum": [
+       "pure_play",
+       "significant",
+       "minor",
+       "none"
+      ],
+      "title": "Exposure Tier"
+     },
+     "direct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direct",
+      "description": "Layer 1: direct revenue share (percent)."
+     },
+     "supply_chain": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supply Chain",
+      "description": "Layer 2: revenue from exposed customers via SUPPLIES_TO."
+     },
+     "io_indirect": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/IndirectExposure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Layer 3: input-output (Leontief/Ghosh) exposure."
+     },
+     "pathways": {
+      "items": {
+       "$ref": "#/components/schemas/ThemePathway"
+      },
+      "type": "array",
+      "title": "Pathways",
+      "description": "Approved theme-graph paths of the activities the run included; see provenance.warnings.",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "company_id",
+     "company_key",
+     "issuer_key",
+     "name",
+     "taxonomy_id",
+     "run_id",
+     "exposure_tier",
+     "direct",
+     "supply_chain",
+     "io_indirect"
+    ],
+    "title": "ThemeExposure"
+   },
+   "ThemeGraphNode": {
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status"
+     },
+     "proposer": {
+      "$ref": "#/components/schemas/Proposer"
+     },
+     "proposed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Proposed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason"
+     },
+     "methodology_version": {
+      "type": "string",
+      "title": "Methodology Version"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "Theme",
+       "SubTheme",
+       "BusinessActivity",
+       "ProductTechnology",
+       "InputMaterial",
+       "Application"
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "definition": {
+      "type": "string",
+      "title": "Definition"
+     },
+     "synonyms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Synonyms"
+     },
+     "abbreviations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Abbreviations"
+     },
+     "translations": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Translations"
+     },
+     "industry_codes": {
+      "items": {
+       "$ref": "#/components/schemas/IndustryCode"
+      },
+      "type": "array",
+      "title": "Industry Codes"
+     },
+     "external_ids": {
+      "items": {
+       "$ref": "#/components/schemas/ExternalId"
+      },
+      "type": "array",
+      "title": "External Ids"
+     },
+     "activity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity Id"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance"
+     },
+     "path_to_theme": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Path To Theme"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sources",
+     "status",
+     "proposer",
+     "proposed_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_reason",
+     "methodology_version",
+     "effective_from",
+     "effective_to",
+     "node_id",
+     "kind",
+     "name",
+     "definition",
+     "synonyms",
+     "abbreviations",
+     "translations",
+     "industry_codes",
+     "external_ids",
+     "activity_id",
+     "distance",
+     "path_to_theme"
+    ],
+    "title": "ThemeGraphNode",
+    "description": "A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids."
+   },
+   "ThemeNoteSummary": {
+    "properties": {
+     "round": {
+      "type": "integer",
+      "title": "Round"
+     },
+     "taxonomy_version": {
+      "type": "integer",
+      "title": "Taxonomy Version"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/NoteItemSummary"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/NoteCitationRef"
+      },
+      "type": "array",
+      "title": "Citations",
+      "description": "Every citation of the note's items, in item order."
+     }
+    },
+    "type": "object",
+    "required": [
+     "round",
+     "taxonomy_version",
+     "status",
+     "approved_by",
+     "approved_at",
+     "items",
+     "citations"
+    ],
+    "title": "ThemeNoteSummary"
+   },
+   "ThemePathway": {
+    "properties": {
+     "activity_id": {
+      "type": "string",
+      "title": "Activity Id"
+     },
+     "node_id": {
+      "type": "string",
+      "title": "Node Id"
+     },
+     "distance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance",
+      "description": "Least weight to the theme node; None when the node cannot reach it."
+     },
+     "path": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Path",
+      "description": "Edge ids from the activity node to the theme node; empty when distance is None."
+     }
+    },
+    "type": "object",
+    "required": [
+     "activity_id",
+     "node_id",
+     "distance",
+     "path"
+    ],
+    "title": "ThemePathway",
+    "description": "Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph."
+   },
+   "TraverseRelationsRequest": {
+    "properties": {
+     "start_kind": {
+      "$ref": "#/components/schemas/EntityKind",
+      "default": "Company"
+     },
+     "start_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Start Ids",
+      "default": []
+     },
+     "relations": {
+      "items": {
+       "$ref": "#/components/schemas/RelationKind"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Relations"
+     },
+     "depth": {
+      "type": "integer",
+      "maximum": 3.0,
+      "minimum": 1.0,
+      "title": "Depth",
+      "default": 1
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "trust_floor": {
+      "type": "string",
+      "enum": [
+       "published",
+       "accepted",
+       "include_unreviewed",
+       "include_proxies",
+       "include_simulated"
+      ],
+      "title": "Trust Floor",
+      "default": "accepted"
+     }
+    },
+    "type": "object",
+    "required": [
+     "relations"
+    ],
+    "title": "TraverseRelationsRequest"
+   },
+   "TraverseRelationsResponse": {
+    "properties": {
+     "relations": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RelationResult"
+      },
+      "type": "object",
+      "title": "Relations"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/ProvenanceEnvelope"
+     }
+    },
+    "type": "object",
+    "required": [
+     "relations",
+     "provenance"
+    ],
+    "title": "TraverseRelationsResponse"
+   },
+   "TrustTier": {
+    "type": "string",
+    "enum": [
+     "published",
+     "approved",
+     "auto_accepted",
+     "xbrl",
+     "provider",
+     "pending_review",
+     "held",
+     "estimated_proxy",
+     "simulated",
+     "exploratory"
+    ],
+    "title": "TrustTier",
+    "description": "Highest authority first; the declaration order is the ranking."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VoteRow": {
+    "properties": {
+     "meeting_id": {
+      "type": "string",
+      "title": "Meeting Id"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "stw_company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stw Company Id"
+     },
+     "issuer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Name"
+     },
+     "item_id": {
+      "type": "string",
+      "title": "Item Id"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Categories",
+      "default": []
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     },
+     "against_management": {
+      "type": "boolean",
+      "title": "Against Management",
+      "default": false
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "policy_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Policy Direction"
+     },
+     "final_direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Direction"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "linked_objectives": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Linked Objectives",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "meeting_id",
+     "item_id"
+    ],
+    "title": "VoteRow"
+   },
+   "VoteSummary": {
+    "properties": {
+     "total_items": {
+      "type": "integer",
+      "title": "Total Items",
+      "default": 0
+     },
+     "meetings_count": {
+      "type": "integer",
+      "title": "Meetings Count",
+      "default": 0
+     },
+     "for_count": {
+      "type": "integer",
+      "title": "For Count",
+      "default": 0
+     },
+     "against_count": {
+      "type": "integer",
+      "title": "Against Count",
+      "default": 0
+     },
+     "abstain_count": {
+      "type": "integer",
+      "title": "Abstain Count",
+      "default": 0
+     },
+     "against_management_count": {
+      "type": "integer",
+      "title": "Against Management Count",
+      "default": 0
+     },
+     "override_count": {
+      "type": "integer",
+      "title": "Override Count",
+      "default": 0
+     },
+     "linked_to_engagement_count": {
+      "type": "integer",
+      "title": "Linked To Engagement Count",
+      "default": 0
+     },
+     "by_company": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "By Company",
+      "default": {}
+     },
+     "by_category": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "By Category",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "title": "VoteSummary"
+   }
+  }
+ }
+}
