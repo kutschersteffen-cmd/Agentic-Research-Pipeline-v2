@@ -19,8 +19,8 @@ from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects import store
-from arp.domains.argus.projects.model import Project, ProjectPatch
+from arp.domains.argus.projects import rules, store
+from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -116,3 +116,17 @@ async def create_project_flow(
 ) -> ArgusFlow:
     """An Argus flow prefilled from the project: its companies, schema, settings and document kinds."""
     return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal))
+
+
+@router.put("/{project_id}/schema/rules")
+async def save_rules(
+    project_id: str, req: rules.RulesBody, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    return await asyncio.to_thread(rules.save_rules, project_id, principal.user_id, req)
+
+
+@router.put("/{project_id}/review-rules")
+async def save_review_rules(
+    project_id: str, req: ReviewRules, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    return await asyncio.to_thread(rules.save_review_rules, project_id, principal.user_id, req)
