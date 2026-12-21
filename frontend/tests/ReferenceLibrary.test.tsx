@@ -151,6 +151,8 @@ describe("Design Studio ReferenceLibrary", () => {
     expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
     expect(await within(await screen.findByRole("tabpanel", { name: "Inspector" })).findByLabelText("Indicator Methodology Inspector")).toBeTruthy();
+    // a row's name is a button, so the keyboard can pick the row
+    expect(within(screen.getByRole("table")).getAllByRole("button").length).toBeGreaterThan(0);
   });
 
   it("renders EU Taxonomy activities, drafts & installs schema, switches all tabs, and opens/closes Standard Guide modal", async () => {

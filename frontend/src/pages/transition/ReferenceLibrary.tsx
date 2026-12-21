@@ -440,7 +440,7 @@ export function ReferenceLibrary() {
                         onClick={() => pick(() => setSelectedEuId(a.id))}
                       >
                         <td><span className="rl-badge run">{a.obj}</span></td>
-                        <td><strong>{a.name}</strong></td>
+                        <td><button type="button" className="link-button"><strong>{a.name}</strong></button></td>
                         <td>{a.sector}</td>
                         <td>{(a.nace ?? []).slice(0, 3).join(", ") || "—"}</td>
                       </tr>
@@ -494,7 +494,7 @@ export function ReferenceLibrary() {
                         onClick={() => pick(() => setSelectedIndKey(ind.key))}
                       >
                         <td><span className="rl-badge run">{ind.code}</span></td>
-                        <td><strong>{ind.name}</strong></td>
+                        <td><button type="button" className="link-button"><strong>{ind.name}</strong></button></td>
                         <td>{ind.pillar}</td>
                         <td>{ind.type}</td>
                         <td>{ind.mapsTo || "—"}</td>
@@ -522,7 +522,7 @@ export function ReferenceLibrary() {
                     data-selected={selectedFw?.id === fw.id}
                     onClick={() => pick(() => setSelectedFwId(fw.id))}
                   >
-                    <td><strong>{fw.short}</strong><div className="muted" style={{ fontSize: 11.5 }}>{fw.name}</div></td>
+                    <td><button type="button" className="link-button"><strong>{fw.short}</strong></button><div className="muted" style={{ fontSize: 11.5 }}>{fw.name}</div></td>
                     <td><span className="rl-badge">{fw.domain}</span></td>
                     <td>{fw.body}</td>
                     <td>{fw.version}</td>

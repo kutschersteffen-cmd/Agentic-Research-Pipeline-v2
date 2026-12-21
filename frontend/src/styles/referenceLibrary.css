@@ -103,3 +103,9 @@
 @media (max-width: 1024px) {
   .rl-list { padding-right: 0; }
 }
+
+/* The name in a row is a button, so a row can be picked with the keyboard; the row's own click does the picking. */
+.rl-table td button.link-button {
+  display: block; width: 100%; min-height: 24px; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; white-space: normal;
+}

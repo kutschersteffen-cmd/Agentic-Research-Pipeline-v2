@@ -116,12 +116,12 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
 
   const goTo = (to: number) => run(async () => { const saved = await save(); navigate(frameworkPath(saved?.framework_id ?? frameworkId, to)); });
 
-  // A step picked in the left pane's stepper is a plain link: save the draft's edits when the step changes.
+  // A step picked in the left pane's stepper is a plain link: when the step changes, save the draft's edits, or create the draft on `/new`.
   const shownStep = useRef(step);
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
-    if (version && !locked && !sameFields(fieldsOf(version), fields)) void run(async () => { await save(); });
+    if (!locked && (version ? !sameFields(fieldsOf(version), fields) : !frameworkId)) void run(async () => { await save(); });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the step changes
   const act = (what: "submit" | "ratify" | "return") => run(async () => {
     const saved = await save();
