@@ -21,11 +21,11 @@ import sys
 from pathlib import Path
 
 from arp.config import get_settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.schemas.common import JobStatus, RunManifest, new_id, now_iso
 from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
 from arp.schemas.thematic import CompanyMatch, ExposureEstimate, MatchVerdict
-from arp.storage.run_store import RunStore
 
 DEFAULT_MATCHES = [
     {"company_id": "seed_pure", "name": "Seed Pure Play", "exposure_estimate": "pure_play", "confidence": 0.91,
