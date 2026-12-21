@@ -8,8 +8,8 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
 from arp.argus.flows import ArgusFlow, FlowStore
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, RunManifest
-from arp.storage.run_store import RunStore
 
 GRID = "/api/argus/ledger-grid"
 

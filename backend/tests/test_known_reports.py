@@ -13,6 +13,7 @@ import pytest
 
 from arp.config import Settings
 from arp.core.jsonl_io import read_jsonl
+from arp.db.runs import RunStore
 from arp.discovery import crawler, downloader
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.downloader import CAPTURE_LOG, download_documents
@@ -21,7 +22,6 @@ from arp.discovery.site_finder import WebSearchClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
-from arp.storage.run_store import RunStore
 from tests.pdf_fixtures import p1, p2
 
 W_SITE = CompanyRef(

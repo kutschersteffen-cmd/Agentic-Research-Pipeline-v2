@@ -11,9 +11,9 @@ from arp.api.review_endpoints import submit_review
 from arp.api.routers import stewardship as stewardship_router
 from arp.cli._shared import cli_principal
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import latest_decisions, record_review_decision
 from arp.stewardship.config_store import StreamStore
-from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 
 
@@ -53,7 +53,7 @@ def test_cli_principal_requires_token(tmp_path, monkeypatch):
         cli_principal(settings)
 
 
-def test_stewardship_approved_by_comes_from_principal(tmp_path):
+def test_stewardship_approved_by_comes_from_principal(tmp_path, pg):
     from arp.api.auth import current_user
 
     streams = StreamStore(tmp_path / "streams")

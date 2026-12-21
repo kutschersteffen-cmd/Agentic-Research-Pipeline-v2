@@ -60,7 +60,7 @@ def test_overview_fits_the_width(page, width):  # AC-88
     page.set_viewport_size({"width": width, "height": 900})
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    if width < 760 and page.locator("aside.wb-list a").count() > 0:
-        page.locator("aside.wb-list a").first.click()
+    if width < 760:  # the phone starts on Theme Lab's own list; its first entry is this page
+        page.locator("aside.wb-list").get_by_role("button", name="Themes & Radar").click()
     page.get_by_role("table", name="Candidates").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

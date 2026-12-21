@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0032_evidence_reindex"
+HEAD_REV = "0034_app_logs_agent_threads"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,9 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0031_run_inputs"
+    assert head_script.down_revision == "0033_stw_policy_versions"
+    assert script.get_revision("0033_stw_policy_versions").down_revision == "0032_evidence_reindex"
+    assert script.get_revision("0032_evidence_reindex").down_revision == "0031_run_inputs"
     assert script.get_revision("0031_run_inputs").down_revision == "0030_plan_run_unique"
     assert script.get_revision("0030_plan_run_unique").down_revision == "0028_vds_voting_analytics"
     assert script.get_revision("0028_vds_voting_analytics").down_revision == "0027_ontology_action_logs"

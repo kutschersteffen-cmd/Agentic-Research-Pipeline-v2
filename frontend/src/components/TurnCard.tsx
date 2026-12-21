@@ -103,6 +103,56 @@ function SummaryStrip({ found }: { found: Row }) {
   );
 }
 
+const VOTE_TILES: [string, string][] = [
+  ["total_items", "Total Items"], ["meetings_count", "Meetings"], ["against_management_count", "Against management"], ["override_count", "Overrides"],
+];
+
+/** The tiles of a `query_votes` answer: fixed labels and order (spec ask-voting-answers item 8). */
+function VoteTiles({ found }: { found: Row }) {
+  const summary = isRow(found.summary) ? found.summary : {};
+  return (
+    <div className="ask-kpis" aria-label="Summary metrics">
+      {VOTE_TILES.map(([key, label]) => (
+        <div key={key} className="ask-kpi">
+          <span>{label}</span>
+          <strong className="mono">{cell(summary[key] ?? 0)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** `Scope: <companies> · <from> to <to>[ · <category>]`: what a `query_votes` answer covered. */
+function VoteScope({ found }: { found: Row }) {
+  const scope = isRow(found.scope) ? found.scope : {};
+  const companies = (Array.isArray(scope.companies) ? scope.companies : []).filter(isRow).map((c) => {
+    const issuers = Array.isArray(c.matched_issuers) ? c.matched_issuers.map(String) : [];
+    return issuers.length > 0 ? issuers.join(", ") : `${String(c.query)} (no match)`;
+  });
+  const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
+  const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}`}</p>;
+}
+
+function Warnings({ found }: { found: Row }) {
+  const warnings = isRow(found.provenance) && Array.isArray(found.provenance.warnings) ? found.provenance.warnings : [];
+  return <>{warnings.map((w, i) => <p key={i} className="ask-warning muted">{String(w)}</p>)}</>;
+}
+
+function Narrative({ turn: t }: { turn: AgentTurn }) {
+  const text = typeof t.narrative === "string" && t.narrative.trim() ? t.narrative : null;
+  if (!text) return null;
+  const unverified = t.narrative_unverified ?? [];
+  return (
+    <>
+      <div className="ask-verify-row">
+        {unverified.length === 0 ? <span className="ask-pill-ok">Numbers verified</span> : <span className="ask-pill-warn">{`Check figures: ${unverified.join(", ")}`}</span>}
+      </div>
+      <RichText text={text} />
+    </>
+  );
+}
+
 function ComplianceFootnote({ found }: { found: Row }) {
   const masked = typeof found.masked_l3_count === "number" ? found.masked_l3_count : null;
   const excluded = typeof found.excluded_dialogues_count === "number" ? found.excluded_dialogues_count : null;
@@ -142,14 +192,26 @@ function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
   );
 }
 
-/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars. */
-function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
+/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
+ * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
+function ReadResult({ result, csvName, turn }: { result: unknown; csvName: string; turn?: AgentTurn }) {
   const found = isRow(result) ? result : {};
+  const votes = turn?.capability === "query_votes";
+  const head = (
+    <>
+      {votes && <VoteScope found={found} />}
+      {turn && <Narrative turn={turn} />}
+    </>
+  );
+  const hasNarrative = typeof turn?.narrative === "string" && turn.narrative.trim() !== "";
+  const tiles = votes ? <VoteTiles found={found} /> : <SummaryStrip found={found} />;
   if (typeof found.answer_text === "string") {
     return (
       <>
-        <SummaryStrip found={found} />
-        <RichText text={found.answer_text} />
+        {head}
+        {tiles}
+        <Warnings found={found} />
+        {!hasNarrative && <RichText text={found.answer_text} />}
         <ComplianceFootnote found={found} />
       </>
     );
@@ -158,7 +220,9 @@ function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
   if (key === undefined) {
     return (
       <>
-        <SummaryStrip found={found} />
+        {head}
+        {tiles}
+        <Warnings found={found} />
         <dl className="ask-facts">
           {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
             <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
@@ -171,8 +235,10 @@ function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
   const rows = found[key] as Row[];
   return (
     <>
-      <SummaryStrip found={found} />
-      <RowTable rows={rows} csvName={csvName} />
+      {head}
+      {tiles}
+      <Warnings found={found} />
+      {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
       <ComplianceFootnote found={found} />
     </>
   );
@@ -221,7 +287,10 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
       </>
     );
   }
-  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} />;
+  if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
+    return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
+  }
+  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t} />;
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;

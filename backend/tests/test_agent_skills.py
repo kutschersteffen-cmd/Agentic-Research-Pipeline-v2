@@ -136,8 +136,8 @@ async def test_sandbox_execute_intersects_allowed_capabilities(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches_big_tech(monkeypatch):
+    from arp.agent import turn_run
     from arp.agent.skills import match_skill
-    from arp.api.routers import agent as agent_router
     from arp.config import Settings
     from arp.core.auth import Principal
 
@@ -154,8 +154,8 @@ async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches
             "narrative_unverified": [],
         }
 
-    monkeypatch.setattr(agent_router.quant_loop, "explore", fake_quant_explore)
-    out = await agent_router._code(
+    monkeypatch.setattr(turn_run.quant_loop, "explore", fake_quant_explore)
+    out = await turn_run.run_code(
         "Big Tech governance", store=object(), settings=Settings(), principal=Principal(user_id="u1", name="u1", role="analyst"),
         max_turns=3, skill=matched,
     )

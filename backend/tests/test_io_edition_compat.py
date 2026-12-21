@@ -3,9 +3,9 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store
 from arp.api.routers import themes
+from arp.db.runs import RunStore
 from arp.schemas.common import RunManifest
 from arp.schemas.exposure import IndirectExposureResult
-from arp.storage.run_store import RunStore
 from tests.postgres_helpers import replace_results
 
 

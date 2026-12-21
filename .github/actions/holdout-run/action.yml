@@ -3,12 +3,15 @@ description: >-
   Starts this PR's app (Postgres service at localhost:5432 expected) and runs one part of the hidden tests: `own`
   (the PR's own spec rows) or a shard `K/6` of the full suite. The hidden tests are fetched after the app has started
   and deleted at the end. A shard leaves its result lines in $RUNNER_TEMP/results/out.txt and does not fail on a failing row (the ratchet decides).
+  When the holdout repo holds `specs/<slug>/needs-demo-pack` for the spec under test (any such file on a full run),
+  the demo pack (private repo arp-demo-data) is imported before the app starts.
 inputs:
   part: {description: "`own` or `K/6`", required: true}
   spec: {description: Spec slug (own), required: false}
   rows: {description: Rows filter (own), required: false}
   commit: {description: Holdout commit to check out, required: true}
   token: {description: HOLDOUT_TOKEN, required: true}
+  demo-token: {description: "Token with read access to arp-demo-data; the `token` is used when empty", required: false, default: ""}
 runs:
   using: composite
   steps:
@@ -43,6 +46,57 @@ runs:
     - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
       with:
         deno-version: "2.5.6"
+
+    # The hidden tests are not checked out yet, so the holdout repo is asked by name whether a spec needs the demo pack.
+    - name: Ask whether the demo pack is needed
+      id: demo
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PART: ${{ inputs.part }}
+        SPEC: ${{ inputs.spec }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        api=repos/kutschersteffen-cmd/holdout
+        need=false
+        if [ "$PART" = own ]; then
+          # 200: the file is there; 404: it is not; anything else (rate limit, 5xx) fails here instead of reading as "no file"
+          if out=$(gh api "$api/contents/specs/$SPEC/needs-demo-pack?ref=$COMMIT" 2>&1); then
+            need=true
+          elif ! grep -q "HTTP 404" <<<"$out"; then
+            echo "$out"; exit 1
+          fi
+        else
+          # jq counts, so no `grep -q` closes the pipe early (SIGPIPE would fail the pipeline under pipefail)
+          found=$(gh api "$api/git/trees/$COMMIT?recursive=1" --jq '[.tree[].path | select(test("^(specs|regression)/[^/]+/needs-demo-pack$"))] | length')
+          [ "$found" -gt 0 ] && need=true
+        fi
+        echo "need=$need" >>"$GITHUB_OUTPUT"
+
+    - name: Fetch the demo pack
+      if: steps.demo.outputs.need == 'true'
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        repository: kutschersteffen-cmd/arp-demo-data
+        token: ${{ inputs.demo-token || inputs.token }}
+        persist-credentials: false
+        filter: blob:none
+        sparse-checkout: |
+          parts
+          reassemble.py
+          SHA256SUMS
+        path: .demo-data
+
+    - name: Import the demo pack
+      if: steps.demo.outputs.need == 'true'
+      shell: bash
+      working-directory: backend
+      run: |
+        mkdir -p "$ARP_STANDINS_DIR"  # Settings refuses a stand-in folder that does not exist yet
+        python ../.demo-data/reassemble.py
+        psql postgresql://arp:arp@localhost:5432/arp_test -qc "create extension if not exists vector"
+        python scripts/demo_pack.py import ../.demo-data/arpv2-demo-pack.tar.gz
+        rm -rf ../.demo-data
 
     - name: Start the app (this PR)
       shell: bash

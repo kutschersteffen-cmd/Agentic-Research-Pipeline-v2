@@ -8,9 +8,9 @@ from pydantic import BaseModel, field_validator
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, get_taxonomy_store
 from arp.api.dossier_deps import get_dossier_store, get_research_store
+from arp.db.runs import RunStore
 from arp.schemas.common import RunManifest
 from arp.schemas.emerging_themes import ContextBrief
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import (
     Dossier,

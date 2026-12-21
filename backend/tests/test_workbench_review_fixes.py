@@ -138,7 +138,7 @@ def house(sample_house_universe, pg, monkeypatch, tmp_path):
     get_portfolio_store.cache_clear()
     settings = get_settings()
     _fill_store(build_portfolio_store(settings))
-    HouseUniverseSetting(settings.stewardship_streams_dir).set("portfolio", "tests")
+    HouseUniverseSetting(settings.postgres_dsn).set("portfolio", "tests")
     app.dependency_overrides[get_stream_store] = lambda: StreamStore(settings.stewardship_streams_dir)
     yield settings
     app.dependency_overrides.pop(get_stream_store, None)

@@ -28607,6 +28607,81 @@
     "title": "NodeIn",
     "type": "object"
    },
+   "NotableVote": {
+    "description": "One item voted against management, as `VoteSummary.notable` lists it.",
+    "properties": {
+     "categories": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "override": {
+      "default": false,
+      "title": "Override",
+      "type": "boolean"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "title": "NotableVote",
+    "type": "object"
+   },
    "Note": {
     "properties": {
      "at": {
@@ -33812,6 +33887,14 @@
       "title": "Audience",
       "type": "string"
      },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Companies",
+      "type": "array"
+     },
      "company_ids": {
       "anyOf": [
        {
@@ -34982,6 +35065,14 @@
       ],
       "title": "Category"
      },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Companies",
+      "type": "array"
+     },
      "company_ids": {
       "anyOf": [
        {
@@ -35062,6 +35153,12 @@
       },
       "title": "Rows",
       "type": "array"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/VoteScope",
+      "default": {
+       "companies": []
+      }
      },
      "summary": {
       "$ref": "#/components/schemas/VoteSummary"
@@ -42370,7 +42467,7 @@
       "type": "integer"
      },
      "query": {
-      "description": "Web-search syntax: quotes, OR, -word.",
+      "description": "Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.",
       "maxLength": 200,
       "minLength": 1,
       "title": "Query",
@@ -42392,6 +42489,16 @@
       "title": "Hits",
       "type": "array"
      },
+     "match": {
+      "description": "`all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.",
+      "enum": [
+       "all",
+       "any",
+       "syntax"
+      ],
+      "title": "Match",
+      "type": "string"
+     },
      "unmapped_ids": {
       "description": "Requested company ids that name no company; they match nothing.",
       "items": {
@@ -42403,7 +42510,8 @@
     },
     "required": [
      "hits",
-     "unmapped_ids"
+     "unmapped_ids",
+     "match"
     ],
     "title": "SearchSectionsResponse",
     "type": "object"
@@ -42442,6 +42550,7 @@
       "type": "integer"
      },
      "rank": {
+      "description": "`ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.",
       "title": "Rank",
       "type": "number"
      },
@@ -51996,6 +52105,80 @@
     "title": "VoteRow",
     "type": "object"
    },
+   "VoteScope": {
+    "description": "What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category.",
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteScopeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     }
+    },
+    "title": "VoteScope",
+    "type": "object"
+   },
+   "VoteScopeCompany": {
+    "properties": {
+     "matched_issuers": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Matched Issuers",
+      "type": "array"
+     },
+     "meetings": {
+      "default": 0,
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "query": {
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "VoteScopeCompany",
+    "type": "object"
+   },
    "VoteSummary": {
     "properties": {
      "abstain_count": {
@@ -52008,10 +52191,23 @@
       "title": "Against Count",
       "type": "integer"
      },
+     "against_management_by_category": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Against Management By Category",
+      "type": "object"
+     },
      "against_management_count": {
       "default": 0,
       "title": "Against Management Count",
       "type": "integer"
+     },
+     "against_management_pct": {
+      "default": 0.0,
+      "title": "Against Management Pct",
+      "type": "number"
      },
      "by_category": {
       "additionalProperties": {
@@ -52029,6 +52225,15 @@
       "title": "By Company",
       "type": "object"
      },
+     "by_year": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "By Year",
+      "type": "object"
+     },
      "for_count": {
       "default": 0,
       "title": "For Count",
@@ -52043,6 +52248,14 @@
       "default": 0,
       "title": "Meetings Count",
       "type": "integer"
+     },
+     "notable": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/NotableVote"
+      },
+      "title": "Notable",
+      "type": "array"
      },
      "override_count": {
       "default": 0,
@@ -55187,7 +55400,7 @@
   },
   "/api/agent/turns": {
    "post": {
-    "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.",
+    "description": "Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a\nplan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code\nor plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.",
     "operationId": "post_agent_turn_api_agent_turns_post",
     "requestBody": {
      "content": {
@@ -82964,7 +83177,7 @@
   },
   "/api/transition-barrier/cells/{code}/{region}/choices": {
    "post": {
-    "description": "For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.",
+    "description": "For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.\nThe answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.",
     "operationId": "add_choice_api_transition_barrier_cells__code___region__choices_post",
     "parameters": [
      {
@@ -83163,7 +83376,7 @@
   },
   "/api/transition-barrier/derive": {
    "post": {
-    "description": "Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.\nThe run has finished when this answers.",
+    "description": "Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.\nThe answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.",
     "operationId": "start_derivation_api_transition_barrier_derive_post",
     "requestBody": {
      "content": {

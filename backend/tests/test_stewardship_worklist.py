@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_stream_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
+from arp.db.log_rows import LogRows
 from arp.db.session import require_dsn
 from arp.schemas.engagement import Commitment, CommitmentStatus, EngagementIssue, EngagementRecord
 from arp.stewardship import worklist
@@ -164,7 +165,7 @@ def test_escalated_issue(client):
 
 
 def _v0_with(**weights: int) -> dict:
-    content = PolicyStore(Path("/nonexistent")).content(worklist.POLICY, 0)
+    content = PolicyStore("").content(worklist.POLICY, 0)  # version 0 is in code: no database
     return {**content, "components": [{**c, "weight": weights.get(c["id"], c["weight"])} for c in content["components"]]}
 
 
@@ -191,13 +192,13 @@ def test_weights_validation(content, detail):
 
 def test_saved_weights_apply_after_four_eyes_activation(root):
     # AC-10, AC-12, AC-58
-    store = PolicyStore(root)
+    store = PolicyStore(get_settings().postgres_dsn)
     v1 = store.save(worklist.POLICY, _v0_with(open_triggers=0, holdings_weight=50), "", "user_a", {})
     with pytest.raises(ValueError, match="Four-eyes rule"):
         store.activate(worklist.POLICY, v1, "user_a")
     assert store.active_version(worklist.POLICY) == 0
     store.activate(worklist.POLICY, v1, "user_b")
-    built = worklist.build(root, _sample(), [])
+    built = worklist.build(root, _sample(), [], dsn=get_settings().postgres_dsn)
     assert built["weights"]["version"] == 1 and built["weights"]["activated_by"] == "user_b"
     assert all(_part(r, "open_triggers")["weight"] == 0 for r in built["rows"])
 
@@ -208,7 +209,7 @@ def test_a_version_saved_before_broken_commitments_reads_it_as_weight_0(client, 
     from arp.stewardship import config_store
 
     old = [i for i in BUNDLED if i != "broken_commitments"]
-    store = PolicyStore(root)
+    store = PolicyStore(get_settings().postgres_dsn)
     with monkeypatch.context() as m:
         m.setattr(config_store, "component_ids", lambda: old)
         v1 = store.save(worklist.POLICY, {**_v0_with(), "components": [c for c in _v0_with()["components"] if c["id"] != "broken_commitments"]}, "", "user_a", {})
@@ -481,9 +482,9 @@ def test_viewer_cannot_create_programme(tmp_path):
 # carried over from the code review of #451
 
 
-def test_selection_removes_a_company_that_left_the_universe(root):
+def test_selection_removes_a_company_that_left_the_universe(pg):
     # finding 1: only `add` ids are checked against the universe
-    log, today = worklist.SelectionLog(root), datetime.now(UTC).date()
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
     q = worklist.cycle_of(today)
     log.change(q, today, {"SYN01": "One"}, ["SYN01"], [], "T", 0)
     log.change(q, today, {}, [], ["SYN01"], "T", 0)
@@ -497,15 +498,12 @@ def test_selection_remove_of_an_unknown_id_is_a_422(client):
     assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
 
 
-def test_selection_later_added_never_overwrites_a_confirmed_row(root):
+def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
     # finding 2
-    log, q = worklist.SelectionLog(root), worklist.cycle_of(datetime.now(UTC).date())
-    path = root / "selection" / q / "house.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    log, q = worklist.SelectionLog(pg), worklist.cycle_of(datetime.now(UTC).date())
     e = {"issuer_id": "SYN01", "company": "One", "at": "2026-11-01", "weights_version": 0}
-    path.write_text("".join(json.dumps(x) + "\n" for x in [
-        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"}
-    ]))  # fmt: skip
+    LogRows(pg, "stewardship_selection", f"{q}/house").append(
+        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"})
     [row] = log.rows(q)
     assert (row["status"], row["proposed_by"], row["confirmed_by"]) == ("confirmed", "a", "b")
 
@@ -525,7 +523,7 @@ def test_preview_validates_before_building_rows_and_reads_ids_once(client, monke
     rows = [{"issuer_id": f"C{i}", "company": f"C{i}", "normalised": {}} for i in range(5)]
     worklist.preview(_v0_with(), _v0_with(), rows)
     assert len(calls) == 1
-    worklist.build(get_settings().stewardship_streams_dir, _sample(), [])
+    worklist.build(get_settings().stewardship_streams_dir, _sample(), [], dsn=get_settings().postgres_dsn)
     assert len(calls) == 2
 
 

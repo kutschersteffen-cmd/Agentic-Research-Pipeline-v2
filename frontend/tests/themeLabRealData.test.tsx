@@ -4,7 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { cascadeRule, latestCompletedRun, matchRows, unmatchedRows } from "../src/lib/themeLab";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { ThemeLab } from "../src/pages/ThemeLab";
+import { PanelHost } from "./PanelHost";
 
 // Theme Lab Step 3 and Step 4 read the saved universe, the server's cascade and the latest completed run (spec theme-lab-real-data, slice 1).
 
@@ -81,7 +83,11 @@ function renderLab() {
   return render(
     <MemoryRouter initialEntries={["/rdLab"]}>
       <QueryClientProvider client={qc}>
-        <ThemeLab canAsk />
+        <PanelHost>
+          <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+            <ThemeLab canAsk />
+          </WorkbenchShell>
+        </PanelHost>
       </QueryClientProvider>
     </MemoryRouter>,
   );

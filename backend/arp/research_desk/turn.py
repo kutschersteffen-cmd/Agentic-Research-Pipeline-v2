@@ -18,6 +18,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, parser_version
 from arp.ingestion.outline import text_page_breaks
@@ -32,7 +33,6 @@ from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evide
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_models import FactView
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file

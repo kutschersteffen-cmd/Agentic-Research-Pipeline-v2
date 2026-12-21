@@ -135,7 +135,7 @@ def test_run_follows_the_activated_monitoring_rules(store, settings):
     graph = copy.deepcopy(monitoring.load_graph())
     table = next(n for n in graph["nodes"] if n["id"] == "monitoring_rules")
     table["content"]["rules"][0]["clti"] = ""  # the first rule now fires for every issuer
-    policies = PolicyStore(settings.stewardship_streams_dir)
+    policies = PolicyStore(settings.postgres_dsn)
     version = policies.save("monitoring_rules", graph, "", "designer", from_portfolio(store))
     policies.activate("monitoring_rules", version, "approver")
     rule = table["content"]["rules"][0]["_id"]

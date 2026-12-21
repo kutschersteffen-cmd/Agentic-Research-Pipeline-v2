@@ -11,6 +11,7 @@ import arp.cli.theme as cli_theme
 from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.routers import themes
+from arp.db.runs import RunStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.orchestration.resume import resume_run
@@ -24,7 +25,6 @@ from arp.research.revenue_exposure.resolver import (
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_models import SegmentRow
 from arp.storage.xbrl_store import XbrlStore
 from tests.conftest import PRINCIPAL, FakeLLMClient
