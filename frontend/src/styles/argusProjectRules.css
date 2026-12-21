@@ -1,0 +1,63 @@
+/* Argus projects, slice 4 (spec argus-projects): the Rules page. Hairlines only, no framed cards; the rule list keeps the schema editor's markup. */
+
+.aprj-rules input[type="number"] {
+  width: 7.5rem;
+}
+
+.aprj-rules input[type="checkbox"] {
+  margin: 0;
+}
+
+.aprj-rules :is(td, th):not(:first-child) {
+  white-space: nowrap;
+}
+
+.aprj-version {
+  margin-left: 12px;
+  color: var(--arp-ink3);
+  font-size: 12px;
+}
+
+.aprj .rules-list {
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--arp-line);
+}
+
+.aprj .rules-item:not(.proposed) {
+  border: 0;
+  border-bottom: 1px solid var(--arp-line);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
+}
+
+.aprj .rules > h3 {
+  margin: 0 0 4px;
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--arp-ink3);
+}
+
+.aprj .rules .status-text:empty {
+  display: none;
+}
+
+.aprj-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.aprj-sample-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aprj-sample-box input[type="number"] {
+  width: 5.5rem;
+}

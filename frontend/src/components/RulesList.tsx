@@ -11,7 +11,8 @@ interface Props {
   waiting: RuleSuggestion[];
   /** `dropped`: the suggestions or accepted rules this change dropped. */
   onChange: (next: Change) => void;
-  onSuggestAgain: () => void;
+  /** Without it the list has no `Suggest again` button (a project's own rules are not suggested). */
+  onSuggestAgain?: () => void;
   busy: boolean;
 }
 interface Item { key: string; fieldId: string; rule: FieldRule; waiting?: RuleSuggestion }
@@ -117,7 +118,7 @@ export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy }: P
       </ul>
       <div className="toolbar">
         <button type="button" className="secondary" onClick={() => setEditing("new")} disabled={editing === "new" || !schema.fields.length}>+ Add a rule</button>
-        <button type="button" className="secondary" onClick={onSuggestAgain} disabled={busy}>Suggest again</button>
+        {onSuggestAgain && <button type="button" className="secondary" onClick={onSuggestAgain} disabled={busy}>Suggest again</button>}
       </div>
     </div>
   );
