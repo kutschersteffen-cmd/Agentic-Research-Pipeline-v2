@@ -22057,6 +22057,32 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * NotableVote
+         * @description One item voted against management, as `VoteSummary.notable` lists it.
+         */
+        NotableVote: {
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
+            /** Description */
+            description?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Management Recommendation */
+            management_recommendation?: string | null;
+            /** Meeting Date */
+            meeting_date?: string | null;
+            /**
+             * Override
+             * @default false
+             */
+            override: boolean;
+            /** Vote */
+            vote?: string | null;
+        };
         /** Note */
         Note: {
             /** At */
@@ -24425,12 +24451,11 @@ export interface components {
              */
             rows: components["schemas"]["VoteRow"][];
             /**
-             * Scope
-             * @default {}
+             * @default {
+             *       "companies": []
+             *     }
              */
-            scope: {
-                [key: string]: unknown;
-            };
+            scope: components["schemas"]["VoteScope"];
             summary: components["schemas"]["VoteSummary"];
             /** Total Matching */
             total_matching: number;
@@ -30647,6 +30672,38 @@ export interface components {
             /** Vote */
             vote?: string | null;
         };
+        /**
+         * VoteScope
+         * @description What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category.
+         */
+        VoteScope: {
+            /** Category */
+            category?: string | null;
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["VoteScopeCompany"][];
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+        };
+        /** VoteScopeCompany */
+        VoteScopeCompany: {
+            /**
+             * Matched Issuers
+             * @default []
+             */
+            matched_issuers: string[];
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
+            /** Query */
+            query: string;
+        };
         /** VoteSummary */
         VoteSummary: {
             /**
@@ -30718,9 +30775,7 @@ export interface components {
              * Notable
              * @default []
              */
-            notable: {
-                [key: string]: unknown;
-            }[];
+            notable: components["schemas"]["NotableVote"][];
             /**
              * Override Count
              * @default 0
