@@ -86,14 +86,76 @@ const RULE_OPERATOR = { ">=": "gte", "<=": "lte", ">": "gt", "<": "lt", "=": "eq
 export function cascadeRule(rule: StandardizedDataRule) {
   return {
     rule_id: rule.id,
-    label: `${rule.field} ${rule.op} ${rule.value}`,
+    label: rule.label ?? `${rule.field} ${rule.op} ${rule.value}`,
     field: rule.field,
     operator: RULE_OPERATOR[rule.op],
     value: rule.value,
     keep_missing: rule.missingPolicy === "keep",
     enabled: rule.enabled,
-    coverage_mode: "rev_capex_100" as const,
+    coverage_mode: rule.coverageMode ?? ("rev_capex_100" as const),
   };
+}
+
+const OPERATOR_OP: Record<string, StandardizedDataRule["op"]> = { gte: ">=", lte: "<=", gt: ">", lt: "<", eq: "=" };
+const COVERAGE_MODES = ["rev_capex_100", "rev_100", "rev_capex_95"];
+const GRANULAR_OPERATOR = "granular_graph_screen";
+
+/** The comparison of a stored rule: the backend `operator` (`gte`), else the `op` (`>=`) an older Theme Lab wrote. */
+function storedOp(raw: Record<string, unknown>): StandardizedDataRule["op"] | undefined {
+  if (typeof raw.operator === "string") return OPERATOR_OP[raw.operator];
+  const symbols: string[] = Object.values(OPERATOR_OP);
+  return typeof raw.op === "string" && symbols.includes(raw.op) ? (raw.op as StandardizedDataRule["op"]) : undefined;
+}
+
+/** A workspace's stored `data_rules` split by what Step 1 can show. Rules written by the Setup stepper have the backend `DataRule` shape; ones
+ * an older Theme Lab saved have `{id, op, missingPolicy}`, which `cascadeRule` turns into the first on the next save. `granular` is the
+ * Granular Activity vs. ThemeGraph rule, `other` the rules Step 1 cannot edit (operators like `in`), which a save writes back unchanged. */
+export function readStoredDataRules(stored: unknown): {
+  rules: StandardizedDataRule[];
+  granular: Record<string, unknown> | null;
+  other: Record<string, unknown>[];
+} {
+  const out = { rules: [] as StandardizedDataRule[], granular: null as Record<string, unknown> | null, other: [] as Record<string, unknown>[] };
+  for (const item of Array.isArray(stored) ? stored : []) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    if (raw.operator === GRANULAR_OPERATOR) {
+      out.granular = raw;
+      continue;
+    }
+    const op = storedOp(raw);
+    const value = typeof raw.value === "number" || (typeof raw.value === "string" && raw.value.trim() !== "") ? Number(raw.value) : NaN;
+    const id = raw.rule_id ?? raw.id;
+    if (!op || !Number.isFinite(value) || typeof raw.field !== "string" || typeof id !== "string") {
+      out.other.push(raw);
+      continue;
+    }
+    out.rules.push({
+      id,
+      field: raw.field,
+      op,
+      value,
+      unit: typeof raw.unit === "string" ? raw.unit : "",
+      enabled: raw.enabled !== false,
+      missingPolicy: typeof raw.keep_missing === "boolean" ? (raw.keep_missing ? "keep" : "exclude") : raw.missingPolicy === "exclude" ? "exclude" : "keep",
+      label: typeof raw.label === "string" ? raw.label : undefined,
+      coverageMode: COVERAGE_MODES.includes(String(raw.coverage_mode)) ? (raw.coverage_mode as StandardizedDataRule["coverageMode"]) : undefined,
+    });
+  }
+  return out;
+}
+
+/** What Save Draft stores for Step 1's data rules: the rules in the backend shape, the Granular rule where the workspace had one or it is switched off, and the rules Step 1 cannot edit. */
+export function storedDataRules(
+  rules: StandardizedDataRule[],
+  granular: { raw: Record<string, unknown> | null; active: boolean },
+  other: Record<string, unknown>[],
+): Record<string, unknown>[] {
+  const graphRule =
+    granular.raw || !granular.active
+      ? [{ rule_id: "r_granular_graph", label: "Granular Activity vs. ThemeGraph", field: "granular_activity", operator: GRANULAR_OPERATOR, value: null, keep_missing: true, coverage_mode: "rev_capex_100", ...granular.raw, enabled: granular.active }]
+      : [];
+  return [...graphRule, ...rules.map(cascadeRule), ...other];
 }
 
 /** One entry of the workspace's `override_log`. */
