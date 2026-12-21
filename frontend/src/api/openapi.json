@@ -7086,151 +7086,6 @@
     "title": "Candidate",
     "type": "object"
    },
-   "CanvasEdge": {
-    "properties": {
-     "id": {
-      "default": "",
-      "title": "Id",
-      "type": "string"
-     },
-     "port": {
-      "default": "main",
-      "enum": [
-       "main",
-       "cond"
-      ],
-      "title": "Port",
-      "type": "string"
-     },
-     "source": {
-      "title": "Source",
-      "type": "string"
-     },
-     "target": {
-      "title": "Target",
-      "type": "string"
-     },
-     "weight": {
-      "default": 1.0,
-      "title": "Weight",
-      "type": "number"
-     }
-    },
-    "required": [
-     "source",
-     "target"
-    ],
-    "title": "CanvasEdge",
-    "type": "object"
-   },
-   "CanvasGraph": {
-    "properties": {
-     "edges": {
-      "items": {
-       "$ref": "#/components/schemas/CanvasEdge"
-      },
-      "title": "Edges",
-      "type": "array"
-     },
-     "nodes": {
-      "items": {
-       "$ref": "#/components/schemas/CanvasNode"
-      },
-      "title": "Nodes",
-      "type": "array"
-     }
-    },
-    "title": "CanvasGraph",
-    "type": "object"
-   },
-   "CanvasNode": {
-    "properties": {
-     "config": {
-      "additionalProperties": true,
-      "title": "Config",
-      "type": "object"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "indicator",
-       "group",
-       "logic",
-       "rule",
-       "bucket"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "x": {
-      "default": 0.0,
-      "title": "X",
-      "type": "number"
-     },
-     "y": {
-      "default": 0.0,
-      "title": "Y",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "kind",
-     "label"
-    ],
-    "title": "CanvasNode",
-    "type": "object"
-   },
-   "CanvasTemplate": {
-    "properties": {
-     "description": {
-      "title": "Description",
-      "type": "string"
-     },
-     "graph": {
-      "$ref": "#/components/schemas/CanvasGraph"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "description",
-     "graph"
-    ],
-    "title": "CanvasTemplate",
-    "type": "object"
-   },
-   "CanvasTemplateList": {
-    "properties": {
-     "templates": {
-      "items": {
-       "$ref": "#/components/schemas/CanvasTemplate"
-      },
-      "title": "Templates",
-      "type": "array"
-     }
-    },
-    "required": [
-     "templates"
-    ],
-    "title": "CanvasTemplateList",
-    "type": "object"
-   },
    "CapabilityOut": {
     "properties": {
      "domain": {
@@ -20052,48 +19907,6 @@
     "title": "FlagOut",
     "type": "object"
    },
-   "FlatConfig": {
-    "properties": {
-     "mandatory_cap": {
-      "default": 45.0,
-      "title": "Mandatory Cap",
-      "type": "number"
-     },
-     "mandatory_override_grade": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Mandatory Override Grade"
-     },
-     "mandatory_policy": {
-      "default": "flag",
-      "enum": [
-       "flag",
-       "cap",
-       "override"
-      ],
-      "title": "Mandatory Policy",
-      "type": "string"
-     },
-     "mode": {
-      "default": "pct",
-      "enum": [
-       "1pt",
-       "100pt",
-       "pct"
-      ],
-      "title": "Mode",
-      "type": "string"
-     }
-    },
-    "title": "FlatConfig",
-    "type": "object"
-   },
    "FlowFile": {
     "properties": {
      "check": {
@@ -22214,49 +22027,12 @@
    },
    "FrameworkScoring": {
     "properties": {
-     "architecture": {
-      "anyOf": [
-       {
-        "enum": [
-         "pillar",
-         "flat",
-         "staged",
-         "canvas"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Architecture"
-     },
-     "canvas_graph": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/CanvasGraph"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
      "components": {
       "items": {
        "$ref": "#/components/schemas/ScoringComponent"
       },
       "title": "Components",
       "type": "array"
-     },
-     "flat_config": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/FlatConfig"
-       },
-       {
-        "type": "null"
-       }
-      ]
      },
      "grades": {
       "items": {
@@ -22276,16 +22052,6 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/ScaleConfig"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "staged_config": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/StagedConfig"
        },
        {
         "type": "null"
@@ -46217,27 +45983,6 @@
     "title": "StageCostRow",
     "type": "object"
    },
-   "StagedConfig": {
-    "properties": {
-     "require_mandatory_per_stage": {
-      "default": true,
-      "title": "Require Mandatory Per Stage",
-      "type": "boolean"
-     },
-     "stages": {
-      "default": 4,
-      "title": "Stages",
-      "type": "integer"
-     },
-     "unlock_pct": {
-      "default": 75.0,
-      "title": "Unlock Pct",
-      "type": "number"
-     }
-    },
-    "title": "StagedConfig",
-    "type": "object"
-   },
    "StalenessReport": {
     "properties": {
      "as_of": {
@@ -61905,27 +61650,6 @@
      }
     },
     "summary": "Analytics Series",
-    "tags": [
-     "design-studio"
-    ]
-   }
-  },
-  "/api/design-studio/canvas-templates": {
-   "get": {
-    "operationId": "list_canvas_templates_api_design_studio_canvas_templates_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/CanvasTemplateList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "List Canvas Templates",
     "tags": [
      "design-studio"
     ]

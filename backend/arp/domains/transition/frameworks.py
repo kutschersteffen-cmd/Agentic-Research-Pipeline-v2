@@ -102,41 +102,6 @@ class ScaleConfig(BaseModel):
     unit: str = "%"
 
 
-class FlatConfig(BaseModel):
-    mode: Literal["1pt", "100pt", "pct"] = "pct"
-    mandatory_policy: Literal["flag", "cap", "override"] = "flag"
-    mandatory_cap: float = 45.0
-    mandatory_override_grade: str | None = None
-
-
-class StagedConfig(BaseModel):
-    stages: int = 4
-    unlock_pct: float = 75.0
-    require_mandatory_per_stage: bool = True
-
-
-class CanvasNode(BaseModel):
-    id: str
-    kind: Literal["indicator", "group", "logic", "rule", "bucket"]
-    label: str
-    x: float = 0.0
-    y: float = 0.0
-    config: dict[str, Any] = Field(default_factory=dict)
-
-
-class CanvasEdge(BaseModel):
-    id: str = ""
-    source: str
-    target: str
-    port: Literal["main", "cond"] = "main"
-    weight: float = 1.0
-
-
-class CanvasGraph(BaseModel):
-    nodes: list[CanvasNode] = Field(default_factory=list)
-    edges: list[CanvasEdge] = Field(default_factory=list)
-
-
 class EsmaDisclosures(BaseModel):
     objective: str = ""
     methodology_version: str = ""
@@ -172,18 +137,13 @@ class FrameworkScoring(BaseModel):
     components: list[ScoringComponent]
     rules: list[ScoringRule]
     grades: list[ScoringGrade]
-    architecture: Literal["pillar", "flat", "staged", "canvas"] | None = None
     scale_config: ScaleConfig | None = None
-    flat_config: FlatConfig | None = None
-    staged_config: StagedConfig | None = None
-    canvas_graph: CanvasGraph | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):
         data = handler(self)
-        for k in ("architecture", "scale_config", "flat_config", "staged_config", "canvas_graph"):
-            if data.get(k) is None:
-                data.pop(k, None)
+        if data.get("scale_config") is None:
+            data.pop("scale_config", None)
         return data
 
 
@@ -310,34 +270,12 @@ def check_scoring(scoring: dict) -> None:
     mins = [g["min"] for g in scoring["grades"]]
     if not mins or abs(mins[-1] - s_min) > 1e-6 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
         raise Invalid(f"Grades must step down to {s_min:g}.")
-    if scoring.get("canvas_graph"):
-        _check_canvas(scoring["canvas_graph"])
-
-
-def _check_canvas(graph: dict) -> None:
-    """A directed cycle makes a canvas unreadable: Kahn's sort leaves its nodes (and what hangs behind them) unordered."""
-    ids = {n["id"] for n in graph["nodes"]}
-    edges = [(e["source"], e["target"]) for e in graph["edges"] if e["source"] in ids and e["target"] in ids]
-    waiting = {i: sum(1 for _, t in edges if t == i) for i in ids}
-    ready = [i for i, n in waiting.items() if n == 0]
-    while ready:
-        done = ready.pop()
-        waiting.pop(done)
-        for source, target in edges:
-            if source == done and target in waiting:
-                waiting[target] -= 1
-                if waiting[target] == 0:
-                    ready.append(target)
-    if waiting:
-        raise Invalid(f"Cycle in the canvas: {', '.join(sorted(waiting))}.")
 
 
 def unscored_settings(scoring: dict) -> list[str]:
-    """What a draft saves that `framework_engine` does not read: another architecture, a scale other than 0 to 100, rules
-    with several conditions. A draft with any of these can be saved but not tried, submitted or ratified."""
+    """What a draft saves that `framework_engine` does not read: a scale other than 0 to 100, rules with several
+    conditions. A draft with any of these can be saved but not tried, submitted or ratified."""
     found = []
-    if scoring.get("architecture") not in (None, "pillar"):
-        found.append(f"architecture {scoring['architecture']}")
     s_min, s_max = (scoring.get("scale_config") or {}).get("min", 0.0), (scoring.get("scale_config") or {}).get("max", 100.0)
     if (s_min, s_max) != (0.0, 100.0):
         found.append(f"rating scale {s_min:g} to {s_max:g}")

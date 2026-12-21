@@ -47,6 +47,21 @@ describe("Design Studio slice 1", () => {
     expect((screen.getByLabelText("Minimum of grade B") as HTMLInputElement).value).toBe("55");
   });
 
+  it("edits the rating scale: unit, even spread, an added and a removed label (moved from RatingArchitect.test)", () => {
+    render(<ScaleHarness />);
+    fireEvent.change(screen.getByLabelText("Scale min"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Scale max"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Scale unit"), { target: { value: "pts" } });
+    fireEvent.click(screen.getByRole("button", { name: /Evenly distribute/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ Add label/i }));
+    expect(screen.getByLabelText("Grade 4")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Grade 1"), { target: { value: "Leader" } });
+    fireEvent.change(screen.getByLabelText("Minimum of grade Leader"), { target: { value: "4.2" } });
+    expect((screen.getByLabelText("Minimum of grade Leader") as HTMLInputElement).value).toBe("4.2");
+    fireEvent.click(screen.getByRole("button", { name: /Remove grade Tier 4/i }));
+    expect(screen.queryByLabelText("Grade 4")).toBeNull();
+  });
+
   it("says a scale other than 0 to 100 is not scored yet, and stays quiet on 0 to 100", () => {
     const { rerender } = render(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 100, unit: "%" } }} change={() => {}} locked={false} />);
     expect(screen.queryByText(/Not scored yet: rating scale/)).toBeNull();

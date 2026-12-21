@@ -124,11 +124,12 @@ class FrameworkMachine(RuleBasedStateMachine):
     def author_edits_newest(self, unit):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"unit": unit}, who, _anyone_known))
 
-    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "architecture": "flat"}]))
+    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "scale_config": {"min": 0, "max": 100, "unit": "pts"}}]))
     def author_saves_scoring_on_newest(self, scoring):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
 
-    @rule(scoring=st.sampled_from([{**default_scoring(), "architecture": "flat"}, {**default_scoring(), "scale_config": {"min": 0, "max": 10, "unit": "%"}}]))
+    @rule(scoring=st.sampled_from([{**default_scoring(), "scale_config": {"min": 0, "max": 5, "unit": "%"}, "grades": [{"grade": "A", "min": 3}, {"grade": "C", "min": 0}]},
+                                   {**default_scoring(), "scale_config": {"min": 0, "max": 10, "unit": "%"}}]))
     def author_saves_unscored_and_submits(self, scoring):
         """The path FW6 guards, in one step (the edit rules above make a random walk reach it less often)."""
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))

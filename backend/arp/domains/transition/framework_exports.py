@@ -15,7 +15,6 @@ def render_framework_spec_md(framework: dict[str, Any]) -> str:
         "",
         f"- **Framework ID:** `{framework.get('framework_id', '')}`",
         f"- **Status:** `{framework.get('status', 'draft')}`",
-        f"- **Architecture:** `{scoring.get('architecture', 'pillar')}`",
         f"- **Rating Scale:** `{scale.get('min', 0)}` to `{scale.get('max', 100)}` {scale.get('unit', '%')}",
         f"- **Standards:** {', '.join(framework.get('standards') or []) or '—'}",
         f"- **Sectors:** {', '.join(framework.get('sectors') or []) or '—'}",
