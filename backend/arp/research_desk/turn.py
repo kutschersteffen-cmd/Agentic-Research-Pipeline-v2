@@ -338,17 +338,22 @@ def _round_robin_passages(lists: list[list]) -> list:
 
 
 def _merge_windows(passages: list[Passage]) -> list[Passage]:
-    """Passages whose context windows overlap in one document become one source over both windows, so the model does not
-    read the same text twice. The better-ranked passage keeps its place, chunk and page."""
+    """Passages whose context windows overlap in one document become one source over all their windows, so the model does
+    not read the same text twice. The best-ranked passage of each group keeps its place, chunk and page."""
     kept: list[Passage] = []
     for p in passages:
-        for i, k in enumerate(kept):
-            if k.doc_id == p.doc_id and p.context_char_start < k.context_char_end and k.context_char_start < p.context_char_end:
-                kept[i] = k.model_copy(update={"context_char_start": min(k.context_char_start, p.context_char_start),
-                                               "context_char_end": max(k.context_char_end, p.context_char_end)})
-                break
-        else:
+        lo, hi, group = p.context_char_start, p.context_char_end, set()
+        while more := {i for i, k in enumerate(kept) if i not in group and k.doc_id == p.doc_id
+                       and lo < k.context_char_end and k.context_char_start < hi}:
+            group |= more  # a widened window can reach a window it did not touch before
+            lo = min([lo, *(kept[i].context_char_start for i in more)])
+            hi = max([hi, *(kept[i].context_char_end for i in more)])
+        if not group:
             kept.append(p)
+            continue
+        first = min(group)
+        kept[first] = kept[first].model_copy(update={"context_char_start": lo, "context_char_end": hi})
+        kept = [k for i, k in enumerate(kept) if i == first or i not in group]
     return kept
 
 

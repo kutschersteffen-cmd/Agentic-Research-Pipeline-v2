@@ -154,6 +154,9 @@ def test_merge_windows_joins_overlapping_windows_of_one_document():
                              p("d", "d1", 6500, 7000)])
     assert [(m.chunk_id, m.doc_id, m.context_char_start, m.context_char_end) for m in merged] == [
         ("a", "d1", 1000, 6500), ("b", "d2", 1000, 4500), ("d", "d1", 6500, 7000)]  # touching is not overlapping
+    # a window that bridges two kept ones joins all three: no text reaches the model twice
+    bridged = _merge_windows([p("a", "d1", 1000, 4500), p("b", "d1", 5000, 8500), p("c", "d1", 4000, 5500)])
+    assert [(m.chunk_id, m.context_char_start, m.context_char_end) for m in bridged] == [("a", 1000, 8500)]
 
 
 def _events(body):
