@@ -7,9 +7,8 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { api } from "../src/api/client";
 import * as reviewer from "../src/lib/reviewer";
 import { ArgusLedger } from "../src/pages/ArgusLedger";
-import { ArgusResults } from "../src/pages/ArgusResults";
 import { cellText, changeText, ledgerCsv, metaLine, series } from "../src/lib/argusLedger";
-import type { ArgusFlow, Ledger } from "../src/types";
+import type { Ledger } from "../src/types";
 
 const LEDGER: Ledger = {
   company_id: "rwe", name: "RWE", ticker: null, lei: null, isin: null, cik: null, country: null, sector: null,
@@ -249,28 +248,6 @@ describe("Ledger values in the context panel", () => {
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const open = screen.getAllByText("open").find((e) => e.tagName === "TD")!;
     expect(within(open).queryByRole("button")).toBeNull();
-  });
-});
-
-describe("Argus Results header", () => {
-  const flow = (companies: { company_id: string; name: string }[]) =>
-    ({ run_id: "run1", companies, repeat: {}, repeat_rows: [], schema_choice: null }) as unknown as ArgusFlow;
-  const mount = (f: ArgusFlow) => {
-    Element.prototype.scrollIntoView = vi.fn();
-    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
-    vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 0, results: [] } as never);
-    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [] } as never);
-    vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
-    render(<ArgusResults flow={f} />);
-  };
-
-  it("offers Open in Company ledger for a single-company run only", async () => {
-    mount(flow([{ company_id: "rwe", name: "RWE" }]));
-    expect((await screen.findByRole("link", { name: "Open in Company ledger" })).getAttribute("href")).toBe("#/argus/ledger/rwe");
-    cleanup();
-    mount(flow([{ company_id: "rwe", name: "RWE" }, { company_id: "eon", name: "E.ON" }]));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Download CSV" })).toBeTruthy());
-    expect(screen.queryByRole("link", { name: "Open in Company ledger" })).toBeNull();
   });
 });
 

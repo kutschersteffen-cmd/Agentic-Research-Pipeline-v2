@@ -6,22 +6,12 @@ export const detailHref = (flowId: string, itemKey: string) => `#/argus/${flowId
 export const sourceHref = (flowId: string, itemKey: string) => `${detailHref(flowId, itemKey)}/source`;
 
 /** The passage a person picked on the source page, kept until the Detail page opens its correction with it. */
-export interface PickedPassage { item_key: string; doc_id: string; doc_type: string; page: number; quote: string }
+interface PickedPassage { item_key: string; doc_id: string; doc_type: string; page: number; quote: string }
 const PICK = "arp.argus.pick";
 export const keepPick = (p: PickedPassage) => {
   try {
     sessionStorage.setItem(PICK, JSON.stringify(p));
   } catch { /* private window: the correction just opens empty */ }
-};
-/** Takes the kept passage if it is for this item. */
-export const takePick = (itemKey: string): PickedPassage | null => {
-  try {
-    const p = JSON.parse(sessionStorage.getItem(PICK) ?? "null") as PickedPassage | null;
-    sessionStorage.removeItem(PICK);
-    return p && p.item_key === itemKey ? p : null;
-  } catch {
-    return null;
-  }
 };
 
 interface KeyedRow { key: string; companyId: string; company: string; runId: string; item: unknown }

@@ -308,6 +308,10 @@ jobs:
       - name: Dead code check (knip)
         run: npm run dead-code:check
 
+      # Production mode, files only: tests are not entry points, so a file that only a test reaches counts as unused (one left: lib/palette.ts, pinned by a test).
+      - name: Dead code check (knip, production mode)
+        run: npm run dead-code:production
+
       # schema.gen.ts must match the committed openapi.json; contract.ts then type-checks against it.
       - name: Generated API types up to date
         run: npm run gen:api && git diff --exit-code -- src/api/schema.gen.ts
