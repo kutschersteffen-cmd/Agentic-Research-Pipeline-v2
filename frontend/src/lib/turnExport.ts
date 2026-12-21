@@ -2,8 +2,9 @@
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
  * - Print / Save-as-PDF executive brief window
  * - Native Word (.docx) download via POST /api/agent/turns/export-docx
+ * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
-import { downloadFile } from "../api/client";
+import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
@@ -210,9 +211,9 @@ export function printTurnBrief(turn: AgentTurn): boolean {
   return true;
 }
 
-/** Download a native formatted Word (.docx) executive brief from the backend. */
-export async function downloadTurnDocx(turn: AgentTurn): Promise<void> {
-  await downloadFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, {
+/** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
+async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
     skill: turn.skill ?? null,
@@ -222,4 +223,15 @@ export async function downloadTurnDocx(turn: AgentTurn): Promise<void> {
     narrative_unverified: turn.narrative_unverified ?? [],
     result: turn.result ?? null,
   });
+  saveBlob(blob, name);
 }
+
+/** Download a native formatted Word (.docx) executive brief from the backend. */
+export const downloadTurnDocx = (turn: AgentTurn) =>
+  saveTurnFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, turn);
+
+export type TurnFileFormat = "pptx" | "xlsx" | "pdf";
+
+/** Download the answer as PowerPoint, Excel or PDF from the backend (spec answer-export). */
+export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-answer-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
