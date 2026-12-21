@@ -1,11 +1,5 @@
 /* Argus projects (spec argus-projects, slice 3): hairlines only, no framed cards; amber only for "needs a person". */
 
-.ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
-  margin-left: auto;
-  color: var(--arp-amber);
-  font-size: 11px;
-}
-
 .aprj-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -62,8 +56,15 @@
   padding: 10px 14px;
 }
 
-.aprj-figure + .aprj-figure {
-  border-left: 1px solid var(--arp-line);
+.aprj-figure {
+  border-top: 1px solid var(--arp-line);
+  margin-top: -1px;
+}
+
+@media (min-width: 560px) {
+  .aprj-figure + .aprj-figure {
+    border-left: 1px solid var(--arp-line);
+  }
 }
 
 .aprj-figure dt {
@@ -223,12 +224,49 @@
 
 .aprj-settings td select,
 .aprj-settings td input {
+  box-sizing: border-box;
   width: 100%;
+  max-width: none;
   min-width: 150px;
 }
 
 .aprj-settings td:nth-child(3) {
   min-width: 200px;
+}
+
+/* A phone: each setting is a block, the control under its name; the Standard value is in the control's placeholder. */
+@media (max-width: 600px) {
+  .aprj-settings thead,
+  .aprj-settings td:nth-child(2) {
+    display: none;
+  }
+
+  .aprj-settings tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--arp-line);
+  }
+
+  .ag-pd-main .aprj-settings tbody :is(th, td) {
+    padding: 2px 0;
+    border-bottom: 0;
+  }
+
+  .aprj-settings tbody th[scope="row"] {
+    grid-column: 1 / -1;
+  }
+
+  .aprj-settings td:nth-child(3) {
+    min-width: 0;
+  }
+
+  .aprj-settings td select,
+  .aprj-settings td input {
+    min-width: 0;
+  }
 }
 
 .aprj-search {

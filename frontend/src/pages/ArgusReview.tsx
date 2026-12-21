@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
@@ -84,11 +84,9 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   // Without a run id: the review items every screen shares (one request), filtered here. With one: that run's own list.
   const projectRuns = useMemo(() => (project ? new Set((runs ?? []).filter((r) => isProjectRun(r, project.project_id)).map((r) => r.run_id)) : null), [runs, project]);
-  const shared = useQuery({
-    ...reviewItemsQuery,
-    enabled: !runId && (!project || runs !== null),
-    select: (items) => (all ? items : argusItems(items).filter((i) => !projectRuns || projectRuns.has(i.run_id))),
-  });
+  // A stable function: TanStack runs `select` again over every item whenever its identity changes.
+  const pick = useCallback((items: ReviewItem[]) => (all ? items : argusItems(items).filter((i) => !projectRuns || projectRuns.has(i.run_id))), [all, projectRuns]);
+  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId && (!project || runs !== null), select: pick });
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
