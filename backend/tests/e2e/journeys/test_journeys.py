@@ -473,7 +473,9 @@ def _start_and_finish_run(w):
     @w.step("start the run from the panel")
     def _():
         if not page.locator("aside.ctx-panel").count():
-            page.get_by_role("button", name="Panel").first.click()
+            rail = page.get_by_role("button", name="Panel").first
+            # a phone's bar has no Panel button: the Check page's own button opens the settings panel
+            (rail if rail.is_visible() else page.get_by_role("button", name="Show the settings")).click()
         start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()

@@ -447,7 +447,7 @@ function App() {
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
         {active === "taxonomy" && route.params[0] === "theme" && route.params[1] && <TaxonomyStepper key={route.params[1]} taxonomyId={route.params[1]} step={route.params[2]} onUseInTheme={sendToTheme} />}
-        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} tab={route.params[0]} />}
+        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} tab={route.params[0]} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={(tab) => (tab === "theme" ? navigate("rdLab", "match") : go(tab))} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}

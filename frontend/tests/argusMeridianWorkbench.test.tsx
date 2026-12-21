@@ -94,7 +94,7 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     ]).toEqual([
       "#/argus",
       "#/argus/new",
-      "#/argus/glasbox",
+      "#/argus/glasbox/ext-run-1", // the active study's run
       "#/argus/review",
       "#/argus/runs",
       "#/argus/inspector",
@@ -199,6 +199,19 @@ describe("ArgusGlasbox empty-state pipeline", () => {
   });
 });
 
+describe("the Glasbox row counts studies and opens the active study", () => {
+  it("counts extraction runs only, and links to the plain Glasbox when no study is chosen", () => {
+    const theme = { ...sampleRuns[0], run_id: "theme-1", run_type: "theme", status: "failed" } as unknown as RunManifest;
+    wrap(
+      <ArgusMeridianLeftPane hash="#/argus" search="" runs={[...sampleRuns, theme, { ...theme, run_id: "theme-2" }]} drafts={[]} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />,
+    );
+    const pane = screen.getByRole("complementary", { name: "Argus View" });
+    expect(within(pane).getByRole("link", { name: "Glasbox" }).getAttribute("href")).toBe("#/argus/glasbox");
+    expect(pane.textContent).not.toContain("failed"); // the two failed theme runs are not studies
+    expect(pane.textContent).toContain("1/2 done");
+  });
+});
+
 describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
   it("expands Glasbox & Review sub-trees, navigates via Extraction preview steps, and handles row clicks", () => {
     const onPick = vi.fn();
@@ -225,7 +238,7 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
     // Expand Glasbox sub-tree and click Running filter
     fireEvent.click(screen.getByRole("button", { name: "Expand Glasbox" }));
     fireEvent.click(screen.getByRole("button", { name: /Running \(1\)/i }));
-    expect(window.location.hash).toBe("#/argus/glasbox");
+    expect(window.location.hash).toBe("#/argus/glasbox/ext-run-1");
 
     // Expand Review sub-tree and click Open filter
     fireEvent.click(screen.getByRole("button", { name: "Expand Review" }));

@@ -420,6 +420,23 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(await screen.findByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
   });
 
+  it("the command palette goes to a screen and a step by their addresses (AC-21)", async () => {
+    renderWorkbench();
+    const go = async (command: string, heading: RegExp | string) => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Jump to/ }));
+      fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: command } });
+      fireEvent.click(screen.getByRole("button", { name: command }));
+      expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
+    };
+    await go("Builder Step 3: Issuer Scope & Filings", "3. Issuer Scope & Filings");
+    await go("Builder Step 4: Analytics & Ratify", "4. Analytics & Ratify");
+    await go("Research Step 1: Select Questions", "1. Select Questions");
+    await go("Research Step 4: Findings & Evidence", "4. Findings & Evidence");
+    await go("Operations: Glasbox Batch", "Glasbox Batch");
+    await go("Operations: Review & Overrides", "Review & Overrides");
+    await go("Go to Themes & Radar", "Themes & Radar");
+  });
+
   it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));

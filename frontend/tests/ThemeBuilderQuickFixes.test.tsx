@@ -1,6 +1,6 @@
 // Theme Builder quick fixes (spec thematic-universe-quick-fixes): the page as rendered.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { ThemeBuilder } from "../src/pages/ThemeBuilder";
 import type { CompanyMatch, ThemeLayers } from "../src/types";
@@ -30,6 +30,16 @@ describe("ThemeBuilder quick fixes", () => {
     render(<ThemeBuilder />);
     expect(screen.getByRole("combobox", { name: "Theme" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Load" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("enables Load once a theme is picked", async () => {
+    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [{ id: "t1", name: "Hydrogen", version: 1, status: "ratified" }, { id: "t2", name: "Batteries", version: 2, status: "ratified" }] } as never);
+    render(<ThemeBuilder />);
+    const picker = await screen.findByRole("combobox", { name: "Theme" });
+    await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
+    fireEvent.change(picker, { target: { value: "t2" } });
+    expect((screen.getByRole("button", { name: "Load" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("sorts by strongest exposure first, then confidence, then name, with readable labels and percent layers", async () => {
