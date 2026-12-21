@@ -490,7 +490,7 @@ async def find_documents(
         raise HTTPException(409, "Documents are still being searched for.")
     with transaction(require_dsn(settings)) as session:
         companies = [with_register_ids(session, c) for c in flow.companies if only is None or c.company_id == only]
-    run_id = create_discovery_run(companies, None, "argus", run_store, web=flow.source == "filings_web",
+    run_id = create_discovery_run(companies, flow.doc_types or None, "argus", run_store, web=flow.source == "filings_web",
                                   expected_year=expected_year(flow))
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     enqueue_new_run(run_store, run_id, settings)
@@ -576,11 +576,11 @@ def _item_bundle(run_store: RunStore, run_id: str, item_key: str, principal: Pri
 @router.get("/runs", dependencies=[Depends(current_user)])
 def list_argus_runs(
     status: RunListStatus | None = None, limit: int = Query(50, ge=1, le=200), cursor: int = Query(0, ge=0),
-    run_store: RunStore = Depends(get_run_store),
+    project: str | None = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.
-    `cursor` is the `next_cursor` of the page before."""
-    rows = run_list(run_store.list_runs("extraction"), status)
+    `project` keeps only the runs of that Argus project. `cursor` is the `next_cursor` of the page before."""
+    rows = run_list(run_store.list_runs("extraction"), status, project=project)
     end = cursor + limit
     return {"runs": rows[cursor:end], "next_cursor": end if end < len(rows) else None}
 
@@ -775,6 +775,9 @@ async def start_flow(
         body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen, by_reference=by_reference)
     except StartError as exc:
         raise HTTPException(400, str(exc)) from exc
+    if flow.project_id and body.get("profile_params"):  # the project as it was when the flow was made
+        body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
+                                             "project_review": flow.project_review}
 
     def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
         if is_starting(f):

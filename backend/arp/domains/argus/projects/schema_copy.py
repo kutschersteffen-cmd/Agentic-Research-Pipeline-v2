@@ -1,0 +1,90 @@
+"""A project's own copy of a schema (spec argus-projects, decision 3): new schema id, new field ids, every reference to a
+field inside the schema rewritten, released at once with the source's first audits carried over."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from arp.config import get_settings
+from arp.db.fields import SchemaRegistry
+from arp.domains.argus.projects.model import Project
+from arp.domains.argus.projects.store import Conflict, Invalid, update_project
+from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
+from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus, SchemaRef
+from arp.schemas.rules import ComputedRule, FieldRule, ThresholdRule
+
+RULEBOOK_SCHEMA_ID = "sch_transition_rulebook"  # arp.transition_barrier.register_mirror; not imported: that would make argus and transition a cycle
+
+# Code binds these by id (the plan preset, the transition plan schema, the rule book): a copy under another id would not be used.
+BOUND_SCHEMA_IDS = frozenset({TRANSITION_PLAN_SCHEMA_ID, TRANSITION_PLAN_ACTIONS_SCHEMA_ID, RULEBOOK_SCHEMA_ID})
+
+
+def field_prefix(project_id: str) -> str:
+    return project_id.replace("-", "_") + "__"
+
+
+def _rename_rule(rule: FieldRule, new: Callable[[str], str]) -> FieldRule:
+    if isinstance(rule, ThresholdRule):
+        return rule.model_copy(update={"conditions": [c.model_copy(update={"field": new(c.field)}) for c in rule.conditions]})
+    if isinstance(rule, ComputedRule):
+        return rule.model_copy(update={"inputs": [new(i) for i in rule.inputs]})
+    return rule.model_copy(update={"field": new(rule.field)})
+
+
+def _copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinition:
+    c = f.check_config
+    check = c.model_copy(update={
+        "part_of": new(c.part_of) if c.part_of else None, "sum_of": [new(i) for i in c.sum_of],
+        "le_of": [new(i) for i in c.le_of], "ratio_of": [new(i) for i in c.ratio_of],
+        "sum_target_field": new(c.sum_target_field) if c.sum_target_field else None})
+    d = f.derived_rule
+    derived = d.model_copy(update={"all_of": [new(i) for i in d.all_of], "any_of": [new(i) for i in d.any_of]}) if d else None
+    return f.model_copy(deep=True, update={
+        "field_id": new(f.field_id), "version": 1, "status": FieldStatus.DRAFT, "effective_from": None, "check_config": check,
+        "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules],
+        "planned_field_id": new(f.planned_field_id) if f.planned_field_id else None})
+
+
+def build_copy(project_id: str, project_name: str, source: DataPointSchema) -> DataPointSchema:
+    """The source as the project's schema, unsaved: version 1, draft fields under the project's field ids."""
+    if source.schema_id in BOUND_SCHEMA_IDS or any(":" in f.field_id for f in source.fields):
+        raise Invalid("This schema cannot be copied.")
+    ids = {f.field_id for f in source.fields}
+    prefix = field_prefix(project_id)
+
+    def new(field_id: str) -> str:
+        return prefix + field_id if field_id in ids else field_id
+
+    return source.model_copy(deep=True, update={
+        "schema_id": f"{project_id}__{source.schema_id}", "name": f"{project_name}: {source.name}", "version": 1,
+        "fields": [_copy_field(f, new) for f in source.fields],
+        "release_flag": False, "released_by": None, "released_at": None})
+
+
+def copy_schema(project: Project, source_ref: SchemaRef, by: str) -> Project:
+    """Registers and releases the copy, then points the project at it. Two copies at once leave one project schema:
+    the second caller finds the project's `schema_ref` set under the row lock and gets the 409."""
+    if project.schema_ref is not None:
+        raise Conflict("This project already has its schema.")
+    registry = SchemaRegistry(get_settings().postgres_dsn)
+    try:
+        source = registry.get(source_ref.schema_id, source_ref.version)
+    except KeyError:
+        raise Invalid("That schema version does not exist.") from None
+    if not source.release_flag:
+        raise Invalid("Release this version first.")
+    copy = build_copy(project.project_id, project.name, source)
+    saved = registry.save(copy)
+    released = registry.release(saved.schema_id, saved.version, released_by=by)
+    for old, new in zip(source.fields, released.fields, strict=True):
+        if registry.quality(old.field_id, old.version).first_audit_passed:
+            registry.record_first_audit(new.field_id, new.version, f"copied from {source.schema_id}")
+
+    def only_without_schema(p: Project) -> None:
+        if p.schema_ref is not None:
+            raise Conflict("This project already has its schema.")
+
+    return update_project(
+        project.project_id, by, schema_ref=SchemaRef(schema_id=released.schema_id, version=released.version),
+        source_schema_ref=source_ref, require=only_without_schema)
