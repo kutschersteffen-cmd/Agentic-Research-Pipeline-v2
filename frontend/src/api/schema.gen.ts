@@ -30504,7 +30504,7 @@ export interface components {
          * ValueState
          * @enum {string}
          */
-        ValueState: "found" | "not_found" | "not_applicable" | "zero";
+        ValueState: "found" | "zero" | "not_found" | "not_applicable";
         /** VerifyCommitmentRequest */
         VerifyCommitmentRequest: {
             /** Commitment Id */
