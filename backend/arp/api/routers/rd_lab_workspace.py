@@ -113,10 +113,27 @@ def put_workspace(
     user: Principal = Depends(current_user),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> ThemeWorkspace:
-    # The audit log, the MNPI documents and the review stamps belong to the governance routes: a draft save
-    # (which sends none of them) keeps what is stored instead of wiping it.
+    # The audit log, the MNPI documents, the review stamps, the lifecycle state and the version belong to the
+    # governance routes: a draft save keeps what is stored instead of taking them from the body, so one save
+    # cannot skip the four-eyes sign-off. A ratified workspace is frozen until it is forked.
     stored = store.get(taxonomy_id)
-    kept = {k: getattr(stored, k) for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at")}
+    if stored.lifecycle_state == "ratified":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Workspace {taxonomy_id} v{stored.taxonomy_version} is ratified; fork a new draft before editing.",
+        )
+    kept = {
+        k: getattr(stored, k)
+        for k in (
+            "override_log",
+            "mnpi_doc_ids",
+            "submitted_by",
+            "ratified_by",
+            "ratified_at",
+            "lifecycle_state",
+            "taxonomy_version",
+        )
+    }
     try:
         return store.save(taxonomy_id, body.model_copy(update=kept), updated_by=user.user_id)
     except WorkspaceConflictError as exc:

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.auth import Principal, current_user
 from arp.api.routers import rd_lab_workspace
-from arp.domains.rd_lab.workspace_store import ThemeWorkspaceStore
+from arp.domains.rd_lab.workspace_store import ThemeWorkspaceStore, ThemeWorkspaceUpdate
 from tests.test_theme_lab_slice5 import _MemoryRepo
 
 BODY = {"expected_version": 0, "company_id": "c1", "activity_id": "a1", "old_tier": "Medium", "new_tier": "High", "rationale": "Verified."}
@@ -48,3 +48,28 @@ def test_a_draft_save_keeps_the_override_log_and_review_stamps():
     assert saved["thesis_text"] == "new"
     assert [e["actor"] for e in saved["override_log"]] == ["analyst1"]
     assert saved["mnpi_doc_ids"] == [] and saved["submitted_by"] is None
+
+
+def test_a_draft_save_cannot_set_the_lifecycle_state_or_version():
+    client, store = _client("analyst")
+    res = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": 0, "lifecycle_state": "ratified", "taxonomy_version": 7})
+    assert res.status_code == 200
+    saved = store.get("tax_h2")
+    assert (saved.lifecycle_state, saved.taxonomy_version, saved.ratified_by) == ("draft", 1, None)
+
+
+def test_a_ratified_workspace_refuses_a_draft_save_until_it_is_forked():
+    client, store = _client("analyst")
+    stored = store.get("tax_h2")
+    store.save(
+        "tax_h2",
+        ThemeWorkspaceUpdate(expected_version=stored.version, lifecycle_state="ratified", taxonomy_version=2, thesis_text="frozen"),
+    )
+    version = store.get("tax_h2").version
+    res = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": version, "thesis_text": "changed"})
+    assert res.status_code == 409 and "fork" in res.json()["detail"]
+    assert store.get("tax_h2").thesis_text == "frozen"
+    forked = client.post("/api/rd-lab/workspaces/tax_h2/fork", json={"expected_version": version})
+    assert forked.status_code == 200
+    saved = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": forked.json()["version"], "thesis_text": "v3 draft"})
+    assert saved.status_code == 200 and saved.json()["taxonomy_version"] == 3
