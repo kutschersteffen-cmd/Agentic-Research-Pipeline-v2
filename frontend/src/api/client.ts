@@ -206,7 +206,7 @@ export async function fetchFile(url: string, body?: unknown): Promise<{ blob: Bl
   return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition"), "") || null };
 }
 
-function saveBlob(blob: Blob, filename: string) {
+export function saveBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = href;
