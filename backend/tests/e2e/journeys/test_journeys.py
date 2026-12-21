@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from arp.config import Settings
-from tests.e2e.journeys.harness import RUN, api
+from tests.e2e.journeys.harness import HOLDINGS_TOKEN, RUN, api
 
 
 def _row(loc) -> str:
@@ -33,8 +33,8 @@ def test_argus_results_review(walk):
 
     @w.step("click a value cell")
     def _():
-        cell = page.locator("main#main table button", has_text=re.compile(r"p\. \d+")).first
-        label = _row(cell)
+        cell = page.locator("main#main table button.run-cell").first  # the results grid (PR #727): the value, named "<company>, <field>"
+        label = cell.get_attribute("aria-label")
         cell.click()
         page.wait_for_timeout(2500)
         return f'clicked "{label}"'
@@ -119,7 +119,7 @@ def test_glasbox(walk):
 
 def test_portfolios(walk):
     """List -> row click -> portfolio -> holding -> company (F4-04)."""
-    w = walk("portfolios")
+    w = walk("portfolios", token=HOLDINGS_TOKEN)
     page = w.page
 
     @w.step("open Portfolios")

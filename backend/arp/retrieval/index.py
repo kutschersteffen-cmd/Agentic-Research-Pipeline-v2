@@ -23,8 +23,15 @@ from sqlalchemy.orm import Session
 
 from arp.config import Settings
 from arp.db.companies import lookup
+from arp.db.index_state import current_parser, mark_current
 from arp.db.models import Document, IdScheme
-from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
+from arp.db.postgres_models import (
+    ChunkEmbeddingModel,
+    DocumentChunkModel,
+    DocumentIndexStateModel,
+    DocumentSectionModel,
+    SectionHitModel,
+)
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.outline import page_at, page_starts, text_page_breaks
 from arp.ingestion.pdf_router import chart_pages_of
@@ -83,6 +90,8 @@ def index_documents(documents: list[SourceDocument], settings: Settings, *, embe
             if _is_indexed(dsn, doc):
                 if embed:
                     _embed_missing(dsn, doc)  # indexed earlier with --no-embed
+                with transaction(dsn) as session:  # returning to an older parser label makes it current again, without a re-cut
+                    mark_current(session, doc.doc_id, _identity(doc)[1])
                 counts.unchanged += 1
             else:
                 counts.add(_index_one(dsn, doc, embed))
@@ -123,20 +132,22 @@ def _index_one(dsn: str, doc: SourceDocument, embed: bool) -> IndexCounts:
     chunks = chunks_of(doc, sections)
     # before any write: a model failure leaves nothing half-indexed
     vectors, reused = _vectors(dsn, doc, chunks, sections) if embed else ([], 0)
+    section_ids = _section_ids(dsn, key, version)
     section_rows = [{
-        "section_id": _section_id(key, version, s.ordinal), "content_key": key, "parser_version": version,
-        "ordinal": s.ordinal, "heading": s.heading, "heading_path": s.heading_path, "role": s.role, "level": s.level,
+        "section_id": section_ids.get(s.ordinal) or _section_id(key, version, s.ordinal), "content_key": key, "parser_version": version,
+        "chunker_version": CHUNKER_VERSION, "ordinal": s.ordinal, "heading": s.heading, "heading_path": s.heading_path, "role": s.role, "level": s.level,
         "kind": s.kind, "char_start": s.char_start, "char_end": s.char_end, "page_start": s.page_start,
         "page_end": s.page_end} for s in sections]
     chunk_rows = [{
         "chunk_id": _chunk_id(doc.doc_id, version, c), "doc_id": doc.doc_id, "company_id": doc.company_id,
         "doc_type": doc.doc_type.value, "content_key": key, "parser_version": version,
-        "chunker_version": CHUNKER_VERSION, "section_id": _section_id(key, version, c.section_ordinal),
+        "chunker_version": CHUNKER_VERSION, "section_id": section_ids.get(c.section_ordinal) or _section_id(key, version, c.section_ordinal),
         "char_start": c.char_start, "char_end": c.char_end, "page": c.page, "token_count": c.token_count,
         "text": c.text} for c in chunks]
     with transaction(dsn) as session:
         new_sections = _insert(session, DocumentSectionModel, section_rows, "section_id")
         new_chunks = _insert(session, DocumentChunkModel, chunk_rows, "chunk_id")
+        mark_current(session, doc.doc_id, version)
     if vectors:
         PgVectorEmbeddingsStore(dsn).store_embeddings(
             {_chunk_id(doc.doc_id, version, c): v for c, v in zip(chunks, vectors, strict=True)}, EMBED_MODEL)
@@ -163,7 +174,16 @@ def _embed_missing(dsn: str, doc: SourceDocument) -> None:
 
 
 def _section_id(content_key: str, parser_version: str, ordinal: int) -> str:
-    return f"sec_{content_key}_{parser_version}_{ordinal}"
+    return f"sec_{content_key}_{parser_version}_{CHUNKER_VERSION}_{ordinal}"
+
+
+def _section_ids(dsn: str, content_key: str, parser_version: str) -> dict[int, str]:
+    """The ids of the sections this text already has under the current chunker, by ordinal: a section from before the
+    chunker was part of its id keeps its old id, and a second document with the same bytes shares it."""
+    s = DocumentSectionModel
+    with transaction(dsn) as session:
+        return dict(session.execute(select(s.ordinal, s.section_id).where(
+            s.content_key == content_key, s.parser_version == parser_version, s.chunker_version == CHUNKER_VERSION)).all())
 
 
 def _chunk_id(doc_id: str, parser_version: str, chunk: Chunk) -> str:
@@ -246,7 +266,8 @@ def resolve_company(settings: Settings, ref: str) -> UUID | None:
 
 
 def stale_rows(settings: Settings) -> list[Document]:
-    """Registry documents that have chunks but none of the current chunker (the parser version is not looked at)."""
+    """Registry documents that have chunks but none of the current chunker, or chunks of several parser versions and no
+    index state yet (indexing such a document reads its latest parse and writes the state)."""
     return list(_registry_rows(require_dsn(settings), None, stale=True))
 
 
@@ -256,9 +277,11 @@ def _registry_rows(dsn: str, companies: list[UUID] | None, *, stale: bool = Fals
         query = select(Document).order_by(Document.doc_id)
         if companies is not None:
             query = query.where(Document.company_id.in_(companies))
-        if stale:  # chunks, but none of the current chunker
-            query = query.where(Document.doc_id.in_(select(c.doc_id)),
-                                Document.doc_id.not_in(select(c.doc_id).where(c.chunker_version == CHUNKER_VERSION)))
+        if stale:
+            no_current = Document.doc_id.not_in(select(c.doc_id).where(c.chunker_version == CHUNKER_VERSION))
+            several = Document.doc_id.in_(select(c.doc_id).group_by(c.doc_id).having(func.count(c.parser_version.distinct()) > 1))
+            no_state = Document.doc_id.not_in(select(DocumentIndexStateModel.doc_id))
+            query = query.where(Document.doc_id.in_(select(c.doc_id)), no_current | (several & no_state))
         rows = session.scalars(query).all()
         session.expunge_all()
     yield from rows
@@ -334,9 +357,9 @@ def _parse_local(row: Document, store: DocumentContentStore):
 
 def sections_of_document(session: Session, doc_id: str) -> list[dict]:
     """The sections the document's chunks sit in, in ordinal order, with the document's chunk and hit counts.
-    shortcut: after a parser upgrade and a re-index, both parser versions are listed."""
+    Only the document's current parser version (`document_index_state`); a document without a state row lists them all."""
     chunks = (select(DocumentChunkModel.section_id, func.count().label("n"))
-              .where(DocumentChunkModel.doc_id == doc_id).group_by(DocumentChunkModel.section_id).subquery())
+              .where(DocumentChunkModel.doc_id == doc_id, current_parser()).group_by(DocumentChunkModel.section_id).subquery())
     hits = (select(SectionHitModel.section_id, func.count().label("n"))
             .where(SectionHitModel.doc_id == doc_id).group_by(SectionHitModel.section_id).subquery())
     s = DocumentSectionModel

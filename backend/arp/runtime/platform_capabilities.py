@@ -6,6 +6,7 @@ Plan lane (effect `run`): the step kinds a plan may use (spec agent-panel-code-m
 transition plan read, which only the agent turn router calls (D2)."""
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from pydantic import BaseModel, Field
@@ -46,12 +47,31 @@ class TransitionPlanQuery(BaseModel):
     company: str = Field(min_length=1, max_length=200)
 
 
+def _company_name(company: str) -> str:
+    """A company UUID as the company's name, since assessments are found by name; anything else as it is. The Ask
+    panel of a company page sends its UUID."""
+    from arp.db.models import Company
+    from arp.db.session import transaction
+
+    try:
+        company_uuid = uuid.UUID(company.strip())
+    except ValueError:
+        return company
+    with transaction() as session:
+        found = session.get(Company, company_uuid)
+        return found.name if found else company
+
+
 def _transition_plan(req: TransitionPlanQuery, who: Principal) -> dict:
     """The newest transition plan assessment of a company: the card's fields plus the sentence Ask ARP shows."""
     from arp.ask import newest_transition_plan
     from arp.storage import factories
 
-    card, text = newest_transition_plan(factories.get_run_store(), who, req.company)
+    store = factories.get_run_store()
+    name = _company_name(req.company)
+    card, text = newest_transition_plan(store, who, name)
+    if card is None and name != req.company:  # a run that stored no name is found by the UUID itself
+        card, text = newest_transition_plan(store, who, req.company)
     return {**(card.model_dump(mode="json") if card else {}), "answer_text": text}
 
 
