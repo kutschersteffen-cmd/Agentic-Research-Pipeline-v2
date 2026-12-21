@@ -6,7 +6,8 @@ import io
 from docx import Document
 
 from arp.agent.export_docx import render_turn_docx
-from arp.api.routers.agent import TurnExportRequest, export_turn_docx
+from arp.api.routers.agent import TurnExportRequest
+from arp.api.routers.agent_export import export_turn
 from arp.core.auth import Principal
 
 
@@ -52,8 +53,8 @@ def test_export_turn_docx_route_returns_docx_attachment():
         skill="voice-portfolio-stewardship",
         result={"answer_text": "Apple Inc. is at milestone M2."},
     )
-    resp = export_turn_docx(req, Principal(user_id="u1", name="Analyst", role="analyst"))
+    resp = export_turn("docx", req, Principal(user_id="u1", name="Analyst", role="analyst"))
     assert resp.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    assert "arp-executive-brief.docx" in resp.headers["Content-Disposition"]
+    assert "arp-answer.docx" in resp.headers["Content-Disposition"]
     doc = Document(io.BytesIO(resp.body))
     assert any("Apple Inc. is at milestone M2." in p.text for p in doc.paragraphs)
