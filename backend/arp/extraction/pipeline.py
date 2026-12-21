@@ -22,6 +22,7 @@ from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_o
 from arp.extraction.model_roles import effective_models
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
+from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
 from arp.extraction.steps import StepSettings
@@ -472,6 +473,8 @@ async def _extract_company(
     field_limit: asyncio.Semaphore | None = None,
     corrections: bool = False,
     traces: dict | None = None,
+    project_review: dict | None = None,
+    run_id: str = "",
 ) -> ExtractionRecordResult:
     """`documents`, when supplied, skips the registry fetch -- for callers
     (like the revenue-exposure resolver) that already fetched a company's
@@ -494,6 +497,9 @@ async def _extract_company(
 
     Fields are extracted concurrently. `field_limit` caps field graphs in flight; a run shares
     one across its companies so the cap is run-wide. Defaults to max_concurrent_llm_calls per call.
+
+    `project_review` (a project run's `{"sample_pct", "always_review_fields"}`) sends some auto-accepted values to review
+    after routing; `run_id` seeds its sample.
 
     `traces`, when supplied, is filled with the company's walkthrough trace: `fields` (an entry per field processed
     this run; reused fields add none) and `plans` (per plan document). Built from values already held: no extra call."""
@@ -607,6 +613,7 @@ async def _extract_company(
     )
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
+    fields = apply_project_review_rows(fields, project_review, run_id=run_id, company_id=company.company_id)
     await run_trace.company_stage_done("combine", combine_started)
 
     confidences = [f.confidence for f in fields if f.value is not None]
@@ -735,6 +742,7 @@ async def execute_extraction_run(
     identifier_map = IdentifierMapStore(settings.postgres_dsn)
     manifest = run_store.load_manifest(run_id)
     trial = bool(manifest and manifest.params.get("trial"))
+    project_review = manifest.params.get("project_review") if manifest else None
     field_limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)
     verifier_llm = run_trace.recording(verifier_llm or llm, "verifier", settings.llm_verifier_model)
     llm = run_trace.recording(llm, "extractor", settings.llm_model)
@@ -747,7 +755,7 @@ async def execute_extraction_run(
         result = await _extract_company(
             company, schema, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings,
             history=history, identifier_map=identifier_map, qualities=qualities, trial=trial, xbrl_source=xbrl_source,
-            field_limit=field_limit,
+            field_limit=field_limit, project_review=project_review, run_id=run_id,
             corrections=schema.schema_id not in {TRANSITION_PLAN_SCHEMA_ID, plan_preset.SCHEMA_ID}, traces=traces,
         )
         trace.write_trace(run_store, run_id, company.company_id, traces)

@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0038_argus_projects"
+HEAD_REV = "0039_argus_project_addons"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0037_fk_indexes"
+    assert head_script.down_revision == "0038_argus_projects"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -621,3 +621,25 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
             assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
     finally:
         engine.dispose()
+
+
+def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
+    """0039 adds projects.addons (default []), is re-runnable, and a downgrade then upgrade keeps the project rows."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        with engine.begin() as conn:  # the test database may have been emptied since 0038 inserted the rows
+            conn.execute(text("INSERT INTO projects (project_id, name) VALUES ('esg', 'ESG') ON CONFLICT DO NOTHING"))
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT addons FROM projects WHERE project_id = 'esg'")).scalar_one() == []
+        command.downgrade(cfg, "0038_argus_projects")
+        assert "addons" not in {c["name"] for c in inspect(engine).get_columns("projects")}
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE projects SET name = 'ESG kept' WHERE project_id = 'esg'"))
+        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "head")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT name, addons FROM projects WHERE project_id = 'esg'")).one() == ("ESG kept", [])
+    finally:
+        engine.dispose()
+        rebuild_database(pg)

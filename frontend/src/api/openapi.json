@@ -942,6 +942,25 @@
     "title": "ActivityTrend",
     "type": "object"
    },
+   "AddAddon": {
+    "properties": {
+     "from": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "label": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from",
+     "label"
+    ],
+    "title": "AddAddon",
+    "type": "object"
+   },
    "AddCompanies": {
     "properties": {
      "company": {
@@ -967,6 +986,36 @@
      }
     },
     "title": "AddCompanies",
+    "type": "object"
+   },
+   "Addon": {
+    "description": "One more schema copy of a project (spec argus-projects-extras). The API lists only the add-ons not removed.",
+    "properties": {
+     "addon_id": {
+      "description": "`a<n>`, n one above the highest number the project ever used.",
+      "title": "Addon Id",
+      "type": "string"
+     },
+     "label": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "source_schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     }
+    },
+    "required": [
+     "addon_id",
+     "label",
+     "schema_ref",
+     "source_schema_ref"
+    ],
+    "title": "Addon",
     "type": "object"
    },
    "AgentAsk": {
@@ -2709,6 +2758,17 @@
       "title": "Problems",
       "type": "object"
      },
+     "project_addon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Addon"
+     },
      "project_id": {
       "anyOf": [
        {
@@ -3002,6 +3062,17 @@
       "default": {},
       "title": "Problems",
       "type": "object"
+     },
+     "project_addon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Addon"
      },
      "project_id": {
       "anyOf": [
@@ -18837,6 +18908,79 @@
     "title": "FactVersion",
     "type": "object"
    },
+   "FieldChange": {
+    "additionalProperties": false,
+    "description": "What the rules save may change on one field. A key that is null keeps the field's value; the given keys of\n`check_config` are merged over the stored ones, and a null inside it clears that key.",
+    "properties": {
+     "auto_accept_min": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Accept Min"
+     },
+     "check_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Config"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "computed": "#/components/schemas/ComputedRule",
+           "label": "#/components/schemas/LabelRule",
+           "requires": "#/components/schemas/RequiresRule",
+           "series": "#/components/schemas/SeriesRule",
+           "threshold": "#/components/schemas/ThresholdRule"
+          },
+          "propertyName": "kind"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/RequiresRule"
+          },
+          {
+           "$ref": "#/components/schemas/ThresholdRule"
+          },
+          {
+           "$ref": "#/components/schemas/SeriesRule"
+          },
+          {
+           "$ref": "#/components/schemas/LabelRule"
+          },
+          {
+           "$ref": "#/components/schemas/ComputedRule"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "FieldChange",
+    "type": "object"
+   },
    "FieldDataType": {
     "enum": [
      "number",
@@ -20259,6 +20403,24 @@
      }
     },
     "title": "FlowSettings",
+    "type": "object"
+   },
+   "FlowStart": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     }
+    },
+    "title": "FlowStart",
     "type": "object"
    },
    "ForkDraftRequest": {
@@ -33254,6 +33416,14 @@
    },
    "Project": {
     "properties": {
+     "addons": {
+      "description": "Up to 3 more schema copies; they never change `rev`.",
+      "items": {
+       "$ref": "#/components/schemas/Addon"
+      },
+      "title": "Addons",
+      "type": "array"
+     },
      "document_kinds": {
       "items": {
        "$ref": "#/components/schemas/DocType"
@@ -33340,6 +33510,17 @@
    "ProjectParams": {
     "description": "The Argus project a run belongs to (spec argus-projects), as the project was when the run started.",
     "properties": {
+     "project_addon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Addon"
+     },
      "project_id": {
       "title": "Project Id",
       "type": "string"
@@ -40752,6 +40933,23 @@
      }
     },
     "title": "RuleSuggestions",
+    "type": "object"
+   },
+   "RulesBody": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "RulesBody",
     "type": "object"
    },
    "RunCompanyProgress": {
@@ -58001,9 +58199,174 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/addons": {
+   "post": {
+    "description": "Copies a released schema version into the project as an add-on schema (at most 3).",
+    "operationId": "add_addon_api_argus_projects__project_id__addons_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AddAddon"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Addon",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/addons/{addon_id}": {
+   "delete": {
+    "operationId": "remove_addon_api_argus_projects__project_id__addons__addon_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "addon_id",
+      "required": true,
+      "schema": {
+       "title": "Addon Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Addon",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/addons/{addon_id}/rules": {
+   "put": {
+    "operationId": "save_addon_rules_api_argus_projects__project_id__addons__addon_id__rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "addon_id",
+      "required": true,
+      "schema": {
+       "title": "Addon Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RulesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Addon Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/flows": {
    "post": {
-    "description": "An Argus flow prefilled from the project: its companies, schema, settings and document kinds.",
+    "description": "An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and\ndocument kinds.",
     "operationId": "create_project_flow_api_argus_projects__project_id__flows_post",
     "parameters": [
      {
@@ -58016,6 +58379,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FlowStart"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "201": {
       "content": {
@@ -58056,6 +58436,22 @@
        "title": "Project Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "addon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Addon"
+      }
      }
     ],
     "responses": {
@@ -58081,6 +58477,109 @@
      }
     },
     "summary": "Get Results",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/results.csv": {
+   "get": {
+    "operationId": "get_results_csv_api_argus_projects__project_id__results_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "addon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Addon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Results Csv",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/review-rules": {
+   "put": {
+    "operationId": "save_review_rules_api_argus_projects__project_id__review_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Review Rules",
     "tags": [
      "argus"
     ]
@@ -58134,6 +58633,58 @@
      }
     },
     "summary": "Copy Project Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/rules": {
+   "put": {
+    "operationId": "save_rules_api_argus_projects__project_id__schema_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RulesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Rules",
     "tags": [
      "argus"
     ]
