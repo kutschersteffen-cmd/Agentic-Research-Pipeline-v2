@@ -969,6 +969,21 @@
     "title": "AddCompanies",
     "type": "object"
    },
+   "AdoptRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "variant": {
+      "const": "B",
+      "title": "Variant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "variant"
+    ],
+    "title": "AdoptRequest",
+    "type": "object"
+   },
    "AgentAsk": {
     "properties": {
      "asked_by": {
@@ -16195,6 +16210,30 @@
     "title": "DriverTrend",
     "type": "object"
    },
+   "DryRunRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "companies": {
+      "description": "Registry company ids of the project's universe.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 3,
+      "title": "Companies",
+      "type": "array"
+     },
+     "variant": {
+      "$ref": "#/components/schemas/Variant"
+     }
+    },
+    "required": [
+     "companies",
+     "variant"
+    ],
+    "title": "DryRunRequest",
+    "type": "object"
+   },
    "DuplicateDashboardIn": {
     "properties": {
      "name": {
@@ -18835,6 +18874,79 @@
      "decisions"
     ],
     "title": "FactVersion",
+    "type": "object"
+   },
+   "FieldChange": {
+    "additionalProperties": false,
+    "description": "What the rules save may change on one field. A key that is null keeps the field's value; the given keys of\n`check_config` are merged over the stored ones, and a null inside it clears that key.",
+    "properties": {
+     "auto_accept_min": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Accept Min"
+     },
+     "check_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Config"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "computed": "#/components/schemas/ComputedRule",
+           "label": "#/components/schemas/LabelRule",
+           "requires": "#/components/schemas/RequiresRule",
+           "series": "#/components/schemas/SeriesRule",
+           "threshold": "#/components/schemas/ThresholdRule"
+          },
+          "propertyName": "kind"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/RequiresRule"
+          },
+          {
+           "$ref": "#/components/schemas/ThresholdRule"
+          },
+          {
+           "$ref": "#/components/schemas/SeriesRule"
+          },
+          {
+           "$ref": "#/components/schemas/LabelRule"
+          },
+          {
+           "$ref": "#/components/schemas/ComputedRule"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "FieldChange",
     "type": "object"
    },
    "FieldDataType": {
@@ -40554,6 +40666,23 @@
     "title": "RuleSuggestions",
     "type": "object"
    },
+   "RulesBody": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "RulesBody",
+    "type": "object"
+   },
    "RunCompanyProgress": {
     "properties": {
      "company_id": {
@@ -52174,6 +52303,44 @@
     "title": "ValueState",
     "type": "string"
    },
+   "Variant": {
+    "additionalProperties": false,
+    "description": "What the candidate changes. `settings` keys are merged over the project's, `review` replaces them, `rules` is the\nbody of the rules save.",
+    "properties": {
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewRules"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RulesBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "settings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfileOverrides"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "Variant",
+    "type": "object"
+   },
    "VerifyCommitmentRequest": {
     "properties": {
      "commitment_id": {
@@ -57934,6 +58101,176 @@
      }
     },
     "summary": "Copy Project Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench": {
+   "post": {
+    "description": "Two trial runs, the project as it is (A) and with the candidate's changes (B), on 3 to 5 of its companies.",
+    "operationId": "start_dry_run_api_argus_projects__project_id__workbench_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DryRunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Start Dry Run Api Argus Projects  Project Id  Workbench Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Dry Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench/{workbench_id}": {
+   "get": {
+    "operationId": "get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workbench_id",
+      "required": true,
+      "schema": {
+       "title": "Workbench Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Dry Run Api Argus Projects  Project Id  Workbench  Workbench Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dry Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt": {
+   "post": {
+    "description": "Variant B becomes the project's settings, review rules and rules version.",
+    "operationId": "adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workbench_id",
+      "required": true,
+      "schema": {
+       "title": "Workbench Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdoptRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Adopt",
     "tags": [
      "argus"
     ]

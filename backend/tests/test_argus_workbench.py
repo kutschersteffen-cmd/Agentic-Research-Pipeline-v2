@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps
 from arp.api.auth import Principal, current_user
-from arp.api.routers import argus_project_workbench, extraction
+from arp.api.routers import argus, argus_project_workbench, argus_projects, extraction, review
 from arp.config import Settings
 from arp.db import models as m
 from arp.db.fields import SchemaRegistry
@@ -118,7 +118,8 @@ def env(pg, tmp_path):
     run_store = RunStore(pg, settings.runs_dir)
     app = FastAPI()
     app.include_router(argus_project_workbench.router)
-    app.include_router(extraction.router)
+    for router in (extraction.router, argus.router, argus_projects.router, review.router):
+        app.include_router(router)
     app.dependency_overrides[deps.settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_run_store] = lambda: run_store
     for dep in (deps.get_registry, deps.get_xbrl_source):
@@ -378,3 +379,17 @@ def test_a_second_run_that_does_not_start_cancels_the_first(env, monkeypatch):
     with pytest.raises(RuntimeError):
         env.client.post(URL, json={"companies": ids, "variant": {}})
     assert [m.cancel_requested for m in env.store.list_runs("extraction")] == [True]
+
+
+def test_a_dry_run_is_listed_but_not_counted_as_the_projects_work(env):  # AC-75
+    ids = env.project("c1", "c2", "c3")
+    wid = env.start(ids)["workbench_id"]
+    runs = env.runs(wid)
+    for run_id in runs.values():
+        env.store.append_review_item(run_id, {"item_key": f"k-{run_id}", "company_id": "x", "field": {"field_id": "f1"}})
+    listed = env.client.get("/api/argus/runs", params={"project": PROJECT}).json()["runs"]
+    assert sorted(r["run_id"] for r in listed) == sorted(runs.values())
+    assert {r["workbench_id"] for r in listed} == {wid}
+    summary = next(p for p in env.client.get("/api/argus/projects").json()["projects"] if p["project_id"] == PROJECT)
+    assert (summary["runs"], summary["open_review"]) == (0, 0)
+    assert env.client.get("/api/review/items", params={"project": PROJECT}).json()["items"] == []
