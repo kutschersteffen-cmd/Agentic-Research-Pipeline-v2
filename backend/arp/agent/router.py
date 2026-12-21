@@ -112,14 +112,6 @@ _ENG_RE = re.compile(r"\b(engag(?:ed|ements?)|milestone|company\s+feedback|outre
 # On its own, "milestone" or "engaged" is ordinary English ("What milestone did Shell set?"); only these words alone mean StewardIQ engagements
 _ENG_ALONE_RE = re.compile(r"\b(engagements?|company\s+feedback|outreach|escalat)", re.IGNORECASE)
 _POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
-_VDS_ANALYTICAL_RE = re.compile(
-    r"(§\d|\b(big\s+tech|mag\s*7|european\s+banks|dax\s*40|energy\s+majors|repeat\s+offend|consecutive\s+year|"
-    r"remediat|years?\s+in\s+a\s+row|split[\s-]vot|vote\s+differently|legal\s+entit|dws\s+investment\s+s\.?a\.?|"
-    r"peer\s+(?:bench|group|median|perform)|worst\s+and\s+best|best\s+and\s+worst|emerging\s+(?:topic|theme)|"
-    r"regional\s+(?:diverg|compar|bench)|board\s+independence|say[\s-]on[\s-]pay|climate\s+transition|"
-    r"shareholder\s+proposal|esg\s+pillar|guideline|timeline|equity\s+position|proxydesk)\b)",
-    re.IGNORECASE,
-)
 
 
 def try_fast_route(
@@ -128,7 +120,8 @@ def try_fast_route(
     skill: Skill | None,
     history: list[str],
 ) -> TurnRouting | None:
-    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM)."""
+    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM). Vote
+    questions never take it: the model keeps their company, year and topic (spec ask-voting-answers)."""
     if history or context.get("document") is not None:
         return None
     clean_q = _FORMAT_SUFFIX_RE.sub("", question).strip()
@@ -144,7 +137,6 @@ def try_fast_route(
     has_vote = bool(_VOTE_RE.search(clean_q))
     has_eng = bool(_ENG_RE.search(clean_q))
     has_policy = bool(_POLICY_RE.search(clean_q))
-    has_vds_analytical = bool(_VDS_ANALYTICAL_RE.search(clean_q))
 
     portfolio_id = context.get("portfolio_id")
     base_scope: dict[str, Any] = {"portfolio_id": portfolio_id} if portfolio_id else {}
@@ -155,20 +147,6 @@ def try_fast_route(
             args={**base_scope, "audience": "external"},
             standalone_question=clean_q,
             reason="Fast-path deterministic route to FIR VOICE ledger (external-safe).",
-        )
-    if ((has_policy and (has_vote or has_eng)) or (has_vote and has_eng)) and allowed("query_stewardship_brief"):
-        return TurnRouting(
-            route="read", capability="query_stewardship_brief",
-            args={**base_scope, "query": clean_q, "audience": "external"},
-            standalone_question=clean_q,
-            reason="Fast-path parallel composite stewardship brief (stance + votes + engagements).",
-        )
-    if has_vote and not has_eng and not has_policy and not has_vds_analytical and allowed("query_votes"):
-        return TurnRouting(
-            route="read", capability="query_votes",
-            args={**base_scope, "summary_only": True},
-            standalone_question=clean_q,
-            reason="Fast-path deterministic route to proxy voting summary.",
         )
     if has_policy and not has_vote and not has_eng and allowed("query_stewardship_policy"):
         return TurnRouting(
@@ -188,7 +166,7 @@ def try_fast_route(
 
 
 def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None) -> str:
-    parts = [f"Question: {question}", f"Context: {json.dumps(context)}"]
+    parts = [f"Today: {datetime.now(UTC).date().isoformat()}", f"Question: {question}", f"Context: {json.dumps(context)}"]
     if earlier_summary:
         parts.append(f"Earlier thread summary:\n{earlier_summary}")
     parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
