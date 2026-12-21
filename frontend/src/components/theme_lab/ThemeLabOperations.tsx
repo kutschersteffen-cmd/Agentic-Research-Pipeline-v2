@@ -3,9 +3,11 @@ import { ThemeConcentrationPanel } from "../ThemeConcentrationPanel";
 import { DownstreamHandoffPanel } from "../DownstreamHandoffPanel";
 import {
   GLASBOX_STAGES,
+  type ExposureRow,
   type ReviewQueueItem,
   type ScopeIssuerRow,
 } from "./themeLabModel";
+import type { ThemeExposure } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
 export interface ResearchQuestionItem {
@@ -50,26 +52,28 @@ const RESEARCH_PRESETS: Array<{ id: string; label: string; questionIds: string[]
   { id: "governance", label: "Governance & MNPI", questionIds: ["Q12", "Q13", "Q14", "Q15", "Q16"] },
 ];
 
-export interface ThemeLabResearchPaneProps {
+export interface ResearchStepsPaneProps {
   step: 1 | 2 | 3 | 4 | 5;
   onChangeStep: (step: 1 | 2 | 3 | 4 | 5) => void;
   activeThemeName: string;
   readOnly: boolean;
-  issuers: ScopeIssuerRow[];
+  exposure: ThemeExposure;
+  exposureRows: ExposureRow[];
   onInspectCitation: (title: string, passage: string) => void;
   onNotify: (msg: string) => void;
 }
 
 /** Full 5-step Research Workbench embedded inside the 3-pane Proposal D shell. */
-export function ThemeLabResearchPane({
+export function ResearchStepsPane({
   step,
   onChangeStep,
   activeThemeName,
   readOnly,
-  issuers,
+  exposure,
+  exposureRows,
   onInspectCitation,
   onNotify,
-}: ThemeLabResearchPaneProps) {
+}: ResearchStepsPaneProps) {
   const [questions, setQuestions] = useState<ResearchQuestionItem[]>(RESEARCH_CORE_QUESTIONS);
   const [selectedIds, setSelectedIds] = useState<string[]>(["Q1", "Q5", "Q6", "Q8", "Q9", "Q12", "Q16"]);
   const [customTitle, setCustomTitle] = useState("");
@@ -345,7 +349,7 @@ export function ThemeLabResearchPane({
             </table>
           ) : (
             <div className="tl-pd-card muted">
-              Click &ldquo;Execute Research Plan ($0)&rdquo; to run deterministic gates across {issuers.length} tracked issuers.
+              Click &ldquo;Execute Research Plan ($0)&rdquo; to run deterministic gates across {exposureRows.length} tracked issuers.
             </div>
           )}
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
@@ -364,6 +368,7 @@ export function ThemeLabResearchPane({
               <p className="tl-pd-sec-sub">Deterministic gates, Momentum Pair, and BoM MW Scaler ({mwScale} MW).</p>
             </div>
           </div>
+          {exposure.status === "error" && <p role="alert">Could not load the run: {exposure.error}</p>}
           <div className="tl-pd-impact">
             <div className="tl-pd-impact-cell">
               <div className="lbl">Period Pair</div>
@@ -393,17 +398,18 @@ export function ThemeLabResearchPane({
               </tr>
             </thead>
             <tbody>
-              {issuers.slice(0, 5).map((co) => (
-                <tr key={co.id}>
+              {exposureRows.map((co) => (
+                <tr key={co.key} data-company-id={co.id} data-bucket={co.bucket ?? ""}>
                   <td>{co.name}</td>
-                  <td>{co.exposureBucket}</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueSharePct}%</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round(co.confidence * 100)}%</td>
+                  <td>{co.bucket ?? "—"}</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
                   <td>
                     <button
                       type="button"
                       className="tl-pd-btn"
-                      onClick={() => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+                      disabled={!co.rationale}
+                      onClick={() => onInspectCitation(co.name, co.rationale)}
                     >
                       Inspect Source
                     </button>

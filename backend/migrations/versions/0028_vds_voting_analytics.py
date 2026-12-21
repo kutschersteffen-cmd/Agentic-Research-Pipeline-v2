@@ -1,4 +1,4 @@
-"""stewardiq-voting-studio: DWS ISS VDS tables (vds_funds, vds_meetings, vds_meeting_funds, vds_ballot_items)
+"""stewardiq-voting-studio: ISS VDS tables (vds_funds, vds_meetings, vds_meeting_funds, vds_ballot_items)
 and purge of non-VDS legacy vote rows.
 
 Spec: docs/superpowers/specs/2026-12-19-stewardiq-voting-studio.md. Idempotent (`if_not_exists=True`).

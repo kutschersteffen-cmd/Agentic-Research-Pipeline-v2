@@ -133,7 +133,7 @@ _VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:histo
 _ENG_RE = re.compile(r"\b(engag(?:ed|ements?)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
 # On its own, "milestone" or "engaged" is ordinary English ("What milestone did Shell set?"); only these words alone mean StewardIQ engagements
 _ENG_ALONE_RE = re.compile(r"\b(engagements?|company\s+feedback|outreach|escalat)", re.IGNORECASE)
-_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
+_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline))\b", re.IGNORECASE)
 
 
 def try_fast_route(

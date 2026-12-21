@@ -243,3 +243,27 @@ def test_put_draft_empty_activities(env):
     draft = state.draft.model_copy(deep=True)
     draft.activities = []
     assert run.put_draft(state.run_id, draft, store).draft.activities == []
+
+
+def _row_status(store, run_id):
+    manifest = store.load_manifest(run_id)
+    return manifest.status, manifest.error
+
+
+def test_run_row_follows_the_end_stage(env, monkeypatch):
+    # Run history lists the runs row: an accepted run is completed, a cancelled one cancelled, a failed one failed.
+    store, tax, _, _ = env
+    paused = _start(store)
+    assert _row_status(store, paused.run_id) == ("running", None)
+    accepted = run.accept(_review(env).run_id, store, tax)
+    assert _row_status(store, accepted.run_id) == ("completed", None)
+    run.cancel(paused.run_id, store)
+    assert _row_status(store, paused.run_id) == ("cancelled", None)
+
+    async def boom(*a, **kw):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(run, "discover_candidates", boom)
+    failed = _discover(store, _create(store).run_id)
+    status, error = _row_status(store, failed.run_id)
+    assert status == "failed" and "boom" in error

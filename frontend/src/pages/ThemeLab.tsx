@@ -1,7 +1,7 @@
 import "../styles/themeLabProposalD.css";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
@@ -14,6 +14,7 @@ import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
+import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
 import { flaggedFirst, latestThemes } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
@@ -29,14 +30,13 @@ import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSte
 import {
   ThemeLabGlasboxPane,
   ThemeLabPortfoliosPane,
-  ThemeLabResearchPane,
+  ResearchStepsPane,
   ThemeLabReviewQueuePane,
   type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
   DEFAULT_FUNNEL_PARAMS,
   DEFAULT_STD_FIELDS,
-  computeSequentialCascade,
   type ActivityScopeRule,
   type AuditTrailEntry,
   type AuthoritySourceItem,
@@ -45,14 +45,16 @@ import {
   type ProposalDGraphNode,
   type ReviewQueueItem,
   type RoleMode,
-  type SchemaFieldDef,
   type ScopeIssuerRow,
+  type SchemaFieldDef,
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "../components/theme_lab/themeLabModel";
 import type { RadarTheme, Taxonomy } from "../types";
 
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
+// Glasbox rows come from the run's progress rows (spec theme-lab-real-data, slice 3); until then it lists none.
+const NO_GLASBOX_ROWS: ScopeIssuerRow[] = [];
 type UniverseSourceOption = { source_id: string; name: string; company_count: number };
 
 function parseCandidateParam(): string | null {
@@ -79,6 +81,18 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
+const SCREEN_SEGMENTS: WorkbenchScreen[] = ["glasbox", "review", "portfolio"];
+
+/** The workbench screen an address names: `#/rdLab`, `/builder/<1-4>`, `/research/<1-5>`, `/glasbox`, `/review`, `/portfolio`. */
+function parseThemeLabPath(pathname: string): { screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+  const [, , seg, num] = pathname.split("/");
+  const n = Number(num);
+  if (seg === "builder") return { screen: "builder", builderStep: (n >= 1 && n <= 4 ? n : 1) as BuilderStep, researchStep: 1 };
+  if (seg === "research") return { screen: "research", builderStep: 1, researchStep: (n >= 1 && n <= 5 ? n : 1) as ResearchStepNum };
+  const screen = SCREEN_SEGMENTS.find((x) => x === seg) ?? "overview";
+  return { screen, builderStep: 1, researchStep: 1 };
+}
+
 /** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
  * the review queue about the audit trail; every other screen about its scope. */
 function inspectorFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): InspectorPane {
@@ -121,9 +135,20 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphQ = useThemeGraph(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
 
   // Navigation & shell state
-  const [screen, setScreen] = useState<WorkbenchScreen>("overview");
-  const [builderStep, setBuilderStep] = useState<BuilderStep>(1);
-  const [researchStep, setResearchStep] = useState<ResearchStepNum>(1);
+  // Screen and step are the address (`#/rdLab/builder/2`), so a reload or a shared link opens the same place (spec workbench-shell 3.5).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { screen, builderStep, researchStep } = parseThemeLabPath(location.pathname);
+  const lastStep = useRef({ builder: 1, research: 1 });
+  if (screen === "builder") lastStep.current.builder = builderStep;
+  if (screen === "research") lastStep.current.research = researchStep;
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number) => {
+    const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
+    navigate(to === "overview" ? "/rdLab" : n === undefined ? `/rdLab/${to}` : `/rdLab/${to}/${n}`);
+  });
+  const setScreen = (to: WorkbenchScreen) => goTo(to);
+  const setBuilderStep = (n: number) => goTo("builder", n);
+  const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
   // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
@@ -192,7 +217,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedSchemaFieldId, setSelectedSchemaFieldId] = useState<string | null>(null);
 
   // Step 3, 4, Glasbox & Review state
-  const [issuers, setIssuers] = useState<ScopeIssuerRow[]>([]);
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
   const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
   const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
@@ -201,22 +225,20 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [selectedAuthority, setSelectedAuthority] = useState<AuthoritySourceItem | null>(null);
   const [selectedActivityRule, setSelectedActivityRule] = useState<ActivityScopeRule | null>(null);
   const [selectedSourceCitation, setSelectedSourceCitation] = useState<{ title: string; passage: string } | null>(null);
-  const [selectedIssuerForOverride, setSelectedIssuerForOverride] = useState<ScopeIssuerRow | null>(null);
 
   // Hydrate from persisted workspace JSONB on load
   useEffect(() => {
     const ws = workspaceQ.data as (ThemeWorkspace & Record<string, unknown>) | undefined;
     if (!ws) return;
-    if (ws.universe_source_id) setSelectedUniverseId(ws.universe_source_id);
-    if (Array.isArray(ws.regions_excluded)) setExcludedRegions(ws.regions_excluded);
-    if (Array.isArray(ws.sectors_excluded)) setExcludedSectors(ws.sectors_excluded);
-    if (ws.market_cap_min_usd_m != null) setMcapMin(String(ws.market_cap_min_usd_m));
-    if (ws.market_cap_max_usd_m != null) setMcapMax(String(ws.market_cap_max_usd_m));
+    // A theme without a saved value shows none, not the value of the theme viewed before.
+    setSelectedUniverseId(ws.universe_source_id ?? "");
+    setExcludedRegions(Array.isArray(ws.regions_excluded) ? ws.regions_excluded : []);
+    setExcludedSectors(Array.isArray(ws.sectors_excluded) ? ws.sectors_excluded : []);
+    setMcapMin(ws.market_cap_min_usd_m != null ? String(ws.market_cap_min_usd_m) : "");
+    setMcapMax(ws.market_cap_max_usd_m != null ? String(ws.market_cap_max_usd_m) : "");
     if (typeof ws.reuse_cached_filings === "boolean") setReuseCachedFilings(ws.reuse_cached_filings);
     if (typeof ws.thesis_text === "string" && ws.thesis_text) setThesis(ws.thesis_text);
-    if (ws.scope_overrides && typeof ws.scope_overrides === "object") {
-      setScopeOverrides(ws.scope_overrides as Record<string, "in" | "out">);
-    }
+    setScopeOverrides(ws.scope_overrides && typeof ws.scope_overrides === "object" ? (ws.scope_overrides as Record<string, "in" | "out">) : {});
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
@@ -244,21 +266,25 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
 
-  const cascade = useMemo(
-    () =>
-      computeSequentialCascade({
-        issuers,
-        excludedRegions,
-        excludedSectors,
-        mcapMin,
-        mcapMax,
-        dataRules,
-        granularGraphRuleActive,
-        graphReady,
-        scopeOverrides,
-      }),
-    [issuers, excludedRegions, excludedSectors, mcapMin, mcapMax, dataRules, granularGraphRuleActive, graphReady, scopeOverrides],
-  );
+  const scope = useThemeScope(activeTheme?.taxonomy_id, selectedUniverseId, {
+    regionsExcluded: excludedRegions,
+    sectorsExcluded: excludedSectors,
+    mcapMin,
+    mcapMax,
+    dataRules,
+    scopeOverrides,
+    saved: workspaceQ.data
+      ? {
+          version: workspaceQ.data.version,
+          regionsExcluded: workspaceQ.data.regions_excluded ?? [],
+          sectorsExcluded: workspaceQ.data.sectors_excluded ?? [],
+          mcapMin: workspaceQ.data.market_cap_min_usd_m ?? null,
+          mcapMax: workspaceQ.data.market_cap_max_usd_m ?? null,
+        }
+      : null,
+  });
+  const exposure = useThemeExposure(activeTheme?.taxonomy_id);
+  const exposureRows = exposureTableRows(exposure, scope);
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
@@ -364,7 +390,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const launchBatchMut = useMutation({
     mutationFn: async (mode: "delta" | "full") => {
-      const inScope = issuers.filter((c) => cascade.inScopeIds.has(c.id));
+      const inScope = scope.rows.filter((c) => scope.inScopeIds.has(c.id));
       if (scopeLens === "risk") {
         const res = unwrap(
           await typedApi.POST("/api/themes/risk-runs", {
@@ -379,7 +405,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       }
       const res = await api.startThemeRun({
         taxonomy_id: activeTheme?.taxonomy_id,
-        companies: inScope.map((c) => ({ name: c.name, ticker: c.ticker })),
+        companies: inScope.map((c) => ({ company_id: c.id, name: c.name, ...(c.sector ? { sector: c.sector } : {}) })),
         reuse_cached: mode === "delta",
       });
       return { runId: res.run_id, mode, companyCount: res.company_count };
@@ -438,7 +464,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     : null;
 
   // Radar candidates table
-  const location = useLocation();
   const radarThemes: RadarTheme[] = useMemo(() => flaggedFirst(radarQ.data?.themes ?? []), [radarQ.data]);
   const selectedCandidateId =
     new URLSearchParams(location.search).get("candidate") ?? parseCandidateParam();
@@ -518,12 +543,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { setScreen("builder"); setBuilderStep(1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { setScreen("builder"); setBuilderStep(2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { setScreen("builder"); setBuilderStep(3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { setScreen("builder"); setBuilderStep(4); } },
-    { label: "Research Step 1: Select Questions", run: () => { setScreen("research"); setResearchStep(1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { setScreen("research"); setResearchStep(4); } },
+    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
@@ -542,7 +567,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const stepDots: Record<BuilderStep, DotState> = {
     1: "done",
     2: graphReady ? "done" : "idle",
-    3: cascade.inScopeIds.size > 0 ? "done" : "idle",
+    3: scope.inScopeIds.size > 0 ? "done" : "idle",
     4: activeTheme?.status === "ratified" ? "done" : "idle",
   };
   const researchDots: Record<ResearchStepNum, DotState> = {
@@ -567,16 +592,14 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           onToggleResearch={() => setResearchOpen((v) => !v)}
           onScreen={setScreen}
           onBuilderStep={(st) => {
-            setScreen("builder");
-            setBuilderStep(st);
+            goTo("builder", st);
           }}
           onResearchStep={(st) => {
-            setScreen("research");
-            setResearchStep(st);
+            goTo("research", st);
           }}
           stepDots={stepDots}
           researchDots={researchDots}
-          glasboxDot={issuers.some((c) => c.failed) ? "warn" : "done"}
+          glasboxDot="idle"
           reviewDot={reviewQueue.some((r) => r.status === "Pending") ? "warn" : "done"}
           portfolioDot="done"
         />
@@ -628,8 +651,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   label: "Publish theme",
                   disabled: readOnly,
                   onSelect: () => {
-                    setScreen("builder");
-                    setBuilderStep(4);
+                    goTo("builder", 4);
                     showToast(
                       role === "approver"
                         ? "Ready to ratify and publish theme in Step 4."
@@ -685,8 +707,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("research");
-                    setResearchStep(1);
+                    goTo("research", 1);
                   }}
                 >
                   Open Research →
@@ -722,8 +743,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("builder");
-                    setBuilderStep(1);
+                    goTo("builder", 1);
                   }}
                 >
                   Open Theme Builder →
@@ -777,8 +797,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               className={`click${isSelected ? " sel" : ""}`}
                               onClick={() => {
                                 setSelectedThemeId(t.taxonomy_id);
-                                setScreen("builder");
-                                setBuilderStep(1);
+                                goTo("builder", 1);
                               }}
                             >
                               <td>
@@ -805,8 +824,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={() => {
                                     setSelectedThemeId(t.taxonomy_id);
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Builder →
@@ -932,8 +950,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Open in Builder
@@ -1012,7 +1029,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   graphReady={graphReady}
                   onEvaluateCascade={() => {
                     showPanel("tl-summary");
-                    showToast(`Cascade evaluated: ${cascade.inScopeIds.size}/${issuers.length} issuers in scope ($0).`);
+                    showToast(`Cascade evaluated: ${scope.inScopeIds.size}/${scope.baseCount} issuers in scope ($0).`);
                   }}
                   authoritySources={authoritySources}
                   onToggleAuthority={(id) =>
@@ -1125,9 +1142,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
                     showToast("Schema marked Released in this draft. Save Draft to keep it.");
                   }}
-                  issuers={issuers}
-                  inScopeIds={cascade.inScopeIds}
-                  excludedReasons={cascade.excludedReasons}
+                  scope={scope}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onToggleScopeOverride={(issuerId, currentlyIn) => {
                     const prev = scopeOverrides;
                     setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
@@ -1136,19 +1153,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       () => setScopeOverrides(prev),
                     );
                   }}
-                  onToggleDocClass={(issuerId) =>
-                    setIssuers((prev) =>
-                      prev.map((c) =>
-                        c.id === issuerId ? { ...c, docClass: c.docClass === "MNPI" ? "Public" : "MNPI" } : c,
-                      ),
-                    )
-                  }
                   onLaunchBatch={(mode) => launchBatchMut.mutate(mode)}
                   launchingBatch={launchBatchMut.isPending}
-                  onSelectIssuerForOverride={(co) => {
-                    setSelectedIssuerForOverride(co);
-                    showPanel("tl-audit");
-                  }}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1161,12 +1167,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "research" && (
               <div className="tl-pd-pad">
-                <ThemeLabResearchPane
+                <ResearchStepsPane
                   step={researchStep}
                   onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
                   readOnly={readOnly}
-                  issuers={issuers}
+                  exposure={exposure}
+                  exposureRows={exposureRows}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1181,7 +1188,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             {screen === "glasbox" && (
               <div className="tl-pd-pad">
                 <ThemeLabGlasboxPane
-                  issuers={issuers}
+                  issuers={NO_GLASBOX_ROWS}
                   activeRun={activeRunBanner}
                 />
               </div>
@@ -1233,15 +1240,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
       </div>
 
-      <PanelPortal id="tl-waterfall"><GlasboxWaterfallPane issuers={issuers} /></PanelPortal>
-      <PanelPortal id="tl-done"><GlasboxDonePane issuers={issuers} /></PanelPortal>
+      <PanelPortal id="tl-waterfall"><GlasboxWaterfallPane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
+      <PanelPortal id="tl-done"><GlasboxDonePane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
       <PanelPortal id="tl-summary">
         <SummaryPane
           activeTheme={activeTheme}
           selectedUniverseName={selectedUniverseName}
-          cascadeSteps={cascade.steps}
-          inScopeCount={cascade.inScopeIds.size}
-          totalUniverseCount={issuers.length}
+          cascadeSteps={scope.steps}
+          inScopeCount={scope.inScopeIds.size}
+          totalUniverseCount={scope.baseCount}
           regionsExcludedCount={excludedRegions.length}
           sectorsExcludedCount={excludedSectors.length}
           mcapMin={mcapMin}
@@ -1261,25 +1268,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </PanelPortal>
       <PanelPortal id="tl-audit">
         <AuditPane
-          selectedIssuerForOverride={selectedIssuerForOverride}
+          selectedIssuerForOverride={null}
           readOnly={readOnly}
-          // Local only: replace with POST .../override when issuers come from the API (spec theme-lab-real-data).
-          onSaveOverride={(issuerId, bucket, rationale) => {
-            const co = issuers.find((c) => c.id === issuerId);
-            setIssuers((prev) => prev.map((c) => (c.id === issuerId ? { ...c, exposureBucket: bucket } : c)));
-            setAuditEntries((prev) => [
-              {
-                id: `aud_${Date.now()}`,
-                timestamp: new Date().toISOString().slice(11, 19),
-                actor: role,
-                target: co?.name ?? issuerId,
-                action: `Override → ${bucket}`,
-                rationale,
-              },
-              ...prev,
-            ]);
-            showToast(`Saved audited override for ${co?.name ?? issuerId}.`);
-          }}
+          // The override form opens from Step 4 once it saves through POST .../override (spec theme-lab-real-data, slice 2).
+          onSaveOverride={() => undefined}
           auditEntries={auditEntries}
         />
       </PanelPortal>

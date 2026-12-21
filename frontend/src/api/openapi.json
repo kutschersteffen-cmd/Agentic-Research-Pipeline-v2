@@ -19345,13 +19345,6 @@
       "title": "Countries",
       "type": "array"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "fund_families": {
       "items": {
        "type": "string"
@@ -19364,6 +19357,13 @@
        "$ref": "#/components/schemas/FundOptionOut"
       },
       "title": "Funds",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "meeting_types": {
@@ -19407,7 +19407,7 @@
      "countries",
      "meeting_types",
      "fund_families",
-     "dws_votes",
+     "house_votes",
      "policy_clauses"
     ],
     "title": "FilterOptionsOut",
@@ -19445,13 +19445,6 @@
       "title": "Countries",
       "type": "array"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "esg_pillars": {
       "items": {
        "type": "string"
@@ -19482,6 +19475,13 @@
        "type": "integer"
       },
       "title": "Fund Ids",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "meeting_types": {
@@ -33190,13 +33190,13 @@
       "title": "Country",
       "type": "string"
      },
-     "dws_vote": {
-      "title": "Dws Vote",
-      "type": "string"
-     },
      "esg_pillar": {
       "default": "G",
       "title": "Esg Pillar",
+      "type": "string"
+     },
+     "house_vote": {
+      "title": "House Vote",
       "type": "string"
      },
      "id": {
@@ -33270,7 +33270,7 @@
      "item_number",
      "proposal_text",
      "mgmt_rec",
-     "dws_vote",
+     "house_vote",
      "voted_against_mgmt",
      "policy_clause",
      "rationale"
@@ -34694,7 +34694,7 @@
     "type": "object"
    },
    "QueryVdsVotingRequest": {
-    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 DWS fund/entity voting record).",
+    "description": "ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record).",
     "properties": {
      "against_only": {
       "default": false,
@@ -34731,13 +34731,6 @@
       "title": "Dimension",
       "type": "string"
      },
-     "dws_votes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dws Votes",
-      "type": "array"
-     },
      "esg_pillars": {
       "items": {
        "type": "string"
@@ -34757,6 +34750,13 @@
        "type": "integer"
       },
       "title": "Fund Ids",
+      "type": "array"
+     },
+     "house_votes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "House Votes",
       "type": "array"
      },
      "limit": {
@@ -48365,14 +48365,14 @@
    },
    "TimelineDissentOut": {
     "properties": {
-     "dws_vote": {
-      "default": "",
-      "title": "Dws Vote",
-      "type": "string"
-     },
      "esg_pillar": {
       "default": "G",
       "title": "Esg Pillar",
+      "type": "string"
+     },
+     "house_vote": {
+      "default": "",
+      "title": "House Vote",
       "type": "string"
      },
      "item_number": {
@@ -53434,7 +53434,7 @@
        "esg_pillar",
        "sponsor",
        "proposal_category",
-       "dws_vote",
+       "house_vote",
        "policy_clause",
        "company_name",
        "voting_policy"
@@ -53573,7 +53573,7 @@
        "esg_pillar",
        "sponsor",
        "proposal_category",
-       "dws_vote",
+       "house_vote",
        "policy_clause",
        "company_name",
        "voting_policy"
@@ -55475,6 +55475,63 @@
      }
     },
     "summary": "Export Turn Docx",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/export/{fmt}": {
+   "post": {
+    "description": "The answer as one file; the disclosure guard answers 422 as for the Word export.",
+    "operationId": "export_turn_api_agent_turns_export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "docx",
+        "xlsx",
+        "pptx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TurnExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Turn",
     "tags": [
      "agent"
     ]
@@ -65958,7 +66015,7 @@
   },
   "/api/extraction/runs/{run_id}/results/summary": {
    "get": {
-    "description": "How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so\na run page needs no result rows to show its totals.",
+    "description": "How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so\na run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before\nthe first row is stored.",
     "operationId": "get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get",
     "parameters": [
      {
@@ -70533,6 +70590,53 @@
     ]
    }
   },
+  "/api/rd-lab/universe-sources/{source_id}/companies": {
+   "get": {
+    "description": "The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take.",
+    "operationId": "list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "source_id",
+      "required": true,
+      "schema": {
+       "title": "Source Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CascadeCompany"
+         },
+         "title": "Response List Universe Source Companies Api Rd Lab Universe Sources  Source Id  Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Universe Source Companies",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
   "/api/rd-lab/workspaces/{taxonomy_id}": {
    "get": {
     "operationId": "get_workspace_api_rd_lab_workspaces__taxonomy_id__get",
@@ -73008,7 +73112,7 @@
   },
   "/api/rfp/library/sync-stewardship": {
    "post": {
-    "description": "Idempotently load the approved DWS Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
+    "description": "Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
     "operationId": "sync_stewardship_library_api_rfp_library_sync_stewardship_post",
     "responses": {
      "200": {
@@ -75667,7 +75771,7 @@
   },
   "/api/semantic/query/vds-benchmarks": {
    "post": {
-    "description": "ProxyDesk ISS VDS company timeline & DWS equity holdings, peer governance benchmark, and regional/sector emerging topics.",
+    "description": "ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics.",
     "operationId": "query_vds_benchmarks",
     "requestBody": {
      "content": {

@@ -7,6 +7,7 @@ are then judged in Python against the tokens.
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -126,6 +127,15 @@ async def write_pdf(html: str, out: Path) -> Path:
     async with _page(html) as page:
         await page.pdf(path=str(out), width="1920px", height="1080px", print_background=True)
     return out
+
+
+def print_a4_pdf(html: str) -> bytes:
+    """An HTML page as an A4 portrait PDF (backgrounds on); the page sets its own margins. Call from a worker thread."""
+    async def render() -> bytes:
+        async with _page(html) as page:
+            return await page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+
+    return asyncio.run(render())
 
 
 async def write_pngs(html: str, out_dir: Path, scale: float = 0.5) -> list[Path]:

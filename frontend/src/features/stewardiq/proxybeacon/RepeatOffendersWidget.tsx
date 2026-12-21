@@ -27,7 +27,7 @@ export function RepeatOffendersWidget({
             <span className="vs-cnt">{dateRange}{data ? ` · ${data.total_repeat_offenders} recurring` : ""}</span>
           </h3>
           <p>
-            Issuers voted against for the exact same DWS guideline across 2+ years · click any issuer to open Company Analysis
+            Issuers voted against for the exact same guideline across 2+ years · click any issuer to open Company Analysis
           </p>
         </div>
         {data && (
@@ -50,7 +50,7 @@ export function RepeatOffendersWidget({
                 <tr>
                   <th>Company</th>
                   <th>Sector / Market</th>
-                  <th>DWS Guideline</th>
+                  <th>Guideline</th>
                   <th className="vs-num">Streak</th>
                   <th>Years</th>
                   <th>Status</th>

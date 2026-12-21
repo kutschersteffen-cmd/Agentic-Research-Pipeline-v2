@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -25,6 +26,7 @@ from sqlalchemy.pool import NullPool
 from arp.core.errors import NotConfigured
 from arp.db.engine import _CONNECT_TIMEOUT_SECONDS, get_engine
 from arp.db.runs import RunStore
+from arp.db.session import retrying
 from arp.job_runtime.job_manager import JobManager
 
 if TYPE_CHECKING:
@@ -220,6 +222,7 @@ def job_alive(dsn: str, run_id: str | None) -> bool:
             "(status = 'queued' OR (status = 'running' AND lease_expires_at > now())))"), {"run_id": run_id}))
 
 
+SWEEP_EVERY_HEARTBEATS = 12  # `work` sweeps orphans every `job_heartbeat_seconds * 12`: 3 minutes by default
 ORPHAN_AFTER_MINUTES = 5  # a row `running` this long with no job behind it lost its job (see `sweep_orphans`)
 
 
@@ -292,7 +295,7 @@ _GIVE_UP = text("""
     UPDATE jobs SET status = 'failed', error = 'interrupted', finished_at = now(), lease_owner = NULL, lease_expires_at = NULL
     WHERE id IN (SELECT id FROM jobs WHERE status = 'running' AND lease_expires_at < now() AND attempts >= max_attempts
                  FOR UPDATE SKIP LOCKED)
-    RETURNING kind, params, run_id
+    RETURNING id, kind, params, run_id
 """)
 
 
@@ -301,34 +304,99 @@ def recover(dsn: str) -> list[dict]:
     `interrupted` and the kind's `on_fail`. Returns the jobs it gave up."""
     with get_engine(dsn).begin() as conn:
         conn.execute(_REQUEUE)
-        given_up = [{"kind": r.kind, "params": r.params, "run_id": r.run_id} for r in conn.execute(_GIVE_UP)]
+        given_up = [{"id": r.id, "kind": r.kind, "params": r.params, "run_id": r.run_id} for r in conn.execute(_GIVE_UP)]
     for job in given_up:
-        _call_on_fail(job["kind"], {**job["params"], "_run_id": job["run_id"]}, "interrupted")
+        _call_on_fail(dsn, job["kind"], {**job["params"], "_run_id": job["run_id"], "_job_id": job["id"]}, "interrupted")
     return given_up
 
 
 def sweep_orphans(dsn: str) -> int:
-    """Every kind's `sweep`, once: ends the rows that say `running` with no job behind them (what was running when the
-    engine was deployed, or whose enqueue failed after the row was committed). Returns how many rows it ended."""
+    """Every kind's `sweep` and the sweep of runs, once: ends the rows that say `running` with no job behind them (what
+    was running when the engine was deployed, a job whose `on_fail` failed, or whose enqueue failed after the row was
+    committed). `work` calls it at start and every `job_heartbeat_seconds * 12`. Returns how many rows it ended."""
     ended = 0
-    for kind in _KINDS.values():
-        if kind.sweep is None:
-            continue
+    for sweep in [kind.sweep for kind in _KINDS.values() if kind.sweep is not None] + [sweep_runs]:
         try:
-            ended += kind.sweep(dsn)
-        except Exception:  # noqa: BLE001 - the other kinds are swept all the same
-            logger.exception("sweep of job kind %s failed", kind.name)
+            ended += sweep(dsn)
+        except Exception:  # noqa: BLE001 - the others are swept all the same
+            logger.exception("sweep %s failed", getattr(sweep, "__qualname__", sweep))
     return ended
 
 
-def _call_on_fail(kind_name: str, params: dict, error: str) -> None:
+_DEAD_RUNS = text("""
+    SELECT r.run_id FROM runs r
+    WHERE r.status IN ('pending', 'running') AND r.updated_at < now() - make_interval(mins => :age)
+      AND r.run_type <> 'authority_taxonomy'  -- its stages wait for the user between jobs and its state document tells where it stands
+      AND EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id)
+      AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.run_id AND j.status IN ('queued', 'running'))
+""")
+
+
+def sweep_runs(dsn: str) -> int:
+    """A run that is `pending` or `running`, untouched for `ORPHAN_AFTER_MINUTES`, that a job has named and that has no
+    `queued` or `running` job any more: `failed` (`interrupted`) with a `run_failed` event. A queued batch sub-run has a
+    queued job, and a run no job ever named (a CLI run in the foreground) is left alone. Returns how many it ended."""
+    from arp.config import get_settings
+
+    with get_engine(dsn).connect() as conn:
+        run_ids = [r[0] for r in conn.execute(_DEAD_RUNS, {"age": ORPHAN_AFTER_MINUTES})]
+    if not run_ids:
+        return 0
+    run_store = RunStore(dsn, get_settings().runs_dir)
+    for run_id in run_ids:
+        JobManager(run_store).finish_run(run_id, error="interrupted")
+        run_store.append_event(run_id, {"type": "run_failed", "at": datetime.now(UTC).isoformat(), "traceback": "interrupted"})
+    return len(run_ids)
+
+
+_HELD_JOB: ContextVar[tuple[int, str, str] | None] = ContextVar("held_job", default=None)  # (job id, lease owner, dsn)
+
+
+def still_mine() -> bool:
+    """For a write made on behalf of a job (in its task or in a thread it started): False once the job no longer holds
+    its lease, because its worker was taken over and another attempt may be running it. The write is then dropped and
+    a warning names the job. True when no job runs this code (the CLI in the foreground). It checks, then the caller
+    writes: a takeover in between is not caught, only the unique result key keeps that to one row."""
+    held = _HELD_JOB.get()
+    if held is None:
+        return True
+    job_id, owner, dsn = held
+    mine = retrying(_holds_lease, dsn, job_id, owner)  # a short database outage backs off like the write after it
+    if not mine:
+        logger.warning("job %s no longer holds its lease: a write it made is dropped", job_id)
+    return mine
+
+
+def _holds_lease(dsn: str, job_id: int, owner: str) -> bool:
+    with get_engine(dsn).connect() as conn:
+        return bool(conn.scalar(text("SELECT EXISTS (SELECT 1 FROM jobs WHERE id = :id AND lease_owner = :owner AND status = 'running')"),
+                                {"id": job_id, "owner": owner}))
+
+
+@contextmanager
+def holding_job(job_id: int, owner: str, dsn: str) -> Iterator[None]:
+    """Marks the code inside as running for job `job_id` under lease `owner` (what `still_mine` checks)."""
+    token = _HELD_JOB.set((job_id, owner, dsn))
+    try:
+        yield
+    finally:
+        _HELD_JOB.reset(token)
+
+
+def _call_on_fail(dsn: str, kind_name: str, params: dict, error: str) -> None:
     kind = _KINDS.get(kind_name)
     if kind is None or kind.on_fail is None:
         return
     try:
         kind.on_fail(params, error)
-    except Exception:  # noqa: BLE001 - the job is already failed; its cleanup must not stop the worker
+    except Exception as exc:  # noqa: BLE001 - the job is already failed; its cleanup must not stop the worker
         logger.exception("on_fail of job kind %s failed", kind_name)
+        try:  # visible on the row; the sweep ends what the cleanup left running
+            with get_engine(dsn).begin() as conn:
+                conn.execute(text("UPDATE jobs SET error = COALESCE(error, '') || :note WHERE id = :id"),
+                             {"id": params.get("_job_id"), "note": f"; on_fail failed: {type(exc).__name__}: {exc}"})
+        except Exception:  # noqa: BLE001 - the log line above is all that is left
+            logger.exception("could not record the failed on_fail of job %s", params.get("_job_id"))
 
 
 # One heartbeat thread per process (not an asyncio task: a blocked event loop must not lose the leases) renews every
@@ -493,6 +561,7 @@ class _Runner:
         kind = _KINDS[job["kind"]]  # the claim takes only registered kinds
         params = {**job["params"], "_job_id": job_id, "_run_id": job["run_id"], "_attempt": job["attempts"]}
         status, error, give_up = "done", None, False
+        _HELD_JOB.set((job_id, self.owner, self.dsn))  # this task's own context: its threads inherit it
         try:
             try:
                 async with asyncio.timeout(kind.timeout_s) as timeout:
@@ -509,7 +578,7 @@ class _Runner:
         finally:
             _release(job_id)  # before the finish: a finished job must not read as a lost lease
         if await self._finish(job_id, status, error) and give_up:
-            await asyncio.to_thread(_call_on_fail, job["kind"], params, error)
+            await asyncio.to_thread(_call_on_fail, self.dsn, job["kind"], params, error)
 
     async def _finish(self, job_id: int, status: str, error: str | None) -> bool:
         return await asyncio.to_thread(self.finish, job_id, status, error)
@@ -543,10 +612,18 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
     runner = _Runner(settings)
     poll = min(1.0, settings.job_heartbeat_seconds)
     last_recovery = float("-inf")
+    sweep_every = settings.job_heartbeat_seconds * SWEEP_EVERY_HEARTBEATS
     stopped = asyncio.ensure_future(stop.wait())
     try:
         await asyncio.to_thread(sweep_orphans, runner.dsn)
+        last_sweep = time.monotonic()
         while not stop.is_set():
+            if time.monotonic() - last_sweep >= sweep_every:
+                last_sweep = time.monotonic()
+                try:
+                    await asyncio.to_thread(sweep_orphans, runner.dsn)
+                except Exception:  # noqa: BLE001 - the next pass tries again
+                    logger.exception("orphan sweep failed")
             if time.monotonic() - last_recovery >= settings.job_heartbeat_seconds:
                 last_recovery = time.monotonic()
                 try:

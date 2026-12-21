@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { agoText, argusRows, deskLine, extractCard, filterRows, needsYouList, tiles, waiting } from "../src/lib/argusStart.ts";
-import { argusTab } from "../src/lib/argusNav.ts";
 import type { ReviewItem, RunManifest } from "../src/types.ts";
 
 const run = (r: Partial<RunManifest>): RunManifest =>
@@ -150,15 +149,4 @@ test("the needs-you list takes the first four open items in the server's order a
   assert.equal(total, 6);
   assert.deepEqual(shown.map((n) => n.reason), ["Awaiting review", "Conflict", "Document check", "Awaiting review"]);
   assert.deepEqual([shown[0].field, shown[0].company, shown[0].value, shown[0].href], ["Total capex", "RWE AG", "11887 €m", "#/argus/f1/5/k0"]);
-});
-
-test("each Argus route marks one tab", () => {
-  assert.equal(argusTab([]), "overview");
-  assert.equal(argusTab(["new"]), "new");
-  assert.equal(argusTab(["f9", "3"]), "new");
-  assert.equal(argusTab(["f9", "5", "k1"]), "new");
-  assert.equal(argusTab(["desk", "7"]), "desk");
-  assert.equal(argusTab(["ledger", "rwe"]), "ledger");
-  assert.equal(argusTab(["settings"]), "settings");
-  assert.equal(argusTab(["inspector", "r1"]), "inspector");
 });

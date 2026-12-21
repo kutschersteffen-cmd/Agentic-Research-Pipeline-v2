@@ -18,7 +18,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-executive-overview",
         "name": "Overview",
-        "description": "Multi-year DWS Investment GmbH voting footprint, seasonality, top markets, and 2026 dissent drivers.",
+        "description": "Multi-year voting footprint, seasonality, top markets, and 2026 dissent drivers.",
         "builtin": True,
         "default_filters": {},
         "widgets": [
@@ -58,9 +58,9 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
             {
                 "widget_id": "w-votes",
                 "title": "Proposal Vote Breakdown",
-                "subtitle": "Distribution of DWS vote decisions across proposals",
+                "subtitle": "Distribution of vote decisions across proposals",
                 "chart_type": "donut",
-                "dimension": "dws_vote",
+                "dimension": "house_vote",
                 "metric": "proposals",
                 "metrics": ["proposals", "share_pct"],
                 "limit": 8,
@@ -79,8 +79,8 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
             },
             {
                 "widget_id": "w-entity-compare",
-                "title": "DWS Legal Entity Comparison",
-                "subtitle": "Side-by-side comparison of selected DWS legal entities",
+                "title": "Legal Entity Comparison",
+                "subtitle": "Side-by-side comparison of selected legal entities",
                 "chart_type": "bar",
                 "dimension": "fund_family",
                 "metric": "fund_meetings",
@@ -123,7 +123,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
             },
             {
                 "widget_id": "w-clauses",
-                "title": "Top Cited DWS Policy Guidelines",
+                "title": "Top Cited Policy Guidelines",
                 "subtitle": "Most frequent policy guidelines driving votes against management",
                 "chart_type": "hbar",
                 "dimension": "policy_clause",
@@ -137,7 +137,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-dissent-deep-dive",
         "name": "Governance Dissent Deep-Dive",
-        "description": "Focus on votes against management across markets, issuers, and DWS policy guidelines.",
+        "description": "Focus on votes against management across markets, issuers, and policy guidelines.",
         "builtin": True,
         "default_filters": {"against_only": True},
         "widgets": [
@@ -166,7 +166,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
             {
                 "widget_id": "w-dissent-clauses",
                 "title": "Policy Guideline Breakdown (Multi-Column)",
-                "subtitle": "DWS Corporate Governance & Proxy Voting Policy guidelines",
+                "subtitle": "Corporate Governance & Proxy Voting Policy guidelines",
                 "chart_type": "hbar",
                 "dimension": "policy_clause",
                 "metric": "dissent_count",
@@ -179,14 +179,14 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-fund-footprint",
         "name": "Fund & Market Footprint",
-        "description": "Legal entity participation across DWS Investment S.A. and DWS Investment GmbH funds.",
+        "description": "Legal entity participation across all legal entities' funds.",
         "builtin": True,
         "default_filters": {},
         "widgets": [
             {
                 "widget_id": "w-fund-families",
                 "title": "Fund Family Participation",
-                "subtitle": "Fund × meeting ballots cast by DWS legal entity",
+                "subtitle": "Fund × meeting ballots cast by legal entity",
                 "chart_type": "donut",
                 "dimension": "fund_family",
                 "metric": "fund_meetings",
@@ -219,7 +219,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-company-analytics",
         "name": "Company Analysis",
-        "description": "Consolidated single-company view: most recent meeting agenda, vote decisions, rationales & DWS guidelines, multi-year agenda timeline, and sector/region peer benchmark.",
+        "description": "Consolidated single-company view: most recent meeting agenda, vote decisions, rationales & guidelines, multi-year agenda timeline, and sector/region peer benchmark.",
         "builtin": True,
         "default_filters": {},
         "widgets": [
@@ -239,7 +239,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
                 "title": "Vote Decision Composition",
                 "subtitle": "Cumulative For / Against / Abstain / Withhold split for selected company",
                 "chart_type": "donut",
-                "dimension": "dws_vote",
+                "dimension": "house_vote",
                 "metric": "proposals",
                 "metrics": ["proposals", "share_pct"],
                 "limit": 8,
@@ -279,7 +279,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
             {
                 "widget_id": "w-reg-clauses",
                 "title": "Regional Policy Guideline Drivers",
-                "subtitle": "Most cited DWS governance policy guidelines in active scope",
+                "subtitle": "Most cited governance policy guidelines in active scope",
                 "chart_type": "hbar",
                 "dimension": "policy_clause",
                 "metric": "dissent_count",
@@ -292,7 +292,7 @@ BUILTIN_DASHBOARDS: tuple[dict[str, Any], ...] = (
     {
         "dashboard_id": "preset-proposal-categories",
         "name": "Proposal Categories",
-        "description": "Sortable line-item detail view for every proposal category with vote decisions, rationales, triggered DWS guidelines, and category-level analytics.",
+        "description": "Sortable line-item detail view for every proposal category with vote decisions, rationales, triggered guidelines, and category-level analytics.",
         "builtin": True,
         "default_filters": {},
         "widgets": [],
@@ -383,7 +383,7 @@ def get_fund_group(dsn: str, group_id: str) -> dict[str, Any] | None:
 
 
 def save_fund_group(dsn: str, payload: dict[str, Any], *, actor: str) -> dict[str, Any]:
-    """Create or update a user-defined fund group (named basket of DWS fund_ids)."""
+    """Create or update a user-defined fund group (named basket of fund_ids)."""
     gid = str(payload.get("group_id") or "").strip() or f"grp-{uuid.uuid4().hex[:10]}"
     now = datetime.now(UTC).isoformat()
     existing = _group_repo(dsn).get(gid)

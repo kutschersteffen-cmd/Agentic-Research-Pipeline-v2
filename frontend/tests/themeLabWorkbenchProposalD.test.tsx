@@ -3,14 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { DEFAULT_SCOPE_ISSUERS } from "./fixtures/themeLabIssuers";
 import { ThemeLab } from "../src/pages/ThemeLab";
 import { PanelHost } from "./PanelHost";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import {
   DEFAULT_STD_FIELDS,
   DEFAULT_FUNNEL_PARAMS,
-  computeSequentialCascade,
   deriveSchemaStats,
 } from "../src/components/theme_lab/themeLabModel";
 
@@ -57,6 +55,8 @@ vi.mock("../src/api/client", () => ({
     rejectEmergingThemeCandidate: vi.fn().mockResolvedValue({ ok: true }),
     uploadAuthorityDocument: vi.fn().mockResolvedValue({ path: "/uploads/eu_h2_act.pdf" }),
     startThemeRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", company_count: 6 }),
+    listRuns: vi.fn().mockResolvedValue({ runs: [] }),
+    getThemeResults: vi.fn().mockResolvedValue({ total: 0, results: [] }),
     getRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", status: "completed" }),
     getThemeGraph: vi.fn().mockResolvedValue({
       nodes: [
@@ -92,6 +92,9 @@ beforeEach(() => {
   mockGet.mockImplementation(async (path: string) => {
     if (path === "/api/rd-lab/universe-sources") {
       return { data: { sources: [{ source_id: "msci_acwi", name: "MSCI ACWI IMI", company_count: 2500, as_of: "2026-12-01" }] } };
+    }
+    if (path === "/api/rd-lab/universe-sources/{source_id}/companies") {
+      return { data: [{ company_id: "c_nel", name: "Nel ASA", region: "Europe", sector: "Industrials" }] };
     }
     if (path.includes("/api/theme-graph/")) {
       return {
@@ -153,6 +156,12 @@ beforeEach(() => {
     if (path.includes("risk-runs")) {
       return { data: { run_id: "run_risk_99", company_count: 6 } };
     }
+    if (path.endsWith("/prefilter-cascade")) {
+      return { data: { remaining_company_ids: ["c_nel"], steps: [{ step_id: "universe", label: "Universe pool", removed_count: 0, remaining_count: 1 }] } };
+    }
+    if (path.endsWith("/preflight")) {
+      return { data: { total_companies: 1, excluded_pre_funnel: 0, db_reused: 0, entering_funnel: 1, impacts: [] } };
+    }
     return { data: {} };
   });
 });
@@ -168,10 +177,10 @@ function menuItem(name: string | RegExp) {
 }
 const pick = (name: string | RegExp) => fireEvent.click(menuItem(name));
 
-function renderWorkbench() {
+function renderWorkbench(entry = "/rdLab") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={["/rdLab"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={qc}>
         <PanelHost>
           <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
@@ -184,27 +193,7 @@ function renderWorkbench() {
 }
 
 describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
-  it("computes sequential reduced-universe cascade and schema stats deterministically", () => {
-    const res = computeSequentialCascade({
-      issuers: DEFAULT_SCOPE_ISSUERS,
-      excludedRegions: ["North America"],
-      excludedSectors: ["Energy"],
-      mcapMin: "600",
-      mcapMax: "150000",
-      dataRules: [
-        { id: "r1", field: "Revenue ($M)", op: ">=", value: 100, unit: "$M", enabled: true, missingPolicy: "keep" },
-        { id: "r2", field: "CapEx ($M)", op: "<=", value: 5000, unit: "$M", enabled: true, missingPolicy: "keep" },
-        { id: "r3", field: "Green Revenue Share (%)", op: ">", value: 5, unit: "%", enabled: true, missingPolicy: "keep" },
-        { id: "r4", field: "R&D Intensity (%)", op: "<", value: 10, unit: "%", enabled: true, missingPolicy: "exclude" },
-      ],
-      granularGraphRuleActive: true,
-      graphReady: true,
-      scopeOverrides: { co_nel: "in", co_itm: "out" },
-    });
-    expect(res.steps.length).toBeGreaterThanOrEqual(5);
-    expect(res.inScopeIds.has("co_nel")).toBe(true);
-    expect(res.inScopeIds.has("co_itm")).toBe(false);
-
+  it("derives the schema field counts deterministically", () => {
     const stats = deriveSchemaStats(
       { funnelParams: DEFAULT_FUNNEL_PARAMS, stdFields: DEFAULT_STD_FIELDS, customKpis: [], addonPresets: ["eu_tax_dnsh"], status: "Draft" },
       3,
@@ -337,8 +326,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "In Scope" })).toBeNull();
-    expect(screen.queryByText(/Nel ASA/)).toBeNull();
+    expect(await screen.findByText("Nel ASA")).toBeTruthy(); // the saved universe's issuer, from the API
+    expect(screen.getByRole("button", { name: "In Scope" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
@@ -347,7 +336,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     // Back to Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
     fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
-    expect(screen.queryByText(/Nel ASA/)).toBeNull();
+    expect(screen.getByText("Not Yet Run")).toBeTruthy(); // no completed run: the scoped issuer waits for one
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
 
     // Research 5-step workflow
@@ -368,7 +357,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
     expect(screen.getByText("450 kg")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Inspect Source" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Inspect Source" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
     expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
@@ -406,6 +395,36 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("takes the screen and the step from the address (spec workbench-shell, AC-21, AC-22)", async () => {
+    renderWorkbench("/rdLab/builder/2");
+    expect(await screen.findByRole("heading", { name: "2. ThemeGraph", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    expect(await screen.findByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/research/4");
+    expect(await screen.findByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/review");
+    expect(await screen.findByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
+  });
+
+  it("the command palette goes to a screen and a step by their addresses (AC-21)", async () => {
+    renderWorkbench();
+    const go = async (command: string, heading: RegExp | string) => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Jump to/ }));
+      fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: command } });
+      fireEvent.click(screen.getByRole("button", { name: command }));
+      expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
+    };
+    await go("Builder Step 3: Issuer Scope & Filings", "3. Issuer Scope & Filings");
+    await go("Builder Step 4: Analytics & Ratify", "4. Analytics & Ratify");
+    await go("Research Step 1: Select Questions", "1. Select Questions");
+    await go("Research Step 4: Findings & Evidence", "4. Findings & Evidence");
+    await go("Operations: Glasbox Batch", "Glasbox Batch");
+    await go("Operations: Review & Overrides", "Review & Overrides");
+    await go("Go to Themes & Radar", "Themes & Radar");
+  });
 
   it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
     renderWorkbench();

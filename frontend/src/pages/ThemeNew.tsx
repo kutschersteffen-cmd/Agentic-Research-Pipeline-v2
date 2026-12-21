@@ -14,7 +14,7 @@ import { useRadar } from "../lib/useRadar";
 import type { Taxonomy } from "../types";
 
 type Start = "new" | "promote" | "copy";
-const OPTIONS: [Start, string][] = [["new", "New"], ["promote", "Promote a candidate"], ["copy", "Copy a theme"]];
+const OPTIONS: [Start, string][] = [["new", "New"], ["promote", "Promote candidate"], ["copy", "Copy existing"]];
 
 function initialQueryPrefill(): { candidate: string; name: string } {
   const qIndex = window.location.hash.indexOf("?");

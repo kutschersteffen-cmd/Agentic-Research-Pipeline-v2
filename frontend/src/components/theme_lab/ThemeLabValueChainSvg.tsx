@@ -1,8 +1,8 @@
-import type { ProposalDGraphNode, ScopeIssuerRow } from "./themeLabModel";
+import type { ExposureRow, ProposalDGraphNode } from "./themeLabModel";
 
 export interface ThemeLabValueChainSvgProps {
   nodes: ProposalDGraphNode[];
-  issuers: ScopeIssuerRow[];
+  companies: ExposureRow[];
   selectedNodeId: string | null;
   onSelectNode: (node: ProposalDGraphNode) => void;
   companyMode: "all" | "selected" | "off";
@@ -10,7 +10,7 @@ export interface ThemeLabValueChainSvgProps {
   statusFilter: "All" | "Approved" | "Proposed";
   expandedNodeIds: Set<string>;
   onToggleExpandNode: (nodeId: string) => void;
-  onSelectIssuer?: (issuer: ScopeIssuerRow) => void;
+  onSelectCompany?: (company: ExposureRow) => void;
 }
 
 const LANE_X: Record<string, number> = {
@@ -33,7 +33,7 @@ function normalizeLane(node: ProposalDGraphNode): "upstream" | "core" | "downstr
 /** Interactive Proposal D SVG Value-Chain Graph with flowchart arrows and expandable connected company nodes. */
 export function ThemeLabValueChainSvg({
   nodes,
-  issuers,
+  companies,
   selectedNodeId,
   onSelectNode,
   companyMode,
@@ -41,7 +41,7 @@ export function ThemeLabValueChainSvg({
   statusFilter,
   expandedNodeIds,
   onToggleExpandNode,
-  onSelectIssuer,
+  onSelectCompany,
 }: ThemeLabValueChainSvgProps) {
   const filtered = nodes.filter((n) => {
     const lane = normalizeLane(n);
@@ -145,17 +145,11 @@ export function ThemeLabValueChainSvg({
         })}
 
         {/* Activity nodes + connected matched company nodes */}
-        {filtered.map((node, idx) => {
+        {filtered.map((node) => {
           const pos = positions.get(node.id);
           if (!pos) return null;
           const isSel = selectedNodeId === node.id;
-          const matchedCos = issuers.filter(
-            (c) =>
-              c.matchedActivityIds.includes(node.id) ||
-              (idx === 0 && c.matchedActivityIds.includes("act_electrolyser")) ||
-              (idx === 1 && c.matchedActivityIds.includes("act_storage")) ||
-              (idx === 2 && c.matchedActivityIds.includes("act_pgm")),
-          );
+          const matchedCos = companies.filter((c) => c.matchedActivityIds.includes(node.id));
           const showCos =
             companyMode === "all" ||
             (companyMode === "selected" && (isSel || expandedNodeIds.has(node.id)));
@@ -211,7 +205,7 @@ export function ThemeLabValueChainSvg({
                       style={{ cursor: "pointer" }}
                       onClick={(ev) => {
                         ev.stopPropagation();
-                        onSelectIssuer?.(co);
+                        onSelectCompany?.(co);
                       }}
                     >
                       <line
