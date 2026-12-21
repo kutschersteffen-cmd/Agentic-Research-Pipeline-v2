@@ -120,7 +120,7 @@ const design = flat(readFileSync(new URL("../../DESIGN.md", import.meta.url), "u
 const SENTENCES = [
   "There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer.",
   "Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.",
-  "The Orb, drawn in petrol ink, stands for the agents.",
+  "The Orb, drawn in flat ink lines, stands for the agents.",
   "The Orb and its mark are flat lines in the inks (`--arp-ink`, `--arp-ink2`, `--arp-ink3`). The run colour appears only while an agent works: the landing Orb's agent dots and `x` arcs, the small mark's core and agent dot. It is never amber and never a glow.",
   "The Orb never takes amber (see The Orb Colour Rule).",
   "Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.",
@@ -133,7 +133,7 @@ const SENTENCES = [
   "Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.",
   "The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.",
   "the theme depends on it",
-  "Don't use the Orb's colours outside the Orb.",
+  "Don't use the run colour on the Orb or its mark except while an agent works.",
   "Don't animate a drawing while its status is unchanged.",
   "# Design System: Agentic Research Platform",
   "### The Orb",

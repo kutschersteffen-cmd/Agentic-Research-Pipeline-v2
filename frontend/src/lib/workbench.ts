@@ -16,6 +16,11 @@ export const RAIL_OBJECTS: { id: ObjectArea; name: LineIconName; href: string }[
   { id: "agent", name: "Notes & reports", href: "#/agent" },
 ];
 
+/** The line icon of each workspace. */
+export const WORKSPACE_ICON: Record<WorkspaceId, LineIconName> = {
+  argus: "Argus View", rdLab: "Theme Lab", stewardiq: "StewardIQ", transitionIntel: "Design Studio", dataHub: "Data Hub",
+};
+
 /** The workspaces on the rail, in order. */
 export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "transitionIntel", "dataHub"];
 

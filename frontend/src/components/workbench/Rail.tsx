@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WORKSPACES } from "../../lib/processes";
 import { useMe, useReviewer } from "../../lib/reviewer";
 import { useTheme } from "../../lib/theme";
-import type { LineIconName } from "../../lib/lineIcons";
-import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf, type AreaId } from "../../lib/workbench";
+import { RAIL_OBJECTS, RAIL_WORKSPACES, WORKSPACE_ICON, areaOf, type AreaId } from "../../lib/workbench";
 import { ArpLockup } from "../ArpLockup";
 import { LineIcon } from "../LineIcon";
 import { OrbMark } from "../OrbMark";
@@ -94,7 +93,7 @@ export function Rail({
         <hr />
         {RAIL_WORKSPACES.map((id) => {
           const w = WORKSPACES.find((x) => x.id === id)!;
-          return link(id, w.name, `#/${id}`, <LineIcon name={w.name as LineIconName} size={16} />);
+          return link(id, w.name, `#/${id}`, <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
         })}
       </div>
       <div className="wb-rail-end">

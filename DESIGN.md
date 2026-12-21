@@ -33,7 +33,6 @@ colors:
   paper: "#f5f2ea"
   paper-ink: "#1b1a17"
   paper-mark: "#f6ecd6"
-  orb-petrol: "#56AEB1"
   light:
     primary: "#071426"
     on-primary: "#FFFFFF"
@@ -259,7 +258,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Depth from ground, wash and card steps plus hairlines; cards on the Linear pages take one soft shadow.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels, counts, state and workspace titles; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with Needs you and the five workspaces; everything else is reached from the sidebar.
-- The Orb, drawn in petrol ink, stands for the agents.
+- The Orb, drawn in flat ink lines, stands for the agents.
 
 ## Users and principles
 
@@ -367,7 +366,7 @@ Depth comes from the ground, wash and card steps and from hairlines. Cards on th
 
 ## Shapes
 
-Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of older screens `--r-sm` / `--r-md` (4px); sidebar rows and the selection indicator 5px; Linear buttons and older panels `--r-lg` (6px); cards 10px; bands 12px; status pills fully round. Everything that marks state is square: status dots, lineage steps, count badges and chart segments. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
+Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of older screens `--r-sm` / `--r-md` (4px); sidebar rows and the selection indicator 5px; Linear buttons and older panels `--r-lg` (6px); cards 10px; bands 12px; status pills fully round. Chart segments are square; status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
 
 ## Motion & Micro-interaction
 
@@ -410,7 +409,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** pastel (see Signal and status), 2px corners.
-- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` agent blue). The Linear pages put it in a round 26–34px pill with a 7px square dot.
+- **Status pill:** an 8px dot in the status colour, then the status word; no border (running is `--run` agent blue). The Linear pages put it in a round 26–34px pill with a 7px dot.
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
@@ -449,10 +448,9 @@ Home shows the five workspaces (Argus View, Theme Lab, StewardIQ, Design Studio,
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar.
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
-- **Don't** use the Orb's colours outside the Orb.
+- **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** animate a drawing while its status is unchanged.
 - **Don't** put shadows inside cards, or stack cards.
-- **Don't** round markers: dots, steps and segments are square.
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)
 - **Don't** hard-code colours or fonts in components (third-party editors included); follow the live theme.
