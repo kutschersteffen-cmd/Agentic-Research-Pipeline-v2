@@ -12,9 +12,9 @@ from sqlalchemy.exc import IntegrityError
 
 from arp.config import get_settings
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import _RENEW, JobKind, RunBusy, _Runner, cancel_queued, enqueue, recover, register_kind, sweep_orphans
-from arp.storage.run_store import RunStore
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}

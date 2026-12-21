@@ -18,12 +18,12 @@ from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
 from arp.db.postgres_models import DocumentChunkModel as Chunk
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals, with_baseline
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef, JobStatus, new_id
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 
 SAMPLE_SIZE = 10
 NAMESPACE = "schema_trials"

@@ -11,10 +11,10 @@ from sqlalchemy import event
 
 from arp.core.auth import Principal
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.review.items import list_open_items
 from arp.review.waiting import waiting_counts
 from arp.schemas.common import RunManifest
-from arp.storage.run_store import RunStore
 
 pytestmark = pytest.mark.usefixtures("pg")
 

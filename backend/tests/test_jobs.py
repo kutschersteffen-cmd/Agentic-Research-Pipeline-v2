@@ -4,6 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.discovery.identity_pipeline import create_identity_run
 from arp.discovery.pipeline import create_discovery_run
 from arp.job_runtime.job_manager import JobManager
@@ -12,7 +13,6 @@ from arp.research.pipeline import create_theme_run
 from arp.runtime.job_handlers import mark_run_failed
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 
 COMPANIES = [CompanyRef(company_id="c1", name="One"), CompanyRef(company_id="c2", name="Two", ticker="TWO")]
 

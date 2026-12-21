@@ -14,12 +14,12 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.core.auth import ROLE_RANK
 from arp.db import trace_store
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import ModelCall, ModelCallChunk
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.run_progress import RunCompanyProgress, run_company_progress
 from arp.schemas.common import JobStatus, RunManifest
-from arp.storage.run_store import RunStore
 
 router = APIRouter(tags=["run trace"])
 

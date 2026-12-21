@@ -9,12 +9,12 @@ from sqlalchemy import text
 
 from arp.config import Settings
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run
 from arp.emerging_themes.signal_store import SignalStore
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import MentionSourceType, RawMention, SignalSourceType
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 
 T0 = datetime(2000, 1, 1, tzinfo=UTC)

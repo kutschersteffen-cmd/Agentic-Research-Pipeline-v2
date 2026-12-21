@@ -11,12 +11,12 @@ from sqlalchemy import text
 
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.job_runtime.batch_runner import run_company_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, _Runner, enqueue, holding_job, recover, register_kind, still_mine, sweep_orphans, work
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 from tests.job_helpers import jobs
 
 pytestmark = pytest.mark.usefixtures("pg")

@@ -6,7 +6,7 @@ the wrapped file-based PortfolioStore only supplies the folder of the one-time f
 
 from __future__ import annotations
 
-from arp.db.postgres import get_engine
+from arp.db.engine import get_engine
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
     Holding,

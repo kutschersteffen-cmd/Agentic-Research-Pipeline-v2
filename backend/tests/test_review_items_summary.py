@@ -10,12 +10,12 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.api.main import app
 from arp.checks.prior_period import RestatementCandidate
+from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import append_decision
 from arp.review.items import list_open_items, open_item_summary
 from arp.review.waiting import waiting_counts
 from arp.schemas.common import RunManifest
 from arp.schemas.review import ReviewDecision
-from arp.storage.run_store import RunStore
 
 ALICE = Principal(user_id="u_alice", name="Alice", role="analyst")
 BIG = "x" * 20_000

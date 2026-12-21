@@ -4,11 +4,11 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from arp.db.runs import RunStore
 from arp.job_runtime.run_events import log_event
 from arp.platform.hooks import get_exposure_sync
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
-from arp.storage.run_store import RunStore
 
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.

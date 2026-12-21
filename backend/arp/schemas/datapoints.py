@@ -22,9 +22,9 @@ class FieldDataType(StrEnum):
 
 class ValueState(StrEnum):
     FOUND = "found"
+    ZERO = "zero"
     NOT_FOUND = "not_found"
     NOT_APPLICABLE = "not_applicable"
-    ZERO = "zero"
 
 
 class FieldStatus(StrEnum):
