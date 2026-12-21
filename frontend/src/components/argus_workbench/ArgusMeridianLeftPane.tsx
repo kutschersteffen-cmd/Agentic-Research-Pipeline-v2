@@ -67,7 +67,8 @@ export function ArgusMeridianLeftPane({
   });
 
   const projectId = parts[0] === "argus" && second === "projects" ? third ?? PROJECT_IDS[0] : null;
-  const openReview = new Map((useQuery(projectsQuery).data ?? []).map((p) => [p.project_id, p.open_review]));
+  const projects = useQuery(projectsQuery).data;
+  const openReview = new Map((projects ?? []).map((p) => [p.project_id, p.open_review]));
   const here = isFlowRoute ? "#/argus/new" : projectId ? null : currentHref(hash, ALL_HREFS);
   const latestDraftId = drafts[0]?.flow_id ?? null;
   const activeCount = runs.filter((r) => isActive(r)).length;
@@ -204,15 +205,17 @@ export function ArgusMeridianLeftPane({
         <div className="ag-pd-nav-sec" role="group" aria-label="Projects">
           <div className="ag-pd-nav-lbl">Projects</div>
           <ul className="ag-pd-mini-list">
-            {PROJECT_IDS.map((id) => (
-              <li key={id}>
-                <a className={`ag-mini-link${projectId === id ? " on" : ""}`} href={projectHref(id)} aria-current={projectId === id ? "page" : undefined}>
-                  <span>{PROJECT_NAMES[id]}</span>
-                  {!!openReview.get(id) && " "}
-                  {!!openReview.get(id) && <span className="ag-mini-count mono">{openReview.get(id)}</span>}
-                </a>
-              </li>
-            ))}
+            {PROJECT_IDS.map((id) => {
+              const open = openReview.get(id);
+              return (
+                <li key={id}>
+                  <a className={`ag-mini-link${projectId === id ? " on" : ""}`} href={projectHref(id)} aria-current={projectId === id ? "page" : undefined}>
+                    <span>{PROJECT_NAMES[id]}</span>
+                    {open ? <>{" "}<span className="ag-mini-count mono">{open}</span></> : null}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
         <ul className="ag-pd-proc-list">
