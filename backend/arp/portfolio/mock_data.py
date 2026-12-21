@@ -7,10 +7,9 @@ from datetime import date
 
 from arp.db.source_loads import LoadRecord, record_load
 from arp.portfolio.climate import mock_esg_source
-from arp.portfolio.entity_resolution import SecurityMaster, resolve_all
 from arp.portfolio.news.mock_source import MockNewsSource
 from arp.schemas.common import CompanyRef
-from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
+from arp.schemas.portfolio import Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.storage.portfolio_store import PortfolioStore
 
 # Illustrative demo dataset only. Company names are real, well-known
@@ -243,8 +242,14 @@ async def generate_demo_dataset(
     for s in securities:
         store.save_security(s)
 
-    master = SecurityMaster(isin_to_company_id={s.isin: s.company_id for s in securities if s.isin and s.company_id})
-    resolutions = resolve_all(securities, master)
+    # exact ISIN match against the securities' own issuers; a security without one is left for review, never matched by name
+    company_by_isin = {s.isin: s.company_id for s in securities if s.isin and s.company_id}
+    resolutions = [
+        SecurityResolution(security_id=s.security_id, company_id=company_by_isin.get(s.isin or ""), method="isin_exact",
+                           confidence=1.0 if company_by_isin.get(s.isin or "") else 0.0,
+                           needs_review=company_by_isin.get(s.isin or "") is None)
+        for s in securities
+    ]
     for r in resolutions:
         store.save_resolution(r)
     unresolved_ids = [r.security_id for r in resolutions if r.needs_review]

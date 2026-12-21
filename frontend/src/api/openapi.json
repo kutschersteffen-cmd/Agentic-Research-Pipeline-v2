@@ -6037,8 +6037,15 @@
       "type": "number"
      },
      "financed_emissions_ktco2e": {
-      "title": "Financed Emissions Ktco2E",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Emissions Ktco2E"
      },
      "issuer_count": {
       "title": "Issuer Count",
@@ -24707,8 +24714,15 @@
       "type": "number"
      },
      "financed_emissions_ktco2e": {
-      "title": "Financed Emissions Ktco2E",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Emissions Ktco2E"
      },
      "fixed_income_eur": {
       "title": "Fixed Income Eur",
@@ -25176,8 +25190,15 @@
       "type": "number"
      },
      "financed_emissions_ktco2e": {
-      "title": "Financed Emissions Ktco2E",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Emissions Ktco2E"
      },
      "fixed_income_eur": {
       "title": "Fixed Income Eur",

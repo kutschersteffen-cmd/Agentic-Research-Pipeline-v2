@@ -51,8 +51,14 @@ def resolve_field_values_for_universe(
     coverage/`unresolved_market_value_eur` accounting reports them as
     missing rather than this function silently defaulting them to zero.
     """
+    return numeric_values(store.load_field_observations(company_ids, field_id), as_of)
+
+
+def numeric_values(history: dict[str, list[DataPointObservation]], as_of: str | None = None) -> dict[str, float]:
+    """The resolved numeric value per company of one field's observation `history` (company_id -> observations)."""
     values: dict[str, float] = {}
-    for company_id, obs in _resolve_all(store, company_ids, field_id, as_of):
+    for company_id, observations in history.items():
+        obs = resolve_observations(observations, as_of)
         if obs is not None and isinstance(obs.value, (int, float)) and not isinstance(obs.value, bool):
             values[company_id] = float(obs.value)
     return values

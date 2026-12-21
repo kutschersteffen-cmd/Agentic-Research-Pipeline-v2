@@ -37,7 +37,7 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
       {k && (
         <KeyFigures figures={[
           { label: "Exposure", value: formatEur(k.exposure_eur) },
-          { label: "Financed emissions", value: `${formatNum(k.financed_emissions_ktco2e)} ktCO2e` },
+          { label: "Financed emissions", value: k.financed_emissions_ktco2e === null ? "–" : `${formatNum(k.financed_emissions_ktco2e)} ktCO2e` },
           { label: "WACI", value: k.waci_tco2e_per_eur_m === null ? "" : `${formatNum(k.waci_tco2e_per_eur_m)} tCO2e/EUR m` },
           { label: "Issuers", value: String(k.issuer_count) },
           { label: "Hotspots", value: String(k.hotspot_count) },
@@ -92,6 +92,8 @@ function Table({ head, numeric, children }: { head: string[]; numeric: string[];
   );
 }
 
+const kt = (v: number | null) => (v === null ? "–" : `${formatNum(v)} kt`);
+
 function Holdings({ issuers }: { issuers: Issuer[] }) {
   return (
     <>
@@ -104,7 +106,7 @@ function Holdings({ issuers }: { issuers: Issuer[] }) {
               <td>{i.sector}</td>
               <td>{i.region}</td>
               <td className="r">{formatEur(i.exposure_eur)}</td>
-              <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
+              <td className="r">{kt(i.financed_emissions_ktco2e)}</td>
               <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
               <td className="r">{formatNum(i.composite_risk_score)}</td>
             </tr>
@@ -120,7 +122,7 @@ function Breakdowns({ rows }: { rows: Breakdown[] }) {
   return (
     <Table head={["Name", "Weight", "Exposure", "Financed emissions", "Issuers"]} numeric={["Weight", "Exposure", "Financed emissions", "Issuers"]}>
       {rows.map((r) => (
-        <tr key={r.label}><td>{r.label}</td><td className="r">{formatPct(r.weight_pct)}</td><td className="r">{formatEur(r.exposure_eur)}</td><td className="r">{formatNum(r.financed_emissions_ktco2e)} kt</td><td className="r">{r.issuer_count}</td></tr>
+        <tr key={r.label}><td>{r.label}</td><td className="r">{formatPct(r.weight_pct)}</td><td className="r">{formatEur(r.exposure_eur)}</td><td className="r">{kt(r.financed_emissions_ktco2e)}</td><td className="r">{r.issuer_count}</td></tr>
       ))}
     </Table>
   );

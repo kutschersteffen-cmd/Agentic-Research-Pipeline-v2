@@ -4,6 +4,7 @@ import mimetypes
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -13,6 +14,7 @@ from arp.api.deps import get_document_content_store, settings_dep
 from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
+from arp.db.companies import universe_key
 from arp.db.documents import get_document
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
@@ -40,6 +42,17 @@ def _safe_document_path(documents_dir: Path, company_id: str, doc_type: str, fil
     return resolved
 
 
+def _filing_key(company_id: str, settings: Settings) -> str:
+    """The folder a company's files are filed under, which runs read: its universe key (e.g. RWE). A company page
+    sends the company's registry UUID."""
+    try:
+        company = UUID(company_id)
+    except ValueError:
+        return company_id
+    with transaction(require_dsn(settings)) as session:
+        return universe_key(session, company)
+
+
 @router.post("/upload")
 async def upload_document(
     company_id: str = Form(...),
@@ -52,7 +65,7 @@ async def upload_document(
     crawler writes to, so manual uploads and auto-discovered documents are
     indistinguishable to the extraction pipeline."""
     try:
-        safe_company_id = safe_id(company_id, label="company_id")
+        safe_company_id = safe_id(_filing_key(company_id, settings), label="company_id")
         safe_name = safe_filename(file.filename)
     except UnsafeIdentifierError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -293,6 +306,7 @@ def list_documents(
 ) -> dict:
     """Files in the company's folder (`documents`) and every registered document (`registered`),
     including SEC filings, which are stored without a file in the folder."""
+    company_id = _filing_key(company_id, settings)
     try:
         company_dir = settings.documents_dir / safe_id(company_id, label="company_id")
     except UnsafeIdentifierError as exc:

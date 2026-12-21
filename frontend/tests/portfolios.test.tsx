@@ -174,6 +174,21 @@ describe("the page (AC-35)", () => {
     expect(window.location.hash).toBe("#/companies/rwe/overview");
   });
 
+  it("shows a dash, not 0, for financed emissions nobody measured", async () => {  // S5-01
+    stub();
+    api.GET.mockImplementation((path: string) => Promise.resolve({
+      data: path === "/api/portfolio/groups" ? [] : {
+        ...monitor,
+        kpis: { ...monitor.kpis, financed_emissions_ktco2e: null },
+        issuers: monitor.issuers.map((i) => ({ ...i, financed_emissions_ktco2e: null })),
+      },
+    }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
+    expect(document.querySelector(".key-figures")!.textContent).not.toContain("ktCO2e");
+    expect(screen.getByText("RWE").closest("tr")!.textContent).not.toContain("kt");
+  });
+
   it("keeps the Holdings h2 when there are no holdings, and right-aligns only the number columns of Alerts", async () => {
     stub();
     api.GET.mockImplementation((path: string) => Promise.resolve({ data: path === "/api/portfolio/groups" ? GROUPS : { ...monitor, issuers: [] } }));

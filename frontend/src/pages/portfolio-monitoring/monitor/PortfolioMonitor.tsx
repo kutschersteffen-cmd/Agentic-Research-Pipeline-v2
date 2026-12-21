@@ -110,7 +110,7 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
         <>
           <div className="pm-kpis">
             <Tile label="Exposure" value={formatEur(data.kpis.exposure_eur)} />
-            <Tile label="Financed emissions" value={`${formatNum(data.kpis.financed_emissions_ktco2e)} ktCO2e`} />
+            <Tile label="Financed emissions" value={data.kpis.financed_emissions_ktco2e === null ? "–" : `${formatNum(data.kpis.financed_emissions_ktco2e)} ktCO2e`} />
             <Tile
               label="WACI"
               value={data.kpis.waci_tco2e_per_eur_m === null || data.kpis.waci_tco2e_per_eur_m === undefined ? "–" : `${formatNum(data.kpis.waci_tco2e_per_eur_m)} tCO2e/EUR m`}
@@ -239,9 +239,9 @@ export function PortfolioMonitor({ portfolioId = "" }: { portfolioId?: string })
   );
 }
 
-/** An issuer's share of all financed emissions in view; `–` when the total is 0. */
-function shareOf(part: number, total: number): string {
-  return total ? formatPct((part * 100) / total) : "–";
+/** An issuer's share of all financed emissions in view; `–` when it or the total is unknown or 0. */
+function shareOf(part: number | null, total: number | null): string {
+  return part === null || !total ? "–" : formatPct((part * 100) / total);
 }
 
 /** The response's `detail`, without the `<status>: ` prefix `unwrap` adds. */

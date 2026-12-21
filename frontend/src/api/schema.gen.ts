@@ -14346,7 +14346,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Issuer Count */
             issuer_count: number;
             /** Label */
@@ -20798,7 +20798,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Is Hotspot */
@@ -20932,7 +20932,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Hotspot Count */
