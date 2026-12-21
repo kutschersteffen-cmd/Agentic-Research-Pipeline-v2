@@ -182,6 +182,16 @@ describe("proxy-vote answers (spec ask-voting-answers)", () => {
   const vote = (result: unknown, over: Parameters<typeof turn>[0] = {}) => show({ capability: "query_votes", result: result as never, ...over });
   const tiles = (c: HTMLElement) => [...c.querySelectorAll(".ask-kpi")].map((k) => [k.querySelector("span")!.textContent, k.querySelector("strong")!.textContent]);
 
+  it("leads the table with date, issuer, item and vote even when the stored row comes back in JSONB key order", () => {
+    // JSONB orders keys by length, so a reopened turn's row starts with "vote", "item_id", ... (AC-40 evaluator note)
+    const row = { vote: "AGAINST", item_id: "i1", proponent: "shareholder", rationale: "r", categories: ["X"], company_id: "c",
+      meeting_id: "m1", issuer_name: "Tesla, Inc.", description: "Elect director", meeting_date: "2025-06-12",
+      against_management: true, management_recommendation: "FOR" };
+    const { container } = vote({ ...votes({}), rows: [row] });
+    expect([...container.querySelectorAll("th")].map((h) => h.textContent)).toEqual(
+      ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"]);
+  });
+
   it("shows the scope line, four fixed tiles and no No rows. for a summary-only read", () => {
     const { container } = vote(votes({}, { companies: [{ query: "Microsoft", matched_issuers: ["MICROSOFT CORPORATION", "Microsoft Corporation"], meetings: 3 }] }));
     expect(screen.getByText("Scope: MICROSOFT CORPORATION, Microsoft Corporation · all dates to today")).toBeTruthy();

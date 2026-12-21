@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief } from "../lib/turnExport";
+import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief, tableColumns } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
 type Row = Record<string, unknown>;
@@ -169,7 +169,7 @@ function ComplianceFootnote({ found }: { found: Row }) {
 
 function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
   if (rows.length === 0) return <p className="muted">No rows.</p>;
-  const columns = Object.keys(rows[0]).slice(0, COLUMNS_SHOWN);
+  const columns = tableColumns(rows, COLUMNS_SHOWN);
   return (
     <>
       <div className="table-wrap">
