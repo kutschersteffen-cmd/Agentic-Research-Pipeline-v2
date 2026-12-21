@@ -1,0 +1,259 @@
+/* Argus projects (spec argus-projects, slice 3): hairlines only, no framed cards; amber only for "needs a person". */
+
+.ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
+  margin-left: auto;
+  color: var(--arp-amber);
+  font-size: 11px;
+}
+
+.aprj-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 16px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.aprj-tabs a {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--arp-ink2);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.aprj-tabs a:hover {
+  color: var(--arp-ink);
+}
+
+.aprj-tabs a[aria-current="page"] {
+  border-bottom-color: var(--arp-ink);
+  color: var(--arp-ink);
+}
+
+.aprj-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+
+.aprj-sub {
+  margin: 0 0 8px;
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--arp-ink3);
+}
+
+.aprj-figures {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  border-top: 1px solid var(--arp-line);
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.aprj-figure {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px;
+}
+
+.aprj-figure + .aprj-figure {
+  border-left: 1px solid var(--arp-line);
+}
+
+.aprj-figure dt {
+  color: var(--arp-ink3);
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aprj-figure dt a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.aprj-figure dt a:hover {
+  color: var(--arp-ink);
+  text-decoration: underline;
+}
+
+.aprj-figure dd {
+  margin: 4px 0 0;
+  color: var(--arp-ink);
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.aprj-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.aprj-year {
+  margin: 0;
+}
+
+/* A row header reads as a cell, not as a column head. */
+.ag-pd-main .aprj :is(table.plain-table) th[scope="row"] {
+  position: static;
+  padding: 8px 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--arp-line);
+  color: var(--arp-ink);
+  font: 500 12.5px/1.4 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Results: the company is the sticky first column; the table scrolls inside its own region. */
+.ag-pd-main .aprj-results table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--arp-ground);
+}
+
+.aprj-results table :is(td, th):not(:first-child) {
+  text-align: right;
+}
+
+.aprj-results table thead th:first-child {
+  left: 0;
+  z-index: 2;
+}
+
+.aprj-results table th small {
+  color: var(--arp-ink3);
+  font-weight: 400;
+  text-transform: none;
+}
+
+.aprj-cell {
+  position: relative; /* holds the visually hidden "needs review" inside the scrolling table */
+  white-space: nowrap;
+}
+
+.aprj-none {
+  color: var(--arp-ink3);
+}
+
+.ag-pd-main .aprj-cell-button {
+  display: block;
+  margin: 0 0 0 auto;
+  line-height: 1.4;
+  height: auto;
+  min-height: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ag-pd-main .aprj-cell-button:hover,
+.ag-pd-main .aprj-cell-button[aria-pressed="true"] {
+  background: var(--arp-hover);
+  color: inherit;
+}
+
+.aprj-cell[data-needs-review="true"] .aprj-cell-button {
+  color: var(--arp-amber);
+}
+
+.aprj-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.aprj-facts dt {
+  color: var(--arp-ink3);
+}
+
+.aprj-facts dd {
+  margin: 0;
+}
+
+/* Settings */
+.aprj-chosen,
+.aprj-hits {
+  display: grid;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--arp-line);
+}
+
+.aprj-chosen li,
+.aprj-hits li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--arp-line);
+}
+
+.aprj-hits small {
+  color: var(--arp-ink3);
+}
+
+.ag-pd-main .aprj :is(select, input[type="text"], input[type="number"], input[type="search"]) {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--arp-ghostEdge);
+  background: transparent;
+  color: var(--arp-ink);
+  font: 450 12px/1 var(--font-sans);
+}
+
+.aprj-settings td select,
+.aprj-settings td input {
+  width: 100%;
+  min-width: 150px;
+}
+
+.aprj-settings td:nth-child(3) {
+  min-width: 200px;
+}
+
+.aprj-search {
+  display: grid;
+  max-width: 360px;
+  gap: 4px;
+  color: var(--arp-ink3);
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aprj-dim {
+  color: var(--arp-ink3);
+}
+
+.aprj-deviates {
+  display: block;
+  margin-top: 4px;
+  color: var(--arp-ink2);
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aprj-save {
+  padding-bottom: 8px;
+}

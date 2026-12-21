@@ -1,0 +1,212 @@
+// Argus projects, slice 3 (spec argus-projects): the list pane group, the overview, results, settings, and the project's Runs and Review.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PanelHost } from "./PanelHost";
+import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
+import { setMe } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { deviates, isProjectRun, withSetting } from "../src/lib/argusProjects";
+import { ArgusProject } from "../src/pages/ArgusProject";
+import { ArgusReview } from "../src/pages/ArgusReview";
+import type { Project, ProjectResults, ProjectSummary } from "../src/lib/argusProjects";
+import type { ArgusProfileOverrides, ArgusProfileSettings, ReviewItem } from "../src/types";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
+const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
+
+const SUMMARIES: ProjectSummary[] = [
+  { project_id: "proxy-usa", name: "Proxy USA", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
+  { project_id: "esg", name: "ESG", runs: 1, open_review: 3, companies: 2, covered: 1, rev: 2 },
+  { project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
+  { project_id: "themes", name: "Themes", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
+];
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
+const run = (id: string, params: Record<string, unknown>) => ({ run_id: id, run_type: "extraction", status: "completed", created_at: "2026-12-21T10:00:00Z", updated_at: "2026-12-21T10:05:00Z", params,
+  company_count: 2, completed_count: 2, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0.5 });
+const RUNS = [run("esg-run", { project_id: "esg" }), run("dry-run", { project_id: "esg", workbench_id: "w1" }), run("std-run", {}), run("themes-run", { project_id: "themes" })];
+const item = (runId: string, key: string): ReviewItem => ({ run_id: runId, run_type: "extraction", kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null,
+  payload: { name: `Co ${key}`, field_id: `f_${key}`, period_end: "2025-12-31", reason_codes: ["low_confidence"], field: { field_name: `Field ${key}`, value: 1, value_state: "found", unit: "t", confidence: 0.7, verifier_confidence: 0.8 } } }) as ReviewItem;
+
+interface World { current: Project; results?: ProjectResults; me?: string; calls: { method: string; path: string; body?: unknown }[]; flow?: string }
+function stub(w: World) {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : null;
+    const url = new URL(req ? req.url : String(input), "http://x");
+    const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
+    const raw = req && method !== "GET" ? await req.clone().text() : init?.body;
+    const body = raw ? JSON.parse(String(raw)) : undefined;
+    const path = url.pathname;
+    w.calls.push({ method, path, body });
+    if (path === "/api/me") return json({ user_id: "u1", role: w.me ?? "analyst", name: "Alice" });
+    if (path === "/api/argus/projects") return json({ projects: SUMMARIES });
+    if (path === "/api/argus/projects/esg" && method === "PATCH") { w.current = { ...w.current, ...body, rev: w.current.rev + 1 }; return json(w.current); }
+    if (path === "/api/argus/projects/esg") return json(w.current);
+    if (path === "/api/argus/projects/esg/results") return json(w.results);
+    if (path === "/api/argus/projects/esg/flows") return json({ flow_id: w.flow ?? "flow-9" }, 201);
+    if (path === "/api/argus/profiles") return json({ profiles: [{ name: "Standard", default: true, settings: STANDARD }] });
+    if (path === "/api/runs") return json({ runs: RUNS });
+    if (path === "/api/review/items") return json({ items: [item("esg-run", "a"), item("std-run", "b"), item("dry-run", "c")] });
+    if (path === "/api/argus/flows") return json({ flows: [] });
+    if (/^\/api\/companies\/c\d$/.test(path)) return json({ id: path.slice(-2), name: path.endsWith("c1") ? "Acme" : "Beta" });
+    if (path === "/api/companies") return json([{ id: "c3", name: "Gamma", country: "DE", sector: null, identifiers: [] }]);
+    return json({});
+  }));
+}
+const world = (over: Partial<World> = {}): World => ({ current: project(), calls: [], ...over });
+const mount = (w: World, tab = "", search = "") => {
+  stub(w);
+  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", ...(tab ? [tab] : [])]} search={search} /></PanelHost></QueryClientProvider>);
+};
+
+afterEach(() => {
+  setMe(null);
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+describe("the list pane", () => {
+  it("AC-42/43: a Projects group with the four projects in order, the open count on ESG, the other links kept", async () => {
+    stub(world());
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+          <ArgusMeridianLeftPane hash="#/argus" search="" runs={[]} drafts={[]} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />
+        </WorkbenchShell>
+      </QueryClientProvider>,
+    );
+    const group = screen.getByRole("group", { name: "Projects" });
+    expect(within(group).getAllByRole("link").map((a) => a.textContent)).toEqual(["Proxy USA", "ESG", "Green Bonds", "Themes"]);
+    await waitFor(() => expect(within(group).getByRole("link", { name: "ESG 3" }).getAttribute("href")).toBe("#/argus/projects/esg"));
+    expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy();
+  });
+});
+
+describe("the overview", () => {
+  it("AC-44/45: key figures, only the project's own runs, and Start extraction opens the flow's first step", async () => {
+    const w = world();
+    mount(w);
+    expect(await screen.findByRole("heading", { level: 1, name: /ESG/ })).toBeTruthy();
+    const figures = screen.getByLabelText("Key figures");
+    await waitFor(() => expect(figures.textContent).toContain("Needs you3"));
+    expect(figures.textContent).toContain("Runs1");
+    expect(figures.textContent).toContain("Coverage1 of 2");
+    const table = screen.getByRole("region", { name: "Newest runs" });
+    await waitFor(() => expect(within(table).getByText("esg-run")).toBeTruthy());
+    expect(within(table).queryByText("std-run")).toBeNull(); // a run without a project
+    expect(within(table).queryByText("dry-run")).toBeNull(); // a dry run of the workbench
+    expect(within(table).queryByText("themes-run")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start extraction" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/flow-9/1"));
+    expect(w.calls.some((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/flows")).toBe(true);
+  });
+
+  it("AC-46: without a schema Start extraction is disabled and says why", async () => {
+    mount(world({ current: project({ schema_ref: null }) }));
+    await screen.findByText("Copy a schema first.");
+    expect((screen.getByRole("button", { name: "Start extraction" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("the results", () => {
+  const results: ProjectResults = {
+    year: 2025,
+    fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "tCO2e" }, { field_id: "esg__f2", name: "Scope 2", unit: "tCO2e" }],
+    rows: [
+      { company_id: "c1", name: "Acme", values: { esg__f1: { value: 1200, unit: "tCO2e", status: "approved", needs_review: false, schema_version: 1 }, esg__f2: { value: 30, unit: "tCO2e", status: "needs_you", needs_review: true, schema_version: 2 } } },
+      { company_id: "c2", name: "Beta", values: {} },
+    ],
+  };
+
+  it("AC-50: a column per field, a row per company, a value that needs review in amber, the schema version as tooltip", async () => {
+    mount(world({ results }), "results");
+    const table = await screen.findByRole("region", { name: "Results" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Scope 1 tCO2e", "Scope 2 tCO2e"]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Acme", "Beta"]);
+    const review = within(table).getByText("30").closest("td")!;
+    expect(review.getAttribute("data-needs-review")).toBe("true");
+    expect(review.getAttribute("title")).toBe("Schema version 2");
+    expect(within(table).getByText("1,200").closest("td")!.getAttribute("data-needs-review")).toBeNull();
+  });
+
+  it("AC-51: no stored value shows the empty text", async () => {
+    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: {} }] } }), "results");
+    expect(await screen.findByText("No values yet. Start an extraction.")).toBeTruthy();
+  });
+});
+
+describe("the settings", () => {
+  const costRow = () => screen.getByRole("row", { name: /Cost limit/ });
+
+  it("AC-47/48: a changed cost limit deviates from the default profile, saves, and resets", async () => {
+    const w = world();
+    mount(w, "settings");
+    await waitFor(() => expect(within(costRow()).getByText("25")).toBeTruthy()); // the column headed with the profile's name
+    expect(screen.getByRole("columnheader", { name: "Standard" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Cost limit for this project"), { target: { value: "10" } });
+    expect(within(costRow()).getByText("Deviates")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ universe: ["c1", "c2"], document_kinds: [], settings: { cost_limit_usd: 10 } }));
+    await waitFor(() => expect(w.current.settings.cost_limit_usd).toBe(10));
+    fireEvent.click(within(costRow()).getByRole("button", { name: "Reset to standard" }));
+    expect(within(costRow()).queryByText("Deviates")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.current.settings.cost_limit_usd).toBeNull());
+  });
+
+  it("AC-49: companies and a document kind are chosen and saved", async () => {
+    const w = world({ current: project({ universe: [] }) });
+    mount(w, "settings");
+    fireEvent.change(await screen.findByLabelText("Add a company"), { target: { value: "gam" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add Gamma" }));
+    fireEvent.click(screen.getByRole("button", { name: "10-K" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.current).toMatchObject({ universe: ["c3"], document_kinds: ["10-K"] }));
+  });
+
+  it("a viewer can read the settings but not change them", async () => {
+    mount(world({ me: "viewer" }), "settings");
+    await screen.findByText("Only analysts can change a project.");
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a value equal to the default profile's is no deviation", () => {
+    const next = withSetting(NONE, STANDARD, "cost_limit_usd", 25);
+    expect(next.cost_limit_usd).toBeNull();
+    expect(deviates({ ...NONE, cost_limit_usd: 10 }, STANDARD, "cost_limit_usd")).toBe(true);
+    expect(deviates({ ...NONE, cost_limit_usd: 25 }, STANDARD, "cost_limit_usd")).toBe(false);
+  });
+});
+
+describe("the project's Runs and Review", () => {
+  it("AC-52: Runs lists only the project's runs, under the project's head", async () => {
+    mount(world(), "runs");
+    const table = await screen.findByRole("region", { name: "Runs" });
+    await waitFor(() => expect(within(table).getByText("esg-run")).toBeTruthy());
+    expect(within(table).queryByText("std-run")).toBeNull();
+    expect(within(table).queryByText("dry-run")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ESG");
+  });
+
+  it("AC-52: Review lists only the items of the project's runs", async () => {
+    mount(world(), "review");
+    await waitFor(() => expect(screen.getAllByRole("row").filter((r) => r.classList.contains("rv-row"))).toHaveLength(1));
+    expect(screen.getByText("Co a")).toBeTruthy();
+    expect(screen.queryByText("Co b")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ESG");
+  });
+
+  it("the other Argus Review keeps every Argus item", async () => {
+    stub(world());
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={null} itemKey={null} /></PanelHost></QueryClientProvider>);
+    await waitFor(() => expect(screen.getAllByRole("row").filter((r) => r.classList.contains("rv-row"))).toHaveLength(3));
+  });
+
+  it("isProjectRun leaves out dry runs", () => {
+    expect(RUNS.map((r) => isProjectRun(r as never, "esg"))).toEqual([true, false, false, false]);
+  });
+});

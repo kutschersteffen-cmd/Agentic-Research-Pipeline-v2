@@ -5,6 +5,7 @@ import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../compone
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { SignedInAs } from "../components/SignedInAs";
+import { isProjectRun, type Project } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
@@ -63,8 +64,8 @@ interface NeedsYou {
 
 /** #/argus/review[/<run id>[/<item key>]] and #/review[/<kind>/<run id>]: the open items in one table, the chosen one in the context
  * panel. The Argus screen shows the values of Argus runs (newest run first); with `needsYou` the same screen shows the open items of
- * every workspace, lowest confidence first. */
-export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null; itemKey: string | null; needsYou?: NeedsYou }) {
+ * every workspace, lowest confidence first. With a `project` (`#/argus/projects/<id>/review`): only the values of runs started from it. */
+export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: string | null; itemKey: string | null; needsYou?: NeedsYou; project?: Project }) {
   const all = !!needsYou;
   const queryClient = useQueryClient();
   const askPanel = useContext(AskPanelContext);
@@ -82,7 +83,12 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const focusedOnLoad = useRef(false);
 
   // Without a run id: the review items every screen shares (one request), filtered here. With one: that run's own list.
-  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId, select: all ? undefined : argusItems });
+  const projectRuns = useMemo(() => (project ? new Set((runs ?? []).filter((r) => isProjectRun(r, project.project_id)).map((r) => r.run_id)) : null), [runs, project]);
+  const shared = useQuery({
+    ...reviewItemsQuery,
+    enabled: !runId && (!project || runs !== null),
+    select: (items) => (all ? items : argusItems(items).filter((i) => !projectRuns || projectRuns.has(i.run_id))),
+  });
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
@@ -224,7 +230,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   return (
     <section className="rv" aria-label="Review">
       <header className="rv-head">
-        <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>
+        {!project && <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>}
         <p className="rv-need">{shown.length} need you</p>
       </header>
       <div className="rv-body">

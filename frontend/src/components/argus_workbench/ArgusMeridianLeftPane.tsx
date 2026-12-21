@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
 import { companiesSummary } from "../../lib/argusStart";
 import { isActive, newestFirst } from "../../lib/runTrace";
 import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
@@ -65,7 +66,9 @@ export function ArgusMeridianLeftPane({
     staleTime: 0,
   });
 
-  const here = isFlowRoute ? "#/argus/new" : currentHref(hash, ALL_HREFS);
+  const projectId = parts[0] === "argus" && second === "projects" ? third ?? PROJECT_IDS[0] : null;
+  const openReview = new Map((useQuery(projectsQuery).data ?? []).map((p) => [p.project_id, p.open_review]));
+  const here = isFlowRoute ? "#/argus/new" : projectId ? null : currentHref(hash, ALL_HREFS);
   const latestDraftId = drafts[0]?.flow_id ?? null;
   const activeCount = runs.filter((r) => isActive(r)).length;
   // The Glasbox row counts the studies it shows (extraction runs), not every run of the app, and opens the active study's run.
@@ -198,6 +201,20 @@ export function ArgusMeridianLeftPane({
       </div>
 
       <nav className="ag-pd-nav-body" aria-label="Argus View screens">
+        <div className="ag-pd-nav-sec" role="group" aria-label="Projects">
+          <div className="ag-pd-nav-lbl">Projects</div>
+          <ul className="ag-pd-mini-list">
+            {PROJECT_IDS.map((id) => (
+              <li key={id}>
+                <a className={`ag-mini-link${projectId === id ? " on" : ""}`} href={projectHref(id)} aria-current={projectId === id ? "page" : undefined}>
+                  <span>{PROJECT_NAMES[id]}</span>
+                  {!!openReview.get(id) && " "}
+                  {!!openReview.get(id) && <span className="ag-mini-count mono">{openReview.get(id)}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <ul className="ag-pd-proc-list">
           {rows.map((row) => {
             const active = here === row.href;
