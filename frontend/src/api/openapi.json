@@ -18741,6 +18741,79 @@
     "title": "FactVersion",
     "type": "object"
    },
+   "FieldChange": {
+    "additionalProperties": false,
+    "description": "What the rules save may change on one field. A key that is null keeps the field's value; the given keys of\n`check_config` are merged over the stored ones, and a null inside it clears that key.",
+    "properties": {
+     "auto_accept_min": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Accept Min"
+     },
+     "check_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Config"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "computed": "#/components/schemas/ComputedRule",
+           "label": "#/components/schemas/LabelRule",
+           "requires": "#/components/schemas/RequiresRule",
+           "series": "#/components/schemas/SeriesRule",
+           "threshold": "#/components/schemas/ThresholdRule"
+          },
+          "propertyName": "kind"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/RequiresRule"
+          },
+          {
+           "$ref": "#/components/schemas/ThresholdRule"
+          },
+          {
+           "$ref": "#/components/schemas/SeriesRule"
+          },
+          {
+           "$ref": "#/components/schemas/LabelRule"
+          },
+          {
+           "$ref": "#/components/schemas/ComputedRule"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "FieldChange",
+    "type": "object"
+   },
    "FieldDataType": {
     "enum": [
      "number",
@@ -33156,6 +33229,75 @@
     "title": "ProgrammeSuggestions",
     "type": "object"
    },
+   "Project": {
+    "properties": {
+     "document_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Document Kinds",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "rev": {
+      "default": 1,
+      "description": "Rises by 1 whenever settings, schema_ref or review change.",
+      "minimum": 1.0,
+      "title": "Rev",
+      "type": "integer"
+     },
+     "review": {
+      "$ref": "#/components/schemas/ReviewRules"
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The project's own schema and the version runs use."
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileOverrides",
+      "description": "Deviations from the default profile."
+     },
+     "source_schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the schema was copied from."
+     },
+     "universe": {
+      "description": "Registry company ids (companies.id).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Universe",
+      "type": "array"
+     }
+    },
+    "required": [
+     "project_id",
+     "name"
+    ],
+    "title": "Project",
+    "type": "object"
+   },
    "PromoteRequest": {
     "properties": {
      "reason": {
@@ -38597,6 +38739,27 @@
     "title": "ReviewQueue",
     "type": "object"
    },
+   "ReviewRules": {
+    "description": "Which auto-accepted values still go to a person: a share of them, and fields that are never auto-accepted.",
+    "properties": {
+     "always_review_fields": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Always Review Fields",
+      "type": "array"
+     },
+     "sample_pct": {
+      "default": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Sample Pct",
+      "type": "number"
+     }
+    },
+    "title": "ReviewRules",
+    "type": "object"
+   },
    "RfpAnswerIn": {
     "properties": {
      "answer": {
@@ -40034,6 +40197,23 @@
      }
     },
     "title": "RuleSuggestions",
+    "type": "object"
+   },
+   "RulesBody": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "RulesBody",
     "type": "object"
    },
    "RunCompanyProgress": {
@@ -57155,6 +57335,110 @@
      }
     },
     "summary": "Start Profile Test",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/review-rules": {
+   "put": {
+    "operationId": "save_review_rules_api_argus_projects__project_id__review_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Review Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/rules": {
+   "put": {
+    "operationId": "save_rules_api_argus_projects__project_id__schema_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RulesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Rules",
     "tags": [
      "argus"
     ]
