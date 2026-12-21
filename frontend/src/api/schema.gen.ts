@@ -5640,6 +5640,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rd-lab/universe-sources/{source_id}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Universe Source Companies
+         * @description The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take.
+         */
+        get: operations["list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rd-lab/workspaces/{taxonomy_id}": {
         parameters: {
             query?: never;
@@ -42264,6 +42284,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UniverseSourcesResponse"];
+                };
+            };
+        };
+    };
+    list_universe_source_companies_api_rd_lab_universe_sources__source_id__companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CascadeCompany"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
