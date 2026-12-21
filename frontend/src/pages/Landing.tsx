@@ -5,14 +5,15 @@ import { useNeedsYouCount } from "../lib/useInbox";
 import { PROMISES, pillText } from "../lib/landing";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { useMe } from "../lib/reviewer";
-import { WORKSPACE_ICONS } from "../lib/workspaceIcons";
+import { ArpLockup } from "../components/ArpLockup";
+import { LineIcon } from "../components/LineIcon";
 
 const WORKSPACES = [
-  ["Argus View", "#/argus", "argus"],
-  ["Theme Lab", "#/rdLab", "rdlab"],
-  ["StewardIQ", "#/stewardiq", "stewardiq"],
-  ["Design Studio", "#/transitionIntel", "transition"],
-  ["Data Hub", "#/dataHub", "datahub"],
+  ["Argus View", "#/argus"],
+  ["Theme Lab", "#/rdLab"],
+  ["StewardIQ", "#/stewardiq"],
+  ["Design Studio", "#/transitionIntel"],
+  ["Data Hub", "#/dataHub"],
 ] as const;
 
 /** ARP's front door: the promise, one way in, and the Orb, which assembles when the page opens. */
@@ -30,10 +31,7 @@ export function Landing() {
     <div className="landing">
       <header className="landing-bar">
         <span className="landing-brand">
-          <svg className="landing-mark" viewBox="0 0 206 62" role="img" aria-label="ARP">
-            <path fill="currentColor" d="M14 2h10v10h-10zM38 2h10v10h-10zM2 14h10v10h-10zM50 14h10v10h-10zM2 26h10v10h-10zM14 26h10v10h-10zM26 26h10v10h-10zM38 26h10v10h-10zM50 26h10v10h-10zM2 38h10v10h-10zM50 38h10v10h-10zM2 50h10v10h-10zM50 50h10v10h-10zM74 2h10v10h-10zM86 2h10v10h-10zM98 2h10v10h-10zM110 2h10v10h-10zM74 14h10v10h-10zM122 14h10v10h-10zM74 26h10v10h-10zM86 26h10v10h-10zM98 26h10v10h-10zM110 26h10v10h-10zM74 38h10v10h-10zM110 38h10v10h-10zM74 50h10v10h-10zM122 50h10v10h-10zM146 2h10v10h-10zM158 2h10v10h-10zM170 2h10v10h-10zM182 2h10v10h-10zM146 14h10v10h-10zM194 14h10v10h-10zM146 26h10v10h-10zM158 26h10v10h-10zM170 26h10v10h-10zM182 26h10v10h-10zM146 38h10v10h-10zM146 50h10v10h-10z" />
-            <rect x="26" y="2" width="10" height="10" fill="var(--brand-apex)" />
-          </svg>
+          <span className="landing-mark"><ArpLockup size={24} /></span>
           <span className="landing-full">Agentic Research Platform</span>
         </span>
         {name && name !== "dev" && <span className="landing-user">Signed in as {name}</span>}
@@ -65,12 +63,9 @@ export function Landing() {
             </a>
           </div>
           <div className="landing-ws">
-            {WORKSPACES.map(([label, href, icon]) => (
+            {WORKSPACES.map(([label, href]) => (
               <a key={href} href={href}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d={WORKSPACE_ICONS[icon].outline} />
-                  <path className="hot" d={WORKSPACE_ICONS[icon].hot} />
-                </svg>
+                <LineIcon name={label} size={16} />
                 {label}
               </a>
             ))}

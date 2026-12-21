@@ -1,4 +1,5 @@
 import { workspaceOfRoute, type WorkspaceId } from "./processes.ts";
+import type { LineIconName } from "./lineIcons.ts";
 import { ARGUS_SCREENS } from "./sidebar.ts";
 
 // The workbench's rail and list pane (spec research-workbench, slice 1): which area an address belongs to.
@@ -6,14 +7,19 @@ import { ARGUS_SCREENS } from "./sidebar.ts";
 export type ObjectArea = "home" | "inbox" | "companies" | "portfolios" | "agent";
 export type AreaId = ObjectArea | WorkspaceId;
 
-/** The research objects on the rail, in order: id, name, address, 16 px line icon. */
-export const RAIL_OBJECTS: { id: ObjectArea; name: string; href: string; icon: string }[] = [
-  { id: "home", name: "Home", href: "#/home", icon: "M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7" },
-  { id: "inbox", name: "Inbox", href: "#/inbox", icon: "M2 9h3.5l1 1.5h3L11 9h3M2 9l1.5-5.5h9L14 9v4.5H2z" },
-  { id: "companies", name: "Companies", href: "#/companies", icon: "M3 14V3.5h6V14M9 7h4v7M5.5 6H7M5.5 8.5H7M5.5 11H7" },
-  { id: "portfolios", name: "Portfolios", href: "#/portfolios", icon: "M8 2.5a5.5 5.5 0 1 0 5.5 5.5H8zM9.5 2.7A5.5 5.5 0 0 1 13.3 6.5H9.5z" },
-  { id: "agent", name: "Notes & reports", href: "#/agent", icon: "M4 2h5.5L12.5 5v9H4zM9.5 2v3h3M6 8h4M6 10.5h4" },
+/** The research objects on the rail, in order: id, name (also the line icon's name), address. */
+export const RAIL_OBJECTS: { id: ObjectArea; name: LineIconName; href: string }[] = [
+  { id: "home", name: "Home", href: "#/home" },
+  { id: "inbox", name: "Inbox", href: "#/inbox" },
+  { id: "companies", name: "Companies", href: "#/companies" },
+  { id: "portfolios", name: "Portfolios", href: "#/portfolios" },
+  { id: "agent", name: "Notes & reports", href: "#/agent" },
 ];
+
+/** The line icon of each workspace. */
+export const WORKSPACE_ICON: Record<WorkspaceId, LineIconName> = {
+  argus: "Argus View", rdLab: "Theme Lab", stewardiq: "StewardIQ", transitionIntel: "Design Studio", dataHub: "Data Hub",
+};
 
 /** The workspaces on the rail, in order. */
 export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "transitionIntel", "dataHub"];
