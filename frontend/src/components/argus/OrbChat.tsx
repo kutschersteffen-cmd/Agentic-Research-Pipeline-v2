@@ -49,7 +49,7 @@ export function OrbChat({ context, phase, placeholder, ready, onAction, say, chi
   const moving = busy || phase === "WORKING";
 
   return (
-    <section className="orb-chat" aria-label="Ask ARP">
+    <section className="orb-chat" aria-label="Ask ARP" data-box="chat">
       <div className="orb-chat-head">
         <span className="orb-chat-title">Ask ARP · {context}</span>
         <span className={`orb-label orb-chat-phase${moving ? " working" : ""}`}>

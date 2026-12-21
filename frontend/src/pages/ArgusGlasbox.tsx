@@ -403,6 +403,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                     className={`gb-node gb-node-${st}${isSelected ? " gb-node-selected" : ""}`}
                     data-stage={stage}
                     data-state={st}
+                    data-box="node"
                   >
                     {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
                     <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>

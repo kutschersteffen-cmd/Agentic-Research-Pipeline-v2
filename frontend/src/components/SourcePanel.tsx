@@ -276,7 +276,7 @@ function Excerpt({ source }: { source: ActiveSource }) {
   return (
     <figure className="source-excerpt">
       <figcaption className="source-excerpt-meta">{ex.caption}</figcaption>
-      <blockquote className="source-excerpt-page">
+      <blockquote className="source-excerpt-page" data-box="paper">
         {p ? (
           <>
             {p.lead && <span className="source-excerpt-ctx">{decodeEntities(p.lead)}</span>}

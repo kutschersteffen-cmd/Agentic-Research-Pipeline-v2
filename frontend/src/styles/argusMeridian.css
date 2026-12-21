@@ -661,7 +661,6 @@
   background: var(--arp-hover);
 }
 
-.ag-pd-main .stp-docs .argus-docs-setup,
 .ag-pd-main .stp-docs .argus-ask,
 .ag-pd-main .stp-docs .argus-ask-first {
   border-radius: var(--r-md);

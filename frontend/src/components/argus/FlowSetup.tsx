@@ -58,7 +58,7 @@ export function FlowSetup({ flow, busy, ready, act, summary, error, onStart }: {
         <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings profile found."}</p>
       ) : (
         <>
-          <div className="ag-paper ag-trial-preview" aria-label="Live trial preview">
+          <div className="ag-paper ag-trial-preview" data-box="paper" aria-label="Live trial preview">
             <div className="ag-paper-meta">
               <span>Live Trial Preview</span>
               <span>{picked.name} · {now.mode}</span>
