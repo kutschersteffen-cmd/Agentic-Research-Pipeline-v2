@@ -28607,6 +28607,81 @@
     "title": "NodeIn",
     "type": "object"
    },
+   "NotableVote": {
+    "description": "One item voted against management, as `VoteSummary.notable` lists it.",
+    "properties": {
+     "categories": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "override": {
+      "default": false,
+      "title": "Override",
+      "type": "boolean"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "title": "NotableVote",
+    "type": "object"
+   },
    "Note": {
     "properties": {
      "at": {
@@ -35080,10 +35155,10 @@
       "type": "array"
      },
      "scope": {
-      "additionalProperties": true,
-      "default": {},
-      "title": "Scope",
-      "type": "object"
+      "$ref": "#/components/schemas/VoteScope",
+      "default": {
+       "companies": []
+      }
      },
      "summary": {
       "$ref": "#/components/schemas/VoteSummary"
@@ -52018,6 +52093,80 @@
     "title": "VoteRow",
     "type": "object"
    },
+   "VoteScope": {
+    "description": "What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category.",
+    "properties": {
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "companies": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/VoteScopeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     }
+    },
+    "title": "VoteScope",
+    "type": "object"
+   },
+   "VoteScopeCompany": {
+    "properties": {
+     "matched_issuers": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Matched Issuers",
+      "type": "array"
+     },
+     "meetings": {
+      "default": 0,
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "query": {
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "VoteScopeCompany",
+    "type": "object"
+   },
    "VoteSummary": {
     "properties": {
      "abstain_count": {
@@ -52091,8 +52240,7 @@
      "notable": {
       "default": [],
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "$ref": "#/components/schemas/NotableVote"
       },
       "title": "Notable",
       "type": "array"
