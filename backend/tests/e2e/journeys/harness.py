@@ -21,6 +21,7 @@ URL = os.environ.get("ARP_JOURNEY_URL") or os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
 OUT = Path(os.environ.get("ARP_JOURNEY_OUT") or Path(tempfile.gettempdir()) / "arp-journeys")
 TOKEN = "t_approver1"  # config/users.e2e.json
+HOLDINGS_TOKEN = "t_monitor1"  # config/users.e2e.json: the user with the holdings_reader grant (H9: holdings answer 403 without it)
 RUN = "extraction_ab475b6f3b99"  # a completed showcase run of the demo pack: 9 companies, 648 values, review items
 CRASH = re.compile(r"(This screen|The app) stopped working")  # the page boundary, and the root one of PR #717
 BAD_TEXT = re.compile(r"\[object Object\]|Traceback \(most recent|Internal Server Error|\bNaN\b")
