@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
+from arp.db.fields import SchemaRegistry
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_spec import MAX_STEPS, StepCheck
@@ -65,11 +66,13 @@ listed below.
 Return only the plan."""
 
 
-def planner_context(taxonomies, universes=()) -> str:
-    """What the planner may name: ratified taxonomies (universe_build),
-    saved universes (universe_build source, by file name)."""
+def planner_context(taxonomies, universes=(), schemas=()) -> str:
+    """What the planner may name: ratified taxonomies (universe_build), stored extraction schemas
+    (`SchemaRegistry.overview()` rows, extraction schema_id), saved universes (universe_build source, by file name)."""
     tax = [f"- {t.taxonomy_id}: {t.theme.name}" for t in taxonomies if t.status == "ratified"]
+    sch = [f"- {s['schema_id']}: {s['name']}" for s in schemas]
     return ("Ratified taxonomies (universe_build taxonomy_id):\n" + ("\n".join(tax) or "- none") +
+            "\n\nExtraction schemas (extraction schema_id):\n" + ("\n".join(sch) or "- none") +
             "\n\nSaved universes (universe_build source):\n" + ("\n".join(f"- {u}" for u in universes)
                                                               or "- none saved yet"))
 
@@ -83,6 +86,7 @@ def current_planner_context() -> str:
     return planner_context(
         TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
         saved_universes(settings.runs_dir),
+        SchemaRegistry(settings.postgres_dsn).overview(),
     )
 
 
@@ -91,6 +95,14 @@ def check_sources(steps: list[dict]) -> list[str]:
     from arp.universe import universe_source_errors
 
     return universe_source_errors(get_settings().runs_dir, steps)
+
+
+def unknown_schemas(steps: list[dict]) -> list[str]:
+    """One line per extraction schema_id that is not stored (a planner's guess, which would fail only when the step runs)."""
+    named = {s["params"]["schema_id"] for s in steps
+             if s["kind"] == "extraction" and isinstance(s["params"].get("schema_id"), str)}  # not a ref
+    known = {row["schema_id"] for row in SchemaRegistry(get_settings().postgres_dsn).overview()} if named else set()
+    return [f'Unknown extraction schema "{n}". Use one of the listed extraction schemas.' for n in sorted(named - known)]
 
 
 def _cost(usage: LLMUsage) -> float:

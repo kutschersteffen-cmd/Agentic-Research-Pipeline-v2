@@ -74,3 +74,27 @@ async def test_dry_run_error_is_retried(pg, fake_llm):  # review: dry-run failur
     plan_id = await draft_plan("b", llm, PlanStore(pg))
     assert "step e: unknown ref nope.run_id" in llm.prompts[1]
     assert PlanStore(pg).get(plan_id)["status"] == "draft"
+
+
+def test_context_lists_the_extraction_schemas():  # agent check F7
+    ctx = planner_context([], [], [{"schema_id": "emissions_v1", "name": "Emissions"}])
+    assert "Extraction schemas (extraction schema_id):\n- emissions_v1: Emissions\n\n" in ctx
+    assert "Extraction schemas (extraction schema_id):\n- none\n\n" in planner_context([], [])
+
+
+async def test_an_invented_schema_id_is_retried_with_the_error(pg, fake_llm, monkeypatch, tmp_path):  # agent check F7
+    from arp.api.routers.plans import _check_planned
+    from arp.config import get_settings
+    from tests.run_review_support import save_schema
+
+    (tmp_path / "runs" / "_universes").mkdir(parents=True)
+    (tmp_path / "runs" / "_universes" / "u.csv").write_text("company_id,name\n")
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    get_settings.cache_clear()
+    save_schema(pg, "emissions_v1")
+    invented, known = (planned(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id=sid))
+                       for sid in ("green_capex_capacity", "emissions_v1"))
+    llm = fake_llm({"PlanSteps": [invented, known]})
+    plan_id = await draft_plan("b", llm, PlanStore(pg), check=_check_planned)
+    assert 'Unknown extraction schema "green_capex_capacity". Use one of the listed extraction schemas.' in llm.prompts[1]
+    assert [s["params"]["schema_id"] for s in PlanStore(pg).get(plan_id)["dry_run"] if s["kind"] == "extraction"] == ["emissions_v1"]

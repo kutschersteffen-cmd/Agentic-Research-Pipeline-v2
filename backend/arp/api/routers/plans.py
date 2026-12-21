@@ -13,7 +13,7 @@ from arp.api.auth import Principal, current_user
 from arp.job_runtime.jobs import RunBusy
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
-from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
+from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan, unknown_schemas
 from arp.orchestration.plan_planner import check_sources as _check_sources
 from arp.orchestration.plan_planner import current_planner_context as _context
 from arp.orchestration.plan_spec import RetiredPlanFormat
@@ -58,6 +58,11 @@ def _current(store: PlanStore, plan_id: str) -> dict:
     return plan
 
 
+def _check_planned(steps: list[dict]) -> list[str]:
+    """A plan the planner wrote: saved universes and stored extraction schemas only."""
+    return [*_check_sources(steps), *unknown_schemas(steps)]
+
+
 @router.post("")
 async def create_plan(req: DraftRequest, store: PlanStore = Depends(plan_store)) -> dict:
     from arp.api.deps import get_llm_client
@@ -67,7 +72,7 @@ async def create_plan(req: DraftRequest, store: PlanStore = Depends(plan_store))
         raise HTTPException(404, "ask not found")
     try:
         plan_id = await draft_plan(req.brief, get_llm_client(), store, await asyncio.to_thread(_context),
-                                 check=_check_sources, source_ask_id=req.source_ask_id)
+                                 check=_check_planned, source_ask_id=req.source_ask_id)
     except PlanRejected as exc:
         raise HTTPException(422, str(exc)) from exc
     return _get(store, plan_id)

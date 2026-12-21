@@ -37,6 +37,7 @@ from arp.orchestration.plan_store import PlanStore
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic.trust import TrustFloor
 from arp.refine.turns import turn_out as refine_turn_out
+from arp.research_desk.uploads import registry_entities
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
@@ -316,7 +317,7 @@ async def plan_from_exploration(exploration_id: str, req: ExplorationPlanRequest
     brief = req.brief if req and req.brief and req.brief.strip() else found["question"]
     context = await run_in_threadpool(plans._context) + "\n\n" + plan_context(found)
     try:
-        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_sources,
+        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_planned,
                                    source_exploration_id=found["id"])
     except PlanRejected as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -403,13 +404,20 @@ def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
     return TurnStore(require_dsn(settings))
 
 
+def _desk_key(company_id: str) -> str:
+    """The Research Desk names a company by its key (its UNIVERSE id, e.g. NUE); a company page sends the company UUID."""
+    by_uuid = {str(cid): key for cid, key, _ in registry_entities().values()}
+    return by_uuid.get(company_id.lower(), company_id)
+
+
 async def _documents(question: str, company_id: str | None, user: Principal) -> dict:
     """A Research Desk chat scoped to the company with a quick turn started; the caller is an analyst (`authorize`)."""
     if not company_id:
         return failed("documents needs context.company_id")
     try:
         chat = await run_in_threadpool(desk.create_chat, desk.DeskChatIn(title=question[:80]), user)
-        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=company_id)])
+        key = await run_in_threadpool(_desk_key, company_id)
+        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=key)])
         await run_in_threadpool(desk.put_scope, chat["id"], scope, user)
         started = await desk.post_turn(chat["id"], desk.DeskTurnIn(question=question, mode="quick"), user)
     except HTTPException as exc:
