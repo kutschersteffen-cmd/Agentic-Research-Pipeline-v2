@@ -255,7 +255,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
-- Depth from ground, wash and card steps plus hairlines; cards on the Linear pages take one soft shadow.
+- Depth from ground and rail steps plus hairlines; nothing on the page takes a shadow, only floating layers.
 - Geist for titles, figures and reading; Geist Mono for IDs, labels, counts, state and workspace titles; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with Needs you and the five workspaces; everything else is reached from the sidebar.
 - The Orb, drawn in flat ink lines, stands for the agents.
@@ -284,7 +284,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 ### Ground and surfaces
 - **Ground** (`--arp-ground`, legacy `--bg`; Marine #0B0E14, Schneeweiß #FFFFFF): the page and the cards on it.
 - **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar and the phone bar.
-- **Wash** (`--arp-wash`): bands that group several cards (Home's Workspaces band, workspace boxes).
+- **Wash** (`--arp-wash`): bands that group several sections (Home's Workspaces band, workspace boxes).
 - **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, table heads, inputs and the panels of older screens.
 - **Hover** and **Selection** (`--arp-hover`, `--arp-sel`): row hover; the current sidebar row and selected items.
 - **Line** (`--arp-line`): hairlines and dividers. **Card edge** (`--arp-cardEdge` = `--panel-border`) and **ghost edge** (`--arp-ghostEdge` = `--panel-border-strong`): card borders, ghost buttons, the hover edge.
@@ -448,7 +448,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** animate a drawing while its status is unchanged.
-- **Don't** put shadows inside cards, or stack cards.
+- **Don't** put a shadow, a card or a filled band on the page; sections are divided by hairlines.
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)
 - **Don't** hard-code colours or fonts in components (third-party editors included); follow the live theme.
