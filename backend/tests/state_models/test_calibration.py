@@ -29,7 +29,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/argus/projects/calibration.py",)
-SYNC = "ae6c7951e"
+SYNC = "d36d77b99"
 
 PROJECT = "themes"
 

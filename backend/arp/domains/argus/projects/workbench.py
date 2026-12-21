@@ -24,7 +24,7 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import calibration, store
-from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.extraction.check_report import compare_reference
@@ -325,5 +325,5 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     if candidate.schema_ref is not None:
         SchemaRegistry(settings.postgres_dsn).release(candidate.schema_ref.schema_id, candidate.schema_ref.version, released_by=by)
     return store.update_project(
-        project_id, by, patch=ProjectPatch(settings=candidate.settings), review=candidate.review, schema_ref=candidate.schema_ref,
+        project_id, by, patch=ProjectPatch(settings=ProjectSettings(**candidate.settings.model_dump())), review=candidate.review, schema_ref=candidate.schema_ref,
         require=unchanged)

@@ -17,7 +17,7 @@ from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.domains.argus.projects import store, workbench
-from arp.domains.argus.projects.model import ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.store import ProjectError
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
@@ -46,7 +46,7 @@ class WorkbenchMachine(RuleBasedStateMachine):
         registry = SchemaRegistry(dsn)
         saved = registry.save(DataPointSchema(schema_id=schema_id, name="s", fields=[_field("f1")]))
         registry.release(schema_id, saved.version, released_by="u")
-        store.update_project(PROJECT, "u", patch=ProjectPatch(universe=self.ids, settings=ProfileOverrides()), review=ReviewRules(),
+        store.update_project(PROJECT, "u", patch=ProjectPatch(universe=self.ids, settings=ProjectSettings()), review=ReviewRules(),
                              schema_ref=SchemaRef(schema_id=schema_id, version=saved.version))
         self.wid: str | None = None
         self.run_ids: dict[str, str] = {}
@@ -91,7 +91,7 @@ class WorkbenchMachine(RuleBasedStateMachine):
 
     @rule(limit=st.sampled_from([5, 10, 15]))
     def change_project(self, limit):
-        store.update_project(PROJECT, "u2", patch=ProjectPatch(settings=ProfileOverrides(cost_limit_usd=limit)))
+        store.update_project(PROJECT, "u2", patch=ProjectPatch(settings=ProjectSettings(cost_limit_usd=limit)))
 
     @rule()
     def adopt(self):

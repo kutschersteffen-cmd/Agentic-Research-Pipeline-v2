@@ -157,7 +157,7 @@ BUGS: list[dict] = [
     {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
-    {"id": "W1-4", "file": WORKBENCH, "find": "patch=ProjectPatch(settings=candidate.settings)", "replace": "patch=ProjectPatch(settings=project.settings)", "test": WORKBENCH_TEST},
+    {"id": "W1-4", "file": WORKBENCH, "find": "ProjectSettings(**candidate.settings.model_dump())", "replace": "ProjectSettings(**project.settings.model_dump())", "test": WORKBENCH_TEST},
 ]
 # fmt: on
 
