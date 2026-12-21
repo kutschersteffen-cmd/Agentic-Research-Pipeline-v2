@@ -51,7 +51,9 @@ docker compose cp ./backup/stewardship_streams/. backend:/app/stewardship_stream
 docker compose cp ./backup/reports/. backend:/app/reports
 ```
 
-Repeat for any other directory above that holds data you need.
+Repeat for any other directory above that holds data you need. Policy versions, the activation log, drafts and the house
+universe setting now live in Postgres: after the copy-back, run `docker compose exec backend arp stewardship import-files`
+(or `arp db init-postgres`, which runs it); the files are copied once and stay where they are.
 
 ## Choosing a tag
 

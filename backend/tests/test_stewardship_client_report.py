@@ -18,7 +18,7 @@ def _texts(path) -> list[str]:
     return [sh.text_frame.text for s in pptx.Presentation(path).slides for sh in s.shapes if sh.has_text_frame]
 
 
-def test_stewardship_client_report_uses_house_renderer_without_llm(tmp_path, monkeypatch):
+def test_stewardship_client_report_uses_house_renderer_without_llm(tmp_path, monkeypatch, pg):
     import arp.llm.factory
 
     monkeypatch.setattr(arp.llm.factory, "build_llm_client", lambda *a, **k: pytest.fail("no LLM for stewardship decks"))

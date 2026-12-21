@@ -374,7 +374,8 @@ export interface paths {
         /**
          * Post Agent Turn
          * @description Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
-         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.
+         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code
+         *     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.
          */
         post: operations["post_agent_turn_api_agent_turns_post"];
         delete?: never;
@@ -22076,6 +22077,32 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * NotableVote
+         * @description One item voted against management, as `VoteSummary.notable` lists it.
+         */
+        NotableVote: {
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
+            /** Description */
+            description?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Management Recommendation */
+            management_recommendation?: string | null;
+            /** Meeting Date */
+            meeting_date?: string | null;
+            /**
+             * Override
+             * @default false
+             */
+            override: boolean;
+            /** Vote */
+            vote?: string | null;
+        };
         /** Note */
         Note: {
             /** At */
@@ -23920,6 +23947,8 @@ export interface components {
              * @enum {string}
              */
             audience: "external" | "internal_audit";
+            /** Companies */
+            companies?: string[];
             /** Company Ids */
             company_ids?: string[] | null;
             /** Date From */
@@ -24407,6 +24436,8 @@ export interface components {
             as_of?: string | null;
             /** Category */
             category?: string | null;
+            /** Companies */
+            companies?: string[];
             /** Company Ids */
             company_ids?: string[] | null;
             /** Date From */
@@ -24439,6 +24470,12 @@ export interface components {
              * @default []
              */
             rows: components["schemas"]["VoteRow"][];
+            /**
+             * @default {
+             *       "companies": []
+             *     }
+             */
+            scope: components["schemas"]["VoteScope"];
             summary: components["schemas"]["VoteSummary"];
             /** Total Matching */
             total_matching: number;
@@ -27145,7 +27182,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Web-search syntax: quotes, OR, -word.
+             * @description Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.
              */
             query: string;
         };
@@ -27153,6 +27190,12 @@ export interface components {
         SearchSectionsResponse: {
             /** Hits */
             hits: components["schemas"]["SectionHit"][];
+            /**
+             * Match
+             * @description `all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.
+             * @enum {string}
+             */
+            match: "all" | "any" | "syntax";
             /**
              * Unmapped Ids
              * @description Requested company ids that name no company; they match nothing.
@@ -27175,7 +27218,10 @@ export interface components {
             heading_path: string[];
             /** Page */
             page: number;
-            /** Rank */
+            /**
+             * Rank
+             * @description `ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.
+             */
             rank: number;
             /** Section Id */
             section_id: string;
@@ -30646,6 +30692,38 @@ export interface components {
             /** Vote */
             vote?: string | null;
         };
+        /**
+         * VoteScope
+         * @description What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category.
+         */
+        VoteScope: {
+            /** Category */
+            category?: string | null;
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["VoteScopeCompany"][];
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+        };
+        /** VoteScopeCompany */
+        VoteScopeCompany: {
+            /**
+             * Matched Issuers
+             * @default []
+             */
+            matched_issuers: string[];
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
+            /** Query */
+            query: string;
+        };
         /** VoteSummary */
         VoteSummary: {
             /**
@@ -30659,10 +30737,22 @@ export interface components {
              */
             against_count: number;
             /**
+             * Against Management By Category
+             * @default {}
+             */
+            against_management_by_category: {
+                [key: string]: number;
+            };
+            /**
              * Against Management Count
              * @default 0
              */
             against_management_count: number;
+            /**
+             * Against Management Pct
+             * @default 0
+             */
+            against_management_pct: number;
             /**
              * By Category
              * @default {}
@@ -30676,6 +30766,15 @@ export interface components {
              */
             by_company: {
                 [key: string]: number;
+            };
+            /**
+             * By Year
+             * @default {}
+             */
+            by_year: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
             };
             /**
              * For Count
@@ -30692,6 +30791,11 @@ export interface components {
              * @default 0
              */
             meetings_count: number;
+            /**
+             * Notable
+             * @default []
+             */
+            notable: components["schemas"]["NotableVote"][];
             /**
              * Override Count
              * @default 0

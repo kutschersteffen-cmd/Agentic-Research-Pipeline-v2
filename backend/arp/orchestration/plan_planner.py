@@ -74,6 +74,25 @@ def planner_context(taxonomies, universes=()) -> str:
                                                               or "- none saved yet"))
 
 
+def current_planner_context() -> str:
+    """The planner's context for the stored taxonomies and saved universes (API, CLI-less callers and the `agent_turn` job)."""
+    from arp.storage.taxonomy_store import TaxonomyStore
+    from arp.universe import saved_universes
+
+    settings = get_settings()
+    return planner_context(
+        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
+        saved_universes(settings.runs_dir),
+    )
+
+
+def check_sources(steps: list[dict]) -> list[str]:
+    """A plan may only name a saved universe."""
+    from arp.universe import universe_source_errors
+
+    return universe_source_errors(get_settings().runs_dir, steps)
+
+
 def _cost(usage: LLMUsage) -> float:
     return estimate_cost_usd(usage.model or get_settings().llm_model, usage)
 

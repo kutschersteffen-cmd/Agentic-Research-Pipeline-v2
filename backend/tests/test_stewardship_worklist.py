@@ -164,7 +164,7 @@ def test_escalated_issue(client):
 
 
 def _v0_with(**weights: int) -> dict:
-    content = PolicyStore(Path("/nonexistent")).content(worklist.POLICY, 0)
+    content = PolicyStore("").content(worklist.POLICY, 0)  # version 0 is in code: no database
     return {**content, "components": [{**c, "weight": weights.get(c["id"], c["weight"])} for c in content["components"]]}
 
 
@@ -191,13 +191,13 @@ def test_weights_validation(content, detail):
 
 def test_saved_weights_apply_after_four_eyes_activation(root):
     # AC-10, AC-12, AC-58
-    store = PolicyStore(root)
+    store = PolicyStore(get_settings().postgres_dsn)
     v1 = store.save(worklist.POLICY, _v0_with(open_triggers=0, holdings_weight=50), "", "user_a", {})
     with pytest.raises(ValueError, match="Four-eyes rule"):
         store.activate(worklist.POLICY, v1, "user_a")
     assert store.active_version(worklist.POLICY) == 0
     store.activate(worklist.POLICY, v1, "user_b")
-    built = worklist.build(root, _sample(), [])
+    built = worklist.build(root, _sample(), [], dsn=get_settings().postgres_dsn)
     assert built["weights"]["version"] == 1 and built["weights"]["activated_by"] == "user_b"
     assert all(_part(r, "open_triggers")["weight"] == 0 for r in built["rows"])
 
@@ -208,7 +208,7 @@ def test_a_version_saved_before_broken_commitments_reads_it_as_weight_0(client, 
     from arp.stewardship import config_store
 
     old = [i for i in BUNDLED if i != "broken_commitments"]
-    store = PolicyStore(root)
+    store = PolicyStore(get_settings().postgres_dsn)
     with monkeypatch.context() as m:
         m.setattr(config_store, "component_ids", lambda: old)
         v1 = store.save(worklist.POLICY, {**_v0_with(), "components": [c for c in _v0_with()["components"] if c["id"] != "broken_commitments"]}, "", "user_a", {})
@@ -525,7 +525,7 @@ def test_preview_validates_before_building_rows_and_reads_ids_once(client, monke
     rows = [{"issuer_id": f"C{i}", "company": f"C{i}", "normalised": {}} for i in range(5)]
     worklist.preview(_v0_with(), _v0_with(), rows)
     assert len(calls) == 1
-    worklist.build(get_settings().stewardship_streams_dir, _sample(), [])
+    worklist.build(get_settings().stewardship_streams_dir, _sample(), [], dsn=get_settings().postgres_dsn)
     assert len(calls) == 2
 
 

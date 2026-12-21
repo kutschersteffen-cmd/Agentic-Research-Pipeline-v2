@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import gc
 import hashlib
-import json
 import logging
 import os
 import threading
@@ -31,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arp.core.atomic_io import atomic_write_text
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
 
@@ -50,14 +49,13 @@ _fill_started = 0.0
 
 
 class HouseUniverseSetting:
-    def __init__(self, root: Path) -> None:
-        # A subfolder: every *.json directly in the streams root is read as a client stream.
-        self.path = root / "house" / "universe.json"
+    """The house's issuer source: one `app_documents` row (namespace `stewardship_house`, key `universe`)."""
+
+    def __init__(self, dsn: str) -> None:
+        self.repo = JsonDocumentRepo(dsn, "stewardship_house")
 
     def get(self) -> dict:
-        if self.path.exists():
-            return json.loads(self.path.read_text())
-        return {"source": "portfolio", "set_by": None, "set_at": None}
+        return self.repo.get("universe") or {"source": "portfolio", "set_by": None, "set_at": None}
 
     def set(self, source: str, set_by: str) -> dict:
         if source not in SOURCES:
@@ -65,8 +63,7 @@ class HouseUniverseSetting:
         if not set_by.strip():
             raise ValueError("Changing the issuer source needs set_by")
         setting = {"source": source, "set_by": set_by.strip(), "set_at": datetime.now(UTC).isoformat()}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(self.path, json.dumps(setting))
+        self.repo.put("universe", setting)
         return setting
 
 
@@ -274,10 +271,10 @@ def _identity(path: Path) -> tuple | None:
 def input_version(settings) -> tuple:
     """Everything the house build reads, in a form that compares equal exactly when the build would be the same."""
     start = time.perf_counter()
-    setting = HouseUniverseSetting(settings.stewardship_streams_dir)
-    source = setting.get()["source"]
+    current = HouseUniverseSetting(settings.postgres_dsn).get()
+    source = current["source"]
     paths = (settings.portfolios_dir, settings.stewardship_streams_dir, settings.identifier_map_path, settings.postgres_dsn)
-    version: tuple = (paths, source, _identity(setting.path), _identity(settings.identifier_map_path.with_name("issuer_sectors.json")))
+    version: tuple = (paths, source, current.get("set_at"), _identity(settings.identifier_map_path.with_name("issuer_sectors.json")))
     if source == "sample":
         version += (_identity(SAMPLE_PATH),)
     else:

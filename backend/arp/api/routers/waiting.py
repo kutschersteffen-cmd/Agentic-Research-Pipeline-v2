@@ -23,7 +23,7 @@ def get_waiting(
     settings: Settings = Depends(settings_dep),
 ) -> WaitingCounts:
     try:
-        pending_drafts = sum(1 for d in DraftStore(streams.root).list() if d.get("status") == "draft")
+        pending_drafts = sum(1 for d in DraftStore(require_dsn(settings)).list() if d.get("status") == "draft")
     except Exception as exc:
         raise HTTPException(503, "Stewardship decisions could not be counted") from exc
     try:
