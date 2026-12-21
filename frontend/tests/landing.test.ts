@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { entryTab } from "../src/lib/nav.ts";
-import { pillText } from "../src/lib/landing.ts";
-import { hexRgb, landingGround } from "../src/lib/orbMotion.ts";
 
 // Night Desk release 5 (docs/superpowers/specs/2026-11-09-night-desk-landing-design.md).
 test("r5_ac1", () => { for (const h of ["", "#", "#/", "#/welcome"]) assert.equal(entryTab(h), "welcome", h); });
@@ -24,9 +22,9 @@ const rule = (src: string, sel: string) => {
 };
 const rootBlock = (src: string) => src.slice(src.indexOf(":root {"), src.indexOf("}", src.indexOf(":root {")));
 const landingRules = (src: string) => src.match(/\.landing[^{]*\{[^}]*\}/g) ?? [];
-// linear-a-brand: the brand orange apex is gone; the landing caption's --orb stays until slice 2.
+// linear-a-brand: the brand orange apex and the landing caption's --orb are gone.
 test("ac4_no_brand_apex", async () => assert.doesNotMatch(await css(), /--brand-apex/));
-test("ac5_orb_token", async () => assert.match(rootBlock(await css()), /--orb: #ff6a2b;/));
+test("ac5_no_orb_tokens", async () => assert.doesNotMatch(await css(), /--orb(-ink|-hot|-working)?:/));
 test("ac6_no_signal_on_landing", async () => {
   for (const r of landingRules(await css())) assert.doesNotMatch(r, /--hi|--await-edge/, r);
 });
@@ -48,25 +46,6 @@ test("ac14_copy", async () => {
 test("ac7_no_colour_literals_in_landing_tsx", async () => assert.doesNotMatch(await landingTsx(), /#[0-9a-fA-F]{3,8}\b|rgba?\(|oklch\(/));
 test("ac6_no_signal_in_landing_tsx", async () => assert.doesNotMatch(await landingTsx(), /--hi\b|--hi-ink|--await-edge/));
 
-// Landing in the Linear layout (docs/superpowers/specs/2026-12-06-landing-linear.md).
-test("landing_ac3_pill_text", () => {
-  assert.equal(pillText(2, 267), "2 agents at work · 267 items need you");
-  assert.equal(pillText(1, 1), "1 agent at work · 1 item needs you");
-  assert.equal(pillText(0, 5), "No agents at work · 5 items need you");
-  assert.equal(pillText(3, 0), "3 agents at work · Nothing needs you");
-  assert.equal(pillText(null, 267), "267 items need you");
-  assert.equal(pillText(2, null), "2 agents at work");
-  assert.equal(pillText(null, null), null);
-});
-test("landing_hex_rgb", () => {
-  assert.deepEqual(hexRgb(" #FFFFFF "), [1, 1, 1]);
-  assert.deepEqual(hexRgb("#000000"), [0, 0, 0]);
-  assert.deepEqual(hexRgb("#fff"), [1, 1, 1]); // a minified build writes #FFFFFF as #fff
-  assert.deepEqual(hexRgb("#0b0e14"), [11 / 255, 14 / 255, 20 / 255]);
-  assert.equal(hexRgb("#ffff"), null);
-  assert.equal(hexRgb("rgb(0, 0, 0)"), null);
-  assert.equal(hexRgb(""), null);
-});
 const ARP_TOKENS: Record<string, [string, string]> = {
   ground: ["#0B0E14", "#FFFFFF"], rail: ["#11151D", "#FBFBFC"], wash: ["#07090D", "#F6F6F8"], band: ["#131824", "#F8F9FA"],
   hover: ["#171D2A", "#F4F5F7"], sel: ["#1C2A46", "#EDF1F6"], line: ["#222A38", "#E6E8EB"], ink: ["#EAF1F7", "#071426"],
@@ -97,17 +76,11 @@ test("shell_ac1_ac3_tint_and_scrim", async () => {
   assert.ok(dark.includes("--arp-tint: #131824;") && dark.includes("--arp-scrim: rgba(0, 0, 0, 0.55);"));
   assert.ok(light.includes("--arp-tint: #F3F6F9;") && light.includes("--arp-scrim: rgba(7, 20, 38, 0.32);"));
 });
-test("landing_ac12_no_colour_literals_in_orb_tsx", async () => assert.doesNotMatch(await read("../src/components/Orb.tsx"), /#[0-9a-fA-F]{3,8}\b|rgba?\(|oklch\(/));
 test("landing_ac23_hub_data_moved", async () => {
   assert.doesNotMatch(await landingTsx(), /from "\.\/ProcessHub"/);
   const hub = await read("../src/lib/hubData.ts");
   assert.match(hub, /export function useRuns/);
   assert.doesNotMatch(hub, /useWaitingTotal/); // the count is the Inbox's (`useNeedsYouCount`), the one the rail badge shows
   assert.doesNotMatch(await read("../src/pages/ProcessHub.tsx"), /export function (useRuns|useWaitingTotal)/);
-});
-test("landing_ground_from_token", () => {
-  assert.deepEqual(landingGround(" #fff", true), { rgb: [1, 1, 1], light: true });
-  assert.deepEqual(landingGround("#0B0E14", false), { rgb: [11 / 255, 14 / 255, 20 / 255], light: false });
-  assert.equal(landingGround("", false), undefined);
 });
 test("landing_headline_wraps_not_balances", async () => assert.match(rule(await css(), ".landing-copy h1"), /text-wrap: wrap;/));

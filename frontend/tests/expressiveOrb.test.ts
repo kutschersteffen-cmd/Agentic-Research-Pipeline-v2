@@ -1,118 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OrbClock, QualityRule, nextColour, pixelRatio, pinnedLevel, startLevel, type OrbLevel } from "../src/lib/orbMotion.ts";
-
-// expressive-ui-orb slice 1 (docs/superpowers/specs/2026-11-22-expressive-ui-orb.md).
-
-const feed = (from: OrbLevel, gaps: [number, boolean?][]) => {
-  const r = new QualityRule(from);
-  for (const [g, afterPause] of gaps) r.add(g, afterPause);
-  return r.level;
-};
-const n = (count: number, ms: number): [number][] => Array.from({ length: count }, () => [ms]);
-
-test("ac28_quality_rule", () => {
-  assert.equal(feed("high", n(60, 30)), "high");
-  assert.equal(feed("high", n(60, 34)), "medium");
-  assert.equal(feed("low", n(60, 45)), "low");
-  assert.equal(feed("low", n(60, 51)), "still");
-  assert.equal(feed("high", [...n(59, 20), [5000, true]]), "high");
-  assert.equal(feed("high", [...n(59, 20), [5000, false]]), "medium"); // the gap counts as 1000 ms: mean 36.3 ms
-});
-test("quality_rule_steps_one_level_at_a_time_and_never_up", () => {
-  assert.equal(feed("high", n(120, 40)), "low");
-  assert.equal(feed("medium", n(60, 34)), "low");
-  assert.equal(feed("medium", n(600, 5)), "medium");
-  assert.equal(feed("still", n(60, 5)), "still");
-  assert.equal(feed("high", n(180, 100)), "still");
-});
-
-test("stored_levels", () => {
-  assert.equal(pinnedLevel("low"), "low");
-  assert.equal(pinnedLevel("fast"), null);
-  assert.equal(pinnedLevel(null), null);
-  assert.equal(startLevel("medium", "still"), "medium"); // a pin wins over the session
-  assert.equal(startLevel("nonsense", "low"), "low");
-  assert.equal(startLevel(null, null), "high");
-  assert.equal(startLevel(null, "bogus"), "high");
-});
-test("pixel_ratio_per_quality", () => {
-  assert.equal(pixelRatio("low", 2, 600, 600), 0.75);
-  assert.equal(pixelRatio("medium", 2, 600, 600), 1);
-  assert.equal(pixelRatio("high", 3, 600, 600), 2);
-  assert.ok(pixelRatio("high", 2, 2000, 2000) * pixelRatio("high", 2, 2000, 2000) * 4e6 <= 3.4e6 + 1);
-});
-
-// Run a clock in steps of `dt` seconds for `secs`, recording each phase change.
-const run = (c: OrbClock, secs: number, dt = 0.05) => {
-  const seen: string[] = [];
-  for (let t = 0; t < secs; t += dt) {
-    const before = c.phase;
-    c.tick(dt);
-    if (c.phase !== before) seen.push(c.phase);
-  }
-  return seen;
-};
-test("intro_timeline", () => {
-  const c = new OrbClock(true, () => 0.5);
-  assert.equal(c.phase, "assembling");
-  run(c, 2.55);
-  assert.equal(c.phase, "assembling");
-  run(c, 0.1);
-  assert.equal(c.phase, "locked");
-  run(c, 1);
-  assert.equal(c.phase, "idle");
-  assert.equal(new OrbClock(false).phase, "idle");
-});
-test("click_transforms_and_moves_the_colour_on", () => {
-  const c = new OrbClock(false, () => 0.99);
-  assert.equal(c.click(), true);
-  assert.equal(c.phase, "folding");
-  assert.equal(c.click(), false, "clicks during a transformation are ignored");
-  assert.deepEqual(run(c, 3.4), ["realigning", "unfolding", "locked", "idle"]);
-  assert.equal(c.colour, "pink");
-  const order = [c.colour];
-  for (let i = 0; i < 3; i++) { c.click(); run(c, 3.4); order.push(c.colour); }
-  assert.deepEqual(order, ["pink", "purple", "green", "petrol"]);
-  assert.equal(nextColour("green"), "petrol");
-});
-test("transforms_by_itself_after_8_to_11_s_idle", () => {
-  const early = new OrbClock(false, () => 0);
-  run(early, 7.9);
-  assert.equal(early.phase, "idle");
-  run(early, 0.2);
-  assert.equal(early.phase, "folding");
-  const late = new OrbClock(false, () => 0.999);
-  run(late, 10.9);
-  assert.equal(late.phase, "idle");
-  run(late, 0.2);
-  assert.equal(late.phase, "folding");
-});
-test("long_frame_gaps_count_as_250_ms", () => {
-  const c = new OrbClock(true);
-  c.tick(5);
-  assert.equal(c.phase, "assembling");
-});
-test("speaking_stops_the_timer_and_restarts_it_from_zero", () => {
-  const c = new OrbClock(false, () => 0);
-  run(c, 7);
-  c.setSpeaking(true);
-  assert.equal(c.phase, "speaking");
-  assert.equal(c.click(), false);
-  run(c, 20);
-  assert.equal(c.phase, "speaking");
-  c.setSpeaking(false);
-  assert.equal(c.phase, "idle");
-  run(c, 7.5);
-  assert.equal(c.phase, "idle", "the timer started again from zero");
-  const during = new OrbClock(true);
-  during.setSpeaking(true);
-  assert.equal(during.phase, "assembling", "speaking waits until the Orb is otherwise idle");
-  run(during, 4);
-  assert.equal(during.phase, "speaking");
-});
-
 // AC-30: DESIGN.md carries the amendment. Six sentences follow the Linear look (app-layout-linear, landing-linear):
 // two palettes, one sidebar, no pixel type, mono workspace titles, the Orb on the landing page and the Desk chat.
 const flat = (s: string) => s.replace(/\*/g, "").replace(/\s+/g, " ");
@@ -144,39 +32,12 @@ test("ac30_design_md_amendment", () => {
   for (const t of ["in light and dark", "the landing animation's orb glow", "in both themes", "both themes depend on it"]) assert.ok(!design.includes(t), t);
 });
 
-// The Orb's wiring that the browser rows rely on.
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-test("orb_scene_is_loaded_on_demand", () => {
-  const orb = src("../src/components/Orb.tsx");
-  assert.match(orb, /import\("\.\.\/orb\/orbScene"\)/);
-  assert.doesNotMatch(orb, /^import (?!type )[^;]*from "(three|\.\.\/orb\/orbScene)"/m);
-  assert.match(orb, /import type \{ OrbScene \} from "\.\.\/orb\/orbScene"/);
-});
-test("three_pinned_exactly", () => {
-  const pkg = JSON.parse(src("../package.json"));
-  assert.match(pkg.dependencies.three, /^0\.(1[7-9]\d|[2-9]\d\d)\.\d+$/);
-});
 test("pixel_font_self_hosted", () => {
   const css = src("../src/index.css");
   assert.match(css, /@font-face \{\s*font-family: "Geist Pixel Square";\s*src: url\("\.\/assets\/fonts\/GeistPixel-Square\.woff2"\) format\("woff2"\);[^}]*font-display: swap;/);
   assert.equal(readFileSync(new URL("../src/assets/fonts/GeistPixel-Square.woff2", import.meta.url)).length, 28540);
   assert.match(src("../src/assets/fonts/LICENSE.txt"), /SIL Open Font License/);
-});
-test("still_picture", () => {
-  for (const file of ["orb-still.webp", "orb-still-light.webp"]) {
-    const webp = readFileSync(new URL(`../src/assets/${file}`, import.meta.url));
-    assert.ok(webp.length <= 120000, `${file}: ${webp.length} bytes`);
-    assert.equal(webp.subarray(0, 4).toString("ascii"), "RIFF");
-    assert.equal(webp.subarray(8, 12).toString("ascii"), "WEBP");
-  }
-});
-test("orb_ink_tokens_in_both_themes", () => {
-  const css = src("../src/index.css");
-  const marine = css.slice(css.indexOf(":root {"), css.indexOf(':root[data-theme="light"] {'));
-  const light = css.slice(css.indexOf(':root[data-theme="light"] {'));
-  for (const [block, ink, hot] of [[marine, "#6FBFC2", "#DDFBFB"], [light, "#24505A", "#071426"]]) {
-    assert.ok(block.includes(`--orb-ink: ${ink};`) && block.includes(`--orb-hot: ${hot};`) && block.includes("--orb-working: var(--arp-run);"));
-  }
 });
 test("ac10_tab_title_and_no_theme_script", () => {
   const html = src("../index.html");
