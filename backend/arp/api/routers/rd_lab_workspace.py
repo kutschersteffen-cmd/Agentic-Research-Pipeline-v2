@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
+from arp.api.deps import get_llm_client, get_portfolio_store, get_taxonomy_store, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
@@ -50,6 +50,7 @@ from arp.research.taxonomy_sources.discovery import discover_authority_sources, 
 from arp.runtime.schedulers import get_web_search_client
 from arp.schemas.taxonomy_sources import SourceCandidate
 from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/rd-lab", tags=["rd-lab"])
 
@@ -112,10 +113,12 @@ def put_workspace(
     body: ThemeWorkspaceUpdate,
     user: Principal = Depends(current_user),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
+    taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
 ) -> ThemeWorkspace:
     # The audit log, the MNPI documents, the review stamps, the lifecycle state and the version belong to the
     # governance routes: a draft save keeps what is stored instead of taking them from the body, so one save
-    # cannot skip the four-eyes sign-off. A ratified workspace is frozen until it is forked.
+    # cannot skip the four-eyes sign-off. A ratified workspace is frozen until it is forked. The version is the
+    # higher of the stored one (a fork raises it) and the theme's latest version.
     stored = store.get(taxonomy_id)
     if stored.lifecycle_state == "ratified":
         raise HTTPException(
@@ -124,16 +127,10 @@ def put_workspace(
         )
     kept = {
         k: getattr(stored, k)
-        for k in (
-            "override_log",
-            "mnpi_doc_ids",
-            "submitted_by",
-            "ratified_by",
-            "ratified_at",
-            "lifecycle_state",
-            "taxonomy_version",
-        )
+        for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at", "lifecycle_state")
     }
+    theme = taxonomies.get(taxonomy_id)
+    kept["taxonomy_version"] = max(stored.taxonomy_version, theme.version if theme else 1)
     try:
         return store.save(taxonomy_id, body.model_copy(update=kept), updated_by=user.user_id)
     except WorkspaceConflictError as exc:

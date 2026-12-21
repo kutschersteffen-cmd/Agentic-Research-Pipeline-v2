@@ -164,7 +164,9 @@ export function useThemeSetup(id: string | null) {
                 setSynced(true);
                 setConflict(null);
               } else if (res.response.status === 409) {
-                setConflict("Workspace was modified in another session. Reload to sync the latest version.");
+                // A ratified workspace says it must be forked first; any other conflict is a stale version.
+                const detail = (res.error as { detail?: unknown } | undefined)?.detail;
+                setConflict(typeof detail === "string" && detail.includes("fork") ? detail : "Workspace was modified in another session. Reload to sync the latest version.");
               }
             } catch {
               /* network error leaves local edits intact */
