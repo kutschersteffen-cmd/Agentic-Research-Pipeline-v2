@@ -337,6 +337,21 @@ def _round_robin_passages(lists: list[list]) -> list:
     return list(merged.values())[:THOROUGH_PASSAGES]
 
 
+def _merge_windows(passages: list[Passage]) -> list[Passage]:
+    """Passages whose context windows overlap in one document become one source over both windows, so the model does not
+    read the same text twice. The better-ranked passage keeps its place, chunk and page."""
+    kept: list[Passage] = []
+    for p in passages:
+        for i, k in enumerate(kept):
+            if k.doc_id == p.doc_id and p.context_char_start < k.context_char_end and k.context_char_start < p.context_char_end:
+                kept[i] = k.model_copy(update={"context_char_start": min(k.context_char_start, p.context_char_start),
+                                               "context_char_end": max(k.context_char_end, p.context_char_end)})
+                break
+        else:
+            kept.append(p)
+    return kept
+
+
 def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument], uploads: dict[str, dict]) -> list[dict]:
     """`uploads` maps the doc_id of an uploaded report to its `upload_id`, `company_id` and `company_name`."""
     names = company_names()
@@ -427,6 +442,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         else:
             stages["rank"]["status"] = "skipped"
 
+        passages = _merge_windows(passages)
         sources.extend(_build_turn_sources(passages, docs, upload_labels))
         sources += [{"n": n, **r} for n, r in enumerate(saved, len(sources) + 1)]
 
