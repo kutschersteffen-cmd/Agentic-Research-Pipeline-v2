@@ -146,7 +146,7 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
 
       <div className="section-heading">
         <h3>Ratings by region</h3>
-        <button type="button" className="secondary" onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
+        <button type="button" className="secondary" disabled={outcome === "working"} onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
           Derive all regions
         </button>
       </div>

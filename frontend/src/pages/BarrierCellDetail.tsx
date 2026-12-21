@@ -36,8 +36,8 @@ function Figure({ v, label }: { v: BarrierValue; label: string }) {
 }
 
 /** A conflict: the facts with several counted values, and the choice of which counts. */
-function ConflictChoice({ code, region, cell, labels, onChosen }: {
-  code: string; region: string; cell: BarrierCell; labels: Record<string, string>; onChosen: (runId: string) => void;
+function ConflictChoice({ code, region, cell, labels, working, onChosen }: {
+  code: string; region: string; cell: BarrierCell; labels: Record<string, string>; working: boolean; onChosen: (runId: string) => void;
 }) {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -72,7 +72,7 @@ function ConflictChoice({ code, region, cell, labels, onChosen }: {
               Reason
               <input value={reasons[fact] ?? ""} onChange={(e) => setReasons((r) => ({ ...r, [fact]: e.target.value }))} />
             </label>
-            <button type="button" className="secondary" disabled={!picked[fact]} onClick={() => void choose(fact)}>Use this value</button>
+            <button type="button" className="secondary" disabled={!picked[fact] || working} onClick={() => void choose(fact)}>Use this value</button>
           </div>
         </fieldset>
       ))}
@@ -193,7 +193,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
         )}
       </div>
 
-      {result?.rating === "conflict" && <ConflictChoice code={code} region={region} cell={cell} labels={labels} onChosen={setDerived} />}
+      {result?.rating === "conflict" && <ConflictChoice code={code} region={region} cell={cell} labels={labels} working={outcome === "working"} onChosen={setDerived} />}
 
       <div className="card">
         <h2>Enter a fact</h2>

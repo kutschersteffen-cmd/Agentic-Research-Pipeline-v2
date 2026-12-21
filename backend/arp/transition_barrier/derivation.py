@@ -126,7 +126,7 @@ async def run_derivation(run_store: RunStore, run_id: str, settings: Settings, *
             payload = _payload(result, book.cell(code, region).rating.value, key)
             queue_for_review(run_store, run_id, key, {"code": code, "region": region, **payload})
             jobs.record_progress(run_id, completed_delta=1, review_delta=1)
-    except Exception as exc:
+    except Exception as exc:  # the CLI runs this without a job: the run must say why it failed (a job handler overwrites it)
         jobs.finish_run(run_id, error=str(exc))
         raise
     jobs.finish_run(run_id)

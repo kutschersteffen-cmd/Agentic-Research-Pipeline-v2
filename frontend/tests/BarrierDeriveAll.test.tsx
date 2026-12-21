@@ -63,6 +63,7 @@ describe("Derive all regions", () => {
     fireEvent.click(await screen.findByRole("button", { name: "STL-D1" }));
     fireEvent.click(await screen.findByRole("button", { name: "Derive all regions" }));
     expect((await screen.findByText(/Deriving the regions/)).textContent).toContain("R9");
+    expect((screen.getByRole("button", { name: "Derive all regions" }) as HTMLButtonElement).disabled).toBe(true);
     runStatus = { status: "completed" };
     await waitFor(() => expect(screen.getByText(/finished\./)).toBeTruthy(), { timeout: 5000 });
     expect(screen.queryByText(/Deriving the regions/)).toBeNull();
