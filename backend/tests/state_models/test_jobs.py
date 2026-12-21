@@ -1,5 +1,5 @@
-"""The job engine (spec postgres-job-engine J1..J7): jobs enqueued, claimed by two workers, renewed, left behind by a
-dead worker, recovered, finished and cancelled. The real engine (arp/job_runtime/jobs.py) runs on Postgres; time is
+"""The job engine (spec postgres-job-engine J1..J8): jobs enqueued, claimed by two workers, renewed, left behind by a
+dead worker, recovered, finished, cancelled and swept. The real engine (arp/job_runtime/jobs.py) runs on Postgres; time is
 simulated by moving a job's lease into the past, and no handler runs."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from arp.config import get_settings
 from arp.db.engine import get_engine
 from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import _RENEW, JobKind, RunBusy, _Runner, cancel_queued, enqueue, recover, register_kind
+from arp.job_runtime.jobs import _RENEW, JobKind, RunBusy, _Runner, cancel_queued, enqueue, recover, register_kind, sweep_orphans
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
@@ -23,7 +23,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/job_runtime/jobs.py",)
-SYNC = "31da8dc"
+SYNC = "81b39c84"
 
 TERMINAL = {"done", "failed", "cancelled"}
 
@@ -156,6 +156,25 @@ class JobsMachine(RuleBasedStateMachine):
         assert cancelled == bool(queued), f"J3: cancel of run {run_id} returned {cancelled} with {len(queued)} queued job(s)"
         for j in queued:
             j["status"] = "cancelled"
+        self.after_step()
+
+    @rule(run=st.integers(0, 1))
+    def orphan_sweep(self, run):
+        """A run that says `running`, untouched for longer than the orphan age: ended by the sweep when a job once named it
+        and none is queued or running; left alone while one is, and when no job ever named it (J8)."""
+        run_id = self.run_ids[run]
+        with get_engine(self.dsn).begin() as conn:
+            conn.execute(text("UPDATE runs SET status = 'running', updated_at = now() - interval '10 minutes' WHERE run_id = :r"),
+                         {"r": run_id})
+        named = any(j["run_id"] == run_id for j in self.jobs.values())
+        sweep_orphans(self.dsn)
+        with get_engine(self.dsn).connect() as conn:
+            status = conn.scalar(text("SELECT status::text FROM runs WHERE run_id = :r"), {"r": run_id})
+        if named and not self.active(run_id):
+            assert status != "running" or "J8" in KNOWN_BROKEN, (
+                f"J8: a run with a job row and no active job, older than the orphan age, is left running after a sweep ({run_id})")
+        else:
+            assert status == "running" or "J8" in KNOWN_BROKEN, f"J8: a sweep ended run {run_id}, which is still held ({status})"
         self.after_step()
 
     def after_step(self) -> None:

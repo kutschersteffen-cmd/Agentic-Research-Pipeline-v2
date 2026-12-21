@@ -579,6 +579,20 @@ class RunStore:
             rows = s.execute(select(RunTrace.company_key, RunTrace.trace).where(RunTrace.run_id == run_id)).all()
         return [trace for _, trace in sorted(rows, key=lambda r: r[0])]
 
+    def progress_counts(self, run_id: str) -> tuple[int, int, int]:
+        """(completed, failed, review) of a run from its rows (spec job-engine-completion, decision 9): the items with a
+        result row, the items with an error row that is no review stop and no result row, and the queued review
+        items. Counting rows, not events, a re-run of a lost job or a crash between a row and its counter changes nothing."""
+        key = RunError.error["key"].astext
+        with self._tx(run_id) as s:
+            done = select(RunResult.result_key).where(RunResult.run_id == run_id)
+            completed = s.scalar(select(func.count(func.distinct(RunResult.result_key))).where(RunResult.run_id == run_id)) or 0
+            failed = s.scalar(select(func.count(func.distinct(key))).where(
+                RunError.run_id == run_id, key.is_not(None), func.coalesce(RunError.error["review"].astext, "false") != "true",
+                key.not_in(done))) or 0
+            review = s.scalar(select(func.count(func.distinct(ReviewItem.item_key))).where(ReviewItem.run_id == run_id)) or 0
+        return completed, failed, review
+
     def done_keys(self, run_id: str, *, include_errors: bool = False) -> set[str]:
         return done_keys_from_rows(self.read_results(run_id), self.read_errors(run_id) if include_errors else ())
 
