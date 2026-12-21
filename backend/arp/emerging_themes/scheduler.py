@@ -6,6 +6,7 @@ from collections.abc import Callable
 import httpx
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.ingestion.edgar_fts import _DEFAULT_QUERY_TERMS as EDGAR_DEFAULT_TERMS
 from arp.emerging_themes.ingestion.edgar_fts import EdgarFullTextSearchSource
@@ -21,7 +22,6 @@ from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.platform.llm.base import LLMClient
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.emerging_themes import EmergingThemesScheduleConfig, LightScanScheduleConfig
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from arp.universe import load_company_universe
 

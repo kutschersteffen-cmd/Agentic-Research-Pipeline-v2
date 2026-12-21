@@ -9,8 +9,8 @@ from arp.api.deps import get_run_store, settings_dep
 from arp.argus.run_review import RunReview, read_review, start_review
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
+from arp.db.runs import RunStore
 from arp.schemas.common import RunManifest
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 

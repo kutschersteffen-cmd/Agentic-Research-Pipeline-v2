@@ -6,6 +6,7 @@ import pytest
 
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
@@ -15,7 +16,6 @@ from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, CompanyMatch, ExposureEstimate, MatchVerdict, ThemeDefinition
-from arp.storage.run_store import RunStore
 from tests.taxonomy_schema_helpers import released_schema
 
 pytestmark = pytest.mark.usefixtures("pg")  # the evidence index and the schema registry

@@ -23,27 +23,19 @@ any new layer violation or cycle fails; the baselines named below only shrink:
 3. No new circular dependencies:
    - Neither at the module level nor at the logical package level (Tarjan SCCs).
 
-4. No new imports of compatibility shims:
-   - Each file in .github/arch_shims/<shim>.txt names a shim module, its canonical
-     module(s) and the files that still import it. Any other file under backend/
-     (arp, tests, scripts, migrations) that imports the shim, or names it in a string
-     such as a mock.patch target, fails. This baseline applies in --strict too; it
-     only shrinks, and --strict also fails on entries that no longer import the shim.
-     (No shim is baselined today, so the rule is idle until one is added.)
-
-5. No new top-level packages under backend/arp/:
+4. No new top-level packages under backend/arp/:
    - The packages that exist today are frozen in .github/arch_frozen.json. A new package or
      module next to them fails: new code goes under arp/domains/<x>/ (or arp/platform, arp/core
      for infrastructure). Adding a line to the JSON is not the answer; the diff of that file is
      what a reviewer looks at. A package that is moved or deleted must leave the list.
 
-6. No new ad-hoc LLM clients:
+5. No new ad-hoc LLM clients:
    - Only the modules listed under llm_client_modules in the same file may call
      build_llm_client, build_verifier_llm_client or build_router_llm_client. Entrypoints (api, cli,
      worker) and arp.runtime build clients and are exempt; any other module takes the client as an
      argument. A module that stops calling it leaves the list.
 
-7. The baselines only shrink in a PR:
+6. The baselines only shrink in a PR:
    - With --growth-base <git ref> the guard compares arch_frozen.json and arch_domain_baseline.json
      with the same files on that ref. An entry that is new fails, unless --allow-growth is given
      (CI passes it when the PR carries the owner label arch-baseline-grows).
@@ -76,11 +68,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACKAGE_ROOT = REPO_ROOT / "backend" / "arp"
 DEFAULT_ALLOWLIST = REPO_ROOT / ".github" / "arch_allowlist.json"
 DEFAULT_DOMAIN_BASELINE = REPO_ROOT / ".github" / "arch_domain_baseline.json"
-DEFAULT_SHIM_DIR = REPO_ROOT / ".github" / "arch_shims"
 DEFAULT_FROZEN = REPO_ROOT / ".github" / "arch_frozen.json"
 LLM_CLIENT_BUILDERS = frozenset({"build_llm_client", "build_verifier_llm_client", "build_router_llm_client"})
 LLM_FACTORY_MODULE = "arp.llm.factory"
-SHIM_SCAN_DIRS = ("arp", "tests", "scripts", "migrations")
 
 ENTRYPOINT_SUBPACKAGES = frozenset({"api", "cli", "worker", "__main__"})
 
@@ -528,110 +518,6 @@ def check_against_allowlist(
     return new_bad, resolved
 
 
-@dataclass(frozen=True)
-class ShimSpec:
-    canonical: str
-    importers: frozenset[str]
-
-
-def load_shims(shim_dir: Path) -> dict[str, ShimSpec]:
-    """Read `<shim>.txt` files: a `canonical: <module>` line, then one importer per line."""
-    shims: dict[str, ShimSpec] = {}
-    if not shim_dir.is_dir():
-        return shims
-    for path in sorted(shim_dir.glob("*.txt")):
-        canonical = ""
-        importers: set[str] = set()
-        for raw in path.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#"):
-                continue
-            if line.startswith("canonical:"):
-                canonical = line.split(":", 1)[1].strip()
-            else:
-                importers.add(line)
-        shims[path.stem] = ShimSpec(canonical, frozenset(importers))
-    return shims
-
-
-def write_shim_baseline(shim_dir: Path, shim: str, spec: ShimSpec) -> None:
-    lines = [f"canonical: {spec.canonical}", *sorted(spec.importers)]
-    (shim_dir / f"{shim}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _referenced_modules(tree: ast.AST, pkg_parts: list[str]) -> set[str]:
-    """Dotted names a file imports or names in a string (e.g. a mock.patch target)."""
-    refs: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            refs.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            if node.level > 0:
-                trim = node.level - 1
-                if trim > len(pkg_parts):
-                    continue
-                base = ".".join(pkg_parts[: len(pkg_parts) - trim] + ([node.module] if node.module else []))
-            else:
-                base = node.module or ""
-            refs.add(base)
-            refs.update(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("arp."):
-            refs.add(node.value)
-    return refs
-
-
-def find_shim_users(backend_root: Path, shims: dict[str, ShimSpec]) -> dict[str, set[str]]:
-    """Map shim module -> importer ids (`arp.x.y`, `tests.test_z`) that reference it."""
-    users: dict[str, set[str]] = {shim: set() for shim in shims}
-    for top in SHIM_SCAN_DIRS:
-        top_dir = backend_root / top
-        if not top_dir.is_dir():
-            continue
-        for path in sorted(top_dir.rglob("*.py")):
-            rel = path.relative_to(backend_root).with_suffix("")
-            parts = list(rel.parts)
-            is_pkg = parts[-1] == "__init__"
-            if is_pkg:
-                parts = parts[:-1]
-            importer = ".".join(parts)
-            if importer in shims:
-                continue
-            pkg_parts = parts if is_pkg else parts[:-1]
-            refs = _referenced_modules(ast.parse(path.read_text(encoding="utf-8"), filename=str(path)), pkg_parts)
-            for shim in shims:
-                if any(ref == shim or ref.startswith(f"{shim}.") for ref in refs):
-                    users[shim].add(importer)
-    return users
-
-
-def check_shims(backend_root: Path, shim_dir: Path) -> tuple[list[str], list[str]]:
-    """Return (new shim imports, baseline entries that no longer import their shim)."""
-    shims = load_shims(shim_dir)
-    users = find_shim_users(backend_root, shims)
-    new_bad: list[str] = []
-    stale: list[str] = []
-    for shim, spec in sorted(shims.items()):
-        new_bad += [f"shim_import: {u} -> {shim} (use {spec.canonical})" for u in sorted(users[shim] - spec.importers)]
-        stale += [f"{shim}: {u}" for u in sorted(spec.importers - users[shim])]
-        shim_file = backend_root / Path(*shim.split("."))
-        if not shim_file.with_suffix(".py").exists() and not (shim_file / "__init__.py").exists():
-            stale.append(f"{shim}: shim module is gone, delete {shim_dir.name}/{shim}.txt")
-    return new_bad, stale
-
-
-def prune_shim_baselines(backend_root: Path, shim_dir: Path) -> int:
-    """Drop baseline entries that no longer import their shim. Never adds any."""
-    shims = load_shims(shim_dir)
-    users = find_shim_users(backend_root, shims)
-    pruned = 0
-    for shim, spec in shims.items():
-        kept = spec.importers & users[shim]
-        if kept != spec.importers:
-            pruned += len(spec.importers - kept)
-            write_shim_baseline(shim_dir, shim, ShimSpec(spec.canonical, frozenset(kept)))
-    return pruned
-
-
 def load_frozen(path: Path) -> dict[str, list[str]]:
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return {key: list(data.get(key, [])) for key in ("top_level_packages", "llm_client_modules")}
@@ -640,7 +526,7 @@ def load_frozen(path: Path) -> dict[str, list[str]]:
 def write_frozen(path: Path, frozen: dict[str, list[str]]) -> None:
     payload = {
         "_comment": (
-            "Two ratchets in .github/scripts/arch_guard.py, rules 5 and 6. top_level_packages: the modules and "
+            "Two ratchets in .github/scripts/arch_guard.py, rules 4 and 5. top_level_packages: the modules and "
             "packages directly under backend/arp/ (no new ones; new code goes under arp/domains/<x>/). "
             "llm_client_modules: the modules that call build_llm_client or build_verifier_llm_client "
             "outside the entrypoints and arp.runtime (a new caller takes the client as an argument). "
@@ -672,7 +558,7 @@ def llm_client_modules(package_root: Path) -> set[str]:
 
 
 def report_frozen(package_root: Path, frozen: dict[str, list[str]]) -> bool:
-    """Print the rule 5 and 6 findings; True if any of them fails the guard."""
+    """Print the rule 4 and 5 findings; True if any of them fails the guard."""
     rules = (
         (
             "top_level_packages",
@@ -902,7 +788,7 @@ def selftest() -> None:
         )
         args = [
             "--root", str(root), "--domain-baseline", str(baseline_path),
-            "--allowlist", str(base / "none.json"), "--shims", str(base / "no_shims"),
+            "--allowlist", str(base / "none.json"),
             "--frozen", str(frozen_path),
         ]
         assert main([*args, "--prune-domain-baseline"]) == 0
@@ -913,42 +799,7 @@ def selftest() -> None:
         assert new3 == ["arp.research.run -> arp.extraction.pipeline"] and not stale3, (new3, stale3)
         assert main([*args, "--strict"]) == 1
 
-    # 5. Shim imports: baseline users pass, new users (incl. patch strings) fail, stale entries show.
-    with tempfile.TemporaryDirectory() as d:
-        base = Path(d)
-        _write_tree(
-            base,
-            {
-                "arp/__init__.py": "",
-                "arp/core/__init__.py": "",
-                "arp/core/errors.py": "class AppError(Exception): pass\n",
-                "arp/errors.py": "from arp.core.errors import AppError\n",
-                "arp/old_user.py": "from arp.errors import AppError\n",
-                "arp/gone_user.py": "from arp.core.errors import AppError\n",
-                "arp/new_user.py": "from arp import errors\n",
-                "arp/sub/__init__.py": "",
-                "arp/sub/rel_user.py": "from ..errors import AppError\n",
-                "tests/test_x.py": "PATCH = 'arp.errors.AppError'\n",
-                "tests/test_ok.py": "import arp.core.errors\n",
-            },
-        )
-        shim_dir = base / "shims"
-        shim_dir.mkdir()
-        (shim_dir / "arp.errors.txt").write_text("canonical: arp.core.errors\narp.old_user\narp.gone_user\n", encoding="utf-8")
-        new_bad, stale = check_shims(base, shim_dir)
-        assert new_bad == [
-            "shim_import: arp.new_user -> arp.errors (use arp.core.errors)",
-            "shim_import: arp.sub.rel_user -> arp.errors (use arp.core.errors)",
-            "shim_import: tests.test_x -> arp.errors (use arp.core.errors)",
-        ], new_bad
-        assert stale == ["arp.errors: arp.gone_user"], stale
-        assert prune_shim_baselines(base, shim_dir) == 1
-        assert load_shims(shim_dir)["arp.errors"].importers == {"arp.old_user"}
-        (base / "arp" / "errors.py").unlink()
-        _, stale2 = check_shims(base, shim_dir)
-        assert stale2[-1] == "arp.errors: shim module is gone, delete shims/arp.errors.txt", stale2
-
-    # 6. Frozen top-level packages and LLM client builders: new ones fail, stale entries fail.
+    # 5. Frozen top-level packages and LLM client builders: new ones fail, stale entries fail.
     with tempfile.TemporaryDirectory() as d:
         base = Path(d)
         root = _write_tree(
@@ -1010,7 +861,7 @@ def report_domain_isolation(result: AnalysisResult, baseline: list[str]) -> bool
         failed = True
         print(
             "\nFAIL: legacy package(s) missing from LEGACY_DOMAINS in .github/scripts/arch_guard.py. "
-            "A new top-level package is not allowed (rule 5): put the code under arp/domains/<x>/. "
+            "A new top-level package is not allowed (rule 4): put the code under arp/domains/<x>/. "
             "Map it only if it is listed in .github/arch_frozen.json:"
         )
         for name in result.unmapped_packages:
@@ -1038,9 +889,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Enforce arp architecture DAG and prevent new import cycles.")
     parser.add_argument("--root", type=Path, default=DEFAULT_PACKAGE_ROOT, help="Path to backend/arp")
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST, help="Path to arch_allowlist.json")
-    parser.add_argument("--shims", type=Path, default=DEFAULT_SHIM_DIR, help="Directory of <shim>.txt baselines")
     parser.add_argument("--frozen", type=Path, default=DEFAULT_FROZEN, help="Path to arch_frozen.json")
-    parser.add_argument("--growth-base", help="Git ref whose baselines this branch may not grow (rule 7)")
+    parser.add_argument("--growth-base", help="Git ref whose baselines this branch may not grow (rule 6)")
     parser.add_argument("--allow-growth", action="store_true", help="Let the baselines grow (owner label in CI)")
     parser.add_argument("--strict", action="store_true", help="Ignore allowlist and fail on any violation")
     parser.add_argument("--update-allowlist", action="store_true", help="Write current violations to allowlist file")
@@ -1066,16 +916,13 @@ def main(argv: list[str] | None = None) -> int:
         write_domain_baseline(args.domain_baseline, kept)
         print(f"Pruned {args.domain_baseline}: {len(baseline) - len(kept)} removed, {len(kept)} left.")
         return 0
-    backend_root = args.root.parent
     if args.update_allowlist:
         write_allowlist(args.allowlist, result)
-        pruned = prune_shim_baselines(backend_root, args.shims)
         print(
             f"Updated {args.allowlist}: "
             f"{len(result.layer_violations)} layer violations, "
             f"{len(result.module_cycle_edges)} module cycle edges, "
-            f"{len(result.package_cycle_edges)} package cycle edges. "
-            f"Pruned {pruned} shim baseline entries."
+            f"{len(result.package_cycle_edges)} package cycle edges."
         )
         return 0
 
@@ -1099,16 +946,6 @@ def main(argv: list[str] | None = None) -> int:
             f"Progress: {total_resolved} allowlisted violation(s) have been fixed! "
             "Run `python3 .github/scripts/arch_guard.py --update-allowlist` to shrink the baseline."
         )
-
-    shim_bad, shim_stale = check_shims(backend_root, args.shims)
-    if shim_bad:
-        new_bad["shim_imports"] = shim_bad
-    if shim_stale:
-        print(f"\nShim baseline has {len(shim_stale)} stale entry(ies); run with --update-allowlist to prune:")
-        for item in shim_stale:
-            print(f"  {item}")
-        if args.strict:
-            new_bad["stale_shim_baseline"] = shim_stale
 
     domain_failed = report_domain_isolation(result, load_domain_baseline(args.domain_baseline))
     domain_failed |= report_frozen(args.root, load_frozen(args.frozen))

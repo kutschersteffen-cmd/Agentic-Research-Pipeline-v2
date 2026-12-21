@@ -397,8 +397,8 @@ def test_alembic_0003_tightens_a_nullable_is_restricted(pg):
     from alembic import command
     from sqlalchemy import text
 
+    from arp.db.engine import get_engine
     from arp.db.migrations import alembic_config, upgrade_head
-    from arp.db.postgres import get_engine
 
     with get_engine(pg).begin() as conn:
         conn.execute(text("ALTER TABLE companies DROP COLUMN is_restricted"))

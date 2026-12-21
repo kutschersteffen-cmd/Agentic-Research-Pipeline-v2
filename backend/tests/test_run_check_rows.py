@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from arp.db.runs import RunStore
 from arp.schemas.common import RunManifest
-from arp.storage.run_store import RunStore
 
 
 def _row(**o):

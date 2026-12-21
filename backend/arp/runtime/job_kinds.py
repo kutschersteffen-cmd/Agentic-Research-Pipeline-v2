@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from arp.argus.run_review import review_after_run
 from arp.config import get_settings
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, register_kind, restore_settings
 from arp.orchestration.resume import execute_stored_run, resume_run
@@ -19,7 +20,6 @@ from arp.runtime import job_handlers
 from arp.runtime.job_handlers import registry_for as _registry
 from arp.runtime.job_handlers import run_store_for as _run_store
 from arp.schemas.common import JobStatus
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

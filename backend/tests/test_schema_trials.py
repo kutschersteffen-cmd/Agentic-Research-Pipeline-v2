@@ -17,13 +17,13 @@ from arp.core.errors import ClientInputError
 from arp.db import models as m
 from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.extraction.schema_trials import _filed_under
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, DocumentRouting, FieldDataType, FieldDefinition
-from arp.storage.run_store import RunStore
 
 ROLE = {"role": "analyst"}
 

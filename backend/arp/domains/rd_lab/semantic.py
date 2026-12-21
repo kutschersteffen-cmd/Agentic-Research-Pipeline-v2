@@ -23,6 +23,7 @@ from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import company_for, company_for_ref, lookup
 from arp.db.company_data import relations_at
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab.drivers_impact import read_driver_impact
 from arp.domains.rd_lab.ontology_context import company_context, node_context
@@ -66,7 +67,6 @@ from arp.research.exposure_layers import LayerSettingsError, load_run_layers, ru
 from arp.research.value_chain.model import NotBuilt, UnknownNode, load_value_chain
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 from arp.themes.research import ResearchRecord, ResearchStore

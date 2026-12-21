@@ -8,13 +8,13 @@ from arp.api.deps import get_edgar_source, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.discovery.identity_pipeline import create_identity_run, enriched_universe
 from arp.discovery.site_finder import WebSearchClient
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.llm.factory import batch_settings
 from arp.runtime.schedulers import get_web_search_client
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/identity", tags=["identity"])
 

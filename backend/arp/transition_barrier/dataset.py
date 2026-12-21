@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from arp.config import get_settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.schemas.transition_barrier import (
     BarrierScore,
@@ -8,7 +9,6 @@ from arp.schemas.transition_barrier import (
     Region,
     RegistrySource,
 )
-from arp.storage.run_store import RunStore
 from arp.transition_data.data_files import (  # noqa: F401
     check_rule_book,
     data_dir,

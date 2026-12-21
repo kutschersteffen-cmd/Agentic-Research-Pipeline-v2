@@ -1,8 +1,8 @@
 import pytest
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
+from arp.db.runs import RunStore
 from arp.storage.portfolio_store import PortfolioStore
-from arp.storage.run_store import RunStore
 
 
 @pytest.mark.parametrize("value", ["AAPL", "co_1", "run_ab12cd34ef56", "2026-01-01", "climate_evic_eur_m", "a"])

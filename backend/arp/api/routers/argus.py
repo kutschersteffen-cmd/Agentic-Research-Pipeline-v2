@@ -49,6 +49,7 @@ from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
 from arp.db import models as db_models
 from arp.db.fields import FieldVersionError, SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run
@@ -74,7 +75,6 @@ from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file
 from arp.universe_workbench.availability import availability

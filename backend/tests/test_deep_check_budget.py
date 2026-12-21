@@ -5,6 +5,7 @@ import json
 import pytest
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.match_graph import match_company_activity
@@ -20,7 +21,6 @@ from arp.schemas.thematic import (
     MatchVerdict,
     ThemeDefinition,
 )
-from arp.storage.run_store import RunStore
 from tests.taxonomy_schema_helpers import registered_schema
 
 pytestmark = pytest.mark.usefixtures("pg")  # evidence reads the stored document index

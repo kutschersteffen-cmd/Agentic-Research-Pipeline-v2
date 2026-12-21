@@ -2,10 +2,10 @@
 import pytest
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.reporting.adapters import load_run_datasets
 from arp.schemas.common import RunManifest
 from arp.schemas.reporting import RunRef
-from arp.storage.run_store import RunStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # the CLI/app and RunStore need Postgres
 
