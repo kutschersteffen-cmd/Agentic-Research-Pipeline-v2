@@ -193,8 +193,11 @@ def test_brief_drops_zero_counts_and_lists_notable(client, pg):
     assert "**0** stewardship engagements" not in text
     assert [r["issuer"] for r in body["rows"]] == [f"Issuer {i}" for i in (4, 3, 2, 1, 0)]
     assert body["rows"][0]["vs_management"] == "Against" and body["rows"][0]["date"].startswith("2025-05")
+    assert "0 policy overrides" not in text
     named = client.post("/api/semantic/query/stewardship-brief", json={"companies": ["Issuer 2"]}).json()
     assert named["summary"]["votes_total"] == 1
+    none = client.post("/api/semantic/query/stewardship-brief", json={"companies": ["Zzyzx"]}).json()
+    assert none["provenance"]["warnings"] == ['No votes found for "Zzyzx".'] and none["summary"]["active_engagements"] == 0
 
 
 def test_router_sends_vote_questions_to_the_model_and_names_today():
