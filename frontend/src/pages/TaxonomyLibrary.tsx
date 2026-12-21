@@ -51,16 +51,17 @@ const SUB_TABS = [
 interface Props {
   /** `#/taxonomy/catalog` shows the theme catalog. */
   catalog?: boolean;
-  /** `#/taxonomy/new` shows the New taxonomy tab. */
-  creating?: boolean;
-  /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6). */
+  /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6).
+   * The New taxonomy tab is `#/taxonomy/draft`, because `#/taxonomy/new` redirects to New theme (spec workbench-shell 3.5). */
   tab?: string;
 }
 
 const themeUrl = (id: string) => `#/taxonomy/theme/${encodeURIComponent(id)}`;
 
-export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Props = {}) {
-  const routedTab = SUB_TABS.find((t) => t.id === tab)?.id ?? (catalog ? "catalog" : creating ? "new" : null);
+const tabAddress = (id: string) => (id === "new" ? "draft" : id);
+
+export function TaxonomyLibrary({ catalog = false, tab }: Props = {}) {
+  const routedTab = SUB_TABS.find((t) => tabAddress(t.id) === tab)?.id ?? (catalog ? "catalog" : null);
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(routedTab ?? "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Prop
 
   function chooseTab(id: (typeof SUB_TABS)[number]["id"]) {
     setSub(id);
-    window.location.hash = `#/taxonomy/${id}`;
+    window.location.hash = `#/taxonomy/${tabAddress(id)}`;
   }
 
   return (

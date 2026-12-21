@@ -177,10 +177,10 @@ function menuItem(name: string | RegExp) {
 }
 const pick = (name: string | RegExp) => fireEvent.click(menuItem(name));
 
-function renderWorkbench() {
+function renderWorkbench(entry = "/rdLab") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={["/rdLab"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={qc}>
         <PanelHost>
           <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
@@ -395,6 +395,36 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("takes the screen and the step from the address (spec workbench-shell, AC-21, AC-22)", async () => {
+    renderWorkbench("/rdLab/builder/2");
+    expect(await screen.findByRole("heading", { name: "2. ThemeGraph", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    expect(await screen.findByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/research/4");
+    expect(await screen.findByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/review");
+    expect(await screen.findByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
+  });
+
+  it("the command palette goes to a screen and a step by their addresses (AC-21)", async () => {
+    renderWorkbench();
+    const go = async (command: string, heading: RegExp | string) => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Jump to/ }));
+      fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: command } });
+      fireEvent.click(screen.getByRole("button", { name: command }));
+      expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
+    };
+    await go("Builder Step 3: Issuer Scope & Filings", "3. Issuer Scope & Filings");
+    await go("Builder Step 4: Analytics & Ratify", "4. Analytics & Ratify");
+    await go("Research Step 1: Select Questions", "1. Select Questions");
+    await go("Research Step 4: Findings & Evidence", "4. Findings & Evidence");
+    await go("Operations: Glasbox Batch", "Glasbox Batch");
+    await go("Operations: Review & Overrides", "Review & Overrides");
+    await go("Go to Themes & Radar", "Themes & Radar");
+  });
 
   it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
     renderWorkbench();

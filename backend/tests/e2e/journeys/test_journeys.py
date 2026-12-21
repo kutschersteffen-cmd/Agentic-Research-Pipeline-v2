@@ -9,10 +9,8 @@ import re
 import time
 from pathlib import Path
 
-import httpx
-
 from arp.config import Settings
-from tests.e2e.journeys.harness import API, HOLDINGS_TOKEN, RUN, TOKEN, api
+from tests.e2e.journeys.harness import HOLDINGS_TOKEN, RUN, api
 
 
 def _row(loc) -> str:
@@ -257,7 +255,7 @@ def test_themelab(walk, tmp_path):
 
 
 def test_design_studio_whatif(walk):
-    """Try on a company -> What-If -> the report download has content; a custom indicator survives a reload (F4-08, F4-09)."""
+    """Try on a company -> What-If -> the report download has content (F4-08). Custom indicators were removed in H6 (OP-12), so there is no step for them."""
     w = walk("design-studio-whatif")
     page = w.page
 
@@ -290,23 +288,6 @@ def test_design_studio_whatif(walk):
         size = Path(download.path()).stat().st_size
         assert size > 200, f"{download.suggested_filename} is {size} bytes"
         return f"{download.suggested_filename} {size} bytes"
-
-    @w.step("add a custom indicator in the Reference Library, reload", fresh=True)
-    def _():
-        w.go("#/transition/reference")
-        page.get_by_role("tab", name=re.compile("Indicator Bank")).first.click()
-        page.wait_for_timeout(1200)
-        controls = page.get_by_role("button", name=re.compile("custom|add indicator|new indicator", re.I)).count()
-        assert controls, "the Indicator Bank has no control to add a custom indicator"
-        # The control's form differs by build; the stored state is what matters: add through the API, reload, read back.
-        status = httpx.post(f"{API}/api/design-studio/reference-library/custom-indicators", headers={"Authorization": f"Bearer {TOKEN}"}, json={
-            "code": "J-1", "key": "journey_capex_share", "name": "Journey capex share", "type": "percentage", "unit": "%",
-            "passOp": ">=", "passValue": 30}).status_code
-        assert status < 300, f"POST custom-indicators answered {status}"
-        w.reload()
-        keys = [i["key"] for i in api("/api/design-studio/reference-library/custom-indicators").get("indicators", [])]
-        assert "journey_capex_share" in keys, f"not stored after the reload: {keys}"
-        return "stored"
 
     w.finish()
 
@@ -473,7 +454,9 @@ def _start_and_finish_run(w):
     @w.step("start the run from the panel")
     def _():
         if not page.locator("aside.ctx-panel").count():
-            page.get_by_role("button", name="Panel").first.click()
+            rail = page.get_by_role("button", name="Panel").first
+            # a phone's bar has no Panel button: the Check page's own button opens the settings panel
+            (rail if rail.is_visible() else page.get_by_role("button", name="Show the settings")).click()
         start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()

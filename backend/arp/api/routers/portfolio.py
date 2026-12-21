@@ -255,6 +255,12 @@ def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) 
             if hides_weights(a) else a for a in alerts]
 
 
+def _require_grant_for_holdings_rule(rule: AlertRule | None, principal: Principal) -> None:
+    """A weight-limit rule is the holdings readers' to change, close or remove (a rule that is gone has no type to check)."""
+    if rule is not None and rule.rule_type in HOLDINGS_RULE_TYPES and "holdings_reader" not in principal.roles:
+        raise HTTPException(403, "Requires role 'holdings_reader'")
+
+
 @router.post("/monitoring/rules", response_model=AlertRule)
 def create_monitoring_rule(
     rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
@@ -270,10 +276,14 @@ def create_monitoring_rule(
 
 
 @router.delete("/monitoring/rules/{rule_id}", status_code=204)
-def delete_monitoring_rule(rule_id: str, store: PortfolioStore = Depends(get_portfolio_store)) -> None:
+def delete_monitoring_rule(
+    rule_id: str, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> None:
     """Removes the rule only. Its alerts stay in the log, so they have to be closed first."""
-    if store.get_rule(rule_id) is None:
+    rule = store.get_rule(rule_id)
+    if rule is None:
         raise HTTPException(404, f"Unknown rule {rule_id}")
+    _require_grant_for_holdings_rule(rule, principal)
     live = len(monitoring_evaluator.live_alerts_of_rule(store, rule_id))
     if live:
         raise HTTPException(409, f"Rule has {live} live alerts: clear them first.")
@@ -293,6 +303,7 @@ def clear_monitoring_rule_alerts(
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Closes every live alert of one rule in one human decision. The rule need not exist any more."""
+    _require_grant_for_holdings_rule(store.get_rule(rule_id), principal)
     transition = AlertTransition(status=AlertStatus(req.status), decided_by=principal.name, reason=req.reason)
     return {"cleared": monitoring_evaluator.clear_rule_alerts(store, rule_id, transition)}
 

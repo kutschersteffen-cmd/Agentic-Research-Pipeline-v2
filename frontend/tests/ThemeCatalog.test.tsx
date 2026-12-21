@@ -264,7 +264,13 @@ describe("catalog states and tabs", () => {
     expect(window.location.hash).toBe("#/taxonomy/compare");
     expect(screen.queryByText("Theme candidates")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
-    expect(window.location.hash).toBe("#/taxonomy/new");
+    expect(window.location.hash).toBe("#/taxonomy/draft"); // #/taxonomy/new is New theme
+  });
+
+  it("#/taxonomy/draft opens the New taxonomy tab", async () => {
+    window.location.hash = "#/taxonomy/draft";
+    render(<QueryClientProvider client={createQueryClient()}><TaxonomyLibrary tab="draft" /></QueryClientProvider>);
+    expect(await screen.findByRole("button", { name: "Draft & save taxonomy" })).toBeTruthy();
   });
 
   it("leaving the catalog address (Back) returns to the Library tab", async () => {

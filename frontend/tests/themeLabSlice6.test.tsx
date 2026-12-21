@@ -111,7 +111,7 @@ describe("New theme, Describe (AC-53)", () => {
   it("starts a new draft, a promoted candidate or a copy, and opens the draft at its activities", async () => {
     const create = vi.spyOn(api, "createTaxonomy").mockResolvedValue({ taxonomy_id: "t9" } as never);
     wrap(<ThemeNew />);
-    expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["New", "Promote a candidate", "Copy a theme"]);
+    expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["New", "Promote candidate", "Copy existing"]);
     const next = () => screen.getByRole("button", { name: /Create|Start|Draft/i }) as HTMLButtonElement;
     expect(next().disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox", { name: /Name/i }), { target: { value: "Wind" } });
@@ -222,7 +222,7 @@ describe("New theme, the other two starts (AC-53)", () => {
     withCandidate();
     const promote = vi.spyOn(api, "promoteEmergingThemeCandidate").mockResolvedValue({ promoted_to_taxonomy_id: "t7" } as never);
     wrap(<ThemeNew />);
-    fireEvent.click(screen.getByRole("radio", { name: "Promote a candidate" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Promote candidate" }));
     const select = await screen.findByLabelText("Candidate");
     await waitFor(() => expect(within(select).getByRole("option", { name: "Offshore" })).toBeTruthy());
     fireEvent.change(select, { target: { value: "rr/tt" } });
@@ -235,7 +235,7 @@ describe("New theme, the other two starts (AC-53)", () => {
     withCandidate();
     vi.spyOn(api, "promoteEmergingThemeCandidate").mockResolvedValue({} as never);
     wrap(<ThemeNew />);
-    fireEvent.click(screen.getByRole("radio", { name: "Promote a candidate" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Promote candidate" }));
     const select = await screen.findByLabelText("Candidate");
     await waitFor(() => expect(within(select).getByRole("option", { name: "Offshore" })).toBeTruthy());
     fireEvent.change(select, { target: { value: "rr/tt" } });
@@ -246,7 +246,7 @@ describe("New theme, the other two starts (AC-53)", () => {
   it("copies a theme under a new name", async () => {
     const create = vi.spyOn(api, "createTaxonomy").mockResolvedValue({ taxonomy_id: "t8" } as never);
     wrap(<ThemeNew />);
-    fireEvent.click(screen.getByRole("radio", { name: "Copy a theme" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Copy existing" }));
     const select = await screen.findByLabelText("Theme to copy");
     await waitFor(() => expect(within(select).getAllByRole("option").length).toBeGreaterThan(1));
     fireEvent.change(select, { target: { value: "t2" } });
