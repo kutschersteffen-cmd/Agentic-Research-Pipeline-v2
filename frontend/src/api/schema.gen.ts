@@ -1104,6 +1104,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/workbench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Dry Run
+         * @description Two trial runs, the project as it is (A) and with the candidate's changes (B), on 3 to 5 of its companies.
+         */
+        post: operations["start_dry_run_api_argus_projects__project_id__workbench_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/workbench/{workbench_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dry Run */
+        get: operations["get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt
+         * @description Variant B becomes the project's settings, review rules and rules version.
+         */
+        post: operations["adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/runs": {
         parameters: {
             query?: never;
@@ -12433,6 +12490,14 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** AdoptRequest */
+        AdoptRequest: {
+            /**
+             * Variant
+             * @constant
+             */
+            variant: "B";
+        };
         /** AgentAsk */
         AgentAsk: {
             /** Asked By */
@@ -18055,6 +18120,15 @@ export interface components {
             /** Share */
             share: number;
         };
+        /** DryRunRequest */
+        DryRunRequest: {
+            /**
+             * Companies
+             * @description Registry company ids of the project's universe.
+             */
+            companies: string[];
+            variant: components["schemas"]["Variant"];
+        };
         /** DuplicateDashboardIn */
         DuplicateDashboardIn: {
             /** Name */
@@ -19011,6 +19085,21 @@ export interface components {
             valid_to: string | null;
             /** Value */
             value: unknown;
+        };
+        /**
+         * FieldChange
+         * @description What the rules save may change on one field. A key that is null keeps the field's value; the given keys of
+         *     `check_config` are merged over the stored ones, and a null inside it clears that key.
+         */
+        FieldChange: {
+            /** Auto Accept Min */
+            auto_accept_min?: number | null;
+            /** Check Config */
+            check_config?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rules */
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[] | null;
         };
         /**
          * FieldDataType
@@ -26651,6 +26740,13 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RulesBody */
+        RulesBody: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldChange"];
+            };
+        };
         /** RunCompanyProgress */
         RunCompanyProgress: {
             /** Company Id */
@@ -30888,6 +30984,16 @@ export interface components {
          * @enum {string}
          */
         ValueState: "found" | "zero" | "not_found" | "not_applicable";
+        /**
+         * Variant
+         * @description What the candidate changes. `settings` keys are merged over the project's, `review` replaces them, `rules` is the
+         *     body of the rules save.
+         */
+        Variant: {
+            review?: components["schemas"]["ReviewRules"] | null;
+            rules?: components["schemas"]["RulesBody"] | null;
+            settings?: components["schemas"]["ProfileOverrides"] | null;
+        };
         /** VerifyCommitmentRequest */
         VerifyCommitmentRequest: {
             /** Commitment Id */
@@ -33842,6 +33948,113 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CopySchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_dry_run_api_argus_projects__project_id__workbench_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workbench_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workbench_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptRequest"];
             };
         };
         responses: {

@@ -22,6 +22,7 @@ break: it is not a proof.
 | `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
 | `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
+| `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
 
 ## Run
 
