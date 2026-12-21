@@ -18,8 +18,8 @@ from arp.db.companies import universe_keys
 from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
-from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects import calibration, rules, store
+from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
