@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
@@ -183,5 +183,32 @@ describe("Agent SSE Streaming (frontend)", () => {
       await captured!.ask("What is our stance?");
     });
     expect(postSpy).toHaveBeenCalledWith(expect.objectContaining({ thinking_level: "minimal" }));
+  });
+  it("reads the stored turn when a code turn's stream ends after the job was queued but before its answer", async () => {  // AC-17b
+    const queued = `event: status\ndata: ${JSON.stringify({ stage: "queued", label: "Running analysis…", turn_id: "t-job-1" })}\n\n`;
+    const stored = { turn_id: "t-job-1", thread_id: "t-job-1", route: "code", status: "running", question: "Q", result: null };
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(queued, { status: 200, headers: { "Content-Type": "text/event-stream" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(stored), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const result = await api.streamAgentTurn({ question: "Q", context: { workspace: "home" } });
+    expect(result).toMatchObject({ turn_id: "t-job-1", status: "running" });
+  });
+
+  it("polls a running code turn of an opened chat until its job has written the answer", async () => {  // AC-17
+    const turn = { turn_id: "t-job-2", thread_id: "th-2", route: "code", status: "running", question: "Q", result: null } as unknown as AgentTurn;
+    vi.spyOn(api, "getTurnThread").mockResolvedValue([turn]);
+    const get = vi.spyOn(api, "getAgentTurn").mockResolvedValue({ ...turn, status: "done", result: { answer_text: "42" } } as AgentTurn);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let captured: AskChatState | null = null;
+    function Harness() {
+      captured = useAskChat(true, "#/home", "Home", vi.fn());
+      return <p>{captured.turns.map((t) => t.status).join(",")}</p>;
+    }
+    render(<QueryClientProvider client={qc}><Harness /></QueryClientProvider>);
+    await act(async () => {
+      await captured!.openThread("th-2");
+    });
+    await waitFor(() => expect(captured!.turns[0].status).toBe("done"));
+    expect(get).toHaveBeenCalledWith("t-job-2");
   });
 });

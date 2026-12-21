@@ -37,6 +37,7 @@ from tests.transition_barrier_helpers import (
     fetch_stub,
     fixture_pdf,
     pdf_with,
+    run_derivations,
 )
 
 pytestmark = pytest.mark.usefixtures("pg")
@@ -271,9 +272,10 @@ def test_llm_build_failure_fails_the_run(client, monkeypatch):
 
     monkeypatch.setattr(derivation, "_llms", boom)
     r = as_user(client, A_ANALYST).post("/api/transition-barrier/derive", json={"cells": [{"code": "STL-R1", "region": "European Union"}]})
-    assert r.status_code >= 500
+    assert r.status_code == 200
+    run_derivations()  # the job fails, and fails the run
     [m] = app.dependency_overrides[get_run_store]().list_runs(RUN_TYPE)
-    assert (m.status.value, m.error) == ("failed", "no API key")
+    assert (m.status.value, m.error) == ("failed", "NotConfigured: no API key")
 
 
 def test_changed_document_voids_choice(client, monkeypatch):  # Review Focus 2
@@ -283,6 +285,7 @@ def test_changed_document_voids_choice(client, monkeypatch):  # Review Focus 2
     chosen = value(latest(client), "price")["id"]
     r = as_user(client, A_ANALYST).post(f"{CELL}/choices", json={"fact": "price", "value_id": chosen, "reason": "newer data"})
     assert r.status_code == 201, r.text
+    run_derivations()
     assert latest(client)["rating"] == "H"
     history = as_user(client, A_ANALYST).get(CELL).json()["history"]
     assert [h["value"] for h in history if h["kind"] == "choice"] == [f"72 USD/tCO2, {D1}"]

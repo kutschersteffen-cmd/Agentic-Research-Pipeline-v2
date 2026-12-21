@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { RunManifest } from "../types";
 
@@ -79,4 +79,22 @@ export function holdBeat(key: string, ms: number, tick: () => Promise<unknown>):
       beats.delete(key);
     }
   };
+}
+
+/** How a run a page started ended: `null` for no run, "working" while it is pending or running, "finished", or the
+ * error of a run that failed or was cancelled. Polls `GET /api/runs/{id}` until it is over, then calls `onSettled`. */
+export type RunOutcome = "working" | "finished" | { error: string };
+
+export function useRunOutcome(runId: string | null, onSettled?: () => void): RunOutcome | null {
+  const [settled, setSettled] = useState<{ runId: string; outcome: RunOutcome } | null>(null);
+  const done = settled !== null && settled.runId === runId ? settled.outcome : null;
+  usePoll(async () => {
+    if (!runId) return;
+    const manifest = (await api.getRun(runId)) as RunManifest;
+    if (manifest.status === "running" || manifest.status === "pending") return;
+    const failed = manifest.status === "failed" || manifest.status === "cancelled";
+    setSettled({ runId, outcome: failed ? { error: manifest.error ?? `the run ${manifest.status}` } : "finished" });
+    onSettled?.();
+  }, 2000, runId !== null && done === null);
+  return runId === null ? null : (done ?? "working");
 }

@@ -12,8 +12,12 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import PurePath
 
+from arp.agent import router as agent_turns
+from arp.agent import turn_run
+from arp.agent.explorations import ExplorationStore
 from arp.agent.presentation.gather import PresentationIn, gather
 from arp.agent.presentation.sources import load_source
+from arp.agent.skills import Skill, skills
 from arp.agents.calibration_agent import execute_calibration_run
 from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
 from arp.argus.profiles import ProfileSettings
@@ -24,6 +28,7 @@ from arp.argus_bench.profile_test import INTERRUPTED as PROFILE_TEST_INTERRUPTED
 from arp.argus_bench.profile_test import ProfileTestStore, run_profile_test
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
@@ -34,7 +39,10 @@ from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.orchestration.plan_planner import PlanRejected, check_sources, current_planner_context, draft_plan
+from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.resume import NotResumable
+from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.refine.agent import run_turn
@@ -65,6 +73,7 @@ from arp.themes.research import (
     read_sources,
     write_note,
 )
+from arp.transition_barrier.derivation import run_derivation
 from arp.transition_barrier.refresh.pipeline import execute_refresh_run
 
 logger = logging.getLogger(__name__)
@@ -308,6 +317,10 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
     await execute_refresh_run(params["_run_id"], settings=settings, run_store=run_store)
 
 
+async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await run_derivation(run_store, params["_run_id"], settings)
+
+
 risk_theme_run = handler(_risk_theme)
 taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
@@ -318,6 +331,7 @@ authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
 emerging_themes_run = handler(_emerging_themes)
 transition_refresh_run = handler(_transition_refresh)
+barrier_derivation = handler(_barrier_derivation)
 
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own
@@ -380,6 +394,59 @@ def plan_run_gave_up(params: dict, error: str) -> None:
     store = plan_worker.plan_store()
     if store.claim(params["plan_id"], {"running", "awaiting_review"}, "failed"):
         store.set_status(params["plan_id"], "failed", error=error)
+
+
+def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
+    if skill is None:
+        return []
+    return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
+
+
+async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skill: Skill | None) -> dict:
+    """Drafts a plan; with a skill, the planner sees its instructions and a step the skill does not list is an error."""
+    context = await asyncio.to_thread(current_planner_context)
+    if skill:
+        context += skill.prompt_block()
+    try:
+        plan_id = await draft_plan(question, llm, store, context,
+                                   check=lambda steps: [*check_sources(steps), *_steps_outside_skill(steps, skill)])
+    except PlanRejected as exc:
+        return agent_turns.failed(str(exc))
+    except NotConfigured:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a model error is a failed turn
+        return agent_turns.failed(f"the planner model failed: {exc}")
+    return {"status": "draft", "plan_id": plan_id}
+
+
+async def agent_turn(params: dict) -> None:
+    """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
+    A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
+    try:
+        settings = restore_settings(params["settings"])
+        principal = Principal.model_validate(params["principal"])
+        skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        dsn = require_dsn(settings)
+        try:
+            if params["route"] == "code":
+                outcome = await turn_run.run_code(params["question"], ExplorationStore(dsn), settings, principal,
+                                                  max_turns=params["max_turns"], skill=skill)
+            else:
+                outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
+        except NotConfigured as exc:
+            outcome = agent_turns.failed(str(exc))
+        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+    except Exception as exc:
+        agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
+        raise
+
+
+def agent_turn_gave_up(params: dict, error: str) -> None:
+    agent_turns.fail_running(require_dsn(get_settings()), params["turn_id"])
+
+
+def sweep_agent_turns(dsn: str) -> int:
+    return agent_turns.sweep(dsn)
 
 
 async def desk_upload(params: dict) -> None:

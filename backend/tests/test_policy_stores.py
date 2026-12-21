@@ -127,9 +127,9 @@ def test_import_files_copies_once_keeps_who_and_when_and_leaves_the_files(pg, tm
 
     first = run()
     assert first.exit_code == 0, repr(first.exception)
-    assert first.output.strip().splitlines()[-1] == "imported versions=2 activations=2 drafts=2 house=1"  # AC-35
+    assert first.output.strip().splitlines()[-1] == "imported versions=2 activations=2 drafts=2 house=1 selection=0"  # AC-35
     second = run()
-    assert second.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=0 house=0"  # AC-36
+    assert second.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=0 house=0 selection=0"  # AC-36
     store = PolicyStore(pg)
     assert [(m["created_by"], m["created_at"]) for m in store.versions(POLICY)[1:]] == [("Alice", "2026-12-01T09:00:00+00:00"), ("Bob", "2026-12-02T09:00:00+00:00")]
     assert store.activations(POLICY) == [{"version": 1, "approved_by": "Bob", "approved_at": "2026-12-03T09:00:00+00:00"}, {"version": 2, "approved_by": "Carol", "approved_at": "2026-12-04T09:00:00+00:00"}]
@@ -146,7 +146,7 @@ def test_import_skips_a_policy_that_already_has_rows_and_reports_it(pg, tmp_path
     done = CliRunner().invoke(stewardship_app, ["import-files", "--streams-dir", str(tmp_path)])
     assert done.exit_code == 0, repr(done.exception)
     assert f"skipped policy {POLICY}: already in Postgres, not imported" in done.output and "skipped policy no_such_policy: unknown policy" in done.output
-    assert done.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=2 house=1"
+    assert done.output.strip().splitlines()[-1] == "imported versions=0 activations=0 drafts=2 house=1 selection=0"
     assert [m["version"] for m in store.versions(POLICY)] == [0, v] and store.activations(POLICY) == [
         {"version": v, "approved_by": "Erin", "approved_at": store.activations(POLICY)[0]["approved_at"]}
     ]
@@ -164,7 +164,7 @@ def test_the_downgrade_drops_both_policy_tables(pg):  # AC-86
     with fresh_database(pg) as dsn:
         upgrade_head(dsn)
         head = current_revision(dsn)
-        command.downgrade(alembic_config(dsn), "0032_evidence_reindex")  # below 0033_stw_policy_versions, whatever sits on top of it
+        command.downgrade(alembic_config(dsn), "0032_evidence_reindex")  # the revision before slice 2, whatever lies on top of it
         assert current_revision(dsn) == "0032_evidence_reindex"
         with create_engine(dsn).connect() as conn:
             for table in ("stw_policy_versions", "stw_policy_activations"):

@@ -100,14 +100,20 @@ async def _fetch_and_extract(cells: list[tuple[str, str]], run_id: str, settings
 
 
 def execute_derivation_run(run_store: RunStore, run_id: str, settings: Settings, *, today: date | None = None) -> None:
-    """Fetches the sources (refresh on), extracts what isn't stored yet, then derives each cell in code."""
+    """`run_derivation` for a caller with no event loop (the CLI)."""
+    asyncio.run(run_derivation(run_store, run_id, settings, today=today))
+
+
+async def run_derivation(run_store: RunStore, run_id: str, settings: Settings, *, today: date | None = None) -> None:
+    """Fetches the sources (refresh on), extracts what isn't stored yet, then derives each cell in code. The kind
+    `barrier_derivation` runs it in `arp worker run`."""
     jobs = JobManager(run_store)
     today = today or clock.today()
     version = load_rule_book(data_dir())[0].version
     book = Ratings(run_store)  # the run's own items are undecided, so no cell's rating changes during it
     try:
         cells = [(c["code"], c["region"]) for c in run_store.load_manifest(run_id).params["cells"]]
-        fetched = asyncio.run(_fetch_and_extract(cells, run_id, settings, today))
+        fetched = await _fetch_and_extract(cells, run_id, settings, today)
         for code, region in cells:
             rules, registry = cell_rules(code, region)
             notes = [n for s in registry for n in fetched.get(s.key, [])] if settings.transition_barrier_refresh_enabled else [NOT_FETCHED]
@@ -120,7 +126,7 @@ def execute_derivation_run(run_store: RunStore, run_id: str, settings: Settings,
             payload = _payload(result, book.cell(code, region).rating.value, key)
             queue_for_review(run_store, run_id, key, {"code": code, "region": region, **payload})
             jobs.record_progress(run_id, completed_delta=1, review_delta=1)
-    except Exception as exc:
+    except Exception as exc:  # the CLI runs this without a job: the run must say why it failed (a job handler overwrites it)
         jobs.finish_run(run_id, error=str(exc))
         raise
     jobs.finish_run(run_id)

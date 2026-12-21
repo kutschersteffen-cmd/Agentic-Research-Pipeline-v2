@@ -374,7 +374,8 @@ export interface paths {
         /**
          * Post Agent Turn
          * @description Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
-         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.
+         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code
+         *     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.
          */
         post: operations["post_agent_turn_api_agent_turns_post"];
         delete?: never;
@@ -10405,6 +10406,7 @@ export interface paths {
         /**
          * Add Choice
          * @description For a conflict, the analyst picks which value counts, with a written reason; the cell is derived again with it.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["add_choice_api_transition_barrier_cells__code___region__choices_post"];
         delete?: never;
@@ -10487,7 +10489,7 @@ export interface paths {
         /**
          * Start Derivation
          * @description Derive the cells: fetch their sources (refresh on), extract the facts not yet stored, then rate in code.
-         *     The run has finished when this answers.
+         *     The answer comes at once with the run's id; the run is a job, so read `GET /api/runs/{id}` until it is not running.
          */
         post: operations["start_derivation_api_transition_barrier_derive_post"];
         delete?: never;
@@ -22056,6 +22058,32 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * NotableVote
+         * @description One item voted against management, as `VoteSummary.notable` lists it.
+         */
+        NotableVote: {
+            /**
+             * Categories
+             * @default []
+             */
+            categories: string[];
+            /** Description */
+            description?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Management Recommendation */
+            management_recommendation?: string | null;
+            /** Meeting Date */
+            meeting_date?: string | null;
+            /**
+             * Override
+             * @default false
+             */
+            override: boolean;
+            /** Vote */
+            vote?: string | null;
+        };
         /** Note */
         Note: {
             /** At */
@@ -24424,12 +24452,11 @@ export interface components {
              */
             rows: components["schemas"]["VoteRow"][];
             /**
-             * Scope
-             * @default {}
+             * @default {
+             *       "companies": []
+             *     }
              */
-            scope: {
-                [key: string]: unknown;
-            };
+            scope: components["schemas"]["VoteScope"];
             summary: components["schemas"]["VoteSummary"];
             /** Total Matching */
             total_matching: number;
@@ -27136,7 +27163,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Web-search syntax: quotes, OR, -word.
+             * @description Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.
              */
             query: string;
         };
@@ -27144,6 +27171,12 @@ export interface components {
         SearchSectionsResponse: {
             /** Hits */
             hits: components["schemas"]["SectionHit"][];
+            /**
+             * Match
+             * @description `all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.
+             * @enum {string}
+             */
+            match: "all" | "any" | "syntax";
             /**
              * Unmapped Ids
              * @description Requested company ids that name no company; they match nothing.
@@ -27166,7 +27199,10 @@ export interface components {
             heading_path: string[];
             /** Page */
             page: number;
-            /** Rank */
+            /**
+             * Rank
+             * @description `ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.
+             */
             rank: number;
             /** Section Id */
             section_id: string;
@@ -30637,6 +30673,38 @@ export interface components {
             /** Vote */
             vote?: string | null;
         };
+        /**
+         * VoteScope
+         * @description What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category.
+         */
+        VoteScope: {
+            /** Category */
+            category?: string | null;
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["VoteScopeCompany"][];
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+        };
+        /** VoteScopeCompany */
+        VoteScopeCompany: {
+            /**
+             * Matched Issuers
+             * @default []
+             */
+            matched_issuers: string[];
+            /**
+             * Meetings
+             * @default 0
+             */
+            meetings: number;
+            /** Query */
+            query: string;
+        };
         /** VoteSummary */
         VoteSummary: {
             /**
@@ -30708,9 +30776,7 @@ export interface components {
              * Notable
              * @default []
              */
-            notable: {
-                [key: string]: unknown;
-            }[];
+            notable: components["schemas"]["NotableVote"][];
             /**
              * Override Count
              * @default 0

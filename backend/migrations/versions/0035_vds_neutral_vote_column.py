@@ -14,8 +14,8 @@ so the rename moves no data. Three more changes in the same step:
 Idempotent: every step checks the current state first. Imports nothing from `arp`. Downgrade restores the old column
 name and default; the deleted library entries are not restored.
 
-Revision ID: 0034_vds_neutral_vote_column
-Revises: 0033_stw_policy_versions
+Revision ID: 0035_vds_neutral_vote_column
+Revises: 0034_app_logs_agent_threads
 Create Date: 2026-12-20
 """
 
@@ -25,8 +25,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0034_vds_neutral_vote_column"
-down_revision: str | Sequence[str] | None = "0033_stw_policy_versions"
+revision: str = "0035_vds_neutral_vote_column"
+down_revision: str | Sequence[str] | None = "0034_app_logs_agent_threads"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -4,16 +4,22 @@ Every route tagged `agent-semantic` (with an explicit `operation_id`) becomes on
 function: `build_artifacts` returns the allowed paths and (spec hardened-execution-sandbox D3) `am_sdk.py`, the
 operations as typed Python functions, the only code mode (spec agent-catalog-python-code-mode). The caller passes the
 OpenAPI dict, so the platform never imports `arp.api`; the API registers its own `app.openapi` with
-`register_openapi` at import, and `artifacts()` builds from it once."""
+`register_openapi` at import, and `artifacts()` builds from it once. A process that never imports the API (`arp worker
+run`) reads `agent_semantic_openapi.json` instead: the `agent-semantic` routes of the schema, written by
+`scripts/export_openapi.py` and kept in step by its `--check`."""
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 TAG = "agent-semantic"
 _REF = "#/components/schemas/"
+
+PACKAGED = Path(__file__).with_name("agent_semantic_openapi.json")
 
 _provider: Callable[[], dict] | None = None
 _cache: dict[str, Any] | None = None
@@ -41,6 +47,24 @@ def operations(openapi: dict) -> list[dict]:
                         "response": _body_ref(ok.get("content")),
                         "summary": op.get("description") or op.get("summary") or ""})
     return sorted(ops, key=lambda o: o["operation_id"])
+
+
+def agent_semantic_subset(openapi: dict) -> dict:
+    """The `agent-semantic` operations of `openapi` and the schemas they reach: all `build_artifacts` reads."""
+    paths = {}
+    for path, item in openapi.get("paths", {}).items():
+        kept = {m: op for m, op in item.items() if isinstance(op, dict) and TAG in op.get("tags", ())}
+        if kept:
+            paths[path] = kept
+    schemas = openapi.get("components", {}).get("schemas", {})
+    todo = re.findall(re.escape(_REF) + r'([^"]+)', json.dumps(paths))
+    keep: dict[str, Any] = {}
+    while todo:
+        name = todo.pop()
+        if name not in keep and name in schemas:
+            keep[name] = schemas[name]
+            todo += re.findall(re.escape(_REF) + r'([^"]+)', json.dumps(schemas[name]))
+    return {"paths": paths, "components": {"schemas": dict(sorted(keep.items()))}}
 
 
 def build_artifacts(openapi: dict) -> dict[str, Any]:
@@ -120,10 +144,8 @@ def register_openapi(provider: Callable[[], dict]) -> None:
 
 
 def artifacts() -> dict[str, Any]:
-    """`build_artifacts` of the registered OpenAPI schema; RuntimeError when none is registered."""
+    """`build_artifacts` of the registered OpenAPI schema, or of the packaged subset when no API registered one."""
     global _cache
-    if _provider is None:
-        raise RuntimeError("no OpenAPI schema registered: import arp.api.main (it calls openapi_sdk.register_openapi)")
     if _cache is None:
-        _cache = build_artifacts(_provider())
+        _cache = build_artifacts(_provider() if _provider else json.loads(PACKAGED.read_text()))
     return _cache

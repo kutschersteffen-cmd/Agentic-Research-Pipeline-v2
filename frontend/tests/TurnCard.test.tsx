@@ -172,3 +172,60 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
   });
 });
 
+
+describe("proxy-vote answers (spec ask-voting-answers)", () => {
+  const votes = (over: Record<string, unknown> = {}, scope: Record<string, unknown> = {}) => ({
+    summary: { total_items: 65, meetings_count: 3, for_count: 44, against_count: 21, abstain_count: 0, against_management_count: 21, override_count: 0 },
+    total_matching: 65, rows: [], provenance: { warnings: [] },
+    scope: { companies: [], date_from: null, date_to: null, category: null, ...scope }, ...over,
+  });
+  const vote = (result: unknown, over: Parameters<typeof turn>[0] = {}) => show({ capability: "query_votes", result: result as never, ...over });
+  const tiles = (c: HTMLElement) => [...c.querySelectorAll(".ask-kpi")].map((k) => [k.querySelector("span")!.textContent, k.querySelector("strong")!.textContent]);
+
+  it("shows the scope line, four fixed tiles and no No rows. for a summary-only read", () => {
+    const { container } = vote(votes({}, { companies: [{ query: "Microsoft", matched_issuers: ["MICROSOFT CORPORATION", "Microsoft Corporation"], meetings: 3 }] }));
+    expect(screen.getByText("Scope: MICROSOFT CORPORATION, Microsoft Corporation · all dates to today")).toBeTruthy();
+    expect(tiles(container)).toEqual([["Total Items", "65"], ["Meetings", "3"], ["Against management", "21"], ["Overrides", "0"]]);
+    expect(screen.queryByText("No rows.")).toBeNull();
+  });
+
+  it("names all companies, a name without a match, the dates and the category", () => {
+    vote(votes({}, { companies: [] }));
+    expect(screen.getByText("Scope: all companies · all dates to today")).toBeTruthy();
+    cleanup();
+    vote(votes({}, { companies: [{ query: "Zzyzx", matched_issuers: [], meetings: 0 }] }));
+    expect(screen.getByText("Scope: Zzyzx (no match) · all dates to today")).toBeTruthy();
+    cleanup();
+    vote(votes({}, { date_from: "2026-01-01", date_to: "2026-12-31", category: "SAY-ON-PAY" }));
+    expect(screen.getByText("Scope: all companies · 2026-01-01 to 2026-12-31 · SAY-ON-PAY")).toBeTruthy();
+  });
+
+  it("shows the narrative above the first tile, and every warning as one line", () => {
+    const { container } = vote(votes({ provenance: { warnings: ['No votes found for "Zzyzx".', "Second."] } }), { narrative: "## Bottom line\nText.", narrative_unverified: [] });
+    const heading = screen.getByText("Bottom line");
+    expect(heading.compareDocumentPosition(container.querySelector(".ask-kpi")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Numbers verified")).toBeTruthy();
+    expect(screen.getByText('No votes found for "Zzyzx".')).toBeTruthy();
+    expect(container.querySelectorAll(".ask-warning")).toHaveLength(2);
+  });
+
+  it("puts the scope line before the narrative and hides the fixed brief text when there is a narrative", () => {
+    const { container } = vote(votes({ answer_text: "Fixed English brief text." }, { companies: [{ query: "Tesla", matched_issuers: ["Tesla, Inc."], meetings: 1 }] }), { narrative: "## Bottom line\nText.", narrative_unverified: [] });
+    const scope = screen.getByText(/^Scope:/);
+    expect(scope.compareDocumentPosition(screen.getByText("Bottom line")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).not.toContain("Fixed English brief text.");
+    cleanup();
+    vote(votes({ answer_text: "Fixed English brief text." }));
+    expect(screen.getByText("Fixed English brief text.")).toBeTruthy();
+  });
+
+  it("flags figures the narrative states but the result lacks", () => {
+    vote(votes(), { narrative: "12345 votes.", narrative_unverified: [12345] });
+    expect(screen.getByText("Check figures: 12345")).toBeTruthy();
+  });
+
+  it("still shows the rows of a vote read that has some", () => {
+    const { container } = vote(votes({ rows: [{ issuer_name: "Acme", vote: "for" }] }));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+  });
+});

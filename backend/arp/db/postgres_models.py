@@ -560,6 +560,20 @@ class StwPolicyActivationModel(Base):
     approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class AppLogRowModel(Base):
+    """One event of an append-only log (spec run-inputs-in-postgres, slice 3). `log` names the log, `scope` splits one log
+    into streams (the selection log uses `<cycle>/<scope key>`); a log's rows read in `id` order."""
+
+    __tablename__ = "app_log_rows"
+    __table_args__ = (Index("ix_app_log_rows_log_scope_id", "log", "scope", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    log: Mapped[str] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(Text, server_default="")
+    body: Mapped[dict] = mapped_column(JSONB)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StwWatchTopicModel(Base):
     __tablename__ = "stw_watch_topics"
     __table_args__ = (_src_unique(__tablename__), Index("ix_stw_watch_topics_engagement_id", "engagement_id"))
