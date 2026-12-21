@@ -48,7 +48,7 @@ def env(tmp_path, pg, monkeypatch):
     monkeypatch.setattr(standins, "get_settings", lambda: settings)
     monkeypatch.setattr(deps, "get_settings", lambda: settings)
     monkeypatch.setattr(run_scheduling, "get_settings", lambda: settings)
-    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(settings.taxonomies_dir, dsn=pg)  # the job reads it the way the app does
+    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(pg)  # the job reads it the way the app does
     who = {"user": USERS["ana"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]

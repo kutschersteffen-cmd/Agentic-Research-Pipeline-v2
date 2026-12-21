@@ -264,7 +264,7 @@ def test_graph_start_leaves_other_taxonomies_and_trials_alone(finishing, store):
     assert stored("R2") == []
 
 
-def test_starting_the_graph_over_the_api_syncs_the_runs_that_finished_first(finishing, store, tmp_path):
+def test_starting_the_graph_over_the_api_syncs_the_runs_that_finished_first(finishing, store, tmp_path, pg):
     from fastapi.testclient import TestClient
 
     from arp.api import deps
@@ -273,7 +273,7 @@ def test_starting_the_graph_over_the_api_syncs_the_runs_that_finished_first(fini
     from arp.schemas.taxonomy import DerivationMethod
     from arp.storage.taxonomy_store import TaxonomyStore
 
-    taxonomies = TaxonomyStore(tmp_path / "tax")
+    taxonomies = TaxonomyStore(pg)
     acts = [ActivityDefinition(activity_id=a, name=a, tier="core", in_scope_description="i", out_of_scope_description="o")
             for a in ("a1", "a2")]
     tid = taxonomies.create("T", ThemeDefinition(name="T", description="d", activities=acts), DerivationMethod.MANUAL).taxonomy_id

@@ -12,6 +12,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
+from arp.db.migration_tables import drop_added_table
 from arp.db.semantic_seed import IS_RESTRICTED_STATEMENTS, capex_schema_statements
 
 revision: str = "0003_semantic_layer_slice1"
@@ -50,5 +51,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Drop the overlay table and the MNPI flag. The seeded CapEx schema stays: facts may already point at it."""
-    op.drop_table("semantic_metric_overlays", if_exists=True)
+    drop_added_table("semantic_metric_overlays")
     op.execute("ALTER TABLE companies DROP COLUMN IF EXISTS is_restricted")

@@ -70,7 +70,7 @@ def ctx(pg, tmp_path):
     store = RunStore(pg, tmp_path / "runs")
     run_id = JobManager(store).create_run("stock_inference", {"methodology": [], "segments": None}, 3).run_id
     source = _FixedDocSource({c: [_doc(f"D{c}", c)] for c in ("s1", "s2", "s3")})
-    tax = TaxonomyStore(tmp_path / "tax")
+    tax = TaxonomyStore(pg)
     kw = dict(run_store=store, taxonomy_store=tax, settings=Settings(anthropic_api_key="x"), llm=None,
               registry=DocumentSourceRegistry([source]))
     return run_id, store, tax, kw

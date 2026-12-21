@@ -119,7 +119,7 @@ def app_client(tmp_path, pg, monkeypatch):
     app.include_router(taxonomy_researcher.router)
     app.dependency_overrides.update({
         deps.settings_dep: lambda: settings, deps.get_run_store: lambda: store, deps.get_registry: lambda: None,
-        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(settings.taxonomies_dir),
+        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(pg),
         current_user: lambda: Principal(user_id="u", name="U", role="analyst"),
     })
     return TestClient(app), store, settings

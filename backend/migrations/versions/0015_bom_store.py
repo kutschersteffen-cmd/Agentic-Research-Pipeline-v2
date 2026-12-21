@@ -16,6 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0015_bom_store"
 down_revision: str | Sequence[str] | None = "0014_classification_backbone"
 branch_labels: str | Sequence[str] | None = None
@@ -74,4 +76,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("bom_lines", "boms"):
-        op.drop_table(table, if_exists=True)
+        drop_added_table(table)

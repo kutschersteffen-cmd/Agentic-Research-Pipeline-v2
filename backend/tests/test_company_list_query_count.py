@@ -28,7 +28,7 @@ def _master() -> dict[str, dict[str, str]]:
 
 
 def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json", dsn=pg)
+    sectors = IssuerSectorStore(pg)
     sectors.replace(_master())
     store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"), sectors)
     for c in _companies():
@@ -53,8 +53,8 @@ def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
     assert by_id["C001"].sector == "old" and by_id["C001"].gics_code is None
 
 
-def test_file_store_list_companies_applies_the_same_master(tmp_path):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json")
+def test_file_store_list_companies_applies_the_same_master(tmp_path, pg):
+    sectors = IssuerSectorStore(pg)
     sectors.replace(_master())
     files = PortfolioStore(tmp_path / "files", sectors)
     for c in _companies():
@@ -69,8 +69,8 @@ def test_apply_master_all_without_a_master_returns_the_companies_unchanged():
 
 
 @pytest.mark.parametrize("missing", [True, False])
-def test_apply_master_all_leaves_unlisted_companies_alone(tmp_path, missing):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json")
+def test_apply_master_all_leaves_unlisted_companies_alone(tmp_path, missing, pg):
+    sectors = IssuerSectorStore(pg)
     if not missing:
         sectors.replace({"C000": {"sector": "Utilities"}})
     out = apply_master_all(_companies()[:2], sectors)

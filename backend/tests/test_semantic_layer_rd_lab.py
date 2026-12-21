@@ -254,7 +254,7 @@ def dossier(pg, client):
                                                url="https://news.example.com/0", quote="q", grounded=True)],
         candidate_sectors_companies=["acme"], economic_rationale="x", cluster_id="cl", run_id=et_run)
     run_store.append_result(et_run, cand.model_dump(mode="json"))
-    taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=pg)
+    taxonomies = TaxonomyStore(pg)
     theme = ThemeDefinition(name="Grid", description="d", activities=[_activity(n) for n in ("a1", "a2", "a3")])
     tid = taxonomies.create("Grid", theme, DerivationMethod.MANUAL).taxonomy_id
     taxonomies.ratify(tid, 1, "Reviewer")

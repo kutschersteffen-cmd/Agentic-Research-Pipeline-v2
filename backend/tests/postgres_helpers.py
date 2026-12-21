@@ -134,3 +134,22 @@ def fresh_database(dsn: str, *, template: str | None = None):
         with admin.connect() as conn:
             conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
         admin.dispose()
+
+
+def seed_taxonomy_json(dsn: str, taxonomy_id: str, data: dict, version: int = 1) -> None:
+    """A taxonomy version exactly as the given JSON (an old file format included), and the pointer to it."""
+    from arp.storage.taxonomy_store import TaxonomyStore
+
+    store = TaxonomyStore(dsn)
+    store._versions_repo.put_if_absent(f"{taxonomy_id}:v{version}", data)
+    store._latest_repo.put(taxonomy_id, {"latest_version": version})
+
+
+def seed_taxonomy_folder(dsn: str, folder) -> None:
+    """Every `<taxonomy_id>/v<n>.json` under `folder` as stored versions, each taxonomy's pointer at its highest."""
+    import json
+
+    for taxonomy in sorted(p for p in folder.iterdir() if p.is_dir()):
+        versions = sorted(taxonomy.glob("v*.json"), key=lambda p: int(p.stem[1:]))
+        for path in versions:
+            seed_taxonomy_json(dsn, taxonomy.name, json.loads(path.read_text()), int(path.stem[1:]))

@@ -317,11 +317,11 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
-        # Downgrade to 0001_baseline drops all 3 tables cleanly.
+        # Downgrade to 0001_baseline keeps all 3 tables: the baseline defines them, so 0002 did not add them.
         command.downgrade(alembic_config(pg), BASELINE_REV)
         assert current_revision(pg) == BASELINE_REV
         with engine.connect() as conn:
-            assert not (M2_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= M2_TABLES
 
         # Re-upgrade back to head recreates all 3 tables cleanly with zero drift.
         upgrade_head(pg)
@@ -530,7 +530,7 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
         engine.dispose()
 
 
-def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+def test_0006_sandbox_tables_are_idempotent_and_survive_downgrade(pg):
     """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -548,7 +548,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         assert schema_report(pg)["drift"] == []
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
-            assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= SANDBOX_TABLES  # in the baseline, so 0006 keeps them
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
     finally:
@@ -556,7 +556,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         rebuild_database(pg)
 
 
-def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+def test_0007_quant_loop_schema_is_idempotent_and_survives_downgrade(pg):
     """0007 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
     and sandbox_executions.exploration_id / call_limit."""
     engine = create_engine(pg, poolclass=pool.NullPool)
@@ -578,7 +578,7 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
         command.downgrade(alembic_config(pg), SANDBOX_REV)
         with engine.connect() as conn:
             insp = inspect(conn)
-            assert "agent_artifacts" not in insp.get_table_names()
+            assert "agent_artifacts" in insp.get_table_names()  # in the baseline, so 0007 keeps the table
             assert not new_exploration_cols & {c["name"] for c in insp.get_columns("agent_explorations")}
             assert "call_limit" not in {c["name"] for c in insp.get_columns("sandbox_executions")}
         upgrade_head(pg)

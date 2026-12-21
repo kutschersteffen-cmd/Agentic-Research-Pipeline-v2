@@ -43,11 +43,11 @@ def test_provisional_issuer_with_lei_in_text_not_mismatch():
     assert confirm_entity(_doc(text=f"LEI {LEI_B}"), ACME).match_status == MatchStatus.AMBIGUOUS
 
 
-def test_idmap_supplies_lei(tmp_path):
+def test_idmap_supplies_lei(tmp_path, pg):
     from arp.schemas.issuer import IdentifierMap
     from arp.storage.identifier_map import IdentifierMapStore
 
-    store = IdentifierMapStore(tmp_path / "m.jsonl")
+    store = IdentifierMapStore(pg)
     store.add(IdentifierMap(issuer_key=LEI_A, scheme="CIK", value="123"))
     c = ACME.model_copy(update={"cik": "0000123"})
     assert confirm_entity(_doc(text=f"LEI {LEI_B}"), c, store).match_status == MatchStatus.MISMATCH

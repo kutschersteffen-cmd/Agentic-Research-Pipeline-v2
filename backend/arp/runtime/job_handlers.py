@@ -90,7 +90,7 @@ def _reporting_store(settings: Settings) -> ReportingStore:
 
 
 def _taxonomy_store(settings: Settings) -> TaxonomyStore:
-    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    return TaxonomyStore(settings.postgres_dsn)
 
 
 def registry_for(settings: Settings):

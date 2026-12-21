@@ -24,7 +24,7 @@ class _Reports:
 def test_catalog_lists_every_kind_with_what_uses_it(tmp_path, pg):
     settings = Settings(runs_dir=tmp_path / "runs")
     settings.runs_dir.mkdir()
-    rs, taxonomy = RunStore(pg, settings.runs_dir), TaxonomyStore(tmp_path / "tax")
+    rs, taxonomy = RunStore(pg, settings.runs_dir), TaxonomyStore(pg)
 
     universe = save_universe(settings, [CompanyRef(company_id="c1", name="Acme")], "climate leaders")["path"]
     tax = taxonomy.create("Grid", ThemeDefinition(name="Grid", description="grid"), DerivationMethod.LLM_DRAFT)

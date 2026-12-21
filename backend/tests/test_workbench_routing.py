@@ -75,27 +75,27 @@ def test_unrecognised_country_is_ignored_and_noted():
     assert "country 'Atlantis' not recognised" in r.detail
 
 
-def _master(tmp_path, *rows):
-    s = IdentifierMapStore(tmp_path / "idmap.jsonl")
+def _master(tmp_path, pg, *rows):
+    s = IdentifierMapStore(pg)
     for scheme, value in rows:
         s.add(IdentifierMap(issuer_key="I1", scheme=scheme, value=value))
     return MasterIndex.build(s)
 
 
-def test_master_enrichment_then_reroute(tmp_path):
-    idx = _master(tmp_path, ("ISIN", "XS1234567890"), ("CIK", "320193"))
+def test_master_enrichment_then_reroute(tmp_path, pg):
+    idx = _master(tmp_path, pg, ("ISIN", "XS1234567890"), ("CIK", "320193"))
     r = _r(idx, isin="XS1234567890")
     assert (r.status, r.market, r.basis) == ("routed", "sec", "master")
     assert r.company.cik == "320193"
 
 
-def test_non_table_isin_prefix_yields_to_a_cik_but_not_to_an_lei(tmp_path):
+def test_non_table_isin_prefix_yields_to_a_cik_but_not_to_an_lei(tmp_path, pg):
     assert (_r(isin="CA0679011084").status, _r(isin="CA0679011084").market) == ("no_source", None)
     r = _r(isin="CA0679011084", cik="1086222")
     assert (r.status, r.market, r.basis) == ("routed", "sec", "cik")
     r = _r(isin="CA0679011084", lei=LEI)
     assert (r.status, r.market) == ("no_source", None)
-    idx = _master(tmp_path, ("ISIN", "CA0679011084"), ("CIK", "320193"))
+    idx = _master(tmp_path, pg, ("ISIN", "CA0679011084"), ("CIK", "320193"))
     r = _r(idx, isin="CA0679011084")
     assert (r.status, r.market, r.basis) == ("routed", "sec", "master")
     assert r.company.cik == "320193"
@@ -106,8 +106,8 @@ def test_table_isin_prefix_still_beats_a_cik():
     assert (r.market, r.basis) == ("esef", "isin_prefix")
 
 
-def test_rules_1_to_3_rows_carry_the_master_identifiers(tmp_path):
-    s = IdentifierMapStore(tmp_path / "idmap.jsonl")
+def test_rules_1_to_3_rows_carry_the_master_identifiers(tmp_path, pg):
+    s = IdentifierMapStore(pg)
     for key, scheme, value in (("I1", "ISIN", "DE0007164600"), ("I1", "LEI", LEI),
                                ("I2", "ISIN", "US0378331005"), ("I2", "CIK", "320193")):
         s.add(IdentifierMap(issuer_key=key, scheme=scheme, value=value))
@@ -132,8 +132,8 @@ def test_lowercase_valid_isin_is_accepted():
     assert "not valid" not in r.detail
 
 
-def test_master_hit_without_deciding_identifiers(tmp_path):
-    idx = _master(tmp_path, ("ISIN", "XS1234567890"))
+def test_master_hit_without_deciding_identifiers(tmp_path, pg):
+    idx = _master(tmp_path, pg, ("ISIN", "XS1234567890"))
     assert _r(idx, isin="XS1234567890").status == "unrouted"
     assert _r(idx, isin="XS1234567890", ticker="ABC").basis == "ticker_fallback"
 

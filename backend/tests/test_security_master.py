@@ -26,8 +26,8 @@ def csv(*lines: str) -> bytes:
 
 
 @pytest.fixture
-def env(tmp_path):
-    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(tmp_path / "idmap.jsonl")
+def env(tmp_path, pg):
+    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(pg)
 
 
 def test_each_identifier_on_a_row_points_at_its_internal_issuer(env):
@@ -64,12 +64,12 @@ def test_one_identifier_on_two_issuers_at_once_is_refused_but_succession_is_fine
     assert idmap.resolve("ISIN", ISIN, on="2026-06-30") == ["ISS-2"]
 
 
-def test_a_new_load_replaces_the_master_and_archives_the_old_one(env):
+def test_a_new_load_replaces_the_master(env):
     store, idmap = env
     security_master.load(store, idmap, csv(f"ISS-1,A,{ISIN},,,,,,,"), "m.csv")
     security_master.load(store, idmap, csv(f"ISS-2,B,{ISIN2},,,,,,,"), "m.csv")
     assert idmap.resolve("ISIN", ISIN) == [] and idmap.resolve("ISIN", ISIN2) == ["ISS-2"]
-    assert len(list(idmap.path.parent.glob("idmap.*.jsonl"))) == 1
+    assert {r.issuer_key for r in idmap.rows()} == {"ISS-2"}
 
 
 def test_unmatched_lists_held_securities_the_master_does_not_know(env):
@@ -94,8 +94,8 @@ def test_extraction_and_identity_use_the_internal_issuer_when_the_master_knows_t
     assert (outcome.rule, outcome.issuer_key) == (MatchRule.IDENTIFIER_MAP, "ISS-1")
 
 
-def test_only_an_approver_loads_the_master(tmp_path):
-    store, settings = PortfolioStore(tmp_path / "pf"), Settings(identifier_map_path=tmp_path / "idmap.jsonl")
+def test_only_an_approver_loads_the_master(tmp_path, pg):
+    store, settings = PortfolioStore(tmp_path / "pf"), Settings(postgres_dsn=pg)
     app.dependency_overrides[get_portfolio_store] = lambda: store
     app.dependency_overrides[settings_dep] = lambda: settings
     try:

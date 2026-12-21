@@ -385,11 +385,16 @@ jobs:
           npm test
           ARP_SANDBOX_BACKEND=node ARP_SANDBOX_PYTHON=/usr/bin/python3 node --test test/node*.test.mjs
 
+      # A few browser tests reuse unit-test fixtures that take the `pg` fixture, which empties its tables for each test;
+      # they get a database of their own, so the running stack's arp_test is not touched.
       - name: Browser tests
         working-directory: backend
         env:
           ARP_E2E_URL: http://localhost:5173
-        run: pytest -q -m e2e tests/e2e
+          ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_e2e_fixtures
+        run: |
+          python -c "import psycopg; c = psycopg.connect('postgresql://arp:arp@localhost:5432/arp_test', autocommit=True); c.execute('CREATE DATABASE arp_e2e_fixtures')"
+          pytest -q -m e2e tests/e2e
 
       - name: Stack logs on failure
         if: failure()

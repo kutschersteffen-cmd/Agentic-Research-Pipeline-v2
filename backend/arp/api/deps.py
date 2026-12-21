@@ -64,7 +64,7 @@ def get_flow_store(settings: Settings = Depends(settings_dep)) -> FlowStore:
 
 
 def get_identifier_map(settings: Settings = Depends(settings_dep)) -> IdentifierMapStore:
-    return IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+    return IdentifierMapStore(settings.postgres_dsn)
 
 
 @lru_cache

@@ -18,12 +18,12 @@ def _log_lines(store) -> dict[str, list[str]]:  # noqa: F811
     return {str(p): p.read_text().splitlines(keepends=True) for p in paths if p.exists()}
 
 
-def test_new_actions_only_append_to_the_logs(store, settings, tmp_path):  # noqa: F811
+def test_new_actions_only_append_to_the_logs(store, settings, tmp_path, pg):  # noqa: F811
     reports = ReportingStore(tmp_path / "reports", tmp_path / "templates")
     reports.save_manifest(draft := ReportManifest(status="plan_ready"))
     app.dependency_overrides.update({
         get_portfolio_store: lambda: store, settings_dep: lambda: settings, get_reporting_store: lambda: reports,
-        get_identifier_map: lambda: IdentifierMapStore(tmp_path / "idmap.jsonl"),
+        get_identifier_map: lambda: IdentifierMapStore(pg),
     })
     try:
         client = TestClient(app)
