@@ -16,6 +16,7 @@ from pypdf.errors import PyPdfError
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_run_store, read_capped, settings_dep
+from arp.api.inline_file import inline_headers
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction.schema_drafts import DraftStore, fail_if_running, read_document, schema_id_of, start_draft, store_document
@@ -198,7 +199,8 @@ def get_draft_document(draft_id: str, settings: Settings = Depends(settings_dep)
     fallback = name.encode("ascii", "replace").decode().replace("?", "_").replace('"', "")  # headers are latin-1
     return Response(
         read_document(settings, document), media_type=_CONTENT_TYPES[document["suffix"]],
-        headers={"Content-Disposition": f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"},
+        headers=inline_headers(
+            _CONTENT_TYPES[document["suffix"]], f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"),
     )
 
 

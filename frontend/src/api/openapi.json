@@ -54304,6 +54304,7 @@
  "paths": {
   "/api/agent/ask-threads": {
    "get": {
+    "description": "The caller's own threads.",
     "operationId": "list_ask_threads_api_agent_ask_threads_get",
     "responses": {
      "200": {
@@ -54329,7 +54330,7 @@
   },
   "/api/agent/asks": {
    "get": {
-    "description": "The thread's asks, oldest first.",
+    "description": "The thread's asks, oldest first. A thread is its starter's: anyone else gets the not-found answer.",
     "operationId": "list_thread_asks_api_agent_asks_get",
     "parameters": [
      {
