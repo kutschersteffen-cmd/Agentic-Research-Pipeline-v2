@@ -26,7 +26,7 @@ from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, enqueue, has_active_job, 
 from arp.job_runtime.review_queue import effective_decisions
 from arp.schemas.common import new_id
 from arp.schemas.datapoints import DataPointSchema
-from arp.schemas.review import results_field_key
+from arp.schemas.review import ReasonCode, results_field_key
 
 NAMESPACE = "argus_calibration"
 KIND = "project_calibration"
@@ -45,6 +45,11 @@ class Proposal(BaseModel):
     sentence: str
     evidence: list[str]
     change: dict
+
+
+class CalibrationStarted(BaseModel):
+    calibration_id: str
+    status: Literal["running"] = "running"
 
 
 class Calibration(BaseModel):
@@ -72,6 +77,7 @@ class Value:
 
 
 def _number(f: dict) -> float | None:
+    """The number the range check saw (`arp.checks.plausibility.numeric_of`, for a stored row): keep the two in step."""
     if f.get("canonical_value") is not None:
         return float(f["canonical_value"])
     value = f.get("value")
@@ -106,7 +112,7 @@ def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore) ->
                     continue
                 seen.add(key)
                 kind = "correct" if decision.get("decision") == "edit" else str(decision.get("decision"))
-                values.append(Value(f["field_id"], kind, _failed_bound(f), _number(f), "verifier_disagrees" in (f.get("review_reasons") or [])))
+                values.append(Value(f["field_id"], kind, _failed_bound(f), _number(f), ReasonCode.VERIFIER_DISAGREES in (f.get("review_reasons") or [])))
     return values
 
 
@@ -114,7 +120,7 @@ def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore) ->
 
 
 def _outward(x: float, *, up: bool) -> float:
-    """`x` rounded away from zero's side of the range to 3 significant digits: up for a maximum, down for a minimum."""
+    """`x` rounded to 3 significant digits towards a looser bound: up for a maximum, down for a minimum."""
     d = Decimal(str(x))
     if d == 0:
         return 0.0
@@ -161,7 +167,8 @@ def _always_review(project: Project, field_id: str, values: list[Value]) -> dict
     return {"kind": kind, "sentence": "Always send this field to review", "evidence": evidence, "change": {"review": review}}
 
 
-def propose(project: Project, schema: DataPointSchema, values: list[Value]) -> list[Proposal]:
+def propose(project: Project, schema: DataPointSchema, values: list[Value], cid: str) -> list[Proposal]:
+    """Proposals of analysis `cid`; their ids carry it, so an id from an older analysis is never taken for a newer one's."""
     by_field: dict[str, list[Value]] = defaultdict(list)
     for v in values:
         by_field[v.field_id].append(v)
@@ -174,14 +181,14 @@ def propose(project: Project, schema: DataPointSchema, values: list[Value]) -> l
                 found.append({**p, "field_id": f.field_id})
         if p := _always_review(project, f.field_id, mine):
             found.append({**p, "field_id": f.field_id})
-    return [Proposal(proposal_id=f"p{n}", **p) for n, p in enumerate(found, start=1)]
+    return [Proposal(proposal_id=f"{cid}.p{n}", **p) for n, p in enumerate(found, start=1)]
 
 
-def analyse(project: Project, schema: DataPointSchema, run_store: RunStore) -> tuple[list[Proposal], int]:
+def analyse(project: Project, schema: DataPointSchema, run_store: RunStore, cid: str) -> tuple[list[Proposal], int]:
     """(the proposals, the number of runs read)."""
     run_ids = project_runs(project.project_id, run_store)
     values = read_values(run_ids, {f.field_id for f in schema.fields}, run_store)
-    return propose(project, schema, values), len(run_ids)
+    return propose(project, schema, values, cid), len(run_ids)
 
 
 # --- the stored analysis and its job ---------------------------------------------------------------------------------
@@ -195,7 +202,7 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def start(project_id: str, settings: Settings) -> dict:
+def start(project_id: str, settings: Settings) -> CalibrationStarted:
     """Stores a running analysis and queues its job."""
     project = store.get_project(project_id)
     if project.schema_ref is None:
@@ -208,7 +215,7 @@ def start(project_id: str, settings: Settings) -> dict:
     except Exception:  # no job: nothing would ever end the analysis
         finish(dsn, cid, error=INTERRUPTED)
         raise
-    return {"calibration_id": cid, "status": "running"}
+    return CalibrationStarted(calibration_id=cid)
 
 
 def finish(dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_read: int = 0, error: str | None = None) -> bool:
@@ -223,7 +230,7 @@ def finish(dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_
         return {**cur, "status": "failed" if error else "done", "finished_at": _now(), "error": error,
                 "proposals": [p.model_dump(mode="json") for p in proposals or []], "runs_read": runs_read}
 
-    if _repo(dsn).get(cid) is None:
+    if _repo(dsn).get(cid) is None:  # `update` would create the document
         return False
     _repo(dsn).update(cid, change)
     return done
@@ -237,7 +244,7 @@ def run_job(project_id: str, cid: str, settings: Settings, run_store: RunStore) 
         if project.schema_ref is None:
             raise Conflict("Copy a schema first.")
         schema = SchemaRegistry(dsn).get(project.schema_ref.schema_id, project.schema_ref.version)
-        proposals, runs_read = analyse(project, schema, run_store)
+        proposals, runs_read = analyse(project, schema, run_store, cid)
     except Exception as exc:  # noqa: BLE001 - shown on the analysis; nobody awaits this job
         finish(dsn, cid, error=f"{type(exc).__name__}: {exc}")
         return

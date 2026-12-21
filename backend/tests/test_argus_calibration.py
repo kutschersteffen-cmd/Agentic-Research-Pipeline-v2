@@ -245,13 +245,22 @@ def test_a_dry_run_takes_a_variant_or_a_proposal_not_both_or_neither(env):  # AC
     assert env.store.list_runs("extraction", ) and not [m for m in env.store.list_runs("extraction") if m.params.get("workbench_id")]
 
 
+def test_a_proposal_id_of_an_older_analysis_is_refused(env):  # AC-25
+    ids = env.project("c1", "c2", "c3")
+    old = _proposal(env)
+    new = _analyse(env)["proposals"][0]["proposal_id"]
+    assert old != new
+    r = env.client.post(f"/api/argus/projects/{PROJECT}/workbench", json={"companies": ids, "from_proposal": old})
+    assert (r.status_code, r.json()["detail"]) == (422, "Unknown proposal.")
+
+
 def test_an_unknown_proposal_is_refused(env):  # AC-25
     ids = env.project("c1", "c2", "c3")
     url = f"/api/argus/projects/{PROJECT}/workbench"
-    r = env.client.post(url, json={"companies": ids, "from_proposal": "p1"})  # no analysis yet
+    r = env.client.post(url, json={"companies": ids, "from_proposal": "cal_x.p1"})  # no analysis yet
     assert (r.status_code, r.json()["detail"]) == (422, "Unknown proposal.")
     _proposal(env)
-    r = env.client.post(url, json={"companies": ids, "from_proposal": "p99"})
+    r = env.client.post(url, json={"companies": ids, "from_proposal": "cal_other.p1"})
     assert (r.status_code, r.json()["detail"]) == (422, "Unknown proposal.")
 
 

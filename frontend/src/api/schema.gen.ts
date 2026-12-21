@@ -14793,6 +14793,17 @@ export interface components {
             /** Last Run Id */
             last_run_id?: string | null;
         };
+        /** CalibrationStarted */
+        CalibrationStarted: {
+            /** Calibration Id */
+            calibration_id: string;
+            /**
+             * Status
+             * @default running
+             * @constant
+             */
+            status: "running";
+        };
         /** CallChunk */
         CallChunk: {
             /** Chunk Id */
@@ -34027,9 +34038,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CalibrationStarted"];
                 };
             };
             /** @description Validation Error */

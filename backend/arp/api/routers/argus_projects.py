@@ -135,7 +135,7 @@ async def save_review_rules(
 @router.post("/{project_id}/calibration", status_code=202)
 async def start_calibration(
     project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
-) -> dict:
+) -> calibration.CalibrationStarted:
     """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
     return await asyncio.to_thread(calibration.start, project_id, settings)
 

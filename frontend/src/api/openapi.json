@@ -6599,6 +6599,25 @@
     "title": "CalibrationScheduleConfig",
     "type": "object"
    },
+   "CalibrationStarted": {
+    "properties": {
+     "calibration_id": {
+      "title": "Calibration Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "running",
+      "default": "running",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calibration_id"
+    ],
+    "title": "CalibrationStarted",
+    "type": "object"
+   },
    "CallChunk": {
     "properties": {
      "chunk_id": {
@@ -58316,9 +58335,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Start Calibration Api Argus Projects  Project Id  Calibration Post",
-         "type": "object"
+         "$ref": "#/components/schemas/CalibrationStarted"
         }
        }
       },
