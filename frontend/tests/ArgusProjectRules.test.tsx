@@ -20,7 +20,7 @@ const field = (id: string, name: string, over: Partial<FieldDefinition> = {}): F
 const schema = (version: number, fields: FieldDefinition[]): DataPointSchema => ({ schema_id: "esg__s", name: "ESG: Climate", description: "", fields, created_at: "2026-12-21T10:00:00Z", version, release_flag: true });
 const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
 
-interface World { project: Project; schemas: Record<number, DataPointSchema>; calls: { method: string; path: string; body?: any }[]; fail?: string }
+interface World { project: Project; schemas: Record<number, DataPointSchema>; calls: { method: string; path: string; body?: any }[]; fail?: string; role?: string }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -30,11 +30,12 @@ function stub(w: World) {
     const body = raw ? JSON.parse(String(raw)) : undefined;
     const path = url.pathname;
     w.calls.push({ method, path, body });
-    if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
+    if (path === "/api/me") return json({ user_id: "u1", role: w.role ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
     if (path === "/api/extraction/schemas") return json([
       { schema_id: "src", version: 3, name: "Climate", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 2 },
       { schema_id: "src", version: 4, name: "Climate", release_flag: false, saved_at: "2026-12-02T00:00:00Z", field_count: 2 },
+      { schema_id: "green-bonds__src", version: 1, name: "Green Bonds: Climate", release_flag: true, saved_at: "2026-12-02T00:00:00Z", field_count: 2 },
     ]);
     if (path === "/api/extraction/schemas/esg__s") return json(w.schemas[Number(url.searchParams.get("version"))]);
     if (path === "/api/argus/projects/esg/schema" && method === "POST") { w.project = project({ schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: body.from, rev: 2 }); return json(w.project); }
@@ -73,7 +74,7 @@ describe("the Rules page", () => {
     const copy = screen.getByRole("button", { name: "Copy schema" }) as HTMLButtonElement;
     expect(copy.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
-    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate · version 3 · 2 fields"])); // the draft version 4 is not offered
+    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate · version 3 · 2 fields"])); // neither the draft version 4 nor another project's copy is offered
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.click(copy);
     expect(await screen.findByText("Rules version 1")).toBeTruthy();
@@ -130,6 +131,14 @@ describe("the Rules page", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("part_of names esg__zz, which the schema does not have.");
     expect(screen.getByText("Rules version 1")).toBeTruthy();
     expect((screen.getByLabelText("Minimum for Scope 1") as HTMLInputElement).value).toBe("2"); // the edit is still there to fix
+  });
+
+  it("a viewer sees the rules but cannot add, edit, drop or save", async () => {
+    const w = world({ role: "viewer", schemas: { 1: schema(1, [field("esg__f1", "Scope 1", { rules: [{ rule_id: "r1", when: null, kind: "threshold", conditions: [{ field: "esg__f1", op: ">=", value: 0 }] }] })]) } });
+    mount(w);
+    await screen.findByText("Rules version 1");
+    for (const name of ["+ Add a rule", "Edit", "Drop", "Save rules"]) await waitFor(() => expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true));
+    expect((screen.getByLabelText("Maximum for Scope 1") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("AC-61: the sample percentage and the always-reviewed fields are saved as the review rules and shown again", async () => {

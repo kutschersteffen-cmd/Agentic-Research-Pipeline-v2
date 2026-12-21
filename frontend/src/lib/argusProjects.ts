@@ -112,13 +112,13 @@ export const DOC_KINDS: [string, string][] = [
 
 // --- Rules: the checks, thresholds and rules of the project's own schema, and its review rules ---
 
-/** The check keys a project's rules page edits; a `null` clears a key that may be empty. */
+/** The check keys a project's rules page edits; a `nullable` key is cleared with an empty box, `min` is the smallest value taken. */
 export const CHECK_KEYS = [
-  { key: "min_value", label: "Minimum", empty: true },
-  { key: "max_value", label: "Maximum", empty: true },
-  { key: "prior_change_max", label: "Prior-year change", empty: true },
-  { key: "cross_source_tolerance", label: "Cross-source tolerance", empty: false },
-  { key: "sum_tolerance", label: "Sum tolerance", empty: false },
+  { key: "min_value", label: "Minimum", nullable: true },
+  { key: "max_value", label: "Maximum", nullable: true },
+  { key: "prior_change_max", label: "Prior-year change", nullable: true, min: 0 },
+  { key: "cross_source_tolerance", label: "Cross-source tolerance", nullable: false, min: 0 },
+  { key: "sum_tolerance", label: "Sum tolerance", nullable: false, min: 0 },
 ] as const;
 export type CheckKey = (typeof CHECK_KEYS)[number]["key"] | "non_negative";
 

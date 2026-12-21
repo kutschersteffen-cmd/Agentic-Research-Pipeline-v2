@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
-import { CHECK_KEYS, projectApi, projectKeys, rulesChange, type CheckKey, type Project, type ReviewRules, type SchemaRef } from "../lib/argusProjects";
+import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey, type Project, type ReviewRules, type SchemaRef } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { DataPointSchema, FieldDefinition } from "../types";
 
@@ -36,7 +36,7 @@ function FieldsTable({ schema, disabled, onField }: { schema: DataPointSchema; d
             <th scope="col">Field</th>
             {CHECK_KEYS.map((k) => <th scope="col" key={k.key}>{k.label}</th>)}
             <th scope="col">Never negative</th>
-            <th scope="col">Auto-accept from</th>
+            <th scope="col">Auto-accept (0 to 1)</th>
             <th scope="col">Rules</th>
           </tr>
         </thead>
@@ -48,7 +48,7 @@ function FieldsTable({ schema, disabled, onField }: { schema: DataPointSchema; d
                 <th scope="row">{f.name}{f.unit && <small className="muted"> · {f.unit}</small>}</th>
                 {CHECK_KEYS.map((k) => (
                   <td key={k.key}>
-                    <NumCell label={`${k.label} for ${f.name}`} value={f.check_config?.[k.key] ?? null} nullable={k.empty} min={k.key.endsWith("tolerance") || k.key === "prior_change_max" ? 0 : undefined}
+                    <NumCell label={`${k.label} for ${f.name}`} value={f.check_config?.[k.key] ?? null} nullable={k.nullable} min={"min" in k ? k.min : undefined}
                       disabled={disabled} onChange={(v) => setCheck(k.key, v)} />
                   </td>
                 ))}
@@ -96,9 +96,10 @@ function ReviewSection({ fields, review, disabled, onChange }: { fields: FieldDe
 /** Without a schema of its own: pick a released version and copy it; the copy is the project's, with its own rules. */
 function CopySchema({ project, disabled }: { project: Project; disabled: boolean }) {
   const queryClient = useQueryClient();
-  const list = useQuery({ queryKey: ["argus", "schemas", "released"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+  const list = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
   const released = useMemo(
-    () => (list.data ?? []).filter((s) => s.release_flag).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
+    // A released version, not another project's own copy.
+    () => (list.data ?? []).filter((s) => s.release_flag && !PROJECT_IDS.some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
     [list.data],
   );
   const [pick, setPick] = useState("");
@@ -114,7 +115,7 @@ function CopySchema({ project, disabled }: { project: Project; disabled: boolean
     <section aria-labelledby="aprj-copy">
       <h2 id="aprj-copy" className="aprj-sub">Copy a schema</h2>
       <p className="muted">The project gets its own copy of a released schema. Its rules change only this project.</p>
-      <div className="row-actions">
+      <div className="aprj-copy">
         <label className="field-label">
           Released schema version
           <select value={pick} disabled={disabled || list.isPending} onChange={(e) => setPick(e.target.value)}>
@@ -172,7 +173,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
         <p>{draft.name} <span className="mono aprj-version">Rules version {ref.version}</span></p>
         <FieldsTable schema={draft} disabled={disabled} onField={(id, next) => { touch(); setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === id ? next(f) : f)) }); }} />
       </section>
-      <RulesList schema={draft} waiting={[]} busy={false} onChange={(c) => { touch(); setDraft(c.schema); }} />
+      <RulesList schema={draft} waiting={[]} busy={false} disabled={disabled} onChange={(c) => { touch(); setDraft(c.schema); }} />
       <ReviewSection fields={draft.fields} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <div className="row-actions aprj-save">
         <button type="button" className="primary-button" disabled={disabled || !(rulesDirty || reviewDirty) || save.isPending} onClick={() => save.mutate()}>Save rules</button>

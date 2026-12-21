@@ -1,15 +1,28 @@
 /* Argus projects, slice 4 (spec argus-projects): the Rules page. Hairlines only, no framed cards; the rule list keeps the schema editor's markup. */
 
 .aprj-rules input[type="number"] {
-  width: 7.5rem;
+  width: 4.5rem;
+  padding-inline: 6px;
 }
 
 .aprj-rules input[type="checkbox"] {
   margin: 0;
 }
 
-.aprj-rules :is(td, th):not(:first-child) {
+.aprj-rules td:not(:first-child) {
   white-space: nowrap;
+}
+
+/* Long column heads wrap, so the table fits a desktop screen. */
+.ag-pd-main .aprj-rules thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* A long field name wraps instead of widening the table. */
+.ag-pd-main .aprj .aprj-rules th[scope="row"] {
+  min-width: 8rem;
+  white-space: normal;
 }
 
 .aprj-version {
@@ -60,4 +73,23 @@
 
 .aprj-sample-box input[type="number"] {
   width: 5.5rem;
+}
+
+/* A button that cannot be used yet reads as such (the Argus primary-button rule outranks `button:disabled`). */
+.ag-pd-main .aprj button.primary-button:disabled {
+  border-color: var(--panel-border);
+  background: var(--well);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.aprj-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.ag-pd-main .aprj-rules :is(th, td):not(:first-child) {
+  padding-inline: 8px;
 }
