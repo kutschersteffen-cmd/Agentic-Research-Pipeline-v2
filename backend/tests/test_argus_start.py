@@ -294,7 +294,7 @@ def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, sett
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
     quick = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
-             "cost_limit_usd": 1.0, "run_review": False}
+             "cost_limit_usd": 1.0}
     ProfileStore(settings.postgres_dsn).create("Quick", ProfileSettings(**quick))
     _choose(client, fid, _schema(settings, released=True), profile="Quick", overrides={"passages_per_field": 5}, evidence_passages=9)
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
@@ -303,7 +303,7 @@ def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, sett
     assert (used.evidence_max_chunks, used.extraction_group_size, used.llm_model) == (5, 2, "m-1")
     assert (used.confidence_review_threshold, used.vision_fallback_enabled, used.rerank_enabled) == (0.6, True, False)  # rerank: cheap's
     assert req.profile_params.settings_profile == "Quick (changed)"
-    assert (req.profile_params.cost_limit_usd, req.profile_params.run_review) == (1.0, False)
+    assert req.profile_params.cost_limit_usd == 1.0
 
 
 def test_a_flow_without_a_profile_starts_as_before(client, fid, calls, settings):
@@ -324,7 +324,7 @@ def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, f
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
     s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-4-argon", "ocr": "auto",
-         "cost_limit_usd": 25, "run_review": True}
+         "cost_limit_usd": 25}
     ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
     _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})
     r = client.post(f"/api/argus/flows/{fid}/start")

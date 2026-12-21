@@ -263,13 +263,10 @@ def _sources(ctx: Ctx) -> SourcesContent:
         select(src.name, func.max(load.as_of)).select_from(f).join(o, o.id == f.observation_id)
         .join(load, load.load_id == o.load_id).join(src, src.source_id == load.source_id)
         .where(f.company_id == cid, f.valid_to.is_(None)).group_by(src.name).order_by(src.name))
-    extraction = next((r for r in runs if r.run_type == "extraction"), None)
-    ref = None if extraction is None else s.scalar(select(m.RunCompany.ref).where(m.RunCompany.run_id == extraction.run_id, m.RunCompany.company_id == cid))
     return SourcesContent(
         documents=[DocumentLine(doc_id=d.doc_id, doc_type=d.doc_type, title=d.title, published_at=d.published_at) for d in docs],
         runs=[RunLine(run_id=r.run_id, run_type=r.run_type, status=str(r.status), created_at=r.created_at) for r in runs],
-        provider_loads=[ProviderLoad(source_label=name, as_of=as_of) for name, as_of in loads],
-        argus_ledger=None if ref is None else ref.get("company_id"))
+        provider_loads=[ProviderLoad(source_label=name, as_of=as_of) for name, as_of in loads])
 
 
 TABS: dict[str, Callable[[Ctx], Content]] = {

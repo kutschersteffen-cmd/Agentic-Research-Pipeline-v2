@@ -3,8 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -35,11 +34,9 @@ from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
-from arp.argus.ledger import Ledger, LedgerCompany, LedgerSource, build_ledger, company_known, ledger_source, search_companies
 from arp.argus.ledger_grid import MAX_GRID_COMPANIES, LedgerGrid, build_grid, grid_csv
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
-from arp.argus.progress import CompanyProgress, FlowProgress, company_stages, company_status, minutes_left
-from arp.argus.repeat import RepeatRow, kept_content, repeat_rows
+from arp.argus.repeat import RepeatRow, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
 from arp.argus.run_list import RunListStatus, run_list
 from arp.argus.run_walkthrough import CellFilter, run_walkthrough
@@ -59,19 +56,14 @@ from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.registry import (
     KEPT_NAMES,
     ONLY_DOCUMENTS,
-    read_kept_names,
-    read_only_documents,
 )
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import RunBusy, enqueue_new_run, enqueue_run, job_alive
-from arp.job_runtime.run_events import read_events
-from arp.job_runtime.step_tally import running_cost, step_counts
+from arp.job_runtime.jobs import enqueue_new_run, job_alive
 from arp.llm.factory import build_llm_client
-from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research_desk.uploads import registry_entities
 from arp.review.context import build_context
 from arp.review.items import list_open_items
-from arp.schemas.common import CompanyRef, DocType, JobStatus, now_iso
+from arp.schemas.common import CompanyRef, DocType, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
@@ -800,126 +792,6 @@ async def start_flow(
     return view(flow)
 
 
-@router.get("/flows/{flow_id}/progress", dependencies=[Depends(current_user)])
-def flow_progress(
-    flow_id: str, store: FlowStore = Depends(get_flow_store), run_store: RunStore = Depends(get_run_store),
-    principal: Principal = Depends(current_user),
-) -> FlowProgress:
-    """Step 4: the flow's run as a whole and per company."""
-    flow = store.get(flow_id)
-    m = run_store.load_manifest(flow.run_id) if flow and flow.run_id else None
-    if m is None:
-        raise HTTPException(404, "This extraction has not started.")
-    status = str(getattr(m.status, "value", m.status))
-    active = status in ("pending", "running")
-    error_rows = run_store.read_errors(m.run_id)
-    errors = {r.get("key"): r for r in error_rows if r.get("key")}
-    # a company the run left out because its identifiers name two companies: recorded without a `key`
-    conflicts = {r.get("company_id") for r in error_rows if r.get("kind") == "identity_conflict"}
-    retrying = m.params.get("retrying", [])
-    open_items = Counter(str(i.payload.get("company_id")) for i in list_open_items(run_store, principal, run_id=m.run_id))
-    companies = []
-    for row in extraction.run_companies(run_store, m.run_id, run_store.read_results(m.run_id), error_rows):
-        cid = row["company_id"]
-        if cid in conflicts and row["status"] == "waiting":
-            companies.append(CompanyProgress(company_id=cid, name=row["name"], status="Failed", percent=0, reason=CONFLICT_IN_RUN))
-            continue
-        steps = step_counts(run_store, m.run_id, cid)[0]["counts"]  # live while it runs, else the saved step_counts.json
-        raw = "waiting" if active and row["status"] == "failed" and cid in retrying else row["status"]
-        # a Retry runs one company: the ones that never started are not waiting for it
-        label, percent = company_status(raw, "stopped" if retrying and cid not in retrying else status, steps)
-        stages = company_stages(label, steps)
-        error = errors.get(cid) if raw in ("failed", "review") else None  # a review stop says why too
-        companies.append(CompanyProgress(
-            company_id=cid, name=row["name"], status=label, percent=percent, needs_you=open_items.get(cid, 0), stages=stages,
-            reason=error.get("error") if error else None, retryable=label == "Failed",
-            document_problem=bool(error and label == "Failed" and error.get("document_problem"))))
-    done = m.completed_count + m.failed_count
-    since = m.params.get("done_at_restart", 0)  # a Retry or resume: count from its start, not the run's
-    started = datetime.fromisoformat(m.params.get("restarted_at") or m.created_at)
-    # a Retry runs only the companies it names: the never-started ones read Stopped and are not left to do
-    total = len(retrying) if retrying else m.company_count - since
-    left = minutes_left(started, datetime.now(UTC), done=done - since, total=total,
-                        # the stages of the companies in progress; a finished one is in `done` (or was before the restart)
-                        reached=sum(c.percent for c in companies if c.percent < 100) / 100 if active else 0.0)
-    return FlowProgress(run_id=m.run_id, started_at=m.created_at, done=done, total=m.company_count, minutes_left=left,
-                        finished=sum(c.status in ("Done", "Failed") for c in companies),
-                        cost_usd=m.estimated_cost_usd + running_cost(m.run_id), status=status,
-                        stopping=active and m.cancel_requested, companies=companies,
-                        tokens=m.input_tokens + m.output_tokens, stop_reason=m.params.get("stop_reason"))
-
-
-class RunLog(BaseModel):
-    events: list[dict]
-    next: int
-
-
-@router.get("/flows/{flow_id}/log", dependencies=[Depends(current_user)])
-def flow_log(flow_id: str, after: int = 0, store: FlowStore = Depends(get_flow_store), run_store: RunStore = Depends(get_run_store)) -> RunLog:
-    """Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next."""
-    flow = store.get(flow_id)
-    if flow is None or not flow.run_id:
-        raise HTTPException(404, "This extraction has not started.")
-    events, nxt = read_events(run_store, flow.run_id, after)
-    return RunLog(events=events, next=nxt)
-
-
-@router.post("/flows/{flow_id}/companies/{company_id}/retry", dependencies=[Depends(require_role("analyst"))])
-async def retry_company(
-    flow_id: str, company_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    run_store: RunStore = Depends(get_run_store), view: Viewer = Depends(),
-) -> FlowProgress:
-    """Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).
-    Its job is queued last: the kept files are in the run's folder first."""
-    flow = store.get(flow_id)
-    m = run_store.load_manifest(flow.run_id) if flow and flow.run_id else None
-    if m is None:
-        raise HTTPException(404, "This extraction has not started.")
-    run_id = m.run_id
-    if m.status in ("pending", "running"):
-        raise HTTPException(409, "Retry once the other companies have finished.")
-    statuses = {c["company_id"]: c["status"] for c in extraction.get_run_companies(run_id, run_store)["companies"]}
-    if statuses.get(company_id) != "failed":
-        raise HTTPException(400, "Only a failed company can be retried.")
-    try:
-        check_resumable(run_store, run_id)
-    except NotResumable as exc:
-        raise HTTPException(400, str(exc)) from exc
-    files = view.files(flow)
-    kept = kept_content(files).get(company_id, set())
-    # As Start refuses it: files are there but none is kept (a replacement was uploaded and not kept yet), so the
-    # run would read zero documents and finish as Done with nothing found.
-    if not kept and any(f.company_id == company_id for f in files):
-        raise HTTPException(400, "Keep at least one file in step 2.")
-    errors = [r for r in run_store.read_errors(run_id) if r.get("key") == company_id]
-
-    with run_store.lock(run_id):  # a second Retry before the job starts sees `pending` and gets a 409
-        current = run_store.load_manifest(run_id)
-        if current.status in ("pending", "running"):
-            raise HTTPException(409, "This company is already being retried.")
-        previous, current.status = current.status, JobStatus.PENDING
-        current.params = {**current.params, "retrying": [company_id]}  # step 4 shows it Waiting, not Failed, from now on
-        run_store.save_manifest(current)
-
-    try:
-        run_dir = run_store.run_dir(run_id)
-        only = read_only_documents(run_store, run_id) or {}
-        only[company_id] = kept
-        run_store.put_input(run_id, ONLY_DOCUMENTS, {k: sorted(v) for k, v in only.items()})
-        (run_dir / KEPT_NAMES).write_text(json.dumps({**read_kept_names(run_dir), **kept_names(files)}))
-        enqueue_run(run_store, run_id, settings, mode="resume", company_ids=[company_id], restore_errors=errors)
-    except Exception as exc:
-        with run_store.lock(run_id):
-            current = run_store.load_manifest(run_id)
-            current.status = previous
-            current.params = {k: v for k, v in current.params.items() if k != "retrying"}
-            run_store.save_manifest(current)
-        if isinstance(exc, RunBusy):  # another worker is on the run (a resume from Run History)
-            raise HTTPException(409, str(exc)) from exc
-        raise
-    return flow_progress(flow_id, store=store, run_store=run_store, principal=view.principal)
-
-
 def kept_names(files: list[FlowFile]) -> dict[str, str]:
     """Content key -> file name of the kept files: the run's error names a file it could not read."""
     return {f.content_key: f.filename for f in files if f.state == "kept" and f.content_key}
@@ -1046,12 +918,6 @@ def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRo
     return model_roles(settings)
 
 
-@router.get("/ledger", dependencies=[Depends(current_user)])
-def search_ledger_companies(q: str = "", run_store: RunStore = Depends(get_run_store)) -> list[LedgerCompany]:
-    # shortcut: reads every extraction run's companies per call; index by company if runs pile up
-    return search_companies(run_store, q)
-
-
 @router.get("/ledger-grid", dependencies=[Depends(current_user)])
 def get_ledger_grid(
     year: int | None = None, fields: str | None = None, companies: str | None = None,
@@ -1077,27 +943,3 @@ def _ledger_grid(run_store: RunStore, flows: FlowStore, year: int | None, fields
     # run (or batch) id -> the reporting year of the flow that started it
     flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
     return build_grid(run_store, flow_years, year=year, fields=fields, companies=companies, limit=limit)
-
-
-@router.get("/ledger/{company_id}", dependencies=[Depends(current_user)])
-def get_ledger(company_id: str, run_store: RunStore = Depends(get_run_store)) -> Ledger:
-    """One company's approved values by year across all extraction runs (a value counts once a person approved or
-    corrected it, or when it never needed review); the newer run wins a year."""
-    ledger = build_ledger(run_store, company_id)
-    if ledger is None:
-        raise HTTPException(404, "Company not found")
-    return ledger
-
-
-@router.get("/ledger/{company_id}/source", dependencies=[Depends(current_user)])
-def get_ledger_source(
-    company_id: str, field_id: str, year: int, run_store: RunStore = Depends(get_run_store),
-    content_store: DocumentContentStore = Depends(get_document_content_store),
-) -> LedgerSource:
-    """The value one ledger cell shows with the page it was read from: the run that wins that year and its citations."""
-    if company_known(run_store, company_id) is None:
-        raise HTTPException(404, "Company not found")
-    source = ledger_source(run_store, company_id, field_id, str(year), content_store)
-    if source is None:
-        raise HTTPException(404, "No value for this field and year")
-    return source

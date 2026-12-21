@@ -58,7 +58,7 @@ beforeEach(() => {
         trends: { years: [2024, 2025], cagr_pct: null, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
         holdings: { holders: [{ kind: "portfolio", holder_id: "pf_1", weight_pct: 1.5, as_of_date: "2026-11-30" }], holders_available: true },
         stewardship: { engagements: [{ engagement_id: "E1", status: "open", theme: "Coal exit" }, { engagement_id: "E2", status: "closed", theme: "Old" }], votes: [] },
-        sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [], argus_ledger: null },
+        sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [] },
       };
       if (providerless) {
         const row = (fact_id: number, fy: number, value: number) => ({ fact_id, field_id: "tp_capex", label: "Total capex", fy, value, unit: "USD million", marks: [] });

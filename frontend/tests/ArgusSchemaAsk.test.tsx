@@ -5,7 +5,7 @@ import { api } from "../src/api/client";
 import { ArgusSchema } from "../src/pages/ArgusSchema";
 import type { ArgusFlow, ArgusProfile, DataPointSchema } from "../src/types";
 
-const settings = { mode: "normal", passages_per_field: 8, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true } as const;
+const settings = { mode: "normal", passages_per_field: 8, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25 } as const;
 const PROFILES: ArgusProfile[] = [{ name: "Standard", default: true, settings }, { name: "Precise", default: false, settings: { ...settings, mode: "max" } }];
 const field = (name: string) => ({ field_id: `fld_${name}`, name, description: "", data_type: "number", unit: "EUR m", extraction_instructions: "Find it.", required: true, source_doc_types: [], seed_keywords: [] });
 const V1 = { schema_id: "sch1", name: "Capex", description: "", fields: [field("Total capex")], created_at: "2026-12-01", version: 1, release_flag: true } as unknown as DataPointSchema;

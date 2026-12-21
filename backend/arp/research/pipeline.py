@@ -15,7 +15,6 @@ from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.run_events import log_event
 from arp.job_runtime.step_tally import tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -387,7 +386,6 @@ async def _screen_companies(
         _save_screening(run_store, run_id, sc)
 
     async def worker(company: CompanyRef) -> Screening:
-        log_event(run_store, run_id, company.name, "screening")
         return Screening.of(company.company_id, await screen(company))
 
     sinks = BatchSinks(

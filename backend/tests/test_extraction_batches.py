@@ -75,7 +75,6 @@ def env(pg, tmp_path, monkeypatch):
 
     monkeypatch.setattr(extraction, "create_extraction_run", create)
     monkeypatch.setattr(pipeline, "execute_extraction_run", e.execute)  # what a job runs (arp.orchestration.resume)
-    monkeypatch.setattr("arp.runtime.job_kinds.review_after_run", lambda *_a: None)
     return e
 
 

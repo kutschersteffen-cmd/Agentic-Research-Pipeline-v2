@@ -7,7 +7,7 @@ import { ArgusSettings } from "../src/pages/ArgusSettings";
 import { FlowSetup } from "../src/components/argus/FlowSetup";
 import type { ArgusFlow, ArgusProfile, ArgusProfileSettings, ArgusProfileTest, ArgusProfileTestView } from "../src/types";
 
-const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true,
+const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null };
 const PROFILES: ArgusProfile[] = [
   { name: "Standard", default: true, settings: base },
@@ -46,7 +46,7 @@ describe("Extraction settings page", () => {
     expect(within(list).getByText("Default · used by 4 runs")).toBeTruthy();
     const editor = screen.getByRole("region", { name: "Settings of Standard" });
     expect([...editor.querySelectorAll("legend")].map((l) => l.textContent)).toEqual(["READING", "FINDING AND EXTRACTING", "CHECKING", "LIMITS"]);
-    expect(editor.querySelectorAll("input, select")).toHaveLength(14);
+    expect(editor.querySelectorAll("input, select")).toHaveLength(13);
     expect(["Duplicate", "Make default", "Save"].map((n) => within(editor).getByRole("button", { name: n }))).toHaveLength(3);
   });
 
@@ -61,7 +61,7 @@ describe("Extraction settings page", () => {
     fireEvent.click(save);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put).toHaveBeenCalledWith("Standard", { ...base, passages_per_field: 7 });
-    expect(Object.keys(put.mock.calls[0][1])).toHaveLength(14);
+    expect(Object.keys(put.mock.calls[0][1])).toHaveLength(13);
   });
 
   it("shows another profile's settings when it is chosen", async () => {
@@ -99,7 +99,7 @@ describe("Extraction settings page", () => {
     expect(groups).toEqual([
       ["READING", ["PDF reader", "Read scanned pages (OCR)"]],
       ["FINDING AND EXTRACTING", ["Quality", "Extractor model", "Search", "Reranker", "Passages the reranker sees", "Evidence passages", "Fields per call"]],
-      ["CHECKING", ["Verifier model", "Adjudicator model", "Send to review below score", "Review the run when it ends"]],
+      ["CHECKING", ["Verifier model", "Adjudicator model", "Send to review below score"]],
       ["LIMITS", ["Stop a run at (USD)"]],
     ]);
     const reader = editor.querySelector("#profile-parser") as HTMLSelectElement;
@@ -212,7 +212,7 @@ describe("Extraction settings page", () => {
 describe("The flow's Setup tab: profile and rows", () => {
   const flow = (settings: Record<string, unknown> = {}, overrides: Record<string, unknown> = {}) => ({
     flow_id: "f1", step: 3, companies: [], files: [], repeat: {}, repeat_rows: [], schema_choice: null,
-    settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
+    settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
   function setup(f: ArgusFlow, profiles = PROFILES) {
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);

@@ -98,7 +98,7 @@ def _profile_name(base: str, day: str, taken: set[str]) -> str:
 
 
 def _settings_action(ctx: Context, d: SuggestionDraft) -> Action | None:
-    allowed = set(ProfileSettings.model_fields) - {"run_review"}
+    allowed = set(ProfileSettings.model_fields)
     base = ctx.facts.used
     if not d.settings or not set(d.settings) <= allowed or d.settings.get("model") not in {None, *ctx.known_models}:
         return None

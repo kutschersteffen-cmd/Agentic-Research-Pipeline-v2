@@ -275,7 +275,6 @@ class SourcesContent(BaseModel):
     documents: list[DocumentLine]
     runs: list[RunLine]
     provider_loads: list[ProviderLoad]
-    argus_ledger: str | None
 
 
 Content = (

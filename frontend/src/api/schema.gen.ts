@@ -581,27 +581,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/flows/{flow_id}/companies/{company_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry Company
-         * @description Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).
-         *     Its job is queued last: the kept files are in the run's folder first.
-         */
-        post: operations["retry_company_api_argus_flows__flow_id__companies__company_id__retry_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/argus/flows/{flow_id}/discard": {
         parameters: {
             query?: never;
@@ -680,46 +659,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/flows/{flow_id}/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Flow Log
-         * @description Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.
-         */
-        get: operations["flow_log_api_argus_flows__flow_id__log_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/flows/{flow_id}/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Flow Progress
-         * @description Step 4: the flow's run as a whole and per company.
-         */
-        get: operations["flow_progress_api_argus_flows__flow_id__progress_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/argus/flows/{flow_id}/start": {
         parameters: {
             query?: never;
@@ -734,23 +673,6 @@ export interface paths {
          * @description Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.
          */
         post: operations["start_flow_api_argus_flows__flow_id__start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/ledger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search Ledger Companies */
-        get: operations["search_ledger_companies_api_argus_ledger_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -789,47 +711,6 @@ export interface paths {
          * @description The same cells as CSV, for every company (the JSON caps at 200).
          */
         get: operations["get_ledger_grid_csv_api_argus_ledger_grid_csv_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/ledger/{company_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Ledger
-         * @description One company's approved values by year across all extraction runs (a value counts once a person approved or
-         *     corrected it, or when it never needed review); the newer run wins a year.
-         */
-        get: operations["get_ledger_api_argus_ledger__company_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/ledger/{company_id}/source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Ledger Source
-         * @description The value one ledger cell shows with the page it was read from: the run that wins that year and its citations.
-         */
-        get: operations["get_ledger_source_api_argus_ledger__company_id__source_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1384,27 +1265,6 @@ export interface paths {
         get: operations["item_search_api_argus_runs__run_id__items__item_key__search_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Run Review */
-        get: operations["get_run_review_api_argus_runs__run_id__review_get"];
-        put?: never;
-        /**
-         * Post Run Review
-         * @description Starts the review in the background; read it with GET until its `status` is `done`.
-         */
-        post: operations["post_run_review_api_argus_runs__run_id__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15584,13 +15444,6 @@ export interface components {
             /** Source */
             source: string;
         };
-        /** CleanItem */
-        CleanItem: {
-            /** Context Etag */
-            context_etag: string;
-            /** Item Key */
-            item_key: string;
-        };
         /** ClearAlertsRequest */
         ClearAlertsRequest: {
             /**
@@ -16312,41 +16165,6 @@ export interface components {
              * @default
              */
             ticker: string;
-        };
-        /** CompanyProgress */
-        CompanyProgress: {
-            /** Company Id */
-            company_id: string;
-            /**
-             * Document Problem
-             * @default false
-             */
-            document_problem: boolean;
-            /** Name */
-            name: string;
-            /**
-             * Needs You
-             * @default 0
-             */
-            needs_you: number;
-            /** Percent */
-            percent: number;
-            /** Reason */
-            reason?: string | null;
-            /**
-             * Retryable
-             * @default false
-             */
-            retryable: boolean;
-            /**
-             * Stages
-             * @default {}
-             */
-            stages: {
-                [key: string]: string;
-            };
-            /** Status */
-            status: string;
         };
         /**
          * CompanyRef
@@ -19717,36 +19535,6 @@ export interface components {
             /** Step */
             step?: number | null;
         };
-        /** FlowProgress */
-        FlowProgress: {
-            /** Companies */
-            companies: components["schemas"]["CompanyProgress"][];
-            /** Cost Usd */
-            cost_usd: number;
-            /** Done */
-            done: number;
-            /** Finished */
-            finished: number;
-            /** Minutes Left */
-            minutes_left: number | null;
-            /** Run Id */
-            run_id: string;
-            /** Started At */
-            started_at: string;
-            /** Status */
-            status: string;
-            /** Stop Reason */
-            stop_reason?: string | null;
-            /** Stopping */
-            stopping: boolean;
-            /**
-             * Tokens
-             * @default 0
-             */
-            tokens: number;
-            /** Total */
-            total: number;
-        };
         /** FlowRow */
         FlowRow: {
             /** Central Id */
@@ -21691,38 +21479,6 @@ export interface components {
              */
             theme: "light" | "dark";
         };
-        /** Ledger */
-        Ledger: {
-            /** Cik */
-            cik?: string | null;
-            /** Company Id */
-            company_id: string;
-            /** Country */
-            country?: string | null;
-            /** Isin */
-            isin?: string | null;
-            /** Lei */
-            lei?: string | null;
-            /** Name */
-            name: string;
-            /** Rows */
-            rows: components["schemas"]["LedgerRow"][];
-            /** Runs */
-            runs: components["schemas"]["LedgerRun"][];
-            /** Sector */
-            sector?: string | null;
-            /** Ticker */
-            ticker?: string | null;
-        };
-        /** LedgerCompany */
-        LedgerCompany: {
-            /** Company Id */
-            company_id: string;
-            /** Name */
-            name: string;
-            /** Ticker */
-            ticker?: string | null;
-        };
         /** LedgerGrid */
         LedgerGrid: {
             /** Cells */
@@ -21775,54 +21531,6 @@ export interface components {
              * @enum {string}
              */
             tab: "profile" | "activities" | "trends" | "finances" | "segments" | "relations" | "transition" | "stewardship" | "holdings" | "sources";
-        };
-        /** LedgerRow */
-        LedgerRow: {
-            /** Change */
-            change: string | null;
-            /** Field */
-            field: string;
-            /** Field Id */
-            field_id: string;
-            /** Last Run */
-            last_run: string;
-            /** Values */
-            values: {
-                [key: string]: number | string | boolean | null;
-            };
-        };
-        /** LedgerRun */
-        LedgerRun: {
-            /** Date */
-            date: string;
-            /** Label */
-            label: string;
-            /** Run Id */
-            run_id: string;
-        };
-        /**
-         * LedgerSource
-         * @description The value one ledger cell shows and where it was read: the cell in the row's unit, the value as reported, its citations.
-         */
-        LedgerSource: {
-            /** Evidence */
-            evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Field Id */
-            field_id: string;
-            /** Period End */
-            period_end: string | null;
-            /** Reported Unit */
-            reported_unit: string | null;
-            /** Reported Value */
-            reported_value: number | string | boolean | null;
-            /** Run Id */
-            run_id: string;
-            /** Unit */
-            unit: string | null;
-            /** Value */
-            value: number | string | boolean | null;
         };
         /** LeftOut */
         LeftOut: {
@@ -21980,19 +21688,6 @@ export interface components {
             doc_ref?: string | null;
             /** Summary */
             summary: string;
-        };
-        /** LookAtItem */
-        LookAtItem: {
-            /** Company */
-            company: string;
-            /** Field */
-            field: string;
-            /** Item Key */
-            item_key: string;
-            /** Value */
-            value: string | number | boolean | null;
-            /** Why */
-            why: string;
         };
         /** LookedAt */
         LookedAt: {
@@ -24033,8 +23728,6 @@ export interface components {
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
-            /** Run Review */
-            run_review?: boolean | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Send Below Score */
@@ -24070,8 +23763,6 @@ export interface components {
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
-            /** Run Review */
-            run_review: boolean;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Send Below Score */
@@ -24355,8 +24046,6 @@ export interface components {
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
-            /** Run Review */
-            run_review?: boolean | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Send Below Score */
@@ -27275,15 +26964,6 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["RunSummary"][];
         };
-        /** RunLog */
-        RunLog: {
-            /** Events */
-            events: {
-                [key: string]: unknown;
-            }[];
-            /** Next */
-            next: number;
-        };
         /**
          * RunParams
          * @description What a run's manifest records about its profile (`run_params`); only a flow's start sets it.
@@ -27292,8 +26972,6 @@ export interface components {
             /** Cost Limit Usd */
             cost_limit_usd: number;
             project?: components["schemas"]["ProjectParams"] | null;
-            /** Run Review */
-            run_review: boolean;
             /** Settings */
             settings: {
                 [key: string]: unknown;
@@ -27336,66 +27014,6 @@ export interface components {
             kind: "run";
             /** Ref Id */
             ref_id: string;
-        };
-        /** RunReview */
-        RunReview: {
-            /**
-             * Clean
-             * @default 0
-             */
-            clean: number;
-            /**
-             * Clean Items
-             * @default []
-             */
-            clean_items: components["schemas"]["CleanItem"][];
-            /** Error */
-            error?: string | null;
-            /**
-             * Look At
-             * @default 0
-             */
-            look_at: number;
-            /**
-             * Look At Items
-             * @default []
-             */
-            look_at_items: components["schemas"]["LookAtItem"][];
-            /**
-             * Not Reported
-             * @default 0
-             */
-            not_reported: number;
-            /** Run Id */
-            run_id: string;
-            /**
-             * Settled
-             * @default 0
-             */
-            settled: number;
-            /** Started At */
-            started_at?: string | null;
-            /**
-             * Status
-             * @default none
-             * @enum {string}
-             */
-            status: "none" | "running" | "done" | "failed";
-            /**
-             * Summary
-             * @default
-             */
-            summary: string;
-            /**
-             * Template
-             * @default
-             */
-            template: string;
-            /**
-             * Values
-             * @default 0
-             */
-            values: number;
         };
         /** RunReviewSuggestions */
         RunReviewSuggestions: {
@@ -28888,8 +28506,6 @@ export interface components {
         };
         /** SourcesContent */
         SourcesContent: {
-            /** Argus Ledger */
-            argus_ledger: string | null;
             /** Documents */
             documents: components["schemas"]["DocumentLine"][];
             /** Provider Loads */
@@ -33489,38 +33105,6 @@ export interface operations {
             };
         };
     };
-    retry_company_api_argus_flows__flow_id__companies__company_id__retry_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                flow_id: string;
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FlowProgress"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     discard_flow_api_argus_flows__flow_id__discard_post: {
         parameters: {
             query?: never;
@@ -33655,70 +33239,6 @@ export interface operations {
             };
         };
     };
-    flow_log_api_argus_flows__flow_id__log_get: {
-        parameters: {
-            query?: {
-                after?: number;
-            };
-            header?: never;
-            path: {
-                flow_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunLog"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    flow_progress_api_argus_flows__flow_id__progress_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                flow_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FlowProgress"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     start_flow_api_argus_flows__flow_id__start_post: {
         parameters: {
             query?: never;
@@ -33737,37 +33257,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_ledger_companies_api_argus_ledger_get: {
-        parameters: {
-            query?: {
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LedgerCompany"][];
                 };
             };
             /** @description Validation Error */
@@ -33834,71 +33323,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_ledger_api_argus_ledger__company_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ledger"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_ledger_source_api_argus_ledger__company_id__source_get: {
-        parameters: {
-            query: {
-                field_id: string;
-                year: number;
-            };
-            header?: never;
-            path: {
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LedgerSource"];
                 };
             };
             /** @description Validation Error */
@@ -34923,68 +34347,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemSearchOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_run_review_api_argus_runs__run_id__review_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunReview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_run_review_api_argus_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunReview"];
                 };
             };
             /** @description Validation Error */
