@@ -156,6 +156,17 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
 });
 
 describe("ArgusMeridianShell", () => {
+  it("a dry run of a project's workbench is never the active study", async () => {
+    const dry = { ...sampleRuns[0], run_id: "dry-1", created_at: "2026-12-21T09:00:00Z", params: { workbench_id: "w1", project_id: "esg" } } as RunManifest;
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [dry, ...sampleRuns] } as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "approver" }), { status: 200 }));
+    wrap(inShell(<ArgusMeridianShell hash="#/argus" search="" inboxCount={0} onPick={() => {}}><div /></ArgusMeridianShell>));
+    const select = (await screen.findByLabelText("Switch active Argus study or run")) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe("run:ext-run-1"));
+    expect([...select.options].map((o) => o.value)).not.toContain("run:dry-1");
+  });
+
   it("puts the process pane in the shell's left column, switches the active run or draft, and has no right pane of its own", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: sampleDrafts } as never);
