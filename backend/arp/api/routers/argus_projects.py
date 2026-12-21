@@ -18,8 +18,8 @@ from arp.db.companies import universe_keys
 from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus.projects import calibration, rules, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects import rules, store
 from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
@@ -130,3 +130,21 @@ async def save_review_rules(
     project_id: str, req: ReviewRules, principal: Principal = Depends(require_role("analyst")),
 ) -> Project:
     return await asyncio.to_thread(rules.save_review_rules, project_id, principal.user_id, req)
+
+
+@router.post("/{project_id}/calibration", status_code=202)
+async def start_calibration(
+    project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+) -> dict:
+    """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
+    return await asyncio.to_thread(calibration.start, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
+async def latest_calibration(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.latest, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])
+async def get_calibration(project_id: str, calibration_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.get, project_id, calibration_id, settings)

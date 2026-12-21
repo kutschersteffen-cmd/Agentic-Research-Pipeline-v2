@@ -33,6 +33,7 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.projects import calibration
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -496,6 +497,20 @@ async def profile_test(params: dict) -> None:
 def profile_test_gave_up(params: dict, error: str) -> None:
     settings = restore_settings(params.get("settings") or {})
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
+
+
+async def project_calibration(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(calibration.run_job, params["project_id"], params["calibration_id"], settings, run_store_for(settings))
+
+
+def project_calibration_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    calibration.finish(require_dsn(settings), params["calibration_id"], error=calibration.INTERRUPTED)
+
+
+def sweep_project_calibrations(dsn: str) -> int:
+    return calibration.sweep(dsn)
 
 
 def sweep_run_reviews(dsn: str) -> int:
