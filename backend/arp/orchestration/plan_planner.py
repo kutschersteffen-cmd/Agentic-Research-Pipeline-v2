@@ -67,8 +67,8 @@ Return only the plan."""
 
 
 def planner_context(taxonomies, universes=(), schemas=()) -> str:
-    """What the planner may name: ratified taxonomies (universe_build), stored extraction schemas
-    (`SchemaRegistry.overview()` rows, extraction schema_id), saved universes (universe_build source, by file name)."""
+    """What the planner may name: ratified taxonomies (universe_build), runnable extraction schemas
+    (`runnable_schemas()` rows, extraction schema_id), saved universes (universe_build source, by file name)."""
     tax = [f"- {t.taxonomy_id}: {t.theme.name}" for t in taxonomies if t.status == "ratified"]
     sch = [f"- {s['schema_id']}: {s['name']}" for s in schemas]
     return ("Ratified taxonomies (universe_build taxonomy_id):\n" + ("\n".join(tax) or "- none") +
@@ -77,8 +77,15 @@ def planner_context(taxonomies, universes=(), schemas=()) -> str:
                                                               or "- none saved yet"))
 
 
+def runnable_schemas() -> list[dict]:
+    """Stored schemas an extraction step can run: the step takes the latest version, and a run needs it released."""
+    return [row for row in SchemaRegistry(get_settings().postgres_dsn).overview()
+            if row["latest_version"] == row["latest_released_version"]]
+
+
 def current_planner_context() -> str:
-    """The planner's context for the stored taxonomies and saved universes (API, CLI-less callers and the `agent_turn` job)."""
+    """The planner's context for the stored taxonomies, runnable extraction schemas and saved universes (API, CLI and the
+    `agent_turn` job)."""
     from arp.storage.taxonomy_store import TaxonomyStore
     from arp.universe import saved_universes
 
@@ -86,7 +93,7 @@ def current_planner_context() -> str:
     return planner_context(
         TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
         saved_universes(settings.runs_dir),
-        SchemaRegistry(settings.postgres_dsn).overview(),
+        runnable_schemas(),
     )
 
 
@@ -98,10 +105,10 @@ def check_sources(steps: list[dict]) -> list[str]:
 
 
 def unknown_schemas(steps: list[dict]) -> list[str]:
-    """One line per extraction schema_id that is not stored (a planner's guess, which would fail only when the step runs)."""
-    named = {s["params"]["schema_id"] for s in steps
-             if s["kind"] == "extraction" and isinstance(s["params"].get("schema_id"), str)}  # not a ref
-    known = {row["schema_id"] for row in SchemaRegistry(get_settings().postgres_dsn).overview()} if named else set()
+    """One line per extraction schema_id that no runnable schema has (a planner's guess, which would fail only when the
+    step runs)."""
+    named = {s["params"].get("schema_id") for s in steps if s["kind"] == "extraction"}
+    known = {row["schema_id"] for row in runnable_schemas()} if named else set()
     return [f'Unknown extraction schema "{n}". Use one of the listed extraction schemas.' for n in sorted(named - known)]
 
 

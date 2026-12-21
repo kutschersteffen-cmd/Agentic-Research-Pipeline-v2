@@ -59,7 +59,7 @@ def _current(store: PlanStore, plan_id: str) -> dict:
 
 
 def _check_planned(steps: list[dict]) -> list[str]:
-    """A plan the planner wrote: saved universes and stored extraction schemas only."""
+    """A plan the planner wrote: saved universes and runnable extraction schemas only."""
     return [*_check_sources(steps), *unknown_schemas(steps)]
 
 
