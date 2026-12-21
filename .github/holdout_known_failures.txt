@@ -11,7 +11,6 @@ agent-strata-reads AC-27
 agent-turn-router AC-1
 agent-turn-router AC-19
 app-layout-linear AC-2
-answer-export AC-34  # holdout test passes openpyxl an extensionless temp path; app downloads verified
 argus-bench AC-18
 argus-profile-keys AC-27
 argus-profile-keys AC-28
