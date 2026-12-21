@@ -87,12 +87,29 @@ def test_a_null_keeps_the_value_and_a_null_inside_check_config_clears_the_key(cl
     assert (f1.check_config.max_value, f1.check_config.min_value, f1.auto_accept_min) == (None, 0, 0.9)
 
 
+def test_a_null_on_a_key_that_cannot_be_null_resets_it_to_the_default(client, esg):
+    _put(client, {"esg__f1": {"check_config": {"sum_tolerance": 0.2, "sum_of": ["esg__f2"]}}})
+    _put(client, {"esg__f1": {"check_config": {"sum_tolerance": None, "sum_of": None, "prior_change_max": None}}})
+    cc = _field_of(esg, 3, "esg__f1").check_config
+    assert (cc.sum_tolerance, cc.sum_of, cc.prior_change_max) == (0.01, [], None)
+
+
+def test_a_field_version_is_never_reused_after_an_abandoned_draft(client, esg):
+    draft = rules.apply_rules(esg.get(SCHEMA_ID, 1), {"esg__f1": {"check_config": {"max_value": 70}}})
+    esg.save(draft)  # schema version 2 carries esg__f1 v2 at max 70 and is never adopted
+    assert _put(client, {"esg__f1": {"check_config": {"max_value": 60}}}).status_code == 200
+    f1 = _field_of(esg, 3, "esg__f1")
+    assert (f1.version, f1.check_config.max_value) == (3, 60)
+    assert _field_of(esg, 2, "esg__f1").check_config.max_value == 70
+
+
 def test_bad_changes_are_422_and_leave_the_version(client, esg):  # AC-29
     rule = {"kind": "requires", "rule_id": "r1", "when_field": "esg__f1", "then_field": "esg__f2"}
     bad = [
         {"nope": {"auto_accept_min": 0.5}},
         {"esg__f1": {"check_config": {"no_such_key": 1}}},
-        {"esg__f1": {"check_config": {"sum_tolerance": None}}},
+        {"esg__f1": {"check_config": {"part_of": "f2"}}},
+        {"esg__f1": {"check_config": {"sum_of": ["esg__f2", "nope"]}}},
         {"esg__f1": {"auto_accept_min": 2}},
         {"esg__f1": {"rules": [rule]}, "esg__f2": {"rules": [rule]}},
         {"esg__f1": {"rules": [{**rule, "rule_id": "r2", "then_field": "esg__missing"}]}},
