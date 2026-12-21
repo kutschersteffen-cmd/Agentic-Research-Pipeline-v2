@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { BarrierFactForm } from "../components/BarrierFactForm";
 import { FileLink } from "../components/FileLink";
+import { useRunOutcome } from "../lib/poll";
 import { RATING_CLASS, RATING_LABEL, REFRESH_OFF_NOTE, errorDetail, historyLine, outcomeClass, ratifiedLine, sourceHref, sourceText, valueText } from "../lib/barrier";
 import type { BarrierCell, BarrierCriterion, BarrierRating, BarrierValue } from "../types";
 
@@ -89,6 +90,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
   const [deriveError, setDeriveError] = useState<string | null>(null);
 
   const load = useCallback(() => api.getBarrierCell(code, region).then(setCell).catch((e: Error) => setError(errorDetail(e))), [code, region]);
+  const outcome = useRunOutcome(derived, () => void load());  // the run is a job: the cell is read again when it is over
   useEffect(() => {
     void load();
     api.getBarrierCriterionDetail(code).then((d) => setCriterion(d.criterion), (e: Error) => setCriterionError(errorDetail(e)));
@@ -99,7 +101,6 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
     setDerived(null);
     try {
       setDerived((await api.deriveBarrierCells([{ code, region }])).run_id);
-      void load();
     } catch (err) {
       setDeriveError(errorDetail(err as Error));
     }
@@ -136,14 +137,16 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
       <div className="card">
         <div className="section-heading">
           <h2>Latest derivation</h2>
-          <button type="button" className="secondary" onClick={() => void derive()} aria-describedby={cell.refresh_enabled ? undefined : "refresh-off-cell"}>Derive this cell</button>
+          <button type="button" className="secondary" disabled={outcome === "working"} onClick={() => void derive()} aria-describedby={cell.refresh_enabled ? undefined : "refresh-off-cell"}>Derive this cell</button>
         </div>
         {!cell.refresh_enabled && <p className="muted" id="refresh-off-cell">{REFRESH_OFF_NOTE}</p>}
-        {derived && (
+        {derived && outcome === "working" && <p role="status">Deriving this cell… <span className="mono tb-wrap">{derived}</span></p>}
+        {derived && outcome === "finished" && (
           <p role="status">
             Derivation <span className="mono tb-wrap">{derived}</span> finished. <a href={`#/review/transition_barrier_derivation/${encodeURIComponent(derived)}`}>Review the result</a>
           </p>
         )}
+        {derived && typeof outcome === "object" && outcome !== null && <p className="error-text" role="alert">Derivation failed: {outcome.error}</p>}
         {deriveError && <p className="error-text" role="alert">{deriveError}</p>}
         {!result && <p className="muted">This cell has not been derived. Enter its facts below, then derive it.</p>}
         {result && (
@@ -190,7 +193,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
         )}
       </div>
 
-      {result?.rating === "conflict" && <ConflictChoice code={code} region={region} cell={cell} labels={labels} onChosen={(runId) => { setDerived(runId); void load(); }} />}
+      {result?.rating === "conflict" && <ConflictChoice code={code} region={region} cell={cell} labels={labels} onChosen={setDerived} />}
 
       <div className="card">
         <h2>Enter a fact</h2>

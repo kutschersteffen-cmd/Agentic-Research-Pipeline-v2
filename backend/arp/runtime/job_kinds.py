@@ -29,6 +29,7 @@ REFINE_TIMEOUT_S = 30 * 60
 DESK_UPLOAD_TIMEOUT_S = 60 * 60
 DESK_TURN_TIMEOUT_S = 30 * 60
 AGENT_TURN_TIMEOUT_S = 30 * 60  # a code or plan turn; one attempt, a lost worker fails the turn
+BARRIER_DERIVATION_TIMEOUT_S = 60 * 60  # fetching and extracting a cell's sources; one attempt, a lost worker fails the run
 REVIEW_TIMEOUT_S = 15 * 60  # the run review and the Argus run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
@@ -153,6 +154,8 @@ def register_job_kinds() -> None:
         "transition_refresh_run": job_handlers.transition_refresh_run,
     }.items():
         register_kind(JobKind(name, body, on_fail=_run_job_gave_up))
+    register_kind(JobKind("barrier_derivation", job_handlers.barrier_derivation, timeout_s=BARRIER_DERIVATION_TIMEOUT_S,
+                          on_fail=_run_job_gave_up))
     register_kind(JobKind("presentation", job_handlers.presentation,
                           on_fail=_and_run_failed(job_handlers.presentation_gave_up)))
     register_kind(JobKind("refine_turn", job_handlers.refine_turn, timeout_s=REFINE_TIMEOUT_S,
