@@ -14,9 +14,22 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import case, cast, delete, func, literal, literal_column, select, text, union_all, update
+from sqlalchemy import (
+    ARRAY,
+    BigInteger,
+    bindparam,
+    case,
+    delete,
+    func,
+    literal,
+    literal_column,
+    select,
+    text,
+    union_all,
+    update,
+)
 from sqlalchemy import column as sql_column
-from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by, insert
+from sqlalchemy.dialects.postgresql import JSONB, aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
 from arp.core.jsonl_io import append_jsonl, read_jsonl
@@ -100,12 +113,19 @@ FROM run_results r WHERE r.run_id = :run_id ORDER BY r.id
 # exactly the run needed next and never hit. A reduced row is about 2 kB, so 50,000 rows are about 100 MB per process.
 _CHECK_ROWS_KEPT: dict[tuple[str, str], tuple[tuple[int, int | None], list[dict]]] = {}
 _CHECK_ROWS_KEPT_ROWS = 50_000
+# (dsn, run_id, kind) -> (row count, newest id, value): `RunStore._scanned`, per process, oldest first out.
+_SCANS: dict[tuple, tuple[int, int, object]] = {}
+_SCANS_KEPT = 64
+_SCANS_LOCK = threading.Lock()
 _CHECK_ROWS_LOCK = threading.Lock()
 
 
 def clear_check_rows_kept() -> None:
+    """Forgets every kept copy of result rows (`read_check_rows`, the scans): for a test that empties the tables."""
     with _CHECK_ROWS_LOCK:
         _CHECK_ROWS_KEPT.clear()
+    with _SCANS_LOCK:
+        _SCANS.clear()
 
 
 class ReviewRows(NamedTuple):
@@ -198,48 +218,98 @@ class RunStore:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
 
-    def read_results_page(
-        self, run_id: str, offset: int = 0, limit: int = 200, *, needs_review: bool = False, missing: bool = False,
-        company_ids: list[str] | None = None,
-    ) -> tuple[int, list[dict]]:
-        """`(total, rows)`: the rows `offset` to `offset + limit` of `read_results`, cut in SQL, and how many rows match.
-        `needs_review`: only rows flagged for review; `missing`: only rows with a field that holds no value;
-        `company_ids`: only these companies' rows (an extraction row's `result_key` is its company, so the large result is not read).
-        The filters are ANDed; none: every row."""
-        where = [RunResult.run_id == run_id]
-        if needs_review:
-            where.append(RunResult.result["needs_review"].as_boolean().is_(True))
-        if missing:
-            where.append(func.jsonb_path_exists(RunResult.result, cast("$.fields[*] ? (@.value == null || !exists(@.value))", JSONPATH)))
-        if company_ids is not None:
-            where.append(RunResult.result_key.in_(company_ids))
-        with self._tx(run_id) as s:
-            total = s.scalar(select(func.count()).select_from(RunResult).where(*where)) or 0
-            rows = list(s.scalars(select(RunResult.result).where(*where).order_by(RunResult.id).offset(offset).limit(limit)))
-        return total, rows
+    def _scanned(self, s: Session, run_id: str, kind: tuple, scan, merge, empty):
+        """The result of a scan over the run's rows that read them whole (the filters, the summary), kept per process.
+        Result rows are only inserted (a key already stored is skipped) or deleted with the run, and ids only grow, so a
+        kept result stays valid while the rows up to its newest id are the same count, and a new row costs a scan of that
+        row only: `scan(s, after, upto)` reads the rows with `after < id <= upto`, `merge(kept, new)` joins the two.
+        Returns `(count, value)`: how many rows the run has now, and the result over all of them."""
+        key = (self.dsn, run_id, kind)
+        with _SCANS_LOCK:
+            kept = _SCANS.get(key)
+        known = kept[1] if kept else 0
+        count, newest, upto_known = s.execute(
+            select(func.count(), func.coalesce(func.max(RunResult.id), 0), func.count().filter(RunResult.id <= known)).where(RunResult.run_id == run_id)
+        ).one()
+        if kept and (kept[0], kept[1]) == (count, newest):
+            return count, kept[2]
+        value = merge(kept[2], scan(s, known, newest)) if kept and upto_known == kept[0] else merge(empty(), scan(s, 0, newest))
+        with _SCANS_LOCK:
+            _SCANS.pop(key, None)
+            while len(_SCANS) >= _SCANS_KEPT:
+                del _SCANS[next(iter(_SCANS))]
+            _SCANS[key] = (count, newest, value)
+        return count, value
 
-    def results_summary(self, run_id: str) -> dict:
-        """What the run has found, counted in SQL: `{"companies", "fields": [{"field_id", "field_name", "found"}]}`, where
-        `found` is the number of companies with a value for the field, in the order the fields first appear."""
-        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(sql_column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
-        where = (RunResult.run_id == run_id, func.jsonb_typeof(RunResult.result["fields"]) == "array")
-        position = RunResult.id * 100_000 + field.c.ord  # a field's first place: the first row that holds it, then its place in that row
-        name = field.c.value["field_name"].astext
-        fid = field.c.value["field_id"].astext.label("field_id")
-        with self._tx(run_id) as s:
-            companies = s.scalar(select(func.count()).select_from(RunResult).where(RunResult.run_id == run_id)) or 0
+    def _summary(self, s: Session, run_id: str) -> tuple[int, list[dict]]:
+        """`(companies, fields)` of `results_summary`, from `_scanned`."""
+        def scan(s, after, upto):
+            field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(sql_column("value", JSONB), with_ordinality="ord").render_derived(name="f").lateral()
+            where = (RunResult.run_id == run_id, RunResult.id > after, RunResult.id <= upto, func.jsonb_typeof(RunResult.result["fields"]) == "array")
+            position = RunResult.id * 100_000 + field.c.ord  # a field's first place: the first row that holds it, then its place in that row
+            fid = field.c.value["field_id"].astext.label("field_id")
             found = (
                 select(
                     fid,
-                    func.array_agg(aggregate_order_by(name, position)).label("names"),
+                    func.array_agg(aggregate_order_by(field.c.value["field_name"].astext, position)).label("names"),
                     func.count(func.distinct(RunResult.id)).filter(func.jsonb_typeof(field.c.value["value"]) != "null").label("found"),
                     func.min(position).label("first"),
                 )
                 .select_from(RunResult).join(field, literal(True)).where(*where)
                 .group_by("field_id").order_by("first")
             )
-            fields = [{"field_id": r.field_id, "field_name": r.names[0], "found": r.found} for r in s.execute(found)]
-        return {"companies": companies, "fields": fields}
+            return [{"field_id": r.field_id, "field_name": r.names[0], "found": r.found} for r in s.execute(found)]
+
+        def merge(kept, new):
+            out = {f["field_id"]: dict(f) for f in kept}  # first-appearance order: the kept fields, then the new ones
+            for f in new:
+                if f["field_id"] in out:
+                    out[f["field_id"]]["found"] += f["found"]
+                else:
+                    out[f["field_id"]] = dict(f)
+            return list(out.values())
+
+        return self._scanned(s, run_id, ("summary",), scan, merge, list)
+
+    def read_results_page(
+        self, run_id: str, offset: int = 0, limit: int = 200, *, needs_review: bool = False, missing: bool = False,
+        company_ids: list[str] | None = None,
+    ) -> tuple[int, list[dict]]:
+        """`(total, rows)`: the rows `offset` to `offset + limit` of `read_results`, cut in SQL, and how many rows match.
+        `needs_review`: only rows flagged for review; `missing`: only rows in which a field of the run (see `results_summary`)
+        holds no value or is absent; `company_ids`: only these companies' rows (an extraction row's `result_key` is its
+        company, so the large result is not read). The filters are ANDed; none: every row. The first call with a row filter
+        reads every row, later ones only the rows stored since."""
+        where = [RunResult.run_id == run_id]
+        if company_ids is not None:
+            where.append(RunResult.result_key.in_(company_ids))
+        with self._tx(run_id) as s:
+            if needs_review or missing:
+                fields = len(self._summary(s, run_id)[1]) if missing else 0
+
+                def scan(s, after, upto):
+                    held = [RunResult.run_id == run_id, RunResult.id > after, RunResult.id <= upto]
+                    if needs_review:
+                        held.append(RunResult.result["needs_review"].as_boolean().is_(True))
+                    if missing:
+                        field = func.jsonb_array_elements(RunResult.result["fields"]).table_valued(sql_column("value", JSONB))
+                        found = select(func.count(func.distinct(field.c.value["field_id"].astext))).where(func.jsonb_typeof(field.c.value["value"]) != "null").scalar_subquery()
+                        held += [func.jsonb_typeof(RunResult.result["fields"]) == "array", found < fields]
+                    return list(s.scalars(select(RunResult.id).where(*held).order_by(RunResult.id)))
+
+                ids = self._scanned(s, run_id, ("ids", needs_review, missing, fields), scan, lambda kept, new: kept + new, list)[1]
+                where.append(RunResult.id == func.any(bindparam("ids", ids, type_=ARRAY(BigInteger))))
+            total = s.scalar(select(func.count()).select_from(RunResult).where(*where)) or 0
+            rows = list(s.scalars(select(RunResult.result).where(*where).order_by(RunResult.id).offset(offset).limit(limit)))
+        return total, rows
+
+    def results_summary(self, run_id: str) -> dict:
+        """What the run has found, counted in SQL: `{"companies", "fields": [{"field_id", "field_name", "found"}]}`, where
+        `found` is the number of companies with a value for the field, in the order the fields first appear. The first call
+        reads every row, later ones only the rows stored since."""
+        with self._tx(run_id) as s:
+            companies, fields = self._summary(s, run_id)
+        return {"companies": companies, "fields": [dict(f) for f in fields]}
 
     def append_result(self, run_id: str, row: dict) -> None:
         """Re-appending a `_key` already stored is a no-op. A row without `_key` (replication

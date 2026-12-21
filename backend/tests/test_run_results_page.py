@@ -87,13 +87,14 @@ def test_the_summary_counts_the_companies_that_hold_a_value_per_field_in_first_s
             {"field_id": "f2", "field_name": "Field f2", "found": 3},  # c0 null, c2 absent
             {"field_id": "f0", "field_name": "Field f0", "found": 1},
         ],
+        "field_names": {},  # the run kept no schema
     }
 
 
 def test_the_summary_of_an_unknown_run_is_404_and_of_a_run_without_results_is_empty(run_store):
     assert _get("results/summary").status_code == 404
     run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
-    assert _get("results/summary").json() == {"companies": 0, "fields": []}
+    assert _get("results/summary").json() == {"companies": 0, "fields": [], "field_names": {}}
 
 
 def test_the_other_run_types_page_in_sql_too(run_store):
@@ -102,3 +103,37 @@ def test_the_other_run_types_page_in_sql_too(run_store):
         run_store.append_result("idn1", {"_key": f"k{i}", "name": f"n{i}"})
     body = TestClient(app).get("/api/identity/runs/idn1/results", params={"offset": 1, "limit": 1}).json()
     assert body["total"] == 3 and [r["name"] for r in body["results"]] == ["n1"]
+
+
+# --- the scans are kept per process and follow new rows (B5-01b) ---
+
+
+def test_a_summary_and_a_filter_kept_while_rows_arrive_equal_a_fresh_read(run_store):
+    from arp.db import runs
+
+    _seed(run_store, 3)
+    assert _get("results/summary").json()["companies"] == 3
+    assert _get("results", missing=True).json()["total"] == 2
+    # later rows: a new field f3, a flagged row, a row that lacks f1 altogether
+    run_store.append_result(RUN, {"_key": "c3", "company_id": "c3", "name": "Company 3", "run_id": RUN, "needs_review": True,
+                                  "fields": [_field("f1", 1), _field("f2", 2), _field("f3", 3)]})
+    run_store.append_result(RUN, {"_key": "c4", "company_id": "c4", "name": "Company 4", "run_id": RUN, "needs_review": False,
+                                  "fields": [_field("f2", 2), _field("f3", 3)]})
+    kept = (_get("results/summary").json(), _get("results", missing=True).json(), _get("results", needs_review=True).json())
+
+    runs.clear_check_rows_kept()  # a fresh read over the same rows
+
+    assert kept == (_get("results/summary").json(), _get("results", missing=True).json(), _get("results", needs_review=True).json())
+    assert [f["field_id"] for f in kept[0]["fields"]] == ["f1", "f2", "f3"]
+    assert [f["found"] for f in kept[0]["fields"]] == [4, 3, 2]
+    assert kept[0]["companies"] == 5
+
+
+def test_not_found_matches_a_row_that_lacks_a_field_of_the_run_altogether(run_store):
+    _seed(run_store, 2)
+    run_store.append_result(RUN, {"_key": "c2", "company_id": "c2", "name": "Company 2", "run_id": RUN, "needs_review": False,
+                                  "fields": [_field("f1", 1)]})  # no f2 at all
+
+    body = _get("results", missing=True).json()
+
+    assert [r["company_id"] for r in body["results"]] == ["c0", "c2"] and body["total"] == 2  # c0: f2 has no value; c2: no f2
