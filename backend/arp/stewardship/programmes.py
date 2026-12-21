@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from arp.core.jsonl_io import complete_rows
-from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.log_rows import LogRows
 from arp.schemas.engagement import EngagementRecord
 from arp.stewardship.monitoring import OPEN
 from arp.storage.locks import KeyedLock
@@ -111,12 +111,11 @@ class ProgrammeLog:
         if root is None and not dsn:
             raise ValueError("ProgrammeLog requires either root or dsn")
         self.path = root / "programmes" / "events.jsonl" if root is not None else None
-        self._repo = JsonDocumentRepo(dsn, "stewardship_programmes") if dsn else None
+        self._log = LogRows(dsn, "stewardship_programmes") if dsn else None
 
     def _fold(self) -> tuple[dict[str, dict], dict[str, dict[str, dict]]]:
-        if self._repo is not None:
-            rows = list((self._repo.get("events") or {}).get("events", []))
-            return _fold_rows(rows)
+        if self._log is not None:
+            return _fold_rows(self._log.rows())
         assert self.path is not None
         return _fold_rows(list(complete_rows(self.path, _needs)))
 
@@ -125,18 +124,16 @@ class ProgrammeLog:
         compute: Callable[[dict[str, dict], dict[str, dict[str, dict]]], tuple[list[dict], _T]],
         by: str,
     ) -> _T:
-        if self._repo is not None:
+        if self._log is not None:
             result_box: list[_T] = []
 
-            def updater(cur: dict | None) -> dict:
-                existing = list((cur or {}).get("events", []))
+            def decide(existing: list[dict]) -> list[dict]:
                 progs, members = _fold_rows(existing)
                 events, result = compute(progs, members)
-                stamped = _stamp_events(events, by)
                 result_box.append(result)
-                return {"events": existing + stamped}
+                return _stamp_events(events, by)
 
-            self._repo.update("events", updater)
+            self._log.update(decide)
             return result_box[0]
         assert self.path is not None
         with _LOCKS.acquire(str(self.path)):

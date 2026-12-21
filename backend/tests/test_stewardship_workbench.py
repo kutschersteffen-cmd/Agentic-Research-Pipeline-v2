@@ -9,10 +9,14 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from arp.api.deps import get_portfolio_store, get_stream_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
+from arp.db.engine import get_engine
+from arp.db.postgres_models import AppLogRowModel
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import CorrespondenceEntry, EngagementIssue, EngagementRecord
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution
@@ -272,11 +276,12 @@ def test_ownership_and_equity_in_build(tmp_path):
     assert (row["aum_held_eur_m"], row["ownership_pct"]["value"]) == (1.0, 0.0104)
 
 
-def test_selection_file_of_an_odd_group_id_stays_in_the_cycle(tmp_path):
-    log = worklist.SelectionLog(tmp_path)
+def test_selection_of_an_odd_group_id_stays_in_the_cycle(pg):
+    log = worklist.SelectionLog(pg)
     today = date(2026, 11, 15)
     log.change("2026-Q4", today, {"C": "C"}, ["C"], [], "u", 0, scope="group:../../x")
-    assert sorted(p.name for p in (tmp_path / "selection" / "2026-Q4").iterdir()) == ["group__..%2F..%2Fx.jsonl", "group__..%2F..%2Fx.jsonl.lock"]
+    with Session(get_engine(pg)) as s:
+        assert s.scalars(select(AppLogRowModel.scope).where(AppLogRowModel.log == "stewardship_selection")).all() == ["2026-Q4/group__..%2F..%2Fx"]
     assert list(log.all_rows("2026-Q4")) == ["group:../../x"]
 
 
