@@ -236,7 +236,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     setExcludedSectors(Array.isArray(ws.sectors_excluded) ? ws.sectors_excluded : []);
     setMcapMin(ws.market_cap_min_usd_m != null ? String(ws.market_cap_min_usd_m) : "");
     setMcapMax(ws.market_cap_max_usd_m != null ? String(ws.market_cap_max_usd_m) : "");
-    if (typeof ws.reuse_cached_filings === "boolean") setReuseCachedFilings(ws.reuse_cached_filings);
+    setReuseCachedFilings(typeof ws.reuse_cached_filings === "boolean" ? ws.reuse_cached_filings : true);
     setThesis(typeof ws.thesis_text === "string" ? ws.thesis_text : "");
     const stored = readStoredDataRules(ws.data_rules);
     setDataRules(stored.rules);
@@ -297,7 +297,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       : null,
   });
   const exposure = useThemeExposure(activeTheme?.taxonomy_id);
-  const boms = useThemeBoms(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
+  const { boms, error: bomError } = useThemeBoms(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
   const overrideLog = useMemo(
     () => (workspaceQ.data?.override_log ?? []) as OverrideLogEntry[],
     [workspaceQ.data?.override_log],
@@ -1228,6 +1228,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   exposure={exposure}
                   exposureRows={exposureRows}
                   boms={boms}
+                  bomError={bomError}
                   onInspectCitation={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);

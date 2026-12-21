@@ -100,6 +100,13 @@ const OPERATOR_OP: Record<string, StandardizedDataRule["op"]> = { gte: ">=", lte
 const COVERAGE_MODES = ["rev_capex_100", "rev_100", "rev_capex_95"];
 const GRANULAR_OPERATOR = "granular_graph_screen";
 
+/** The comparison of a stored rule: the backend `operator` (`gte`), else the `op` (`>=`) an older Theme Lab wrote. */
+function storedOp(raw: Record<string, unknown>): StandardizedDataRule["op"] | undefined {
+  if (typeof raw.operator === "string") return OPERATOR_OP[raw.operator];
+  const symbols: string[] = Object.values(OPERATOR_OP);
+  return typeof raw.op === "string" && symbols.includes(raw.op) ? (raw.op as StandardizedDataRule["op"]) : undefined;
+}
+
 /** A workspace's stored `data_rules` split by what Step 1 can show. Rules written by the Setup stepper have the backend `DataRule` shape; ones
  * an older Theme Lab saved have `{id, op, missingPolicy}`, which `cascadeRule` turns into the first on the next save. `granular` is the
  * Granular Activity vs. ThemeGraph rule, `other` the rules Step 1 cannot edit (operators like `in`), which a save writes back unchanged. */
@@ -116,7 +123,7 @@ export function readStoredDataRules(stored: unknown): {
       out.granular = raw;
       continue;
     }
-    const op = typeof raw.operator === "string" ? OPERATOR_OP[raw.operator] : typeof raw.op === "string" && Object.values(OPERATOR_OP).includes(raw.op as never) ? (raw.op as StandardizedDataRule["op"]) : undefined;
+    const op = storedOp(raw);
     const value = typeof raw.value === "number" || (typeof raw.value === "string" && raw.value.trim() !== "") ? Number(raw.value) : NaN;
     const id = raw.rule_id ?? raw.id;
     if (!op || !Number.isFinite(value) || typeof raw.field !== "string" || typeof id !== "string") {

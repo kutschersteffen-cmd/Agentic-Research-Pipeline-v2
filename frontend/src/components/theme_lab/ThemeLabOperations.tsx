@@ -21,9 +21,12 @@ function materialRequirement(boms: Bom[], material: RegExp, mw: number): string 
   const lines = boms.flatMap((b) => b.lines).filter((l) => l.kind === "material" && material.test(l.component ?? "") && l.status !== "rejected");
   const line = lines.find((l) => l.status === "approved") ?? lines[0];
   if (!line) return "Not in the BoM";
-  const per = line.central ?? (line.low != null && line.high != null ? (line.low + line.high) / 2 : line.low ?? line.high);
-  if (per == null || !KG_PER_MW_UNITS.includes(line.unit.trim().toLowerCase())) return "No kg/MW value";
-  return `${Math.round(per * mw)} kg`;
+  if (!KG_PER_MW_UNITS.includes(line.unit.trim().toLowerCase())) return "No kg/MW value";
+  const kg = (perMw: number) => Math.round(perMw * mw);
+  if (line.central != null) return `${kg(line.central)} kg`;
+  if (line.low != null && line.high != null) return `${kg(line.low)}–${kg(line.high)} kg`;
+  const one = line.low ?? line.high;
+  return one != null ? `${kg(one)} kg` : "No kg/MW value";
 }
 
 export interface ResearchQuestionItem {
@@ -69,6 +72,8 @@ export interface ResearchStepsPaneProps {
   exposureRows: ExposureRow[];
   /** The theme's bills of materials; the material cells of step 4 read them. */
   boms: Bom[];
+  /** The BoMs could not be read: the server's text; the material cells say so instead of "No BoM". */
+  bomError: string | null;
   onInspectCitation: (title: string, passage: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -82,6 +87,7 @@ export function ResearchStepsPane({
   exposure,
   exposureRows,
   boms,
+  bomError,
   onInspectCitation,
   onNotify,
 }: ResearchStepsPaneProps) {
@@ -151,8 +157,8 @@ export function ResearchStepsPane({
     onNotify("Generated Markdown research memo preview.");
   }
 
-  const platinum = materialRequirement(boms, /platin/i, mwScale);
-  const iridium = materialRequirement(boms, /iridi/i, mwScale);
+  const platinum = bomError ? "BoM could not be loaded" : materialRequirement(boms, /platin/i, mwScale);
+  const iridium = bomError ? "BoM could not be loaded" : materialRequirement(boms, /iridi/i, mwScale);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

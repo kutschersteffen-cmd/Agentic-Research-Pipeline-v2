@@ -50,10 +50,12 @@ const dataRule = (id: string, over: Record<string, unknown> = {}) => ({
 
 let workspaces: Record<string, ReturnType<typeof workspace>>;
 let boms: unknown[];
+let bomAnswer: { data?: unknown; error?: unknown; response?: { status: number } } | null;
 
 beforeEach(() => {
   workspaces = { tax_a: workspace(), tax_b: workspace({ taxonomy_id: "tax_b" }) };
   boms = [];
+  bomAnswer = null;
   mockGet.mockReset();
   mockPost.mockReset();
   mockPut.mockReset();
@@ -61,7 +63,7 @@ beforeEach(() => {
   mockGet.mockImplementation(async (path: string, init?: { params?: { path?: { taxonomy_id?: string } } }) => {
     if (path === "/api/rd-lab/universe-sources") return { data: { sources: [] } };
     if (path.startsWith("/api/theme-graph/")) return { data: { taxonomy_id: "tax_a", version: 1, taxonomy_status: "draft", nodes: [], edges: [], entries: [] } };
-    if (path.startsWith("/api/boms/")) return { data: boms };
+    if (path.startsWith("/api/boms/")) return bomAnswer ?? { data: boms };
     return { data: workspaces[init?.params?.path?.taxonomy_id ?? "tax_a"] };
   });
   mockPost.mockResolvedValue({ data: { remaining_company_ids: [], steps: [] } });
@@ -165,7 +167,7 @@ describe("Save Draft and a theme's stored values", () => {
   });
 
   it("shows no region excluded for a theme that has none after switching from one that has", async () => {
-    workspaces.tax_a = workspace({ regions_excluded: ["Europe"], sectors_excluded: ["Energy"], market_cap_min_usd_m: 500 });
+    workspaces.tax_a = workspace({ regions_excluded: ["Europe"], sectors_excluded: ["Energy"], market_cap_min_usd_m: 500, reuse_cached_filings: false });
     renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
     await waitFor(() => expect(screen.getByRole("button", { name: "Europe" }).getAttribute("aria-pressed")).not.toBe(null));
     await screen.findByRole("option", { name: "Theme B (v1)" });
@@ -176,6 +178,7 @@ describe("Save Draft and a theme's stored values", () => {
     expect(params.path.taxonomy_id).toBe("tax_b");
     expect(body.regions_excluded).toEqual([]);
     expect(body.sectors_excluded).toEqual([]);
+    expect(body.reuse_cached_filings).toBe(true);
   });
 });
 
@@ -200,6 +203,23 @@ describe("Research step 4", () => {
     renderLab("/rdLab?theme=tax_a&screen=research&step=4");
     expect(await screen.findByText("450 kg")).toBeTruthy();
     expect(screen.getByText("120 kg")).toBeTruthy();
+  });
+
+  it("shows a range as a range, not as its midpoint", async () => {
+    boms = [{ bom_id: "b1", node_id: "n1", product: "PEM", label: "PEM stack", lines: [{ ...line("Iridium", 0, "kg/MW"), central: null, low: 1, high: 2.5 }] }];
+    renderLab("/rdLab?theme=tax_a&screen=research&step=4");
+    expect(await screen.findByText("1000–2500 kg")).toBeTruthy();
+  });
+
+  it("says the BoM could not be loaded when the request failed, and No BoM only for a 404", async () => {
+    bomAnswer = { error: new Error("500: BoM service down"), response: { status: 500 } };
+    renderLab("/rdLab?theme=tax_a&screen=research&step=4");
+    await waitFor(() => expect(screen.getAllByText("BoM could not be loaded")).toHaveLength(2));
+    expect(screen.queryByText("No BoM")).toBeNull();
+    cleanup();
+    bomAnswer = { error: new Error("404: no graph"), response: { status: 404 } };
+    renderLab("/rdLab?theme=tax_a&screen=research&step=4");
+    await waitFor(() => expect(screen.getAllByText("No BoM")).toHaveLength(2));
   });
 
   it("reads exactly No BoM for a theme without one", async () => {
