@@ -24,7 +24,7 @@ const SAMPLE_TURN = turn({
   capability: null,
   exploration_id: "exp_1",
   question: "What is our stance on Big Tech governance?\n[Output format: Executive Brief]",
-  narrative: "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class",
+  narrative: "## Bottom Line\nAM cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class",
   narrative_unverified: [],
   result: {
     audience: "external",

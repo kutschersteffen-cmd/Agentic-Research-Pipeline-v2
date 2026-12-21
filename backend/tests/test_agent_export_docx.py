@@ -17,7 +17,7 @@ def test_render_turn_docx_builds_complete_executive_brief():
         "skill": "voice-portfolio-stewardship",
         "capability": "query_votes",
         "reason": "Synthesized policy, votes, and engagements.",
-        "narrative": "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
+        "narrative": "## Bottom Line\nAM cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
         "narrative_unverified": [],
         "result": {
             "audience": "external",
@@ -38,7 +38,7 @@ def test_render_turn_docx_builds_complete_executive_brief():
     assert "Numbers Verified" in full_text
     assert "External-Safe (audience=external)" in full_text
     assert "Bottom Line" in full_text
-    assert "DWS cast 18 AGAINST votes (MTG-2026)." in full_text
+    assert "AM cast 18 AGAINST votes (MTG-2026)." in full_text
     assert "14 informational dialogues excluded" in full_text
     assert "2 unvalidated L3+ claims withheld" in full_text
     assert len(doc.tables) == 2  # KPI strip + data table

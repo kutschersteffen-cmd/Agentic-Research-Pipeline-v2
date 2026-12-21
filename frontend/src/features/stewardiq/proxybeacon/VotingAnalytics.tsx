@@ -145,8 +145,8 @@ function FundGroupModal({
             <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Optional mandate or client note" />
           </label>
           <label>
-            Select DWS Funds ({picked.length} selected)
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter 473 DWS funds…" />
+            Select Funds ({picked.length} selected)
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter 473 funds…" />
           </label>
           <div className="vs-fund-list">
             {visible.map((f) => (
@@ -180,7 +180,7 @@ const EMPTY_FILTERS: FilterPayload = {
   esg_pillars: [],
   sponsors: [],
   proposal_categories: [],
-  dws_votes: [],
+  house_votes: [],
   policy_clauses: [],
   against_only: false,
   search: "",
@@ -273,7 +273,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   <dd><strong>#{s.item_number}:</strong> {s.proposal_text}</dd>
                 </div>
                 <div>
-                  <dt>Votes by DWS Legal Entity</dt>
+                  <dt>Votes recorded</dt>
                   <dd>
                     {entries.map(([ent, vote]) => (
                       <div key={ent} className="vs-ctx-box" style={{ marginTop: 6, display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -286,7 +286,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   </dd>
                 </div>
                 <div>
-                  <dt>Triggered DWS Guideline</dt>
+                  <dt>Triggered Guideline</dt>
                   <dd className="vs-mono">{s.policy_clause ? `§${s.policy_clause}` : "—"}</dd>
                 </div>
                 {s.rationale && (
@@ -304,14 +304,14 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
     if (selectedGuideline) {
       const g = selectedGuideline;
       return {
-        title: g.clause ? `DWS Guideline §${g.clause}` : `Repeated Topic: ${g.topic}`,
+        title: g.clause ? `Guideline §${g.clause}` : `Repeated Topic: ${g.topic}`,
         detail: `${g.title} · ${g.years.length} years (${g.years.join(", ")})`,
         clearOnEscape: () => setSelectedGuideline(null),
         tabs: {},
         panes: [
           {
             id: "guideline",
-            label: "DWS Guideline",
+            label: "Guideline",
             content: (
               <dl className="vs-ctx-dl">
                 <div>
@@ -324,7 +324,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   <dt>Recurrence Pattern</dt>
                   <dd>
                     {g.kind === "same_reason"
-                      ? `Voted against management for this exact DWS guideline across ${g.years.length} years (${g.years.join(", ")}).`
+                      ? `Voted against management for this exact guideline across ${g.years.length} years (${g.years.join(", ")}).`
                       : `Voted against this recurring agenda topic across ${g.years.length} years (${g.years.join(", ")}) for varying underlying guidelines.`}
                   </dd>
                 </div>
@@ -370,7 +370,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   </dd>
                 </div>
                 <div>
-                  <dt>DWS Voting Record</dt>
+                  <dt>Voting Record</dt>
                   <dd className="vs-mono">
                     Votes Against: <strong>{rate.toFixed(1)}%</strong> ({c.dissent_count ?? 0}/{c.votable_proposals ?? 0}) · FOR Support: <strong>{(c.for_rate_pct ?? 0).toFixed(1)}%</strong>
                   </dd>
@@ -382,14 +382,14 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                 <div>
                   <dt>Most Recent Meeting Agenda{latestMeeting ? ` (${latestMeeting.meeting_date} ${latestMeeting.meeting_type})` : ""}</dt>
                   <dd>
-                    {peerRecentQ.isLoading && <p className="vs-muted">Loading latest agenda &amp; DWS votes…</p>}
+                    {peerRecentQ.isLoading && <p className="vs-muted">Loading latest agenda &amp; our votes…</p>}
                     {!peerRecentQ.isLoading && !latestMeeting && <p className="vs-muted">No recent meeting agenda found.</p>}
                     {latestMeeting && (latestMeeting.agenda ?? []).map((it, idx) => (
                       <div key={`${it.item_number}-${idx}`} className="vs-ctx-box" style={{ marginTop: 6 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                           <span><span className="vs-mono vs-muted">#{it.item_number || idx + 1}</span> {it.proposal_text}</span>
                           <strong className="vs-mono" style={{ color: it.voted_against_mgmt ? "var(--arp-red)" : "var(--arp-green)", whiteSpace: "nowrap" }}>
-                            {(it.dws_vote || "—").toUpperCase()}
+                            {(it.house_vote || "—").toUpperCase()}
                           </strong>
                         </div>
                         {it.voted_against_mgmt && (it.policy_clause || it.rationale) && (
@@ -412,7 +412,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
       const m = selectedMeeting;
       return {
         title: `${m.company_name} — ${m.meeting_date}`,
-        detail: `${m.meeting_type} · ${m.country} · ${m.funds_count ?? 0} DWS funds`,
+        detail: `${m.meeting_type} · ${m.country} · ${m.funds_count ?? 0} funds`,
         clearOnEscape: () => setSelectedMeeting(null),
         tabs: {},
         panes: [
@@ -430,7 +430,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     <dd>
                       {(m.top_dissents ?? []).map((d, i) => (
                         <div key={`${d.item_number}-${i}`} className="vs-ctx-box" style={{ marginTop: 6 }}>
-                          <div><strong>Item {d.item_number}</strong> · {d.dws_vote} ({d.esg_pillar} · {d.proposal_category})</div>
+                          <div><strong>Item {d.item_number}</strong> · {d.house_vote} ({d.esg_pillar} · {d.proposal_category})</div>
                           <div>{d.proposal_text}</div>
                           {d.rationale && <div className="vs-muted" style={{ marginTop: 4 }}>{d.policy_clause ? `§${d.policy_clause} — ` : ""}{d.rationale}</div>}
                         </div>
@@ -459,9 +459,9 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
             <dl className="vs-ctx-dl">
               <div><dt>Resolution</dt><dd><strong>Item {p.item_number}:</strong> {p.proposal_text}</dd></div>
               <div><dt>Classification</dt><dd>{p.esg_pillar} · {p.sponsor} · {p.proposal_category}</dd></div>
-              <div><dt>Vote Decision</dt><dd><strong className={p.voted_against_mgmt ? "pb-amber" : ""}>DWS: {p.dws_vote || "—"}</strong> (Management: {p.mgmt_rec || "—"})</dd></div>
+              <div><dt>Vote Decision</dt><dd><strong className={p.voted_against_mgmt ? "pb-amber" : ""}>Our vote: {p.house_vote || "—"}</strong> (Management: {p.mgmt_rec || "—"})</dd></div>
               <div><dt>Policy Guideline</dt><dd className="vs-mono">{p.policy_clause ? `§${p.policy_clause}` : "—"}</dd></div>
-              <div><dt>DWS Policy Rationale</dt><dd className="vs-ctx-box">{p.rationale || "No policy rationale disclosed."}</dd></div>
+              <div><dt>Policy Rationale</dt><dd className="vs-ctx-box">{p.rationale || "No policy rationale disclosed."}</dd></div>
             </dl>
           ),
         },
@@ -648,6 +648,10 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                 onClick={() => {
                   setDraftDash(null);
                   setSelectedId(d.dashboard_id);
+                  if (d.dashboard_id !== "preset-company-analytics" && scopeMode === "company") {
+                    setScopeMode("all"); // arrived on Company Analysis by link: leave its company scope behind
+                    setFilters((prev) => ({ ...prev, companies: [] }));
+                  }
                   setStatusMsg("");
                 }}
               >
@@ -750,7 +754,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
             <div className="vs-scope-row vs-scope-detail">
               {scopeMode === "all" && (
                 <span className="vs-muted" style={{ fontSize: 12 }}>
-                  All DWS legal entities and funds included. Select a scope above to narrow.
+                  All legal entities and funds included. Select a scope above to narrow.
                 </span>
               )}
 
@@ -1028,7 +1032,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
       )}
 
       {/* Consolidated Company Analysis Screen:
-          Company Selector -> Company Profile -> DWS Equity Holdings ->
+          Company Selector -> Company Profile -> Equity Holdings ->
           1. Most Recent Meeting Agenda -> 2. Company Agenda Timeline -> 3. Company Peer Benchmark */}
       {showCompanyAnalysis && (() => {
         const tlEvents = timelineQ.data?.events ?? [];
@@ -1064,7 +1068,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     }}
                   >
                     <option value="">Select a company…</option>
-                    {(filtersQ.data?.companies ?? []).slice(0, 200).map((c) => (
+                    {(filtersQ.data?.companies ?? []).map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
@@ -1123,7 +1127,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                       </dd>
                     </div>
                     <div className="vs-co-meta-item">
-                      <dt>DWS Equity Footprint</dt>
+                      <dt>Equity Footprint</dt>
                       <dd>
                         <span className="vs-co-meta-val vs-mono">{entityHoldings.length} entities · {fundHoldings.length} funds</span>
                       </dd>
@@ -1156,7 +1160,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                       Governance Persistence &amp; Recurring Issue Details — {companyLabel}
                       <span className="vs-cnt">{dateRangeLabel} · {persistentIssues.length} recurring</span>
                     </h3>
-                    <p>Whether DWS voted against management repeatedly for the exact same DWS guideline, and what the underlying issue is</p>
+                    <p>Whether we voted against management repeatedly for the exact same guideline, and what the underlying issue is</p>
                   </div>
                   <div className="vs-card-actions">
                     <span className="vs-mono" style={{ fontSize: 12, fontWeight: 700, color: persistenceColor }}>
@@ -1167,16 +1171,16 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                 <div className="vs-card-body" style={{ minHeight: "auto" }}>
                   {persistentIssues.length === 0 ? (
                     <p style={{ margin: 0, fontSize: 13, color: "var(--arp-green)" }}>
-                      No persistent multi-year DWS guideline violations detected for {companyLabel} in the active date scope.
+                      No persistent multi-year guideline violations detected for {companyLabel} in the active date scope.
                     </p>
                   ) : (
                     <table className="pb-rows vs-table">
                       <thead>
                         <tr>
                           <th>Status</th>
-                          <th>DWS Guideline</th>
+                          <th>Guideline</th>
                           <th>Streak &amp; Years</th>
-                          <th>Exact Issue &amp; Latest DWS Rationale</th>
+                          <th>Exact Issue &amp; Latest Rationale</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1195,7 +1199,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                                   kind: "same_reason",
                                   clause: iss.policy_clause,
                                   topic: companyLabel,
-                                  title: iss.latest_rationale || `Recurring DWS Guideline §${iss.policy_clause} (${iss.status})`,
+                                  title: iss.latest_rationale || `Recurring Guideline §${iss.policy_clause} (${iss.status})`,
                                   years: iss.years ?? [],
                                 });
                                 showPanel();
@@ -1211,7 +1215,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                                 <strong>{iss.streak_years}y</strong>{" "}
                                 <span className="vs-muted">({(iss.years ?? []).join(", ")})</span>
                               </td>
-                              <td className="vs-muted">{iss.latest_rationale || "Voted against management across multiple AGMs under this DWS guideline."}</td>
+                              <td className="vs-muted">{iss.latest_rationale || "Voted against management across multiple AGMs under this guideline."}</td>
                             </tr>
                           );
                         })}
@@ -1222,7 +1226,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
               </article>
             )}
 
-            {/* 0b. DWS Equity Positions: Legal Entities & Funds Holding the Company */}
+            {/* 0b. Equity Positions: Legal Entities & Funds Holding the Company */}
             {(entityHoldings.length > 0 || fundHoldings.length > 0) && (() => {
               const eqColors = ["#0B1F3A", "#2E9AA6", "#6D4C9E", "#3B7DD8", "#1E6B4B"];
               const totalFunds = Math.max(entityHoldings.reduce((acc, e) => acc + (e.fund_count || 0), 0), 1);
@@ -1234,7 +1238,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   <header className="vs-card-head">
                     <div className="vs-card-title">
                       <h3>
-                        DWS Equity Positions — Legal Entities &amp; Funds
+                        Equity Positions — Legal Entities &amp; Funds
                         <span className="vs-cnt">{latestEvent?.meeting_date ? `As of ${latestEvent.meeting_date}` : dateRangeLabel} · {entityHoldings.length} entities · {fundHoldings.length} funds</span>
                       </h3>
                       <p>Legal entities and individual funds holding voting equity positions in {companyLabel}</p>
@@ -1343,7 +1347,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
               );
             })()}
 
-            {/* 1. Most Recent Meeting Agenda, Vote Decisions, Rationales & Relevant DWS Guidelines */}
+            {/* 1. Most Recent Meeting Agenda, Vote Decisions, Rationales & Relevant Guidelines */}
             <article className="vs-card vs-span-2">
               <header className="vs-card-head">
                 <div className="vs-card-title">
@@ -1353,15 +1357,15 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   </h3>
                   <p>
                     {latestEvent
-                      ? `${(latestEvent.for_rate_pct ?? 0).toFixed(1)}% FOR · ${latestEvent.dissent_count ?? 0} against management · ${latestEvent.funds_count ?? 0} DWS funds · Triggered Guidelines: ${(latestEvent.key_clauses ?? []).map((c) => `§${c}`).join(", ") || "None"}`
-                      : "Full agenda items, DWS vote decisions, policy rationales, and relevant DWS guidelines from the latest shareholder meeting"}
+                      ? `${(latestEvent.for_rate_pct ?? 0).toFixed(1)}% FOR · ${latestEvent.dissent_count ?? 0} against management · ${latestEvent.funds_count ?? 0} funds · Triggered Guidelines: ${(latestEvent.key_clauses ?? []).map((c) => `§${c}`).join(", ") || "None"}`
+                      : "Full agenda items, vote decisions, policy rationales, and relevant guidelines from the latest shareholder meeting"}
                   </p>
                 </div>
               </header>
               <div className="vs-card-body">
                 {timelineQ.isLoading && <p className="vs-muted">Loading most recent meeting agenda…</p>}
                 {!timelineQ.isLoading && !latestEvent && (
-                  <p className="vs-muted">Select a company in the scope bar above to inspect its most recent meeting agenda, vote decisions, and DWS guidelines.</p>
+                  <p className="vs-muted">Select a company in the scope bar above to inspect its most recent meeting agenda, vote decisions, and guidelines.</p>
                 )}
                 {latestEvent && (
                   <table className="pb-rows vs-table">
@@ -1370,8 +1374,8 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                         <th>#</th>
                         <th>Agenda Item</th>
                         <th>Topic</th>
-                        <th>DWS Vote</th>
-                        <th>DWS Guideline</th>
+                        <th>Our Vote</th>
+                        <th>Guideline</th>
                         <th>Rationale</th>
                       </tr>
                     </thead>
@@ -1394,10 +1398,10 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                             className="vs-mono"
                             style={{ fontWeight: 700, color: it.voted_against_mgmt ? "var(--arp-red)" : "var(--arp-green)" }}
                           >
-                            {(it.dws_vote || "—").toUpperCase()}
+                            {(it.house_vote || "—").toUpperCase()}
                           </td>
                           <td className="vs-mono">{it.policy_clause ? `§${it.policy_clause}` : "—"}</td>
-                          <td className="vs-muted">{it.rationale || (it.voted_against_mgmt ? "Voted against management per DWS policy." : "Supported management recommendation.")}</td>
+                          <td className="vs-muted">{it.rationale || (it.voted_against_mgmt ? "Voted against management per policy." : "Supported management recommendation.")}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1414,7 +1418,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     Company Agenda Timeline — {companyLabel}
                     {tlEvents.length > 0 && <span className="vs-cnt">{tlEvents.length}</span>}
                   </h3>
-                  <p>Multi-year chronological voting results across shareholder meetings (click any agenda item to inspect recurring guidelines &amp; DWS rationales)</p>
+                  <p>Multi-year chronological voting results across shareholder meetings (click any agenda item to inspect recurring guidelines &amp; rationales)</p>
                 </div>
                 <div className="vs-card-actions">
                   <button
@@ -1599,7 +1603,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
         ))}
       </div>
 
-      {/* Executive Overview: Portfolio-Wide Repeat Offenders & Cross-Entity Split-Vote Detector */}
+      {/* Executive Overview: Portfolio-Wide Repeat Offenders & Split-Vote Detector */}
       {showExecutiveExtras && (
         <div className="vs-grid">
           <RepeatOffendersWidget
@@ -1643,7 +1647,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
       {showExecutiveExtras && (
       <section className="vs-drilldown">
         <div className="pb-bar">
-          <h3>Proposal-Level Drill-Down &amp; DWS Policy Rationales (E / S / G Tagged) <span className="vs-cnt">{dateRangeLabel}</span></h3>
+          <h3>Proposal-Level Drill-Down &amp; Policy Rationales (E / S / G Tagged) <span className="vs-cnt">{dateRangeLabel}</span></h3>
           <button type="button" className="secondary" onClick={() => setShowProposals((v) => !v)}>
             {showProposals ? "Hide Table" : "Load Filtered Proposals"}
           </button>
@@ -1657,7 +1661,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                   <th>Date</th>
                   <th>Issuer</th>
                   <th>Item &amp; Proposal</th>
-                  <th>Mgmt / DWS</th>
+                  <th>Mgmt / Us</th>
                   <th>Guideline &amp; Rationale</th>
                 </tr>
               </thead>
@@ -1675,7 +1679,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     <td><strong>{p.company_name}</strong><span className="pb-ids">{p.country} · {p.ticker}</span></td>
                     <td className="pb-text"><span className="pb-num">{p.item_number}</span> {p.proposal_text}</td>
                     <td className="pb-dir">
-                      <span className={p.voted_against_mgmt ? "pb-amber" : ""}>{p.dws_vote || "—"}</span>
+                      <span className={p.voted_against_mgmt ? "pb-amber" : ""}>{p.house_vote || "—"}</span>
                       <span className="pb-ids">Mgmt: {p.mgmt_rec || "—"}</span>
                     </td>
                     <td className="pb-text">

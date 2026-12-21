@@ -397,7 +397,7 @@ export const api = {
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
   autofillRfp: (id: number, includeLiveStewardship = false) =>
     request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
-  syncDwsStewardshipLibrary: () =>
+  syncStewardshipLibrary: () =>
     request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
@@ -610,7 +610,7 @@ export const api = {
     ),
   /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
   getExtractionResultsSummary: (runId: string) =>
-    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[] }>(
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string> }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),

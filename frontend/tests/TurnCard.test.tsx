@@ -117,7 +117,7 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
       skill: "voice-portfolio-stewardship",
       exploration_id: "exp_42",
       capability: null,
-      narrative: "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
+      narrative: "## Bottom Line\nAM cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
       narrative_unverified: [],
       result: [{ issuer: "Alphabet", vote: "FOR" }, { issuer: "Meta", vote: "FOR" }],
     });

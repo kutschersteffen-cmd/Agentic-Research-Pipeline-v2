@@ -160,6 +160,7 @@ from arp.domains.rd_lab.theme_tracking import (
 from arp.domains.rd_lab.theme_tracking import (
     query_groups as tracked_query_groups,
 )
+from arp.domains.rd_lab.universe_companies import UnknownUniverseSource, universe_source_companies
 from arp.domains.rd_lab.workspace_store import (
     ThemeWorkspace,
     ThemeWorkspaceStore,
@@ -207,6 +208,8 @@ __all__ = [
     "CATALOG_STATUSES",
     "CascadeCompany",
     "CascadeStep",
+    "UnknownUniverseSource",
+    "universe_source_companies",
     "DOMAIN_NAME",
     "DataRule",
     "CatalogError",

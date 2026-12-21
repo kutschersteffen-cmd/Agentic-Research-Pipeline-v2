@@ -1,17 +1,18 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/main.tsx",
-    "src/boardDiagram.ts",
-    "src/api/contract.ts",
+    "src/main.tsx!",
+    "src/boardDiagram.ts!",
+    "src/api/contract.ts!",
     "tests/*.test.ts",
     "tests/**/*.test.tsx"
   ],
   "project": [
-    "src/**/*.{ts,tsx}",
+    "src/**/*.{ts,tsx}!",
     "tests/**/*.{ts,tsx}"
   ],
   "ignore": [
-    "src/api/schema.gen.ts"
+    "src/api/schema.gen.ts",
+    "src/lib/palette.ts"
   ]
 }

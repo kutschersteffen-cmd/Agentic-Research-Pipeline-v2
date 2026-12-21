@@ -1,0 +1,107 @@
+"""Seed one finished theme run for Theme Lab tests, without a model call (spec theme-lab-real-data).
+
+    python scripts/e2e_theme_lab_seed.py --taxonomy-id TAX [--spec spec.json] [--status completed] [--failed-count 2]
+
+Writes the run's manifest, one result row per company (`company_matches`) and one review-queue item per match
+flagged for review, straight through `RunStore`, then prints `{"run_id": ..., "item_keys": [...]}`. It needs the
+same `ARP_POSTGRES_DSN` (and `ARP_RUNS_DIR`) as the API it seeds. The taxonomy must exist already.
+
+`--spec` is a JSON file, or `-` for stdin: a list of matches, or an object `{"matches": [...], "created_at": "..."}`.
+A match: `company_id`, `name` (default: the id), `activity_id` (default `a1`), `exposure_estimate`
+(`pure_play|significant|minor|none`, default `none`), `confidence` (0-1, default 0.8), `revenue_exposure`
+(a share from 0 to 1; leave it out for a match that discloses none), `flagged_for_review` (default false).
+Without `--spec`, three matches: pure_play 0.91, significant 0.70, minor 0.55, the first two flagged.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from arp.config import get_settings
+from arp.db.runs import RunStore
+from arp.db.session import require_dsn
+from arp.schemas.common import JobStatus, RunManifest, new_id, now_iso
+from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
+from arp.schemas.thematic import CompanyMatch, ExposureEstimate, MatchVerdict
+
+DEFAULT_MATCHES = [
+    {"company_id": "seed_pure", "name": "Seed Pure Play", "exposure_estimate": "pure_play", "confidence": 0.91,
+     "revenue_exposure": 0.62, "flagged_for_review": True},
+    {"company_id": "seed_signif", "name": "Seed Significant", "exposure_estimate": "significant", "confidence": 0.70,
+     "revenue_exposure": 0.31, "flagged_for_review": True},
+    {"company_id": "seed_minor", "name": "Seed Minor", "exposure_estimate": "minor", "confidence": 0.55},
+]
+
+
+def build_match(spec: dict) -> CompanyMatch:
+    activity_id = spec.get("activity_id", "a1")
+    share = spec.get("revenue_exposure")
+    exposure = None
+    if share is not None:
+        exposure = RevenueExposureResult(
+            activity_id=activity_id, revenue=MetricExposure(value_pct=share, source="catalogue"),
+            capex=MetricExposure(), sector_relevant=True,
+        )
+    estimate = ExposureEstimate(spec.get("exposure_estimate", "none"))
+    return CompanyMatch(
+        company_id=spec["company_id"], name=spec.get("name", spec["company_id"]), ticker=spec.get("ticker"),
+        activity_id=activity_id, activity_name=spec.get("activity_name", activity_id),
+        verdict=MatchVerdict.EXCLUDE if estimate is ExposureEstimate.NONE else MatchVerdict.INCLUDE,
+        exposure_estimate=estimate, confidence=spec.get("confidence", 0.8),
+        adjudicator_rationale=spec.get("rationale", "Seeded for a test."),
+        revenue_exposure=exposure, flagged_for_review=spec.get("flagged_for_review", False),
+    )
+
+
+def seed_theme_run(
+    store: RunStore, taxonomy_id: str, matches: list[dict], *,
+    status: str = "completed", failed_count: int = 0, created_at: str | None = None,
+) -> dict:
+    """Stores the run and returns `{"run_id", "item_keys"}`; `created_at` orders it against other runs of the taxonomy."""
+    manifest = RunManifest(
+        run_id=new_id("theme"),
+        run_type="theme", status=JobStatus(status), params={"taxonomy_id": taxonomy_id},
+        company_count=len({m["company_id"] for m in matches}) + failed_count, failed_count=failed_count,
+        completed_count=len({m["company_id"] for m in matches}),
+    )
+    if created_at:
+        manifest.created_at = created_at
+    store.save_manifest(manifest)
+    built = [build_match(m) for m in matches]
+    for company_id in dict.fromkeys(m.company_id for m in built):
+        rows = [m.model_dump(mode="json") for m in built if m.company_id == company_id]
+        store.append_result(manifest.run_id, {"_key": company_id, "company_matches": rows})
+    item_keys = []
+    for match in built:
+        if match.flagged_for_review:
+            key = f"{match.company_id}:{match.activity_id}"
+            store.append_review_item(manifest.run_id, {"item_key": key, "queued_at": now_iso(), **match.model_dump(mode="json")})
+            item_keys.append(key)
+    return {"run_id": manifest.run_id, "item_keys": item_keys}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--taxonomy-id", required=True)
+    parser.add_argument("--spec", help="JSON file with the matches, or - for stdin")
+    parser.add_argument("--status", default="completed", choices=[s.value for s in JobStatus])
+    parser.add_argument("--failed-count", type=int, default=0)
+    args = parser.parse_args()
+    spec: object = DEFAULT_MATCHES
+    if args.spec == "-":
+        spec = json.load(sys.stdin)
+    elif args.spec:
+        spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    matches, created_at = (spec["matches"], spec.get("created_at")) if isinstance(spec, dict) else (spec, None)
+    settings = get_settings()
+    store = RunStore(require_dsn(settings), settings.runs_dir)
+    print(json.dumps(seed_theme_run(
+        store, args.taxonomy_id, matches, status=args.status, failed_count=args.failed_count, created_at=created_at,
+    )))
+
+
+if __name__ == "__main__":
+    main()

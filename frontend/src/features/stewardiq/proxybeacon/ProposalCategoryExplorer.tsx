@@ -8,7 +8,7 @@ const C_GREEN = "#1E6B4B";
 const C_RED = "#B8434A";
 const C_AMBER = "#C98A2E";
 
-const DWS_GUIDELINE_TITLES: Record<string, string> = {
+const GUIDELINE_TITLES: Record<string, string> = {
   "1.1.1": "Board Governance & Oversight",
   "1.1.1.a": "Board Composition & Diversity",
   "1.1.1.b": "Climate Risk Board Accountability",
@@ -39,10 +39,10 @@ const DWS_GUIDELINE_TITLES: Record<string, string> = {
 
 function guidelineHeadline(clause: string, fallbackCategory?: string): string {
   const clean = clause.replace(/^§/, "").trim();
-  if (DWS_GUIDELINE_TITLES[clean]) return DWS_GUIDELINE_TITLES[clean];
+  if (GUIDELINE_TITLES[clean]) return GUIDELINE_TITLES[clean];
   const prefix = clean.split(".").slice(0, 3).join(".");
-  if (DWS_GUIDELINE_TITLES[prefix]) return DWS_GUIDELINE_TITLES[prefix];
-  return fallbackCategory || "DWS Corporate Governance Guideline";
+  if (GUIDELINE_TITLES[prefix]) return GUIDELINE_TITLES[prefix];
+  return fallbackCategory || "Corporate Governance Guideline";
 }
 
 type SortCol =
@@ -53,7 +53,7 @@ type SortCol =
   | "esg_pillar"
   | "proposal_text"
   | "mgmt_rec"
-  | "dws_vote"
+  | "house_vote"
   | "policy_clause";
 
 type VoteQuickFilter = "all" | "against" | "for";
@@ -126,7 +126,7 @@ export function ProposalCategoryExplorer({
       if (sponsorFilter && r.sponsor !== sponsorFilter) return false;
       if (guidelineFilter && r.policy_clause !== guidelineFilter) return false;
       if (!q) return true;
-      const hay = `${r.company_name} ${r.ticker} ${r.country} ${r.proposal_category} ${r.proposal_text} ${r.dws_vote} ${r.policy_clause} ${r.rationale}`.toLowerCase();
+      const hay = `${r.company_name} ${r.ticker} ${r.country} ${r.proposal_category} ${r.proposal_text} ${r.house_vote} ${r.policy_clause} ${r.rationale}`.toLowerCase();
       return hay.includes(q);
     });
   }, [rows, voteFilter, countryFilter, esgFilter, sponsorFilter, guidelineFilter, localSearch]);
@@ -145,13 +145,13 @@ export function ProposalCategoryExplorer({
   const stats = useMemo(() => {
     const n = filteredRows.length;
     const against = filteredRows.filter((r) => r.voted_against_mgmt).length;
-    const forCnt = filteredRows.filter((r) => (r.dws_vote || "").trim().toLowerCase() === "for").length;
+    const forCnt = filteredRows.filter((r) => (r.house_vote || "").trim().toLowerCase() === "for").length;
     const withRat = filteredRows.filter((r) => Boolean(r.rationale)).length;
 
     const voteCounts = new Map<string, number>();
     const glCounts = new Map<string, number>();
     for (const r of filteredRows) {
-      const v = (r.dws_vote || "Other").trim() || "Other";
+      const v = (r.house_vote || "Other").trim() || "Other";
       voteCounts.set(v, (voteCounts.get(v) ?? 0) + 1);
       if (r.policy_clause) {
         glCounts.set(r.policy_clause, (glCounts.get(r.policy_clause) ?? 0) + 1);
@@ -216,7 +216,7 @@ export function ProposalCategoryExplorer({
         </div>
         <div>
           <dt className="vs-mono">{stats.guidelines[0] ? `§${stats.guidelines[0][0]}` : "—"}</dt>
-          <dd>Top triggered DWS guideline ({stats.withRat} rationales)</dd>
+          <dd>Top triggered guideline ({stats.withRat} rationales)</dd>
         </div>
       </dl>
 
@@ -226,7 +226,7 @@ export function ProposalCategoryExplorer({
           <header className="vs-card-head">
             <div className="vs-card-title">
               <h3>Vote Decision Split — {selectedCategory || "All Categories"}<span className="vs-cnt">{dateRange}</span></h3>
-              <p>DWS vote breakdown within the active proposal category ({dateRange})</p>
+              <p>Vote breakdown within the active proposal category ({dateRange})</p>
             </div>
           </header>
           <div className="vs-card-body" style={{ minHeight: 170 }}>
@@ -267,7 +267,7 @@ export function ProposalCategoryExplorer({
           <header className="vs-card-head">
             <div className="vs-card-title">
               <h3>
-                Top Triggered DWS Guidelines
+                Top Triggered Guidelines
                 <span className="vs-cnt">{dateRange} · {stats.guidelines.length}</span>
               </h3>
               <p>Click any guideline to filter line items below &amp; inspect in the right panel</p>
@@ -278,7 +278,7 @@ export function ProposalCategoryExplorer({
               <p className="vs-muted">No policy guidelines triggered in the loaded items.</p>
             ) : forceTable ? (
               <table className="pb-rows vs-table">
-                <thead><tr><th>DWS Guideline</th><th>Headline</th><th className="vs-num">Items</th></tr></thead>
+                <thead><tr><th>Guideline</th><th>Headline</th><th className="vs-num">Items</th></tr></thead>
                 <tbody>
                   {stats.guidelines.map(([gl, cnt]) => (
                     <tr
@@ -348,7 +348,7 @@ export function ProposalCategoryExplorer({
         <header className="vs-card-head">
           <div className="vs-card-title">
             <h3>
-              Proposal-Level Drill-Down &amp; DWS Policy Rationales (E / S / G Tagged) — {selectedCategory || "All Categories"}
+              Proposal-Level Drill-Down &amp; Policy Rationales (E / S / G Tagged) — {selectedCategory || "All Categories"}
               <span className="vs-cnt">{dateRange} · {sortedRows.length} of {totalCount.toLocaleString("en-US")} items</span>
             </h3>
             <p>Scroll through all matching line items · click any column header to sort · click any row for full rationale</p>
@@ -390,7 +390,7 @@ export function ProposalCategoryExplorer({
             <option value="">All Markets</option>
             {facetOptions.countries.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <select aria-label="Filter by DWS guideline" value={guidelineFilter} onChange={(e) => setGuidelineFilter(e.target.value)}>
+          <select aria-label="Filter by guideline" value={guidelineFilter} onChange={(e) => setGuidelineFilter(e.target.value)}>
             <option value="">All Guidelines (§)</option>
             {facetOptions.guidelines.map((g) => <option key={g} value={g}>§{g} — {guidelineHeadline(g)}</option>)}
           </select>
@@ -434,7 +434,7 @@ export function ProposalCategoryExplorer({
                     <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("esg_pillar")}>Pillar{arrow("esg_pillar")}</th>
                     <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("proposal_text")}>Item &amp; Proposal{arrow("proposal_text")}</th>
                     <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("mgmt_rec")}>Mgmt{arrow("mgmt_rec")}</th>
-                    <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("dws_vote")}>DWS Vote{arrow("dws_vote")}</th>
+                    <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("house_vote")}>Our Vote{arrow("house_vote")}</th>
                     <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2, cursor: "pointer" }} onClick={() => toggleSort("policy_clause")}>Guideline{arrow("policy_clause")}</th>
                     <th style={{ position: "sticky", top: 0, background: "var(--arp-ground)", zIndex: 2 }}>Rationale</th>
                   </tr>
@@ -458,8 +458,8 @@ export function ProposalCategoryExplorer({
                           <span className="vs-mono vs-muted">#{p.item_number}</span> {p.proposal_text}
                         </td>
                         <td className="vs-mono vs-muted">{p.mgmt_rec || "—"}</td>
-                        <td className="vs-mono" style={{ fontWeight: 700, color: voteColor(p.dws_vote || "", Boolean(p.voted_against_mgmt)) }}>
-                          {(p.dws_vote || "—").toUpperCase()}
+                        <td className="vs-mono" style={{ fontWeight: 700, color: voteColor(p.house_vote || "", Boolean(p.voted_against_mgmt)) }}>
+                          {(p.house_vote || "—").toUpperCase()}
                         </td>
                         <td className="vs-mono">{p.policy_clause ? `§${p.policy_clause}` : "—"}</td>
                         <td className="vs-muted">{p.rationale || "—"}</td>

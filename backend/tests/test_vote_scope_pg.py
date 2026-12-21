@@ -178,7 +178,7 @@ def test_vds_empty_warning(client, pg):
 
     assert warnings() == ([VDS_EMPTY_WARNING], [VDS_EMPTY_WARNING])
     with transaction(pg) as s:
-        s.add(VdsMeetingModel(meeting_id=1, year=2025, company_name="X"))
+        s.add(VdsMeetingModel(meeting_id=1, customer_id=1, year=2025, company_name="X"))
     assert warnings() == ([], [])
 
 

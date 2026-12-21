@@ -55,8 +55,11 @@ const panel = () => screen.queryByRole("complementary", { name: "Context" });
 const composer = () => screen.getByRole("textbox", { name: "Question" }) as HTMLTextAreaElement;
 /** `/` (the panel lies over the page here: no media query matches in jsdom), then waits until the person's role is known, as the composer is disabled before. */
 async function openPanel() {
-  fireEvent.keyDown(document.body, { key: "/" });
-  await waitFor(() => expect(composer().disabled).toBe(false), { timeout: 5000 }); // a lazy page chunk can load slowly under coverage
+  // the `/` key is read by a handler the page installs after its first render: a press before that opens nothing (CI under load), so it is repeated until the panel is there
+  await waitFor(() => {
+    if (!panel()) fireEvent.keyDown(document.body, { key: "/" });
+    expect(composer().disabled).toBe(false);
+  }, { timeout: 5000 }); // a lazy page chunk can load slowly under coverage
 }
 const press = (key: string, o: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...o });
 

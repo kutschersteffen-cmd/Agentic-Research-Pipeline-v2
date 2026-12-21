@@ -141,6 +141,24 @@ def test_round_robin_passages_interleaves_dedups_and_caps():
     assert len(_round_robin_passages([[SimpleNamespace(chunk_id=f"c{i}") for i in range(20)]])) == THOROUGH_PASSAGES
 
 
+def test_merge_windows_joins_overlapping_windows_of_one_document():
+    from arp.research_desk.turn import _merge_windows
+    from arp.retrieval.evidence import Passage, Scores
+
+    def p(chunk_id, doc_id, lo, hi):
+        return Passage(chunk_id=chunk_id, doc_id=doc_id, doc_type="annual_report", section_id="s", role="body",
+                       heading_path=[], page=1, char_start=lo, char_end=hi, text="", context_char_start=lo,
+                       context_char_end=hi, scores=Scores())
+
+    merged = _merge_windows([p("a", "d1", 1000, 4500), p("b", "d2", 1000, 4500), p("c", "d1", 3000, 6500),
+                             p("d", "d1", 6500, 7000)])
+    assert [(m.chunk_id, m.doc_id, m.context_char_start, m.context_char_end) for m in merged] == [
+        ("a", "d1", 1000, 6500), ("b", "d2", 1000, 4500), ("d", "d1", 6500, 7000)]  # touching is not overlapping
+    # a window that bridges two kept ones joins all three: no text reaches the model twice
+    bridged = _merge_windows([p("a", "d1", 1000, 4500), p("b", "d1", 5000, 8500), p("c", "d1", 4000, 5500)])
+    assert [(m.chunk_id, m.context_char_start, m.context_char_end) for m in bridged] == [("a", 1000, 8500)]
+
+
 def _events(body):
     return [(b.split("\n")[0].removeprefix("event: "), json.loads(b.split("\n")[1].removeprefix("data: ")))
             for b in body.strip().split("\n\n")]

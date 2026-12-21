@@ -79,7 +79,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
   it("resolves workspace, issuer360, and RFP document contexts with tailored suggestions", () => {
     const rfp = askContext("#/agent?mode=rfp&project=7", "RFP Answers");
     expect(rfp.context).toEqual({ workspace: "stewardiq", document: { kind: "rfp", id: "7" } });
-    expect(suggestionsFor(rfp)[0]).toContain("DWS Stewardship Policy");
+    expect(suggestionsFor(rfp)[0]).toContain("AM Stewardship Policy");
 
     const rfpDirect = askContext("#/rfp?project=9", "");
     expect(rfpDirect.label).toBe("RFP Answers");
@@ -153,7 +153,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     expect((posted[0] as { question: string }).question).toBe("Summarize Big Tech voting\n[Output format: Executive Brief]");
   });
 
-  it("toggles live StewardIQ evidence on RfpAnswers autofill and syncs DWS Stewardship Statement library", async () => {
+  it("toggles live StewardIQ evidence on RfpAnswers autofill and syncs AM Stewardship Statement library", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({
       user_id: "approver-1",
       role: "approver",
@@ -165,7 +165,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     vi.spyOn(api, "listRfpLibrary").mockResolvedValue([]);
     vi.spyOn(api, "listRfpDocuments").mockResolvedValue([]);
     const autofillSpy = vi.spyOn(api, "autofillRfp").mockResolvedValue({ ...SAMPLE_PROJECT, run_status: "drafting" });
-    const syncSpy = vi.spyOn(api, "syncDwsStewardshipLibrary").mockResolvedValue({ inserted: 14, skipped: 0, total: 14 });
+    const syncSpy = vi.spyOn(api, "syncStewardshipLibrary").mockResolvedValue({ inserted: 14, skipped: 0, total: 14 });
 
     render(<RfpHarness projectId={7} />);
 
@@ -174,10 +174,10 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     fireEvent.click(screen.getByRole("button", { name: "Auto-fill again" }));
     await waitFor(() => expect(autofillSpy).toHaveBeenCalledWith(7, true));
 
-    const syncBtn = await screen.findByRole("button", { name: "Sync DWS Stewardship Statement" });
+    const syncBtn = await screen.findByRole("button", { name: "Sync AM Stewardship Statement" });
     fireEvent.click(syncBtn);
     await waitFor(() => expect(syncSpy).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("DWS Stewardship Statement synced: 14 added, 0 already present (14 total).")).toBeTruthy();
+    expect(await screen.findByText("AM Stewardship Statement synced: 14 added, 0 already present (14 total).")).toBeTruthy();
   });
 
   it("calls the Wave 1 RFP client endpoints with expected HTTP payloads", async () => {
@@ -194,7 +194,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const synced = await api.syncDwsStewardshipLibrary();
+    const synced = await api.syncStewardshipLibrary();
     expect(synced).toEqual({ inserted: 14, skipped: 0, total: 14 });
     const proj = await api.autofillRfp(7, true);
     expect(proj.id).toBe(7);

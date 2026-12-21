@@ -13,7 +13,7 @@ from collections import defaultdict
 from datetime import UTC, date
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select, tuple_
 
 from arp.core.errors import ClientInputError
 from arp.db.postgres_models import VoteItemModel, VoteMeetingModel, VoteProviderRecommendationModel
@@ -79,15 +79,23 @@ def _classify(rows: list[dict], s) -> list[dict]:
 
 
 def load_provider(path: Path, dsn: str) -> str:
-    """Replace the stored rows of this file; returns the line to print."""
+    """Replace this provider's stored rows for the file's meetings; returns the line to print.
+
+    The row key is `<provider>/<file name>`, so two providers may both ship a `recs_2025.csv`. A corrected file under
+    a new name replaces the provider's earlier rows for the same ISIN and meeting date, so an item never carries two
+    versions of one provider's recommendation.
+    """
     rows = _read(path)
     provider = rows[0]["provider"].strip()
+    stored_file = f"{provider}/{path.name}"
+    meetings = {(r["isin"].strip(), _day(r["meeting_date"])) for r in rows if r["isin"].strip() and _day(r["meeting_date"])}
     with transaction(dsn) as s:
         classified = _classify(rows, s)
-        s.execute(delete(VoteProviderRecommendationModel).where(VoteProviderRecommendationModel.file == path.name))
+        same = VoteProviderRecommendationModel
+        s.execute(delete(same).where(same.provider == provider, or_(same.file == stored_file, tuple_(same.isin, same.meeting_date).in_(meetings))))
         s.add_all(
             VoteProviderRecommendationModel(
-                file=path.name, line=r["line"], provider=provider, isin=r["isin"].strip() or None, meeting_date=_day(r["meeting_date"]),
+                file=stored_file, line=r["line"], provider=provider, isin=r["isin"].strip() or None, meeting_date=_day(r["meeting_date"]),
                 proposal_text=r["proposal_text"], recommendation=r["recommendation"], item_id=r["item_id"], status=r["status"], reason=r["reason"],
             )
             for r in classified
