@@ -164,8 +164,8 @@ def test_the_downgrade_drops_both_policy_tables(pg):  # AC-86
     with fresh_database(pg) as dsn:
         upgrade_head(dsn)
         head = current_revision(dsn)
-        command.downgrade(alembic_config(dsn), "-1")
-        assert current_revision(dsn) != head
+        command.downgrade(alembic_config(dsn), "0032_evidence_reindex")  # below 0033_stw_policy_versions, whatever sits on top of it
+        assert current_revision(dsn) == "0032_evidence_reindex"
         with create_engine(dsn).connect() as conn:
             for table in ("stw_policy_versions", "stw_policy_activations"):
                 assert conn.execute(text("SELECT to_regclass(:t)"), {"t": table}).scalar_one() is None
