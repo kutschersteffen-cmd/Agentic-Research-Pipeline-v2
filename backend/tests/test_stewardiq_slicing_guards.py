@@ -134,7 +134,7 @@ def test_ac_7_no_new_shim_modules():
 @needs_pg
 def test_ac_8_dropped_tables_absent(head_db):
     assert _query(head_db, "SELECT tablename FROM pg_tables WHERE tablename IN ('stw_case_programmes', 'stw_notes', "
-                           "'stw_triggers', 'stw_tier_assignments', 'stw_escalation_changes', 'stw_policy_versions')") == []
+                           "'stw_triggers', 'stw_tier_assignments', 'stw_escalation_changes')") == []
 
 
 @needs_pg

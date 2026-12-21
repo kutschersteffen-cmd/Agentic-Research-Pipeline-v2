@@ -19,6 +19,7 @@ break: it is not a proof.
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
+| `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
 
 ## Run
 

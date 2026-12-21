@@ -117,7 +117,7 @@ def post_priority_preview(
     rows = worklist.house_rows(
         streams.root, sample, records, today=datetime.now(UTC).date(), dsn=settings.postgres_dsn, **inputs
     )
-    return worklist.preview(body.content, PolicyStore(streams.root).active(worklist.POLICY), rows)
+    return worklist.preview(body.content, PolicyStore(settings.postgres_dsn).active(worklist.POLICY), rows)
 
 
 def _cycle(cycle: str | None) -> str:
@@ -155,7 +155,7 @@ def post_selection(
     cycle, sample = _cycle(body.cycle), house_universe()
     names = {i["issuer_id"]: i["name"] for i in sample["issuers"]}
     in_scope = _in_scope(body.scope, sample, settings)
-    version = PolicyStore(streams.root).active_version(worklist.POLICY)
+    version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
     try:
         worklist.SelectionLog(streams.root).change(
             cycle, datetime.now(UTC).date(), names, body.add, body.remove, principal.name, version, body.scope, in_scope
@@ -177,7 +177,7 @@ def post_selection_confirm(
     in_scope = _in_scope(body.scope, house_universe(), settings)  # 404 or 422 like the worklist
     if not in_scope:  # e.g. no holdings loaded yet: dropping every proposed row would be wrong (#568 review)
         raise HTTPException(409, "No holdings are loaded for this scope, so nothing was confirmed.")
-    version = PolicyStore(streams.root).active_version(worklist.POLICY)
+    version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
     try:
         n, dropped = worklist.SelectionLog(streams.root).confirm(
             _cycle(body.cycle), datetime.now(UTC).date(), principal.name, version, body.scope, in_scope

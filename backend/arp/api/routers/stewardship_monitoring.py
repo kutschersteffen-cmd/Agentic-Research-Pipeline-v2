@@ -28,7 +28,7 @@ def monitoring_triggers(
 ) -> dict:
     """Triggers raised by the active monitoring rules on company data, matched to open engagements."""
     sample, records = load_sample(), engagements.list_all()
-    return {"triggers": monitoring.evaluate(PolicyStore(streams.root).active("monitoring_rules"), sample, records)}
+    return {"triggers": monitoring.evaluate(PolicyStore(get_settings().postgres_dsn).active("monitoring_rules"), sample, records)}
 
 
 @router.get("/triggers")
@@ -79,7 +79,7 @@ def open_engagement_from_trigger(
     severity come from the rule, not the request."""
     sample = load_sample()
     records = engagements.list_all()
-    triggers = monitoring.evaluate(PolicyStore(streams.root).active("monitoring_rules"), sample, records)
+    triggers = monitoring.evaluate(PolicyStore(get_settings().postgres_dsn).active("monitoring_rules"), sample, records)
     trigger = next((t for t in triggers if t["issuer_id"] == body.issuer_id and t["rule"] == body.rule), None)
     if trigger is None and (
         stored := TriggerStore(streams.root, dsn=get_settings().postgres_dsn).stored_trigger(

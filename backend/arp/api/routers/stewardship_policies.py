@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_stream_store
+from arp.config import get_settings
 from arp.core.auth import ROLE_RANK
 from arp.stewardship.config_store import PolicyStore, StreamStore
 from arp.stewardship.sample import load_sample
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 
 
 def _store(streams: StreamStore, policy_id: str) -> PolicyStore:
-    store = PolicyStore(streams.root)
+    store = PolicyStore(get_settings().postgres_dsn)
     try:
         store.versions(policy_id)
     except KeyError as exc:
@@ -99,7 +100,7 @@ class UniverseRequest(BaseModel):
 def get_universe(streams: StreamStore = Depends(get_stream_store)) -> dict:
     """Which companies the house program covers, and how many each source has."""
     sample = load_sample(votes=[], alerts=[])
-    return {**HouseUniverseSetting(streams.root).get(), "issuers": len(sample["issuers"]), "note": sample.get("note")}
+    return {**HouseUniverseSetting(get_settings().postgres_dsn).get(), "issuers": len(sample["issuers"]), "note": sample.get("note")}
 
 
 @router.put("/universe")
@@ -107,7 +108,7 @@ def put_universe(
     body: UniverseRequest, streams: StreamStore = Depends(get_stream_store), principal: Principal = Depends(current_user)
 ) -> dict:
     try:
-        HouseUniverseSetting(streams.root).set(body.source, principal.name)
+        HouseUniverseSetting(get_settings().postgres_dsn).set(body.source, principal.name)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return get_universe(streams)

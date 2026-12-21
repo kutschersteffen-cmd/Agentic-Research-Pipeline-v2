@@ -141,7 +141,7 @@ def post_exception(
     position of the house voting guidelines differently."""
     positions = frozenset()
     if body.exception_type == "voting_override":
-        positions = frozenset(p["issue_id"] for p in PolicyStore(settings.stewardship_streams_dir).active("voting_guidelines")["positions"])
+        positions = frozenset(p["issue_id"] for p in PolicyStore(require_dsn(settings)).active("voting_guidelines")["positions"])
     try:
         return overlay.create_exception(
             build_portfolio_store(settings), require_dsn(settings), mandate_id, company_id=body.company_id,

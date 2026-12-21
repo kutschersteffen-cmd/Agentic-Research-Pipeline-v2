@@ -89,13 +89,13 @@ def test_evaluator_handles_null_cells_bool_int_and_malformed_graphs():
         evaluate(bad_expr, _one({"flag": True}), [])
 
 
-def test_an_invalid_trigger_type_is_rejected_on_save(tmp_path):
+def test_an_invalid_trigger_type_is_rejected_on_save(pg):
     graph = copy.deepcopy(load_graph())
     table = next(n for n in graph["nodes"] if n["id"] == "monitoring_rules")
     table["content"]["rules"][0]["typ"] = "'gossip'"
     table["content"]["rules"][0]["clti"] = ""  # fires for every issuer
     with pytest.raises(ValueError, match="invalid trigger"):
-        PolicyStore(tmp_path).save("monitoring_rules", graph, "", "Designer", SAMPLE)
+        PolicyStore(pg).save("monitoring_rules", graph, "", "Designer", SAMPLE)
 
 
 def test_open_engagement_from_a_trigger_uses_the_rule_and_only_once(tmp_path, pg):
