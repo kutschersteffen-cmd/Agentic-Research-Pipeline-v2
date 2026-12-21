@@ -5,6 +5,7 @@ import { redirectHash } from "../src/lib/nav.ts";
 test("redirectHash sends each removed screen, and any path under it, to its replacement", () => {
   assert.equal(redirectHash("#/dashboard"), "#/home");
   assert.equal(redirectHash("#/taxonomy/new"), "#/rdLab/new");
+  assert.equal(redirectHash("#/taxonomy/draft"), "#/rdLab/new");
   assert.equal(redirectHash("#/dashboard/x"), "#/home");
   assert.equal(redirectHash("#/tape"), "#/inbox");
   assert.equal(redirectHash("#/identity"), "#/argus/new");

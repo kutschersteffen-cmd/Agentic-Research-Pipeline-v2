@@ -243,6 +243,33 @@ describe("New theme, the other two starts (AC-53)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Promote and draft" }));
     expect((await screen.findByRole("alert")).textContent).toContain("no theme draft");
   });
+  it("drafts with the chosen method: the sample industry list, or a company universe and news mining", async () => {
+    const create = vi.spyOn(api, "createTaxonomy").mockResolvedValue({ taxonomy_id: "t5" } as never);
+    vi.spyOn(api, "uploadUniverse").mockResolvedValue({ path: "runs/_universes/u.json", company_count: 3 } as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    wrap(<ThemeNew />);
+    const method = screen.getByLabelText("Derivation method") as HTMLSelectElement;
+    expect(within(method).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "LLM draft (freeform)", "Industry-anchored (ISIC / input-output)", "News & earnings-call transcript mining",
+    ]);
+    fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Wind" } });
+    fireEvent.change(method, { target: { value: "industry_anchored" } });
+    fireEvent.click(screen.getByLabelText(/sample input-output industry list/));
+    fireEvent.click(screen.getByRole("button", { name: "Draft theme" }));
+    await waitFor(() => expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ derivation_method: "industry_anchored", use_sample_io: true, universe_path: null })));
+    await waitFor(() => expect(window.location.hash).toBe("#/taxonomy/theme/t5/activities"));
+    cleanup();
+
+    wrap(<ThemeNew />);
+    fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Grid" } });
+    fireEvent.change(screen.getByLabelText("Derivation method"), { target: { value: "news_transcript_mining" } });
+    fireEvent.click(screen.getByLabelText(/Also search news/)); // off
+    const file = new File(["name\nAcme\n"], "u.csv", { type: "text/csv" });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
+    await screen.findByText(/Loaded 3 companies/);
+    fireEvent.click(screen.getByRole("button", { name: "Draft theme" }));
+    await waitFor(() => expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ derivation_method: "news_transcript_mining", use_sample_io: false, universe_path: "runs/_universes/u.json", mine_news: false })));
+  });
   it("copies a theme under a new name", async () => {
     const create = vi.spyOn(api, "createTaxonomy").mockResolvedValue({ taxonomy_id: "t8" } as never);
     wrap(<ThemeNew />);
