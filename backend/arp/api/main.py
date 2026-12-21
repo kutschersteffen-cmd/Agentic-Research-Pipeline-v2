@@ -20,6 +20,7 @@ from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
     agent_board,
+    agent_export,
     agents,
     argus,
     argus_profiles,
@@ -197,6 +198,7 @@ app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
+app.include_router(agent_export.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])

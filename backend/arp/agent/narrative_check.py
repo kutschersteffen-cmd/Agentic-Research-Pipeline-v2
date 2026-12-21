@@ -11,6 +11,7 @@ from typing import Any
 _NUMBER = re.compile(
     r"(?<![A-Za-z])(?:(?<!\w)-)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+,\d{1,2}(?!\d)|\d+(?:\.\d+)?)"
     r"(?:\s*(?P<scale>trillion|billion|million|thousand|tn|bn|mn)\b)?", re.IGNORECASE)
+_PERCENT = re.compile(r" ?%")
 _SCALES = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
 
 
@@ -18,16 +19,16 @@ _SCALES = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "million": 1
 _KEY_SCALES = {"_k": 1e3, "_m": 1e6, "_mn": 1e6, "_bn": 1e9, "_tn": 1e12}
 
 
-def _payload_numbers(value: Any, key: str = "") -> set[float]:
+def _payload_numbers(value: Any, key: str = "", digits: int = 2) -> set[float]:
     if isinstance(value, bool):
         return set()
     if isinstance(value, int | float):
         scale = next((f for suffix, f in _KEY_SCALES.items() if key.casefold().endswith(suffix)), None)
-        return {round(float(value), 2)} | ({round(float(value) * scale, 2)} if scale else set())
+        return {round(float(value), digits)} | ({round(float(value) * scale, digits)} if scale else set())
     if isinstance(value, dict):
-        return set().union(*(_payload_numbers(v, str(k)) for k, v in value.items())) if value else set()
+        return set().union(*(_payload_numbers(v, str(k), digits) for k, v in value.items())) if value else set()
     if isinstance(value, list):
-        return set().union(*(_payload_numbers(v, key) for v in value)) if value else set()
+        return set().union(*(_payload_numbers(v, key, digits) for v in value)) if value else set()
     return set()
 
 
@@ -37,10 +38,13 @@ _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     """The narrative's numbers, in order, that no number in `payload` equals after rounding both to 2 decimals.
     Thousands commas are removed (a trailing `%` is not part of the match); integers 1900-2100 written without a
-    comma count as years and ISO dates (`YYYY-MM-DD`) are skipped. A number with a scale word ("3.1 billion") is checked as the full number."""
+    comma count as years and ISO dates (`YYYY-MM-DD`) are skipped. A number with a scale word ("3.1 billion") is checked as the full number.
+    A number followed by `%` also passes when it is 100 times a payload fraction ("8.94%" for 0.0894479, both to 4 decimals)."""
     known = _payload_numbers(payload)
+    fractions = _payload_numbers(payload, digits=4)
+    text = _ISO_DATE.sub(" ", narrative or "")
     out = []
-    for match in _NUMBER.finditer(_ISO_DATE.sub(" ", narrative or "")):
+    for match in _NUMBER.finditer(text):
         scale = match.group("scale")
         token = match.group()[: match.start("scale") - match.start()] if scale else match.group()
         token = token.strip()
@@ -50,6 +54,7 @@ def unverified_numbers(narrative: str, payload: Any) -> list[float]:
             n *= _SCALES[scale.lower()]
         elif re.fullmatch(r"-?\d+", token) and "," not in match.group() and 1900 <= n <= 2100:
             continue
-        if round(n, 2) not in known:
+        is_percent = _PERCENT.match(text, match.end()) is not None
+        if round(n, 2) not in known and not (is_percent and round(n / 100, 4) in fractions):
             out.append(n)
     return out

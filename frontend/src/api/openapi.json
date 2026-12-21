@@ -55480,6 +55480,63 @@
     ]
    }
   },
+  "/api/agent/turns/export/{fmt}": {
+   "post": {
+    "description": "The answer as one file; the disclosure guard answers 422 as for the Word export.",
+    "operationId": "export_turn_api_agent_turns_export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "docx",
+        "xlsx",
+        "pptx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TurnExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/turns/stream": {
    "post": {
     "description": "SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events.",
