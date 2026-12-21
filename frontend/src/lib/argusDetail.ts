@@ -5,15 +5,6 @@ import { fieldItemKey } from "./reviewKeys.ts";
 export const detailHref = (flowId: string, itemKey: string) => `#/argus/${flowId}/5/${encodeURIComponent(itemKey)}`;
 export const sourceHref = (flowId: string, itemKey: string) => `${detailHref(flowId, itemKey)}/source`;
 
-/** The passage a person picked on the source page, kept until the Detail page opens its correction with it. */
-interface PickedPassage { item_key: string; doc_id: string; doc_type: string; page: number; quote: string }
-const PICK = "arp.argus.pick";
-export const keepPick = (p: PickedPassage) => {
-  try {
-    sessionStorage.setItem(PICK, JSON.stringify(p));
-  } catch { /* private window: the correction just opens empty */ }
-};
-
 interface KeyedRow { key: string; companyId: string; company: string; runId: string; item: unknown }
 
 /** The row before or after `key`: among the rows that need a person while this one does, else among all rows. */

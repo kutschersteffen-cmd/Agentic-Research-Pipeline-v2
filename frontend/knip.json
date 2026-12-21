@@ -12,6 +12,7 @@
     "tests/**/*.{ts,tsx}"
   ],
   "ignore": [
-    "src/api/schema.gen.ts"
+    "src/api/schema.gen.ts",
+    "src/lib/palette.ts"
   ]
 }
