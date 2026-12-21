@@ -29,26 +29,14 @@ def test_compact_schema_strips_verbose_metadata() -> None:
 
 
 def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
-    # Composite stance + votes + engagements -> query_stewardship_brief
-    r1 = try_fast_route(
-        "What is our stance on Big Tech governance and how have we voted and engaged? [Output format: Executive Brief]",
-        {"portfolio_id": "pf-1"},
-        None,
-        [],
-    )
-    assert r1 is not None
-    assert r1.route == "read"
-    assert r1.capability == "query_stewardship_brief"
-    assert r1.args["portfolio_id"] == "pf-1"
-    assert "[Output format:" not in r1.standalone_question
+    # Vote questions go to the router model (spec ask-voting-answers): composite and pure votes have no fast path
+    assert try_fast_route("What is our stance on Big Tech governance and how have we voted and engaged? [Output format: Executive Brief]", {"portfolio_id": "pf-1"}, None, []) is None
 
     # VOICE ledger -> query_voice_ledger (external)
     r2 = try_fast_route("Show the FIR VOICE ledger for our portfolio", {}, None, [])
     assert r2 is not None and r2.capability == "query_voice_ledger" and r2.args["audience"] == "external"
 
-    # Pure votes -> query_votes
-    r3 = try_fast_route("How have we voted against management in 2025?", {}, None, [])
-    assert r3 is not None and r3.capability == "query_votes" and r3.args["summary_only"] is True
+    assert try_fast_route("How have we voted against management in 2025?", {}, None, []) is None
 
     # Pure policy -> query_stewardship_policy
     r4 = try_fast_route("What is our stewardship policy on dual-class shares?", {}, None, [])
@@ -92,7 +80,11 @@ def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
         def votes(self, uuids, **_kw):
             calls["votes"] += 1
             return {
-                "summary": {"total_items": 42, "against_management_count": 18, "override_count": 3},
+                "summary": {
+                    "total_items": 42, "against_management_count": 18, "override_count": 3,
+                    "notable": [{"issuer": "Alphabet Inc.", "meeting_date": "2026-06-01", "description": "Recapitalization",
+                                 "vote": "FOR", "management_recommendation": "for", "categories": []}],
+                },
                 "total_matching": 42,
                 "rows": [
                     {

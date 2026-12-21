@@ -33812,6 +33812,14 @@
       "title": "Audience",
       "type": "string"
      },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Companies",
+      "type": "array"
+     },
      "company_ids": {
       "anyOf": [
        {
@@ -34982,6 +34990,14 @@
       ],
       "title": "Category"
      },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Companies",
+      "type": "array"
+     },
      "company_ids": {
       "anyOf": [
        {
@@ -35062,6 +35078,12 @@
       },
       "title": "Rows",
       "type": "array"
+     },
+     "scope": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Scope",
+      "type": "object"
      },
      "summary": {
       "$ref": "#/components/schemas/VoteSummary"
@@ -52008,10 +52030,23 @@
       "title": "Against Count",
       "type": "integer"
      },
+     "against_management_by_category": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Against Management By Category",
+      "type": "object"
+     },
      "against_management_count": {
       "default": 0,
       "title": "Against Management Count",
       "type": "integer"
+     },
+     "against_management_pct": {
+      "default": 0.0,
+      "title": "Against Management Pct",
+      "type": "number"
      },
      "by_category": {
       "additionalProperties": {
@@ -52029,6 +52064,15 @@
       "title": "By Company",
       "type": "object"
      },
+     "by_year": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "By Year",
+      "type": "object"
+     },
      "for_count": {
       "default": 0,
       "title": "For Count",
@@ -52043,6 +52087,15 @@
       "default": 0,
       "title": "Meetings Count",
       "type": "integer"
+     },
+     "notable": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Notable",
+      "type": "array"
      },
      "override_count": {
       "default": 0,
