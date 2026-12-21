@@ -61,11 +61,19 @@ def normalize_token(token: str) -> str:
     return UK_TO_US.get(low, low)
 
 
+_YSE_ENDINGS = {"yser": "yzer", "ysers": "yzers", "yse": "yze", "yses": "yzes", "ysed": "yzed", "ysing": "yzing"}
+_YSE_ENDINGS.update({us: uk for uk, us in list(_YSE_ENDINGS.items())})  # both ways: `electrolyser` <-> `electrolyzer`
+
+
 def uk_us_variants(word: str) -> set[str]:
-    """Return all bidirectional UK<->US spelling variants for `word` (always including `word`)."""
+    """Return all bidirectional UK<->US spelling variants for `word` (always including `word`).
+
+    Besides the word list, a word of 7+ letters swaps its -yse/-yze ending (`catalysed` <-> `catalyzed`)."""
     low = word.lower()
-    variants = _BIDIR_VARIANTS.get(low)
-    return set(variants) if variants else {low}
+    variants = set(_BIDIR_VARIANTS.get(low) or {low})
+    if len(low) >= 7:
+        variants |= {low[: -len(end)] + other for end, other in _YSE_ENDINGS.items() if low.endswith(end)}
+    return variants
 
 
 def financial_tokenize(text: str) -> list[str]:

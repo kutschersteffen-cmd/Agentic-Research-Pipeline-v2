@@ -6,6 +6,7 @@ import { askContext, formatQuestion, type AskPage, type OutputFormatId } from ".
 import { askErrorText } from "./askError";
 import type { PanelTab } from "./contextPanel";
 import { plainKey } from "./keys";
+import { usePoll } from "./poll";
 import { queryKeys } from "./queryClient";
 
 export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
@@ -45,6 +46,18 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [loadError, setLoadError] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0); // bumped to put the cursor in the composer
   const chat = useRef(0); // bumped when the chat is replaced, so an answer to the old one is dropped
+
+  // A code or plan turn runs as a job: one the stream did not wait for (the API restarted, the chat was reloaded) is read
+  // from the stored turn every 2 s until the job has written its outcome.
+  const pending = turns.find((t) => t.status === "running" && (t.route === "code" || t.route === "plan"));
+  const pendingId = pending?.turn_id;
+  usePoll(async () => {
+    if (!pendingId) return;
+    const mine = chat.current;
+    const settled = await api.getAgentTurn(pendingId);
+    if (mine !== chat.current || settled.status === "running") return;
+    setTurns((xs) => xs.map((t) => (t.turn_id === pendingId ? settled : t)));
+  }, 2000, pendingId !== undefined);
 
   function show() {
     setView("chat");

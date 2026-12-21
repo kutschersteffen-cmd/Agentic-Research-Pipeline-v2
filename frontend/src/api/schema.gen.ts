@@ -374,7 +374,8 @@ export interface paths {
         /**
          * Post Agent Turn
          * @description Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
-         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed.
+         *     plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code
+         *     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome.
          */
         post: operations["post_agent_turn_api_agent_turns_post"];
         delete?: never;
@@ -27161,7 +27162,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Web-search syntax: quotes, OR, -word.
+             * @description Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word.
              */
             query: string;
         };
@@ -27169,6 +27170,12 @@ export interface components {
         SearchSectionsResponse: {
             /** Hits */
             hits: components["schemas"]["SectionHit"][];
+            /**
+             * Match
+             * @description `all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax.
+             * @enum {string}
+             */
+            match: "all" | "any" | "syntax";
             /**
              * Unmapped Ids
              * @description Requested company ids that name no company; they match nothing.
@@ -27191,7 +27198,10 @@ export interface components {
             heading_path: string[];
             /** Page */
             page: number;
-            /** Rank */
+            /**
+             * Rank
+             * @description `ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall.
+             */
             rank: number;
             /** Section Id */
             section_id: string;
