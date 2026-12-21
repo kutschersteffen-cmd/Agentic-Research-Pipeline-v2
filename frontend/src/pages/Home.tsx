@@ -37,7 +37,7 @@ const greeting = (hour: number) => (hour >= 5 && hour < 12 ? "Good morning" : ho
 export function HomePage() {
   const { runs, error, retry } = useRuns();
   const running = (runs ?? []).filter((r) => r.status === "running");
-  const { byKind, loaded } = useInboxCount();
+  const { byKind, loaded, failed } = useInboxCount();
   const waiting = DECISION_KINDS.filter(([kind]) => byKind[kind] > 0);
   // The loopback dev sign-in is called "dev"; "Good morning, dev" says nothing.
   const name = useMe()?.name?.trim() ?? "";
@@ -66,7 +66,7 @@ export function HomePage() {
           </table>
         </div>
       ) : (
-        <p className="home-none">{loaded ? "Nothing waits for you." : "Loading…"}</p>
+        <p className="home-none">{failed ? "Decisions could not be loaded." : loaded ? "Nothing waits for you." : "Loading…"}</p>
       )}
 
       <h2>Workspaces</h2>

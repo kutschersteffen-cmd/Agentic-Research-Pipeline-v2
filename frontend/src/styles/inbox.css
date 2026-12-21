@@ -37,7 +37,6 @@
 .home h2 { display: flex; align-items: baseline; gap: 10px; margin: 40px 0 12px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
 .home h2 span { color: var(--arp-amber); font-family: var(--font-mono); font-size: 15px; }
 .home-none { margin: 0; color: var(--arp-ink3); }
-.home h2 .count { color: var(--arp-amber); }
 .home-decisions td a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
 .home-decisions td a:hover { color: var(--arp-ink); text-decoration: underline; }
 .home-decisions td a svg { flex: none; }

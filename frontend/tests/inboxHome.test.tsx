@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
 import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
@@ -54,6 +55,11 @@ function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunMa
 }
 
 const home = () => render(<QueryClientProvider client={createQueryClient()}><HomePage /></QueryClientProvider>);
+/** The Inbox as the app renders it: its search comes from the router, and the address shows in the output. */
+function InboxAt() {
+  const { search } = useLocation();
+  return <><Inbox search={search} /><output data-testid="address">{search}</output></>;
+}
 function Harness({ search = "", onShow }: { search?: string; onShow?: () => void }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
@@ -61,7 +67,7 @@ function Harness({ search = "", onShow }: { search?: string; onShow?: () => void
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => onShow?.()}>
-          <Inbox search={search} />
+          <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">{sel?.actions}</aside>
       </PanelSelectionContext.Provider>
@@ -114,6 +120,16 @@ describe("Home (linear-a-brand slice 3, AC-24 to AC-27, AC-28)", () => {
     expect(await screen.findByText("Nothing waits for you.")).toBeTruthy();
     expect(document.querySelector(".home h2 .count")).toBeNull();
     expect(document.querySelector(".home-decisions")).toBeNull();
+  });
+
+  it("says the decisions could not be loaded, not that nothing waits, when the counts fail", async () => {
+    stub({ items: [] });
+    const ok = fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/api/review/items/summary") ? Promise.resolve(new Response("{}", { status: 500 })) : ok(input, init));
+    home();
+    expect(await screen.findByText("Decisions could not be loaded.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText("Nothing waits for you.")).toBeNull();
   });
 
   it("shows the workspaces as five links with line icons, and no drawing (AC-27b)", async () => {
@@ -321,8 +337,6 @@ describe("inboxCountByKind (AC-23, AC-23b)", () => {
 });
 
 describe("the Inbox chip in the address (AC-25, AC-25b, AC-25c, AC-25d)", () => {
-  afterEach(() => window.history.replaceState(null, "", "/"));
-
   it("presses the chip ?kind= names, and All for an unknown kind", async () => {
     stub();
     render(<Harness search="?kind=Rating" />);
@@ -334,16 +348,15 @@ describe("the Inbox chip in the address (AC-25, AC-25b, AC-25c, AC-25d)", () => 
     expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("writes a pressed chip into the hash without a history entry, and All removes it", async () => {
+  it("writes a pressed chip into the address and All removes it", async () => {
     stub();
-    window.history.replaceState(null, "", "/#/inbox?kind=Classification");
-    const length = window.history.length;
     render(<Harness search="?kind=Classification" />);
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     fireEvent.click(screen.getByRole("button", { name: /^Rating/ }));
-    expect(window.location.hash).toBe("#/inbox?kind=Rating");
+    expect(screen.getByTestId("address").textContent).toBe("?kind=Rating");
+    expect(screen.getByRole("button", { name: /^Rating/ }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
-    expect(window.location.hash).toBe("#/inbox");
-    expect(window.history.length).toBe(length);
+    expect(screen.getByTestId("address").textContent).toBe("");
+    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });
