@@ -87,8 +87,17 @@ def test_a_removed_line_after_confirmation_is_ignored(pg):
     assert [(r["issuer_id"], r["status"], r["confirmed_by"]) for r in log.rows(Q)] == [("A", "confirmed", "v")]
 
 
-def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog):
-    # AC-22
+def _import_selection(pg, root, lines):
+    from arp.stewardship.files_import import _selection
+
+    path = root / "selection" / Q / "house.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("".join(line + "\n" for line in lines))
+    return _selection(pg, root)
+
+
+def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog, pg):
+    # AC-22 (a selection file is read once, by `arp stewardship import-files`)
     programmes = ProgrammeLog(tmp_path)
     good_programme = {"event": "proposed", "programme_id": "climate", "issuer_id": "A", "by": "u", "at": "t"}
     for path, good, damaged in (
@@ -101,6 +110,13 @@ def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog):
             assert [m["issuer_id"] for m in programmes.programme("climate")["members"]] == ["A"]
     warnings = sorted(r.getMessage() for r in caplog.records if r.levelno == logging.WARNING)
     assert warnings == [f"Skipped damaged line 3 in {programmes.path}"]
+    good_selection = {"event": "added", "issuer_id": "A", "by": "u", "at": "t", "weights_version": 0}
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):
+        count = _import_selection(pg, tmp_path / "sel", ["not json", json.dumps(good_selection), json.dumps({"event": "added"})])
+    assert count == 1 and [r["issuer_id"] for r in worklist.SelectionLog(pg).rows(Q)] == ["A"]
+    skipped = sorted(r.getMessage() for r in caplog.records if r.getMessage().startswith("Skipped damaged line"))
+    assert skipped == [f"Skipped damaged line 3 in {tmp_path / 'sel' / 'selection' / Q / 'house.jsonl'}"]
 
 
 def test_parallel_programme_creates_in_two_processes(tmp_path):
@@ -223,7 +239,7 @@ def test_programme_log_skips_damaged_lines(client, root):
     assert client.get("/api/stewardship/worklist").status_code == 200
 
 
-def test_a_line_with_a_wrong_typed_key_is_damaged(tmp_path, caplog):
+def test_a_line_with_a_wrong_typed_key_is_damaged(tmp_path, caplog, pg):
     # review #548 optional 1: such a line made the fold raise (unhashable id, `None.lower()` on the next create)
     programmes = ProgrammeLog(tmp_path)
     for path, lines in (
@@ -234,4 +250,7 @@ def test_a_line_with_a_wrong_typed_key_is_damaged(tmp_path, caplog):
         path.write_text("".join(json.dumps(line) + "\n" for line in lines))
     with caplog.at_level(logging.WARNING):
         assert programmes.create("New", "u")["name"] == "New"
-    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 2
+        wrong_typed = {"event": "added", "issuer_id": ["x"], "by": "u", "at": "t", "weights_version": 0}
+        assert _import_selection(pg, tmp_path / "sel", [json.dumps(wrong_typed)]) == 0
+    assert worklist.SelectionLog(pg).rows(Q) == []
+    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 3
