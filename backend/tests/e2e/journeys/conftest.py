@@ -19,9 +19,9 @@ def walk(width):
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=Settings().chromium_path)
 
-        def make(name: str) -> Walker:
+        def make(name: str, token: str = TOKEN) -> Walker:
             ctx = browser.new_context(viewport={"width": width, "height": 844 if width == 390 else 900}, accept_downloads=True)
-            ctx.add_init_script(f"localStorage.setItem('arp.token', '{TOKEN}')")
+            ctx.add_init_script(f"localStorage.setItem('arp.token', '{token}')")
             page = ctx.new_page()
             page.set_default_timeout(10_000)
             return Walker(page, name, width)
