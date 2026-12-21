@@ -181,7 +181,7 @@ function AddonRules({ project, addon, disabled }: { project: Project; addon: Add
       )}
       <div className="row-actions aprj-save">
         <button type="button" className="primary-button" disabled={disabled || !dirty || save.isPending} onClick={() => save.mutate()}>Save {addon.label} rules</button>
-        <button type="button" className="secondary" disabled={disabled || remove.isPending} onClick={() => remove.mutate()}>Remove {addon.label}</button>
+        <button type="button" className="btn-ghost" disabled={disabled || remove.isPending} onClick={() => remove.mutate()}>Remove {addon.label}</button>
         {saved && !dirty && <span className="muted" role="status">Saved.</span>}
         {(save.isError || remove.isError) && <span className="error-text" role="alert">{errorDetail((save.error ?? remove.error)!)}</span>}
       </div>
@@ -219,11 +219,11 @@ function AddonsSection({ project, disabled }: { project: Project; disabled: bool
             <input type="text" maxLength={60} value={label} disabled={disabled} onChange={(e) => setLabel(e.target.value)} />
           </label>
           <button type="button" className="primary-button" disabled={disabled || !chosen || !label.trim() || add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
-          <button type="button" className="secondary" onClick={() => setAdding(false)}>Cancel</button>
+          <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
         </div>
       ) : (
         <div className="row-actions">
-          <button type="button" className="secondary" disabled={disabled || full} onClick={() => setAdding(true)}>Add schema</button>
+          <button type="button" className="btn-ghost" disabled={disabled || full} onClick={() => setAdding(true)}>Add schema</button>
           {full && <span className="muted">The project has {MAX_ADDONS} add-on schemas.</span>}
         </div>
       )}

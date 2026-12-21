@@ -53,7 +53,7 @@ export function ArgusProjectResults({ project }: { project: Project }) {
           </div>
         )}
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-        {hasRows && <button type="button" className="secondary aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+        {hasRows && <button type="button" className="btn-ghost aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
