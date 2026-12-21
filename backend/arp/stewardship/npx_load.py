@@ -96,7 +96,8 @@ def registry_company(s, isin: str | None, cusip: str | None):
 
 def link_meetings(dsn: str, apply: bool) -> tuple[int, int]:
     """Set `vote_meetings.company_uuid` on every meeting that has none (`registry_company`); (linked, unlinked meetings seen).
-    Writes nothing unless `apply`; a meeting with a `company_uuid` is not touched."""
+    Writes nothing unless `apply`; a meeting with a `company_uuid` is not touched. Unlike `arp db companies link` this follows
+    `MERGED_INTO`, falls back to the CUSIP and changes only `vote_meetings`, never the items or decisions."""
     found: dict = {}
     with transaction(dsn) as s:
         rows = s.execute(select(VoteMeetingModel.meeting_id, VoteMeetingModel.isin, VoteMeetingModel.cusip).where(VoteMeetingModel.company_uuid.is_(None))).all()

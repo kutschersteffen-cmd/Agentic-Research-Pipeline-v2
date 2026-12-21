@@ -149,13 +149,13 @@ async def test_dispatch_route_and_thread_history_branches(monkeypatch) -> None:
     # code and plan are not answered here: they are queued as `agent_turn` jobs (see test_agent_turn_job_pg.py)
     for route, key in [("documents", "desk_chat_id"), ("edit", "refine_turn_id")]:
         routing = TurnRouting(route=route, standalone_question="Q", reason="test")
-        out = await agent_router._dispatch_inline(routing, req, {}, None, s, principal, ns, ns)
+        out = await agent_router._dispatch_inline(routing, req, {}, None, s, principal, ns, ns, llm)
         assert key in out
 
     # Skill refusal path
     refusal_skill = SimpleNamespace(refusal=lambda _r, _c: "blocked by skill")
     out_refused = await agent_router._dispatch_inline(
-        TurnRouting(route="documents", standalone_question="Q", reason="test"), req, {}, refusal_skill, s, principal, ns, ns,
+        TurnRouting(route="documents", standalone_question="Q", reason="test"), req, {}, refusal_skill, s, principal, ns, ns, llm,
     )
     assert out_refused["status"] == "failed" and out_refused["error"] == "blocked by skill"
 

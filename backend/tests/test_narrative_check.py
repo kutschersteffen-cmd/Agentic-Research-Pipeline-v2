@@ -17,6 +17,8 @@ from arp.agent.narrative_check import unverified_numbers
     ("Revenue was 1,234 million EUR.", {"revenue_eur_m": 1234}, []),  # a key that stores millions
     ("Revenue was 1.2 billion EUR.", {"rows": [{"revenue_eur_m": 1200}]}, []),
     ("It fell -5.5 points.", {"d": -5.5}, []),
+    ("21 von 65 Abstimmungen (43,75 %) gegen das Management.", {"a": 21, "b": 65, "against_management_pct": 43.75}, []),  # a German decimal
+    ("Es waren 43,75 % und 1,5 Punkte.", {"a": 43.75}, [1.5]),
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05
     assert unverified_numbers(narrative, payload) == expected
