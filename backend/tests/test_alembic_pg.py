@@ -535,7 +535,7 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
         engine.dispose()
 
 
-def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+def test_0006_sandbox_tables_are_idempotent_and_survive_downgrade(pg):
     """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -561,7 +561,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         rebuild_database(pg)
 
 
-def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+def test_0007_quant_loop_schema_is_idempotent_and_survives_downgrade(pg):
     """0007 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
     and sandbox_executions.exploration_id / call_limit."""
     engine = create_engine(pg, poolclass=pool.NullPool)

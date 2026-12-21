@@ -96,7 +96,7 @@ def _import_selection(pg, root, lines):
     return _selection(pg, root)
 
 
-def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog, pg):
+def test_a_damaged_row_is_skipped_and_a_damaged_selection_line_logged(tmp_path, caplog, pg):
     # AC-22 (a selection file is read once, by `arp stewardship import-files`)
     programmes = ProgrammeLog(pg)
     good_programme = {"event": "proposed", "programme_id": "climate", "issuer_id": "A", "by": "u", "at": "t"}

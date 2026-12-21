@@ -70,7 +70,7 @@ def _active_runs(dsn: str) -> set[str]:
     """Ids of the runs `runs.status` says are running or pending: their folders are never touched."""
     from sqlalchemy import text
 
-    from arp.db.postgres import get_engine
+    from arp.db.engine import get_engine
 
     with get_engine(dsn).connect() as conn:
         return set(conn.execute(text("SELECT run_id FROM runs WHERE status::text = ANY(:s)"), {"s": list(ACTIVE_STATUSES)}).scalars())

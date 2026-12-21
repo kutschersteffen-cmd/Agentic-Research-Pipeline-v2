@@ -436,7 +436,7 @@ def test_plan_all_ignores_non_dict_repo_entries():
         def list_items(self):
             return [("bad:v1", ["not-a-dict"])]
 
-    assert migrate.plan_all(None, [], versions_repo=_StubRepo()) == []
+    assert migrate.plan_all([], versions_repo=_StubRepo()) == []
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
