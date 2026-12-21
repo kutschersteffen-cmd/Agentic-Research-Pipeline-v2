@@ -63,8 +63,7 @@ def make_run(store, run_id="R", matches=None, *, params=None, status="completed"
         store.append_result(run_id, {"_key": key, "company_matches": matches})
     acts = [ActivityDefinition(activity_id=a, name=a, tier="core", in_scope_description="i", out_of_scope_description="o")
             for a in ACTIVITIES]
-    (store.run_dir(run_id) / "theme.json").write_text(
-        ThemeDefinition(name="T", description="d", activities=acts).model_dump_json())
+    store.put_input(run_id, "theme", ThemeDefinition(name="T", description="d", activities=acts).model_dump(mode="json"))
 
 
 def basic_matches() -> list[dict]:

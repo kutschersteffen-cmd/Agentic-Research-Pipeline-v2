@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.tsx"],
+    setupFiles: ["tests/setup.ts"],
+    testTimeout: 15000, // above asyncUtilTimeout (tests/setup.ts), so a slow wait fails with its own message
     coverage: {
       provider: "v8",
       reporter: ["lcovonly", "text-summary"],

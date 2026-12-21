@@ -36,8 +36,8 @@ async def start_calibration_run(
 def get_calibration_results(
     run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(_run_store)
 ) -> dict:
-    rows = run_store.read_results(run_id)
-    return {"total": len(rows), "results": rows[offset : offset + limit]}
+    total, rows = run_store.read_results_page(run_id, offset, limit)
+    return {"total": total, "results": rows}
 
 
 @router.get("/schedule", response_model=CalibrationScheduleConfig)

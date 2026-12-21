@@ -27,7 +27,8 @@ def _upgrade_or_exit(dsn: str) -> None:
 
 @db_app.command("init-postgres")
 def db_init_postgres() -> None:
-    """Brings the database to the Alembic head (`arp db upgrade`), then links legacy-keyed rows to
+    """Brings the database to the Alembic head (`arp db upgrade`), copies the run files of runs made before
+    their inputs, log and snapshots were database rows (`arp runs import-files`), then links legacy-keyed rows to
     companies registered since.
 
     Run it against a fresh database before the first start, and again after upgrading this codebase.
@@ -44,8 +45,12 @@ def db_init_postgres() -> None:
     _upgrade_or_exit(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
         rekey_company_ids(conn)
+    from arp.db.run_files_import import import_run_files
+
+    counts = import_run_files(settings.postgres_dsn, settings.runs_dir)  # runs made before their inputs were rows: idempotent
     exposures = sync_all_exposures(_run_store(), quiet=True)  # fills what runs made before the table existed
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
+    typer.echo(f"  Run files: {counts.summary()}")
     typer.echo(f"  Theme exposures: {exposures}")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 

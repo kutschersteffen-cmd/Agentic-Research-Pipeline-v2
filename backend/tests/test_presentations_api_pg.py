@@ -32,6 +32,7 @@ from tests.plan_fixtures import plan, universe
 from tests.postgres_helpers import replace_results
 
 USERS = {"alice": Principal(user_id="alice", name="alice", role="analyst"),
+         "bob": Principal(user_id="bob", name="bob", role="analyst"),
          "vic": Principal(user_id="vic", name="vic", role="viewer")}
 D1 = {"dataset_id": "d1", "name": "d1", "columns": [{"name": "name", "kind": "category"}, {"name": "value", "kind": "number"}],
       "rows": [{"name": "A", "value": 10}, {"name": "B", "value": 20}]}
@@ -246,6 +247,12 @@ def test_ask_answer_without_a_tool_counts_as_answered(env):
     rid = env.create(source={"kind": "ask", "id": a1})
     assert env.wait(rid)["status"] == "storyline_ready"
     assert "Source: ask " + a1 + "\nNo tool fits" in env.sources(rid)["notes"]
+
+
+def test_another_users_ask_thread_is_not_a_source(env):
+    a1 = AskStore(env.dsn).add(thread_id=None, question="q", asked_by="alice", response={"answer_text": "alice's figures"})["id"]
+    r = env.post(user="bob", source={"kind": "ask", "id": a1})
+    assert (r.status_code, r.json()) == (404, {"detail": "Source thread not found"})
 
 
 def test_plan_step_runs_become_run_refs(env, tmp_path):  # AC-4d

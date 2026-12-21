@@ -93,6 +93,8 @@ ARP_LAUNCH_POSTGRES=path
 # With the demo package (section 5a): the database the import fills, absolute path of ~/.arp/pgdata
 # ARP_POSTGRES_DSN=postgresql+psycopg://arp@/arp?host=<absolute path of ~/.arp>/pgdata
 
+# The launcher listens on 127.0.0.1 only (a Jupyter proxy reaches it there); set ARP_LAUNCH_BIND_HOST=0.0.0.0 only for a container that publishes the port
+
 # Real sign-in: the two lines `scripts/launch_jupyter.sh users` prints
 ARP_AUTH_MODE=local
 ARP_USERS_FILE=<absolute path of the repo>/config/users.json
@@ -188,6 +190,10 @@ stop and report. The last command (about 90 s) fills the company ledger with the
 **Already imported before a new chunker** (the import printed no `ok document index` line): after pulling, run once from `backend/` `python -m arp documents index --stale`. It re-indexes only the documents
 the package had indexed, reuses the stored vectors where the text did not change, prints `vectors: <r> reused, <e> embedded`
 and the summary line; a second run prints `indexed 0 documents, ...`. It needs the MiniLM model the app already uses.
+The migration `0032_evidence_reindex` (run by `arp db upgrade`) prints `evidence_reindex: deleted <n> chunks, <m> documents without index state`:
+those `<m>` documents have chunks of several parser versions, and the same `--stale` run decides which one they are read under. Run `--stale` right after the upgrade:
+when `<n>` is above 0, the documents it cut are not found by search until it has re-cut them (the stored vectors are reused). Run the dry run first
+(`python scripts/evidence_reindex_dryrun.py --dsn <dsn>`), and stop the API and the worker for the upgrade: it locks `document_sections` and `document_chunks`.
 
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 

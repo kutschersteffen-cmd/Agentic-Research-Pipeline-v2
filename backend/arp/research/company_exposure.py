@@ -3,8 +3,6 @@ theme run, rolled up from its stored match dicts on read. No model call."""
 
 from __future__ import annotations
 
-import json
-
 from arp.config import Settings
 
 TIERS = ["pure_play", "majority", "partial", "ecosystem", "out"]
@@ -116,8 +114,8 @@ def load_run_exposure(settings: Settings, run_store, run_id: str) -> tuple[dict[
     if manifest is None or manifest.run_type != "theme":
         raise LookupError(f"unknown theme run '{run_id}'")
     thresholds = tier_thresholds(settings)
-    theme_path = run_store.run_dir(run_id) / "theme.json"
-    activities = json.loads(theme_path.read_text())["activities"] if theme_path.exists() else []
+    theme = run_store.get_input(run_id, "theme")
+    activities = theme["activities"] if theme is not None else []
     activity_tiers = {a["activity_id"]: a.get("tier", "core") for a in activities}
     by_company: dict[str, list[dict]] = {}
     for result in run_store.read_results(run_id):

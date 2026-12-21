@@ -4,7 +4,7 @@ import { keptRuns, readEach, resultRows, type ResultRow } from "../lib/argusFlow
 import { errorDetail } from "../lib/barrier";
 import type { ArgusFlow as Flow, ExtractionRecord, ReviewDecision, ReviewItem } from "../types";
 
-const PAGE = 500;
+const PAGE = 100; // a result row is hundreds of kB: a request stays small enough for the server and the browser
 
 /** A result row and the run it is reviewed in; `kept` is the date of the earlier run a skipped company's values come from. */
 export type Row = ResultRow & { runId: string; kept?: string };
@@ -21,7 +21,7 @@ async function runRows(runId: string): Promise<{ rows: ResultRow[]; records: Ext
 }
 
 /** Every result of the run: the endpoint returns at most a page at a time, and a flow may hold thousands of companies. */
-export async function allResults(runId: string): Promise<ExtractionRecord[]> {
+async function allResults(runId: string): Promise<ExtractionRecord[]> {
   const out: ExtractionRecord[] = [];
   for (;;) {
     const page = (await api.getExtractionResults(runId, out.length, PAGE)) as { total: number; results: ExtractionRecord[] };

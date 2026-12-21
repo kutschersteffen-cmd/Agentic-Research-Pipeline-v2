@@ -68,7 +68,7 @@ def _run(run_store, status, created_at="2026-11-10T14:02:00+00:00", **counts):
     run_store.save_manifest(RunManifest(run_id="extraction_p", run_type="extraction", created_at=created_at, status=status,
                                         company_count=4, estimated_cost_usd=1.234, **counts))
     companies = [{"company_id": c, "name": c.upper()} for c in ("a", "b", "c", "d")]
-    (run_store.run_dir("extraction_p") / "start_request.json").write_text(json.dumps({"profile": "custom", "companies": companies}))
+    run_store.put_input("extraction_p", "start_request", {"profile": "custom", "companies": companies})
 
 
 def _flow(client, settings, run_id="extraction_p"):
@@ -139,7 +139,7 @@ def test_time_left_counts_from_the_latest_restart(client, settings, run_store):
 
 def _companies(run_store, names, run_id="extraction_p"):
     rows = [{"company_id": c, "name": c.upper()} for c in names]
-    (run_store.run_dir(run_id) / "start_request.json").write_text(json.dumps({"profile": "custom", "companies": rows}))
+    run_store.put_input(run_id, "start_request", {"profile": "custom", "companies": rows})
 
 
 def _result(run_store, cid):

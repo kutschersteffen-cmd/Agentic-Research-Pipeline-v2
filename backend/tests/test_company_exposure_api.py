@@ -72,9 +72,7 @@ def save(store, companies, run_id="R", theme=True):
     if theme:
         acts = [ActivityDefinition(activity_id=a, name=NAMES[a], tier=t, in_scope_description="i", out_of_scope_description="o")
                 for a, t in (("act_stacks", "core"), ("act_bop", "enabling"), ("act_svc", "core"))]
-        path = store.run_dir(run_id) / "theme.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(ThemeDefinition(name="Electrolysers", description="d", activities=acts).model_dump_json())
+        store.put_input(run_id, "theme", ThemeDefinition(name="Electrolysers", description="d", activities=acts).model_dump(mode="json"))
 
 
 def rows(client, run_id="R"):

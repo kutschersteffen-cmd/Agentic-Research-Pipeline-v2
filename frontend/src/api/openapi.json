@@ -54251,6 +54251,7 @@
  "paths": {
   "/api/agent/ask-threads": {
    "get": {
+    "description": "The caller's own threads.",
     "operationId": "list_ask_threads_api_agent_ask_threads_get",
     "responses": {
      "200": {
@@ -54276,7 +54277,7 @@
   },
   "/api/agent/asks": {
    "get": {
-    "description": "The thread's asks, oldest first.",
+    "description": "The thread's asks, oldest first. A thread is its starter's: anyone else gets the not-found answer.",
     "operationId": "list_thread_asks_api_agent_asks_get",
     "parameters": [
      {
@@ -65630,6 +65631,7 @@
   },
   "/api/extraction/runs/{run_id}/results": {
    "get": {
+    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match.",
     "operationId": "get_extraction_results_api_extraction_runs__run_id__results_get",
     "parameters": [
      {
@@ -65660,6 +65662,55 @@
        "title": "Limit",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "slim",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Slim",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "needs_review",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Needs Review",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "missing",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Missing",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
      }
     ],
     "responses": {
@@ -65687,6 +65738,51 @@
      }
     },
     "summary": "Get Extraction Results",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/runs/{run_id}/results/summary": {
+   "get": {
+    "description": "How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so\na run page needs no result rows to show its totals.",
+    "operationId": "get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Extraction Results Summary Api Extraction Runs  Run Id  Results Summary Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Extraction Results Summary",
     "tags": [
      "extraction"
     ]
@@ -74000,6 +74096,16 @@
       "schema": {
        "title": "Run Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "use_current_settings",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Use Current Settings",
+       "type": "boolean"
       }
      }
     ],

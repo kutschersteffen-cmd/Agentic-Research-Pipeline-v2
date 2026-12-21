@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FileLink } from "../components/FileLink";
@@ -11,13 +11,14 @@ import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
-import { allResults } from "./argusResultsData";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
 
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
+/** Companies a page shows: a run page asks for these rows only, never the whole run. */
+const PAGE_SIZE = 50;
 
 /** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
 function stageText(c: CompanyProgress): string {
@@ -64,9 +65,9 @@ function ValueDetails({ field, company, onClose }: { field: ExtractedField; comp
 export function ArgusRunPage({ runId }: { runId: string }) {
   const manifest = useQuery(runListQuery).data?.find((r) => r.run_id === runId);
   const live = isActive(manifest);
-  const results = useQuery({ queryKey: ["run", runId, "results"], queryFn: () => allResults(runId), refetchInterval: live ? POLL_MS : false });
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
+  const [page, setPage] = useState(0);
   // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
   const [picked, setPicked] = useState<{ company: string; field: string } | null | undefined>(undefined);
   const showPanel = useShowPanel();
@@ -86,10 +87,26 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     }
   }
 
-  // One pass over the results: the records with fields, the field columns, each company's best cell per field, and what is done.
+  const running = [...new Set((progress.data?.companies ?? []).filter((c) => companyStatus(c) === "running").map((c) => c.company_id))].sort();
+  // The visible page only (the filters narrow the rows, ANDed); a live run refreshes that page, never the whole run.
+  const narrow = { needs_review: filters.has("review"), missing: filters.has("missing"), company_id: filters.has("running") ? running : undefined };
+  const noneRunning = filters.has("running") && running.length === 0;
+  const results = useQuery({
+    queryKey: ["run", runId, "results", page, narrow],
+    queryFn: () => (noneRunning ? Promise.resolve({ total: 0, results: [] as ExtractionRecord[] }) : api.getExtractionResultsPage(runId, { offset: page * PAGE_SIZE, limit: PAGE_SIZE, slim: true, ...narrow })),
+    refetchInterval: live ? POLL_MS : false,
+    placeholderData: keepPreviousData,
+  });
+  // The run's totals are counted in SQL: when the page opens, and again whenever a company is stored or the run stops being live
+  // (one at a time: a refresh asked while one is running joins it).
+  const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
+  const finished = (progress.data?.companies ?? []).filter((c) => companyStatus(c) === "completed").length;
+  useEffect(() => { void queryClient.refetchQueries({ queryKey: ["run", runId, "results-summary"] }, { cancelRefetch: false }); }, [queryClient, runId, live, finished]);
+
+  // The page's records with fields, the field columns (the run's, else the page's), each company's best cell per field.
   const grid = useMemo(() => {
-    const records = (results.data ?? []).filter((r) => Array.isArray(r.fields));
-    const names = new Map<string, string>();
+    const records = (results.data?.results ?? []).filter((r) => Array.isArray(r.fields));
+    const names = new Map<string, string>((summary.data?.fields ?? []).map((f) => [f.field_id, f.field_name]));
     const cells = new Map<string, Map<string, ExtractedField>>();
     for (const r of records) {
       const row = new Map<string, ExtractedField>();
@@ -100,32 +117,35 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       }
       cells.set(r.company_id, row);
     }
-    const fields = [...names];
-    const found = (r: ExtractionRecord, id: string) => hasValue(cells.get(r.company_id)?.get(id));
-    return {
-      records, fields, cells,
-      total: records.length * fields.length,
-      done: records.reduce((n, r) => n + fields.filter(([id]) => found(r, id)).length, 0),
-      found,
-    };
-  }, [results.data]);
-  const { records, fields, total, done, found } = grid;
+    return { records, fields: [...names], cells };
+  }, [results.data, summary.data]);
+  const { records, fields } = grid;
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
-  const running = new Set((progress.data?.companies ?? []).filter((c) => companyStatus(c) === "running").map((c) => c.company_id));
-  // A company's values are stored when all its stages are done, so until then its row shows the stage it is in.
-  const pending = (progress.data?.companies ?? []).filter((c) => !records.some((r) => r.company_id === c.company_id));
-  const planned = total + pending.length * fields.length;
-  const percent = planned ? Math.floor((100 * done) / planned) : 0;
-  const shown = records.filter((r) => filters.size === 0
-    || (filters.has("review") && r.needs_review)
-    || (filters.has("missing") && fields.some(([id]) => !found(r, id)))
-    || (filters.has("running") && running.has(r.company_id)));
-  const toggle = (f: Filter) => setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; });
+  // A company's values are stored when all its stages are done, so until then its row shows the stage it is in (on the last page).
+  const pending = (progress.data?.companies ?? []).filter((c) => companyStatus(c) !== "completed" && !records.some((r) => r.company_id === c.company_id));
+  // Totals: the run's, from the summary; until it answers, the page's own.
+  const runWide = summary.data && Array.isArray(summary.data.fields) && summary.data.fields.length > 0 ? summary.data : null;
+  const companies = runWide ? runWide.companies : records.length;
+  const total = Math.max(companies + pending.length, progress.data?.companies?.length ?? 0) * fields.length; // every company the run covers, stored or not
+  const done = runWide ? runWide.fields.reduce((n, f) => n + f.found, 0) : records.reduce((n, r) => n + fields.filter(([id]) => hasValue(cell(r, id))).length, 0);
+  const percent = total ? Math.floor((100 * done) / total) : 0;
+  const matching = results.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(matching / PAGE_SIZE));
+  const lastPage = page + 1 >= pages;
+  const toggle = (f: Filter) => { setPage(0); setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; }); };
 
   const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f) => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
   const at = picked ?? firstCited;
   const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
-  const pickedField = pickedRecord && at ? cell(pickedRecord, at.field) : undefined;
+  // The page's rows are slim (no quotes, checks or notes); the picked value's panel shows how it is stored, so that one company is read in full.
+  const fullRecord = useQuery({
+    queryKey: ["run", runId, "result", at?.company],
+    queryFn: () => api.getExtractionResultsPage(runId, { limit: 1, company_id: [at?.company ?? ""] }),
+    enabled: !!at,
+    staleTime: Infinity, // a stored company's row does not change
+    select: (d) => d.results[0],
+  }).data;
+  const pickedField = pickedRecord && at ? fullRecord?.fields.find((f) => f.field_id === at.field) : undefined;
   useOpenPanel(!!pickedField, undefined, true); // from 1101 px the value and its document open with the first cited value, below it on a click; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
@@ -153,7 +173,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       {results.isSuccess && (
         <>
           <h2 className="run-progress">
-            {fields.length ? <>{done} of {planned} values <span className="mono">{percent}%</span></>
+            {fields.length ? <>{done} of {total} values <span className="mono">{percent}%</span></>
               : `${pending.length} ${pending.length === 1 ? "company" : "companies"} in progress`}
           </h2>
           <div role="group" aria-label="Show" className="show-chips">
@@ -165,7 +185,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 <tr><th scope="col">Company</th>{fields.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
+                {records.map((r) => (
                   <tr key={r.company_id}>
                     <th scope="row">{r.name}</th>
                     {fields.map(([id]) => {
@@ -182,7 +202,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                     })}
                   </tr>
                 ))}
-                {(filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.has(c.company_id)).map((c) => (
+                {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
                   <tr key={c.company_id} className="run-pending">
                     <th scope="row">{c.name} <small className="muted">{stageText(c)}</small></th>
                     {fields.map(([id]) => <td key={id} className="muted">…</td>)}
@@ -190,8 +210,15 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 ))}
               </tbody>
             </table>
-            {records.length === 0 && pending.length === 0 && <p className="scr-empty">No values yet.</p>}
+            {records.length === 0 && pending.length === 0 && <p className="scr-empty">{filters.size > 0 ? "No company matches." : "No values yet."}</p>}
           </div>
+          {matching > PAGE_SIZE && (
+            <nav className="run-pager" aria-label="Pages">
+              <button type="button" className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+              <span className="mono">{page * PAGE_SIZE + 1}–{Math.min(matching, (page + 1) * PAGE_SIZE)} of {matching} companies</span>
+              <button type="button" className="secondary" disabled={lastPage} onClick={() => setPage(page + 1)}>Next</button>
+            </nav>
+          )}
         </>
       )}
     </section>

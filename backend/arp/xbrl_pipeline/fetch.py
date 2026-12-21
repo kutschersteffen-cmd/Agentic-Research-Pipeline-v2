@@ -7,7 +7,6 @@ import logging
 from typing import TYPE_CHECKING, Literal, Protocol
 
 from arp.config import Settings
-from arp.core.atomic_io import atomic_write_text
 from arp.core.safe_path import safe_id
 from arp.ingestion.edgar import AnnualOriginal, EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
@@ -123,17 +122,18 @@ async def fetch_company(
 def _write_routing(run_store: RunStore, run_id: str, routes: list[Route]) -> None:
     entries = [{"company_id": r.company.company_id, "market": r.market, "status": r.status, "basis": r.basis,
                 "detail": r.detail, "company": r.company.model_dump(mode="json")} for r in routes]
-    atomic_write_text(run_store.run_dir(run_id) / "routing.json", json.dumps(entries, indent=2), prefix=".routing_")
+    run_store.put_input(run_id, "routing", entries)
 
 
 def load_routing(run_store: RunStore, run_id: str) -> dict[str, dict]:
-    """company id -> routing entry of an auto run; created from the stored companies when the file is missing."""
-    path = run_store.run_dir(run_id) / "routing.json"
-    if not path.exists():
+    """company id -> routing entry of an auto run; created from the stored companies when none is stored."""
+    entries = run_store.get_input(run_id, "routing")
+    if entries is None:
         from arp.universe_workbench.routing import route_universe
 
         _write_routing(run_store, run_id, route_universe(run_store.load_companies(run_id) or []))
-    return {e["company_id"]: e for e in json.loads(path.read_text(encoding="utf-8"))}
+        entries = run_store.get_input(run_id, "routing")
+    return {e["company_id"]: e for e in entries}
 
 
 def create_xbrl_run(

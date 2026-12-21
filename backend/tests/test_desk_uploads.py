@@ -20,7 +20,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.config import get_settings
 from arp.db import models as m
-from arp.db.postgres_models import DocumentChunkModel
+from arp.db.postgres_models import DocumentChunkModel, DocumentIndexStateModel
 from arp.db.session import transaction
 from arp.job_runtime.jobs import enqueue
 from arp.research_desk import uploads
@@ -490,3 +490,50 @@ def test_registry_companies_without_data_are_listed_only_when_asked_for(env):
     assert env.client.get("/api/desk/companies?q=acme").json()["total"] == 0
     assert env.client.get("/api/desk/companies?q=nothing-like-it&registry=true").json()["total"] == 0
     assert env.client.get("/api/desk/companies?q=&registry=true").json()["total"] == 2
+
+
+# --- the parser label an upload is indexed under (spec evidence-reindex, D3) ------------------------------------------
+
+
+def _label(upload_id):
+    with transaction() as s:
+        return s.scalar(select(m.DeskUpload.parser_version).where(m.DeskUpload.id == upload_id))
+
+
+def _chunk_rows(upload_id):
+    with transaction() as s:
+        return s.execute(select(DocumentChunkModel.parser_version, DocumentChunkModel.section_id)
+                         .where(DocumentChunkModel.doc_id == f"{uploads.DOC_PREFIX}{upload_id}")).all()
+
+
+def test_an_upload_keeps_the_parser_label_it_was_read_with_when_the_label_flips(env, monkeypatch):  # AC-31..33
+    monkeypatch.setattr(uploads, "parser_version", lambda: "docling=2.1")
+    cid = env.chat()
+    upload_id = env.ready(cid)["id"]
+    assert _label(upload_id) == "docling=2.1"  # AC-31
+    before = _chunk_rows(upload_id)
+    monkeypatch.setattr(uploads, "parser_version", lambda: "pypdf")  # the compute service went into cooldown
+    assert env.ask(cid)["status"] != "running"
+    assert _chunk_rows(upload_id) == before  # AC-32: nothing indexed again
+    assert {version for version, _ in _chunk_rows(upload_id)} == {"docling=2.1"}  # AC-33
+
+
+def test_an_upload_read_before_the_label_was_stored_takes_the_current_one(env, monkeypatch):  # AC-35
+    cid = env.chat()
+    upload_id = env.ready(cid)["id"]
+    with transaction() as s:
+        s.execute(update(m.DeskUpload).where(m.DeskUpload.id == upload_id).values(parser_version=None))
+    monkeypatch.setattr(uploads, "parser_version", lambda: "pypdf")
+    env.ask(cid)
+    assert _label(upload_id) == "pypdf"
+
+
+def test_deleting_an_upload_deletes_its_index_state_row(env):  # AC-36
+    cid = env.chat()
+    upload_id = env.ready(cid)["id"]
+    doc_id = f"{uploads.DOC_PREFIX}{upload_id}"
+    with transaction() as s:
+        assert s.scalar(select(func.count()).select_from(DocumentIndexStateModel).where(DocumentIndexStateModel.doc_id == doc_id)) == 1
+    uploads._delete_upload(get_settings(), upload_id)
+    with transaction() as s:
+        assert s.scalar(select(func.count()).select_from(DocumentIndexStateModel).where(DocumentIndexStateModel.doc_id == doc_id)) == 0

@@ -41,7 +41,7 @@ def _seed(dsn: str, name: str, sector: str | None, *doc_types: str) -> str:
         s.flush()
         for doc_type in doc_types:
             key = f"{company.id}-{doc_type}"
-            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", ordinal=0, heading="h",
+            s.add(DocumentSectionModel(section_id=f"sec_{key}", content_key=key, parser_version="p", chunker_version="2", ordinal=0, heading="h",
                                        heading_path=[], role="body", level=1, kind="text", char_start=0, char_end=5,
                                        page_start=1, page_end=1))
             s.flush()
@@ -221,7 +221,7 @@ def test_two_agreeing_reviewers_make_a_case(api):  # AC-89, AC-111
     registry.save(DataPointSchema(schema_id="sch_a", name="Alpha", fields=[_field("f")]))
     e1 = _seed(dsn, "e1", "Energy", "10-K")
     run = _run(store, e1, decisions=_both("correct", "41"))  # the review screen sends text; the field is a number
-    (store.run_dir(run) / "schema.json").write_text(registry.get("sch_a").model_dump_json())
+    store.put_input(run, "schema", registry.get("sch_a").model_dump(mode="json"))
     assert c.get(f"{BASE}/reference-cases").json() == [
         {"company_id": e1, "field_id": "f", "period_end": None, "value": 41, "source": "second_review", "run_id": run,
          "schema_version": 1, "note": None}]
