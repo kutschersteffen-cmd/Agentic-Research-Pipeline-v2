@@ -897,7 +897,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           )}
         </div>
 
-        {step2Tab === "graph" ? (
+        {step2Tab === "graph" && graphNodes.length === 0 ? (
+          <div className="tl-pd-card muted">No graph yet. Synthesize one from Step 1.</div>
+        ) : step2Tab === "graph" ? (
           <ThemeLabValueChainSvg
             nodes={graphNodes}
             companies={exposureRows}

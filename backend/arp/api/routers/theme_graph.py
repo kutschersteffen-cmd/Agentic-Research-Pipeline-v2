@@ -58,7 +58,8 @@ def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(taxonomy_ve
 
 @router.get("", response_model=Graph)
 def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
-    return rd_lab.read_graph(taxonomy)
+    """The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`)."""
+    return rd_lab.read_graph_or_empty(taxonomy)
 
 
 @router.get("/trace", response_model=TraceResponse)
