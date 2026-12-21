@@ -5,7 +5,7 @@ import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../compone
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { SignedInAs } from "../components/SignedInAs";
-import { isProjectRun, type Project } from "../lib/argusProjects";
+import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
@@ -20,7 +20,7 @@ import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { alsoWaiting } from "../lib/workspaceCard";
-import type { FlowAssist, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
+import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;

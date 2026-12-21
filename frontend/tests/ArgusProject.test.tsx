@@ -10,8 +10,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { deviates, isProjectRun, withSetting } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import { ArgusReview } from "../src/pages/ArgusReview";
-import type { Project, ProjectResults, ProjectSummary } from "../src/lib/argusProjects";
-import type { ArgusProfileOverrides, ArgusProfileSettings, ReviewItem } from "../src/types";
+import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResults, ProjectSummary, ReviewItem } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;

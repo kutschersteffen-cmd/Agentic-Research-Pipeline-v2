@@ -1,47 +1,21 @@
 import { queryOptions } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
-import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, RunManifest } from "../types";
+import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectPatch, ProjectResults, ProjectSummary, RunManifest } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
-// The project API is slice 1's; its response models are written out here until `gen:api` carries them.
 
 export const PROJECT_IDS = ["proxy-usa", "esg", "green-bonds", "themes"] as const;
 export const PROJECT_NAMES: Record<string, string> = { "proxy-usa": "Proxy USA", esg: "ESG", "green-bonds": "Green Bonds", themes: "Themes" };
 
-export interface ProjectSummary { project_id: string; name: string; runs: number; open_review: number; companies: number; covered: number; rev: number }
-interface SchemaRef { schema_id: string; version: number }
-interface ReviewRules { sample_pct: number; always_review_fields: string[] }
-export interface Project {
-  project_id: string;
-  name: string;
-  universe: string[];
-  document_kinds: string[];
-  settings: ArgusProfileOverrides;
-  schema_ref: SchemaRef | null;
-  source_schema_ref: SchemaRef | null;
-  review: ReviewRules;
-  rev: number;
-}
-export interface ResultCell { value: string | number | boolean | null; unit: string | null; status: string; needs_review: boolean; schema_version: number }
-export interface ProjectResults {
-  year: number | null;
-  fields: { field_id: string; name: string; unit: string | null }[];
-  rows: { company_id: string; name: string; values: Record<string, ResultCell> }[];
-}
-export type ProjectPatch = Partial<Pick<Project, "name" | "universe" | "document_kinds" | "settings">>;
-
-// The generated client has no `/api/argus/projects` paths yet, so the calls go through a loosely typed view of it.
-type Call = (path: string, init?: { body?: unknown; params?: { path: Record<string, string> } }) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
-const http = typedApi as unknown as { GET: Call; POST: Call; PATCH: Call };
 const at = (id: string) => ({ params: { path: { project_id: id } } });
 
 export const projectApi = {
-  list: () => http.GET("/api/argus/projects").then((r) => unwrap(r) as { projects: ProjectSummary[] }).then((r) => r.projects),
-  get: (id: string) => http.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
-  patch: (id: string, body: ProjectPatch) => http.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
-  results: (id: string) => http.GET("/api/argus/projects/{project_id}/results", at(id)).then((r) => unwrap(r) as ProjectResults),
-  startFlow: (id: string) => http.POST("/api/argus/projects/{project_id}/flows", at(id)).then((r) => unwrap(r) as ArgusFlow),
+  list: () => typedApi.GET("/api/argus/projects").then((r) => unwrap(r).projects as ProjectSummary[]),
+  get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
+  patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
+  results: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/results", at(id)).then((r) => unwrap(r) as ProjectResults),
+  startFlow: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/flows", at(id)).then((r) => unwrap(r) as ArgusFlow),
 };
 
 export const projectKeys = {
@@ -100,7 +74,7 @@ export function withSetting(overrides: ArgusProfileOverrides, profile: ArgusProf
 export const deviates = (overrides: ArgusProfileOverrides, profile: ArgusProfileSettings, key: SettingRow["key"]): boolean =>
   overrides[key] != null && overrides[key] !== profile[key];
 
-export const DOC_KINDS: [string, string][] = [
+export const DOC_KINDS: [Project["document_kinds"][number], string][] = [
   ["10-K", "10-K"], ["DEF-14A", "Proxy statement (DEF 14A)"], ["sustainability_report", "Sustainability report"], ["earnings_transcript", "Earnings transcript"],
   ["investor_presentation", "Investor presentation"], ["product_page", "Product page"], ["research_paper", "Research paper"], ["transition_plan", "Transition plan"], ["other", "Other"],
 ];
