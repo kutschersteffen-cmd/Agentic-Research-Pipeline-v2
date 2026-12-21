@@ -38,7 +38,7 @@ before; what moved is underneath:
 
 - **Layers and bounded contexts.** The backend is split into entrypoints, runtime, five domains (`stewardiq`,
   `argus`, `transition`, `rd_lab`, `data_hub`), platform and core, with a layer DAG and zero import cycles enforced
-  in CI by `.github/scripts/arch_guard.py --strict`. The rules are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md#architecture-v2).
+  in CI by `.github/scripts/arch_guard.py --strict`. The rules are in [`AGENTS.md`](AGENTS.md#architecture).
 - **Background worker.** Schedulers and the plan worker run in a separate `arp worker run` process (one leader via a
   Postgres advisory lock), no longer inside the API process.
 - **Alembic.** The schema is versioned with Alembic (`backend/migrations/`, `arp db upgrade`).
@@ -298,6 +298,8 @@ neo4j`, `graph` extra) is optional and only backs the company graph for the them
 
 | Doc | Covers |
 |---|---|
+| [`AGENTS.md`](AGENTS.md) | Instructions for coding agents (Claude Code, Codex, Gemini CLI): PR rules, architecture rules, checks |
+| [`DESIGN.md`](DESIGN.md) | Visual design system: Marine and Schneeweiß palettes, tokens, components |
 | [`TECHNICAL_REFERENCE.md`](docs/TECHNICAL_REFERENCE.md) | Full inventory of every module, the agent stack, and all dependencies |
 | [`METHODOLOGY.md`](docs/METHODOLOGY.md) | The research this is built on and what each precision control catches |
 | [`INSTALLATION.md`](docs/INSTALLATION.md) | From-scratch Windows/VS Code/conda install behind a corporate proxy |
