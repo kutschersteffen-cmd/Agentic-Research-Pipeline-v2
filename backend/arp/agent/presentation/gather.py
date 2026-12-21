@@ -9,6 +9,7 @@ import json
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from arp.agent import sandbox
 from arp.agent.presentation.sources import Source, SourceKind
@@ -157,7 +158,7 @@ def _chart_values(source: Any) -> list[dict] | None:
 
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
-        named = resolve_read_args(capability_id, args, principal)
+        named = await run_in_threadpool(resolve_read_args, capability_id, args, principal)
         model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(named)
         return await sandbox.call_capability(capability_id, model, principal)
     except ReadArgError as exc:
@@ -170,7 +171,7 @@ async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
 
 async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, principal: Principal) -> LLMUsage:
     have = ", ".join(d.dataset_id for d in g.datasets) or "none"
-    portfolios = portfolios_line()
+    portfolios = await run_in_threadpool(portfolios_line)
     prompt = (f"Deck brief:\n{body.prompt}\n\nDatasets gathered: {have}\nRuns referenced: {len(g.run_refs)}"
               + (f"\n{portfolios}" if portfolios else ""))
     plan, usage = await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=GatherPlan)

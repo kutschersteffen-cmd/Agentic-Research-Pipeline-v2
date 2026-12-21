@@ -54,16 +54,18 @@ async def test_ac16_prompt(fake_llm):
 
 
 async def test_storyline_keeps_long_subheading_and_warns(fake_llm, caplog):
-    long = Storyline(title="T", slides=[StorylineSlide(headline="h", purpose="p", subheading=" ".join(["w"] * 17))])
-    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
-    assert storyline.slides[0].subheading == long.slides[0].subheading
+    slides = [StorylineSlide(headline="h", purpose="p", subheading=" ".join(["w"] * 17))]
+    first, second = Storyline(title="First", slides=slides), Storyline(title="Second", slides=slides)
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [first, second]}))
+    assert storyline.title == "Second" and storyline.slides[0].subheading == slides[0].subheading
     assert "Storyline limits not met: slide 1 subheading: at most 16 words" in caplog.text
 
 
 async def test_storyline_keeps_short_closing_and_warns(fake_llm, caplog):
-    short = Storyline(title="T", slides=[StorylineSlide(headline="h", purpose="p", visual="points")], closing=_CLOSING[:1])
-    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [short, short]}))
-    assert len(storyline.closing) == 1
+    slides = [StorylineSlide(headline="h", purpose="p", visual="points")]
+    first, second = (Storyline(title=t, slides=slides, closing=_CLOSING[:1]) for t in ("First", "Second"))
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [first, second]}))
+    assert storyline.title == "Second" and len(storyline.closing) == 1
     assert "Storyline limits not met: closing: 2 to 5 next actions" in caplog.text
 
 
@@ -115,9 +117,10 @@ async def test_ac33_profile_cap(tmp_path, fake_llm):
 
 
 async def test_storyline_keeps_long_title_and_warns(fake_llm, caplog):
-    long = Storyline(title=" ".join(["w"] * 11), slides=[StorylineSlide(headline="h", purpose="p")])
-    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [long, long]}))
-    assert storyline.title == long.title
+    slides = [StorylineSlide(headline="h", purpose="p")]
+    first, second = (Storyline(title=" ".join([w] * 11), slides=slides) for w in ("a", "b"))
+    storyline, _ = await draft_storyline(_request(), fake_llm({"Storyline": [first, second]}))
+    assert storyline.title == second.title
     assert "Storyline limits not met: title: at most 10 words" in caplog.text
 
 
