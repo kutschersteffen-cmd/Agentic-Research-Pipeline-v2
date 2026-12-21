@@ -1190,6 +1190,7 @@ class VoteNpxRowModel(Base):
     """One CSV row of an N-PX file, accepted or quarantined with its reason (A7), so rows = accepted + quarantined."""
 
     __tablename__ = "vote_npx_rows"
+    __table_args__ = (Index("ix_vote_npx_rows_decision_id", "decision_id"),)
 
     file: Mapped[str] = mapped_column(Text, primary_key=True)
     line: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1852,7 +1853,7 @@ class DocumentSectionModel(Base):
     section_id: Mapped[str] = mapped_column(String, primary_key=True)
     content_key: Mapped[str] = mapped_column(String, nullable=False)
     parser_version: Mapped[str] = mapped_column(String, nullable=False)
-    chunker_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(Text, nullable=False)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     heading: Mapped[str] = mapped_column(Text, nullable=False)
     heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)

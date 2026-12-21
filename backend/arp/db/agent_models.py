@@ -131,7 +131,10 @@ class OntologyActionLog(Base):
     """Governed ontology write-back proposal and human approval audit trail (`0027_ontology_action_logs`)."""
 
     __tablename__ = "ontology_action_logs"
-    __table_args__ = (Index("ix_ontology_action_logs_status_proposed", "status", "proposed_at"),)
+    __table_args__ = (
+        Index("ix_ontology_action_logs_status_proposed", "status", text("proposed_at DESC")),
+        Index("ix_ontology_action_logs_company", "company_id", postgresql_where=text("company_id IS NOT NULL")),
+    )
 
     action_id: Mapped[str] = mapped_column(Text, primary_key=True)
     action_kind: Mapped[str] = mapped_column(Text)

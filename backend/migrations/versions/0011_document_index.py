@@ -16,6 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0011_document_index"
 down_revision: str | Sequence[str] | None = "0009_company_class_relations"
 branch_labels: str | Sequence[str] | None = None
@@ -83,4 +85,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("section_hits", "document_chunks", "document_sections"):
-        op.drop_table(table, if_exists=True)
+        drop_added_table(table)
