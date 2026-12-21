@@ -34,6 +34,12 @@ class Project(BaseModel):
     rev: int = Field(default=1, ge=1, description="Rises by 1 whenever settings, schema_ref or review change.")
 
 
+class ProjectSettings(ProfileOverrides):
+    """`settings` replaces the stored object whole, so a mistyped key must be an error, not a silent reset."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class ProjectPatch(BaseModel):
     """`PATCH /api/argus/projects/{id}`: only the given keys change; `settings` replaces the stored object whole."""
 
@@ -42,4 +48,4 @@ class ProjectPatch(BaseModel):
     name: Name | None = None
     universe: list[str] | None = None
     document_kinds: list[DocType] | None = None
-    settings: ProfileOverrides | None = None
+    settings: ProjectSettings | None = None

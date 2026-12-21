@@ -33430,7 +33430,7 @@
      "settings": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/ProfileOverrides"
+        "$ref": "#/components/schemas/ProjectSettings"
        },
        {
         "type": "null"
@@ -33489,6 +33489,206 @@
      "rows"
     ],
     "title": "ProjectResults",
+    "type": "object"
+   },
+   "ProjectSettings": {
+    "additionalProperties": false,
+    "description": "`settings` replaces the stored object whole, so a mistyped key must be an error, not a silent reset.",
+    "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
+     "batch_size": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Size"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "cheap",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "ocr": {
+      "anyOf": [
+       {
+        "enum": [
+         "auto",
+         "always",
+         "off"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ocr"
+     },
+     "parser": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling",
+         "hybrid",
+         "text"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser"
+     },
+     "passages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passages Per Field"
+     },
+     "rerank_candidates": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 5.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rerank Candidates"
+     },
+     "reranker": {
+      "anyOf": [
+       {
+        "enum": [
+         "off",
+         "cross-encoder",
+         "minilm-en",
+         "colbert"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reranker"
+     },
+     "run_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Review"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "words",
+         "words_and_meaning"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
+     },
+     "send_below_score": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Below Score"
+     },
+     "verifier_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifier Model"
+     }
+    },
+    "title": "ProjectSettings",
     "type": "object"
    },
    "ProjectSummary": {
