@@ -98,6 +98,12 @@ def test_correction_without_citation_is_422(env):
     assert rows(env[0]) == []
 
 
+def test_a_correction_with_a_period_end_that_is_not_an_iso_date_is_422(env):  # revision 0036 refuses it at publish
+    r = decide(ALICE, {**CORRECT, "corrected_value": {"value": 1100, "period_end": "31.12.2025"}})
+    assert r.status_code == 422 and "ISO date" in r.text
+    assert rows(env[0]) == []
+
+
 def test_edit_decision_is_422(env):
     assert decide(ALICE, {"decision": "edit", "reason_code": "wrong_value", "corrected_value": {"value": 1}}).status_code == 422
 
