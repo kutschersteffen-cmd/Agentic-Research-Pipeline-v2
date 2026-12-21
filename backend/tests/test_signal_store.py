@@ -19,6 +19,7 @@ from arp.api.main import app
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
 from arp.db.migrations import alembic_config, upgrade_head
+from arp.db.runs import RunStore
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes import scheduler as scheduler_module
 from arp.emerging_themes.ingestion import base as ingestion_base
@@ -42,7 +43,6 @@ from arp.schemas.emerging_themes import (
     SignalSourceType,
     TopicCluster,
 )
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from tests.job_helpers import run_queued
 from tests.schedule_store import FakeScheduleStore

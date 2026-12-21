@@ -23,10 +23,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 
 from arp.core.errors import NotConfigured
-from arp.db.engine import get_engine
-from arp.db.postgres import _CONNECT_TIMEOUT_SECONDS
+from arp.db.engine import _CONNECT_TIMEOUT_SECONDS, get_engine
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
-from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:
     from arp.config import Settings

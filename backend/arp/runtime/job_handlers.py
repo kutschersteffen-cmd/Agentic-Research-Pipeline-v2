@@ -30,6 +30,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.core.errors import NotConfigured
 from arp.db import models as m
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
@@ -63,7 +64,6 @@ from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
 from arp.storage.reporting_store import ReportingStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
     ResearchRecord,

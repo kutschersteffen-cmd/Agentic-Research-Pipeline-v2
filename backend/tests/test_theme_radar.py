@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store
 from arp.api.main import app
+from arp.db.runs import RunStore
 from arp.emerging_themes import radar
 from arp.runtime.schedulers import get_topic_store
 from arp.schemas.emerging_themes import (
@@ -18,7 +19,6 @@ from arp.schemas.emerging_themes import (
     RawMention,
     TopicCluster,
 )
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from arp.text_clustering import cluster_tags
 

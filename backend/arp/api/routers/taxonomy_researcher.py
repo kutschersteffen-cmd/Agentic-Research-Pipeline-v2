@@ -10,10 +10,10 @@ from arp.agents.taxonomy_researcher import (
 from arp.api.deps import get_taxonomy_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.runtime.schedulers import get_taxonomy_researcher_scheduler, get_web_search_client
 from arp.schemas.taxonomy_researcher import TaxonomyResearcherScheduleConfig
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/taxonomy-researcher", tags=["taxonomy-researcher"])

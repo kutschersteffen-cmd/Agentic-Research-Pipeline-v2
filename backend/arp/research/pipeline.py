@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
@@ -36,7 +37,6 @@ from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.review import sector_item_key
 from arp.schemas.thematic import CompanyMatch, RiskAssessment, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
 

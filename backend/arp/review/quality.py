@@ -25,6 +25,7 @@ from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text
 from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction import extractor_agent, verifier_agent
 from arp.extraction.aggregator import build_extracted_fields
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
@@ -54,7 +55,6 @@ from arp.schemas.issuer import issuer_key
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.locks import KeyedLock
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 KNOWN = "known.jsonl"

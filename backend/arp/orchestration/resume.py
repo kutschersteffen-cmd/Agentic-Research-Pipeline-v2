@@ -6,10 +6,10 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from arp.core.errors import ClientInputError
+from arp.db.runs import RunStore
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.retrieval.registry_factory import _xbrl_source, registry_for_run
 from arp.schemas.common import JobStatus, RunManifest, now_iso
-from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:
     from arp.config import Settings

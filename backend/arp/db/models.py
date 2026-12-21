@@ -36,6 +36,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arp.db.postgres_models import Base
+from arp.schemas.common import JobStatus
+from arp.schemas.datapoints import ValueState
 
 
 class IdScheme(StrEnum):
@@ -61,13 +63,6 @@ class SourceKind(StrEnum):
     PROVIDER = "provider"
     XBRL = "xbrl"
     MANUAL = "manual"
-
-
-class ValueState(StrEnum):
-    FOUND = "found"
-    ZERO = "zero"
-    NOT_FOUND = "not_found"
-    NOT_APPLICABLE = "not_applicable"
 
 
 class Route(StrEnum):
@@ -123,13 +118,7 @@ class LoadStatus(StrEnum):
     FAILED = "failed"
 
 
-class RunStatus(StrEnum):
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    PARTIALLY_COMPLETED = "partially_completed"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
+RunStatus = JobStatus  # one set of run states; the schema name is the canonical one
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:

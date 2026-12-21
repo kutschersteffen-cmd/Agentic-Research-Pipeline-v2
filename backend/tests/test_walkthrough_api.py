@@ -16,6 +16,7 @@ from arp.api.auth import authorize, current_user
 from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import RunTrace
 from arp.extraction.pipeline import load_run_schema
@@ -27,7 +28,6 @@ from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewDecision
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from tests import test_extraction_corrections_pipeline as corr
 from tests.conftest import FakeLLMClient
 from tests.postgres_helpers import pg_dsn

@@ -15,7 +15,7 @@ from arp.agent.explorations import ExplorationStore, plan_context
 from arp.api.routers import agent, plans
 from arp.config import get_settings
 from arp.db.agent_models import AgentExploration
-from arp.db.postgres import get_engine
+from arp.db.engine import get_engine
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_planner import PlanRejected
 from arp.orchestration.plan_store import PlanStore

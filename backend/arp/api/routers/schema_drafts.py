@@ -19,11 +19,11 @@ from arp.api.deps import get_run_store, read_capped, settings_dep
 from arp.api.inline_file import inline_headers
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction.schema_drafts import DraftStore, fail_if_running, read_document, schema_id_of, start_draft, store_document
 from arp.extraction.schema_from_document import KINDS
 from arp.job_runtime.jobs import enqueue_other
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 

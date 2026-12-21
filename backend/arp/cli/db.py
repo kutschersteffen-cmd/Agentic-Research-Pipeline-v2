@@ -39,8 +39,8 @@ def db_init_postgres() -> None:
 
     from arp.cli._shared import _run_store
     from arp.db.company_rekey import rekey_company_ids
+    from arp.db.engine import get_engine
     from arp.db.migrations import current_revision
-    from arp.db.postgres import get_engine
 
     _upgrade_or_exit(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since

@@ -5,11 +5,11 @@ from fastapi.testclient import TestClient
 
 from arp.api import deps
 from arp.api.main import app
+from arp.db.runs import RunStore
 from arp.research.authority_taxonomy import run
 from arp.research.authority_taxonomy.discovery import Candidate
 from arp.research.authority_taxonomy.extract import SourceExtraction
 from arp.runtime import job_handlers, schedulers
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import run_queued
 from tests.test_authority_taxonomy_consolidate import _act, _fake, _settings

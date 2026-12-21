@@ -15,11 +15,11 @@ from arp.api.main import app
 from arp.argus.flows import ArgusFlow
 from arp.argus.rows import flow_rows
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import engine
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from tests.conftest import PRINCIPAL
 from tests.postgres_helpers import pg_dsn

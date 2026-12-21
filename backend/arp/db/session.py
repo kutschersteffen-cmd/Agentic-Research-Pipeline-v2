@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from arp.config import get_settings
 from arp.core.errors import NotConfigured
-from arp.db.postgres import get_engine
+from arp.db.engine import get_engine
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")

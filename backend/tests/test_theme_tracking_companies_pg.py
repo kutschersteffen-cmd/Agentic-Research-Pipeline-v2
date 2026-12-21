@@ -19,6 +19,7 @@ from arp.config import Settings, get_settings
 from arp.db import models as m
 from arp.db.companies import resolve
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.theme_tracking import NAMESPACE as TRACKING
@@ -29,7 +30,6 @@ from arp.research.taxonomy_sources.corpus_synthesis import _SynthesizedActivityD
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import EmergingThemeCandidate, MentionCitation, MentionSourceType
 from arp.standins import StandInLLMClient
-from arp.storage.run_store import RunStore
 from tests.conftest import FakeLLMClient
 from tests.test_theme_tracking_pg import WEEK, entry, taxonomies, week_document, world  # noqa: F401 - fixtures
 

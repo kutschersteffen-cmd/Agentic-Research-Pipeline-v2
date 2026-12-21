@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from arp.db.observations import applies_facts
+from arp.db.runs import RunStore
 from arp.db.session import retrying
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
@@ -16,7 +17,6 @@ from arp.job_runtime.run_events import log_event, outcome_text
 from arp.job_runtime.step_tally import on_company, settle_cost, tally_run
 from arp.platform.llm.base import BatchRequestFailed
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 
