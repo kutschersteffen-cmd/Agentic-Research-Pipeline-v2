@@ -2137,14 +2137,13 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-tiles-help + .argus-tile { border-radius: var(--r-lg) 0 0 var(--r-lg); }
 .argus-tile:last-child { border-radius: 0 var(--r-lg) var(--r-lg) 0; }
 /* A coloured or focused edge draws over its neighbour's shared edge. */
-.argus-tile:is(.argus-tile-await, .argus-tile-failed, :hover, [aria-pressed="true"]) { z-index: 1; }
+.argus-tile:is(.argus-tile-failed, :hover, [aria-pressed="true"]) { z-index: 1; }
 .argus-tile:focus-visible { z-index: 2; }
 .argus-tile { display: flex; flex-direction: column; gap: var(--s-2); padding: 18px 20px; border: 1px solid var(--panel-border); background: var(--panel); color: inherit; text-decoration: none; }
-.argus-tile:not(.argus-tile-await, .argus-tile-failed, [aria-pressed="true"]):hover { border-color: var(--accent); }
+.argus-tile:not(.argus-tile-failed, [aria-pressed="true"]):hover { border-color: var(--accent); }
 .argus-tile[aria-pressed="true"] { border-color: var(--text); }
 .argus-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--text); }
 .argus-tile:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-.argus-tile-await { border-color: var(--await-edge); background: var(--await); }
 .argus-tile-failed { border-color: var(--low); }
 .argus-tile-failed .argus-tile-needs { color: var(--low); }
 .argus-tile-name { font-family: var(--font-mono); font-size: var(--text-sm); }
@@ -2153,7 +2152,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-tile-count { font-size: 2.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .argus-tile-needs { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--hi-ink); font-weight: 600; }
 .argus-body { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--s-6); align-items: start; }
-.argus-mine { min-height: 24px; display: inline-flex; align-items: center; gap: var(--s-1_5); margin-bottom: var(--s-3); }
 .filter-chips { display: flex; flex-wrap: wrap; gap: var(--s-1_5); margin-bottom: var(--s-3); }
 .filter-chip { height: 32px; min-height: 0; margin: 0; padding: 0 var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-pill); background: transparent; color: var(--muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .filter-chip:hover:not(:disabled, [aria-pressed="true"]) { color: var(--text); background: var(--hover-fill); }
@@ -2208,18 +2206,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-companies .link-button[aria-disabled="true"] { color: var(--muted); }
 .argus-companies button[aria-disabled="true"] { cursor: not-allowed; }
 .argus-flow-actions { margin-top: var(--s-4); flex-wrap: wrap; white-space: normal; }
-.argus-progress-head, .argus-results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3) var(--s-6); margin-bottom: var(--s-4); }
-.argus-progress-line { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.argus-progress-fix { margin-top: var(--s-2); gap: var(--s-3); align-items: center; justify-content: flex-start; }
-.argus-progress .progress-bar { min-width: 8rem; }
-.argus-progress button:is(.secondary, .danger-outline)[aria-disabled="true"] { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; cursor: not-allowed; }
-.argus-results td.argus-period { white-space: nowrap; }
-@media (max-width: 560px) {
-  /* the walkthrough link gets a line of its own under the review controls */
-  .argus-results td[data-label="Decision"] { flex-wrap: wrap; }
-  .argus-results td[data-label="Decision"] > .walkthrough-link { flex-basis: 100%; margin: 0; }
-}
-.argus-results .review-controls { min-width: 16rem; }
 /* The decision buttons share one height; Reject is red text, not a red box. Review, History, Add a comment and "How was this found?" are one quiet row. */
 .review-controls .decision-bar button.danger-outline { border-color: transparent; }
 .data-table .review-controls .decision-bar button.danger-outline { padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
@@ -3391,19 +3377,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 @media (max-width: 760px) { .argus-needs li { grid-template-columns: minmax(0, 1fr) auto; } }
 
 .argus-needs { align-self: stretch; }
-/* Argus step 4: run totals, stage marks and the live log */
-.argus-run-tiles { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: var(--s-4) 0; }
-.argus-run-tile { display: flex; flex-direction: column; gap: var(--s-1); min-width: 10rem; padding: var(--s-3) var(--s-4); border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: var(--panel); }
-.argus-run-tile-label { color: var(--muted); font-size: var(--text-xs); letter-spacing: 0.06em; }
-.argus-run-tile-fig { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
-.argus-stage { text-align: center; white-space: nowrap; }
-.argus-stage[data-stage="done"] { color: var(--accent-ink); }
-.argus-stage[data-stage="waiting"] { color: var(--muted); }
-.argus-log { margin-top: var(--s-6); display: grid; gap: var(--s-2); }
-.argus-log > * { margin: 0; }
-.argus-log-list { margin: 0; padding: 0; list-style: none; max-height: 18rem; overflow-y: auto; font-size: var(--text-sm); display: grid; gap: var(--s-1); }
 .argus-kicker { font-size: var(--text-xs); letter-spacing: 0.06em; color: var(--muted); }
-.argus-item-ask input { width: 100%; }
 .argus-source-grid { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: var(--s-6); align-items: start; margin-top: var(--s-4); }
 @media (max-width: 800px) { .argus-source-grid { grid-template-columns: minmax(0, 1fr); } }
 .argus-source-list ul { display: grid; gap: var(--s-2); margin: var(--s-2) 0 var(--s-3); padding: 0; list-style: none; }
@@ -3455,7 +3429,7 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 :root[data-theme="light"] .argus-tile-needs { color: #8F4D14; } /* 4.5:1 on the amber wash of the waiting tile */
 /* The Ask ARP dot: a light ring, not a dark ball. */
 .ask-panel-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
-:root[data-theme="light"] .ask-panel-dot, :root[data-theme="light"] .argus-rr-orb { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
+:root[data-theme="light"] .ask-panel-dot { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 .tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }
 .tracked-detail h4:first-child { margin-top: 0; }
