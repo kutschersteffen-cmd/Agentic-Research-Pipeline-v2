@@ -6,16 +6,10 @@ import { useRuns } from "../lib/hubData";
 import { useMe } from "../lib/reviewer";
 import { ACTIVE_STATUSES } from "../lib/runs";
 import { WORKSPACES } from "../lib/processes";
+import { RAIL_WORKSPACES, WORKSPACE_ICON } from "../lib/workbench";
 import { useNeedsYouCount } from "../lib/useInbox";
 
-const ROW: [name: string, href: string][] = [
-  ["Argus View", "#/argus"],
-  ["Theme Lab", "#/rdLab"],
-  ["StewardIQ", "#/stewardiq"],
-  ["Design Studio", "#/transitionIntel"],
-  ["Data Hub", "#/dataHub"],
-];
-const purpose = (name: string) => WORKSPACES.find((w) => w.name === name)?.purpose ?? "";
+const ROW = RAIL_WORKSPACES.map((id) => WORKSPACES.find((w) => w.id === id)!);
 
 /** ARP's front door (spec linear-a-brand): the promise, one way in, and the flat Orb, which assembles when the page opens. */
 export function Landing() {
@@ -58,11 +52,11 @@ export function Landing() {
         </div>
       </main>
       <nav className="landing-ws" aria-label="Workspaces">
-        {ROW.map(([label, href]) => (
-          <a key={href} href={href}>
-            <LineIcon name={label as "Argus View"} size={28} />
-            <b>{label}</b>
-            <span>{purpose(label)}</span>
+        {ROW.map((w) => (
+          <a key={w.id} href={`#/${w.id}`}>
+            <LineIcon name={WORKSPACE_ICON[w.id]} size={28} />
+            <b>{w.name}</b>
+            <span>{w.purpose}</span>
           </a>
         ))}
       </nav>
