@@ -2600,7 +2600,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .flat-orb.work .spin { animation-duration: calc(var(--d) * 1s / 3); }
 @keyframes flat-orb-in { from { transform: scale(0); } }
 @keyframes flat-orb-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .flat-orb * { animation: none; } .landing-open { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .flat-orb .ring, .flat-orb .spin { animation: none; } .landing-open { transition: none; } }
 @media (max-width: 900px) {
   .landing-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .landing-stage { order: -1; padding: 24px 0 8px; }
