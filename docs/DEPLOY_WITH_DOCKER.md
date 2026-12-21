@@ -36,7 +36,7 @@ images and builds nothing. Upgrade with the same four commands.
 
 ### Upgrading from a version without the state volumes
 
-Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts), `reports/`,
+Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts, selection logs), `reports/`,
 `report_templates/`, `report_images/`, `data/publish/`, `data/desk_uploads/`, `data/xbrl/`,
 `data/review_quality/`, `data/review_analytics/`, `data/value_chain_recipes/`, `scorecards/` and the
 `backend/.*_state` directories inside the container. The first `up` with the new file recreates `backend` and

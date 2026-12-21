@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_stream_store
 from arp.api.main import app
 from arp.config import get_settings
+from arp.db.log_rows import LogRows
 from arp.stewardship import worklist
 from arp.stewardship.config_store import StreamStore
 from arp.stewardship.notes import NoteLog
@@ -43,25 +44,24 @@ def _parallel(*scripts: str, ready: Path | None = None, go: Path | None = None) 
     return out
 
 
-def test_confirm_and_remove_in_two_processes_never_lose_a_confirmed_row(tmp_path):
+def test_confirm_and_remove_in_two_processes_never_lose_a_confirmed_row(tmp_path, pg):
     # AC-15
     names = {f"C{n}": f"C{n}" for n in range(1, 51)}
-    log = worklist.SelectionLog(tmp_path)
+    log = worklist.SelectionLog(pg)
     today = datetime.now(UTC).date()
     log.change(Q, today, names, list(names), [], "setup", 0)
-    path = log._path(Q)
     go = tmp_path / "go"
     head = "import time; from datetime import UTC, datetime; from pathlib import Path; from arp.stewardship.worklist import SelectionLog\n"
-    head += f"log, today = SelectionLog(Path({str(tmp_path)!r})), datetime.now(UTC).date()\n"
+    head += f"log, today = SelectionLog({pg!r}), datetime.now(UTC).date()\n"
     head += f"Path({str(tmp_path)!r}, 'ready-' + str(time.time_ns())).touch()\n"
     head += f"while not Path({str(go)!r}).exists(): time.sleep(0.001)\n"  # both start together, after their imports
     confirm = head + (  # confirms once, part-way through the removals
-        f"while len(Path({str(path)!r}).read_text().splitlines()) < 60: time.sleep(0.001)\n"
+        "while len(log._log(" + repr(Q) + ").rows()) < 60: time.sleep(0.001)\n"
         f"print(log.confirm({Q!r}, today, 'confirmer', 0))"
     )
     remove = head + (  # each removal waits 20 ms between reading the log and appending: a lock must cover that
-        "write = SelectionLog._write\n"
-        "SelectionLog._write = lambda self, *args: time.sleep(0.02) or write(self, *args)\n"
+        "stamp = SelectionLog._stamp\n"  # the lock is held from the read of the rows to the insert, and `_stamp` runs between
+        "SelectionLog._stamp = staticmethod(lambda *args: time.sleep(0.02) or stamp(*args))\n"
         "for n in range(1, 51):\n"
         "    try:\n"
         f"        log.change({Q!r}, today, {{f'C{{n}}': f'C{{n}}'}}, [], [f'C{{n}}'], 'remover', 0)\n"
@@ -71,41 +71,36 @@ def test_confirm_and_remove_in_two_processes_never_lose_a_confirmed_row(tmp_path
     _parallel(confirm, remove, ready=tmp_path, go=go)
     assert all(r["status"] == "confirmed" for r in log.rows(Q))
     confirmed: set[str] = set()
-    for e in map(json.loads, path.read_text().splitlines()):
+    for e in log._log(Q).rows():
         assert not (e["event"] == "removed" and e["issuer_id"] in confirmed), e
         if e["event"] == "confirmed":
             confirmed.add(e["issuer_id"])
     assert confirmed and len(log.rows(Q)) == len(confirmed)
 
 
-def test_a_removed_line_after_confirmation_is_ignored(tmp_path):
-    log = worklist.SelectionLog(tmp_path)
+def test_a_removed_line_after_confirmation_is_ignored(pg):
+    log = worklist.SelectionLog(pg)
     today = datetime.now(UTC).date()
     log.change(Q, today, {"A": "A"}, ["A"], [], "u", 0)
     log.confirm(Q, today, "v", 0)
-    with log._path(Q).open("a") as f:
-        f.write(json.dumps({"event": "removed", "issuer_id": "A", "by": "stale", "at": "x", "weights_version": 0}) + "\n")
+    log._log(Q).append({"event": "removed", "issuer_id": "A", "by": "stale", "at": "x", "weights_version": 0})
     assert [(r["issuer_id"], r["status"], r["confirmed_by"]) for r in log.rows(Q)] == [("A", "confirmed", "v")]
 
 
 def test_a_damaged_line_is_logged_once_per_log(tmp_path, caplog):
     # AC-22
-    selection = worklist.SelectionLog(tmp_path)
     programmes = ProgrammeLog(tmp_path)
-    good_selection = {"event": "added", "issuer_id": "A", "by": "u", "at": "t", "weights_version": 0}
     good_programme = {"event": "proposed", "programme_id": "climate", "issuer_id": "A", "by": "u", "at": "t"}
     for path, good, damaged in (
-        (selection._path(Q), good_selection, {k: v for k, v in good_selection.items() if k != "issuer_id"}),
         (programmes.path, good_programme, {k: v for k, v in good_programme.items() if k != "issuer_id"}),
     ):
         path.parent.mkdir(parents=True)
         path.write_text("not json\n" + json.dumps(good) + "\n" + json.dumps(damaged) + "\n")
     with caplog.at_level(logging.WARNING):
         for _ in range(2):
-            assert [r["issuer_id"] for r in selection.rows(Q)] == ["A"]
             assert [m["issuer_id"] for m in programmes.programme("climate")["members"]] == ["A"]
     warnings = sorted(r.getMessage() for r in caplog.records if r.levelno == logging.WARNING)
-    assert warnings == sorted(f"Skipped damaged line 3 in {p}" for p in (selection._path(Q), programmes.path))
+    assert warnings == [f"Skipped damaged line 3 in {programmes.path}"]
 
 
 def test_parallel_programme_creates_in_two_processes(tmp_path):
@@ -201,13 +196,12 @@ def test_programme_member_states(client):
     assert _change(client, add=["SYN03"]).status_code == 200 and _members(client) == [("SYN03", "confirmed")]
 
 
-def test_selection_keeps_a_confirmed_row_and_skips_damaged_lines(client, root):
-    # AC-11, AC-12, AC-20
+def test_selection_keeps_a_confirmed_row_after_a_stale_remove(client, pg):
+    # AC-11, AC-12, AC-20 (a damaged line cannot be stored as a row any more; `arp stewardship import-files` skips one in a file)
     assert client.post("/api/stewardship/selection", json={"cycle": Q, "add": ["SYN03"]}).status_code == 200
     assert client.post("/api/stewardship/selection/confirm", json={"cycle": Q}).status_code == 200
-    with (root / "selection" / Q / "house.jsonl").open("a") as f:
-        stale = {"event": "removed", "issuer_id": "SYN03", "by": "stale", "at": datetime.now(UTC).isoformat(), "weights_version": 0}
-        f.write("".join(json.dumps(line) + "\n" for line in (stale, {"event": "added"}, {"issuer_id": "SYN04"}, ["x"])))
+    stale = {"event": "removed", "issuer_id": "SYN03", "by": "stale", "at": datetime.now(UTC).isoformat(), "weights_version": 0}
+    LogRows(pg, "stewardship_selection", f"{Q}/house").append(stale)
     assert client.post("/api/stewardship/selection", json={"cycle": Q, "add": ["SYN03"]}).status_code == 200
     rows = client.get("/api/stewardship/selection", params={"cycle": Q}).json()["rows"]
     assert [(r["issuer_id"], r["status"], r["confirmed_by"]) for r in rows] == [("SYN03", "confirmed", "Test")]
@@ -216,15 +210,11 @@ def test_selection_keeps_a_confirmed_row_and_skips_damaged_lines(client, root):
 
 def test_programme_log_skips_damaged_lines(client, root):
     # AC-21
-    from arp.db.json_document_repo import JsonDocumentRepo
-
     assert _change(client, add=["SYN03"]).status_code == 200
     damaged = [{"event": "proposed", "programme_id": "climate"}, {"programme_id": "climate"}, ["x"]]
     dsn = get_settings().postgres_dsn
     if dsn:
-        JsonDocumentRepo(dsn, "stewardship_programmes").update(
-            "events", lambda cur: {"events": [*(cur or {}).get("events", []), *damaged]}
-        )
+        LogRows(dsn, "stewardship_programmes").append(*damaged)
     else:
         with (root / "programmes" / "events.jsonl").open("a") as f:
             f.write("".join(json.dumps(line) + "\n" for line in damaged))
@@ -235,15 +225,13 @@ def test_programme_log_skips_damaged_lines(client, root):
 
 def test_a_line_with_a_wrong_typed_key_is_damaged(tmp_path, caplog):
     # review #548 optional 1: such a line made the fold raise (unhashable id, `None.lower()` on the next create)
-    selection, programmes = worklist.SelectionLog(tmp_path), ProgrammeLog(tmp_path)
+    programmes = ProgrammeLog(tmp_path)
     for path, lines in (
-        (selection._path(Q), [{"event": "added", "issuer_id": ["x"], "by": "u", "at": "t", "weights_version": 0}]),
         (programmes.path, [{"event": "proposed", "programme_id": {"x": 1}, "by": "u", "at": "t", "issuer_id": "S"},
                            {"event": "created", "programme_id": "p", "name": None, "by": "u", "at": "t"}]),
     ):  # fmt: skip
         path.parent.mkdir(parents=True)
         path.write_text("".join(json.dumps(line) + "\n" for line in lines))
     with caplog.at_level(logging.WARNING):
-        assert selection.rows(Q) == []
         assert programmes.create("New", "u")["name"] == "New"
-    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 3
+    assert len([r for r in caplog.records if r.getMessage().startswith("Skipped damaged line")]) == 2

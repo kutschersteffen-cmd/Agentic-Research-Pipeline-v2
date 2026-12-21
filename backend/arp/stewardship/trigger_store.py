@@ -12,7 +12,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.log_rows import LogRows
 from arp.schemas.triggers import UnifiedTrigger
 
 STATUSES = ("open", "acknowledged", "resolved")
@@ -27,12 +27,12 @@ class TriggerStore:
         if root is None and not dsn:
             raise ValueError("TriggerStore requires either root or dsn")
         self.path = root / "triggers" / "events.jsonl" if root is not None else None
-        self._repo = JsonDocumentRepo(dsn, "stewardship_triggers") if dsn else None
+        self._log = LogRows(dsn, "stewardship_triggers") if dsn else None
 
     def _append(self, row: dict) -> None:
         entry = {**row, "at": datetime.now(UTC).isoformat()}
-        if self._repo is not None:
-            self._repo.update("events", lambda cur: {"rows": [*(cur or {}).get("rows", []), entry]})
+        if self._log is not None:
+            self._log.append(entry)
             return
         assert self.path is not None
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,8 +40,8 @@ class TriggerStore:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     def _rows(self) -> list[dict]:
-        if self._repo is not None:
-            return list((self._repo.get("events") or {}).get("rows", []))
+        if self._log is not None:
+            return self._log.rows()
         assert self.path is not None
         return [json.loads(line) for line in self.path.read_text().splitlines() if line.strip()] if self.path.exists() else []
 
