@@ -163,9 +163,7 @@
   --cat-2: #D34F8E;
   --cat-3: #C7C7C5; /* not amber: amber is the signal */
   --cat-4: #755BBA;
-  /* Brand orange (DESIGN.md, The Brand Colour Rule): the logo apex and the landing caption's square only. */
-  --brand-apex: #ff6a2b;
-  --orb: #ff6a2b;
+  --orb: #ff6a2b; /* the landing caption's square; slice 2 of linear-a-brand removes it with the caption */
   /* The new app look (docs/superpowers/specs/2026-12-06-landing-linear.md): Marine here, Schneeweiß in the light block. Only the landing page uses these for now. */
   --arp-ground: #0B0E14;
   --arp-rail: #11151D;
@@ -250,7 +248,6 @@
   --paper-mark-edge: #E8914A;
   --shadow-md: 0 0 0 1px #E2E7EE, 0 1px 2px rgb(26 31 44 / 0.05);
   --shadow-lg: 0 12px 32px rgb(26 31 44 / 0.14);
-  --brand-apex: #E8914A; /* the logo's apex square: the app's amber, ink wordmark (owner, 2026-12-01) */
   /* Schneeweiß: the light values of the --arp-* tokens. */
   --arp-ground: #FFFFFF;
   --arp-rail: #FBFBFC;
@@ -1933,13 +1930,13 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .argus-head h1 { padding-bottom: 6px; font-family: var(--font-pixel); font-weight: 400; font-size: var(--head-fs, clamp(48px, 6.4vw, 92px)); line-height: 0.94; overflow-wrap: break-word; }
 /* The Agent screen's mark: 56 × 56px before the title. */
 .agent-head .scr-icon { width: 56px; height: 56px; }
-/* The agent mark (DESIGN.md, The agent mark): the orbit turns, the core pulses while an agent works. */
-.agent-mark-orbit { transform-origin: 100px 100px; animation: agent-mark-turn 48s linear infinite; }
-.agent-mark.work .agent-mark-orbit { animation-duration: 9s; }
-.agent-mark.work [data-part="core"] { transform-origin: 100px 100px; animation: agent-mark-pulse 1.6s ease-in-out infinite alternate; }
-@keyframes agent-mark-turn { to { transform: rotate(360deg); } }
-@keyframes agent-mark-pulse { to { transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .agent-mark-orbit, .agent-mark.work [data-part="core"] { animation: none; } }
+/* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
+.arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
+@keyframes arp-mark-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .arp-mark.work .turn, .agent-mark.work .turn { animation: none; } }
+.arp-lockup { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 590; letter-spacing: -0.01em; }
+.arp-lockup[data-size="16"] { font-size: 15px; }
+.arp-lockup[data-size="24"] { font-size: 17px; }
 
 /* Sidebar colour-theme switch: System / Light / Dark. */
 .theme-switch { display: flex; margin: auto var(--s-2) 0; padding: var(--s-0_5); gap: var(--s-0_5); border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: var(--well); }
@@ -2572,7 +2569,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .landing { position: fixed; inset: 0; overflow: hidden auto; background: var(--arp-ground); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; display: grid; grid-template-rows: auto 1fr auto; }
 .landing-bar { height: 64px; margin: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--arp-line); display: flex; align-items: center; gap: 14px; }
 .landing-brand { display: inline-flex; align-items: center; gap: 14px; }
-.landing-mark { height: 24px; width: auto; color: var(--arp-ink); }
+.landing-mark { color: var(--arp-ink); }
 .landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
 .landing-brand, .landing-user { white-space: nowrap; }
 .landing-user { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--arp-ink3); }
@@ -2594,8 +2591,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .landing-ws a { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--arp-ink2); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .landing-ws a:hover { color: var(--arp-ink); } }
 @media (pointer: coarse) { .landing-ws a { min-height: 44px; } }
-.landing-ws svg { flex: none; fill: none; stroke: var(--arp-ink3); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.landing-ws svg .hot { fill: var(--arp-amberDot); stroke: var(--arp-amberDot); stroke-width: 1.6; }
+.landing-ws svg { flex: none; }
 .landing a:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 /* The Orb's box is the largest square that fits the stage, at most 600px (radius 300px). */
 .landing-stage { position: relative; container-type: size; min-height: 480px; display: grid; place-items: center; }

@@ -24,8 +24,8 @@ const rule = (src: string, sel: string) => {
 };
 const rootBlock = (src: string) => src.slice(src.indexOf(":root {"), src.indexOf("}", src.indexOf(":root {")));
 const landingRules = (src: string) => src.match(/\.landing[^{]*\{[^}]*\}/g) ?? [];
-// expressive-ui-orb: one token block, brand orange #ff6a2b.
-test("ac4_brand_apex", async () => assert.match(rootBlock(await css()), /--brand-apex: #ff6a2b;/));
+// linear-a-brand: the brand orange apex is gone; the landing caption's --orb stays until slice 2.
+test("ac4_no_brand_apex", async () => assert.doesNotMatch(await css(), /--brand-apex/));
 test("ac5_orb_token", async () => assert.match(rootBlock(await css()), /--orb: #ff6a2b;/));
 test("ac6_no_signal_on_landing", async () => {
   for (const r of landingRules(await css())) assert.doesNotMatch(r, /--hi|--await-edge/, r);
@@ -34,10 +34,10 @@ test("ac7_no_colour_literals_in_landing_css", async () => {
   for (const r of landingRules(await css())) assert.doesNotMatch(r, /#[0-9a-fA-F]{3,8}\b|rgba?\(|oklch\(/, r);
 });
 const landingTsx = async () => read("../src/pages/Landing.tsx");
-test("ac3_lockup_svg", async () => {
+test("ac3_lockup", async () => {
   const src = await landingTsx();
-  assert.ok(src.includes('role="img"') && src.includes('aria-label="ARP"') && src.includes("var(--brand-apex)"));
-  assert.doesNotMatch(src, /<\/svg>\s*ARP\b/);
+  assert.ok(src.includes("<ArpLockup size={24} />"));
+  assert.doesNotMatch(src, /brand-apex/);
 });
 test("ac14_copy", async () => {
   const src = await landingTsx();
