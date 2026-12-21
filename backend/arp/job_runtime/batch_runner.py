@@ -10,7 +10,7 @@ from arp.db.observations import applies_facts
 from arp.db.session import retrying
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import traceback_tail
+from arp.job_runtime.jobs import still_mine, traceback_tail
 from arp.job_runtime.review_queue import queue_for_review
 from arp.job_runtime.run_events import log_event, outcome_text
 from arp.job_runtime.step_tally import on_company, settle_cost, tally_run
@@ -49,11 +49,16 @@ class BatchSinks:
 
 
 def run_sinks(run_store: RunStore, run_id: str) -> BatchSinks:
-    return BatchSinks(
-        done=lambda: run_store.done_keys(run_id, include_errors=True),
-        append_result=lambda row: retrying(run_store.append_result, run_id, row),
-        append_error=lambda row: retrying(run_store.append_error, run_id, row),
-    )
+    def append_result(row: dict) -> None:
+        if still_mine():
+            retrying(run_store.append_result, run_id, row)
+
+    def append_error(row: dict) -> None:
+        if still_mine():
+            retrying(run_store.append_error, run_id, row)
+
+    return BatchSinks(done=lambda: run_store.done_keys(run_id, include_errors=True), append_result=append_result,
+                      append_error=append_error)
 
 
 async def run_batch(
@@ -176,7 +181,10 @@ async def run_company_batch(
         """The result row, its observations and facts, and its review items, in one transaction
         (spec §3.1), retried with backoff while the database is unreachable (spec §5); then the
         progress. Runs in a worker thread, which finishes both even if the batch task is cancelled
-        meanwhile, so a stored result always has its progress counted."""
+        meanwhile, so a stored result always has its progress counted. A job that lost its lease writes nothing:
+        another attempt runs the company."""
+        if not still_mine():
+            return
         items = review_items(company, result) if review_items else []
         errors: list[dict] = []
         observations = (
@@ -184,7 +192,7 @@ async def run_company_batch(
                             fiscal_year_end=company.fiscal_year_end)
             if company.entity_id is not None else []
         )
-        conflicts = retrying(
+        retrying(
             run_store.record_company_result,
             run_id, row, observations=observations, review_items=items, company=company, errors=errors,
         )
@@ -193,8 +201,7 @@ async def run_company_batch(
         retrying(
             job_manager.record_progress,
             run_id,
-            completed_delta=1,
-            review_delta=len(items) + (conflicts or 0),  # conflict items on accepted facts (data rule 1)
+            recount=True,  # from the rows: this company's result and its review items (and conflict items, data rule 1)
             usage=getattr(result, "usage", None),
             cost_delta_usd=cost_usd(result) if cost_usd else 0.0,
         )
@@ -205,6 +212,8 @@ async def run_company_batch(
     def _on_error(company: CompanyRef, exc: Exception) -> None:
         # The calls a company finished before it stopped were made: their cost stays in the run's total.
         spent = settle_cost(run_id, company.company_id)
+        if not still_mine():
+            return
         if isinstance(exc, BatchRequestFailed) and exc.result_type == "canceled" and _cancel_check():
             log_event(run_store, run_id, company.name, "stopped")
             if spent:
@@ -213,10 +222,9 @@ async def run_company_batch(
         if isinstance(exc, ReviewRequired):
             log_event(run_store, run_id, company.name, "needs review")
             retrying(queue_for_review, run_store, run_id, company.company_id, exc.report, company=company)
-            retrying(job_manager.record_progress, run_id, review_delta=1, cost_delta_usd=spent)
         else:
             log_event(run_store, run_id, company.name, f"failed · {exc}")
-            retrying(job_manager.record_progress, run_id, failed_delta=1, cost_delta_usd=spent)
+        retrying(job_manager.record_progress, run_id, recount=True, cost_delta_usd=spent)
 
     async def _worker(company: CompanyRef) -> ResultT:
         log_event(run_store, run_id, company.name, "reading documents")

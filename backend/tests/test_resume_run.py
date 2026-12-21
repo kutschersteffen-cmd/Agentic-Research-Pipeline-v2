@@ -198,7 +198,7 @@ async def test_resume_resets_failed_and_retries(tmp_path, fake, pg):
     store = RunStore(pg, settings.runs_dir)
     run_id = _theme_run(COMPANIES[:2], settings, store)
     store.append_error(run_id, {"key": "c1", "error": "boom"})
-    # review_delta with no review_queue row, as discovery records it: resume keeps it.
+    store.append_review_item(run_id, {"item_key": "kept", "company_id": "c1"})  # a review item the resume keeps
     JobManager(store).record_progress(run_id, failed_delta=1, review_delta=1, usage=LLMUsage(input_tokens=7), cost_delta_usd=0.5)
     JobManager(store).finish_run(run_id)
     assert store.load_manifest(run_id).status == JobStatus.PARTIALLY_COMPLETED
