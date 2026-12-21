@@ -7,7 +7,27 @@ import {
 } from "./themeLabModel";
 import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
 import type { ThemeExposure } from "../../lib/useThemeLabData";
+import type { components } from "../../api/schema.gen";
 import type { Taxonomy } from "../../types";
+
+type Bom = components["schemas"]["Bom"];
+
+/** BoM intensities per MW: `kg/MW` and `g/kW` are the same number. */
+const KG_PER_MW_UNITS = ["kg/mw", "g/kw"];
+
+/** The kilograms of a material a deployment of `mw` MW needs, from the theme's BoM; says so when there is no BoM, no line for the material or a unit it cannot scale. */
+function materialRequirement(boms: Bom[], material: RegExp, mw: number): string {
+  if (boms.length === 0) return "No BoM";
+  const lines = boms.flatMap((b) => b.lines).filter((l) => l.kind === "material" && material.test(l.component ?? "") && l.status !== "rejected");
+  const line = lines.find((l) => l.status === "approved") ?? lines[0];
+  if (!line) return "Not in the BoM";
+  if (!KG_PER_MW_UNITS.includes(line.unit.trim().toLowerCase())) return "No kg/MW value";
+  const kg = (perMw: number) => Math.round(perMw * mw);
+  if (line.central != null) return `${kg(line.central)} kg`;
+  if (line.low != null && line.high != null) return `${kg(line.low)}–${kg(line.high)} kg`;
+  const one = line.low ?? line.high;
+  return one != null ? `${kg(one)} kg` : "No kg/MW value";
+}
 
 export interface ResearchQuestionItem {
   id: string;
@@ -15,14 +35,6 @@ export interface ResearchQuestionItem {
   title: string;
   readiness: "Supported" | "Partial" | "Missing";
   cost: string;
-}
-
-export interface SavedResearchMemo {
-  id: string;
-  themeName: string;
-  summary: string;
-  caveats: string;
-  savedAt: string;
 }
 
 const RESEARCH_CORE_QUESTIONS: ResearchQuestionItem[] = [
@@ -58,6 +70,10 @@ export interface ResearchStepsPaneProps {
   readOnly: boolean;
   exposure: ThemeExposure;
   exposureRows: ExposureRow[];
+  /** The theme's bills of materials; the material cells of step 4 read them. */
+  boms: Bom[];
+  /** The BoMs could not be read: the server's text; the material cells say so instead of "No BoM". */
+  bomError: string | null;
   onInspectCitation: (title: string, passage: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -70,6 +86,8 @@ export function ResearchStepsPane({
   readOnly,
   exposure,
   exposureRows,
+  boms,
+  bomError,
   onInspectCitation,
   onNotify,
 }: ResearchStepsPaneProps) {
@@ -87,7 +105,6 @@ export function ResearchStepsPane({
   const [caveatsText, setCaveatsText] = useState(
     "Unquantified holdings remain explicit in the denominator; structural BFS trace does not assume price elasticity.",
   );
-  const [savedMemos, setSavedMemos] = useState<SavedResearchMemo[]>([]);
   const [exportedMd, setExportedMd] = useState<string | null>(null);
 
   function toggleQuestion(id: string) {
@@ -134,27 +151,14 @@ export function ResearchStepsPane({
     onNotify(`Executed ${picked.length} research questions ($0 deterministic replay).`);
   }
 
-  function saveMemo() {
-    if (!memoText.trim()) return;
-    const entry: SavedResearchMemo = {
-      id: `memo_${savedMemos.length + 1}`,
-      themeName: activeThemeName,
-      summary: memoText.trim(),
-      caveats: caveatsText.trim(),
-      savedAt: new Date().toISOString().slice(0, 19).replace("T", " "),
-    };
-    setSavedMemos((prev) => [entry, ...prev]);
-    onNotify(`Memo ${entry.id} kept on this screen only; it is not stored.`);
-  }
-
   function exportMemo() {
     const md = `# Research Memo — ${activeThemeName}\n\n## Selected Questions (${selectedIds.join(", ")})\nPeriod: ${periodPair} | BtB ≥ ${btbGate}x | CapEx Spread ≥ ${capexSpreadGate}% | MW Scale: ${mwScale} MW\n\n## Thesis & Findings\n${memoText.trim() || "(Draft summary)"}\n\n## Explicit Caveats & Gaps\n${caveatsText.trim()}\n`;
     setExportedMd(md);
     onNotify("Generated Markdown research memo preview.");
   }
 
-  const platinumKg = Math.round(mwScale * 0.45);
-  const iridiumKg = Math.round(mwScale * 0.12);
+  const platinum = bomError ? "BoM could not be loaded" : materialRequirement(boms, /platin/i, mwScale);
+  const iridium = bomError ? "BoM could not be loaded" : materialRequirement(boms, /iridi/i, mwScale);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -374,12 +378,12 @@ export function ResearchStepsPane({
               <div className="val" style={{ fontSize: 14 }}>{periodPair}</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Platinum Req. (PEM example, 0.45 kg/MW)</div>
-              <div className="val">{platinumKg} kg</div>
+              <div className="lbl">Platinum Req. (from the BoM)</div>
+              <div className="val">{platinum}</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Iridium Req. (PEM example, 0.12 kg/MW)</div>
-              <div className="val">{iridiumKg} kg</div>
+              <div className="lbl">Iridium Req. (from the BoM)</div>
+              <div className="val">{iridium}</div>
             </div>
             <div className="tl-pd-impact-cell">
               <div className="lbl">Shock Hops</div>
@@ -433,9 +437,6 @@ export function ResearchStepsPane({
               <p className="tl-pd-sec-sub">Pin thesis, findings, and explicit data gaps to {activeThemeName}.</p>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={saveMemo}>
-                Save Memo
-              </button>
               <button type="button" className="tl-pd-btn pri" onClick={exportMemo}>
                 Export Markdown
               </button>
@@ -463,36 +464,6 @@ export function ResearchStepsPane({
               onChange={(e) => setCaveatsText(e.target.value)}
             />
           </label>
-          {savedMemos.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
-                Saved Memos ({savedMemos.length})
-              </div>
-              {savedMemos.map((m) => (
-                <div
-                  key={m.id}
-                  className="tl-pd-card"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 12 }}>{m.themeName}</div>
-                    <div className="muted" style={{ fontSize: 11 }}>{m.savedAt}</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="tl-pd-btn"
-                    onClick={() => {
-                      setMemoText(m.summary);
-                      setCaveatsText(m.caveats);
-                      onNotify(`Loaded saved memo ${m.id}.`);
-                    }}
-                  >
-                    Load
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
           {exportedMd && (
             <pre
               className="tl-pd-card"
