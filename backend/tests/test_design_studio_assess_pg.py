@@ -167,6 +167,24 @@ def test_component_points_come_from_the_ratified_scorecard(client):
     assert (got["credibility"], got["final_score"], got["capped"], got["grade"], got["provisional"]) == (50.0, 50.0, False, "C", False)
 
 
+def test_a_component_with_no_scorecard_group_is_refused_at_submit(client):  # S6-01
+    fw = f2(client)
+    project = f"/api/transition-projects/{fw['project_id']}"
+    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
+        {"id": ind, "name": ind, "weight": 1, "rule": {"type": "yes_no"}}]} for gid, ind in (("ambition", "f2_amb"), ("G2", "f2_lev"))]
+    card = client.post(f"{project}/scorecards", json={"name": "F2 card", "scorecard": {"groups": groups}}, headers=as_("analyst1")).json()
+    assert client.post(f"{project}/scorecards/{card['id']}/versions/1/ratify", headers=as_("approver1")).status_code == 200
+    draft = client.post(f"{FW}/{fw['framework_id']}/versions", headers=as_("analyst1")).json()
+    res = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
+    assert res.status_code == 422
+    assert res.json()["detail"].startswith("No scorecard group has the id of: Levers, Resources, Governance, Delivery.")
+    only = [c for c in draft["scoring"]["components"] if c["id"] == "ambition"]
+    edit = {"scoring": {**draft["scoring"], "components": [{**only[0], "weight": 100}]}}
+    assert client.put(f"{FW}/{fw['framework_id']}/versions/{draft['version']}", json=edit, headers=as_("analyst1")).status_code == 200
+    ok = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
+    assert (ok.status_code, ok.json()["status"]) == (200, "to_ratify")
+
+
 def test_companies_list_and_climate_companies_match_plan_analysis(client):
     fw = f2(client)
     rows = get(client, fw, "/companies").json()["companies"]

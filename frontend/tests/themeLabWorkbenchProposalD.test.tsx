@@ -206,7 +206,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
 
     // Overview (Themes & Radar) + Phase 1 Radar actions & deep-links
     expect(await screen.findByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Library & Compare →" }).getAttribute("href")).toBe("#/taxonomy");
+    expect(screen.getByRole("link", { name: "Library & Compare →" }).getAttribute("href")).toBe("#/taxonomy/library");
     expect(screen.getByRole("link", { name: "Schedules & Signal Health →" }).getAttribute("href")).toBe("#/emergingThemes");
     fireEvent.click(screen.getByRole("button", { name: "Run Radar Scan" }));
     const candCell = await screen.findByText("Solid-state batteries");

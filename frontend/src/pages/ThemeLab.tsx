@@ -801,7 +801,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       <span className="tl-pd-pill">{themes.length}</span>
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
-                      <a href="#/taxonomy" className="tl-pd-btn">
+                      <a href="#/taxonomy/library" className="tl-pd-btn">
                         Library &amp; Compare →
                       </a>
                     </div>

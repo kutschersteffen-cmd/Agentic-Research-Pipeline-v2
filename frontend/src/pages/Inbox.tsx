@@ -45,7 +45,7 @@ function RatingSource({ id, version }: { id: string; version: number }) {
   const companies = results.data.companies;
   return (
     <div className="inbox-results">
-      <p>{companies.length} {companies.length === 1 ? "company" : "companies"} rated. <a href={`#/argus/ratings/${encodeURIComponent(id)}`}>Open the rating</a></p>
+      <p>{companies.length} {companies.length === 1 ? "company" : "companies"} rated. <a href={`#/argus/ratings/${encodeURIComponent(id)}/v/${version}`}>Open the rating</a></p>
       <table>
         <thead><tr><th>Company</th><th>Letter</th><th>Score</th></tr></thead>
         <tbody>

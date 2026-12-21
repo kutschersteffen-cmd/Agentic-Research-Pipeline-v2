@@ -33,6 +33,7 @@ function useReadable(schemaId: string | null) {
   return { indicators, catalog, names };
 }
 
+// The engine gives a "metric" rule no value yet (part 2), so the new-rule form does not offer it; stored ones still show.
 const READS: [ScoringRule["reads"], string][] = [["indicator", "Indicator"], ["metric", "Metric"], ["barrier", "Barrier"], ["feasibility", "Feasibility"]];
 const FEASIBILITY_FIELDS: Choice[] = FEASIBILITY.map(([id, name]) => ({ id, name }));
 const BARRIER_FIELDS: Choice[] = [...PILLARS.map(([id, name]) => ({ id: id as string, name })), { id: "any_pillar", name: "Any pillar" }];
@@ -63,7 +64,7 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
     <div className="fw-rule-form" role="group" aria-label="New rule">
       <label className="field-label">Reads
         <select aria-label="Reads" value={reads} onChange={(e) => { setReads(e.target.value as ScoringRule["reads"]); setField(""); setValue(""); }}>
-          {READS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {READS.filter(([id]) => id !== "metric").map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       <label className="field-label">Field
