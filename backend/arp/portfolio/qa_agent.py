@@ -28,7 +28,10 @@ intensity, is this metric on the carbon intensity field), "count".
 security_filter is a dict of dimension_name -> exact value to filter
 holdings to, e.g. {{"company_id": "isin_DE0005190003", "asset_class": "equity"}}.
 portfolio_filter is a list of portfolio_ids from the supplied portfolio
-directory to restrict to; empty means all portfolios.
+directory to restrict to; empty means all portfolios. A name from the
+portfolio directory (such as "DAX") goes in portfolio_filter, never in
+security_filter. A country or sector filter uses one of the listed values
+exactly (e.g. "Germany", not "DE").
 scale is "units" (plain EUR, the default) or "millions": choose "millions"
 only when the question asks for figures in EUR million.
 
@@ -74,6 +77,11 @@ def _company_directory(companies: dict[str, CompanyRef]) -> str:
     return "\n".join(f"{c.company_id}: {c.name}" for c in sorted(companies.values(), key=lambda c: c.name))
 
 
+def _values(companies: dict[str, CompanyRef]) -> dict[str, list[str]]:
+    """The country and sector values the holdings use: a filter must name one exactly ("Germany", not "DE")."""
+    return {dim: sorted({v for c in companies.values() if (v := getattr(c, dim))}) for dim in ("country", "sector")}
+
+
 async def answer_question(
     question: str,
     llm: LLMClient,
@@ -97,10 +105,12 @@ async def answer_question(
     portfolios apply when the question names none, the dates always.
     """
     portfolios = await run_in_threadpool(store.list_portfolios)
+    values = _values(companies)
     prompt = (
         f"Company directory (company_id: name):\n{_company_directory(companies)}\n\n"
         "Portfolio directory (portfolio_id: name):\n" + "\n".join(f"{p.portfolio_id}: {p.name}" for p in portfolios)
         + f"\n\nData point directory (field_id: name (unit)):\n{_field_directory()}"
+        + "".join(f"\n\n{dim.capitalize()} values (security_filter {dim}):\n{'; '.join(vals)}" for dim, vals in values.items())
         + f"\n\nQuestion: {question}"
     )
     parsed, usage = await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=_ParsedQuestion)
@@ -116,6 +126,16 @@ async def answer_question(
         return QAAnswer(question=question, resolvable=False,
                         clarification_needed=f"No portfolio is called '{unknown[0]}'. Known portfolios: {known}."), usage
     parsed.portfolio_filter = [by_label[name.strip().lower()] for name in parsed.portfolio_filter]
+    # Same for a country or sector the holdings don't use ("DE" for "Germany"): ask instead of answering "EUR 0".
+    for dim, known in values.items():
+        if dim not in parsed.security_filter:
+            continue
+        given = parsed.security_filter[dim]
+        match = next((v for v in known if v.lower() == given.strip().lower()), None)
+        if match is None:
+            return QAAnswer(question=question, resolvable=False,
+                            clarification_needed=f"No holding has {dim} '{given}'. Known: {', '.join(known) or 'none'}."), usage
+        parsed.security_filter[dim] = match
     # A built-in data point named by its label gets its field id; any other id is taken as given (custom fields).
     field_ids = {f.name.lower(): f.field_id for f in build_climate_schema().fields}
     if parsed.data_point_field_id:
