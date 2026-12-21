@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import get_stream_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
+from arp.db.log_rows import LogRows
 from arp.db.session import require_dsn
 from arp.schemas.engagement import Commitment, CommitmentStatus, EngagementIssue, EngagementRecord
 from arp.stewardship import worklist
@@ -481,9 +482,9 @@ def test_viewer_cannot_create_programme(tmp_path):
 # carried over from the code review of #451
 
 
-def test_selection_removes_a_company_that_left_the_universe(root):
+def test_selection_removes_a_company_that_left_the_universe(pg):
     # finding 1: only `add` ids are checked against the universe
-    log, today = worklist.SelectionLog(root), datetime.now(UTC).date()
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
     q = worklist.cycle_of(today)
     log.change(q, today, {"SYN01": "One"}, ["SYN01"], [], "T", 0)
     log.change(q, today, {}, [], ["SYN01"], "T", 0)
@@ -497,15 +498,12 @@ def test_selection_remove_of_an_unknown_id_is_a_422(client):
     assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
 
 
-def test_selection_later_added_never_overwrites_a_confirmed_row(root):
+def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
     # finding 2
-    log, q = worklist.SelectionLog(root), worklist.cycle_of(datetime.now(UTC).date())
-    path = root / "selection" / q / "house.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    log, q = worklist.SelectionLog(pg), worklist.cycle_of(datetime.now(UTC).date())
     e = {"issuer_id": "SYN01", "company": "One", "at": "2026-11-01", "weights_version": 0}
-    path.write_text("".join(json.dumps(x) + "\n" for x in [
-        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"}
-    ]))  # fmt: skip
+    LogRows(pg, "stewardship_selection", f"{q}/house").append(
+        {**e, "event": "added", "by": "a"}, {**e, "event": "confirmed", "by": "b"}, {**e, "event": "added", "by": "c"})
     [row] = log.rows(q)
     assert (row["status"], row["proposed_by"], row["confirmed_by"]) == ("confirmed", "a", "b")
 

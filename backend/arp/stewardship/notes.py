@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from arp.core.jsonl_io import read_jsonl
-from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.log_rows import LogRows
 from arp.schemas.common import new_id
 from arp.storage.locks import KeyedLock
 
@@ -24,11 +24,11 @@ class NoteLog:
         if root is None and not dsn:
             raise ValueError("NoteLog requires either root or dsn")
         self.path = root / "notes" / "notes.jsonl" if root is not None else None
-        self._repo = JsonDocumentRepo(dsn, "stewardship_notes") if dsn else None
+        self._log = LogRows(dsn, "stewardship_notes") if dsn else None
 
     def _all_notes(self) -> list[dict]:
-        if self._repo is not None:
-            return list((self._repo.get("all") or {}).get("notes", []))
+        if self._log is not None:
+            return self._log.rows()
         assert self.path is not None
         return read_jsonl(self.path)
 
@@ -37,8 +37,8 @@ class NoteLog:
         if not 1 <= len(text) <= MAX:
             raise ValueError("A note needs 1 to 2,000 characters")
         note = {"note_id": new_id("note"), "company_id": company_id, "text": text, "by": by, "at": datetime.now(UTC).isoformat(), "scope": scope}
-        if self._repo is not None:
-            self._repo.update("all", lambda cur: {"notes": [*(cur or {}).get("notes", []), note]})
+        if self._log is not None:
+            self._log.append(note)
             return note
         assert self.path is not None
         self.path.parent.mkdir(parents=True, exist_ok=True)

@@ -7,6 +7,7 @@ from arp.core.atomic_io import atomic_write_text, read_text_utf8
 from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.core.safe_path import safe_id
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.log_rows import LogRows
 from arp.schemas.emerging_themes import EmergingThemeCandidate, LineageEvent, TopicCluster
 
 
@@ -24,7 +25,7 @@ class TopicStateStore:
         self.lineage_dir = topics_dir / "lineage" if topics_dir is not None else None
         self._periods_repo = JsonDocumentRepo(dsn, "topic_periods") if dsn else None
         self._lineage_repo = JsonDocumentRepo(dsn, "topic_lineage") if dsn else None
-        self._candidates_repo = JsonDocumentRepo(dsn, "topic_candidates") if dsn else None
+        self._candidates = LogRows(dsn, "topic_candidates") if dsn else None
 
     def _period_path(self, period: str) -> Path:
         assert self.periods_dir is not None
@@ -115,17 +116,13 @@ class TopicStateStore:
 
     def append_candidate(self, candidate: EmergingThemeCandidate) -> None:
         payload = candidate.model_dump(mode="json")
-        if self._candidates_repo is not None:
-            self._candidates_repo.update("all", lambda cur: {"candidates": [*(cur or {}).get("candidates", []), payload]})
+        if self._candidates is not None:
+            self._candidates.append(payload)
             return
         append_jsonl(self.candidates_path(), payload)
 
     def list_candidates(self) -> list[EmergingThemeCandidate]:
-        if self._candidates_repo is not None:
-            doc = self._candidates_repo.get("all") or {}
-            raw_rows = doc.get("candidates", [])
-        else:
-            raw_rows = read_jsonl(self.candidates_path())
+        raw_rows = self._candidates.rows() if self._candidates is not None else read_jsonl(self.candidates_path())
         candidates = []
         for row in raw_rows:
             try:

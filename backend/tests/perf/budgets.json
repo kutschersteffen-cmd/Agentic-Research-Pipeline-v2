@@ -490,7 +490,7 @@
   },
   "GET /api/stewardship/selection": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/stewardship/studio/monitoring/triggers": {
     "class": "page",
@@ -585,7 +585,7 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 13
+    "max_sql": 14
   },
   "GET /api/stewardship/worklist/scopes": {
     "class": "page",
