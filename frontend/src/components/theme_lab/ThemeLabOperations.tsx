@@ -2,11 +2,10 @@ import { useState } from "react";
 import { ThemeConcentrationPanel } from "../ThemeConcentrationPanel";
 import { DownstreamHandoffPanel } from "../DownstreamHandoffPanel";
 import {
-  GLASBOX_STAGES,
   type ExposureRow,
   type ReviewQueueItem,
-  type ScopeIssuerRow,
 } from "./themeLabModel";
+import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
 import type { ThemeExposure } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
@@ -52,7 +51,7 @@ const RESEARCH_PRESETS: Array<{ id: string; label: string; questionIds: string[]
   { id: "governance", label: "Governance & MNPI", questionIds: ["Q12", "Q13", "Q14", "Q15", "Q16"] },
 ];
 
-export interface ThemeLabResearchPaneProps {
+export interface ResearchStepsPaneProps {
   step: 1 | 2 | 3 | 4 | 5;
   onChangeStep: (step: 1 | 2 | 3 | 4 | 5) => void;
   activeThemeName: string;
@@ -64,7 +63,7 @@ export interface ThemeLabResearchPaneProps {
 }
 
 /** Full 5-step Research Workbench embedded inside the 3-pane Proposal D shell. */
-export function ThemeLabResearchPane({
+export function ResearchStepsPane({
   step,
   onChangeStep,
   activeThemeName,
@@ -73,7 +72,7 @@ export function ThemeLabResearchPane({
   exposureRows,
   onInspectCitation,
   onNotify,
-}: ThemeLabResearchPaneProps) {
+}: ResearchStepsPaneProps) {
   const [questions, setQuestions] = useState<ResearchQuestionItem[]>(RESEARCH_CORE_QUESTIONS);
   const [selectedIds, setSelectedIds] = useState<string[]>(["Q1", "Q5", "Q6", "Q8", "Q9", "Q12", "Q16"]);
   const [customTitle, setCustomTitle] = useState("");
@@ -508,124 +507,76 @@ export function ThemeLabResearchPane({
   );
 }
 
-export interface ActiveRunBanner {
-  runId: string;
-  mode: "delta" | "full" | "risk";
-  status: string;
-  companyCount?: number;
-  error?: string | null;
-}
-
 export interface ThemeLabGlasboxPaneProps {
-  issuers: ScopeIssuerRow[];
-  activeRun: ActiveRunBanner | null;
+  run: GlasboxRun;
+  /** The mode of the run just started from Step 3, when this screen shows it. */
+  startedMode: "delta" | "full" | "risk" | null;
 }
 
-/** Interactive 6-stage Glasbox Batch execution monitor with live backend run status, Step Stage, and Retry Failed controls. */
-export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneProps) {
-  const completedCount = issuers.filter((c) => !c.failed && c.gbStage >= 6).length;
-  const failedCount = issuers.filter((c) => c.failed).length;
-  const activeStage = Math.min(
-    6,
-    Math.max(1, Math.round(issuers.reduce((acc, c) => acc + c.gbStage, 0) / Math.max(1, issuers.length))),
-  );
+const MODE_LABEL = { risk: "Risk", delta: "Delta", full: "Full" } as const;
 
+/** Glasbox: the status of the theme's run and, when the run stored stage events, how many companies finished each stage. */
+export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPaneProps) {
+  if (run.status === "none") {
+    return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
+  }
+  if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
+  if (run.status === "error" && !run.runId) return <p role="alert">Could not load the run: {run.error}</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {activeRun && (
-        <div
-          className="tl-pd-card"
-          role="status"
-          aria-label="Live backend run status"
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
-        >
-          <div>
-            <strong style={{ fontSize: 12.5 }}>
-              Live {activeRun.mode === "risk" ? "Risk" : activeRun.mode === "delta" ? "Delta" : "Full"} Run:{" "}
-              <code>{activeRun.runId}</code>
-            </strong>
-            <div className="muted" style={{ fontSize: 11.5 }}>
-              {activeRun.companyCount != null ? `${activeRun.companyCount} issuers queued · ` : ""}
-              {activeRun.error ? activeRun.error : "Streaming status from /api/runs"}
-            </div>
-          </div>
-          <span className={`tl-pd-pill ${activeRun.status === "completed" ? "ok" : activeRun.status === "failed" ? "warn" : ""}`}>
-            {activeRun.status}
-          </span>
-        </div>
-      )}
-
-      <div className="tl-pd-sec-head">
+      {run.error && <p role="alert">Could not load the run: {run.error}</p>}
+      <div
+        className="tl-pd-card"
+        role="status"
+        aria-label="Live backend run status"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+      >
         <div>
-          <h3>6-Stage Glasbox Pipeline ({completedCount}/{issuers.length} verified · {failedCount} failed)</h3>
-          <p className="tl-pd-sec-sub">Inspect per-stage execution progress, advance queued issuers, or retry failed filings.</p>
+          <strong style={{ fontSize: 12.5 }}>
+            {startedMode ? `Live ${MODE_LABEL[startedMode]} Run` : "Latest run"}: <code>{run.runId}</code>
+          </strong>
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            {run.companyCount != null && <span>{run.companyCount} companies</span>}
+            {run.failedCount > 0 && <span>{run.companyCount != null ? " · " : ""}{run.failedCount} failed</span>}
+          </div>
         </div>
-        <button type="button" className="tl-pd-btn pri" disabled title="Not connected yet: this only changed the screen and was never saved.">
-          Advance Stage →
-        </button>
+        <span className={`tl-pd-pill ${run.runStatus === "completed" ? "ok" : run.runStatus === "failed" ? "warn" : ""}`}>
+          {run.runStatus}
+        </span>
       </div>
 
-      <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}>
-        {GLASBOX_STAGES.map((st) => {
-          const isCurrent = st.id === activeStage;
-          return (
-            <div
-              key={st.id}
-              className="tl-pd-impact-cell"
-              style={{
-                borderColor: isCurrent ? "var(--arp-run)" : undefined,
-                background: isCurrent ? "var(--arp-run-wash)" : undefined,
-              }}
-            >
-              <div className="lbl">
-                {st.id}. {st.label}
+      {run.stageCounts ? (
+        <>
+          <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+            {GLASBOX_RUN_STAGES.map((st, i) => (
+              <div key={st.id} className="tl-pd-impact-cell" data-stage={st.id}>
+                <div className="lbl">{st.label}</div>
+                <div className="val" style={{ fontSize: 14 }}>{run.stageCounts![i]}</div>
               </div>
-              <div className="val" style={{ fontSize: 14 }}>
-                {issuers.filter((c) => c.gbStage >= st.id && !c.failed).length}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <table className="tl-pd-table" aria-label="Glasbox batch issuers">
-        <thead>
-          <tr>
-            <th>Issuer</th>
-            <th>Filing</th>
-            <th>Stage</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {issuers.map((co) => (
-            <tr key={co.id}>
-              <td>{co.name}</td>
-              <td>{co.doc}</td>
-              <td>{GLASBOX_STAGES[Math.min(5, Math.max(0, co.gbStage - 1))].label} ({co.gbStage}/6)</td>
-              <td>
-                {co.failed ? (
-                  <span className="tl-pd-pill warn">Failed</span>
-                ) : co.gbStage >= 6 ? (
-                  <span className="tl-pd-pill ok">Verified</span>
-                ) : (
-                  <span className="tl-pd-pill">Running</span>
-                )}
-              </td>
-              <td>
-                {co.failed ? (
-                  <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-                    Retry Issuer
-                  </button>
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            ))}
+          </div>
+          <div style={{ overflowX: "auto" }}>
+          <table className="tl-pd-table" aria-label="Glasbox run companies">
+            <thead>
+              <tr>
+                <th>Issuer</th>
+                {GLASBOX_RUN_STAGES.map((st) => <th key={st.id}>{st.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {run.companies.map((co) => (
+                <tr key={co.id}>
+                  <td>{co.name}</td>
+                  {co.stages.map((status, i) => <td key={GLASBOX_RUN_STAGES[i].id}>{status}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        </>
+      ) : (
+        <p className="muted">No stage detail for this run.</p>
+      )}
     </div>
   );
 }
@@ -633,7 +584,13 @@ export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneP
 export interface ThemeLabReviewQueuePaneProps {
   items: ReviewQueueItem[];
   readOnly: boolean;
-  onDecide: (id: string, decision: "Approved" | "Overridden" | "Rejected", rationale: string) => void;
+  /** The queue could not be read or a decision was refused: the server's text. */
+  error: string | null;
+  loading: boolean;
+  /** No completed run for this theme yet, so no queue. */
+  noRun: boolean;
+  deciding: boolean;
+  onDecide: (id: string, decision: "approve" | "edit" | "reject", comment: string, editedValue?: string) => void;
   onInspectSource: (title: string, passage: string) => void;
 }
 
@@ -641,12 +598,24 @@ export interface ThemeLabReviewQueuePaneProps {
 export function ThemeLabReviewQueuePane({
   items,
   readOnly,
+  error,
+  loading,
+  noRun,
+  deciding,
   onDecide,
   onInspectSource,
 }: ThemeLabReviewQueuePaneProps) {
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rationale, setRationale] = useState("");
-  const current = items[Math.min(selectedIdx, Math.max(0, items.length - 1))] ?? null;
+  const [editedValue, setEditedValue] = useState("");
+  const current = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
+  const pending = current?.status === "Pending";
+  const decide = (decision: "approve" | "edit" | "reject") => {
+    if (!current) return;
+    onDecide(current.id, decision, rationale.trim(), decision === "edit" ? editedValue.trim() : undefined);
+    setRationale("");
+    setEditedValue("");
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -655,19 +624,21 @@ export function ThemeLabReviewQueuePane({
           <h3>Side-by-Side Split Review Queue ({items.filter((i) => i.status === "Pending").length} pending)</h3>
           <p className="tl-pd-sec-sub">Verify extracted claims against warm-paper source passages with mandatory audit rationale.</p>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {items.map((item, idx) => (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`tl-pd-btn${idx === selectedIdx ? " pri" : ""}`}
-              onClick={() => setSelectedIdx(idx)}
+              className={`tl-pd-btn${item.id === current?.id ? " pri" : ""}`}
+              onClick={() => setSelectedId(item.id)}
             >
-              {item.issuerName.split(" ")[0]} · {item.status}
+              {item.issuerName.split(" ")[0]} · {item.decision ?? "pending"}
             </button>
           ))}
         </div>
       </div>
+
+      {error && <p role="alert">{error}</p>}
 
       {current ? (
         <div className="tl-pd-2col">
@@ -680,53 +651,54 @@ export function ThemeLabReviewQueuePane({
             <div className="muted" style={{ fontSize: 12 }}>
               Extracted: <strong>{current.extractedValue}</strong> · Confidence: {Math.round(current.confidence * 100)}%
             </div>
-            <label className="tl-pd-field-col">
-              <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
-              <textarea
-                aria-label="Review rationale"
-                className="tl-pd-textarea"
-                style={{ minHeight: 54 }}
-                placeholder="Explain approval, override, or rejection…"
-                value={rationale}
-                disabled={readOnly}
-                onChange={(e) => setRationale(e.target.value)}
-              />
-            </label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="tl-pd-btn pri"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Approved", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Approve
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Overridden", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Override
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Rejected", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Reject
-              </button>
-            </div>
+            {pending ? (
+              <>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
+                  <textarea
+                    aria-label="Review rationale"
+                    className="tl-pd-textarea"
+                    style={{ minHeight: 54 }}
+                    placeholder="Explain approval, override, or rejection…"
+                    value={rationale}
+                    disabled={readOnly}
+                    onChange={(e) => setRationale(e.target.value)}
+                  />
+                </label>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Edited value (for Override)</span>
+                  <input
+                    aria-label="Edited value"
+                    className="tl-pd-input"
+                    placeholder="High, Medium, Low or None"
+                    value={editedValue}
+                    disabled={readOnly}
+                    onChange={(e) => setEditedValue(e.target.value)}
+                  />
+                </label>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button type="button" className="tl-pd-btn pri" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("approve")}>
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="tl-pd-btn"
+                    disabled={readOnly || deciding || !rationale.trim() || !editedValue.trim()}
+                    onClick={() => decide("edit")}
+                  >
+                    Override
+                  </button>
+                  <button type="button" className="tl-pd-btn" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("reject")}>
+                    Reject
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 12.5 }}>
+                Decision: <strong>{current.decision}</strong> · <span className="muted">{current.decidedBy}</span>
+                {current.rationale ? <div className="muted" style={{ marginTop: 4 }}>{current.rationale}</div> : null}
+              </div>
+            )}
           </div>
 
           <div className="tl-pd-paper" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -744,7 +716,9 @@ export function ThemeLabReviewQueuePane({
           </div>
         </div>
       ) : (
-        <div className="tl-pd-card muted">Review queue is empty.</div>
+        <div className="tl-pd-card muted">
+          {loading ? "Loading the review queue…" : noRun ? "No completed run for this theme yet, so nothing to review." : "Review queue is empty."}
+        </div>
       )}
     </div>
   );

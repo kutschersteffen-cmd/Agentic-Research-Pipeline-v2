@@ -161,8 +161,8 @@ def test_the_portfolios_line_lists_at_most_50_sorted_by_id(pg):  # AC-29, AC-30
     assert line.startswith("Portfolios: p00 = Portfolio 00; p01 = ") and line.endswith("p49 = Portfolio 49")
 
 
-def test_the_themes_are_the_taxonomies_with_a_ratified_version(tmp_path, monkeypatch):  # AC-29
-    store = TaxonomyStore(tmp_path / "tax")
+def test_the_themes_are_the_taxonomies_with_a_ratified_version(pg, monkeypatch):  # AC-29
+    store = TaxonomyStore(pg)
     theme = ThemeDefinition(name="x", description="d", activities=[])
     ratified = store.create("Electrolyser makers", theme, DerivationMethod.MANUAL)
     store.ratify(ratified.taxonomy_id, 1, "t")

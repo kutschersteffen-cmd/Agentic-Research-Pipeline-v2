@@ -16,6 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0008_theme_graph"
 down_revision: str | Sequence[str] | None = "0004_stewardiq_voice"
 branch_labels: str | Sequence[str] | None = None
@@ -114,4 +116,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("theme_knowledge_entries", "theme_graph_edges", "theme_graph_nodes", "theme_graphs"):
-        op.drop_table(table, if_exists=True)
+        drop_added_table(table)

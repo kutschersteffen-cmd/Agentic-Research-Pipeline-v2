@@ -19,7 +19,7 @@ REJECTED = Validated([], [RowError(None, "currency", "missing required column")]
 
 @pytest.fixture
 def env(tmp_path, pg):
-    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(tmp_path / "idmap.jsonl"), RunStore(pg, tmp_path / "runs")
+    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(pg), RunStore(pg, tmp_path / "runs")
 
 
 def _upload_rejected(store, idmap, holder_id, kind="portfolio"):

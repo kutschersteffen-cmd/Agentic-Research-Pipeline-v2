@@ -376,12 +376,12 @@ def test_cli_theme_resume_keeps_batch_mode(tmp_path, monkeypatch, pg):
     assert seen["settings"].llm_batch is True
 
 
-def _theme_cli(tmp_path, monkeypatch, *extras):
+def _theme_cli(tmp_path, pg, monkeypatch, *extras):
     """Runs `arp theme run` once per `extras` list, with the theme execution faked (the run's job calls it in this
     process); returns what each call was given and the manifests' params."""
     import arp.cli.theme as cli_theme
 
-    taxonomies = TaxonomyStore(tmp_path / "taxonomies")  # theme runs start from a ratified version with a released schema
+    taxonomies = TaxonomyStore(pg)  # theme runs start from a ratified version with a released schema
     tax = taxonomies.create("T", ThemeDefinition(name="T", description=""), DerivationMethod.MANUAL)
     taxonomies.ratify(tax.taxonomy_id, 1, "own")
     registry = SchemaRegistry(pg_dsn())
@@ -419,14 +419,14 @@ def _theme_cli(tmp_path, monkeypatch, *extras):
 
 
 def test_theme_cli_batch_flag(tmp_path, monkeypatch, pg):
-    seen, params = _theme_cli(tmp_path, monkeypatch, [], ["--batch"])
+    seen, params = _theme_cli(tmp_path, pg, monkeypatch, [], ["--batch"])
     plain, batched = seen[0]["llm"], seen[1]["llm"]
     assert not isinstance(plain, BatchingLLMClient) and isinstance(batched, BatchingLLMClient)
     assert [p.get("batch") for p in params] == [None, True]
 
 
 def test_theme_cli_rd_exposure_lets_the_resolver_ask_the_model(tmp_path, monkeypatch, pg):  # AC-68h
-    seen, (params,) = _theme_cli(tmp_path, monkeypatch, ["--enable-rd-exposure"])
+    seen, (params,) = _theme_cli(tmp_path, pg, monkeypatch, ["--enable-rd-exposure"])
     assert params["resolver_extract"] is True
     assert seen[0]["rd_resolver"].extract_enabled is True
 

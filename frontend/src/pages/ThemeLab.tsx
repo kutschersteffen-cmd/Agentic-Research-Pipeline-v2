@@ -1,7 +1,7 @@
 import "../styles/themeLabProposalD.css";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
@@ -14,8 +14,12 @@ import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
+import { useMe } from "../lib/reviewer";
+import { useThemeReview } from "../lib/useThemeReview";
+import { useGlasboxRun } from "../lib/useGlasboxRun";
+import { useReview } from "../components/ThemeGraphReview";
 import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
-import { flaggedFirst, latestThemes } from "../lib/themeLab";
+import { flaggedFirst, latestThemes, type OverrideLogEntry } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
   ThemeLabLeftPane,
@@ -30,20 +34,20 @@ import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSte
 import {
   ThemeLabGlasboxPane,
   ThemeLabPortfoliosPane,
-  ThemeLabResearchPane,
+  ResearchStepsPane,
   ThemeLabReviewQueuePane,
-  type ActiveRunBanner,
 } from "../components/theme_lab/ThemeLabOperations";
 import {
   DEFAULT_FUNNEL_PARAMS,
   DEFAULT_STD_FIELDS,
   type ActivityScopeRule,
   type AuditTrailEntry,
+  type ExposureBucket,
+  type ExposureRow,
   type AuthoritySourceItem,
   type CustomKpiDef,
   type FunnelParams,
   type ProposalDGraphNode,
-  type ReviewQueueItem,
   type RoleMode,
   type ScopeIssuerRow,
   type SchemaFieldDef,
@@ -81,6 +85,18 @@ const DEFAULT_SCHEMA_CONFIG: Step2SchemaConfig = {
 };
 
 /** Full 1:1 Proposal D (Meridian Research v2 x ARP v2 Argus View) 3-pane Theme Lab Workbench (#/rdLab). */
+const SCREEN_SEGMENTS: WorkbenchScreen[] = ["glasbox", "review", "portfolio"];
+
+/** The workbench screen an address names: `#/rdLab`, `/builder/<1-4>`, `/research/<1-5>`, `/glasbox`, `/review`, `/portfolio`. */
+function parseThemeLabPath(pathname: string): { screen: WorkbenchScreen; builderStep: BuilderStep; researchStep: ResearchStepNum } {
+  const [, , seg, num] = pathname.split("/");
+  const n = Number(num);
+  if (seg === "builder") return { screen: "builder", builderStep: (n >= 1 && n <= 4 ? n : 1) as BuilderStep, researchStep: 1 };
+  if (seg === "research") return { screen: "research", builderStep: 1, researchStep: (n >= 1 && n <= 5 ? n : 1) as ResearchStepNum };
+  const screen = SCREEN_SEGMENTS.find((x) => x === seg) ?? "overview";
+  return { screen, builderStep: 1, researchStep: 1 };
+}
+
 /** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
  * the review queue about the audit trail; every other screen about its scope. */
 function inspectorFor(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum): InspectorPane {
@@ -123,33 +139,36 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const graphQ = useThemeGraph(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
 
   // Navigation & shell state
-  const [screen, setScreen] = useState<WorkbenchScreen>("overview");
-  const [builderStep, setBuilderStep] = useState<BuilderStep>(1);
-  const [researchStep, setResearchStep] = useState<ResearchStepNum>(1);
+  // Screen and step are the address (`#/rdLab/builder/2`), so a reload or a shared link opens the same place (spec workbench-shell 3.5).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { screen, builderStep, researchStep } = parseThemeLabPath(location.pathname);
+  const lastStep = useRef({ builder: 1, research: 1 });
+  if (screen === "builder") lastStep.current.builder = builderStep;
+  if (screen === "research") lastStep.current.research = researchStep;
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number) => {
+    const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
+    navigate(to === "overview" ? "/rdLab" : n === undefined ? `/rdLab/${to}` : `/rdLab/${to}/${n}`);
+  });
+  const setScreen = (to: WorkbenchScreen) => goTo(to);
+  const setBuilderStep = (n: number) => goTo("builder", n);
+  const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
   // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
   const panelShown = useContext(PanelShownContext);
   const followScreen = useStableCallback((tab: InspectorPane) => { if (panelShown) showPanel(`tl-${tab}`); });
   useEffect(() => { if (screen !== "glasbox") followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
-  const [role, setRole] = useState<RoleMode>("analyst");
+  // The signed-in user's role (`GET /api/me`); signed out or still loading reads as viewer.
+  const role: RoleMode = useMe()?.role ?? "viewer";
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
   const [activeRunMeta, setActiveRunMeta] = useState<{
     runId: string;
     mode: "delta" | "full" | "risk";
     companyCount?: number;
+    taxonomyId?: string;
   } | null>(null);
   const readOnly = role === "viewer";
-
-  const activeRunQ = useQuery({
-    queryKey: ["rd-lab-live-run", activeRunMeta?.runId],
-    queryFn: () => api.getRun(activeRunMeta!.runId),
-    enabled: Boolean(activeRunMeta?.runId),
-    refetchInterval: (q) => {
-      const st = (q.state.data as { status?: string } | undefined)?.status;
-      return st === "completed" || st === "failed" || st === "cancelled" ? false : 3000;
-    },
-  });
 
   // Command Palette & Undo Toast
   const [cmdkOpen, setCmdkOpen] = useState(false);
@@ -195,8 +214,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   // Step 3, 4, Glasbox & Review state
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
-  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
-  const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
+  const [overrideKey, setOverrideKey] = useState<string | null>(null);
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const [nodeError, setNodeError] = useState<string | null>(null);
 
   // Right panel inspection targets
   const [selectedAuthority, setSelectedAuthority] = useState<AuthoritySourceItem | null>(null);
@@ -219,7 +239,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
-    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? sc : DEFAULT_SCHEMA_CONFIG);
+    // The server stores `released` / `draft`; the screen says `Released` / `Draft`.
+    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? { ...sc, status: String(sc.status).toLowerCase() === "released" ? "Released" : "Draft" } : DEFAULT_SCHEMA_CONFIG);
   }, [workspaceQ.data]);
 
   const rawGraphNodes: ProposalDGraphNode[] =
@@ -232,13 +253,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             role: n.kind,
             node_type: n.kind,
             status: n.status,
+            hasQuote: (n.sources ?? []).some((s) => Boolean(s.quote?.trim())),
           };
         })
       : [];
 
+  // Stored statuses are lower case (`approved`, `proposed`, `rejected`); the screen shows them capitalised.
   const graphNodes: ProposalDGraphNode[] = rawGraphNodes.map((n) => ({
     ...n,
-    status: n.status ?? "Approved",
+    status: n.status ? n.status.charAt(0).toUpperCase() + n.status.slice(1) : "Approved",
   }));
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
@@ -261,13 +284,65 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       : null,
   });
   const exposure = useThemeExposure(activeTheme?.taxonomy_id);
-  const exposureRows = exposureTableRows(exposure, scope);
+  const overrideLog = useMemo(
+    () => (workspaceQ.data?.override_log ?? []) as OverrideLogEntry[],
+    [workspaceQ.data?.override_log],
+  );
+  const exposureRows = useMemo(() => exposureTableRows(exposure, scope, overrideLog), [exposure, scope, overrideLog]);
+  const review = useThemeReview(exposure.runId, (msg) => showToast(msg));
+  const reviewGraph = useReview(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
+  const auditEntries: AuditTrailEntry[] = useMemo(
+    () =>
+      [...overrideLog].reverse().map((e, i) => ({
+        id: e.override_id ?? `ovr_${i}`,
+        timestamp: (e.at ?? "").replace("T", " ").slice(0, 19),
+        actor: e.actor ?? "",
+        target: exposureRows.find((r) => r.id === e.company_id)?.name ?? e.company_id ?? "",
+        action: `${e.old_tier} → ${e.new_tier}`,
+        rationale: e.rationale ?? "",
+      })),
+    [overrideLog, exposureRows],
+  );
+  const overrideRow = exposureRows.find((r) => r.key === overrideKey) ?? null;
+
+  const overrideMut = useMutation({
+    mutationFn: async (v: { row: ExposureRow; tier: ExposureBucket; rationale: string }) =>
+      unwrap(
+        await typedApi.POST("/api/rd-lab/workspaces/{taxonomy_id}/override", {
+          params: { path: { taxonomy_id: activeTheme!.taxonomy_id } },
+          body: {
+            expected_version: workspaceQ.data?.version ?? 0,
+            company_id: v.row.id,
+            activity_id: v.row.matchedActivityIds[0] ?? "",
+            old_tier: v.row.bucket ?? "",
+            new_tier: v.tier,
+            rationale: v.rationale,
+            mnpi: false,
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      setOverrideError(null);
+      await qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
+      showToast("Saved the audited override.");
+    },
+    onError: (err) => setOverrideError(errorDetail(err)),
+  });
+  const approveNodeMut = useMutation({
+    mutationFn: (node: ProposalDGraphNode) => reviewGraph(node.id, "approve", "Approved in Theme Lab."),
+    onSuccess: () => {
+      setNodeError(null);
+      showToast("Node approved.");
+    },
+    onError: (err) => setNodeError(errorDetail(err)),
+  });
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (release?: boolean | void) => {
       if (!activeTheme) return null;
       const ws = workspaceQ.data;
+      const status = release || schemaConfig.status === "Released" ? "released" : "draft";
       return unwrap(
         await typedApi.PUT("/api/rd-lab/workspaces/{taxonomy_id}", {
           params: { path: { taxonomy_id: activeTheme.taxonomy_id } },
@@ -291,17 +366,17 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             reuse_cached_filings: reuseCachedFilings,
             thesis_text: thesis,
             authority_sources: authoritySources as unknown as Array<Record<string, unknown>>,
-            schema_config: schemaConfig as unknown as Record<string, unknown>,
+            schema_config: { ...schemaConfig, status } as unknown as Record<string, unknown>,
             scope_overrides: scopeOverrides,
           },
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_saved, release) => {
       void qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
-      showToast("Saved draft workspace to Postgres.");
+      showToast(release ? "Schema released." : "Saved draft workspace to Postgres.");
     },
-    onError: (err) => showToast(`Draft not saved: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Save failed: ${errorDetail(err)}`),
   });
 
   const discoverMut = useMutation({
@@ -325,7 +400,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         showToast(`Discovered ${added.length} authoritative source(s).`);
       }
     },
-    onError: (err) => showToast(`Could not reach discovery service: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Discovery failed: ${errorDetail(err)}`),
   });
 
   const synthMut = useMutation({
@@ -388,11 +463,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       return { runId: res.run_id, mode, companyCount: res.company_count };
     },
     onSuccess: (res) => {
-      setActiveRunMeta(res);
+      setActiveRunMeta({ ...res, taxonomyId: activeTheme?.taxonomy_id });
+      void qc.invalidateQueries({ queryKey: ["rd-lab-theme-runs"] });
       setScreen("glasbox");
       showToast(`Started live ${res.mode} run (${res.runId}).`);
     },
-    onError: (err) => showToast(`Run not started: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Run start failed: ${errorDetail(err)}`),
   });
 
   const radarScanMut = useMutation({
@@ -430,18 +506,10 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     onError: (err) => showToast(`Reject failed: ${errorDetail(err)}`),
   });
 
-  const activeRunBanner: ActiveRunBanner | null = activeRunMeta
-    ? {
-        runId: activeRunMeta.runId,
-        mode: activeRunMeta.mode,
-        status: ((activeRunQ.data as { status?: string } | undefined)?.status ?? "running"),
-        companyCount: activeRunMeta.companyCount,
-        error: activeRunQ.isError ? errorDetail(activeRunQ.error) : null,
-      }
-    : null;
+  const startedHere = activeRunMeta?.taxonomyId === activeTheme?.taxonomy_id ? activeRunMeta : null; // a run started on another theme is not this one's
+  const glasbox = useGlasboxRun(activeTheme?.taxonomy_id, startedHere?.runId ?? null);
 
   // Radar candidates table
-  const location = useLocation();
   const radarThemes: RadarTheme[] = useMemo(() => flaggedFirst(radarQ.data?.themes ?? []), [radarQ.data]);
   const selectedCandidateId =
     new URLSearchParams(location.search).get("candidate") ?? parseCandidateParam();
@@ -521,12 +589,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { setScreen("builder"); setBuilderStep(1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { setScreen("builder"); setBuilderStep(2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { setScreen("builder"); setBuilderStep(3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { setScreen("builder"); setBuilderStep(4); } },
-    { label: "Research Step 1: Select Questions", run: () => { setScreen("research"); setResearchStep(1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { setScreen("research"); setResearchStep(4); } },
+    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
@@ -570,17 +638,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           onToggleResearch={() => setResearchOpen((v) => !v)}
           onScreen={setScreen}
           onBuilderStep={(st) => {
-            setScreen("builder");
-            setBuilderStep(st);
+            goTo("builder", st);
           }}
           onResearchStep={(st) => {
-            setScreen("research");
-            setResearchStep(st);
+            goTo("research", st);
           }}
           stepDots={stepDots}
           researchDots={researchDots}
           glasboxDot="idle"
-          reviewDot={reviewQueue.some((r) => r.status === "Pending") ? "warn" : "done"}
+          reviewDot={review.items.some((r) => r.status === "Pending") ? "warn" : "done"}
           portfolioDot="done"
         />
       </LeftPane>
@@ -631,21 +697,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   label: "Publish theme",
                   disabled: readOnly,
                   onSelect: () => {
-                    setScreen("builder");
-                    setBuilderStep(4);
+                    goTo("builder", 4);
                     showToast(
                       role === "approver"
                         ? "Ready to ratify and publish theme in Step 4."
-                        : "Opened Step 4 Analytics & Ratify — switch role to Approver to publish.",
+                        : "Opened Step 4 Analytics & Ratify. Publishing needs the approver role.",
                     );
-                  },
-                },
-                {
-                  label: `Role: ${role === "analyst" ? "Analyst" : role === "approver" ? "Approver" : "Viewer"} (switch)`,
-                  onSelect: () => {
-                    const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
-                    setRole(next);
-                    showToast(`Role switched to ${next.toUpperCase()}.`);
                   },
                 },
               ]}
@@ -688,8 +745,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("research");
-                    setResearchStep(1);
+                    goTo("research", 1);
                   }}
                 >
                   Open Research →
@@ -725,8 +781,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   type="button"
                   className="tl-pd-btn pri"
                   onClick={() => {
-                    setScreen("builder");
-                    setBuilderStep(1);
+                    goTo("builder", 1);
                   }}
                 >
                   Open Theme Builder →
@@ -780,8 +835,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                               className={`click${isSelected ? " sel" : ""}`}
                               onClick={() => {
                                 setSelectedThemeId(t.taxonomy_id);
-                                setScreen("builder");
-                                setBuilderStep(1);
+                                goTo("builder", 1);
                               }}
                             >
                               <td>
@@ -808,8 +862,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={() => {
                                     setSelectedThemeId(t.taxonomy_id);
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Builder →
@@ -935,8 +988,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                                   className="tl-pd-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setScreen("builder");
-                                    setBuilderStep(1);
+                                    goTo("builder", 1);
                                   }}
                                 >
                                   Open in Builder
@@ -1124,13 +1176,16 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                         : [...prev.addonPresets, presetId],
                     }))
                   }
-                  onReleaseSchema={() => {
-                    setSchemaConfig((prev) => ({ ...prev, status: "Released" }));
-                    showToast("Schema marked Released in this draft. Save Draft to keep it.");
-                  }}
+                  onReleaseSchema={() => saveMut.mutate(true)}
+                  releaseBusy={saveMut.isPending || workspaceQ.isPending}
                   scope={scope}
                   exposure={exposure}
                   exposureRows={exposureRows}
+                  onOverrideRow={(row) => {
+                    setOverrideKey(row.key);
+                    setOverrideError(null);
+                    showPanel("tl-audit");
+                  }}
                   onToggleScopeOverride={(issuerId, currentlyIn) => {
                     const prev = scopeOverrides;
                     setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
@@ -1153,7 +1208,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "research" && (
               <div className="tl-pd-pad">
-                <ThemeLabResearchPane
+                <ResearchStepsPane
                   step={researchStep}
                   onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
@@ -1173,39 +1228,20 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "glasbox" && (
               <div className="tl-pd-pad">
-                <ThemeLabGlasboxPane
-                  issuers={NO_GLASBOX_ROWS}
-                  activeRun={activeRunBanner}
-                />
+                <ThemeLabGlasboxPane run={glasbox} startedMode={startedHere?.mode ?? null} />
               </div>
             )}
 
             {screen === "review" && (
               <div className="tl-pd-pad">
                 <ThemeLabReviewQueuePane
-                  items={reviewQueue}
+                  items={review.items}
                   readOnly={readOnly}
-                  // Local only: replace with the review API when the queue is loaded from it (spec theme-lab-real-data).
-                  onDecide={(id, decision, rationale) => {
-                    const item = reviewQueue.find((r) => r.id === id);
-                    setReviewQueue((prev) =>
-                      prev.map((r) => (r.id === id ? { ...r, status: decision, rationale } : r)),
-                    );
-                    if (item) {
-                      setAuditEntries((prev) => [
-                        {
-                          id: `aud_${Date.now()}`,
-                          timestamp: new Date().toISOString().slice(11, 19),
-                          actor: role,
-                          target: item.issuerName,
-                          action: `Review: ${decision}`,
-                          rationale,
-                        },
-                        ...prev,
-                      ]);
-                    }
-                    showToast(`Recorded ${decision} decision in audit trail.`);
-                  }}
+                  error={review.error}
+                  loading={review.loading}
+                  noRun={review.noRun}
+                  deciding={review.deciding}
+                  onDecide={review.decide}
                   onInspectSource={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1242,7 +1278,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           graphReady={graphReady}
         />
       </PanelPortal>
-      <PanelPortal id="tl-node"><NodePane selectedNode={selectedNode} /></PanelPortal>
+      <PanelPortal id="tl-node">
+        <NodePane selectedNode={selectedNode} role={role} approving={approveNodeMut.isPending} error={nodeError} onApprove={(n) => approveNodeMut.mutate(n)} />
+      </PanelPortal>
       <PanelPortal id="tl-source">
         <SourcePane
           selectedAuthority={selectedAuthority}
@@ -1254,10 +1292,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </PanelPortal>
       <PanelPortal id="tl-audit">
         <AuditPane
-          selectedIssuerForOverride={null}
+          selectedRow={overrideRow}
           readOnly={readOnly}
-          // The override form opens from Step 4 once it saves through POST .../override (spec theme-lab-real-data, slice 2).
-          onSaveOverride={() => undefined}
+          saving={overrideMut.isPending}
+          error={overrideError}
+          onReload={() => {
+            setOverrideError(null);
+            void qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
+          }}
+          onSaveOverride={(row, tier, rationale) => overrideMut.mutate({ row, tier, rationale })}
           auditEntries={auditEntries}
         />
       </PanelPortal>

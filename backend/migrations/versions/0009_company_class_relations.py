@@ -15,6 +15,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0009_company_class_relations"
 down_revision: str | Sequence[str] | None = "0008_theme_graph"
 branch_labels: str | Sequence[str] | None = None
@@ -67,4 +69,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("company_relations", "company_classifications"):
-        op.drop_table(table, if_exists=True)
+        drop_added_table(table)

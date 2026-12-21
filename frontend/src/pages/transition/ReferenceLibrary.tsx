@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { PanelHost, PanelPortal } from "../../components/PanelHost";
 import { ScreenHead } from "../../components/ScreenHead";
+import { useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
+import { useStableCallback } from "../../lib/useStableCallback";
 import {
   referenceLibraryApi,
   type EuTaxonomyActivity,
@@ -107,17 +110,17 @@ function EuTaxInspector({
 }) {
   if (!activity) {
     return (
-      <aside className="rl-inspector" aria-label="Activity Inspector">
+      <div className="rl-inspector" role="group" aria-label="Activity Inspector">
         <div className="rl-inspector-head">
           <span className="rl-inspector-title"><span className="rl-sq" />Activity Inspector</span>
         </div>
         <p className="muted">Select an EU Taxonomy activity row to inspect Legal Scope, Substantial Contribution TSC, and DNSH gates.</p>
-      </aside>
+      </div>
     );
   }
   const dnshEntries = Object.entries(activity.dnsh ?? {}).filter(([, text]) => Boolean(text));
   return (
-    <aside className="rl-inspector" aria-label="Activity Inspector">
+    <div className="rl-inspector" role="group" aria-label="Activity Inspector">
       <div className="rl-inspector-head">
         <span className="rl-inspector-title"><span className="rl-sq" />EU Taxonomy Inspector</span>
         <button type="button" onClick={onOpenGuide}>EU Tax Guide</button>
@@ -182,7 +185,7 @@ function EuTaxInspector({
           </div>
         ))}
       </dl>
-    </aside>
+    </div>
   );
 }
 
@@ -195,16 +198,16 @@ function IndicatorInspector({
 }) {
   if (!indicator) {
     return (
-      <aside className="rl-inspector" aria-label="Indicator Methodology Inspector">
+      <div className="rl-inspector" role="group" aria-label="Indicator Methodology Inspector">
         <div className="rl-inspector-head">
           <span className="rl-inspector-title"><span className="rl-sq" />Methodology Inspector</span>
         </div>
         <p className="muted">Select an indicator row to inspect its assessment question, scoring criteria, evidence sources, and crosswalks.</p>
-      </aside>
+      </div>
     );
   }
   return (
-    <aside className="rl-inspector" aria-label="Indicator Methodology Inspector">
+    <div className="rl-inspector" role="group" aria-label="Indicator Methodology Inspector">
       <div className="rl-inspector-head">
         <span className="rl-inspector-title"><span className="rl-sq" />{indicator.code}</span>
         <button type="button" onClick={() => onOpenGuide(indicator.fw)}>{indicator.fw} Guide</button>
@@ -227,7 +230,7 @@ function IndicatorInspector({
         <dt>Crosswalk</dt><dd>{indicator.mapsTo || "—"}</dd>
         <dt>Reg. Refs</dt><dd>{indicator.regulatoryRefs || "—"}</dd>
       </dl>
-    </aside>
+    </div>
   );
 }
 
@@ -240,16 +243,16 @@ function FrameworkInspector({
 }) {
   if (!framework) {
     return (
-      <aside className="rl-inspector" aria-label="Standard Inspector">
+      <div className="rl-inspector" role="group" aria-label="Standard Inspector">
         <div className="rl-inspector-head">
           <span className="rl-inspector-title"><span className="rl-sq" />Standard Inspector</span>
         </div>
         <p className="muted">Select a standard to inspect its methodology, aggregation rule, and evidence policy.</p>
-      </aside>
+      </div>
     );
   }
   return (
-    <aside className="rl-inspector" aria-label="Standard Inspector">
+    <div className="rl-inspector" role="group" aria-label="Standard Inspector">
       <div className="rl-inspector-head">
         <span className="rl-inspector-title"><span className="rl-sq" />{framework.short}</span>
         <button type="button" onClick={() => onOpenGuide(framework.id)}>Open Guide</button>
@@ -265,11 +268,19 @@ function FrameworkInspector({
         <dt>Evidence</dt><dd>{framework.evidencePolicy || "—"}</dd>
         <dt>Crosswalks</dt><dd>{(framework.crosswalks ?? []).join(", ") || "—"}</dd>
       </dl>
-    </aside>
+    </div>
   );
 }
 
-/** `#/transition/reference`: Design Studio Institutional Reference Library, Crosswalk & EU Taxonomy Catalog. */
+// One selection, so publishing never repeats; the page draws the inspector into the tab (see PanelHost).
+const INSPECTOR_SELECTION: PanelSelection = {
+  title: "Reference Library",
+  tabs: {},
+  panes: [{ id: "rl-inspector", label: "Inspector", content: <PanelHost id="rl-inspector" /> }],
+};
+
+/** `#/transition/reference`: Design Studio Institutional Reference Library, Crosswalk & EU Taxonomy Catalog. The inspector of the
+ * picked row is the "Inspector" tab of the right pane (spec workbench-shell 3.6). */
 export function ReferenceLibrary() {
   const [tab, setTab] = useState<TabId>("eutax");
   const [fwFilter, setFwFilter] = useState<string>("All");
@@ -282,6 +293,9 @@ export function ReferenceLibrary() {
   const [selectedIndKey, setSelectedIndKey] = useState<string | null>(null);
   const [selectedFwId, setSelectedFwId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState<string | null>(null);
+  useContextSelection(INSPECTOR_SELECTION);
+  const showPanel = useShowPanel();
+  const pick = (select: () => void) => { select(); showPanel(); };
 
   const libQuery = useQuery({
     queryKey: ["design-studio", "reference-library", fwFilter, indSearch],
@@ -327,13 +341,35 @@ export function ReferenceLibrary() {
   const selectedFw = frameworks.find((f) => f.id === selectedFwId) ?? frameworks[0] ?? null;
 
   const guides = libQuery.data?.guides ?? {};
+  const buildDraft = useStableCallback((id: number) => draftMutation.mutate(id));
+  const installSchema = useStableCallback((id: number) => installMutation.mutate(id));
+  const inspector: ReactNode =
+    tab === "eutax" ? (
+      <EuTaxInspector
+        activity={selectedEu}
+        draft={draftMutation.data ?? null}
+        draftPending={draftMutation.isPending}
+        draftError={draftMutation.isError ? (draftMutation.error as Error).message : installMutation.isError ? (installMutation.error as Error).message : null}
+        installPending={installMutation.isPending}
+        installedSchemaId={installMutation.data?.schema_id ?? null}
+        onBuildDraft={buildDraft}
+        onInstallSchema={installSchema}
+        onOpenGuide={() => setGuideOpen("EU_TAX")}
+      />
+    ) : tab === "indicators" ? (
+      <IndicatorInspector indicator={selectedInd} onOpenGuide={(fw) => setGuideOpen(fw)} />
+    ) : tab === "frameworks" ? (
+      <FrameworkInspector framework={selectedFw} onOpenGuide={(fw) => setGuideOpen(fw)} />
+    ) : (
+      <p className="muted">The crosswalk matrix has no inspector. Pick a row on another tab.</p>
+    );
   const fwIds = ["All", "TPI", "TPT", "TCFD", "TNFD", "SBTN", "EU_TAX", "EuGBS_ICMA"];
 
   return (
     <div className="page ti-page scr-page ds-page rl-page">
       <ScreenHead
         reportTitle
-        crumbs={[["Design Studio", "#/transitionIntel"], ["Reference Library"]]}
+        crumbs={[["Reference Library"]]}
         title="Reference Library & Crosswalk"
         lead="Curated sustainable-finance standards (7 frameworks, 127 enriched indicators), on-demand overview guides, and all 242 official European Commission EU Taxonomy Activity × Objective definitions wired to Schema Workbench."
         aside={
@@ -346,6 +382,7 @@ export function ReferenceLibrary() {
         }
       />
 
+      <PanelPortal id="rl-inspector">{inspector}</PanelPortal>
       <div className="rl-tabs" role="tablist" aria-label="Reference Library sections">
         <button type="button" role="tab" aria-selected={tab === "eutax"} onClick={() => setTab("eutax")}>
           EU Taxonomy Activities ({euQuery.data?.total ?? 242})
@@ -400,10 +437,10 @@ export function ReferenceLibrary() {
                       <tr
                         key={a.id}
                         data-selected={selectedEu?.id === a.id}
-                        onClick={() => setSelectedEuId(a.id)}
+                        onClick={() => pick(() => setSelectedEuId(a.id))}
                       >
                         <td><span className="rl-badge run">{a.obj}</span></td>
-                        <td><strong>{a.name}</strong></td>
+                        <td><button type="button" className="link-button"><strong>{a.name}</strong></button></td>
                         <td>{a.sector}</td>
                         <td>{(a.nace ?? []).slice(0, 3).join(", ") || "—"}</td>
                       </tr>
@@ -411,23 +448,6 @@ export function ReferenceLibrary() {
                   </tbody>
                 </table>
               </div>
-              <EuTaxInspector
-                activity={selectedEu}
-                draft={draftMutation.data ?? null}
-                draftPending={draftMutation.isPending}
-                draftError={
-                  draftMutation.isError
-                    ? (draftMutation.error as Error).message
-                    : installMutation.isError
-                      ? (installMutation.error as Error).message
-                      : null
-                }
-                installPending={installMutation.isPending}
-                installedSchemaId={installMutation.data?.schema_id ?? null}
-                onBuildDraft={(id) => draftMutation.mutate(id)}
-                onInstallSchema={(id) => installMutation.mutate(id)}
-                onOpenGuide={() => setGuideOpen("EU_TAX")}
-              />
             </div>
           )}
         </>
@@ -471,10 +491,10 @@ export function ReferenceLibrary() {
                       <tr
                         key={ind.key}
                         data-selected={selectedInd?.key === ind.key}
-                        onClick={() => setSelectedIndKey(ind.key)}
+                        onClick={() => pick(() => setSelectedIndKey(ind.key))}
                       >
                         <td><span className="rl-badge run">{ind.code}</span></td>
-                        <td><strong>{ind.name}</strong></td>
+                        <td><button type="button" className="link-button"><strong>{ind.name}</strong></button></td>
                         <td>{ind.pillar}</td>
                         <td>{ind.type}</td>
                         <td>{ind.mapsTo || "—"}</td>
@@ -483,7 +503,6 @@ export function ReferenceLibrary() {
                   </tbody>
                 </table>
               </div>
-              <IndicatorInspector indicator={selectedInd} onOpenGuide={(fw) => setGuideOpen(fw)} />
             </div>
           )}
         </>
@@ -501,9 +520,9 @@ export function ReferenceLibrary() {
                   <tr
                     key={fw.id}
                     data-selected={selectedFw?.id === fw.id}
-                    onClick={() => setSelectedFwId(fw.id)}
+                    onClick={() => pick(() => setSelectedFwId(fw.id))}
                   >
-                    <td><strong>{fw.short}</strong><div className="muted" style={{ fontSize: 11.5 }}>{fw.name}</div></td>
+                    <td><button type="button" className="link-button"><strong>{fw.short}</strong></button><div className="muted" style={{ fontSize: 11.5 }}>{fw.name}</div></td>
                     <td><span className="rl-badge">{fw.domain}</span></td>
                     <td>{fw.body}</td>
                     <td>{fw.version}</td>
@@ -513,7 +532,6 @@ export function ReferenceLibrary() {
               </tbody>
             </table>
           </div>
-          <FrameworkInspector framework={selectedFw} onOpenGuide={(fw) => setGuideOpen(fw)} />
         </div>
       )}
 

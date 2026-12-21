@@ -33,7 +33,7 @@ export function ThemesInProgress() {
     <section className="rdlab-progress" aria-labelledby="themes-in-progress">
       <div className="rdlab-card-head">
         <h2 id="themes-in-progress">Themes in progress</h2>
-        <a href="#/taxonomy/new">New theme →</a>
+        <a href="#/rdLab/new">New theme →</a>
       </div>
       {failed && <p className="error-text" role="alert">The themes could not be loaded.</p>}
       {pending && !failed && <p className="muted" role="status">Loading the themes…</p>}

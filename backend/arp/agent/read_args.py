@@ -179,7 +179,7 @@ def portfolios_line() -> str:
 def stored_themes(settings: Settings) -> list[tuple[str, str]]:
     """`(id, name)` of the taxonomies with a ratified version (that version's name), sorted by id, at most 50."""
     try:
-        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        store = TaxonomyStore(settings.postgres_dsn)
         found = []
         for taxonomy in sorted(store.list_all(), key=lambda t: t.taxonomy_id):
             ratified = store.latest_ratified(taxonomy.taxonomy_id)

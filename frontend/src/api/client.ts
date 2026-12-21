@@ -206,7 +206,7 @@ export async function fetchFile(url: string, body?: unknown): Promise<{ blob: Bl
   return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition"), "") || null };
 }
 
-function saveBlob(blob: Blob, filename: string) {
+export function saveBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = href;
@@ -573,8 +573,6 @@ export const api = {
   },
 
   // Themes
-  decomposeTheme: (name: string, description: string) =>
-    request("/api/themes/decompose", { method: "POST", body: JSON.stringify({ name, description }) }),
   startThemeRun: (body: unknown) => request<{ run_id: string; company_count: number }>("/api/themes/runs", { method: "POST", body: JSON.stringify(body) }),
   getThemeResults: (runId: string, offset = 0, limit = 500) =>
     request(`/api/themes/runs/${runId}/results?offset=${offset}&limit=${limit}`),

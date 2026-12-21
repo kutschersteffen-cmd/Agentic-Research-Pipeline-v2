@@ -38,6 +38,7 @@ from arp.orchestration.plan_store import PlanStore
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic.trust import TrustFloor
 from arp.refine.turns import turn_out as refine_turn_out
+from arp.research_desk.uploads import registry_entities
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
@@ -317,7 +318,7 @@ async def plan_from_exploration(exploration_id: str, req: ExplorationPlanRequest
     brief = req.brief if req and req.brief and req.brief.strip() else found["question"]
     context = await run_in_threadpool(plans._context) + "\n\n" + plan_context(found)
     try:
-        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_sources,
+        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_planned,
                                    source_exploration_id=found["id"])
     except PlanRejected as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -404,13 +405,20 @@ def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
     return TurnStore(require_dsn(settings))
 
 
+def _desk_key(company_id: str) -> str:
+    """The Research Desk names a company by its key (its UNIVERSE id, e.g. NUE); a company page sends the company UUID."""
+    by_uuid = {str(cid): key for cid, key, _ in registry_entities().values()}
+    return by_uuid.get(company_id.lower(), company_id)
+
+
 async def _documents(question: str, company_id: str | None, user: Principal) -> dict:
     """A Research Desk chat scoped to the company with a quick turn started; the caller is an analyst (`authorize`)."""
     if not company_id:
         return failed("documents needs context.company_id")
     try:
         chat = await run_in_threadpool(desk.create_chat, desk.DeskChatIn(title=question[:80]), user)
-        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=company_id)])
+        key = await run_in_threadpool(_desk_key, company_id)
+        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=key)])
         await run_in_threadpool(desk.put_scope, chat["id"], scope, user)
         started = await desk.post_turn(chat["id"], desk.DeskTurnIn(question=question, mode="quick"), user)
     except HTTPException as exc:
@@ -450,14 +458,31 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM) -> dict[str, Any]:
-    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`."""
+async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM,
+                             settings: Settings) -> dict[str, Any]:
+    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`, written at the
+    turn's Thinking level (`settings` are the turn's own)."""
     if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
             or not vote_summary.asked_for(question, routing.write_summary)):
         return outcome
     result = outcome["result"]
     payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    return {**outcome, **await vote_summary.write_summary(llm, question, payload)}
+    try:
+        client = _summary_llm(llm, settings)
+    except Exception:  # noqa: BLE001 - like a model error: the read's own answer stands, the turn stays done
+        return {**outcome, "narrative": None, "narrative_unverified": []}
+    return {**outcome, **await vote_summary.write_summary(client, question, payload)}
+
+
+def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:
+    """The request's Gemini client, rebuilt when the turn picked another Thinking level; injected fakes in tests stay."""
+    from arp.llm.factory import build_llm_client
+    from arp.llm.gemini_client import GeminiClient
+
+    real = llm.get() if isinstance(llm, LazyLLM) else llm
+    if isinstance(real, GeminiClient) and real.thinking_level != settings.gemini_thinking_level:
+        return build_llm_client(settings)
+    return llm
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
@@ -528,7 +553,8 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         outcome = failed(refusal)
     elif routing.route == "read":
         outcome = await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            effective_settings)
     elif routing.route == "documents":
         outcome = await _documents(question, req.context.company_id, principal)
     else:
@@ -599,7 +625,8 @@ async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context:
         return failed(refusal)
     if routing.route == "read":
         return await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm)
+            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
+            settings)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)

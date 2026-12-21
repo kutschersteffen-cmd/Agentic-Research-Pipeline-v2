@@ -167,7 +167,7 @@ class _Extractor:
         self.qualities = {(f.field_id, f.version): FieldQuality(field_id=f.field_id, version=f.version, first_audit_passed=True)
                           for f in self.schema.fields}
         self.registry = _registry(documents_dir, settings)
-        self.identifier_map = IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+        self.identifier_map = IdentifierMapStore(settings.postgres_dsn)
         self.xbrl_source = None
         if settings.xbrl_facts_enabled:
             from arp.retrieval.registry_factory import _xbrl_source  # the same construction the CLI and API use

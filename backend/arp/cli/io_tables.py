@@ -174,7 +174,7 @@ def io_migrate_exiobase(
             from arp.cli._shared import _link_rule_stores, _run_store, _taxonomy_store, get_settings
 
             store = _taxonomy_store()
-            plan = migrate.plan_all(store.taxonomies_dir, _link_rule_stores(), versions_repo=store._versions_repo,
+            plan = migrate.plan_all(_link_rule_stores(), versions_repo=store._versions_repo,
                                      run_store=_run_store() if (get_settings().postgres_dsn or "").strip() else None)
     except ValueError as exc:
         typer.echo(str(exc), err=True)

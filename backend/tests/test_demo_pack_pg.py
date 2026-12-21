@@ -105,7 +105,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0035_vds_neutral_vote_column"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0037_fk_indexes"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
@@ -174,3 +174,35 @@ def test_an_esef_package_missing_from_the_cache_is_restored_from_the_blob_store(
             path = Path(s.get(m.Document, "doc_esef").local_path)
         assert path == settings.cache_dir / "esef" / f"{key}.zip" and path.read_bytes() == b"zip bytes"
         assert demo_pack._restore_esef_packages(settings) == 0  # the file is there now
+
+
+def test_export_leaves_out_run_snapshot_folders_and_the_stray_schema_migrations_table(tmp_path, monkeypatch):  # AC-66, AC-67
+    with _database(None) as dsn:
+        upgrade_head(dsn)
+        settings = _settings(dsn, tmp_path)
+        monkeypatch.setenv("ARP_POSTGRES_DSN", dsn)
+        demo_pack._psql(dsn, "create table schema_migrations (version text)")
+        folder = settings.runs_dir / "r1"
+        (folder / "snapshots").mkdir(parents=True)
+        (folder / "snapshots" / "s1.json").write_text("{}")
+        (folder / "results.jsonl").write_text("{}\n")
+        out = tmp_path / "pack.tar.gz"
+        assert demo_pack.export(settings, out) == 0
+        with tarfile.open(out) as tar:
+            names = tar.getnames()
+            sql = tar.extractfile("demo-pack/db.sql").read().decode()
+        assert any(n.endswith("folders/runs_dir/r1/results.jsonl") for n in names)
+        assert not any("snapshots" in n for n in names)
+        assert "schema_migrations" not in sql
+
+
+def test_a_pack_made_before_still_imports_with_its_snapshot_folders_and_stray_table(tmp_path, monkeypatch, capsys):  # AC-68
+    with _database("0025_run_artifacts") as source, _database(None) as target:
+        demo_pack._psql(source, "create table schema_migrations (version text)")
+        demo_pack._psql(source, "insert into runs (run_id, run_type, status) values ('r_old', 'extraction', 'completed')")
+        demo_pack._psql(source, "insert into run_snapshots (run_id, snapshot_id, data) values ('r_old', 's1', '{}')")
+        _old_pack(source, tmp_path / "old.tar.gz", {"r_old/snapshots/s1.json": "{}"})
+        monkeypatch.setenv("ARP_POSTGRES_DSN", target)
+        assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "old.tar.gz") == 0
+        assert not any(line.startswith("FAIL") for line in capsys.readouterr().out.splitlines())
+        assert demo_pack._psql(target, "select count(*) from run_snapshots") == "1"

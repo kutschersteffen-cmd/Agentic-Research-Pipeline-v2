@@ -85,7 +85,7 @@ def run_month(
             issuer["fields"].update(fields.get(issuer["issuer_id"], {}))
     records = PostgresEngagementStore(require_dsn(settings)).list_all()
     triggers = monitoring.evaluate(PolicyStore(settings.postgres_dsn).active("monitoring_rules"), sample, records)
-    trigger_store = TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
+    trigger_store = TriggerStore(settings.postgres_dsn)
     stored = trigger_store.record_run(month, triggers)
     # what the Home hub's "Monitoring & Alerts" step reads; a blocked run records nothing
     store.append_governance_event("monthly_run_recorded", {"month": month, "alerts": len(raised), "triggers": len(stored)})

@@ -182,12 +182,12 @@ def _theme() -> ThemeDefinition:
     return ThemeDefinition(name="Grid flexibility", description="Demand-side flexibility assets.")
 
 
-def test_concurrent_new_version_assigns_one_version_per_edit(tmp_path):
+def test_concurrent_new_version_assigns_one_version_per_edit(tmp_path, pg):
     """Each edit must get its own version file. Previously they all read
     the same current version and wrote the same v2, so the last writer's
     edit was the only one kept -- in a store whose entire premise is that
     a version, once written, is never overwritten."""
-    store = TaxonomyStore(tmp_path)
+    store = TaxonomyStore(pg)
     taxonomy = store.create("Grid flexibility", _theme(), DerivationMethod.MANUAL)
     edits = 8
 
@@ -204,30 +204,29 @@ def test_concurrent_new_version_assigns_one_version_per_edit(tmp_path):
     assert sorted(v.source_notes for v in versions[1:]) == sorted(f"edit {i}" for i in range(edits))
 
 
-def test_writing_an_existing_version_file_is_refused(tmp_path):
+def test_writing_an_existing_version_file_is_refused(tmp_path, pg):
     """The O_EXCL guard itself: a second writer landing on a version
     number that already exists fails loudly rather than replacing it."""
-    store = TaxonomyStore(tmp_path)
+    store = TaxonomyStore(pg)
     taxonomy = store.create("Grid flexibility", _theme(), DerivationMethod.MANUAL)
 
     with pytest.raises(FileExistsError):
         store._write_new_version(taxonomy)
 
 
-def test_ratify_rewrites_its_version_atomically(tmp_path):
-    """Ratification is the one write that legitimately replaces a version
-    file, so it can't use O_EXCL -- but it must still never leave the file
-    unparseable (list_versions silently skips a version it can't read)."""
-    store = TaxonomyStore(tmp_path)
+def test_ratify_rewrites_its_version_in_place(tmp_path, pg):
+    """Ratification is the one write that replaces a stored version, so it can't use put_if_absent -- but the stored
+    record must still be the whole ratified version (list_versions silently skips a version it can't read)."""
+    store = TaxonomyStore(pg)
     taxonomy = store.create("Grid flexibility", _theme(), DerivationMethod.MANUAL)
 
     ratified = store.ratify(taxonomy.taxonomy_id, 1, ratified_by="analyst@example.com")
 
     assert ratified.status.value == "ratified"
-    on_disk = json.loads(store._version_path(taxonomy.taxonomy_id, 1).read_text())
-    assert on_disk["ratified_by"] == "analyst@example.com"
+    stored = store._versions_repo.get(store._version_key(taxonomy.taxonomy_id, 1))
+    assert stored["ratified_by"] == "analyst@example.com"
     assert [v.version for v in store.list_versions(taxonomy.taxonomy_id)] == [1]
-    assert not list(store._dir(taxonomy.taxonomy_id).glob(".tmp_*"))
+    assert store.get(taxonomy.taxonomy_id, 1).status.value == "ratified"
 
 
 # --- across processes, not just across threads ---------------------------
@@ -317,7 +316,7 @@ def test_run_store_and_engagement_store_lock_files_stay_out_of_listings(tmp_path
                 market_value=1.0, market_value_eur=1.0)
     ])
 
-    taxonomy_store = TaxonomyStore(tmp_path / "taxonomies")
+    taxonomy_store = TaxonomyStore(pg)
     taxonomy = taxonomy_store.create("T", _theme(), DerivationMethod.MANUAL)
 
     assert [m.run_id for m in run_store.list_runs()] == ["run_1"]

@@ -1,16 +1,23 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from arp.config import Settings
 from arp.core.errors import NotConfigured
-from arp.llm.batching_client import BatchingLLMClient
-from arp.llm.fallback_client import FallbackLLMClient
-from arp.llm.gemini_client import GeminiClient, load_token_provider
-from arp.llm.langchain_client import LangChainAnthropicClient
 from arp.platform.llm.base import LLMClient
 
+if TYPE_CHECKING:  # the client modules import google.genai and anthropic (about 2 s): loaded when a client is built, not at start-up
+    from arp.llm.gemini_client import GeminiClient
+
 log = logging.getLogger("arp.llm.fallback_client")
+
+
+def load_token_provider(spec: str | None):
+    """Kept here, not imported from gemini_client, so that gemini_client stays out of the start-up import; tests patch it."""
+    from arp.llm.gemini_client import load_token_provider as load
+
+    return load(spec)
 
 
 def batch_settings(settings: Settings, batch: bool) -> Settings:
@@ -28,6 +35,11 @@ def build_llm_client(
         from arp.standins import StandInLLMClient
 
         return StandInLLMClient(settings.standins_dir)
+    from arp.llm.batching_client import BatchingLLMClient
+    from arp.llm.fallback_client import FallbackLLMClient
+    from arp.llm.gemini_client import GeminiClient
+    from arp.llm.langchain_client import LangChainAnthropicClient
+
     model = model or settings.llm_model
     refresh = settings.llm_cache_refresh if cache_refresh is None else cache_refresh
     effective_thinking = thinking_level if thinking_level is not None else (None if verifier else settings.gemini_thinking_level)
@@ -94,6 +106,8 @@ def _gemini_timeouts(settings: Settings) -> dict:
 
 def build_gemini_embed_client(settings: Settings) -> GeminiClient:
     """A GeminiClient for settings.gemini_embed_model with the same sign-in as the Gemini LLM clients (key, Vertex or gateway)."""
+    from arp.llm.gemini_client import GeminiClient
+
     if not settings.gemini_available:
         raise NotConfigured("embed_model is gemini, but no Gemini sign-in is configured (ARP_GEMINI_API_KEY, Vertex or a gateway).")
     extra: dict = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}

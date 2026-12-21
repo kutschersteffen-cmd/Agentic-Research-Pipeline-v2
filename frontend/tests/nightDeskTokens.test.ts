@@ -40,7 +40,7 @@ const BLACK: Record<string, string> = {
   "--text": "var(--arp-ink)", "--muted": "var(--arp-ink2)", "--accent": "var(--arp-teal)", "--accent-tint": "rgb(86 174 177 / 0.14)",
   "--sidebar-bg": "var(--arp-rail)", "--on-accent": "var(--arp-ground)", "--await": "rgb(236 132 74 / 0.14)",
   "--await-edge": "var(--arp-amber)", "--hi": "var(--arp-amber)", "--hi-ink": "var(--arp-amber)", "--on-hi": "var(--arp-ground)",
-  "--high": "var(--arp-green)", "--low": "var(--arp-red)", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--high": "var(--arp-green)", "--low": "var(--arp-red)",
   "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "var(--arp-teal)",
   "--font-pixel": '"geist pixel square", "geist mono", ui-monospace, monospace',
 };

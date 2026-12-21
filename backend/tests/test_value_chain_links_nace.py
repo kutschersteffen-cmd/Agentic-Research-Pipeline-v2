@@ -36,15 +36,15 @@ N = {
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, pg):
     out = tmp_path / "vc"
     res = runner.invoke(cli_app, ["io", "build-full", str(write_fixture_v(tmp_path / "src")), "--out", str(out)])
     assert res.exit_code == 0, res.output
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(out))
-    store = PortfolioStore(tmp_path / "pf", IssuerSectorStore(tmp_path / "issuer_sectors.json"))
+    store = PortfolioStore(tmp_path / "pf", IssuerSectorStore(pg))
     for cid, fields in N.items():
         store.save_company(CompanyRef(company_id=cid, name=cid.upper(), **fields))
-    idmap = IdentifierMapStore(tmp_path / "idmap.jsonl")
+    idmap = IdentifierMapStore(pg)
     app.dependency_overrides[get_portfolio_store] = lambda: store
     client = TestClient(app)
     assert client.put(f"{BASE}/links/company/ns", json=NS_SPLIT).status_code == 200

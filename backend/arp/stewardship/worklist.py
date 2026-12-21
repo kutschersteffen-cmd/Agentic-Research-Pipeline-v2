@@ -273,7 +273,7 @@ def house_rows(
     """`indicators()` with stored triggers for the house or requested scope issuers."""
     rows = {"issuers": sample["issuers"] if issuers is None else issuers}
     tiers = {i["issuer_id"]: ("monitor", False) for i in rows["issuers"]}
-    return indicators(rows, records, TriggerStore(root, dsn=dsn).list_triggers(), tiers, meetings, observations, today)
+    return indicators(rows, records, TriggerStore(dsn).list_triggers(), tiers, meetings, observations, today)
 
 
 def fund_holdings(store, holdings=None) -> dict[str, dict]:
@@ -399,7 +399,7 @@ def build(
     scope, funds, labels, observations = scope or resolve_scope("house", sample, None), funds or {}, labels or {}, observations or {}
     cycle = cycle_of(today)
     selections = SelectionLog(dsn).all_rows(cycle)
-    programmes, notes = ProgrammeLog(root, dsn=dsn).memberships(), NoteLog(root, dsn=dsn).summary()
+    programmes, notes = ProgrammeLog(dsn).memberships(), NoteLog(dsn).summary()
     rows = house_rows(root, sample, records, meetings or {}, observations, today, scope_issuers(sample, scope, funds), dsn=dsn)
     held = _held(funds, scope["portfolios"])
     held_in: dict[str, list[dict]] = {}

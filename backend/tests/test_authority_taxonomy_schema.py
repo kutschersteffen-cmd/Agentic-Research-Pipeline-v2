@@ -19,6 +19,7 @@ from arp.schemas.authority_taxonomy import (
 from arp.schemas.taxonomy import Taxonomy
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.postgres_helpers import seed_taxonomy_json
 
 FIXTURES = Path(__file__).parent / "fixtures" / "authority_taxonomy"
 NEW_ACTIVITY_FIELDS = {
@@ -64,12 +65,9 @@ def test_invalid_value_chain_role_raises():
         ActivityDefinition(name="A", in_scope_description="x", out_of_scope_description="y", value_chain_role="downstream")
 
 
-def test_show_unchanged(tmp_path):
-    d = tmp_path / "tax_a"
-    d.mkdir()
-    (d / "v1.json").write_text((FIXTURES / "saved_taxonomy_old.json").read_text())
-    (d / "latest.json").write_text('{"latest_version": 1}')
-    store = TaxonomyStore(tmp_path)
+def test_show_unchanged(pg):
+    seed_taxonomy_json(pg, "tax_a", json.loads((FIXTURES / "saved_taxonomy_old.json").read_text()))
+    store = TaxonomyStore(pg)
     with patch("arp.cli.taxonomy._taxonomy_store", lambda: store):
         result = CliRunner().invoke(taxonomy_app, ["show", "tax_a"])
     assert result.exit_code == 0

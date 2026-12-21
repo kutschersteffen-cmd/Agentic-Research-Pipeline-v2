@@ -421,16 +421,15 @@ def test_a_change_during_a_build_rebuilds_on_the_next_call(store_s, logs, monkey
     assert _ghg(house.house_universe()) == 666.0 and len(logs(BUILT)) == 2
 
 
-def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path):
+def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path, pg):
     # AC-37
-    settings = get_settings()
     house.house_universe()
     new = tmp_path / "moved"
     (new / "portfolios").mkdir(parents=True)
     from arp.storage.issuer_sectors import IssuerSectorStore
 
     (new / "map").mkdir()
-    IssuerSectorStore(new / "map" / "issuer_sectors.json", dsn=settings.postgres_dsn).replace({"C1": {"sector": "S2 Sector"}})
+    IssuerSectorStore(pg).replace({"C1": {"sector": "S2 Sector"}})
     monkeypatch.setenv("ARP_PORTFOLIOS_DIR", str(new / "portfolios"))
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(new / "streams"))
     monkeypatch.setenv("ARP_IDENTIFIER_MAP_PATH", str(new / "map" / "identifier_map.jsonl"))

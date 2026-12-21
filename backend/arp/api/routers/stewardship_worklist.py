@@ -203,7 +203,7 @@ def get_programmes(
     streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
     """Every engagement programme with its member counts, the four built-in ones first."""
-    return {"programmes": ProgrammeLog(streams.root, dsn=settings.postgres_dsn).programmes()}
+    return {"programmes": ProgrammeLog(settings.postgres_dsn).programmes()}
 
 
 @router.post("/programmes", response_model=Programme)
@@ -214,7 +214,7 @@ def post_programme(
     principal: Principal = Depends(current_user),
 ) -> dict:
     """A new programme by name; its id is the name lower-cased with runs of other characters as `_`."""
-    return _programme_call(ProgrammeLog(streams.root, dsn=settings.postgres_dsn).create, body.name, principal.name)
+    return _programme_call(ProgrammeLog(settings.postgres_dsn).create, body.name, principal.name)
 
 
 @router.get("/programmes/{programme_id}", response_model=ProgrammeDetail)
@@ -224,7 +224,7 @@ def get_programme(
     streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
     """The programme and every member it had, ended ones included."""
-    return _programme_call(ProgrammeLog(streams.root, dsn=settings.postgres_dsn).programme, programme_id)
+    return _programme_call(ProgrammeLog(settings.postgres_dsn).programme, programme_id)
 
 
 @router.post("/programmes/{programme_id}/members", response_model=ProgrammeDetail)
@@ -236,7 +236,7 @@ def post_programme_members(
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Proposes companies, drops proposed ones and ends confirmed ones (with a reason)."""
-    log = ProgrammeLog(streams.root, dsn=settings.postgres_dsn)
+    log = ProgrammeLog(settings.postgres_dsn)
     _programme_call(log.change, programme_id, _names(), body.add, body.remove, body.end, body.reason, principal.name)
     return log.programme(programme_id)
 
@@ -249,7 +249,7 @@ def post_programme_confirm(
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Every proposed member becomes confirmed, recorded as the signed-in user."""
-    return {"confirmed": _programme_call(ProgrammeLog(streams.root, dsn=settings.postgres_dsn).confirm, programme_id, principal.name)}
+    return {"confirmed": _programme_call(ProgrammeLog(settings.postgres_dsn).confirm, programme_id, principal.name)}
 
 
 @router.get("/programmes/{programme_id}/suggestions", response_model=ProgrammeSuggestions)
@@ -262,7 +262,7 @@ def get_programme_suggestions(
     """Companies with an open or stalled issue on the programme's theme that are not members yet. Writes nothing."""
     return {
         "suggestions": _programme_call(
-            ProgrammeLog(streams.root, dsn=settings.postgres_dsn).suggestions, programme_id, _names(), engagements.list_all()
+            ProgrammeLog(settings.postgres_dsn).suggestions, programme_id, _names(), engagements.list_all()
         )
     }
 
@@ -280,7 +280,7 @@ def post_note(
     if body.company_id not in {i["issuer_id"] for i in sample["issuers"]}:
         raise HTTPException(422, "unknown company")
     try:
-        return NoteLog(streams.root, dsn=settings.postgres_dsn).add(body.company_id, body.text, principal.name, body.scope)
+        return NoteLog(settings.postgres_dsn).add(body.company_id, body.text, principal.name, body.scope)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -292,7 +292,7 @@ def get_notes(
     streams: StreamStore = Depends(get_stream_store),
 ) -> dict:
     """The company's notes, newest first. No route edits or deletes a note."""
-    return {"notes": NoteLog(streams.root, dsn=settings.postgres_dsn).notes(company_id)}
+    return {"notes": NoteLog(settings.postgres_dsn).notes(company_id)}
 
 
 @router.get("/votes", response_model=VoteList)

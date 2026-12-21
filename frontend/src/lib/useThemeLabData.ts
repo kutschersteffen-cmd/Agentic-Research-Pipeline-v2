@@ -8,7 +8,7 @@ import type {
   ScopeCompany,
   StandardizedDataRule,
 } from "../components/theme_lab/themeLabModel";
-import { cascadeRule, latestCompletedRun, matchRows, unmatchedRows } from "./themeLab";
+import { applyOverrides, cascadeRule, latestCompletedRun, matchRows, unmatchedRows, type OverrideLogEntry } from "./themeLab";
 import { errorDetail } from "./themeLayers";
 
 type PreFlightSummary = components["schemas"]["PreFlightSummary"];
@@ -137,17 +137,23 @@ export function useThemeScope(taxonomyId: string | undefined, sourceId: string, 
 export interface ThemeExposure {
   status: "loading" | "error" | "no-run" | "ready";
   error: string | null;
+  /** The latest completed run; its review queue is the Review screen. */
+  runId: string | null;
   /** The matches of the latest completed run; empty without one. */
   rows: ExposureRow[];
   failedCount: number;
 }
 
 /** Step 4 and Research step 4: the matches of the taxonomy's latest completed theme run. */
-export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure {
-  const runsQ = useQuery({
+export function useThemeRuns() {
+  return useQuery({
     queryKey: ["rd-lab-theme-runs"],
     queryFn: async () => ((await api.listRuns("theme")) as { runs: Parameters<typeof latestCompletedRun>[0] }).runs,
   });
+}
+
+export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure {
+  const runsQ = useThemeRuns();
   const run = taxonomyId && runsQ.data ? latestCompletedRun(runsQ.data, taxonomyId) : null;
   const resultsQ = useQuery({
     queryKey: ["rd-lab-theme-results", run?.run_id],
@@ -159,12 +165,13 @@ export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure 
   return {
     status,
     error: failed ? errorDetail(failed.error) : null,
+    runId: run?.run_id ?? null,
     rows: resultsQ.data ? matchRows(resultsQ.data) : [],
     failedCount: run?.failed_count ?? 0,
   };
 }
 
 /** What Step 4 and Research step 4 list: the run's matches, else the scoped issuers waiting for a run. */
-export function exposureTableRows(exposure: ThemeExposure, scope: ThemeScope): ExposureRow[] {
-  return exposure.status === "ready" ? exposure.rows : unmatchedRows(scope.rows);
+export function exposureTableRows(exposure: ThemeExposure, scope: ThemeScope, overrideLog: OverrideLogEntry[]): ExposureRow[] {
+  return exposure.status === "ready" ? applyOverrides(exposure.rows, overrideLog) : unmatchedRows(scope.rows);
 }

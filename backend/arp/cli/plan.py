@@ -53,16 +53,9 @@ def _llm():
 
 
 def _context() -> str:
-    from arp.config import get_settings
-    from arp.orchestration.plan_planner import planner_context
-    from arp.storage.taxonomy_store import TaxonomyStore
-    from arp.universe import saved_universes
+    from arp.orchestration.plan_planner import current_planner_context
 
-    settings = get_settings()
-    return planner_context(
-        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
-        saved_universes(settings.runs_dir),
-    )
+    return current_planner_context()
 
 
 def _check_sources(steps: list[dict]) -> list[str]:

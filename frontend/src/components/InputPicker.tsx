@@ -57,7 +57,7 @@ export function InputPicker({ kind, label, value, onChange, filter, autoSelect =
   return (
     <label className="field-label">
       {label}
-      <select value={value} onChange={(e) => onChange(shown.find((o) => o.id === e.target.value) ?? null)} disabled={!items}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(shown.find((o) => o.id === e.target.value) ?? null)} disabled={!items}>
         <option value="">{!items ? "Loading…" : shown.length === 0 ? "Nothing saved yet" : "Select…"}</option>
         {shown.map((o, i) => (
           <option key={o.id} value={o.id}>

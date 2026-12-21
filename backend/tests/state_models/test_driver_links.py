@@ -41,9 +41,9 @@ PEOPLE = ["A", "B", "C"]
 
 
 class LinksMachine(RuleBasedStateMachine):
-    def __init__(self, tmp_path) -> None:
+    def __init__(self, dsn) -> None:
         super().__init__()
-        self.store = TaxonomyStore(tmp_path / uuid4().hex)  # code links read no taxonomy
+        self.store = TaxonomyStore(dsn)  # code links read no taxonomy
         key = uuid4().hex[:12]  # tables keep the rows of earlier examples, so each example has its own driver
         self.driver_id = create_driver(DriverIn(key=key, kind="regulation", title="D", jurisdiction="EU", stage="adopted",
                                                 source=SOURCE), "tester").driver_id
@@ -102,4 +102,4 @@ class LinksMachine(RuleBasedStateMachine):
 def test_driver_links(pg, tmp_path):
     with transaction() as session:
         session.add_all([m.BackboneCode(scheme="HS2022", code=c, label=c, level=4, parent_code=None, source="s") for c in CODES])
-    run_state_machine_as_test(lambda: LinksMachine(tmp_path), settings=settings.get_profile("state-models"))
+    run_state_machine_as_test(lambda: LinksMachine(pg), settings=settings.get_profile("state-models"))

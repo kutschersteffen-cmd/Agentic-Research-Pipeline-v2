@@ -5,10 +5,8 @@ import { api } from "../api/client";
 import { ActivityEditorTable } from "../components/ActivityEditorTable";
 import { SourceDiscoveryPanel } from "../components/SourceDiscoveryPanel";
 import { InspectorModal } from "../components/InspectorModal";
-import { UniversePicker } from "../components/UniversePicker";
 import type {
   ActivityDefinition,
-  DerivationMethod,
   HoldingsOverlapResult,
   SourceCandidate,
   Taxonomy,
@@ -18,31 +16,13 @@ import type {
 } from "../types";
 import { ThemeCatalogView } from "../components/ThemeCatalogView";
 import { errorDetail } from "../lib/themeLayers";
+import { METHOD_LABELS } from "../lib/derivationMethods";
 import { builtUniverseLine, fundSearchEmptyText } from "../lib/universeBuilder";
 
-const METHOD_LABELS: Record<DerivationMethod, string> = {
-  llm_draft: "LLM draft (freeform)",
-  industry_anchored: "Industry-anchored (ISIC / input-output)",
-  authority_source: "Authority source (IEA, EU taxonomy, standards bodies, ...)",
-  etf_index_holdings: "ETF / index holdings (bottom-up)",
-  news_transcript_mining: "News & earnings-call transcript mining",
-  empirical: "Empirical (Extraction Engine readings)",
-  emerging_signal_discovery: "Emerging Themes Scanner (Tool 0)",
-  stock_inference: "Inferred from stocks",
-  merged: "Merged from existing taxonomies",
-  manual: "Manual / hand-authored",
-};
-
-const CREATABLE_METHODS: DerivationMethod[] = [
-  "llm_draft",
-  "industry_anchored",
-  "news_transcript_mining",
-];
 
 const SUB_TABS = [
   { id: "library", label: "Library" },
   { id: "catalog", label: "Theme catalog" },
-  { id: "new", label: "New taxonomy" },
   { id: "compare", label: "Compare & merge" },
   { id: "universe", label: "Universe builder" },
   { id: "overlap", label: "ETF holdings overlap" },
@@ -51,16 +31,14 @@ const SUB_TABS = [
 interface Props {
   /** `#/taxonomy/catalog` shows the theme catalog. */
   catalog?: boolean;
-  /** `#/taxonomy/new` shows the New taxonomy tab. */
-  creating?: boolean;
   /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6). */
   tab?: string;
 }
 
 const themeUrl = (id: string) => `#/taxonomy/theme/${encodeURIComponent(id)}`;
 
-export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Props = {}) {
-  const routedTab = SUB_TABS.find((t) => t.id === tab)?.id ?? (catalog ? "catalog" : creating ? "new" : null);
+export function TaxonomyLibrary({ catalog = false, tab }: Props = {}) {
+  const routedTab = SUB_TABS.find((t) => t.id === tab)?.id ?? (catalog ? "catalog" : null);
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]["id"]>(routedTab ?? "library");
   const [taxonomies, setTaxonomies] = useState<Taxonomy[]>([]);
   const [listError, setListError] = useState<string | null>(null);
@@ -106,7 +84,6 @@ export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Prop
       {listError && <p className="error-text" role="alert">{listError}</p>}
       {sub === "library" && <LibraryView taxonomies={taxonomies} />}
       {sub === "catalog" && <ThemeCatalogView />}
-      {sub === "new" && <NewTaxonomyWizard onCreated={refreshLibrary} />}
       {sub === "compare" && <CompareMergeView taxonomies={taxonomies} onSaved={refreshLibrary} />}
       {sub === "universe" && <UniverseBuilderView />}
       {sub === "overlap" && <OverlapView />}
@@ -119,7 +96,7 @@ export function TaxonomyLibrary({ catalog = false, creating = false, tab }: Prop
 /** One row per taxonomy; its name opens the theme stepper. */
 function LibraryView({ taxonomies }: { taxonomies: Taxonomy[] }) {
   if (taxonomies.length === 0) {
-    return <p className="help-text">No taxonomies yet — draft one under "New taxonomy".</p>;
+    return <p className="help-text">No taxonomies yet — draft one under New theme.</p>;
   }
 
   return (
@@ -153,126 +130,6 @@ function LibraryView({ taxonomies }: { taxonomies: Taxonomy[] }) {
         </table>
       </div>
     </section>
-  );
-}
-
-// --- New taxonomy wizard ----------------------------------------------------
-
-function NewTaxonomyWizard({ onCreated }: { onCreated: () => void }) {
-  const [method, setMethod] = useState<DerivationMethod>("llm_draft");
-  const [name, setName] = useState("Electrification");
-  const [description, setDescription] = useState("");
-  const [useSampleIo, setUseSampleIo] = useState(false);
-  const [mineNews, setMineNews] = useState(true);
-  const [universePath, setUniversePath] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Taxonomy | null>(null);
-  const [draftActivities, setDraftActivities] = useState<ActivityDefinition[]>([]);
-
-  async function draftTaxonomy() {
-    setBusy(true);
-    setError(null);
-    try {
-      const payload = {
-        name,
-        description,
-        derivation_method: method,
-        use_sample_io: useSampleIo,
-        authority_urls: [], // still sent, empty: the create request keeps its shape
-        universe_path: universePath,
-        mine_news: mineNews,
-      };
-      const created = (await api.createTaxonomy(payload)) as Taxonomy;
-      setDraft(created);
-      setDraftActivities(created.theme.activities);
-      onCreated();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveDraftEdits() {
-    if (!draft) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const updated = (await api.newTaxonomyVersion(draft.taxonomy_id, {
-        theme: { ...draft.theme, activities: draftActivities },
-        source_notes: "Manual edit after review.",
-      })) as Taxonomy;
-      setDraft(updated);
-      setDraftActivities(updated.theme.activities);
-      onCreated();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <section className="card">
-        <h2>1. Method &amp; theme</h2>
-        <label className="field-label">
-          Derivation method
-          <select value={method} onChange={(e) => setMethod(e.target.value as DerivationMethod)}>
-            {CREATABLE_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {METHOD_LABELS[m]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field-label">
-          Theme name
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="field-label">
-          Description
-          <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </label>
-
-        {method === "industry_anchored" && (
-          <label className="checkbox-label">
-            <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
-            Anchor against the bundled sample input-output industry list
-          </label>
-        )}
-
-        {method === "news_transcript_mining" && (
-          <>
-            <UniversePicker onResolved={(path) => setUniversePath(path)} />
-            <label className="checkbox-label">
-              <input type="checkbox" checked={mineNews} onChange={(e) => setMineNews(e.target.checked)} />
-              Also search news for activity mentions (in addition to any selected company universe)
-            </label>
-          </>
-        )}
-
-        <button onClick={draftTaxonomy} disabled={busy || !name}>
-          Draft &amp; save taxonomy
-        </button>
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </section>
-
-      {draft && (
-        <section className="card">
-          <h2>2. Review &amp; adjust the drafted taxonomy</h2>
-          <p className="muted">
-            {draft.name} v{draft.version} — {draft.source_notes}
-          </p>
-          <ActivityEditorTable activities={draftActivities} onChange={setDraftActivities} />
-          <button onClick={saveDraftEdits} disabled={busy}>
-            Save adjustments as new version
-          </button>
-        </section>
-      )}
-    </>
   );
 }
 

@@ -61,7 +61,7 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
 
 def test_taxonomy_panel_on_every_sub_tab(page):  # noqa: F811  AC-82
     _open(page, "/#/taxonomy/library")
-    for name in ["Library", "New taxonomy", "Compare & merge", "Universe builder", "ETF holdings overlap"]:
+    for name in ["Library", "Compare & merge", "Universe builder", "ETF holdings overlap"]:
         page.get_by_role("button", name=name).click()
         panel = _open_panel(page)
         assert panel.count() == 1 and panel.get_by_label("Question").count() == 1, name

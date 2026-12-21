@@ -67,19 +67,19 @@ def test_breadth_is_zero_for_empty_universe():
 
 # --- compute_persistence ---
 
-def test_persistence_is_zero_with_no_matching_event(tmp_path):
-    store = TopicStateStore(tmp_path / "topics")
+def test_persistence_is_zero_with_no_matching_event(tmp_path, pg):
+    store = TopicStateStore(pg)
     assert compute_persistence("c1", "2026-W02", [], store) == 0
 
 
-def test_persistence_is_zero_for_a_birth(tmp_path):
-    store = TopicStateStore(tmp_path / "topics")
+def test_persistence_is_zero_for_a_birth(tmp_path, pg):
+    store = TopicStateStore(pg)
     events = [LineageEvent(cluster_id="c1", period="2026-W02", transition=LineageTransition.BIRTH)]
     assert compute_persistence("c1", "2026-W02", events, store) == 0
 
 
-def test_persistence_walks_an_unbroken_growth_chain_across_periods(tmp_path):
-    store = TopicStateStore(tmp_path / "topics")
+def test_persistence_walks_an_unbroken_growth_chain_across_periods(tmp_path, pg):
+    store = TopicStateStore(pg)
     # Two saved historical periods, each a GROWTH link back one further.
     store.save_lineage_events("2026-W01", [LineageEvent(cluster_id="c_w1", period="2026-W01", transition=LineageTransition.BIRTH)])
     store.save_period("2026-W01", [_cluster("c_w1", "2026-W01")])
@@ -98,8 +98,8 @@ def test_persistence_walks_an_unbroken_growth_chain_across_periods(tmp_path):
     assert persistence == 2  # c_w3 <- c_w2 (growth), c_w2 <- c_w1 (growth), c_w1 is a BIRTH (chain stops)
 
 
-def test_persistence_stops_at_a_split_or_merge(tmp_path):
-    store = TopicStateStore(tmp_path / "topics")
+def test_persistence_stops_at_a_split_or_merge(tmp_path, pg):
+    store = TopicStateStore(pg)
     store.save_lineage_events(
         "2026-W01", [LineageEvent(cluster_id="c_w1", period="2026-W01", transition=LineageTransition.MERGE, prior_cluster_ids=["x", "y"])]
     )
@@ -162,8 +162,8 @@ def test_contradiction_is_share_of_non_none_types():
 
 # --- score_clusters (integration) ---
 
-def test_score_clusters_populates_all_six_fields_on_a_first_ever_scan(tmp_path):
-    store = TopicStateStore(tmp_path / "topics")
+def test_score_clusters_populates_all_six_fields_on_a_first_ever_scan(tmp_path, pg):
+    store = TopicStateStore(pg)
     tags_by_id = {
         "tag1": _tag("tag1", materiality=MaterialityCategory.REVENUE),
         "tag2": _tag("tag2", contradiction=ContradictionType.CANCELLATION),

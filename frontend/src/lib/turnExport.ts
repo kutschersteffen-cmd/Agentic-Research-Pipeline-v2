@@ -2,8 +2,9 @@
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
  * - Print / Save-as-PDF executive brief window
  * - Native Word (.docx) download via POST /api/agent/turns/export-docx
+ * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
-import { downloadFile } from "../api/client";
+import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
 
@@ -33,15 +34,25 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const VOTE_COLUMNS = ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"];
+
+/** The first `max` columns of a result table. A stored turn comes back from JSONB with its keys reordered, so a vote
+ * row (spec ask-voting-answers AC-40) leads with its columns by name: when, who, what, how we voted. */
+export function tableColumns(rows: Row[], max: number): string[] {
+  const keys = Object.keys(rows[0]);
+  const lead = VOTE_COLUMNS.every((c) => c in rows[0]) ? VOTE_COLUMNS : [];
+  return [...lead, ...keys.filter((k) => !lead.includes(k))].slice(0, max);
+}
+
 function extractTable(result: unknown): { columns: string[]; rows: Row[] } | null {
   if (isRowList(result) && result.length > 0) {
-    return { columns: Object.keys(result[0]).slice(0, MAX_EXPORT_COLS), rows: result };
+    return { columns: tableColumns(result, MAX_EXPORT_COLS), rows: result };
   }
   if (isRow(result)) {
     const key = Object.keys(result).find((k) => isRowList(result[k]) && (result[k] as Row[]).length > 0);
     if (key) {
       const rows = result[key] as Row[];
-      return { columns: Object.keys(rows[0]).slice(0, MAX_EXPORT_COLS), rows };
+      return { columns: tableColumns(rows, MAX_EXPORT_COLS), rows };
     }
   }
   return null;
@@ -200,9 +211,9 @@ export function printTurnBrief(turn: AgentTurn): boolean {
   return true;
 }
 
-/** Download a native formatted Word (.docx) executive brief from the backend. */
-export async function downloadTurnDocx(turn: AgentTurn): Promise<void> {
-  await downloadFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, {
+/** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
+async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
     skill: turn.skill ?? null,
@@ -212,4 +223,15 @@ export async function downloadTurnDocx(turn: AgentTurn): Promise<void> {
     narrative_unverified: turn.narrative_unverified ?? [],
     result: turn.result ?? null,
   });
+  saveBlob(blob, name);
 }
+
+/** Download a native formatted Word (.docx) executive brief from the backend. */
+export const downloadTurnDocx = (turn: AgentTurn) =>
+  saveTurnFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, turn);
+
+export type TurnFileFormat = "pptx" | "xlsx" | "pdf";
+
+/** Download the answer as PowerPoint, Excel or PDF from the backend (spec answer-export). */
+export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-answer-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);

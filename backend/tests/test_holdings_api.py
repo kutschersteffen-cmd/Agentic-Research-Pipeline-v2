@@ -29,7 +29,7 @@ HEADER = "ISIN,LEI,Name,Weight (%),Market value,Currency\n"
 
 @pytest.fixture
 def env(tmp_path, pg):
-    store, rs, idmap = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(tmp_path / "id.jsonl")
+    store, rs, idmap = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
     store.save_holder(HolderConfig(holder_id="P1", kind="portfolio", source="api"))
     yield store, rs, idmap
     for dep in (get_portfolio_store, get_run_store, settings_dep, current_user):

@@ -177,10 +177,10 @@ function menuItem(name: string | RegExp) {
 }
 const pick = (name: string | RegExp) => fireEvent.click(menuItem(name));
 
-function renderWorkbench() {
+function renderWorkbench(entry = "/rdLab") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={["/rdLab"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={qc}>
         <PanelHost>
           <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
@@ -321,15 +321,16 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove H2 GW Backlog" }));
     fireEvent.click(screen.getByLabelText(/Carbon Intensity/));
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
-    expect(screen.getByText("Schema: Released")).toBeTruthy();
+    await waitFor(() => expect(mockPut).toHaveBeenCalled()); // the schema is released through the workspace save
+    expect(mockPut.mock.calls.at(-1)![1].body.schema_config.status).toBe("released");
 
     // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
     expect(await screen.findByText("Nel ASA")).toBeTruthy(); // the saved universe's issuer, from the API
     expect(screen.getByRole("button", { name: "In Scope" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Bulk Import" })).toBeNull(); // no route behind them yet
+    expect(screen.queryByRole("button", { name: "Crawl Missing Filings" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
     await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
@@ -371,7 +372,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
     expect(screen.getByRole("tabpanel", { name: "Done" })).toBeTruthy();
     expect(screen.getByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Advance Stage →" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
     // Review & Overrides: no sample queue, so nothing to approve
@@ -383,18 +384,49 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
-    // Role switch cycle + Publish Theme + Builder ← Back + Brand mark return to Overview
+    // No role switcher + Publish Theme + Builder ← Back + Brand mark return to Overview
     pick("Publish theme");
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Back" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    pick(/^Role: Analyst/);
-    expect(menuItem(/^Role:/).textContent).toContain("Approver");
+    if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Save / Publish" }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Role:/ })).toBeNull(); // the role comes from the signed-in user, not a switcher
     fireEvent.keyDown(document, { key: "Escape" });
     pick("Publish theme");
     fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("takes the screen and the step from the address (spec workbench-shell, AC-21, AC-22)", async () => {
+    renderWorkbench("/rdLab/builder/2");
+    expect(await screen.findByRole("heading", { name: "2. ThemeGraph", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    expect(await screen.findByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/research/4");
+    expect(await screen.findByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/review");
+    expect(await screen.findByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
+  });
+
+  it("the command palette goes to a screen and a step by their addresses (AC-21)", async () => {
+    renderWorkbench();
+    const go = async (command: string, heading: RegExp | string) => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Jump to/ }));
+      fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: command } });
+      fireEvent.click(screen.getByRole("button", { name: command }));
+      expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
+    };
+    await go("Builder Step 3: Issuer Scope & Filings", "3. Issuer Scope & Filings");
+    await go("Builder Step 4: Analytics & Ratify", "4. Analytics & Ratify");
+    await go("Research Step 1: Select Questions", "1. Select Questions");
+    await go("Research Step 4: Findings & Evidence", "4. Findings & Evidence");
+    await go("Operations: Glasbox Batch", "Glasbox Batch");
+    await go("Operations: Review & Overrides", "Review & Overrides");
+    await go("Go to Themes & Radar", "Themes & Radar");
+  });
 
   it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
     renderWorkbench();
@@ -420,7 +452,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
     pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
-    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
+    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("released"); // stored lower case
   });
 
   it("keeps Save Draft off until the workspace has loaded", async () => {
@@ -444,7 +476,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
     pick("Save draft");
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Save failed: version conflict"));
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
   });
 
@@ -454,13 +486,13 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not reach discovery service"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Discovery failed: gateway down"));
     fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
     fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run not started: no workers"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run start failed: no workers"));
     expect(screen.queryByLabelText("Live backend run status")).toBeNull();
   });
 

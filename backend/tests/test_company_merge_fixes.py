@@ -123,7 +123,7 @@ def _text_id_fixture(db, a, b):
     other = str(uuid.uuid4())
     _sql(db, "INSERT INTO portfolio_events (stream, company_id, payload) VALUES ('news', :c, '{}'), ('news', :o, '{}')", c=str(b), o=other)
     _sql(db, "INSERT INTO portfolio_observations (company_id, field_id, observed_at, source, payload) "
-             "VALUES (:c, 'f', 't', 's', '{}')", c=str(b))
+             "VALUES (:c, 'f', '2026-12-01T00:00:00Z', 's', '{}')", c=str(b))
     _sql(db, "INSERT INTO ontology_action_logs (action_id, action_kind, status, target_entity_kind, target_entity_id, rationale, "
              "proposed_by, proposed_at, company_id) VALUES ('a1', 'k', 's', 'e', 'i', 'r', 'p', now(), :c)", c=str(b))
     _sql(db, "INSERT INTO desk_chats (id, owner_id, title) VALUES (1, 'o', 't')")

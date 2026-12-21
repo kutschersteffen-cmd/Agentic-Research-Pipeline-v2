@@ -30,7 +30,7 @@
 @media (max-width: 1080px) { .desk-page .desk-chats { order: 2; max-height: 260px; overflow-y: auto; } }
 
 /* The ask card: Orb stage, ask box, "Try" chips, scope and mode */
-.desk-page .orb-chat { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); overflow: hidden; }
+.desk-page .orb-chat { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: 10px; overflow: hidden; }
 .desk-page .orb-chat-stage { height: 168px; background: var(--arp-wash); border-bottom: 1px solid var(--arp-line); border-radius: 0; }
 .desk-page .hub-ask-cap, .desk-page .orb-chat-phase { font-family: var(--font-display); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--arp-ink3); }
 .desk-page .orb-chat-phase { color: var(--arp-ink2); }

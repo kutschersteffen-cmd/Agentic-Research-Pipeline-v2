@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { components } from "../../api/schema.gen";
 import { PreFlightCheck } from "../PreFlightCheck";
 import { GovernanceControls } from "../GovernanceControls";
+import { ThemeLabFilingCell } from "./ThemeLabFilingCell";
 import { ThemeLabValueChainSvg } from "./ThemeLabValueChainSvg";
 import { ThemeLabSchemaPanel } from "./ThemeLabSchemaPanel";
 import {
@@ -22,6 +23,9 @@ import {
 } from "./themeLabModel";
 import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
+
+/** Step 3 looks up the stored filings of the first rows only: each lookup reads the whole document registry. */
+const FILING_LOOKUPS = 50;
 
 type UniverseSourceOption = { source_id: string; name: string; company_count: number };
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
@@ -88,10 +92,14 @@ export interface ThemeLabBuilderStepsProps {
   onRemoveCustomKpi: (id: string) => void;
   onToggleAddonPreset: (presetId: string) => void;
   onReleaseSchema: () => void;
+  /** A save is running or the workspace has not loaded: Release Schema waits, so one click sends one PUT. */
+  releaseBusy: boolean;
   // Step 3 & 4
   scope: ThemeScope;
   exposure: ThemeExposure;
   exposureRows: ExposureRow[];
+  /** Opens the audit tab with the override form for one Step 4 row. */
+  onOverrideRow: (row: ExposureRow) => void;
   onToggleScopeOverride: (issuerId: string, currentlyIn: boolean) => void;
   onLaunchBatch: (mode: "delta" | "full") => void;
   launchingBatch: boolean;
@@ -160,9 +168,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onRemoveCustomKpi,
     onToggleAddonPreset,
     onReleaseSchema,
+    releaseBusy,
     scope,
     exposure,
     exposureRows,
+    onOverrideRow,
     onToggleScopeOverride,
     onLaunchBatch,
     launchingBatch,
@@ -830,7 +840,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               ) : (
                 <>
                   {schemaConfig.status !== "Released" && (
-                    <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly || releaseBusy} onClick={onReleaseSchema}>
                       Release Schema
                     </button>
                   )}
@@ -936,12 +946,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Crawl Missing Filings
-            </button>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Bulk Import
-            </button>
             <button
               type="button"
               className="tl-pd-btn pri"
@@ -1001,7 +1005,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </tr>
           </thead>
           <tbody>
-            {scope.rows.map((co) => {
+            {scope.rows.map((co, index) => {
               const isIn = scope.inScopeIds.has(co.id);
               return (
                 <tr key={co.id} data-company-id={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
@@ -1027,14 +1031,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="tl-pd-btn"
-                      disabled
-                      title="Not connected yet: this only changed the screen and was never saved."
-                    >
-                      + Attach PDF
-                    </button>
+                    <ThemeLabFilingCell companyId={co.id} name={co.name} readOnly={readOnly} lookUp={index < FILING_LOOKUPS} />
                   </td>
                 </tr>
               );
@@ -1142,7 +1139,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   </td>
                   <td>
-                    <span className="tl-pd-pill">{co.bucket ?? "—"}</span>
+                    <span className="tl-pd-pill">{co.bucket ? `${co.bucket}${co.overridden ? " (overridden)" : ""}` : "—"}</span>
                   </td>
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
@@ -1159,8 +1156,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                       <button
                         type="button"
                         className="tl-pd-btn"
-                        disabled
-                        title="Not connected yet: this only changed the screen and was never saved."
+                        disabled={readOnly || !co.bucket}
+                        title={co.bucket ? undefined : "No run has assessed this issuer yet."}
+                        onClick={() => onOverrideRow(co)}
                       >
                         Override
                       </button>
@@ -1196,6 +1194,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
 
       {activeTheme && workspace && (
         <GovernanceControls
+          key={workspace.version}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}

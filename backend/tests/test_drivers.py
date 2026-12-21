@@ -36,7 +36,7 @@ USERS["analyst2"] = Principal(user_id="u_analyst2", name="a2", role="analyst")
 def world(pg, tmp_path):
     from datetime import UTC, datetime
 
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     tid = store.create("T", ThemeDefinition(name="T", description="d", activities=[]), DerivationMethod.MANUAL).taxonomy_id
     now = datetime(2026, 12, 1, tzinfo=UTC)
     with transaction() as s:

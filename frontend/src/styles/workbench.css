@@ -39,7 +39,6 @@
 .wb-rail .wb-drawing .ws-drawing path.ws-detail { stroke: var(--arp-ink3); }
 .wb-rail .wb-drawing .ws-drawing path.ws-extra { fill: none; stroke: var(--arp-amber); filter: none; }
 .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-face, .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-run) 30%, transparent); stroke: var(--arp-run); }
-.wb-rail a[aria-current="page"] .wb-ws-icon .wb-ws-hot { stroke: var(--arp-run); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
 .wb-rail-end { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--arp-line); }
 .wb-rail button[aria-expanded="true"] { color: var(--arp-ink); }
@@ -48,7 +47,7 @@
 .wb-rail[data-compact="true"] .wb-nav-scroll { align-items: center; width: 100%; }
 .wb-rail[data-compact="true"] .wb-rail-end { align-items: center; width: 100%; border-top: 0; }
 .wb-rail[data-compact="true"] a:not(.wb-logo), .wb-rail[data-compact="true"] button:not(.wb-collapse) { justify-content: center; width: 40px; height: 36px; padding: 0; }
-.wb-rail[data-compact="true"] .wb-label { display: none; }
+.wb-rail[data-compact="true"] .wb-label, .wb-rail[data-compact="true"] .arp-lockup-text { display: none; }
 .wb-rail[data-compact="true"] .wb-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
 .wb-rail[data-compact="true"] hr { width: 24px; }
 .wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }

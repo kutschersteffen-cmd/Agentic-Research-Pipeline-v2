@@ -15,7 +15,7 @@ function Paper({ c }: { c: NonNullable<CompanyResult["indicators"][string]["cita
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar"><span className="rv-source-doc">{c.title ?? c.doc_id ?? "Document"}</span><span>p. {c.page ?? "—"}</span></div>
-      <div className="rv-page"><p><mark className="rv-mark">{c.quote}</mark></p></div>
+      <div className="rv-page" data-box="paper"><p><mark className="rv-mark">{c.quote}</mark></p></div>
     </section>
   );
 }

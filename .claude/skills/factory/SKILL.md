@@ -98,7 +98,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    the decisions the owner has to make. Open a `risk:low` PR with only the spec file; its description has an `Intake:` section with
    the intake scope, risk and size you were given."*
    Tell the owner to open that session to answer its questions and approve the spec there; that tap
-   also merges the spec PR once its checks are green (`.claude/CLAUDE.md`, button mode).
+   also merges the spec PR once its checks are green (`docs/agents/merging.md`, Spec PR).
 1b. **Prototype**, only if the spec has journey rows, started together with stages 2 and 3 once the spec
    merges: *"Build a throwaway prototype of spec `<slug>`: only what its journey rows walk through, the
    quickest code that makes them work in the running app. Push it to your session's branch; never open a
@@ -112,10 +112,10 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    once the feature's last slice merges.
 2. **Hidden tests** (skip if the spec has no `holdout` rows): *"Attach `kutschersteffen-cmd/holdout`
    with add_repo, then follow the test-writer skill for spec `<slug>`."* This is the only session that
-   may attach `holdout`. It merges its holdout PR itself (`.claude/CLAUDE.md`, Holdout PR).
+   may attach `holdout`. It merges its holdout PR itself (`docs/agents/merging.md`, Holdout PR).
 3. **Implement:** *"Implement spec `<slug>` (`docs/superpowers/specs/<file>`). Follow the steward
-   skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `.claude/CLAUDE.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); for new UI or a reshaped screen also `/frontend-design` (the spec and the existing design win); the diff must pass its review question: would a new developer understand it in 5 minutes? For each state-rule row, add the rule to its workflow's model in `backend/tests/state_models/` (its own inline `assert` with the rule id), plant the bug it catches in `scripts/state_model_mutants.py` and run `--only <id>` until it prints `caught`; update the model's `COVERS` and `SYNC`. For each journey row, write its browser test in `backend/tests/e2e/` first and see it fail. Before you open the PR, run `/simplify` on your own diff and apply what it finds, then walk the paths you changed with the `verify` skill and put a `Verified:` line in the PR description (steward)."*
-   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. The hidden tests may still be in the making: a red or empty `Holdout acceptance` that was not relayed to you is not yours to fix. Push once per round: collect every red check, review finding and evaluator fail you have, fix them together, run the checks `.claude/CLAUDE.md` lists plus the diff-coverage command in the steward skill, then push. Don't push while CI runs on your head unless a check there is already red, and merge `origin/main` in only on a conflict or when the dispatcher asks."*
+   skill; the risk label is at least `risk:<intake risk>`; put `Spec: <slug>` in the PR description. Keep to the v2 architecture rules in `AGENTS.md` (run `python3 .github/scripts/arch_guard.py --strict`; one Alembic head). Never attach the holdout repo. Before you write code, read `docs/CODE_STYLE.md` and load the ponytail skill (`/ponytail`); for new UI or a reshaped screen also `/frontend-design` (the spec and the existing design win); the diff must pass its review question: would a new developer understand it in 5 minutes? For each state-rule row, add the rule to its workflow's model in `backend/tests/state_models/` (its own inline `assert` with the rule id), plant the bug it catches in `scripts/state_model_mutants.py` and run `--only <id>` until it prints `caught`; update the model's `COVERS` and `SYNC`. For each journey row, write its browser test in `backend/tests/e2e/` first and see it fail. Before you open the PR, run `/simplify` on your own diff and apply what it finds, then walk the paths you changed with the `verify` skill and put a `Verified:` line in the PR description (steward)."*
+   It also says: *"The dispatcher relays red checks to you; keep one `send_later` check-in as a safety net. The hidden tests may still be in the making: a red or empty `Holdout acceptance` that was not relayed to you is not yours to fix. Push once per round: collect every red check, review finding and evaluator fail you have, fix them together, run the checks `AGENTS.md` lists plus the diff-coverage command in the steward skill, then push. Don't push while CI runs on your head unless a check there is already red, and merge `origin/main` in only on a conflict or when the dispatcher asks."*
 4. **Review and evaluator**, two sessions started together once the implementing PR's CI is green. Neither pushes to the PR: findings go into their comments, and the builder fixes them in one push:
    - **Review:** *"Review PR #<n> against spec `<slug>`. You did not write it. Read `docs/CODE_STYLE.md`
      first. Skip style: formatting, naming and comment wording are findings only when they hide a bug; the
@@ -145,7 +145,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
      with `/security-review` in place of `/code-review` and `/ponytail:ponytail-review`, same `Proof:`
      and verifier rules, comment headed `Security review (factory)`.
    - **UI review**, only if the PR touches `frontend/src/**`: *"UI review of PR #<n>. You did not write
-     it. Start the app (`.claude/CLAUDE.md`, Browser flow), screenshot each changed page with
+     it. Start the app (`docs/agents/checks.md`, Browser flow), screenshot each changed page with
      Playwright, run `/impeccable:impeccable audit`, then the `web-design-guidelines` and
      `react-best-practices` skills on the changed files under `frontend/src/`. Post one comment headed
      `UI review (factory)`: accessibility failures, broken layout and the blocking cases those two skills
@@ -184,7 +184,7 @@ session `<dispatcher id>` with `send_message`: `<slug> <stage>: <PR url | blocke
    or a PR a gate excludes: tell the owner the PR is ready (link, open findings, matrix verdict and its head); the owner merges
    it on GitHub.
 6. **Regression:** *"Attach `kutschersteffen-cmd/holdout` with add_repo and do the test-writer skill's
-   'After the implementing PR merges' step for `<slug>`."* It merges that holdout PR itself (`.claude/CLAUDE.md`, Holdout PR).
+   'After the implementing PR merges' step for `<slug>`."* It merges that holdout PR itself (`docs/agents/merging.md`, Holdout PR).
 
 ## Waiting
 

@@ -14,6 +14,8 @@ export interface ProposalDGraphNode {
   role?: string | null;
   node_type?: string | null;
   status?: string | null;
+  /** False when no source of the node carries a quote; the server refuses to approve such a node. */
+  hasQuote?: boolean;
   bom_lines?: ProposalDBomLine[];
 }
 
@@ -126,6 +128,8 @@ export interface ExposureRow {
   revenueLabel: string;
   confidenceLabel: string;
   rationale: string;
+  /** True when an audited override in the workspace changed `bucket`. */
+  overridden?: boolean;
 }
 
 export interface ReviewQueueItem {
@@ -137,8 +141,11 @@ export interface ReviewQueueItem {
   confidence: number;
   sourceDoc: string;
   passage: string;
-  status: "Pending" | "Approved" | "Overridden" | "Rejected";
+  status: "Pending" | "Approved" | "Overridden" | "Rejected" | "Escalated";
+  /** The stored decision (`approve`, `edit`, `reject`, `escalate`), the comment and who decided; only on decided items. */
+  decision?: string;
   rationale?: string;
+  decidedBy?: string;
 }
 
 export interface AuditTrailEntry {
@@ -220,15 +227,6 @@ export const ADDON_PRESETS: Array<{ id: string; name: string; fieldCount: number
   { id: "carbon_s123", name: "Carbon Intensity (Scope 1, 2 & 3)", fieldCount: 4, note: "GHG intensity and avoided-emissions attribution." },
   { id: "supply_conc", name: "Supply Chain Geographic Concentration", fieldCount: 4, note: "Facility country exposure and trade-tariff sensitivity." },
 ];
-
-export const GLASBOX_STAGES = [
-  { id: 1, label: "Queued", detail: "Scope locked & deduplicated" },
-  { id: 2, label: "Fetch", detail: "10-K / URD / PDF retrieval" },
-  { id: 3, label: "Parse", detail: "Table-aware chunking" },
-  { id: 4, label: "Role-NLI", detail: "Producer vs. Customer filter" },
-  { id: 5, label: "Extract", detail: "Schema KPI & BoM extraction" },
-  { id: 6, label: "Verify", detail: "Cross-model citation check" },
-] as const;
 
 export interface CascadeStepResult {
   id: string;

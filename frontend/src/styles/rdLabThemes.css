@@ -35,7 +35,7 @@
 @media (max-width: 560px) { .scr-page.rdl-themes .themes-ask { flex-wrap: wrap; } .scr-page.rdl-themes .themes-ask input { flex: 1 1 100%; } }
 
 /* New theme: title and fields on one row, wrapping on a narrow screen */
-.scr-page.rdl-themes form.card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 12px; padding: 12px 16px; }
+.scr-page.rdl-themes form.card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 12px; padding-block: 12px; }
 .scr-page.rdl-themes form.card > h2 { flex: none; margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--arp-ink); }
 .scr-page.rdl-themes form.card .inline-fields { flex: 1 1 28rem; gap: 8px 12px; margin: 0; }
 .scr-page.rdl-themes form.card .inline-fields > label { flex: none; margin: 0; font-size: 14px; color: var(--arp-ink2); }
@@ -46,7 +46,6 @@
 .scr-page.rdl-themes > label input { margin: 0; accent-color: var(--arp-teal); }
 .scr-page.rdl-themes .error-text { margin: 0 0 12px; color: var(--arp-red); font-size: 14px; }
 
-.scr-page.rdl-themes .table-wrap { padding: 0 16px; }
 .scr-page.rdl-themes .data-table { width: 100%; font-size: 14px; }
 .scr-page.rdl-themes .data-table :is(th, td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: middle; }
 .scr-page.rdl-themes .data-table tbody td { color: var(--arp-ink); }
@@ -111,7 +110,7 @@
 .scr-page.rdl-research > .help-text { margin-bottom: 16px; }
 .scr-page.rdl-research > button { margin: 0 0 16px; }
 .scr-page.rdl-research > .error-text, .scr-page.rdl-research > .muted[role="status"] { margin: 0 0 12px; font-size: 14px; }
-.scr-page.rdl-research .card { display: block; margin: 0 0 16px; padding: 16px; }
+.scr-page.rdl-research .card { display: block; margin: 0 0 16px; padding-block: 16px; }
 .scr-page.rdl-research .card > :is(.muted, .error-text) { margin: 8px 0 0; font-size: 14px; }
 .scr-page.rdl-research .card > h2 + :is(.muted, .error-text) { margin-top: 4px; }
 .scr-page.rdl-research .card > .table-wrap, .scr-page.rdl-research details.card > .table-wrap { margin: 12px 0; }
@@ -150,13 +149,13 @@
 .scr-page.rdl-research article p { margin: 0; max-width: 80ch; font-size: 14px; line-height: 1.55; color: var(--arp-ink2); }
 .scr-page.rdl-research .citation-marker { display: inline; height: auto; min-height: 0; padding: 0 0 0 4px; border: 0; background: none; color: var(--arp-teal); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 1; vertical-align: baseline; position: relative; top: -0.4em; cursor: pointer; }
 .scr-page.rdl-research .citation-marker:hover:not(:disabled) { background: none; text-decoration: underline; }
-.scr-page.rdl-research blockquote.card { margin: 8px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--arp-band); box-shadow: none; }
+.scr-page.rdl-research blockquote.card { margin: 8px 0 0; padding-block: 10px; }
 .scr-page.rdl-research blockquote.card p { margin: 0; color: var(--arp-ink); }
 .scr-page.rdl-research blockquote.card p + p { margin-top: 4px; color: var(--arp-ink3); font-size: 13px; }
 .scr-page.rdl-research .muted { color: var(--arp-ink3); }
 
 /* ---------- Build a thematic universe ---------- */
-.scr-page.rdl-universe .universe-card { margin: 16px 0 0; padding: 16px 20px; }
+.scr-page.rdl-universe .universe-card { margin: 16px 0 0; }
 .scr-page.rdl-universe .universe-card h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
 .scr-page.rdl-universe .universe-card p { margin: 0 0 8px; font-size: 14px; color: var(--arp-ink2); }
 .scr-page.rdl-universe .universe-card a { font-size: 14px; }

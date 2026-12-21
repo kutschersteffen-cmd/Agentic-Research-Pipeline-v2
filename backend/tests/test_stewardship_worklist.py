@@ -54,7 +54,7 @@ def _part(row: dict, cid: str) -> dict:
 
 
 def _run(root: Path, *triggers: tuple[str, str, str]) -> None:
-    TriggerStore(root, dsn=get_settings().postgres_dsn).record_run(datetime.now(UTC).strftime("%Y-%m"), [
+    TriggerStore(get_settings().postgres_dsn).record_run(datetime.now(UTC).strftime("%Y-%m"), [
         {"issuer_id": i, "rule": rule, "type": "controversy", "theme": "climate", "severity": sev, "reason": "test"}
         for i, sev, rule in triggers
     ])  # fmt: skip
@@ -339,7 +339,7 @@ def test_2500_companies_build_in_under_a_second(tmp_path):
     issuers = [{"issuer_id": f"C{n}", "name": f"C{n}", "region": "EU", "sector": "Energy", "fields": {},
                 "holding": {"index_weight_pct": n / 1000, "aum_held_eur_m": n / 10, "change_pct": 0}} for n in range(2500)]  # fmt: skip
     _run(tmp_path, *((f"C{n}", ("high", "medium", "low")[n % 3], "r") for n in range(1000)))
-    assert len(TriggerStore(tmp_path, dsn=get_settings().postgres_dsn).list_triggers()) == 1000
+    assert len(TriggerStore(get_settings().postgres_dsn).list_triggers()) == 1000
     past = (date.today() - timedelta(days=5)).isoformat()
     records = [
         EngagementRecord(company_id=f"C{n}", name=f"C{n}", issues=[EngagementIssue(theme="t", commitments=[Commitment(text="x", target_date=past)])])
@@ -442,7 +442,7 @@ def test_programme_unknown_company_and_programme(client):
         assert r.status_code == 404, path
 
 
-def test_programme_suggestions(client, root):
+def test_programme_suggestions(client, root, pg):
     # AC-121, AC-122 (logic); the route returns [] when nothing matches
     from arp.stewardship.programmes import ProgrammeLog
 
@@ -453,7 +453,7 @@ def test_programme_suggestions(client, root):
                record("SYN09", "stalled", "climate_mitigation"), record("SYN10", "open", "natural_capital"),
                record("GONE", "open", "climate_mitigation")]  # fmt: skip
     names = {i: i for i in ("SYN07", "SYN08", "SYN09", "SYN10")}
-    log = ProgrammeLog(root)
+    log = ProgrammeLog(pg)
     got = log.suggestions("climate", names, records)
     assert [s["issuer_id"] for s in got] == ["SYN07", "SYN09"]
     assert got[0]["issues"] == [{"issue_id": records[0].issues[0].issue_id, "fir_theme": "climate_mitigation"}]

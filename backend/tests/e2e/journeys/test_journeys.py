@@ -9,10 +9,8 @@ import re
 import time
 from pathlib import Path
 
-import httpx
-
 from arp.config import Settings
-from tests.e2e.journeys.harness import API, HOLDINGS_TOKEN, RUN, TOKEN, api
+from tests.e2e.journeys.harness import HOLDINGS_TOKEN, RUN, api
 
 
 def _row(loc) -> str:
@@ -93,8 +91,10 @@ def test_glasbox(walk):
     @w.step("open Glasbox in-app from the run page", fresh=True)
     def _():
         w.go(f"#/argus/run/{RUN}")
-        link = page.locator('a[href^="#/argus/glasbox"]').first if w.phone else page.get_by_role("link", name=re.compile("Open Glasbox Pipeline")).first
-        link.click()
+        if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
+            page.get_by_role("button", name="Workspace pane").first.click()
+        # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
+        page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/glasbox/{RUN}"]').click()
         page.wait_for_timeout(3000)
         return page.url.split("#")[1]
 
@@ -257,7 +257,7 @@ def test_themelab(walk, tmp_path):
 
 
 def test_design_studio_whatif(walk):
-    """Try on a company -> What-If -> the report download has content; a custom indicator survives a reload (F4-08, F4-09)."""
+    """Try on a company -> What-If -> the report download has content (F4-08). Custom indicators were removed in H6 (OP-12), so there is no step for them."""
     w = walk("design-studio-whatif")
     page = w.page
 
@@ -268,6 +268,7 @@ def test_design_studio_whatif(walk):
 
     @w.step("try on a company")
     def _():
+        page.get_by_role("button", name="Open What-If").click()  # the What-If is a tab of the right pane
         select = page.locator("label", has_text="Try it on a company").locator("select")
         select.wait_for()
         select.select_option(index=1)
@@ -290,23 +291,6 @@ def test_design_studio_whatif(walk):
         size = Path(download.path()).stat().st_size
         assert size > 200, f"{download.suggested_filename} is {size} bytes"
         return f"{download.suggested_filename} {size} bytes"
-
-    @w.step("add a custom indicator in the Reference Library, reload", fresh=True)
-    def _():
-        w.go("#/transition/reference")
-        page.get_by_role("tab", name=re.compile("Indicator Bank")).first.click()
-        page.wait_for_timeout(1200)
-        controls = page.get_by_role("button", name=re.compile("custom|add indicator|new indicator", re.I)).count()
-        assert controls, "the Indicator Bank has no control to add a custom indicator"
-        # The control's form differs by build; the stored state is what matters: add through the API, reload, read back.
-        status = httpx.post(f"{API}/api/design-studio/reference-library/custom-indicators", headers={"Authorization": f"Bearer {TOKEN}"}, json={
-            "code": "J-1", "key": "journey_capex_share", "name": "Journey capex share", "type": "percentage", "unit": "%",
-            "passOp": ">=", "passValue": 30}).status_code
-        assert status < 300, f"POST custom-indicators answered {status}"
-        w.reload()
-        keys = [i["key"] for i in api("/api/design-studio/reference-library/custom-indicators").get("indicators", [])]
-        assert "journey_capex_share" in keys, f"not stored after the reload: {keys}"
-        return "stored"
 
     w.finish()
 
@@ -473,7 +457,9 @@ def _start_and_finish_run(w):
     @w.step("start the run from the panel")
     def _():
         if not page.locator("aside.ctx-panel").count():
-            page.get_by_role("button", name="Panel").first.click()
+            rail = page.get_by_role("button", name="Panel").first
+            # a phone's bar has no Panel button: the Check page's own button opens the settings panel
+            (rail if rail.is_visible() else page.get_by_role("button", name="Show the settings")).click()
         start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()

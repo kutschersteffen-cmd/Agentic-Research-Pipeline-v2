@@ -30,7 +30,7 @@ def env(monkeypatch, tmp_path, pg):
 
     monkeypatch.setattr(run, "fetch_source_pages", fake_pages)
     monkeypatch.setattr(run, "extract_source", fake_extract)
-    store, tax = RunStore(pg, tmp_path / "runs"), TaxonomyStore(tmp_path / "tax")
+    store, tax = RunStore(pg, tmp_path / "runs"), TaxonomyStore(pg)
     monkeypatch.setattr(cli, "_run_store", lambda: store)
     monkeypatch.setattr(cli, "_taxonomy_store", lambda: tax)
     monkeypatch.setattr(cli, "get_settings", lambda: _settings(tmp_path))

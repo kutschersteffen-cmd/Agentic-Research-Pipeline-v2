@@ -5,7 +5,7 @@ description: How an agent drives its own PR in this repo's software factory - ri
 
 Repo rules for an agent that opens or drives a PR. They sit on top of the session's own PR rules and
 never loosen them: no skipped tests, no history rewrites, and the agent never approves a PR and merges
-only as `.claude/CLAUDE.md` (button mode) allows: a spec PR the owner's spec approval covers or, in a
+only as `docs/agents/merging.md` ("Who merges which PR") allows: a spec PR the owner's spec approval covers or, in a
 test-writer session, its holdout PR. Code PRs are merged by the factory dispatcher or the owner, never by you.
 
 ## 0. Write for the reader
