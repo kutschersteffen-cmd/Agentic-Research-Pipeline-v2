@@ -459,7 +459,11 @@ async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, ques
         return outcome
     result = outcome["result"]
     payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    return {**outcome, **await vote_summary.write_summary(_summary_llm(llm, settings), question, payload)}
+    try:
+        client = _summary_llm(llm, settings)
+    except Exception:  # noqa: BLE001 - like a model error: the read's own answer stands, the turn stays done
+        return {**outcome, "narrative": None, "narrative_unverified": []}
+    return {**outcome, **await vote_summary.write_summary(client, question, payload)}
 
 
 def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:

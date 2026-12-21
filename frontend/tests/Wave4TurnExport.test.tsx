@@ -7,6 +7,7 @@ import {
   copyTurnToClipboard,
   downloadTurnDocx,
   printTurnBrief,
+  tableColumns,
 } from "../src/lib/turnExport";
 import { turn } from "./agentTurn";
 
@@ -101,5 +102,15 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     expect(screen.getByRole("button", { name: "Word (.docx)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Print / PDF" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Deck ↗" }).getAttribute("href")).toBe("#/agent?mode=presentation");
+  });
+});
+
+describe("export table columns", () => {
+  it("puts a vote row's named columns first and keeps other tables in key order", () => {
+    const vote = { vote: "FOR", item_id: "i", meeting_id: "m", issuer_name: "A", description: "d", meeting_date: "2025-01-01",
+      against_management: false, management_recommendation: "FOR" };
+    expect(tableColumns([vote], 7)).toEqual(
+      ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management", "item_id"]);
+    expect(tableColumns([{ b: 1, a: 2, c: 3 }], 2)).toEqual(["b", "a"]);
   });
 });

@@ -6092,6 +6092,10 @@
    },
    "VoteRow": {
     "properties": {
+     "meeting_id": {
+      "type": "string",
+      "title": "Meeting Id"
+     },
      "meeting_date": {
       "anyOf": [
        {
@@ -6102,59 +6106,6 @@
        }
       ],
       "title": "Meeting Date"
-     },
-     "issuer_name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Issuer Name"
-     },
-     "description": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Description"
-     },
-     "vote": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Vote"
-     },
-     "management_recommendation": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Management Recommendation"
-     },
-     "against_management": {
-      "type": "boolean",
-      "title": "Against Management",
-      "default": false
-     },
-     "meeting_id": {
-      "type": "string",
-      "title": "Meeting Id"
      },
      "meeting_type": {
       "anyOf": [
@@ -6189,6 +6140,17 @@
       ],
       "title": "Stw Company Id"
      },
+     "issuer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer Name"
+     },
      "item_id": {
       "type": "string",
       "title": "Item Id"
@@ -6203,6 +6165,17 @@
        }
       ],
       "title": "Item Number"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
      },
      "categories": {
       "items": {
@@ -6222,6 +6195,33 @@
        }
       ],
       "title": "Proponent"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     },
+     "against_management": {
+      "type": "boolean",
+      "title": "Against Management",
+      "default": false
      },
      "rationale": {
       "anyOf": [

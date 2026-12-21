@@ -353,21 +353,20 @@ class VoteSummary(BaseModel):
 
 
 class VoteRow(BaseModel):
-    # The answer's table shows the first six fields: when, who, what, how we voted, what management asked, against it
-    meeting_date: str | None = None
-    issuer_name: str | None = None
-    description: str | None = None
-    vote: str | None = None
-    management_recommendation: str | None = None
-    against_management: bool = False
     meeting_id: str
+    meeting_date: str | None = None
     meeting_type: str | None = None
     company_id: str | None = None
     stw_company_id: str | None = None
+    issuer_name: str | None = None
     item_id: str
     item_number: str | None = None
+    description: str | None = None
     categories: list[str] = []
     proponent: str | None = None
+    management_recommendation: str | None = None
+    vote: str | None = None
+    against_management: bool = False
     rationale: str | None = None
     policy_direction: str | None = None
     final_direction: str | None = None

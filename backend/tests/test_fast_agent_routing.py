@@ -76,12 +76,6 @@ def test_vote_summary_client_uses_the_turns_thinking_level_and_preserves_fakes(t
     assert _summary_llm(fake, _turn_settings(s, "high")) is fake
 
 
-def test_vote_rows_lead_with_the_columns_the_answer_table_shows() -> None:
-    # TurnCard shows a row's first six keys: a vote answer's table starts with when, who, what and how we voted
-    assert list(qe.VoteRow.model_fields)[:6] == [
-        "meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"]
-
-
 def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
     qe.clear_policy_cache()
     calls = {"policy": 0, "votes": 0, "stewardship": 0}
