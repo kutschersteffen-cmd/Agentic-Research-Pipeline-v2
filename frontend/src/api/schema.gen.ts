@@ -1012,6 +1012,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/review-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Review Rules */
+        put: operations["save_review_rules_api_argus_projects__project_id__review_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/schema/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Rules */
+        put: operations["save_rules_api_argus_projects__project_id__schema_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/runs": {
         parameters: {
             query?: never;
@@ -18888,6 +18922,21 @@ export interface components {
             value: unknown;
         };
         /**
+         * FieldChange
+         * @description What the rules save may change on one field. A key that is null keeps the field's value; the given keys of
+         *     `check_config` are merged over the stored ones, and a null inside it clears that key.
+         */
+        FieldChange: {
+            /** Auto Accept Min */
+            auto_accept_min?: number | null;
+            /** Check Config */
+            check_config?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rules */
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[] | null;
+        };
+        /**
          * FieldDataType
          * @enum {string}
          */
@@ -23652,6 +23701,33 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["ProgrammeSuggestion"][];
         };
+        /** Project */
+        Project: {
+            /** Document Kinds */
+            document_kinds?: components["schemas"]["DocType"][];
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Rev
+             * @description Rises by 1 whenever settings, schema_ref or review change.
+             * @default 1
+             */
+            rev: number;
+            review?: components["schemas"]["ReviewRules"];
+            /** @description The project's own schema and the version runs use. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
+            /** @description Deviations from the default profile. */
+            settings?: components["schemas"]["ProfileOverrides"];
+            /** @description What the schema was copied from. */
+            source_schema_ref?: components["schemas"]["SchemaRef"] | null;
+            /**
+             * Universe
+             * @description Registry company ids (companies.id).
+             */
+            universe?: string[];
+        };
         /** PromoteRequest */
         PromoteRequest: {
             /** Reason */
@@ -25895,6 +25971,19 @@ export interface components {
             /** Items */
             items: components["schemas"]["ReviewItem"][];
         };
+        /**
+         * ReviewRules
+         * @description Which auto-accepted values still go to a person: a share of them, and fields that are never auto-accepted.
+         */
+        ReviewRules: {
+            /** Always Review Fields */
+            always_review_fields?: string[];
+            /**
+             * Sample Pct
+             * @default 0
+             */
+            sample_pct: number;
+        };
         /** RfpAnswerIn */
         RfpAnswerIn: {
             /** Answer */
@@ -26356,6 +26445,13 @@ export interface components {
             helper_fields?: components["schemas"]["FieldDefinition"][];
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
+        };
+        /** RulesBody */
+        RulesBody: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldChange"];
+            };
         };
         /** RunCompanyProgress */
         RunCompanyProgress: {
@@ -33374,6 +33470,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileTest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_review_rules_api_argus_projects__project_id__review_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_rules_api_argus_projects__project_id__schema_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
                 };
             };
             /** @description Validation Error */
