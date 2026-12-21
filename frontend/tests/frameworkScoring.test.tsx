@@ -73,10 +73,18 @@ describe("Scoring screen", () => {
     expect(screen.getByRole("link", { name: "Component points: Scorecard Builder" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
   });
 
+  it("has no Rating Architecture heading and links to the framework's step 4 (AC-36)", async () => {
+    renderAt("/transition/scorecard?fw=fw_f2");
+    await screen.findByLabelText("Ambition weight");
+    expect(screen.queryByRole("heading", { name: /Rating Architecture/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Rating Architecture/ }).getAttribute("href")).toBe("#/transition/frameworks/fw_f2/4");
+  });
+
   it("tries the live scoring on a chosen company and stores nothing (AC-270)", async () => {
     renderAt("/transition/scorecard?fw=fw_f2");
+    fireEvent.click(await screen.findByRole("button", { name: "Open What-If" }));
     await screen.findByRole("option", { name: "F2 Alpha" });
-    fireEvent.change(screen.getByLabelText("Try it on a company"), { target: { value: "f2a" } });
+    fireEvent.change(await screen.findByLabelText("Try it on a company"), { target: { value: "f2a" } });
     const score = await screen.findByRole("list", { name: "Score" });
     expect(within(score).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Credibility 70.0", "Cap at 55: 70.0 → 55.0", "Final 55.0"]);
     expect(bodies.try).toEqual({ scoring: SCORING });

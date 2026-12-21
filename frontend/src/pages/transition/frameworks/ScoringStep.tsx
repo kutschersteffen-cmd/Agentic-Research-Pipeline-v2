@@ -6,7 +6,7 @@ import {
   ACTIONS, BARRIER_VALUES, COMPARATORS, FEASIBILITY, PILLARS, thenText, weightTotal, whenText,
   type Scoring, type ScoringRule,
 } from "../../../lib/frameworks";
-import { TryOnCompany } from "../TryOnCompany";
+import { WhatIfPane } from "../../../components/DsWhatIfPane";
 import { ListField, type StepProps } from "./ThemeStep";
 import { RatingArchitectHeader } from "./scoring/RatingArchitectHeader";
 import { RatingScaleEditor } from "./scoring/RatingScaleEditor";
@@ -188,15 +188,16 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
   );
 }
 
-/** Step 4: Rating Architect (architectures, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on. */
-export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { frameworkId?: string }) {
+/** Step 4: Rating Architect (architectures, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on (the What-If tab).
+ * `architecture` is false on the Scoring screen: the Rating Architecture is on the framework's step 4 only (spec workbench-shell 3.6). */
+export function ScoringStep({ fields, set, locked, frameworkId, architecture = true }: StepProps & { frameworkId?: string; architecture?: boolean }) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
   const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };
   const change = (scoring: Scoring) => set({ scoring });
   const isCanvas = (fields.scoring.architecture ?? "pillar") === "canvas";
   return (
     <div className="fw-scoring">
-      <RatingArchitectHeader scoring={fields.scoring} change={change} locked={locked} />
+      {architecture && <RatingArchitectHeader scoring={fields.scoring} change={change} locked={locked} />}
       {isCanvas ? (
         <Suspense fallback={<p className="muted">Loading Visual Rating Canvas…</p>}>
           <CanvasBuilder
@@ -210,7 +211,7 @@ export function ScoringStep({ fields, set, locked, frameworkId }: StepProps & { 
       )}
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
       <RatingScaleEditor scoring={fields.scoring} change={change} locked={locked} />
-      {frameworkId && !locked && <TryOnCompany frameworkId={frameworkId} scoring={fields.scoring} />}
+      {frameworkId && !locked && <WhatIfPane frameworkId={frameworkId} scoring={fields.scoring} />}
     </div>
   );
 }
