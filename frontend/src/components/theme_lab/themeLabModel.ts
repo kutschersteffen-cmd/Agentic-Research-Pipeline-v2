@@ -126,6 +126,8 @@ export interface ExposureRow {
   revenueLabel: string;
   confidenceLabel: string;
   rationale: string;
+  /** True when an audited override in the workspace changed `bucket`. */
+  overridden?: boolean;
 }
 
 export interface ReviewQueueItem {
@@ -137,8 +139,11 @@ export interface ReviewQueueItem {
   confidence: number;
   sourceDoc: string;
   passage: string;
-  status: "Pending" | "Approved" | "Overridden" | "Rejected";
+  status: "Pending" | "Approved" | "Overridden" | "Rejected" | "Escalated";
+  /** The stored decision (`approve`, `edit`, `reject`, `escalate`), the comment and who decided; only on decided items. */
+  decision?: string;
   rationale?: string;
+  decidedBy?: string;
 }
 
 export interface AuditTrailEntry {

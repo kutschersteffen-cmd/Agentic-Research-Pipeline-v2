@@ -88,3 +88,29 @@ export function cascadeRule(rule: StandardizedDataRule) {
     coverage_mode: "rev_capex_100" as const,
   };
 }
+
+/** One entry of the workspace's `override_log`. */
+export interface OverrideLogEntry {
+  override_id?: string;
+  company_id?: string;
+  activity_id?: string;
+  old_tier?: string;
+  new_tier?: string;
+  rationale?: string;
+  actor?: string;
+  at?: string;
+}
+
+const TIERS: readonly string[] = ["High", "Medium", "Low", "None"];
+
+/** The rows with the latest audited override of each company and activity applied to their bucket. */
+export function applyOverrides(rows: ExposureRow[], log: OverrideLogEntry[]): ExposureRow[] {
+  const latest = new Map<string, string>();
+  for (const e of log) {
+    if (e.company_id && e.activity_id && e.new_tier && TIERS.includes(e.new_tier)) latest.set(`${e.company_id}:${e.activity_id}`, e.new_tier);
+  }
+  return rows.map((r) => {
+    const tier = r.bucket ? latest.get(r.key) : undefined;
+    return tier ? { ...r, bucket: tier as ExposureBucket, overridden: true } : r;
+  });
+}

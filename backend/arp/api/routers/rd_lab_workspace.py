@@ -143,7 +143,7 @@ def prefilter_cascade_workspace(
 def override_workspace(
     taxonomy_id: str,
     body: OverrideRequest,
-    user: Principal = Depends(current_user),
+    user: Principal = Depends(require_role("analyst")),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> ThemeWorkspace:
     try:
