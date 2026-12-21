@@ -1959,3 +1959,16 @@ for _table in Base.metadata.tables.values():
         for _column in _table.columns:
             if not (_column.nullable or _column.primary_key or _column.server_default or _column.default or _column.computed):
                 _column.server_default = FetchedValue()
+
+
+# B4-07: a foreign key that starts no index is a sequential scan for a lookup by it, for a delete of the parent
+# row and for the company merge (which updates every company key). One revision creates them: 0037_fk_indexes.
+Index("ix_securities_company_id", SecurityModel.company_id)
+Index("ix_securities_company_uuid", SecurityModel.company_uuid)
+Index("ix_security_resolutions_company_uuid", SecurityResolutionModel.company_uuid)
+Index("ix_holdings_security_id", HoldingModel.security_id)
+Index("ix_holdings_company_id", HoldingModel.company_id)
+Index("ix_releases_company_id", ReleaseModel.company_id)
+Index("ix_fact_events_company_id", FactEventModel.company_id)
+Index("ix_stw_client_exceptions_company_uuid", StwClientExceptionModel.company_uuid)
+Index("ix_vote_decisions_company_uuid", VoteDecisionModel.company_uuid)
