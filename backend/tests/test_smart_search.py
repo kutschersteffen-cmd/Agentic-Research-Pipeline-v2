@@ -40,7 +40,7 @@ def test_the_model_only_picks_the_filter(fake_llm):
     assert not answer.resolvable and answer.rows == [] and answer.clarification_needed == "ask about issues"
 
 
-def test_route_answers_and_audits(tmp_path, fake_llm):
+def test_route_answers_and_audits(tmp_path, fake_llm, pg):
     from fastapi.testclient import TestClient
 
     from arp.api.auth import current_user
@@ -50,7 +50,7 @@ def test_route_answers_and_audits(tmp_path, fake_llm):
     from arp.storage.portfolio_store import PortfolioStore
     from tests.conftest import PRINCIPAL
 
-    settings = Settings(runs_dir=tmp_path / "runs", identifier_map_path=tmp_path / "idmap.jsonl", portfolios_dir=tmp_path / "pf")
+    settings = Settings(runs_dir=tmp_path / "runs", postgres_dsn=pg, portfolios_dir=tmp_path / "pf")
     app.dependency_overrides.update({
         settings_dep: lambda: settings, current_user: lambda: PRINCIPAL, get_portfolio_store: lambda: PortfolioStore(tmp_path / "pf"),
         get_llm_client: lambda: fake_llm({"SearchFilter": [SearchFilter(target="feeds", feed="news")]}),
