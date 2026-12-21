@@ -8,10 +8,10 @@ import re
 from arp.checks.numeric import NUMERIC_TYPES, parse_number
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import item_states
 from arp.schemas.review import results_field_key
-from arp.storage.run_store import RunStore
 
 NAMESPACE = "schema_reference_cases"
 MAX_RUNS = 50

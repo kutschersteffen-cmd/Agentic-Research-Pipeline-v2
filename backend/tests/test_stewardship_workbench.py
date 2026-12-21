@@ -9,10 +9,14 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from arp.api.deps import get_portfolio_store, get_stream_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
+from arp.db.engine import get_engine
+from arp.db.postgres_models import AppLogRowModel
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import CorrespondenceEntry, EngagementIssue, EngagementRecord
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution
@@ -214,7 +218,7 @@ def funds(client, pg):
         store.save_snapshot(pid, "2026-11-02", [Holding(holder_id=pid, security_id=s, as_of_date="2026-11-02", market_value_eur=v) for s, v in held])
     for fid, value in (("climate_evic_eur_m", 10000.0), ("norms_violation", True), ("coal_revenue_pct", 0.1)):  # read as of the snapshot
         store.append_observation(DataPointObservation(company_id="A", field_id=fid, field_name=fid, value=value, source="simulated", observed_at="2026-11-01"))
-    HouseUniverseSetting(settings.stewardship_streams_dir).set("portfolio", "tests")
+    HouseUniverseSetting(settings.postgres_dsn).set("portfolio", "tests")
     return store
 
 
@@ -263,20 +267,21 @@ def test_ownership_and_equity_in_build(tmp_path):
     funds = {"P": {"name": "P", "companies": {"C": [50e6, 30e6]}}}
     evic = {"C": {"climate_evic_eur_m": DataPointObservation(company_id="C", field_id="climate_evic_eur_m", field_name="e", value=10000.0, source="extracted")}}
     scope = {"key": "portfolio:P", "label": "P", "kind": "portfolio", "members": None, "portfolios": ["P"]}
-    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=funds)["rows"][0]
+    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=funds, dsn=get_settings().postgres_dsn)["rows"][0]
     assert (row["equity_held_eur_m"], row["aum_held_eur_m"]) == (30.0, 50.0)
     assert row["ownership_pct"] == {"value": 0.5, "simulated": False}
     # the share divides the unrounded value: EUR 1.04 m of 10,000 m is 0.0104 %, not 1.0 m's 0.0100 %
     small = {"P": {"name": "P", "companies": {"C": [1.04e6, 0.0]}}}
-    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=small)["rows"][0]
+    row = worklist.build(tmp_path, sample, [], observations=evic, today=date(2026, 11, 15), scope=scope, funds=small, dsn=get_settings().postgres_dsn)["rows"][0]
     assert (row["aum_held_eur_m"], row["ownership_pct"]["value"]) == (1.0, 0.0104)
 
 
-def test_selection_file_of_an_odd_group_id_stays_in_the_cycle(tmp_path):
-    log = worklist.SelectionLog(tmp_path)
+def test_selection_of_an_odd_group_id_stays_in_the_cycle(pg):
+    log = worklist.SelectionLog(pg)
     today = date(2026, 11, 15)
     log.change("2026-Q4", today, {"C": "C"}, ["C"], [], "u", 0, scope="group:../../x")
-    assert sorted(p.name for p in (tmp_path / "selection" / "2026-Q4").iterdir()) == ["group__..%2F..%2Fx.jsonl", "group__..%2F..%2Fx.jsonl.lock"]
+    with Session(get_engine(pg)) as s:
+        assert s.scalars(select(AppLogRowModel.scope).where(AppLogRowModel.log == "stewardship_selection")).all() == ["2026-Q4/group__..%2F..%2Fx"]
     assert list(log.all_rows("2026-Q4")) == ["group:../../x"]
 
 

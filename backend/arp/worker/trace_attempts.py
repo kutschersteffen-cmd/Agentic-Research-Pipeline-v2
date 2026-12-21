@@ -7,8 +7,8 @@ import asyncio
 import logging
 
 from arp.db import trace_store
+from arp.db.runs import RunStore
 from arp.job_runtime.jobs import job_alive
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

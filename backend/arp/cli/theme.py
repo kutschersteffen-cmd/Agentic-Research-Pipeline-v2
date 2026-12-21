@@ -13,6 +13,7 @@ from arp.cli._shared import _and_drain, _exit_if_failed, _run_store, _taxonomy_s
 from arp.company_graph import import_edges, parse_edge_csv
 from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.golden_set.exposure import ExposureSet, load_set
 from arp.ingestion.base import DocumentSource
@@ -36,7 +37,6 @@ from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, rel
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.thematic import MatchVerdict, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.universe import load_company_universe
 

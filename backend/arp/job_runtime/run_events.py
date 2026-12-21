@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 
-from arp.storage.run_store import RunStore
+from arp.db.runs import RunStore
 
 logger = logging.getLogger(__name__)
 _STREAM = "live_log"

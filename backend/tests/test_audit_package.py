@@ -61,7 +61,7 @@ def _seed(tmp_path) -> Seeded:
         s.add(m.RunCompany(run_id="run_a", company_id=cid, ordinal=0, ref={"company_id": "acme"}))
         s.add(m.Document(doc_id="doc_1", company_id=cid, doc_type="report", title="Annual report 2024", content_key=KEY,
                          storage_uri=f"file://{doc_file}", source_url="https://example.org/ar.pdf"))
-        s.add(DocumentSectionModel(section_id="sec", content_key=KEY, parser_version="p1", ordinal=0, heading="h",
+        s.add(DocumentSectionModel(section_id="sec", content_key=KEY, parser_version="p1", chunker_version="2", ordinal=0, heading="h",
                                    heading_path=[], role="body", level=1, kind="text", char_start=0, char_end=9,
                                    page_start=7, page_end=7))
         s.flush()

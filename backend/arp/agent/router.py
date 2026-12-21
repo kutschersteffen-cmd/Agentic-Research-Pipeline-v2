@@ -1,20 +1,28 @@
 """The agent turn router's shared parts (spec agent-turn-router): the routing model output, its prompts, the read
-dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (code,
-documents, plan, edit) live in `arp/api/routers/agent.py`."""
+dispatch over the capability catalog and the stored turns and threads. The routes that need the API's helpers (documents,
+edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_run.py`."""
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import and_, func, select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session, aliased
 
+from arp.agent.read_args import ReadArgError, names_line, resolve_read_args, similar_metrics_suffix
 from arp.agent.skills import ROUTE_ORDER, Skill
 from arp.core.auth import Principal
+from arp.db.agent_models import AgentThreadModel as Thread
+from arp.db.agent_models import AgentTurnModel as Turn
 from arp.db.companies import company_for
-from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.engine import get_engine
 from arp.db.session import transaction
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.platform.semantic.query_engine import (
@@ -41,10 +49,13 @@ You route one question about an investment research tool's data to one route. Yo
 
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
+In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
+
+write_summary: set it when the question asks for a summary, overview, executive summary, Zusammenfassung or briefing.
 
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
@@ -62,6 +73,19 @@ class TurnRouting(BaseModel):
     args: dict[str, Any] | None = None
     standalone_question: str
     reason: str
+    write_summary: bool = False
+
+
+def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None:
+    """The values of the enum an argument's schema is, or leads to through `anyOf` and `$ref`; `None` left out."""
+    if "$ref" in spec:
+        spec = defs.get(spec["$ref"].rsplit("/", 1)[-1], {})
+    if "enum" in spec:
+        return [v for v in spec["enum"] if v is not None]
+    for member in spec.get("anyOf", []):
+        if isinstance(member, dict) and (found := _enum_values(member, defs)) is not None:
+            return found
+    return None
 
 
 def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -73,8 +97,11 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
     for name, spec in props.items():
         if not isinstance(spec, dict):
             continue
+        enum = _enum_values(spec, schema.get("$defs", {}))
         if "enum" in spec:
             compact_props[name] = {"enum": spec["enum"]}
+        elif enum is not None:
+            compact_props[name] = {"enum": enum}
         elif "type" in spec:
             compact_props[name] = spec["type"]
         elif "anyOf" in spec:
@@ -107,14 +134,6 @@ _ENG_RE = re.compile(r"\b(engag(?:ed|ements?)|milestone|company\s+feedback|outre
 # On its own, "milestone" or "engaged" is ordinary English ("What milestone did Shell set?"); only these words alone mean StewardIQ engagements
 _ENG_ALONE_RE = re.compile(r"\b(engagements?|company\s+feedback|outreach|escalat)", re.IGNORECASE)
 _POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline)|dws\s+stewardship)\b", re.IGNORECASE)
-_VDS_ANALYTICAL_RE = re.compile(
-    r"(§\d|\b(big\s+tech|mag\s*7|european\s+banks|dax\s*40|energy\s+majors|repeat\s+offend|consecutive\s+year|"
-    r"remediat|years?\s+in\s+a\s+row|split[\s-]vot|vote\s+differently|legal\s+entit|dws\s+investment\s+s\.?a\.?|"
-    r"peer\s+(?:bench|group|median|perform)|worst\s+and\s+best|best\s+and\s+worst|emerging\s+(?:topic|theme)|"
-    r"regional\s+(?:diverg|compar|bench)|board\s+independence|say[\s-]on[\s-]pay|climate\s+transition|"
-    r"shareholder\s+proposal|esg\s+pillar|guideline|timeline|equity\s+position|proxydesk)\b)",
-    re.IGNORECASE,
-)
 
 
 def try_fast_route(
@@ -123,7 +142,8 @@ def try_fast_route(
     skill: Skill | None,
     history: list[str],
 ) -> TurnRouting | None:
-    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM)."""
+    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM). Vote
+    questions never take it: the model keeps their company, year and topic (spec ask-voting-answers)."""
     if history or context.get("document") is not None:
         return None
     clean_q = _FORMAT_SUFFIX_RE.sub("", question).strip()
@@ -139,7 +159,6 @@ def try_fast_route(
     has_vote = bool(_VOTE_RE.search(clean_q))
     has_eng = bool(_ENG_RE.search(clean_q))
     has_policy = bool(_POLICY_RE.search(clean_q))
-    has_vds_analytical = bool(_VDS_ANALYTICAL_RE.search(clean_q))
 
     portfolio_id = context.get("portfolio_id")
     base_scope: dict[str, Any] = {"portfolio_id": portfolio_id} if portfolio_id else {}
@@ -151,20 +170,6 @@ def try_fast_route(
             standalone_question=clean_q,
             reason="Fast-path deterministic route to FIR VOICE ledger (external-safe).",
         )
-    if ((has_policy and (has_vote or has_eng)) or (has_vote and has_eng)) and allowed("query_stewardship_brief"):
-        return TurnRouting(
-            route="read", capability="query_stewardship_brief",
-            args={**base_scope, "query": clean_q, "audience": "external"},
-            standalone_question=clean_q,
-            reason="Fast-path parallel composite stewardship brief (stance + votes + engagements).",
-        )
-    if has_vote and not has_eng and not has_policy and not has_vds_analytical and allowed("query_votes"):
-        return TurnRouting(
-            route="read", capability="query_votes",
-            args={**base_scope, "summary_only": True},
-            standalone_question=clean_q,
-            reason="Fast-path deterministic route to proxy voting summary.",
-        )
     if has_policy and not has_vote and not has_eng and allowed("query_stewardship_policy"):
         return TurnRouting(
             route="read", capability="query_stewardship_policy",
@@ -172,7 +177,8 @@ def try_fast_route(
             standalone_question=clean_q,
             reason="Fast-path deterministic route to stewardship policy & approved library.",
         )
-    if has_eng and _ENG_ALONE_RE.search(clean_q) and not has_vote and not has_policy and allowed("query_stewardship"):
+    if (has_eng and _ENG_ALONE_RE.search(clean_q) and not has_vote and not has_policy and context.get("company_id")
+            and allowed("query_stewardship")):
         return TurnRouting(
             route="read", capability="query_stewardship",
             args={**base_scope, "include_activities": True},
@@ -182,8 +188,10 @@ def try_fast_route(
     return None
 
 
-def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None) -> str:
-    parts = [f"Question: {question}", f"Context: {json.dumps(context)}"]
+def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None, *,
+                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = ()) -> str:
+    parts = [f"Today: {datetime.now(UTC).date().isoformat()}", f"Question: {question}", f"Context: {json.dumps(context)}",
+             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes)])]
     if earlier_summary:
         parts.append(f"Earlier thread summary:\n{earlier_summary}")
     parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
@@ -252,6 +260,10 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
     try:
+        args = resolve_read_args(cap.id, args, who)
+    except ReadArgError as exc:
+        return failed(str(exc))
+    try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
         first = exc.errors()[0]
@@ -259,65 +271,104 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         return {"status": "done", "result": cap.handler(req, who)}
     except READ_ERRORS as exc:
-        return failed(str(exc))
+        return failed(str(exc) + similar_metrics_suffix(str(exc)))
 
 
 class TurnStore:
-    """Turns by id and the ordered turn ids of each thread, in `app_documents` (spec agent-turn-router D6)."""
+    """Ask threads and their turns in `agent_threads` and `agent_turns` (spec run-inputs-in-postgres, slice 3): a turn
+    is one row, numbered within its thread from 0, so the 5 newest or the first one are a query, not a document load."""
 
     def __init__(self, dsn: str) -> None:
-        self._turns = JsonDocumentRepo(dsn, "agent_turn")
-        self._threads = JsonDocumentRepo(dsn, "agent_thread")
+        self.dsn = dsn
+
+    def _bodies(self, s: Session, thread_id: str, user_id: str, *, newest: int | None = None, skip_newest: int = 0) -> list[dict] | None:
+        """The thread's turn bodies, oldest first; None when `user_id` has no such thread."""
+        if s.scalar(select(Thread.asked_by).where(Thread.thread_id == thread_id)) != user_id:
+            return None
+        query = select(Turn.body).where(Turn.thread_id == thread_id)
+        if newest is not None:
+            return [dict(b) for b in reversed(s.scalars(query.order_by(Turn.seq.desc()).limit(newest)).all())]
+        found = [dict(b) for b in s.scalars(query.order_by(Turn.seq))]
+        return found[: max(0, len(found) - skip_newest)]
 
     def history(self, thread_id: str, user_id: str) -> list[str] | None:
         """The thread's last 5 turns as `Q: <question> -> <route>: <standalone question>`, oldest first; None when the
         user has no such thread."""
-        thread = self._threads.get(thread_id)
-        if thread is None or thread["asked_by"] != user_id:
-            return None
-        turns = [self._turns.get(i) for i in thread["turn_ids"][-HISTORY_TURNS:]]
-        return [f"Q: {t['question']} -> {t['route']}: {t['standalone_question']}" for t in turns]
+        with Session(get_engine(self.dsn)) as s:
+            turns = self._bodies(s, thread_id, user_id, newest=HISTORY_TURNS)
+        return None if turns is None else [f"Q: {t['question']} -> {t['route']}: {t['standalone_question']}" for t in turns]
 
     def earlier_summary(self, thread_id: str, user_id: str) -> str | None:
         """Compacted summary of turns older than `HISTORY_TURNS`, or None when the thread has <= 5 turns."""
-        thread = self._threads.get(thread_id)
-        if thread is None or thread["asked_by"] != user_id or len(thread["turn_ids"]) <= HISTORY_TURNS:
-            return None
-        earlier_ids = thread["turn_ids"][:-HISTORY_TURNS]
-        turns = self._load(earlier_ids)
-        return compact_earlier_turns(turns)
+        with Session(get_engine(self.dsn)) as s:
+            turns = self._bodies(s, thread_id, user_id, skip_newest=HISTORY_TURNS)
+        return compact_earlier_turns(turns) if turns else None
 
     def add(self, turn: dict, user_id: str, context: dict) -> None:
-        stored = {**turn, "asked_by": user_id, "context": context, "created_at": datetime.now(UTC).isoformat()}
-        self._turns.put(turn["turn_id"], stored)
-        self._threads.update(turn["thread_id"], lambda cur: {
-            "asked_by": user_id, "turn_ids": [*(cur["turn_ids"] if cur else []), turn["turn_id"]]})
+        """Stores the turn and moves its thread's `updated_at` in one transaction."""
+        now = datetime.now(UTC)
+        stored = {**turn, "asked_by": user_id, "context": context, "created_at": now.isoformat()}
+        thread_id = turn["thread_id"]
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"agent_thread:{thread_id}"})
+            s.execute(pg_insert(Thread).values(thread_id=thread_id, asked_by=user_id, created_at=now, updated_at=now)
+                      .on_conflict_do_update(index_elements=[Thread.thread_id], set_={"updated_at": now}))
+            seq = s.scalar(select(func.coalesce(func.max(Turn.seq) + 1, 0)).where(Turn.thread_id == thread_id))
+            s.add(Turn(turn_id=turn["turn_id"], thread_id=thread_id, seq=seq, asked_by=user_id, body=stored, created_at=now))
+
+    def finish(self, turn_id: str, outcome: dict) -> bool:
+        """Writes a job's outcome into a turn that is still `running`. False when the turn is not (a sweep ended it)."""
+        with Session(get_engine(self.dsn)) as s, s.begin():
+            return s.execute(update(Turn).where(Turn.turn_id == turn_id, Turn.body["status"].astext == "running")
+                             .values(body=Turn.body.concat(outcome))).rowcount > 0
 
     def get(self, turn_id: str, user_id: str) -> dict | None:
-        turn = self._turns.get(turn_id)
-        return turn if turn is not None and turn["asked_by"] == user_id else None
+        with Session(get_engine(self.dsn)) as s:
+            body = s.scalar(select(Turn.body).where(Turn.turn_id == turn_id, Turn.asked_by == user_id))
+        return None if body is None else dict(body)
 
     def thread_turns(self, thread_id: str, user_id: str) -> list[dict] | None:
         """The thread's turns, oldest first; None when the user has no such thread."""
-        thread = self._threads.get(thread_id)
-        return None if thread is None or thread["asked_by"] != user_id else self._load(thread["turn_ids"])
-
-    def _load(self, turn_ids: list[str]) -> list[dict]:
-        return [turn for i in turn_ids if (turn := self._turns.get(i)) is not None]
+        with Session(get_engine(self.dsn)) as s:
+            return self._bodies(s, thread_id, user_id)
 
     def threads(self, user_id: str) -> list[dict]:
-        """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50. Only each
-        thread's first and last turn are read."""
-        own = [(thread_id, thread["turn_ids"]) for thread_id, thread in self._threads.list_items()
-               if thread["turn_ids"] and thread["asked_by"] == user_id]
-        turns = self._turns.get_many([i for _, ids in own for i in (ids[0], ids[-1])])
-        found = []
-        for thread_id, ids in own:
-            ends = [turns[i] for i in (ids[0], ids[-1]) if i in turns]
-            if ends:
-                first, last = ends[0], ends[-1]
-                question = first["question"]
-                found.append({"thread_id": thread_id, "workspace": first["context"]["workspace"], "turns": len(ids),
-                              "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
-                              "updated_at": last["created_at"]})
-        return sorted(found, key=lambda t: t["updated_at"], reverse=True)[:THREAD_LIST_LIMIT]
+        """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50, in one
+        statement: the first turn gives the title and workspace."""
+        first = aliased(Turn)
+        count = select(func.count()).where(Turn.thread_id == Thread.thread_id).scalar_subquery()
+        query = (
+            select(Thread.thread_id, Thread.updated_at, count, first.body["question"].astext, first.body["context"]["workspace"].astext)
+            .join(first, and_(first.thread_id == Thread.thread_id, first.seq == 0))
+            .where(Thread.asked_by == user_id)
+            .order_by(Thread.updated_at.desc(), Thread.thread_id)
+            .limit(THREAD_LIST_LIMIT)
+        )
+        with Session(get_engine(self.dsn)) as s:
+            return [
+                {"thread_id": thread_id, "workspace": workspace, "turns": turns,
+                 "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
+                 "updated_at": updated_at.astimezone(UTC).isoformat()}
+                for thread_id, updated_at, turns, question, workspace in s.execute(query)
+            ]
+
+
+INTERRUPTED = "interrupted"
+JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
+
+
+def fail_running(dsn: str, turn_id: str) -> None:
+    """Kind `agent_turn`, after the job was given up: the turn is `failed`."""
+    TurnStore(dsn).finish(turn_id, failed(INTERRUPTED))
+
+
+def sweep(dsn: str) -> int:
+    """`running` code and plan turns older than `ORPHAN_AFTER_MINUTES` that no `agent_turn` job names: failed."""
+    routes = ", ".join(f"'{r}'" for r in JOB_ROUTES)
+    with get_engine(dsn).begin() as conn:
+        return conn.execute(text(
+            "UPDATE agent_turns t SET body = t.body || CAST(:outcome AS jsonb) "
+            f"WHERE t.body->>'status' = 'running' AND t.body->>'route' IN ({routes}) "
+            "AND t.created_at < now() - make_interval(mins => :age) "
+            f"AND {no_job_names('agent_turn', 'turn_id', 't.turn_id')}"),
+            {"outcome": json.dumps(failed(INTERRUPTED)), "age": ORPHAN_AFTER_MINUTES}).rowcount

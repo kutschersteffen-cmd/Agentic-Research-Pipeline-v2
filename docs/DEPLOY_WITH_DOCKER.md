@@ -36,7 +36,7 @@ images and builds nothing. Upgrade with the same four commands.
 
 ### Upgrading from a version without the state volumes
 
-Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts), `reports/`,
+Older compose files kept `stewardship_streams/` (policy versions, the four-eyes activation log, drafts, selection logs), `reports/`,
 `report_templates/`, `report_images/`, `data/publish/`, `data/desk_uploads/`, `data/xbrl/`,
 `data/review_quality/`, `data/review_analytics/`, `data/value_chain_recipes/`, `scorecards/` and the
 `backend/.*_state` directories inside the container. The first `up` with the new file recreates `backend` and
@@ -51,7 +51,9 @@ docker compose cp ./backup/stewardship_streams/. backend:/app/stewardship_stream
 docker compose cp ./backup/reports/. backend:/app/reports
 ```
 
-Repeat for any other directory above that holds data you need.
+Repeat for any other directory above that holds data you need. Policy versions, the activation log, drafts and the house
+universe setting now live in Postgres: after the copy-back, run `docker compose exec backend arp stewardship import-files`
+(or `arp db init-postgres`, which runs it); the files are copied once and stay where they are.
 
 ## Choosing a tag
 

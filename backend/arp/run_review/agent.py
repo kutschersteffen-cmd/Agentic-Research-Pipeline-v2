@@ -18,6 +18,7 @@ from arp.argus.flows import ArgusFlow, FlowStore
 from arp.argus.profiles import ProfileSettings, ProfileStore
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.extraction.pipeline import load_run_schema
 from arp.extraction.steps import MODES
@@ -26,7 +27,6 @@ from arp.run_review.facts import FactSet, build_facts
 from arp.run_review.store import Action, Evidence, ReviewStore, StoredReview, Suggestion
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

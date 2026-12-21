@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_run_store, get_taxonomy_store
+from arp.db.runs import RunStore
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     CodeIn,
@@ -34,7 +35,6 @@ from arp.domains.rd_lab.public import (
     TraceResponse,
 )
 from arp.schemas.taxonomy import Taxonomy
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
 

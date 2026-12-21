@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
+from arp.db.company_merge import not_merged_away
 from arp.db.company_view import resolve_ref
 from arp.db.postgres_models import CompanyModel, PortfolioModel, SecurityModel, StwCompanyModel
 from arp.db.session import transaction
@@ -102,7 +103,7 @@ class PostgresEntityResolver:
                 add(ident.company_id, q, True, f"identifier {ident.scheme}")
         key = name_key(q)
         if key:
-            for cid, name in s.execute(select(m.Company.id, m.Company.name)):
+            for cid, name in s.execute(select(m.Company.id, m.Company.name).where(not_merged_away())):
                 nk = name_key(name or "")
                 if nk == key or key in nk:
                     add(cid, name, nk == key, "name" if nk == key else "name contains")

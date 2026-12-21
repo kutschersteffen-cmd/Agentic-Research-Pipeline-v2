@@ -21,6 +21,7 @@ from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
@@ -49,7 +50,6 @@ from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/extraction", tags=["extraction"])

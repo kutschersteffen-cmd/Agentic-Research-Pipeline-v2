@@ -48,7 +48,7 @@ def _artifact_data(a) -> object:
 
 class BoardStore:
     def __init__(self, dsn: str):
-        from arp.db.postgres import get_engine
+        from arp.db.engine import get_engine
 
         self.engine = get_engine(dsn)
 

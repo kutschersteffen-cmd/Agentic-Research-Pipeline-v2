@@ -105,3 +105,28 @@ async def test_a_data_point_named_by_its_label_is_resolved_to_its_field_id(tmp_p
     assert answer.spec.data_point_field_id == "climate_carbon_intensity"
     assert answer.resolvable is True
     assert "climate_carbon_intensity: Carbon intensity" in qa_agent._field_directory()
+
+
+async def test_a_country_code_the_holdings_dont_use_asks_instead_of_answering_zero(tmp_path, fake_llm):
+    """Seen live (agent check 2026-12-20): "how much of that is in the DAX?" filtered country=DE while the holdings
+    say "Germany", and the answer was a confident "EUR 0"."""
+    store, securities, _ = _setup(tmp_path)
+    companies = {"bmw": CompanyRef(company_id="bmw", name="BMW AG", country="Germany", sector="Consumer Discretionary")}
+    llm = fake_llm({"_ParsedQuestion": [_ParsedQuestion(resolvable=True, security_filter={"country": "DE"})]})
+
+    answer, _usage = await qa_agent.answer_question("German exposure?", llm, store, securities, companies)
+
+    assert (answer.resolvable, answer.result) == (False, None)
+    assert answer.clarification_needed == "No holding has country 'DE'. Known: Germany."
+
+
+async def test_a_country_in_other_case_is_matched_and_the_prompt_lists_the_values(tmp_path, fake_llm):
+    store, securities, _ = _setup(tmp_path)
+    companies = {"bmw": CompanyRef(company_id="bmw", name="BMW AG", country="Germany", sector="Consumer Discretionary")}
+    llm = fake_llm({"_ParsedQuestion": [_ParsedQuestion(resolvable=True, security_filter={"country": "germany"})]})
+
+    answer, _usage = await qa_agent.answer_question("German exposure?", llm, store, securities, companies)
+
+    assert answer.spec.security_filter == {"country": "Germany"}
+    assert answer.result.total_market_value_eur == 1_000_000
+    assert "Country values (security_filter country):\nGermany" in llm.prompts[0]

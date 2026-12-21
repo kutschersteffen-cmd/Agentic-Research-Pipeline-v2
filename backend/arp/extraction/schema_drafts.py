@@ -15,6 +15,7 @@ from pathlib import Path
 from arp.config import Settings
 from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.extraction.schema_from_document import draft_fields
 from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.job_runtime.job_manager import JobManager
@@ -24,7 +25,6 @@ from arp.platform.storage.document_blob_store import blob_store_for, upload_or_f
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import new_id
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 
 NAMESPACE = "schema_drafts"
 LIFETIME = timedelta(days=30)

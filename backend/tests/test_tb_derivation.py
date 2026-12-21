@@ -17,9 +17,9 @@ from arp.api.main import app
 from arp.cli import transition_barrier as cli
 from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
+from arp.db.runs import RunStore
 from arp.llm import factory
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from arp.transition_barrier import RUN_TYPE, clock, dataset
 from arp.transition_data.rule_book import sign_rule_book
 from tests.postgres_helpers import pg_dsn
@@ -32,6 +32,7 @@ from tests.transition_barrier_helpers import (
     QUOTES,
     derive,
     enter_fact,
+    run_derivations,
 )
 
 pytestmark = pytest.mark.usefixtures("pg")
@@ -198,6 +199,7 @@ def test_ac37_conflict_item_lists_values_in_order(client):
 def choose(client, d1_id):
     r = as_user(client, A_ANALYST).post(f"{CELL}/choices", json={"fact": "price", "value_id": d1_id, "reason": "newer data"})
     assert r.status_code == 201, r.text
+    run_derivations()
     return r.json()
 
 
@@ -326,9 +328,10 @@ def test_failed_derivation_marks_the_run_failed(client, env, monkeypatch):
 
     monkeypatch.setattr(derivation.store, "cell_values", boom)
     r = as_user(client, A_ANALYST).post(f"{API}/derive", json={"cells": [{"code": "STL-R1", "region": "European Union"}]})
-    assert r.status_code >= 500
+    assert r.status_code == 200
+    run_derivations()  # the job fails, and fails the run
     [m] = env[0].list_runs(RUN_TYPE)
-    assert (m.status.value, m.error) == ("failed", "store down")
+    assert (m.status.value, m.error) == ("failed", "NotConfigured: store down")
 
 
 def test_cli_derive_prints_run_id(env, monkeypatch):

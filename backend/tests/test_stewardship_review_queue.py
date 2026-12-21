@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 URL = "/api/stewardship/review-queue"
 CLEAR = (
     "TRUNCATE vote_recommendation_events, vote_recommendations, vote_items, vote_meetings, holdings, security_resolutions, "
-    "securities, portfolios, legacy_companies, stw_client_exceptions, stw_validation_events, stw_evidence_assessments, "
+    "securities, portfolios, legacy_companies, stw_client_exceptions, stw_validation_events, stw_evidence_assessments, stw_policy_activations, stw_policy_versions, "
     "stw_commitments, stw_activities, stw_objectives, stw_engagements, stw_companies CASCADE"
 )
 SEED = """
@@ -99,24 +99,24 @@ def _as(user: str, role: str) -> TestClient:
 def _stage_draft_and_version() -> None:
     from arp.stewardship.drafting import DraftStore
 
-    streams = get_stream_store()
-    DraftStore(streams.root).save(
+    dsn = get_settings().postgres_dsn
+    DraftStore(dsn).save(
         {"draft_id": "drf_1", "company": "Test Corp", "theme": "climate", "type": "letter", "status": "draft", "created_by": "analyst1",
          "created_at": "2026-12-12T09:00:00+00:00", "history": [
              {"at": "2026-12-12T09:00:00+00:00", "by": "analyst1", "action": "created"},
              {"at": "2026-12-12T09:05:00+00:00", "by": "analyst3", "action": "edited"}]}  # fmt: skip
     )
-    DraftStore(streams.root).save(
+    DraftStore(dsn).save(
         {"draft_id": "drf_2", "company": "Test Corp", "theme": "x", "type": "letter", "status": "approved", "created_by": "analyst1",
          "created_at": "2026-12-12T09:00:00+00:00", "history": []}  # fmt: skip
     )
     from arp.stewardship.sample import load_sample
 
-    PolicyStore(streams.root).save("voting_guidelines", _guidelines(), "n", "approver1", load_sample())
+    PolicyStore(dsn).save("voting_guidelines", _guidelines(), "n", "approver1", load_sample())
 
 
 def _guidelines() -> dict:
-    return PolicyStore(get_stream_store().root).content("voting_guidelines", 0)
+    return PolicyStore(get_settings().postgres_dsn).content("voting_guidelines", 0)
 
 
 def test_one_item_of_each_kind_newest_first(db):

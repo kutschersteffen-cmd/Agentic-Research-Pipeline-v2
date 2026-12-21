@@ -21,8 +21,8 @@ def test_style_check_flags_whole_phrases_with_their_place_and_never_changes_the_
     assert text[flags[0]["start"] : flags[0]["end"]] == flags[0]["match"]
 
 
-def test_blocklist_is_a_versioned_policy_that_rejects_bad_entries(tmp_path):
-    store = PolicyStore(tmp_path)
+def test_blocklist_is_a_versioned_policy_that_rejects_bad_entries(pg):
+    store = PolicyStore(pg)
     with pytest.raises(ValueError, match="category"):
         store.save("phrase_blocklist", {"phrases": [{"phrase": "x", "category": "rude"}]}, "", "Designer", {})
     with pytest.raises(ValueError, match="Duplicate"):
@@ -36,10 +36,10 @@ def test_blocklist_is_a_versioned_policy_that_rejects_bad_entries(tmp_path):
 
 
 @pytest.fixture
-def setup(tmp_path, pg):
+def setup(pg):
     engagements = PostgresEngagementStore(pg)
     _, issue = engagements.open_issue("ACME", "Acme", theme="climate_transition")
-    return drafting.DraftStore(tmp_path / "s"), engagements, issue
+    return drafting.DraftStore(pg), engagements, issue
 
 
 def _create(setup, text, **kw):
