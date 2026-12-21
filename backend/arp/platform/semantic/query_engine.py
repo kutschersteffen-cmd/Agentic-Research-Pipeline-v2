@@ -231,7 +231,7 @@ class QueryStewardshipResponse(BaseModel):
 
 class QueryVotesRequest(BaseModel):
     company_ids: list[str] | None = None
-    companies: list[str] = Field(default_factory=list, max_length=10)  # names or tickers as typed
+    companies: list[str] = Field(default_factory=list, max_length=10)  # company names as typed
     portfolio_id: str | None = None
     as_of: str | None = None
     date_from: str | None = None
@@ -308,6 +308,33 @@ class QueryVdsBenchmarksResponse(BaseModel):
 
 
 
+class NotableVote(BaseModel):
+    """One item voted against management, as `VoteSummary.notable` lists it."""
+
+    issuer: str | None = None
+    meeting_date: str | None = None
+    description: str | None = None
+    vote: str | None = None
+    management_recommendation: str | None = None
+    categories: list[str] = []
+    override: bool = False
+
+
+class VoteScopeCompany(BaseModel):
+    query: str
+    matched_issuers: list[str] = []
+    meetings: int = 0
+
+
+class VoteScope(BaseModel):
+    """What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category."""
+
+    companies: list[VoteScopeCompany] = []
+    date_from: str | None = None
+    date_to: str | None = None
+    category: str | None = None
+
+
 class VoteSummary(BaseModel):
     total_items: int = 0
     meetings_count: int = 0
@@ -322,7 +349,7 @@ class VoteSummary(BaseModel):
     by_year: dict[str, dict[str, Any]] = {}
     against_management_pct: float = 0.0
     against_management_by_category: dict[str, int] = {}
-    notable: list[dict[str, Any]] = []
+    notable: list[NotableVote] = []
 
 
 class VoteRow(BaseModel):
@@ -352,7 +379,7 @@ class QueryVotesResponse(BaseModel):
     total_matching: int
     truncated: bool = False
     rows: list[VoteRow] = []
-    scope: dict[str, Any] = {}
+    scope: VoteScope = VoteScope()
     provenance: ProvenanceEnvelope
 
 
@@ -1058,7 +1085,7 @@ def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesRespo
     return QueryVotesResponse(
         summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
         truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
-        scope={"companies": companies, "date_from": req.date_from, "date_to": req.date_to, "category": req.category},
+        scope=VoteScope(companies=companies, date_from=req.date_from, date_to=req.date_to, category=req.category),
     )
 
 
@@ -1232,21 +1259,20 @@ def _format_stewardship_brief(
             desc = str(exp.get("description") or exp.get("summary") or "")[:220].strip()
             lines.append(f"- **{title}**: {desc}")
     lines.append("\n## Voting & Engagement Snapshot")
+    overrides_note = f", {votes.summary.override_count} policy overrides" if votes.summary.override_count else ""
     lines.append(
         f"- **Proxy Voting**: {votes.summary.total_items} items recorded "
-        f"({votes.summary.against_management_count} against management, {votes.summary.override_count} policy overrides)."
+        f"({votes.summary.against_management_count} against management{overrides_note})."
     )
     lines.append(
         f"- **Engagements**: {len(eng.rows)} engagements in scope"
         + (f" (audience={req.audience})." if req.audience else ".")
     )
-    overridden = {(r.issuer_name, r.meeting_date, (r.description or "")[:150]) for r in votes.rows if r.override_reason}
     rows: list[dict[str, Any]] = [
         {
-            "issuer": n["issuer"] or "—", "date": n["meeting_date"] or "—",
-            "proposal": n["description"] or ", ".join(n["categories"] or []) or "—", "vote": n["vote"] or "—",
-            "vs_management": "Against",
-            "override": "Yes" if (n["issuer"], n["meeting_date"], (n["description"] or "")[:150]) in overridden else "No",
+            "issuer": n.issuer or "—", "date": n.meeting_date or "—",
+            "proposal": n.description or ", ".join(n.categories) or "—", "vote": n.vote or "—",
+            "vs_management": "Against", "override": "Yes" if n.override else "No",
         }
         for n in votes.summary.notable[: req.limit]
     ]
@@ -1264,8 +1290,11 @@ def query_stewardship_brief(
         portfolio_id=req.portfolio_id, company_ids=req.company_ids, companies=req.companies, date_from=req.date_from,
         date_to=req.date_to, as_of=req.as_of, summary_only=False, limit=req.limit,
     )
+    eng_ids = req.company_ids
+    if req.companies:  # the engagements follow the same names as the votes; a name that is no registry company adds none
+        eng_ids = [*(req.company_ids or []), *(u for _, ids in _name_scopes(req.companies) for u in ids)]
     eng_req = QueryStewardshipRequest(
-        portfolio_id=req.portfolio_id, company_ids=req.company_ids, date_from=req.date_from,
+        portfolio_id=req.portfolio_id, company_ids=eng_ids, date_from=req.date_from,
         date_to=req.date_to, as_of=req.as_of, include_activities=False, limit=req.limit,
     )
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -1282,6 +1311,7 @@ def query_stewardship_brief(
         missing_count=votes.provenance.missing_count + eng.provenance.missing_count,
         unmapped_keys=sorted(set(votes.provenance.unmapped_keys) | set(eng.provenance.unmapped_keys)),
         restricted_issuers=sorted(set(votes.provenance.restricted_issuers) | set(eng.provenance.restricted_issuers)),
+        warnings=votes.provenance.warnings,
     )
     return QueryStewardshipBriefResponse(
         audience=req.audience, summary=summary, answer_text=answer_text, rows=rows, provenance=envelope,

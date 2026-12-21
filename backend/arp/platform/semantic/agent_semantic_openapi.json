@@ -2768,6 +2768,81 @@
     ],
     "title": "NodeCompany"
    },
+   "NotableVote": {
+    "properties": {
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Categories",
+      "default": []
+     },
+     "override": {
+      "type": "boolean",
+      "title": "Override",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "NotableVote",
+    "description": "One item voted against management, as `VoteSummary.notable` lists it."
+   },
    "NoteCitationRef": {
     "properties": {
      "source_id": {
@@ -3574,6 +3649,14 @@
        }
       ],
       "title": "Company Ids"
+     },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Companies"
      },
      "date_from": {
       "anyOf": [
@@ -4715,6 +4798,14 @@
       ],
       "title": "Company Ids"
      },
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Companies"
+     },
      "portfolio_id": {
       "anyOf": [
        {
@@ -4817,6 +4908,12 @@
       "type": "array",
       "title": "Rows",
       "default": []
+     },
+     "scope": {
+      "$ref": "#/components/schemas/VoteScope",
+      "default": {
+       "companies": []
+      }
      },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
@@ -5163,7 +5260,7 @@
       "maxLength": 200,
       "minLength": 1,
       "title": "Query",
-      "description": "Web-search syntax: quotes, OR, -word."
+      "description": "Plain words (all must match, else the rarest ones do) or web-search syntax: quotes, OR, -word."
      },
      "company_ids": {
       "anyOf": [
@@ -5226,12 +5323,23 @@
       "type": "array",
       "title": "Unmapped Ids",
       "description": "Requested company ids that name no company; they match nothing."
+     },
+     "match": {
+      "type": "string",
+      "enum": [
+       "all",
+       "any",
+       "syntax"
+      ],
+      "title": "Match",
+      "description": "`all`: every word is in each hit. `any`: no chunk held every word, so the hits hold some of them. `syntax`: the query used web-search syntax."
      }
     },
     "type": "object",
     "required": [
      "hits",
-     "unmapped_ids"
+     "unmapped_ids",
+     "match"
     ],
     "title": "SearchSectionsResponse"
    },
@@ -5279,7 +5387,8 @@
      },
      "rank": {
       "type": "number",
-      "title": "Rank"
+      "title": "Rank",
+      "description": "`ts_rank_cd` of the chunk. Hits come best first; with `match` `any` the order follows word rarity first, so `rank` need not fall."
      }
     },
     "type": "object",
@@ -6175,6 +6284,80 @@
     ],
     "title": "VoteRow"
    },
+   "VoteScope": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/VoteScopeCompany"
+      },
+      "type": "array",
+      "title": "Companies",
+      "default": []
+     },
+     "date_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date From"
+     },
+     "date_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date To"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     }
+    },
+    "type": "object",
+    "title": "VoteScope",
+    "description": "What a `query_votes` answer covered: the typed names with the issuers they matched, the dates and the category."
+   },
+   "VoteScopeCompany": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "title": "Query"
+     },
+     "matched_issuers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Matched Issuers",
+      "default": []
+     },
+     "meetings": {
+      "type": "integer",
+      "title": "Meetings",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "title": "VoteScopeCompany"
+   },
    "VoteSummary": {
     "properties": {
      "total_items": {
@@ -6232,6 +6415,36 @@
       "type": "object",
       "title": "By Category",
       "default": {}
+     },
+     "by_year": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "object",
+      "title": "By Year",
+      "default": {}
+     },
+     "against_management_pct": {
+      "type": "number",
+      "title": "Against Management Pct",
+      "default": 0.0
+     },
+     "against_management_by_category": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Against Management By Category",
+      "default": {}
+     },
+     "notable": {
+      "items": {
+       "$ref": "#/components/schemas/NotableVote"
+      },
+      "type": "array",
+      "title": "Notable",
+      "default": []
      }
     },
     "type": "object",
