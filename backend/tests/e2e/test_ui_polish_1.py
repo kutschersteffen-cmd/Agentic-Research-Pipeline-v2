@@ -109,10 +109,10 @@ def test_ac2_argus_head_has_no_duplicate_links(page):
 def test_ac10_captions_and_passes_on(page):
     _open(page, "/#/home")
     import re
-    page.locator(".hubs a").first.wait_for()
-    # research-workbench slice 2: the five workspace cards are links with a drawing, a name and the purpose; no buttons.
-    assert page.locator(".hubs a").count() == 5 and page.locator(".hubs button").count() == 0
-    for card in page.locator(".hubs a").all():
+    page.locator(".ws-links a").first.wait_for()
+    # linear-a-brand slice 3: the five workspaces are links with a line icon, a name and the purpose; no buttons.
+    assert page.locator(".ws-links a").count() == 5 and page.locator(".ws-links button").count() == 0
+    for card in page.locator(".ws-links a").all():
         assert not re.search(r"process(es)?\b", card.inner_text(), re.I)
 
 
