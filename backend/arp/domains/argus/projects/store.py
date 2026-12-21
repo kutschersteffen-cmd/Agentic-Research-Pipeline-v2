@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -91,7 +92,7 @@ def update_project(
     schema_ref: SchemaRef | None = None,
     source_schema_ref: SchemaRef | None = None,
     review: ReviewRules | None = None,
-    require: object = None,
+    require: Callable[[Project], None] | None = None,
 ) -> Project:
     """Applies the given changes to one project in one transaction. `rev` rises by 1 when `settings`, `schema_ref` or
     `review` end up different from what was stored. `require(project)` may raise to refuse the change (it sees the locked

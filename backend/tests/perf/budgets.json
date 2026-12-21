@@ -698,5 +698,9 @@
     },
     "flat": true,
     "max_sql": 6
+  },
+  "GET /api/argus/projects": {
+    "flat": true,
+    "max_sql": 14
   }
 }

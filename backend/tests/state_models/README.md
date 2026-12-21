@@ -20,6 +20,7 @@ break: it is not a proof.
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
 | `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
+| `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
 | `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
 

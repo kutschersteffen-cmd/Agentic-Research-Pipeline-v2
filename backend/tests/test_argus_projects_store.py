@@ -10,7 +10,7 @@ from arp.db.companies import ensure_universe_company
 from arp.db.engine import get_engine
 from arp.db.session import transaction
 from arp.domains.argus.projects import store
-from arp.domains.argus.projects.model import ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import ProjectPatch, ProjectSettings, ReviewRules
 from arp.schemas.datapoints import SchemaRef
 
 
@@ -38,11 +38,11 @@ def test_universe_and_kinds_do_not_raise_rev_but_settings_do(pg):  # AC-4, AC-5,
     a, b = _company("Alpha"), _company("Beta")
     p = store.update_project("esg", "u", patch=ProjectPatch(universe=[a, b, a], document_kinds=["10-K", "DEF-14A"]))
     assert (p.universe, p.document_kinds, p.rev) == ([a, b], ["10-K", "DEF-14A"], 1)
-    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProfileOverrides(cost_limit_usd=10)))
+    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProjectSettings(cost_limit_usd=10)))
     assert (p.settings.cost_limit_usd, p.rev) == (10, 2)
-    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProfileOverrides(mode="max")))
+    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProjectSettings(mode="max")))
     assert (p.settings.mode, p.settings.cost_limit_usd, p.rev) == ("max", None, 3)
-    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProfileOverrides(mode="max")))
+    p = store.update_project("esg", "u", patch=ProjectPatch(settings=ProjectSettings(mode="max")))
     assert p.rev == 3
 
 
