@@ -383,13 +383,14 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
-    // Role switch cycle + Publish Theme + Builder ← Back + Brand mark return to Overview
+    // No role switcher + Publish Theme + Builder ← Back + Brand mark return to Overview
     pick("Publish theme");
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Back" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    pick(/^Role: Analyst/);
-    expect(menuItem(/^Role:/).textContent).toContain("Approver");
+    if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Save / Publish" }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Role:/ })).toBeNull(); // the role comes from the signed-in user, not a switcher
     fireEvent.keyDown(document, { key: "Escape" });
     pick("Publish theme");
     fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));

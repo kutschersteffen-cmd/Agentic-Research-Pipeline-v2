@@ -56,11 +56,11 @@ def test_blocked_when_holdings_load_missing(store, settings):
     assert list_alerts(store) == []
 
 
-def test_blocked_when_esg_load_failed_evaluates_nothing(store, settings):
+def test_blocked_when_esg_load_failed_evaluates_nothing(store, settings, pg):
     _ready(store, esg_status="failed")
     r = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert r.status == "blocked" and any("esg" in x for x in r.blocked_reasons)
-    assert list_alerts(store) == [] and TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers() == []
+    assert list_alerts(store) == [] and TriggerStore(pg).list_triggers() == []
 
 
 def test_later_failed_load_beats_earlier_ok(store, settings):
@@ -69,22 +69,22 @@ def test_later_failed_load_beats_earlier_ok(store, settings):
     assert run_month(store, settings, MONTH, portfolio_ids=_ids(store)).status == "blocked"
 
 
-def test_runs_all_steps_in_order_on_seeded_demo(store, settings):
+def test_runs_all_steps_in_order_on_seeded_demo(store, settings, pg):
     _ready(store)
     r = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert r.status == "ran" and r.blocked_reasons == []
     assert r.alerts == len(list_alerts(store)) > 0
-    stored = TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers()
+    stored = TriggerStore(pg).list_triggers()
     assert r.triggers == len(stored) > 0 and all(t.is_new for t in stored)
 
 
-def test_rerun_same_month_creates_no_duplicate_alerts_or_new_flags(store, settings):
+def test_rerun_same_month_creates_no_duplicate_alerts_or_new_flags(store, settings, pg):
     _ready(store)
     run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     n_alerts = len(list_alerts(store))
     again = run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     assert len(list_alerts(store)) == n_alerts and again.alerts == 0
-    assert all(t.is_new for t in TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers())  # unchanged: still the first run's flags
+    assert all(t.is_new for t in TriggerStore(pg).list_triggers())  # unchanged: still the first run's flags
 
 
 def test_empty_universe_runs_with_zero_triggers(tmp_path, settings):
@@ -124,7 +124,7 @@ def test_scheduler_run_swallows_monthly_run_failure(store, settings, monkeypatch
     asyncio.run(sched.PortfolioMonitoringScheduler(settings, store, config_store=FakeScheduleStore())._run(config))
 
 
-def test_run_follows_the_activated_monitoring_rules(store, settings):
+def test_run_follows_the_activated_monitoring_rules(store, settings, pg):
     import copy
 
     from arp.stewardship import monitoring
@@ -141,7 +141,7 @@ def test_run_follows_the_activated_monitoring_rules(store, settings):
     rule = table["content"]["rules"][0]["_id"]
     run_month(store, settings, MONTH, portfolio_ids=_ids(store))
     issuers = [i["issuer_id"] for i in from_portfolio(store)["issuers"]]
-    stored = {t.trigger_id for t in TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers()}
+    stored = {t.trigger_id for t in TriggerStore(pg).list_triggers()}
     assert issuers and {trigger_id(i, rule) for i in issuers} <= stored
 
 
@@ -251,7 +251,7 @@ def test_scheduler_reruns_a_month_only_after_a_newer_load(store, settings, monke
     assert tick() == ["run"]
 
 
-def test_status_route_reports_loads_and_the_reasons_run_month_would_block_on(store, settings):
+def test_status_route_reports_loads_and_the_reasons_run_month_would_block_on(store, settings, pg):
     from fastapi.testclient import TestClient
 
     from arp.api.deps import get_portfolio_store, settings_dep
@@ -272,7 +272,7 @@ def test_status_route_reports_loads_and_the_reasons_run_month_would_block_on(sto
         assert c.get("/api/portfolio/monthly-run/status", params={"month": "2026-9"}).status_code == 422
     finally:
         app.dependency_overrides.clear()
-    assert TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn).list_triggers() == []  # read-only: nothing persisted
+    assert TriggerStore(pg).list_triggers() == []  # read-only: nothing persisted
 
 
 def test_seeded_demo_records_the_loads_its_latest_month_needs(store, settings):

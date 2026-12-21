@@ -14,6 +14,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0007_quant_loop_artifacts"
 down_revision: str | Sequence[str] | None = "0006_semantic_sandbox_executions"
 branch_labels: str | Sequence[str] | None = None
@@ -65,4 +67,4 @@ def downgrade() -> None:
     op.execute(f"ALTER TABLE agent_explorations DROP CONSTRAINT IF EXISTS {_FK}")
     for name, _ in _EXPLORATION_COLUMNS:
         op.execute(f"ALTER TABLE agent_explorations DROP COLUMN IF EXISTS {name}")
-    op.drop_table("agent_artifacts", if_exists=True)
+    drop_added_table("agent_artifacts")

@@ -33,7 +33,7 @@ def client(tmp_path, pg):
     app.include_router(router_module.router)
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[router_module._run_store] = lambda: run_store
-    app.dependency_overrides[get_taxonomy_store] = lambda: TaxonomyStore(settings.taxonomies_dir)
+    app.dependency_overrides[get_taxonomy_store] = lambda: TaxonomyStore(pg)
 
     with TestClient(app, raise_server_exceptions=False) as c:
         c.run_store = run_store

@@ -19,6 +19,7 @@ import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { RunsList } from "./components/workbench/RunsList";
+import { DesignStudioList } from "./components/workbench/DesignStudioList";
 import { FlowStepList } from "./components/workbench/FlowStepList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
@@ -339,7 +340,8 @@ function App() {
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
     </>
   );
 

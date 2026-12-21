@@ -98,7 +98,7 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         if pyodide is not None:
             (pack / "pyodide").mkdir()
             shutil.copy2(pyodide, pack / "pyodide" / pyodide.name)
-        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", _libpq(dsn)],
+        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", "--exclude-table=schema_migrations", _libpq(dsn)],
                               capture_output=True, text=True)
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
@@ -108,7 +108,7 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         for field in FOLDERS:
             src = Path(getattr(settings, field)).resolve()
             if src.is_dir() and any(src.iterdir()):
-                skip = shutil.ignore_patterns(*OBSERVATION_FILES) if field == "portfolios_dir" else None
+                skip = {"portfolios_dir": shutil.ignore_patterns(*OBSERVATION_FILES), "runs_dir": shutil.ignore_patterns("snapshots")}.get(field)  # run snapshots are rows of `run_snapshots`
                 shutil.copytree(src, pack / "folders" / field, ignore=skip)
                 folders[field] = str(src)
         blob_copies = _leave_out_blob_copies(pack)

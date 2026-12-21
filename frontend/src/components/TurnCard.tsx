@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief, tableColumns } from "../lib/turnExport";
+import { copyTurnToClipboard, downloadTurnDocx, downloadTurnFile, printTurnBrief, tableColumns } from "../lib/turnExport";
+import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
 type Row = Record<string, unknown>;
@@ -297,9 +298,16 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   return null;
 }
 
+const FILE_BUTTONS: { fmt: "docx" | TurnFileFormat; label: string }[] = [
+  { fmt: "docx", label: "Word (.docx)" },
+  { fmt: "pptx", label: "PowerPoint (.pptx)" },
+  { fmt: "xlsx", label: "Excel (.xlsx)" },
+  { fmt: "pdf", label: "PDF (.pdf)" },
+];
+
 function ShareBar({ turn }: { turn: AgentTurn }) {
   const [copied, setCopied] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<"docx" | TurnFileFormat | null>(null);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
   const hasContent = (typeof turn.narrative === "string" && turn.narrative.trim().length > 0)
@@ -314,15 +322,15 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function onDocx() {
+  async function onFile(fmt: "docx" | TurnFileFormat) {
     setExportErr(null);
-    setExporting(true);
+    setExporting(fmt);
     try {
-      await downloadTurnDocx(turn);
+      await (fmt === "docx" ? downloadTurnDocx(turn) : downloadTurnFile(turn, fmt));
     } catch (e) {
       setExportErr((e as Error).message);
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
@@ -349,9 +357,11 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
         <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
           {copied ? "Copied!" : "Copy brief"}
         </button>
-        <button type="button" className="ask-csv-btn" disabled={exporting || blocked} onClick={() => void onDocx()} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
-          {exporting ? "Exporting…" : "Word (.docx)"}
-        </button>
+        {FILE_BUTTONS.map(({ fmt, label }) => (
+          <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
+            {exporting === fmt ? "Exporting…" : label}
+          </button>
+        ))}
         <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => printTurnBrief(turn)} title={blocked ? "Rewrite blocked disclosure wording before printing" : undefined}>
           Print / PDF
         </button>

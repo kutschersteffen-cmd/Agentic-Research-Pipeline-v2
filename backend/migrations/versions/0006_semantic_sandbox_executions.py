@@ -13,6 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from arp.db.migration_tables import drop_added_table
+
 revision: str = "0006_semantic_sandbox_executions"
 down_revision: str | Sequence[str] | None = "0003_semantic_layer_slice1"
 branch_labels: str | Sequence[str] | None = None
@@ -52,5 +54,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table("sandbox_execution_calls", if_exists=True)
-    op.drop_table("sandbox_executions", if_exists=True)
+    drop_added_table("sandbox_execution_calls")
+    drop_added_table("sandbox_executions")

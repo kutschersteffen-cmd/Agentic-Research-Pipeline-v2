@@ -250,9 +250,9 @@ LEI_X = "5493001KJTIIGC8Y1R12"
 LEI_Y = "529900T8BM49AURSDO55"
 
 
-async def _run(tmp_path, fake_llm, company, *, edgar=None, search=None, previous=None, rows=()):
+async def _run(tmp_path, pg, fake_llm, company, *, edgar=None, search=None, previous=None, rows=()):
     settings = _settings(tmp_path)
-    store = IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+    store = IdentifierMapStore(pg)
     for r in rows:
         store.add(r)
     run_store = RunStore(pg_dsn(), settings.runs_dir)
@@ -266,9 +266,9 @@ async def _run(tmp_path, fake_llm, company, *, edgar=None, search=None, previous
     return run_store, run_id, result, llm
 
 
-async def test_name_only_match_always_creates_review_item(tmp_path, fake_llm):
+async def test_name_only_match_always_creates_review_item(tmp_path, fake_llm, pg):
     edgar = _FakeEdgar({"Acme": [EdgarNameMatch(ticker="ACME", cik="42", title="Acme")]})
-    run_store, run_id, result, llm = await _run(tmp_path, fake_llm, CompanyRef(company_id="acme", name="Acme"), edgar=edgar)
+    run_store, run_id, result, llm = await _run(tmp_path, pg, fake_llm, CompanyRef(company_id="acme", name="Acme"), edgar=edgar)
 
     assert result.flagged_for_review is True
     assert result.match_rule == "name_only"
@@ -277,10 +277,10 @@ async def test_name_only_match_always_creates_review_item(tmp_path, fake_llm):
     assert llm.calls == []
 
 
-async def test_exact_lei_resolves_without_lookup(tmp_path, fake_llm):
+async def test_exact_lei_resolves_without_lookup(tmp_path, fake_llm, pg):
     edgar, search = _FakeEdgar(), _NullSearch()
     _, _, result, _ = await _run(
-        tmp_path, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X, cik="42"), edgar=edgar, search=search
+        tmp_path, pg, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X, cik="42"), edgar=edgar, search=search
     )
 
     assert result.match_rule == "exact_lei"
@@ -289,29 +289,28 @@ async def test_exact_lei_resolves_without_lookup(tmp_path, fake_llm):
     assert edgar.calls == 0 and search.calls == 0
 
 
-async def test_cik_resolves_through_identifier_map(tmp_path, fake_llm):
+async def test_cik_resolves_through_identifier_map(tmp_path, fake_llm, pg):
     rows = [IdentifierMap(issuer_key=LEI_X, scheme="CIK", value="0000320193")]
-    _, _, result, _ = await _run(tmp_path, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows)
+    _, _, result, _ = await _run(tmp_path, pg, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows)
 
     assert result.match_rule == "identifier_map"
     assert result.resolved_issuer_key == LEI_X
     assert result.flagged_for_review is False
 
 
-async def test_cik_mapping_to_two_issuers_is_ambiguous(tmp_path, fake_llm):
+async def test_cik_mapping_to_two_issuers_is_ambiguous(tmp_path, fake_llm, pg):
     rows = [IdentifierMap(issuer_key=k, scheme="CIK", value="320193") for k in (LEI_X, LEI_Y)]
-    _, _, result, _ = await _run(tmp_path, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows)
+    _, _, result, _ = await _run(tmp_path, pg, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows)
 
     assert result.match_rule == "ambiguous"
     assert result.flagged_for_review is True
 
 
-async def test_changed_identifier_triggers_recheck(tmp_path, fake_llm):
+async def test_changed_identifier_triggers_recheck(tmp_path, fake_llm, pg):
     company = CompanyRef(company_id="a", name="A", cik="320193")
     rows = [IdentifierMap(issuer_key=LEI_X, scheme="CIK", value="320193")]
-    run_store, run_id, result, _ = await _run(tmp_path, fake_llm, company, rows=rows)
-    s = _settings(tmp_path)
-    idmap = IdentifierMapStore(s.identifier_map_path, dsn=s.postgres_dsn)
+    run_store, run_id, result, _ = await _run(tmp_path, pg, fake_llm, company, rows=rows)
+    idmap = IdentifierMapStore(pg)
 
     assert needs_recheck(result, company, idmap) is False
     assert needs_recheck(result, company.model_copy(update={"cik": "999"}), idmap) is True
@@ -377,10 +376,10 @@ def test_the_cli_hands_its_previous_run_to_the_job_that_reuses_it(tmp_path, fake
     assert [(j["kind"], j["status"]) for j in jobs(pg, "status = 'done'")][-1] == ("run", "done")
 
 
-async def test_exact_lei_without_cik_or_website_looks_up_and_flags(tmp_path, fake_llm):
+async def test_exact_lei_without_cik_or_website_looks_up_and_flags(tmp_path, fake_llm, pg):
     edgar = _FakeEdgar({"Acme": [EdgarNameMatch(ticker="ACME", cik="42", title="Acme")]})
     run_store, run_id, result, llm = await _run(
-        tmp_path, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X), edgar=edgar
+        tmp_path, pg, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X), edgar=edgar
     )
 
     assert llm.calls == [] and edgar.calls == 1
@@ -393,18 +392,18 @@ async def test_exact_lei_without_cik_or_website_looks_up_and_flags(tmp_path, fak
     assert [(c.cik, c.lei) for c in universe] == [("42", LEI_X)]
 
 
-async def test_exact_lei_without_any_lookup_hit_is_flagged_not_dropped(tmp_path, fake_llm):
-    _, _, result, llm = await _run(tmp_path, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X))
+async def test_exact_lei_without_any_lookup_hit_is_flagged_not_dropped(tmp_path, fake_llm, pg):
+    _, _, result, llm = await _run(tmp_path, pg, fake_llm, CompanyRef(company_id="acme", name="Acme", lei=LEI_X))
 
     assert llm.calls == []
     assert result.flagged_for_review is True and result.resolved_cik is None
     assert result.match_rule == "exact_lei"
 
 
-async def test_ambiguous_map_outcome_keeps_supplied_cik_for_approval(tmp_path, fake_llm):
+async def test_ambiguous_map_outcome_keeps_supplied_cik_for_approval(tmp_path, fake_llm, pg):
     rows = [IdentifierMap(issuer_key=k, scheme="CIK", value="320193") for k in (LEI_X, LEI_Y)]
     run_store, run_id, result, _ = await _run(
-        tmp_path, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows
+        tmp_path, pg, fake_llm, CompanyRef(company_id="a", name="A", cik="320193"), rows=rows
     )
 
     assert result.resolved_cik == "320193"

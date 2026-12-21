@@ -98,7 +98,7 @@ afterEach(() => {
 describe("Draft from a document in framework step 2", () => {
   it("opens the dialog with Disclosure requirements and the framework's name, and starts the draft for this framework (AC-38)", async () => {
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     fireEvent.click(await screen.findByRole("button", { name: "Draft from a document" }));
     expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("disclosures");
     expect((screen.getByLabelText("Schema name") as HTMLInputElement).value).toBe("Climate transition schema");
@@ -115,7 +115,7 @@ describe("Draft from a document in framework step 2", () => {
   it("closes the dialog when the draft is ready, so the link under the button can be used", async () => {
     draftStatus = "done";
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     fireEvent.click(await screen.findByRole("button", { name: "Draft from a document" }));
     fireEvent.change(screen.getByLabelText("File"), { target: { files: [new File(["%PDF-1.4"], "fixture.pdf", { type: "application/pdf" })] } });
     fireEvent.click(screen.getByRole("button", { name: "Draft" }));
@@ -126,7 +126,7 @@ describe("Draft from a document in framework step 2", () => {
   it("says why a draft cannot start and keeps the form", async () => {
     startFails = true;
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     fireEvent.click(await screen.findByRole("button", { name: "Draft from a document" }));
     fireEvent.change(screen.getByLabelText("File"), { target: { files: [new File(["x"], "bad.pdf")] } });
     fireEvent.click(screen.getByRole("button", { name: "Draft" }));
@@ -137,7 +137,7 @@ describe("Draft from a document in framework step 2", () => {
   it("offers a viewer no Draft from a document button (AC-39b)", async () => {
     role = "viewer";
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     await screen.findByLabelText("Schema");
     expect(screen.queryByRole("button", { name: "Draft from a document" })).toBeNull();
   });
@@ -145,7 +145,7 @@ describe("Draft from a document in framework step 2", () => {
   it("offers no button on a live version", async () => {
     stored = framework({ status: "live", ratified_by: "system" });
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     await screen.findByLabelText("Schema");
     expect(screen.queryByRole("button", { name: "Draft from a document" })).toBeNull();
   });
@@ -153,13 +153,13 @@ describe("Draft from a document in framework step 2", () => {
   it("shows Drafting… while the newest draft of this framework runs, and a link to the workbench once it is ready", async () => {
     drafts = [draftRow({ draft_id: "sdr_old", status: "done", created_at: "2026-12-13T07:00:00Z" }), draftRow({ draft_id: "sdr_new", status: "running", created_at: "2026-12-13T09:00:00Z" })];
     const view = open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     expect(await screen.findByText("Drafting…")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Review in Schema Workbench" })).toBeNull();
     view.unmount();
     drafts = [draftRow({ draft_id: "sdr_other", framework_id: "fw_other", created_at: "2026-12-13T10:00:00Z" }), draftRow()];
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     const link = await screen.findByRole("link", { name: "Review in Schema Workbench" });
     expect(link.getAttribute("href")).toBe(`#/definitions/extraction?draft=sdr_aaaaaaaaaaaa&return=${encodeURIComponent("/transition/frameworks/fw_000000000001")}`);
   });
@@ -167,7 +167,7 @@ describe("Draft from a document in framework step 2", () => {
   it("says when the newest draft failed", async () => {
     drafts = [draftRow({ status: "failed", message: "Model unavailable." })];
     open("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /2 Schema/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     expect(await screen.findByText("Drafting failed. Model unavailable.")).toBeTruthy();
   });
 });
@@ -179,8 +179,8 @@ describe("Back from the Schema Workbench", () => {
     open(back);
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ schema_id: "sch_climate_transition_schema", standards: ["fixture"] });
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_000000000001"));
-    expect(screen.getByRole("button", { name: /2 Schema/ }).getAttribute("aria-current")).toBe("step");
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_000000000001/2"));
+    expect(await screen.findByLabelText("Schema")).toBeTruthy();
     expect((await screen.findByLabelText("Schema") as HTMLSelectElement).value).toBe("sch_climate_transition_schema");
   });
 
@@ -196,7 +196,7 @@ describe("Back from the Schema Workbench", () => {
     open(back);
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ schema_id: "sch_climate_transition_schema", standards: [] });
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_000000000001"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_000000000001/2"));
   });
 
   it("changes nothing for a viewer, who cannot save", async () => {
@@ -208,8 +208,8 @@ describe("Back from the Schema Workbench", () => {
 
   it("opens on step 1 without the parameters, and sends no PUT", async () => {
     open("/transition/frameworks/fw_000000000001");
-    expect((await screen.findByRole("button", { name: /1 Theme/ })).getAttribute("aria-current")).toBe("step");
+    expect(await screen.findByLabelText("Name")).toBeTruthy();
     expect(puts).toHaveLength(0);
-    expect(within(screen.getByRole("navigation", { name: "Steps" })).getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull(); // the steps are in the left pane (spec workbench-shell 3.6)
   });
 });

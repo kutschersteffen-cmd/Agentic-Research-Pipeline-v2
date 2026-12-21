@@ -13,7 +13,7 @@ from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 def build_portfolio_store(settings: Settings, *, merge_master: bool = True) -> PostgresPortfolioStore:
     """`merge_master=False` reads companies as stored (the DB import must not write master values back)."""
     sectors = (
-        IssuerSectorStore(settings.identifier_map_path.with_name("issuer_sectors.json"), dsn=settings.postgres_dsn)
+        IssuerSectorStore(settings.postgres_dsn)
         if merge_master
         else None
     )

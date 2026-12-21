@@ -14,8 +14,11 @@ import { errorDetail } from "../lib/themeLayers";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useRadar } from "../lib/useRadar";
 import { useThemeGraph } from "../lib/useThemeGraph";
+import { useMe } from "../lib/reviewer";
+import { useThemeReview } from "../lib/useThemeReview";
+import { useReview } from "../components/ThemeGraphReview";
 import { exposureTableRows, useThemeExposure, useThemeScope } from "../lib/useThemeLabData";
-import { flaggedFirst, latestThemes } from "../lib/themeLab";
+import { flaggedFirst, latestThemes, type OverrideLogEntry } from "../lib/themeLab";
 import { flagLabel, flagLine, statusLabel } from "../lib/radar";
 import {
   ThemeLabLeftPane,
@@ -39,11 +42,12 @@ import {
   DEFAULT_STD_FIELDS,
   type ActivityScopeRule,
   type AuditTrailEntry,
+  type ExposureBucket,
+  type ExposureRow,
   type AuthoritySourceItem,
   type CustomKpiDef,
   type FunnelParams,
   type ProposalDGraphNode,
-  type ReviewQueueItem,
   type RoleMode,
   type ScopeIssuerRow,
   type SchemaFieldDef,
@@ -155,7 +159,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const panelShown = useContext(PanelShownContext);
   const followScreen = useStableCallback((tab: InspectorPane) => { if (panelShown) showPanel(`tl-${tab}`); });
   useEffect(() => { if (screen !== "glasbox") followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
-  const [role, setRole] = useState<RoleMode>("analyst");
+  // The signed-in user's role (`GET /api/me`); signed out or still loading reads as viewer.
+  const role: RoleMode = useMe()?.role ?? "viewer";
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
   const [activeRunMeta, setActiveRunMeta] = useState<{
     runId: string;
@@ -218,8 +223,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   // Step 3, 4, Glasbox & Review state
   const [scopeOverrides, setScopeOverrides] = useState<Record<string, "in" | "out">>({});
-  const [reviewQueue, setReviewQueue] = useState<ReviewQueueItem[]>([]);
-  const [auditEntries, setAuditEntries] = useState<AuditTrailEntry[]>([]);
+  const [overrideKey, setOverrideKey] = useState<string | null>(null);
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const [nodeError, setNodeError] = useState<string | null>(null);
 
   // Right panel inspection targets
   const [selectedAuthority, setSelectedAuthority] = useState<AuthoritySourceItem | null>(null);
@@ -255,13 +261,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             role: n.kind,
             node_type: n.kind,
             status: n.status,
+            hasQuote: (n.sources ?? []).some((s) => Boolean(s.quote?.trim())),
           };
         })
       : [];
 
+  // Stored statuses are lower case (`approved`, `proposed`, `rejected`); the screen shows them capitalised.
   const graphNodes: ProposalDGraphNode[] = rawGraphNodes.map((n) => ({
     ...n,
-    status: n.status ?? "Approved",
+    status: n.status ? n.status.charAt(0).toUpperCase() + n.status.slice(1) : "Approved",
   }));
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
@@ -284,7 +292,58 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       : null,
   });
   const exposure = useThemeExposure(activeTheme?.taxonomy_id);
-  const exposureRows = exposureTableRows(exposure, scope);
+  const overrideLog = useMemo(
+    () => (workspaceQ.data?.override_log ?? []) as OverrideLogEntry[],
+    [workspaceQ.data?.override_log],
+  );
+  const exposureRows = useMemo(() => exposureTableRows(exposure, scope, overrideLog), [exposure, scope, overrideLog]);
+  const review = useThemeReview(exposure.runId, (msg) => showToast(msg));
+  const reviewGraph = useReview(activeTheme?.taxonomy_id ?? "", activeTheme?.version ?? 1);
+  const auditEntries: AuditTrailEntry[] = useMemo(
+    () =>
+      [...overrideLog].reverse().map((e, i) => ({
+        id: e.override_id ?? `ovr_${i}`,
+        timestamp: (e.at ?? "").replace("T", " ").slice(0, 19),
+        actor: e.actor ?? "",
+        target: exposureRows.find((r) => r.id === e.company_id)?.name ?? e.company_id ?? "",
+        action: `${e.old_tier} → ${e.new_tier}`,
+        rationale: e.rationale ?? "",
+      })),
+    [overrideLog, exposureRows],
+  );
+  const overrideRow = exposureRows.find((r) => r.key === overrideKey) ?? null;
+
+  const overrideMut = useMutation({
+    mutationFn: async (v: { row: ExposureRow; tier: ExposureBucket; rationale: string }) =>
+      unwrap(
+        await typedApi.POST("/api/rd-lab/workspaces/{taxonomy_id}/override", {
+          params: { path: { taxonomy_id: activeTheme!.taxonomy_id } },
+          body: {
+            expected_version: workspaceQ.data?.version ?? 0,
+            company_id: v.row.id,
+            activity_id: v.row.matchedActivityIds[0] ?? "",
+            old_tier: v.row.bucket ?? "",
+            new_tier: v.tier,
+            rationale: v.rationale,
+            mnpi: false,
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      setOverrideError(null);
+      await qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
+      showToast("Saved the audited override.");
+    },
+    onError: (err) => setOverrideError(errorDetail(err)),
+  });
+  const approveNodeMut = useMutation({
+    mutationFn: (node: ProposalDGraphNode) => reviewGraph(node.id, "approve", "Approved in Theme Lab."),
+    onSuccess: () => {
+      setNodeError(null);
+      showToast("Node approved.");
+    },
+    onError: (err) => setNodeError(errorDetail(err)),
+  });
 
   // Save Draft mutation (persists full Proposal D state to Postgres JSONB)
   const saveMut = useMutation({
@@ -600,7 +659,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           stepDots={stepDots}
           researchDots={researchDots}
           glasboxDot="idle"
-          reviewDot={reviewQueue.some((r) => r.status === "Pending") ? "warn" : "done"}
+          reviewDot={review.items.some((r) => r.status === "Pending") ? "warn" : "done"}
           portfolioDot="done"
         />
       </LeftPane>
@@ -655,16 +714,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     showToast(
                       role === "approver"
                         ? "Ready to ratify and publish theme in Step 4."
-                        : "Opened Step 4 Analytics & Ratify — switch role to Approver to publish.",
+                        : "Opened Step 4 Analytics & Ratify. Publishing needs the approver role.",
                     );
-                  },
-                },
-                {
-                  label: `Role: ${role === "analyst" ? "Analyst" : role === "approver" ? "Approver" : "Viewer"} (switch)`,
-                  onSelect: () => {
-                    const next: RoleMode = role === "analyst" ? "approver" : role === "approver" ? "viewer" : "analyst";
-                    setRole(next);
-                    showToast(`Role switched to ${next.toUpperCase()}.`);
                   },
                 },
               ]}
@@ -1145,6 +1196,11 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   scope={scope}
                   exposure={exposure}
                   exposureRows={exposureRows}
+                  onOverrideRow={(row) => {
+                    setOverrideKey(row.key);
+                    setOverrideError(null);
+                    showPanel("tl-audit");
+                  }}
                   onToggleScopeOverride={(issuerId, currentlyIn) => {
                     const prev = scopeOverrides;
                     setScopeOverrides({ ...prev, [issuerId]: currentlyIn ? "out" : "in" });
@@ -1197,29 +1253,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             {screen === "review" && (
               <div className="tl-pd-pad">
                 <ThemeLabReviewQueuePane
-                  items={reviewQueue}
+                  items={review.items}
                   readOnly={readOnly}
-                  // Local only: replace with the review API when the queue is loaded from it (spec theme-lab-real-data).
-                  onDecide={(id, decision, rationale) => {
-                    const item = reviewQueue.find((r) => r.id === id);
-                    setReviewQueue((prev) =>
-                      prev.map((r) => (r.id === id ? { ...r, status: decision, rationale } : r)),
-                    );
-                    if (item) {
-                      setAuditEntries((prev) => [
-                        {
-                          id: `aud_${Date.now()}`,
-                          timestamp: new Date().toISOString().slice(11, 19),
-                          actor: role,
-                          target: item.issuerName,
-                          action: `Review: ${decision}`,
-                          rationale,
-                        },
-                        ...prev,
-                      ]);
-                    }
-                    showToast(`Recorded ${decision} decision in audit trail.`);
-                  }}
+                  error={review.error}
+                  loading={review.loading}
+                  noRun={review.noRun}
+                  deciding={review.deciding}
+                  onDecide={review.decide}
                   onInspectSource={(title, passage) => {
                     setSelectedAuthority(null);
                     setSelectedActivityRule(null);
@@ -1256,7 +1296,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           graphReady={graphReady}
         />
       </PanelPortal>
-      <PanelPortal id="tl-node"><NodePane selectedNode={selectedNode} /></PanelPortal>
+      <PanelPortal id="tl-node">
+        <NodePane selectedNode={selectedNode} role={role} approving={approveNodeMut.isPending} error={nodeError} onApprove={(n) => approveNodeMut.mutate(n)} />
+      </PanelPortal>
       <PanelPortal id="tl-source">
         <SourcePane
           selectedAuthority={selectedAuthority}
@@ -1268,10 +1310,15 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </PanelPortal>
       <PanelPortal id="tl-audit">
         <AuditPane
-          selectedIssuerForOverride={null}
+          selectedRow={overrideRow}
           readOnly={readOnly}
-          // The override form opens from Step 4 once it saves through POST .../override (spec theme-lab-real-data, slice 2).
-          onSaveOverride={() => undefined}
+          saving={overrideMut.isPending}
+          error={overrideError}
+          onReload={() => {
+            setOverrideError(null);
+            void qc.invalidateQueries({ queryKey: ["rd-lab-workspace", activeTheme?.taxonomy_id] });
+          }}
+          onSaveOverride={(row, tier, rationale) => overrideMut.mutate({ row, tier, rationale })}
           auditEntries={auditEntries}
         />
       </PanelPortal>

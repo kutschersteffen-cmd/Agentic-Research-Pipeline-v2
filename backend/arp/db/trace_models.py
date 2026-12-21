@@ -190,6 +190,6 @@ class RunTrace(Base):
 
 
 # B4-07: a foreign key that starts no index is a sequential scan for a lookup by it, for a delete of the parent
-# row and for the company merge (which updates every company key). One revision creates them: 0036_fk_indexes.
+# row and for the company merge (which updates every company key). One revision creates them: 0037_fk_indexes.
 Index("ix_stage_events_company_id", StageEvent.company_id)
 Index("ix_model_calls_company_id", ModelCall.company_id)

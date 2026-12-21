@@ -92,6 +92,8 @@ export interface ThemeLabBuilderStepsProps {
   scope: ThemeScope;
   exposure: ThemeExposure;
   exposureRows: ExposureRow[];
+  /** Opens the audit tab with the override form for one Step 4 row. */
+  onOverrideRow: (row: ExposureRow) => void;
   onToggleScopeOverride: (issuerId: string, currentlyIn: boolean) => void;
   onLaunchBatch: (mode: "delta" | "full") => void;
   launchingBatch: boolean;
@@ -163,6 +165,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     scope,
     exposure,
     exposureRows,
+    onOverrideRow,
     onToggleScopeOverride,
     onLaunchBatch,
     launchingBatch,
@@ -1142,7 +1145,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   </td>
                   <td>
-                    <span className="tl-pd-pill">{co.bucket ?? "—"}</span>
+                    <span className="tl-pd-pill">{co.bucket ? `${co.bucket}${co.overridden ? " (overridden)" : ""}` : "—"}</span>
                   </td>
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
                   <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
@@ -1159,8 +1162,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                       <button
                         type="button"
                         className="tl-pd-btn"
-                        disabled
-                        title="Not connected yet: this only changed the screen and was never saved."
+                        disabled={readOnly || !co.bucket}
+                        title={co.bucket ? undefined : "No run has assessed this issuer yet."}
+                        onClick={() => onOverrideRow(co)}
                       >
                         Override
                       </button>
@@ -1196,6 +1200,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
 
       {activeTheme && workspace && (
         <GovernanceControls
+          key={workspace.version}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}

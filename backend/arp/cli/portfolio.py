@@ -284,7 +284,7 @@ def portfolio_news_pull(since: str = typer.Option(None, help="YYYY-MM-DD; defaul
         result = pull_news(
             _portfolio_store(),
             settings,
-            IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn),
+            IdentifierMapStore(settings.postgres_dsn),
             since=since,
         )
     except Exception as exc:  # unconfigured, fetch failure or an unexpected response: all exit 1

@@ -125,7 +125,7 @@ def _run_store() -> RunStore:
 
 def _taxonomy_store() -> TaxonomyStore:
     settings = get_settings()
-    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    return TaxonomyStore(settings.postgres_dsn)
 
 
 def _parse_taxonomy_ref(ref: str) -> TaxonomyRef:

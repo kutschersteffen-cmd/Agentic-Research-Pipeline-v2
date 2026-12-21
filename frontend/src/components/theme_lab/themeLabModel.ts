@@ -14,6 +14,8 @@ export interface ProposalDGraphNode {
   role?: string | null;
   node_type?: string | null;
   status?: string | null;
+  /** False when no source of the node carries a quote; the server refuses to approve such a node. */
+  hasQuote?: boolean;
   bom_lines?: ProposalDBomLine[];
 }
 
@@ -126,6 +128,8 @@ export interface ExposureRow {
   revenueLabel: string;
   confidenceLabel: string;
   rationale: string;
+  /** True when an audited override in the workspace changed `bucket`. */
+  overridden?: boolean;
 }
 
 export interface ReviewQueueItem {
@@ -137,8 +141,11 @@ export interface ReviewQueueItem {
   confidence: number;
   sourceDoc: string;
   passage: string;
-  status: "Pending" | "Approved" | "Overridden" | "Rejected";
+  status: "Pending" | "Approved" | "Overridden" | "Rejected" | "Escalated";
+  /** The stored decision (`approve`, `edit`, `reject`, `escalate`), the comment and who decided; only on decided items. */
+  decision?: string;
   rationale?: string;
+  decidedBy?: string;
 }
 
 export interface AuditTrailEntry {

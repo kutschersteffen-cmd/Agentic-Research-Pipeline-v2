@@ -54,8 +54,8 @@ def test_narrow_keep_overrides():  # AC-31 (function)
     assert [c.company_id for c in kept] == ["X"] and dropped == []
 
 
-def _cli_setup(tmp_path, theme, companies):
-    store = TaxonomyStore(tmp_path / "tax")
+def _cli_setup(tmp_path, pg, theme, companies):
+    store = TaxonomyStore(pg)
     t = store.create("t", theme, DerivationMethod.MANUAL)
     u = tmp_path / "u.json"
     u.write_text(json.dumps([c.model_dump(mode="json") for c in companies]))
@@ -64,11 +64,11 @@ def _cli_setup(tmp_path, theme, companies):
 
 def _narrow(tmp_path, t, u, *extra):
     return CliRunner().invoke(app, ["universe", "narrow", "--universe", str(u), "--taxonomy", t.taxonomy_id,
-                                    "--taxonomies-dir", str(tmp_path / "tax"), "--out", str(tmp_path / "out.json"), *extra])
+                                    "--out", str(tmp_path / "out.json"), *extra])
 
 
-def test_narrow_cli_writes_out_and_dropped(tmp_path):  # AC-26
-    t, u = _cli_setup(tmp_path, _theme("2790"), [CompanyRef(company_id="X", name="X", isic_code="2610"),
+def test_narrow_cli_writes_out_and_dropped(tmp_path, pg):  # AC-26
+    t, u = _cli_setup(tmp_path, pg, _theme("2790"), [CompanyRef(company_id="X", name="X", isic_code="2610"),
                                                 CompanyRef(company_id="Y", name="Y", isic_code="2790")])
     r = _narrow(tmp_path, t, u)
     assert r.exit_code == 0, r.output
@@ -78,24 +78,24 @@ def test_narrow_cli_writes_out_and_dropped(tmp_path):  # AC-26
     assert "Kept 1 of 2 companies; 1 dropped (see" in r.output
 
 
-def test_narrow_cli_keep(tmp_path):  # AC-31
-    t, u = _cli_setup(tmp_path, _theme("2790"), [CompanyRef(company_id="X", name="X", isic_code="2610")])
+def test_narrow_cli_keep(tmp_path, pg):  # AC-31
+    t, u = _cli_setup(tmp_path, pg, _theme("2790"), [CompanyRef(company_id="X", name="X", isic_code="2610")])
     assert _narrow(tmp_path, t, u, "--keep", "X").exit_code == 0
     assert [c["company_id"] for c in json.loads((tmp_path / "out.json").read_text())] == ["X"]
     assert json.loads((tmp_path / "out.dropped.json").read_text()) == []
 
 
-def test_narrow_taxonomy_without_codes_is_noop(tmp_path):  # AC-29
-    t, u = _cli_setup(tmp_path, _theme(), [CompanyRef(company_id="X", name="X", isic_code="2610")])
+def test_narrow_taxonomy_without_codes_is_noop(tmp_path, pg):  # AC-29
+    t, u = _cli_setup(tmp_path, pg, _theme(), [CompanyRef(company_id="X", name="X", isic_code="2610")])
     r = _narrow(tmp_path, t, u)
     assert "Taxonomy has no sector codes; nothing narrowed." in r.output
     assert [c["company_id"] for c in json.loads((tmp_path / "out.json").read_text())] == ["X"]
 
 
-def test_narrow_unknown_taxonomy(tmp_path):
-    _, u = _cli_setup(tmp_path, _theme("2790"), [])
+def test_narrow_unknown_taxonomy(tmp_path, pg):
+    _, u = _cli_setup(tmp_path, pg, _theme("2790"), [])
     r = CliRunner().invoke(app, ["universe", "narrow", "--universe", str(u), "--taxonomy", "tax_nope",
-                                 "--taxonomies-dir", str(tmp_path / "tax"), "--out", str(tmp_path / "o.json")])
+                                 "--out", str(tmp_path / "o.json")])
     assert r.exit_code == 1 and "Taxonomy not found: tax_nope" in r.output
 
 
@@ -112,13 +112,13 @@ def _golden(tmp_path, rows):
     return d
 
 
-def test_golden_universe_and_cases_label_lines(tmp_path):  # AC-32 shape
+def test_golden_universe_and_cases_label_lines(tmp_path, pg):  # AC-32 shape
     d = _golden(tmp_path, [("a", "core", "27.90"), ("b", "core", "28.29"), ("c", "core", "72.19"), ("n", "not", "35.11")])
     r = CliRunner().invoke(app, ["golden-set", "exposure", "universe", "--set", str(d), "--out", str(tmp_path / "u.json")])
     assert r.exit_code == 0, r.output
     u = json.loads((tmp_path / "u.json").read_text())
     assert {c["company_id"]: c["nace_code"] for c in u} == {"a": "27.90", "b": "28.29", "c": "72.19", "n": "35.11"}
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     t = store.create("t", _theme("2790", "2829"), DerivationMethod.MANUAL)
     r = _narrow(tmp_path, t, tmp_path / "u.json", "--cases", str(d / "cases.json"))
     assert r.output.strip().splitlines()[-3:] == ["core dropped: 1/3", "peripheral dropped: 0/0", "not dropped: 1/1"]

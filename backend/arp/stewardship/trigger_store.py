@@ -1,6 +1,6 @@
 """Stewardship monitoring triggers, kept across monthly runs.
 
-Append-only JSONL: `run` events record what a month's monitoring raised, `transition` events record
+Append-only log `stewardship_triggers` in `app_log_rows`: `run` events record what a month's monitoring raised, `transition` events record
 a person's decision, `standards` events record what a theme's standards check flagged. The current state is
 folded from the log; nothing is rewritten. Standards events only add triggers: everything that reads `run`
 events (month order, reopening, `is_new`, `last_run_at`) ignores them."""
@@ -8,9 +8,7 @@ events (month order, reopening, `is_new`, `last_run_at`) ignores them."""
 from __future__ import annotations
 
 import hashlib
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 
 from arp.db.log_rows import LogRows
 from arp.schemas.triggers import UnifiedTrigger
@@ -23,27 +21,14 @@ def trigger_id(issuer_id: str, rule: str) -> str:
 
 
 class TriggerStore:
-    def __init__(self, root: Path | None = None, *, dsn: str | None = None) -> None:
-        if root is None and not dsn:
-            raise ValueError("TriggerStore requires either root or dsn")
-        self.path = root / "triggers" / "events.jsonl" if root is not None else None
-        self._log = LogRows(dsn, "stewardship_triggers") if dsn else None
+    def __init__(self, dsn: str) -> None:
+        self._log = LogRows(dsn, "stewardship_triggers")
 
     def _append(self, row: dict) -> None:
-        entry = {**row, "at": datetime.now(UTC).isoformat()}
-        if self._log is not None:
-            self._log.append(entry)
-            return
-        assert self.path is not None
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        self._log.append({**row, "at": datetime.now(UTC).isoformat()})
 
     def _rows(self) -> list[dict]:
-        if self._log is not None:
-            return self._log.rows()
-        assert self.path is not None
-        return [json.loads(line) for line in self.path.read_text().splitlines() if line.strip()] if self.path.exists() else []
+        return self._log.rows()
 
     def _fold(self) -> dict[str, UnifiedTrigger]:
         rows = self._rows()

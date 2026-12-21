@@ -37,7 +37,7 @@ from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, rel
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.thematic import MatchVerdict, ThemeDefinition
-from arp.storage.taxonomy_store import TaxonomyStore
+from arp.storage.taxonomy_store import TaxonomyStore, read_taxonomy_files
 from arp.universe import load_company_universe
 
 theme_app = typer.Typer(help="Thematic investment universe screening.")
@@ -344,10 +344,10 @@ def _funnel_taxonomy(taxonomy_id: str | None, version: int | None, taxonomies_di
         typer.echo("Provide --taxonomy.", err=True)
         raise typer.Exit(1)
     settings = get_settings()
-    taxonomy = TaxonomyStore(
-        taxonomies_dir or settings.taxonomies_dir,
-        dsn=None if taxonomies_dir else settings.postgres_dsn,
-    ).get(taxonomy_id, version)
+    if taxonomies_dir:  # a folder of version files, read only
+        taxonomy = read_taxonomy_files(taxonomies_dir, taxonomy_id, version)
+    else:
+        taxonomy = TaxonomyStore(settings.postgres_dsn).get(taxonomy_id, version)
     if taxonomy is None:
         typer.echo(f"Taxonomy not found: {taxonomy_id}", err=True)
         raise typer.Exit(1)
@@ -396,7 +396,7 @@ def theme_funnel(
     theme_file: Path = typer.Option(None, "--theme", help="Refused: the funnel reads a taxonomy version (--taxonomy)."),
     taxonomy_id: str = typer.Option(None, "--taxonomy", help="The saved taxonomy whose activities are scored."),
     taxonomy_version: int = typer.Option(None, "--taxonomy-version", help="Defaults to the latest version."),
-    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="Taxonomy store directory (default: configured)."),
+    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="A folder of taxonomy version files for --taxonomy, read only (default: the taxonomy library in Postgres)."),
     cases: Path = typer.Option(..., "--cases", help="Exposure golden set cases.json."),
     documents_dir: Path = typer.Option(..., "--documents-dir", help="Holds <case_id>/<doc_type>/<file> per case."),
     split: str = typer.Option("all", "--split", help="tune, holdout or all."),
@@ -489,7 +489,7 @@ def theme_funnel_compare(
     theme_file: Path = typer.Option(None, "--theme", help="Refused: the funnel reads a taxonomy version (--taxonomy)."),
     taxonomy_id: str = typer.Option(None, "--taxonomy", help="The saved taxonomy to run."),
     taxonomy_version: int = typer.Option(None, "--taxonomy-version", help="Defaults to the latest version."),
-    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="Taxonomy store directory (default: configured)."),
+    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="A folder of taxonomy version files for --taxonomy, read only (default: the taxonomy library in Postgres)."),
     cases: Path = typer.Option(..., "--cases", help="Exposure golden set cases.json."),
     documents_dir: Path = typer.Option(..., "--documents-dir", help="Holds <case_id>/<doc_type>/<file> per case."),
     split: str = typer.Option("all", "--split", help="tune, holdout or all."),

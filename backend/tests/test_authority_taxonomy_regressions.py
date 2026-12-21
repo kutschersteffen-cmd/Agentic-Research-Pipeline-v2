@@ -14,6 +14,7 @@ from arp.research.taxonomy_sources.activity_merge import _MergedActivityDraft, _
 from arp.research.taxonomy_sources.authority_extraction import _AuthorityActivityDraft, _AuthorityActivityDraftList
 from arp.research.taxonomy_sources.compare import _ComparisonDraft, _DuplicatePairDraft
 from arp.storage.taxonomy_store import TaxonomyStore
+from tests.postgres_helpers import seed_taxonomy_json
 from tests.test_authority_taxonomy_schema import NEW_ACTIVITY_FIELDS, NEW_THEME_FIELDS
 
 FIXTURES = Path(__file__).parent / "fixtures" / "authority_taxonomy"
@@ -56,7 +57,7 @@ def _strip_new_defaults(saved: dict) -> dict:
     return saved
 
 
-def _seed(store_dir: Path) -> None:
+def _seed(dsn: str) -> None:
     old = json.loads((FIXTURES / "saved_taxonomy_old.json").read_text())
     b = json.loads(json.dumps(old))
     b.update(taxonomy_id="tax_b", name="B")
@@ -64,16 +65,16 @@ def _seed(store_dir: Path) -> None:
     for act, aid, name in zip(b["theme"]["activities"], ("act_fixed3", "act_fixed4"), ("Electric vehicle production", "Battery recycling"), strict=True):
         act.update(activity_id=aid, name=name)
     for tid, data in (("tax_a", old), ("tax_b", b)):
-        d = store_dir / tid
-        d.mkdir(parents=True)
-        (d / "v1.json").write_text(json.dumps(data))
-        (d / "latest.json").write_text('{"latest_version": 1}')
+        seed_taxonomy_json(dsn, tid, data)
+
+
+def _saved_text(store: TaxonomyStore, taxonomy_id: str) -> str:
+    return json.dumps(store.get(taxonomy_id, 1).model_dump(mode="json"), indent=2)
 
 
 @pytest.fixture
-def cli(tmp_path, fake_llm):
-    store = TaxonomyStore(tmp_path / "taxonomies")
-    (tmp_path / "taxonomies").mkdir()
+def cli(tmp_path, fake_llm, pg):
+    store = TaxonomyStore(pg)
 
     def run(args, script):
         llm = fake_llm(script)
@@ -92,7 +93,7 @@ def cli(tmp_path, fake_llm):
         assert result.exit_code == 0, result.output
         return result
 
-    run.store_dir = tmp_path / "taxonomies"
+    run.store, run.dsn = store, pg
     return run
 
 
@@ -107,13 +108,13 @@ def test_create_authority_source_unchanged(cli):
         {_AuthorityActivityDraftList.__name__: [draft]},
     )
     assert _normalise(result.stdout) == _expected("create_stdout.txt")
-    saved_file = next(cli.store_dir.glob("tax_*/v1.json"))
-    saved = _strip_new_defaults(json.loads(_normalise(saved_file.read_text())))
+    [created] = cli.store.list_all()
+    saved = _strip_new_defaults(json.loads(_normalise(_saved_text(cli.store, created.taxonomy_id))))
     assert saved == json.loads(_expected("create_saved_v1.json"))
 
 
 def test_compare_unchanged(cli):
-    _seed(cli.store_dir)
+    _seed(cli.dsn)
     draft = _ComparisonDraft(likely_duplicates=[_DuplicatePairDraft(
         activity_a_id="act_fixed1", activity_b_id="act_fixed3", similarity_note="Both EV manufacturing.")])
     result = cli(["compare", "tax_a", "tax_b"], {_ComparisonDraft.__name__: [draft]})
@@ -121,7 +122,7 @@ def test_compare_unchanged(cli):
 
 
 def test_merge_unchanged(cli, tmp_path):
-    _seed(cli.store_dir)
+    _seed(cli.dsn)
     draft = _MergedActivityDraftList(
         activities=[
             _MergedActivityDraft(name="EV manufacturing", in_scope_description="x", out_of_scope_description="y"),
@@ -137,8 +138,8 @@ def test_merge_unchanged(cli, tmp_path):
 
 
 def test_ratify_unchanged(cli, pg):  # `pg`: ratify reads the graph queue in Postgres
-    _seed(cli.store_dir)
+    _seed(cli.dsn)
     result = cli(["ratify", "tax_a", "--by", "Owner"], {})
     assert result.stdout == _expected("ratify_stdout.txt")
-    saved = _strip_new_defaults(json.loads(_normalise((cli.store_dir / "tax_a" / "v1.json").read_text())))
+    saved = _strip_new_defaults(json.loads(_normalise(_saved_text(cli.store, "tax_a"))))
     assert saved == json.loads(_expected("ratify_saved_v1.json"))

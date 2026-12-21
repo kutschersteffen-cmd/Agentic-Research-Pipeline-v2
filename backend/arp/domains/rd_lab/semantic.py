@@ -264,7 +264,7 @@ class RdLabThemeSource:
         """Taxonomies (one per id, matched on the latest version's name, any status) or dossiers (any status)."""
         settings = self._settings()
         if kind == "taxonomy":
-            store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+            store = TaxonomyStore(settings.postgres_dsn)
             named = [(t.taxonomy_id, t.name) for t in store.list_all()]
         else:
             named = [(d.dossier_id, d.name) for d in DossierStore(settings.runs_dir / "_dossiers").list()]
@@ -293,7 +293,7 @@ class RdLabThemeSource:
                 research = ResearchStore(settings.runs_dir / "_dossiers" / "research")
                 resp.notes = _notes(research.get(dossier.dossier_id), req.trust_floor)
         if taxonomy_id:
-            taxonomies = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+            taxonomies = TaxonomyStore(settings.postgres_dsn)
             taxonomy = _taxonomy(taxonomies, taxonomy_id, req, resp.provenance)
             if taxonomy is not None:
                 resp.taxonomy = TaxonomySummary(
@@ -311,7 +311,7 @@ class RdLabThemeSource:
 
     def query_theme_graph(self, req: QueryThemeGraphRequest) -> QueryThemeGraphResponse:
         settings = self._settings()
-        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        store = TaxonomyStore(settings.postgres_dsn)
         try:
             return query_graph(store, req, datetime.now(UTC).date())
         except NotFound as exc:
@@ -319,7 +319,7 @@ class RdLabThemeSource:
 
     def ontology_context(self, req: OntologyContextRequest) -> OntologyContextResponse:
         settings = self._settings()
-        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        store = TaxonomyStore(settings.postgres_dsn)
         read = company_context if req.company_id else node_context
         with transaction(settings.postgres_dsn) as s:
             return read(s, store, req)
@@ -479,7 +479,7 @@ def _run_graph_paths(settings: Settings, run: RunManifest, prov: ProvenanceEnvel
     if version is None:
         _warn_once(prov, f"run {run.run_id} has no taxonomy version; no pathways")
         return None
-    store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    store = TaxonomyStore(settings.postgres_dsn)
     try:
         return activity_pathways(store, taxonomy_id, version, datetime.now(UTC).date())
     except NotFound:

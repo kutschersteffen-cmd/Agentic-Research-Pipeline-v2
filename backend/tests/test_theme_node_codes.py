@@ -43,7 +43,7 @@ def _as(user: Principal) -> None:
 def world(pg, tmp_path, monkeypatch):
     """Taxonomy ELEC v1 (draft) with an initialised graph (theme, activity a1 with NACE 27.11 and GICS and 99.99 codes),
     a product node p1, and a backbone with the codes the tests use. `ids` maps node names to node ids."""
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     act = ActivityDefinition(
         activity_id="act_ev", name="EV manufacturing", in_scope_description=("Assembly of battery electric passenger cars and vans, including the drivetrain integration, "
                               "final assembly lines and the vehicle testing done before delivery."),

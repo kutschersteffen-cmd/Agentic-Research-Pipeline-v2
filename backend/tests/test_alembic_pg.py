@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0036_fk_indexes"
+HEAD_REV = "0037_fk_indexes"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,8 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0035_vds_neutral_vote_column"
-    assert script.get_revision("0035_vds_neutral_vote_column").down_revision == "0034_app_logs_agent_threads"
+    assert head_script.down_revision == "0036_iso_date_checks"
+    assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
     assert script.get_revision(EXPOSURES_REV).down_revision == SECTION_HITS_REV
@@ -318,11 +318,11 @@ def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
 
-        # Downgrade to 0001_baseline drops all 3 tables cleanly.
+        # Downgrade to 0001_baseline keeps all 3 tables: the baseline defines them, so 0002 did not add them.
         command.downgrade(alembic_config(pg), BASELINE_REV)
         assert current_revision(pg) == BASELINE_REV
         with engine.connect() as conn:
-            assert not (M2_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= M2_TABLES
 
         # Re-upgrade back to head recreates all 3 tables cleanly with zero drift.
         upgrade_head(pg)
@@ -531,7 +531,7 @@ def test_orm_roundtrip_signal_store_and_desk_uploads(pg):
         engine.dispose()
 
 
-def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
+def test_0006_sandbox_tables_are_idempotent_and_survive_downgrade(pg):
     """0006 (spec agent-semantic-layer-ontology D16): the Postgres-backed sandbox tokens and their call log."""
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -549,7 +549,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         assert schema_report(pg)["drift"] == []
         command.downgrade(alembic_config(pg), S1_REV)
         with engine.connect() as conn:
-            assert not (SANDBOX_TABLES & set(inspect(conn).get_table_names()))
+            assert set(inspect(conn).get_table_names()) >= SANDBOX_TABLES  # in the baseline, so 0006 keeps them
         upgrade_head(pg)
         assert current_revision(pg) == HEAD_REV
     finally:
@@ -557,7 +557,7 @@ def test_0006_sandbox_tables_are_idempotent_and_drop_on_downgrade(pg):
         rebuild_database(pg)
 
 
-def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
+def test_0007_quant_loop_schema_is_idempotent_and_survives_downgrade(pg):
     """0007 (spec hardened-execution-sandbox Slice 3): agent_artifacts, the multi-turn columns on agent_explorations
     and sandbox_executions.exploration_id / call_limit."""
     engine = create_engine(pg, poolclass=pool.NullPool)
@@ -579,7 +579,7 @@ def test_0007_quant_loop_schema_is_idempotent_and_drops_on_downgrade(pg):
         command.downgrade(alembic_config(pg), SANDBOX_REV)
         with engine.connect() as conn:
             insp = inspect(conn)
-            assert "agent_artifacts" not in insp.get_table_names()
+            assert "agent_artifacts" in insp.get_table_names()  # in the baseline, so 0007 keeps the table
             assert not new_exploration_cols & {c["name"] for c in insp.get_columns("agent_explorations")}
             assert "call_limit" not in {c["name"] for c in insp.get_columns("sandbox_executions")}
         upgrade_head(pg)

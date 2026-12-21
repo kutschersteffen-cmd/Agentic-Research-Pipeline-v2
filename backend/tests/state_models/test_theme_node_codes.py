@@ -4,7 +4,6 @@ on Postgres. People propose and review in any order; a seed run proposes the cod
 from __future__ import annotations
 
 from contextlib import suppress
-from uuid import uuid4
 
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -36,9 +35,9 @@ PEOPLE = ["A", "B", "C"]
 
 
 class CodesMachine(RuleBasedStateMachine):
-    def __init__(self, tmp_path) -> None:
+    def __init__(self, dsn) -> None:
         super().__init__()
-        store = TaxonomyStore(tmp_path / uuid4().hex)
+        store = TaxonomyStore(dsn)
         self.taxonomy = store.create("T", ThemeDefinition(name="T", description="d", activities=[]), DerivationMethod.MANUAL)
         init_graph(self.taxonomy, "tester")
         proposer = {"kind": "user", "id": "tester"}
@@ -106,6 +105,6 @@ class CodesMachine(RuleBasedStateMachine):
 def test_theme_node_codes(pg, tmp_path):
     with transaction() as session:
         session.add_all([m.BackboneCode(scheme="HS2022", code=c, label=c, level=4, parent_code=None, source="s") for c in CODES])
-    run_state_machine_as_test(lambda: CodesMachine(tmp_path), settings=settings.get_profile("state-models"))
+    run_state_machine_as_test(lambda: CodesMachine(pg), settings=settings.get_profile("state-models"))
 
 

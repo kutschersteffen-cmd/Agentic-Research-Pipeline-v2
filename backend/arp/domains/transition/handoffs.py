@@ -141,7 +141,7 @@ def handoff_programme(project_id: str, assessment_id: str, body: dict, by: str) 
         raise Invalid("issuer_ids must name at least one company")
     assessment = get_assessment(project_id, assessment_id)
     settings = get_settings()
-    programmes = stewardiq.ProgrammeLog(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
+    programmes = stewardiq.ProgrammeLog(settings.postgres_dsn)
     names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}
     pid = _programme(programmes, body, by)
     try:

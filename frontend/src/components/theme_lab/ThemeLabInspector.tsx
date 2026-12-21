@@ -6,7 +6,10 @@ import type {
   AuditTrailEntry,
   AuthoritySourceItem,
   CascadeStepResult,
+  ExposureBucket,
+  ExposureRow,
   ProposalDGraphNode,
+  RoleMode,
   ScopeIssuerRow,
 } from "./themeLabModel";
 
@@ -186,7 +189,20 @@ export function SummaryPane({
   );
 }
 
-export function NodePane({ selectedNode }: { selectedNode: ProposalDGraphNode | null }) {
+export function NodePane({
+  selectedNode,
+  role,
+  approving,
+  error,
+  onApprove,
+}: {
+  selectedNode: ProposalDGraphNode | null;
+  role: RoleMode;
+  approving: boolean;
+  /** The server's text when it refused the approval. */
+  error: string | null;
+  onApprove: (node: ProposalDGraphNode) => void;
+}) {
   return (
   <div>
     {selectedNode ? (
@@ -196,12 +212,22 @@ export function NodePane({ selectedNode }: { selectedNode: ProposalDGraphNode | 
           <button
             type="button"
             className="tl-pd-btn pri"
-            disabled
-            title="Not connected yet: this only changed the screen and was never saved."
+            disabled={selectedNode.status !== "Proposed" || role !== "approver" || selectedNode.hasQuote === false || approving}
+            title={
+              selectedNode.status !== "Proposed"
+                ? undefined
+                : role !== "approver"
+                  ? "Approving a node needs the approver role."
+                  : selectedNode.hasQuote === false
+                    ? "Approving needs a source with a quote."
+                    : undefined
+            }
+            onClick={() => onApprove(selectedNode)}
           >
-            {selectedNode.status === "Approved" ? "Approved" : "Approve Node"}
+            {selectedNode.status === "Proposed" ? "Approve Node" : (selectedNode.status ?? "Approved")}
           </button>
         </div>
+        {error && <p role="alert" style={{ margin: 0 }}>{error}</p>}
         <div className="tl-pd-kv">
           <span>Role / Lane</span>
           <span className="val">{selectedNode.role || selectedNode.node_type || "Core"}</span>
@@ -319,64 +345,94 @@ export function SourcePane({
   );
 }
 
-export function AuditPane({
-  selectedIssuerForOverride,
-  readOnly,
-  onSaveOverride,
-  auditEntries,
-}: {
-  selectedIssuerForOverride: ScopeIssuerRow | null;
-  readOnly: boolean;
-  onSaveOverride: (issuerId: string, bucket: ScopeIssuerRow["exposureBucket"], rationale: string) => void;
-  auditEntries: AuditTrailEntry[];
-}) {
-  const [overrideBucket, setOverrideBucket] = useState<ScopeIssuerRow["exposureBucket"]>("Pure Play");
-  const [overrideRationale, setOverrideRationale] = useState("");
+const TIERS = ["High", "Medium", "Low", "None"] as const;
 
-  function submitOverride(e: React.FormEvent) {
+function OverrideForm({
+  row,
+  readOnly,
+  saving,
+  onSaveOverride,
+}: {
+  row: ExposureRow;
+  readOnly: boolean;
+  saving: boolean;
+  onSaveOverride: (row: ExposureRow, tier: ExposureBucket, rationale: string) => void;
+}) {
+  const [tier, setTier] = useState<ExposureBucket>(row.bucket ?? "High");
+  const [rationale, setRationale] = useState("");
+  const blocked = readOnly || saving || !rationale.trim() || tier === row.bucket;
+
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedIssuerForOverride || !overrideRationale.trim()) return;
-    onSaveOverride(selectedIssuerForOverride.id, overrideBucket, overrideRationale.trim());
-    setOverrideRationale("");
+    if (blocked) return;
+    onSaveOverride(row, tier, rationale.trim());
+    setRationale("");
   }
 
   return (
+    <form className="tl-pd-card" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+        Override Exposure: {row.name} (now {row.bucket})
+      </div>
+      <select
+        aria-label="Override exposure bucket"
+        className="tl-pd-select"
+        value={tier}
+        disabled={readOnly}
+        onChange={(e) => setTier(e.target.value as ExposureBucket)}
+      >
+        {TIERS.map((b) => (
+          <option key={b} value={b}>
+            {b}
+          </option>
+        ))}
+      </select>
+      <textarea
+        aria-label="Override rationale"
+        className="tl-pd-textarea"
+        style={{ minHeight: 54 }}
+        placeholder="Mandatory rationale for exposure override…"
+        value={rationale}
+        disabled={readOnly}
+        onChange={(e) => setRationale(e.target.value)}
+      />
+      <button type="submit" className="tl-pd-btn pri" disabled={blocked}>
+        Save Audited Override
+      </button>
+    </form>
+  );
+}
+
+export function AuditPane({
+  selectedRow,
+  readOnly,
+  saving,
+  error,
+  onReload,
+  onSaveOverride,
+  auditEntries,
+}: {
+  selectedRow: ExposureRow | null;
+  readOnly: boolean;
+  saving: boolean;
+  /** The server's text when it refused the override (a newer workspace version, a ratified theme). */
+  error: string | null;
+  onReload: () => void;
+  onSaveOverride: (row: ExposureRow, tier: ExposureBucket, rationale: string) => void;
+  auditEntries: AuditTrailEntry[];
+}) {
+  return (
   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    {selectedIssuerForOverride && (
-      <form className="tl-pd-card" onSubmit={submitOverride} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ fontWeight: 600, fontSize: 12.5 }}>
-          Override Exposure: {selectedIssuerForOverride.name}
-        </div>
-        <select
-          aria-label="Override exposure bucket"
-          className="tl-pd-select"
-          value={overrideBucket}
-          disabled={readOnly}
-          onChange={(e) => setOverrideBucket(e.target.value as ScopeIssuerRow["exposureBucket"])}
-        >
-          {(["Pure Play", "Leader", "Enabler", "Transition", "Excluded"] as const).map((b) => (
-            <option key={b} value={b}>
-              {b}
-            </option>
-          ))}
-        </select>
-        <textarea
-          aria-label="Override rationale"
-          className="tl-pd-textarea"
-          style={{ minHeight: 54 }}
-          placeholder="Mandatory rationale for exposure override…"
-          value={overrideRationale}
-          disabled={readOnly}
-          onChange={(e) => setOverrideRationale(e.target.value)}
-        />
-        <button
-          type="submit"
-          className="tl-pd-btn pri"
-          disabled={readOnly || !overrideRationale.trim()}
-        >
-          Save Audited Override
+    {selectedRow?.bucket && (
+      <OverrideForm key={`${selectedRow.key}-${selectedRow.bucket}`} row={selectedRow} readOnly={readOnly} saving={saving} onSaveOverride={onSaveOverride} />
+    )}
+    {error && (
+      <div role="alert" className="tl-pd-card">
+        <p style={{ margin: "0 0 6px" }}>{error}</p>
+        <button type="button" className="tl-pd-btn" onClick={onReload}>
+          Reload
         </button>
-      </form>
+      </div>
     )}
 
     <div className="tl-pd-field-label">AUDIT TRAIL ({auditEntries.length})</div>

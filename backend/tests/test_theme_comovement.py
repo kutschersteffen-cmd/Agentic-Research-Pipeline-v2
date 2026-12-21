@@ -342,7 +342,7 @@ async def test_ac43_pick_keeps_block(pg, tmp_path):
                       END, 156, store)
     block = load_run(run_id, store).comovement
     source = _FixedDocSource({c: [_doc(f"D{c}", c)] for c in SYMBOLS})
-    run = await pick_mod.pick(run_id, 1, run_store=store, taxonomy_store=TaxonomyStore(tmp_path / "tax"),
+    run = await pick_mod.pick(run_id, 1, run_store=store, taxonomy_store=TaxonomyStore(pg),
                               settings=Settings(anthropic_api_key="x"), llm=None,
                               registry=DocumentSourceRegistry([source]), **fake_steps())
     assert block is not None and run.stage == "drafted"

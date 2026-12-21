@@ -31,8 +31,7 @@ const SUB_TABS = [
 interface Props {
   /** `#/taxonomy/catalog` shows the theme catalog. */
   catalog?: boolean;
-  /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6).
-   */
+  /** The `<tab>` of `#/taxonomy/<tab>`: every sub-tab has its own address now that `#/taxonomy` itself is New theme (spec research-workbench, slice 6). */
   tab?: string;
 }
 

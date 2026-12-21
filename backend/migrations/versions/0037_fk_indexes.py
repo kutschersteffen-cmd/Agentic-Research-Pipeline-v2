@@ -7,8 +7,8 @@ that grow with every run (company, run, review item). Tiny lookup tables (theme 
 (`IF NOT EXISTS`); the downgrade drops them. The names are the ones the ORM gives (`ix_<table>_<column>`), so there is
 no drift. Imports nothing from `arp`.
 
-Revision ID: 0036_fk_indexes
-Revises: 0035_vds_neutral_vote_column
+Revision ID: 0037_fk_indexes
+Revises: 0036_iso_date_checks
 Create Date: 2026-12-21
 """
 
@@ -18,8 +18,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0036_fk_indexes"
-down_revision: str | Sequence[str] | None = "0035_vds_neutral_vote_column"
+revision: str = "0037_fk_indexes"
+down_revision: str | Sequence[str] | None = "0036_iso_date_checks"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
