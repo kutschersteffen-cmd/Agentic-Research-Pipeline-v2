@@ -112,7 +112,7 @@ class SecurityModel(Base):
 
 class SecurityResolutionModel(Base):
     """No FK to `securities`/`companies` deliberately: entity resolution
-    can run against a custodian
+    (arp/portfolio/entity_resolution.py) can run against a custodian
     feed's SecurityRef before or independently of that security ever
     being persisted via save_security, matching the file-based
     PortfolioStore's equivalent lack of referential-integrity enforcement
