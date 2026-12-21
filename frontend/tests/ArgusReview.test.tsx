@@ -114,6 +114,12 @@ describe("Review pills and rows", () => {
     mount(null);
     await waitFor(() => expect(rows()).toHaveLength(2));
   });
+
+  it("S1-04: across runs each row is tagged with its run's name, not the first letters of its id", async () => {
+    stub([value("a", [])]);
+    mount(null);
+    await waitFor(() => expect(rows()[0].querySelector("td")?.textContent).toBe("Co a Climate v3"));
+  });
 });
 
 describe("Review decisions", () => {
@@ -164,7 +170,7 @@ describe("Review: open the full document", () => {
     stub(ITEMS, context, [{ flow_id: "fl1", run_id: "R" }]);
     mount();
     const link = await screen.findByRole("link", { name: "Open full document" });
-    expect(link.getAttribute("href")).toBe("#/argus/fl1/5/a/source");
+    expect(link.getAttribute("href")).toBe("#/argus/fl1/5/a/source/R");
   });
 
   it("AC-27b: no flow of the run, no link", async () => {

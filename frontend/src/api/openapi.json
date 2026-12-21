@@ -65901,7 +65901,7 @@
   },
   "/api/extraction/runs/{run_id}/results": {
    "get": {
-    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match.",
+    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value\nand its `review_status`, as an export gives them.",
     "operationId": "get_extraction_results_api_extraction_runs__run_id__results_get",
     "parameters": [
      {
@@ -65919,6 +65919,7 @@
       "required": false,
       "schema": {
        "default": 0,
+       "minimum": 0,
        "title": "Offset",
        "type": "integer"
       }
@@ -65929,6 +65930,8 @@
       "required": false,
       "schema": {
        "default": 200,
+       "maximum": 500,
+       "minimum": 1,
        "title": "Limit",
        "type": "integer"
       }

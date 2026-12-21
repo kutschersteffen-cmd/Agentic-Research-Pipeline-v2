@@ -3,7 +3,8 @@ import { fieldItemKey } from "./reviewKeys.ts";
 
 /** The detail of one value in the Argus flow: `#/argus/<flow>/5/<item key>`. */
 export const detailHref = (flowId: string, itemKey: string) => `#/argus/${flowId}/5/${encodeURIComponent(itemKey)}`;
-export const sourceHref = (flowId: string, itemKey: string) => `${detailHref(flowId, itemKey)}/source`;
+/** The value's document, in the run the value was found in. */
+export const sourceHref = (flowId: string, itemKey: string, runId: string) => `${detailHref(flowId, itemKey)}/source/${encodeURIComponent(runId)}`;
 
 interface KeyedRow { key: string; companyId: string; company: string; runId: string; item: unknown }
 

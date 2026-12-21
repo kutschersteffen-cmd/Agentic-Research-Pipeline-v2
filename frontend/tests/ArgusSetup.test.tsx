@@ -48,8 +48,8 @@ describe("ArgusFlow source page", () => {
   const withRun = flow({ run_id: "R", step: 5 });
   it("AC-27b: /5/<item>/source shows the source page of the item, not Review", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(withRun as never);
-    vi.spyOn(api, "getExtractionResults").mockReturnValue(new Promise(() => {}) as never);
-    vi.spyOn(api, "listReviewItems").mockReturnValue(new Promise(() => {}) as never);
+    vi.spyOn(api, "getItemContext").mockReturnValue(new Promise(() => {}) as never);
+    vi.spyOn(api, "getItemPassages").mockReturnValue(new Promise(() => {}) as never);
     window.location.hash = "#/argus/F/5/K/source";
     render(<ArgusFlow flowId="F" param="5" itemKey="K" view="source" />);
     expect(await screen.findByRole("status")).toBeTruthy();

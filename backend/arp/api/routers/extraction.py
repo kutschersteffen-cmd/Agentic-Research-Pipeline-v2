@@ -26,7 +26,7 @@ from arp.db.session import transaction
 from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
-from arp.extraction.run_outputs import RunOutput
+from arp.extraction.run_outputs import RunOutput, page_field
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
@@ -483,16 +483,18 @@ async def restart_run(
 
 SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
-    "conflicting_sources", "route", "corrections",
+    "conflicting_sources", "route", "corrections", "review_status",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
 SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 
 
-def _slim(row: dict) -> dict:
-    """The row with each field cut to `SLIM_FIELD_KEYS` and its best citation (the first grounded one, else the first)."""
+def _slim(row: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
+    """The row with each field as the reviewers left it (`page_field`), cut to `SLIM_FIELD_KEYS` and its best citation
+    (the first grounded one, else the first)."""
     fields = []
     for f in row["fields"]:
         cites = f.get("citations", [])
+        f = page_field(row, f, decided, queued)
         best = [c for c in cites if c.get("grounded")][:1] or cites[:1]
         fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
     return row | {"fields": fields}
@@ -500,12 +502,14 @@ def _slim(row: dict) -> dict:
 
 @router.get("/runs/{run_id}/results")
 def get_extraction_results(
-    run_id: str, offset: int = 0, limit: int = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
+    run_id: str, offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=500)] = 200, slim: bool = False,
+    needs_review: bool = False, missing: bool = False,
     company_id: Annotated[list[str] | None, Query()] = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
     (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
-    `company_id` (repeatable) narrow the rows, and `total` counts the rows that match."""
+    `company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value
+    and its `review_status`, as an export gives them."""
     total, rows = run_store.read_results_page(run_id, offset, limit, needs_review=needs_review, missing=missing, company_ids=company_id)
     names = run_field_names(run_store, run_id)
     for r in rows:
@@ -513,7 +517,11 @@ def get_extraction_results(
             f.setdefault("corrections", [])  # rows stored before auto-corrections
         if names:
             r["field_names"] = names  # a planned_move correction names a field the row may not hold
-    return {"total": total, "results": [_slim(r) if slim and isinstance(r.get("fields"), list) else r for r in rows]}
+    if not slim:
+        return {"total": total, "results": rows}
+    decided = effective_decisions(run_store, run_id)
+    queued = {r["item_key"]: r for r in run_store.read_review_queue(run_id) if r.get("item_key")}
+    return {"total": total, "results": [_slim(r, decided, queued) if isinstance(r.get("fields"), list) else r for r in rows]}
 
 
 @router.get("/runs/{run_id}/results/summary")

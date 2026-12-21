@@ -52,8 +52,8 @@ def _value(v):
 
 
 def _number(r) -> object:
-    """The figure a company is scored on: the converted canonical value of a numeric fact (a human-edited fact has
-    none and keeps its edited value), else the stored value."""
+    """The figure a company is scored on: the converted canonical value of a numeric fact (a corrected one is converted
+    like an extracted one), else the stored value."""
     return float(r.canonical_value) if r.canonical_value is not None else r.value
 
 
