@@ -1,42 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuditPane, GlasboxDonePane, GlasboxWaterfallPane, NodePane, SourcePane, SummaryPane } from "../src/components/theme_lab/ThemeLabInspector";
-import type { ScopeIssuerRow } from "../src/components/theme_lab/themeLabModel";
+import { AuditPane, NodePane, SourcePane, SummaryPane } from "../src/components/theme_lab/ThemeLabInspector";
 
 afterEach(cleanup);
 
 const nodeProps = { role: "approver" as const, approving: false, error: null, onApprove: vi.fn() };
 
-const issuer = (over: Partial<ScopeIssuerRow>): ScopeIssuerRow => ({
-  id: "i1", name: "Acme", ticker: "ACM", region: "Europe", sector: "Industrials", mcapM: 1000, revenueM: 200, capexM: 20, greenRevPct: 40,
-  doc: "10-K", docClass: "Public", cached: true, exposureBucket: "Leader", revenueSharePct: 35, confidence: 0.9, matchedActivityIds: [],
-  evidencePassage: "p", gbStage: 6, failed: false, ...over,
-});
-
 describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
-  it("Glasbox: the done list and the stage waterfall of the first failed issuer", () => {
-    const issuers = [issuer({}), issuer({ id: "i2", name: "Bad Co", failed: true, gbStage: 3 })];
-    render(<><GlasboxDonePane issuers={issuers} /><GlasboxWaterfallPane issuers={issuers} /></>);
-    expect(screen.getByText("Acme")).toBeTruthy();
-    expect(screen.getByText("35% rev", { exact: false })).toBeTruthy();
-    expect(screen.getByText("Bad Co")).toBeTruthy();
-    expect(screen.getByText("FAILED")).toBeTruthy();
-    expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
-    cleanup();
-    render(<GlasboxWaterfallPane issuers={[issuer({ gbStage: 4 })]} />);
-    expect(screen.getByText("STAGE 4/6")).toBeTruthy();
-    cleanup();
-    render(<GlasboxWaterfallPane issuers={[]} />);
-    expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
-  });
-
   it("Summary: scope, limits and the pre-filter steps", () => {
     const step = { id: "s1", label: "Region", removed: 3, remaining: 7, statusTag: "READY" };
     const props = { activeTheme: null, selectedUniverseName: "", cascadeSteps: [step as never, { ...step, id: "s2", removed: 0, statusTag: undefined } as never], inScopeCount: 7, totalUniverseCount: 10, regionsExcludedCount: 1, sectorsExcludedCount: 2, mcapMin: "", mcapMax: "", graphReady: false };
     render(<SummaryPane {...props} />);
     expect(screen.getByText("New Draft", { exact: false })).toBeTruthy();
-    expect(screen.getByText("MSCI ACWI Core")).toBeTruthy();
-    expect(screen.getByText("No limit $0")).toBeTruthy();
+    expect(screen.getByText("None picked")).toBeTruthy(); // no sample index when none is picked
+    expect(screen.getByText("No limit")).toBeTruthy();
     expect(screen.getByText("Pending Step 2")).toBeTruthy();
     expect(screen.getByText("7 / 10")).toBeTruthy();
     cleanup();

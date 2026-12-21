@@ -6,6 +6,7 @@ import {
   type ReviewQueueItem,
 } from "./themeLabModel";
 import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
+import { handoffRow } from "../../lib/themeLab";
 import type { ThemeExposure } from "../../lib/useThemeLabData";
 import type { components } from "../../api/schema.gen";
 import type { Taxonomy } from "../../types";
@@ -99,8 +100,6 @@ export function ResearchStepsPane({
   const [capexSpreadGate, setCapexSpreadGate] = useState(5);
   const [shockHops, setShockHops] = useState(2);
   const [mwScale, setMwScale] = useState(1000);
-  const [executed, setExecuted] = useState(false);
-  const [auditLog, setAuditLog] = useState<Array<{ id: string; status: string; note: string }>>([]);
   const [memoText, setMemoText] = useState("");
   const [caveatsText, setCaveatsText] = useState(
     "Unquantified holdings remain explicit in the denominator; structural BFS trace does not assume price elasticity.",
@@ -136,19 +135,6 @@ export function ResearchStepsPane({
     setShockHops(2);
     setMwScale(1000);
     onNotify("Reset deterministic research parameters to defaults.");
-  }
-
-  function executeResearchPlan() {
-    const picked = questions.filter((q) => selectedIds.includes(q.id));
-    setAuditLog(
-      picked.map((q) => ({
-        id: q.id,
-        status: q.readiness === "Missing" ? "Gap flagged (no imputation)" : "Completed ($0)",
-        note: `${q.category}: ${q.title}`,
-      })),
-    );
-    setExecuted(true);
-    onNotify(`Executed ${picked.length} research questions ($0 deterministic replay).`);
   }
 
   function exportMemo() {
@@ -325,36 +311,10 @@ export function ResearchStepsPane({
                 {selectedIds.length} selected questions · {periodPair} · BtB ≥ {btbGate}x · {mwScale} MW
               </p>
             </div>
-            <button type="button" className="tl-pd-btn pri" onClick={executeResearchPlan}>
-              Execute Research Plan ($0)
-            </button>
           </div>
-          {executed ? (
-            <table className="tl-pd-table" aria-label="Research execution log">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Status</th>
-                  <th>Question</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditLog.map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.id}</td>
-                    <td>
-                      <span className="tl-pd-pill ok">{e.status}</span>
-                    </td>
-                    <td>{e.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <div className="tl-pd-card muted">
-              Click &ldquo;Execute Research Plan ($0)&rdquo; to run deterministic gates across {exposureRows.length} tracked issuers.
-            </div>
-          )}
+          <div className="tl-pd-card muted">
+            Nothing runs here. Step 4 reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run from Builder step 3 to get one.
+          </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(4)}>
               Next: Findings &amp; Evidence →
@@ -697,10 +657,12 @@ export function ThemeLabReviewQueuePane({
 
 export interface ThemeLabPortfoliosPaneProps {
   activeTheme: Taxonomy | null;
+  /** The theme's tracked issuers with their run results; the StewardIQ cohort is built from them. */
+  exposureRows: ExposureRow[];
 }
 
 /** Portfolios & Export screen wiring live Slice 6 concentration + StewardIQ/MNPI handoff panels. */
-export function ThemeLabPortfoliosPane({ activeTheme }: ThemeLabPortfoliosPaneProps) {
+export function ThemeLabPortfoliosPane({ activeTheme, exposureRows }: ThemeLabPortfoliosPaneProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="tl-pd-sec-head">
@@ -716,7 +678,11 @@ export function ThemeLabPortfoliosPane({ activeTheme }: ThemeLabPortfoliosPanePr
       </div>
       <ThemeConcentrationPanel />
       {activeTheme && (
-        <DownstreamHandoffPanel taxonomyId={activeTheme.taxonomy_id} taxonomyVersion={activeTheme.version} />
+        <DownstreamHandoffPanel
+          taxonomyId={activeTheme.taxonomy_id}
+          taxonomyVersion={activeTheme.version}
+          rows={exposureRows.map(handoffRow)}
+        />
       )}
     </div>
   );

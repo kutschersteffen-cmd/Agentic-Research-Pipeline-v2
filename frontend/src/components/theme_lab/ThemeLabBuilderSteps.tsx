@@ -21,13 +21,14 @@ import {
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "./themeLabModel";
+import { handoffRow } from "../../lib/themeLab";
 import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
 /** Step 3 looks up the stored filings of the first rows only: each lookup reads the whole document registry. */
 const FILING_LOOKUPS = 50;
 
-type UniverseSourceOption = { source_id: string; name: string; company_count: number };
+type UniverseSourceOption = { source_id: string; name: string; company_count: number | null };
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
 
 export interface ThemeLabBuilderStepsProps {
@@ -76,10 +77,12 @@ export interface ThemeLabBuilderStepsProps {
   onInspectActivityRule: (rule: ActivityScopeRule) => void;
   // Step 2
   graphNodes: ProposalDGraphNode[];
+  /** The graph's stored, not rejected links between `graphNodes` ids. */
+  graphEdges: Array<{ from: string; to: string }>;
   selectedNodeId: string | null;
   onSelectNode: (node: ProposalDGraphNode) => void;
-  onSynthesizeGraph: () => void;
-  synthesizing: boolean;
+  onStartGraph: () => void;
+  startingGraph: boolean;
   schemaConfig: Step2SchemaConfig;
   selectedSchemaFieldId: string | null;
   onSelectSchemaField: (id: string) => void;
@@ -152,10 +155,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onRemoveActivityRule,
     onInspectActivityRule,
     graphNodes,
+    graphEdges,
     selectedNodeId,
     onSelectNode,
-    onSynthesizeGraph,
-    synthesizing,
+    onStartGraph,
+    startingGraph,
+    onReleaseSchema,
+    releaseBusy,
     schemaConfig,
     selectedSchemaFieldId,
     onSelectSchemaField,
@@ -167,8 +173,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onUpdateCustomKpi,
     onRemoveCustomKpi,
     onToggleAddonPreset,
-    onReleaseSchema,
-    releaseBusy,
     scope,
     exposure,
     exposureRows,
@@ -271,7 +275,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 <option value="">Select stored index, portfolio, or saved universe…</option>
                 {universeSources.map((u) => (
                   <option key={u.source_id} value={u.source_id}>
-                    {u.name} ({u.company_count} issuers)
+                    {u.company_count == null ? u.name : `${u.name} (${u.company_count} issuers)`}
                   </option>
                 ))}
               </select>
@@ -533,7 +537,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   ref={pdfInputRef}
                   type="file"
                   aria-label="Upload authority PDF"
-                  accept=".pdf,.txt,.md,.html"
+                  accept=".pdf,.txt,.md"
                   style={{ display: "none" }}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
@@ -820,14 +824,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               {step2Tab === "graph" ? (
                 <>
-                  <button
-                    type="button"
-                    className="tl-pd-btn pri"
-                    disabled={readOnly || synthesizing}
-                    onClick={onSynthesizeGraph}
-                  >
-                    {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
-                  </button>
+                  {graphNodes.length === 0 && (
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly || startingGraph || !activeTheme} onClick={onStartGraph}>
+                      {startingGraph ? "Starting…" : "Start graph"}
+                    </button>
+                  )}
                   {activeTheme && (
                     <a
                       href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
@@ -854,6 +855,12 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               )}
             </div>
           </div>
+
+          {step2Tab === "schema" && (
+            <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
+              Release Schema marks this workspace only. A run needs the released schema of the taxonomy version, which is released in the Schema Workbench.
+            </p>
+          )}
 
           {step2Tab === "graph" && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -902,6 +909,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         ) : step2Tab === "graph" ? (
           <ThemeLabValueChainSvg
             nodes={graphNodes}
+            edges={graphEdges}
             companies={exposureRows}
             selectedNodeId={selectedNodeId}
             onSelectNode={onSelectNode}
@@ -1182,6 +1190,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       ) : (
         <ThemeLabValueChainSvg
           nodes={graphNodes}
+          edges={graphEdges}
           companies={visibleRows}
           selectedNodeId={selectedNodeId}
           onSelectNode={onSelectNode}
@@ -1200,6 +1209,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}
+          exportRows={visibleRows.filter((r) => r.bucket).map((r) => ({ ...handoffRow(r), stale: false }))}
         />
       )}
     </div>

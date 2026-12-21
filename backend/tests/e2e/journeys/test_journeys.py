@@ -171,6 +171,10 @@ def test_themelab(walk, tmp_path):
     def stored_sources() -> list[str]:
         return [s.get("title", "") for s in api(f"/api/rd-lab/workspaces/{state['a']}").get("authority_sources", [])]
 
+    def save_draft():  # Save draft is an item of the Save / Publish menu
+        page.get_by_role("button", name="Save / Publish").click()
+        page.get_by_role("menuitem", name="Save draft").click()
+
     def open_define():
         page.get_by_role("button", name=re.compile("1 Define")).first.click()
         page.wait_for_timeout(1200)
@@ -211,7 +215,7 @@ def test_themelab(walk, tmp_path):
     @w.step("Save Draft stores it")
     def _():
         with page.expect_response(lambda r: "/api/rd-lab/workspaces/" in r.url and r.request.method == "PUT") as put:
-            page.get_by_role("button", name="Save Draft").first.click()
+            save_draft()
         page.wait_for_timeout(1200)
         assert put.value.status < 300, f"Save Draft answered {put.value.status}"
         assert any("authority-note" in t for t in stored_sources()), f"not stored: {stored_sources()}"
@@ -226,7 +230,7 @@ def test_themelab(walk, tmp_path):
 
     @w.step("Save Draft again keeps it")
     def _():
-        page.get_by_role("button", name="Save Draft").first.click()
+        save_draft()
         page.wait_for_timeout(1500)
         w.reload()
         assert any("authority-note" in t for t in stored_sources()), f"the next Save Draft dropped the upload: {stored_sources()}"

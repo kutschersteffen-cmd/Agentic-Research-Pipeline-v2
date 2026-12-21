@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_llm_client, get_portfolio_store, get_taxonomy_store, settings_dep
@@ -154,7 +154,13 @@ def prefilter_cascade_workspace(
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> PreFilterCascadeResult:
     workspace = store.get(taxonomy_id)
-    return evaluate_prefilter_cascade(workspace, body)
+    try:
+        return evaluate_prefilter_cascade(workspace, body)
+    except ValidationError:
+        raise HTTPException(
+            status_code=422,
+            detail="A stored data rule has an old shape: open the theme in Theme Lab, Save draft, then run the pre-filter again.",
+        ) from None
 
 
 @router.post("/workspaces/{taxonomy_id}/override", response_model=ThemeWorkspace)

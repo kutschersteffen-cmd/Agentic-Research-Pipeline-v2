@@ -158,6 +158,14 @@ export function storedDataRules(
   return [...graphRule, ...rules.map(cascadeRule), ...other];
 }
 
+/** A run result as the export and the StewardIQ cohort take it: what the run knows, the rest empty. A company no run matched is `not_yet_run`. */
+export function handoffRow(r: ExposureRow) {
+  return {
+    company_id: r.id, name: r.name, isin: "", lei: "", exposure: r.bucket ?? "", role: "", provenance: "", quote: r.rationale,
+    filing_url: "", mnpi: false, status: r.bucket ? ("verified" as const) : ("not_yet_run" as const),
+  };
+}
+
 /** One entry of the workspace's `override_log`. */
 export interface OverrideLogEntry {
   override_id?: string;
