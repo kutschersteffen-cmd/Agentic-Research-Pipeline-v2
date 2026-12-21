@@ -1,0 +1,279 @@
+{
+ "note": "Spec linear-a-brand. 24-unit grid line icons: base = quiet lines (--arp-ink2), the one accent element (class acc, or accf when filled) = --arp-ink, fl = filled --arp-ink2. stroke-width = 1.5 * 24 / px user units at every size (2.25 at 16 px, 1.5 at 24 px, 1.29 at 28 px), round caps and joins, fill none. smallMark has its own stroke rule (see smallMark.stroke).",
+ "workspaces": {
+  "Argus View": {
+   "base": "<rect x=\"2.75\" y=\"2.75\" width=\"18.5\" height=\"18.5\" rx=\"3\"/><path d=\"M8 16.5v-3M16 16.5v-5\"/>",
+   "accent": "<path class=\"acc\" d=\"M12 16.5V7.5\"/>",
+   "idea": "Belege lesen: Säulen in einem Rahmen, die höchste leuchtet."
+  },
+  "Theme Lab": {
+   "base": "<path d=\"M7 7.5l10 2.5M7 7.5l3 10M17 10l-7 7.5\"/><circle cx=\"17\" cy=\"10\" r=\"2.25\"/><circle cx=\"10\" cy=\"17.5\" r=\"2.25\"/>",
+   "accent": "<circle class=\"accf\" cx=\"7\" cy=\"7.5\" r=\"2.75\"/>",
+   "idea": "Themen und ihre Verbindungen: ein kleiner Graph, ein Knoten leuchtet."
+  },
+  "StewardIQ": {
+   "base": "<path d=\"M4 12.5l8 4 8-4M4 16.5l8 4 8-4\"/>",
+   "accent": "<path class=\"acc\" d=\"M12 4.5l8 4-8 4-8-4z\"/>",
+   "idea": "Engagement und Stimmen: Lagen übereinander, die oberste leuchtet."
+  },
+  "Design Studio": {
+   "base": "<rect x=\"2.75\" y=\"2.75\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"2.75\" y=\"13.75\" width=\"7.5\" height=\"7.5\" rx=\"2\"/><rect x=\"13.75\" y=\"13.75\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>",
+   "accent": "<rect class=\"acc\" x=\"13.75\" y=\"2.75\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>",
+   "idea": "Rahmenwerke bauen: vier Felder, eines wird gerade gesetzt."
+  },
+  "Data Hub": {
+   "base": "<path d=\"M4.75 6v12c0 1.66 3.25 3 7.25 3s7.25-1.34 7.25-3V6M4.75 12c0 1.66 3.25 3 7.25 3s7.25-1.34 7.25-3\"/>",
+   "accent": "<ellipse class=\"acc\" cx=\"12\" cy=\"6\" rx=\"7.25\" ry=\"3\"/>",
+   "idea": "Daten und Stammdaten: eine Datenbank, der Deckel leuchtet."
+  }
+ },
+ "nav": {
+  "Home": {
+   "base": "<path d=\"M3.75 10.5 12 3.75l8.25 6.75v9a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5z\"/>",
+   "accent": "<path d=\"M9.75 21v-5.25h4.5V21\"/>"
+  },
+  "Inbox": {
+   "base": "<rect x=\"3\" y=\"3.75\" width=\"18\" height=\"16.5\" rx=\"3\"/>",
+   "accent": "<path class=\"acc\" d=\"M3 13.5h5l1.5 2.5h5l1.5-2.5h5\"/>"
+  },
+  "Companies": {
+   "base": "<path d=\"M5.25 21V4.5A1.5 1.5 0 0 1 6.75 3h6.75a1.5 1.5 0 0 1 1.5 1.5V21M15 9h3.75a1.5 1.5 0 0 1 1.5 1.5V21M3 21h18\"/>",
+   "accent": "<path d=\"M8.75 7.5h2.75M8.75 11.25h2.75M8.75 15h2.75\"/>"
+  },
+  "Portfolios": {
+   "base": "<circle cx=\"12\" cy=\"12\" r=\"8.25\"/>",
+   "accent": "<path d=\"M12 3.75V12h8.25\"/>"
+  },
+  "Notes & reports": {
+   "base": "<path d=\"M14.25 3H6.75a1.5 1.5 0 0 0-1.5 1.5v15a1.5 1.5 0 0 0 1.5 1.5h10.5a1.5 1.5 0 0 0 1.5-1.5v-12zM14.25 3v4.5h4.5\"/>",
+   "accent": "<path d=\"M8.75 12.5h6.5M8.75 16h4\"/>"
+  },
+  "Search": {
+   "base": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.75\"/>",
+   "accent": "<path d=\"m15.5 15.5 4.75 4.75\"/>"
+  },
+  "Theme": {
+   "base": "<circle cx=\"12\" cy=\"12\" r=\"8.25\"/>",
+   "accent": "<path class=\"fl\" d=\"M12 3.75a8.25 8.25 0 0 1 0 16.5z\"/>"
+  },
+  "Panel": {
+   "base": "<rect x=\"3\" y=\"3.75\" width=\"18\" height=\"16.5\" rx=\"3\"/>",
+   "accent": "<path d=\"M15 3.75v16.5\"/>"
+  },
+  "Collapse": {
+   "base": "<rect x=\"3\" y=\"3.75\" width=\"18\" height=\"16.5\" rx=\"3\"/>",
+   "accent": "<path d=\"M9 3.75v16.5\"/>"
+  },
+  "Account": {
+   "base": "<circle cx=\"12\" cy=\"8.25\" r=\"3.75\"/>",
+   "accent": "<path d=\"M4.5 20.25c.9-3.6 3.75-5.25 7.5-5.25s6.6 1.65 7.5 5.25\"/>"
+  },
+  "Workspace pane": {
+   "base": "<rect x=\"3\" y=\"3.75\" width=\"18\" height=\"16.5\" rx=\"3\"/>",
+   "accent": "<path d=\"M9 3.75v16.5\"/>"
+  }
+ },
+ "flatOrb": {
+  "viewBox": "0 0 600 600",
+  "center": 300,
+  "core": {
+   "r": 5,
+   "fill": "ink"
+  },
+  "coreRing": {
+   "r": 15,
+   "width": 1,
+   "opacity": 0.5
+  },
+  "rings": [
+   {
+    "r": 290,
+    "s": [
+     [
+      0,
+      70
+     ],
+     [
+      90,
+      40
+     ],
+     [
+      160,
+      120
+     ],
+     [
+      300,
+      50
+     ]
+    ],
+    "w": 1,
+    "o": 0.45,
+    "d": 150,
+    "dir": 1
+   },
+   {
+    "r": 266,
+    "t": 1,
+    "o": 0.35,
+    "d": 300,
+    "dir": -1
+   },
+   {
+    "r": 240,
+    "s": [
+     [
+      20,
+      110
+     ],
+     [
+      150,
+      30
+     ],
+     [
+      210,
+      95
+     ]
+    ],
+    "w": 1.5,
+    "o": 0.7,
+    "d": 110,
+    "dir": -1,
+    "ag": 70
+   },
+   {
+    "r": 204,
+    "s": [
+     [
+      0,
+      200
+     ],
+     [
+      230,
+      60
+     ]
+    ],
+    "w": 1,
+    "o": 0.4,
+    "d": 80,
+    "dir": 1,
+    "x": [
+     [
+      262,
+      40
+     ]
+    ]
+   },
+   {
+    "r": 164,
+    "s": [
+     [
+      40,
+      90
+     ],
+     [
+      170,
+      150
+     ],
+     [
+      340,
+      12
+     ]
+    ],
+    "w": 2,
+    "o": 0.8,
+    "d": 60,
+    "dir": -1
+   },
+   {
+    "r": 124,
+    "s": [
+     [
+      0,
+      260
+     ]
+    ],
+    "w": 1,
+    "o": 0.45,
+    "d": 44,
+    "dir": 1,
+    "ag": 200
+   },
+   {
+    "r": 84,
+    "s": [
+     [
+      10,
+      120
+     ],
+     [
+      200,
+      100
+     ]
+    ],
+    "w": 1.5,
+    "o": 0.85,
+    "d": 32,
+    "dir": -1
+   },
+   {
+    "r": 48,
+    "c": 1,
+    "w": 1,
+    "o": 0.5,
+    "d": 0,
+    "dir": 1
+   }
+  ],
+  "legend": "r radius; s = arcs [startDeg, lengthDeg]; w stroke px (non-scaling); o opacity; d seconds per turn (0 = still); dir 1 clockwise, -1 counter; t = tick ring (stroke 8, dash 1.1 7.3); c = full circle; x = run-colour arcs shown only while working; ag = angle of an agent dot (r 5, halo r 8) shown only while working"
+ },
+ "smallMark": {
+  "viewBox": "0 0 24 24",
+  "outer": {
+   "r": 10.25,
+   "arcs": [
+    [
+     15,
+     165
+    ],
+    [
+     195,
+     345
+    ]
+   ],
+   "stroke": "ink"
+  },
+  "inner": {
+   "r": 6.4,
+   "arcs": [
+    [
+     -70,
+     110
+    ],
+    [
+     150,
+     250
+    ]
+   ],
+   "stroke": "ink2",
+   "spinsWhileWorking": "2.4 s per turn"
+  },
+  "core": {
+   "r": 2.5,
+   "fill": "ink idle, run colour working"
+  },
+  "agentDot": {
+   "r": 1.9,
+   "angleDeg": -50,
+   "onRadius": 10.25,
+   "fill": "run colour, only while working"
+  },
+  "stroke": "1.5*24/px, min 0.75"
+ },
+ "status": {
+  "Waiting": {
+   "base": "",
+   "accent": "<circle class=\"acc\" cx=\"12\" cy=\"12\" r=\"8\"/><path class=\"acc\" d=\"M12 7.5V12l3 2\"/>",
+   "stroke": "var(--arp-amber) on every element"
+  }
+ }
+}
