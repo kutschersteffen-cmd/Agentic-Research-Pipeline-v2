@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
+from arp.schemas.common import JobStatus
 
 REFINE_HISTORY_TURNS = 5
 REFINE_MAX_QUESTIONS = 400
@@ -72,8 +73,8 @@ def sweep(dsn: str) -> int:
             .returning(m.RefineTurn.id)).all()
         if ids:
             s.execute(update(m.Run).where(
-                m.Run.run_type == "refine", m.Run.status.in_([m.RunStatus.PENDING, m.RunStatus.RUNNING]),
-                m.Run.params["turn_id"].astext.in_([str(i) for i in ids])).values(status=m.RunStatus.FAILED, error="interrupted"))
+                m.Run.run_type == "refine", m.Run.status.in_([JobStatus.PENDING, JobStatus.RUNNING]),
+                m.Run.params["turn_id"].astext.in_([str(i) for i in ids])).values(status=JobStatus.FAILED, error="interrupted"))
         return len(ids)
 
 

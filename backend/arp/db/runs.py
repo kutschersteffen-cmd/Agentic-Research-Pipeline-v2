@@ -36,13 +36,12 @@ from arp.db.models import (
     RunError,
     RunHeldDocument,
     RunResult,
-    RunStatus,
 )
 from arp.db.observations import ObservationIn
 from arp.db.run_files import _jsonb_safe, done_keys_from_rows
 from arp.db.session import transaction
 from arp.db.trace_models import RunInput, RunLog, RunSnapshot, RunTrace
-from arp.schemas.common import CompanyRef, RunManifest, now_iso
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
 from arp.schemas.review import field_item_key, period_key
 
 _DECISIONS = {d.value for d in DecisionKind}
@@ -145,7 +144,7 @@ class RunStore:
     @staticmethod
     def _ensure_run(s: Session, run_id: str) -> None:
         # Rows may be appended before the manifest is saved; run_type "" marks "no manifest yet".
-        s.execute(insert(Run).values(run_id=run_id, run_type="", status=RunStatus.PENDING).on_conflict_do_nothing())
+        s.execute(insert(Run).values(run_id=run_id, run_type="", status=JobStatus.PENDING).on_conflict_do_nothing())
 
     @staticmethod
     def _universe_company(run_id: str, universe_id):
@@ -637,7 +636,7 @@ class RunStore:
         values.update(
             created_at=_ts(manifest.created_at),
             updated_at=_ts(manifest.updated_at),
-            status=RunStatus(manifest.status.value),
+            status=manifest.status,
             estimated_cost_usd=Decimal(repr(manifest.estimated_cost_usd)),  # repr: the float round-trips exactly
             batch_saved_usd=Decimal(repr(manifest.batch_saved_usd)),
         )

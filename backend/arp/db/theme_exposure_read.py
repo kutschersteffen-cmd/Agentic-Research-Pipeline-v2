@@ -9,11 +9,12 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.db.models import Run, RunStatus
+from arp.db.models import Run
 from arp.db.postgres_models import CompanyThemeExposureModel as Exposure
 from arp.db.postgres_models import ThemeGraphNodeModel as Node
+from arp.schemas.common import JobStatus
 
-_FINISHED = (RunStatus.COMPLETED, RunStatus.PARTIALLY_COMPLETED)
+_FINISHED = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 
 
 def _of_newest_run(rows: list[Exposure], group: Callable[[Exposure], object]) -> list[Exposure]:
