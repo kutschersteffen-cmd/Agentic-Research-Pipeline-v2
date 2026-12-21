@@ -83,7 +83,7 @@ def _cell(v: Any) -> Any:
 
 
 def _dataset(dataset_id: str, rows: list[dict]) -> QuantitativeDataset:
-    header = list(dict.fromkeys(k for r in rows for k in r))
+    header = list(dict.fromkeys(k for r in rows for k in r if k != "provenance"))  # raw JSON, not a deck column
     ds = _build_dataset(dataset_id, header, [[_cell(r.get(h)) for h in header] for r in rows])
     ds.dataset_id = dataset_id
     return ds

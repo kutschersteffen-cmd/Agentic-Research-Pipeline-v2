@@ -7,6 +7,7 @@ import json
 import time
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -436,11 +437,13 @@ def _skill_or_404(skill_id: str | None) -> Skill | None:
 
 
 def _turn_skill(req: AgentTurnRequest) -> Skill | None:
-    """The skill the request names, else the one its question matches. With a document open the question is most
-    likely an edit, which no skill allows, so a matched skill is not applied then."""
+    """The skill the request names, else the one its question matches, as an advisory one: ordinary words such as
+    "engagement" must not refuse a question. With a document open the question is most likely an edit, which no skill
+    allows, so a matched skill is not applied then."""
     if req.skill is not None:
         return _skill_or_404(req.skill)
-    return None if req.context.document is not None else match_skill(req.question)
+    matched = None if req.context.document is not None else match_skill(req.question)
+    return replace(matched, advisory=True) if matched else None
 
 
 async def _edit(message: str, document: TurnDocument | None, user: Principal, reports: ReportingStore,

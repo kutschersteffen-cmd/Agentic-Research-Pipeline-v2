@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value
+from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines
 from arp.agent.narrative_check import unverified_numbers
 from arp.api.auth import current_user
 from arp.api.routers import agent_export
@@ -84,6 +84,48 @@ def test_company_ids_become_names_and_unknown_ids_stay():
     unknown = "00000000-0000-4000-8000-000000000002"
     [(_, rows)] = answer_tables([{"company_id": unknown, "x": 1}], {})
     assert rows == [{"company": unknown, "x": 1}]
+
+
+VOTE = {"meeting_id": "m1", "meeting_date": "2026-05-14", "meeting_type": "AGM", "company_id": HSBC, "stw_company_id": HSBC,
+        "issuer_name": "HSBC", "item_id": "i1", "item_number": "3", "description": "Elect X", "vote": "AGAINST",
+        "management_recommendation": "FOR", "categories": ["CAPITAL STRUCTURE", "BOARD"], "provenance": {"as_of": "2026-11-02"}}
+
+
+def test_a_table_leads_with_the_date_and_a_vote_with_who_what_and_how_and_ends_with_ids():  # S2-01: Word cut both
+    [(_, rows)] = answer_tables([VOTE], {HSBC: "HSBC HOLDINGS PLC"})
+    cols = list(rows[0])
+    assert cols[:6] == ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "meeting_type"]
+    assert cols[-2:] == ["meeting_id", "item_id"] and "provenance" not in cols and rows[0]["company"] == "HSBC HOLDINGS PLC"
+    facts = {"field_id": "revenue", "company_id": HSBC, "basis": "reported", "value": 5.0, "unit": "EUR", "period_end": "2025-12-31",
+             "tier": "accepted", "stored_field_id": "r", "citations": ["c1"]}
+    [(_, rows)] = answer_tables([facts], {HSBC: "HSBC HOLDINGS PLC"})
+    assert list(rows[0])[:5] == ["period_end", "field_id", "company", "basis", "value"] and list(rows[0])[-2:] == ["stored_field_id", "citations"]
+
+
+def test_a_list_of_scalars_is_joined_and_a_dict_is_still_dotted():  # S2-06
+    assert format_value("categories", ["A", "B"]) == "A, B" and format_value("categories", []) == "—"
+    assert format_value("x", [{"a": 1}]) == "…"
+
+
+def test_excel_shows_a_list_cell_joined(client):  # S2-06
+    wb = load_workbook(io.BytesIO(_export(client, "xlsx", {"question": "q", "result": [VOTE]}).content))
+    sheet = wb["Result"]
+    header = [c.value for c in sheet[1]]
+    assert sheet.cell(row=2, column=header.index("categories") + 1).value == "CAPITAL STRUCTURE, BOARD"
+    assert "provenance" not in header
+
+
+def test_plain_lines_drop_heading_hashes_table_pipes_and_dashes():  # S2-05
+    text = "## Bottom line\n- point **one**\n| a | b |\n|---|---|\n| 1 | 2 |\nDone."
+    assert plain_lines(text) == ["Bottom line", "• point one", "a  ·  b", "1  ·  2", "Done."]
+
+
+def test_pptx_continues_a_long_narrative_on_more_slides(client):  # S2-05: the deck stopped after 12 lines
+    narrative = "\n".join(f"- point {i}" for i in range(1, 19)) + "\nLAST SENTENCE"
+    prs = Presentation(io.BytesIO(_export(client, "pptx", {"question": "q", "narrative": narrative, "result": {}}).content))
+    titles = [s.shapes.title.text for s in prs.slides]
+    text = "\n".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
+    assert titles == ["q", "Key figures", "Key figures (2)"] and "LAST SENTENCE" in text and "• point 1\n" in text and "- point" not in text
 
 
 def test_a_ticker_in_a_company_column_is_not_looked_up():

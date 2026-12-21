@@ -32,16 +32,20 @@ def _payload_numbers(value: Any, key: str = "", digits: int = 2) -> set[float]:
     return set()
 
 
-_ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+_ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b")  # 2026-05-14 and 14.05.2026
+_GERMAN_THOUSANDS = re.compile(r"\d{1,3}\.\d{3}")  # "1.234" may be 1234
 
 
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     """The narrative's numbers, in order, that no number in `payload` equals after rounding both to 2 decimals.
     Thousands commas are removed (a trailing `%` is not part of the match); integers 1900-2100 written without a
-    comma count as years and ISO dates (`YYYY-MM-DD`) are skipped. A number with a scale word ("3.1 billion") is checked as the full number.
-    A number followed by `%` also passes when it is 100 times a payload fraction ("8.94%" for 0.0894479, both to 4 decimals)."""
+    comma count as years and dates (`YYYY-MM-DD`, `DD.MM.YYYY`) are skipped. A number with a scale word ("3.1 billion") is checked as the full number.
+    A number followed by `%` also passes when it is 100 times a payload fraction ("8.94%" for 0.0894479, both to 4 decimals).
+    A number written with fewer than 2 decimals ("11.8") passes when a payload number rounds to it ("11.765"), and
+    `1.234` also passes for 1234 (a German thousands point)."""
     known = _payload_numbers(payload)
     fractions = _payload_numbers(payload, digits=4)
+    known_one_decimal = {round(v, 1) for v in known}
     text = _ISO_DATE.sub(" ", narrative or "")
     out = []
     for match in _NUMBER.finditer(text):
@@ -55,6 +59,9 @@ def unverified_numbers(narrative: str, payload: Any) -> list[float]:
         elif re.fullmatch(r"-?\d+", token) and "," not in match.group() and 1900 <= n <= 2100:
             continue
         is_percent = _PERCENT.match(text, match.end()) is not None
-        if round(n, 2) not in known and not (is_percent and round(n / 100, 4) in fractions):
+        candidates = [n] + ([n * 1000] if not scale and _GERMAN_THOUSANDS.fullmatch(token) else [])
+        one_decimal = re.fullmatch(r"-?\d+\.\d", token) is not None
+        stated = any(round(c, 2) in known or (one_decimal and round(c, 1) in known_one_decimal) for c in candidates)
+        if not stated and not (is_percent and round(n / 100, 4) in fractions):
             out.append(n)
     return out

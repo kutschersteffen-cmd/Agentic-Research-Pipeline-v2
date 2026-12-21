@@ -231,7 +231,7 @@ async def run_question(settings: Settings, question: str, principal: Principal, 
     """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox; a run that
     failed gets the model's rewrite with its error, at most twice (spec code-mode-eval D5):
     (code, model, cost, run) of the last run, `run` as `sandbox.execute` returns it, cost of every model call."""
-    allowed = list(skill.capabilities) if skill is not None else None
+    allowed = skill.limited_capabilities if skill is not None else None
     attempts = 1
     code, model, cost = await write_code(settings, question, llm=llm, skill=skill)
     error = _parse_error(await sandbox.check(code, settings))

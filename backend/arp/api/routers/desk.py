@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Integer, cast, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from arp.api.auth import Principal, require_role
@@ -358,8 +358,13 @@ async def post_turn(chat_id: int, body: DeskTurnIn, user: Principal = Depends(_a
     with transaction() as s:
         if not _scope(s, chat_id):
             raise HTTPException(409, "Add a company, universe, run or upload to this chat first.")
+        reading = s.scalar(select(m.DeskUpload.filename).where(
+            m.DeskUpload.id.in_(select(cast(m.DeskScope.ref, Integer)).where(m.DeskScope.chat_id == chat_id, m.DeskScope.kind == "upload")),
+            m.DeskUpload.status == "reading").limit(1))
         running = s.execute(select(m.DeskTurn.chat_id).join(m.DeskChat, m.DeskChat.id == m.DeskTurn.chat_id)
                             .where(m.DeskTurn.status == "running", m.DeskChat.owner_id == user.user_id)).scalars().all()
+    if reading:
+        raise HTTPException(409, f"Still reading {reading}. Ask again when it is ready.")
     if chat_id in running:
         raise HTTPException(409, BUSY)
     if len(running) >= MAX_RUNNING_PER_USER:
