@@ -23,12 +23,12 @@ export function SettingControl({ row, value, profile, disabled, onChange, label 
   if (row.kind === "text") {
     return <input aria-label={label} type="text" placeholder={same} disabled={disabled} value={value === null || value === undefined ? "" : String(value)} onChange={(e) => onChange(e.target.value.trim() || null)} />;
   }
-  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null} disabled={disabled} onChange={onChange} />;
+  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null | undefined} disabled={disabled} onChange={onChange} />;
 }
 
 /** A number typed freely: it is taken once it is inside the range, and the text is put back when the field is left. */
-function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
-  const shown = value == null ? "" : String(value); // a candidate leaves the key out: undefined, not null
+function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null | undefined; disabled: boolean; onChange: (v: number | null) => void }) {
+  const shown = value == null ? "" : String(value);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   return (
