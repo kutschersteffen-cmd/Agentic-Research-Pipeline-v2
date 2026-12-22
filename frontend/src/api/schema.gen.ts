@@ -8074,6 +8074,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/case-study/{company_id}/{issue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Case Study
+         * @description E7: a case study compiled from a closed engagement's records, with its E8 style flags.
+         */
+        get: operations["get_case_study_api_stewardship_case_study__company_id___issue_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/drafts": {
         parameters: {
             query?: never;
@@ -45466,6 +45486,40 @@ export interface operations {
                 "application/json": components["schemas"]["CaseStudyWithdraw"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_case_study_api_stewardship_case_study__company_id___issue_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

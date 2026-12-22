@@ -8,7 +8,7 @@ from arp.api.deps import get_engagement_store, get_stream_store
 from arp.config import get_settings
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval
 from arp.schemas.engagement import CorrespondenceType, InteractionType
-from arp.stewardship import drafting
+from arp.stewardship import case_study, drafting
 from arp.stewardship.config_store import PolicyStore, StreamStore
 from arp.stewardship.style import check as style_check
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
@@ -132,5 +132,27 @@ def mark_draft_sent(
         return drafting.mark_sent(_drafts(streams), engagements, draft_id, principal.user_id)
     except KeyError as exc:
         raise HTTPException(404, "Unknown draft or engagement") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+# --- E7 case study text ---
+
+
+@router.get("/case-study/{company_id}/{issue_id}")
+def get_case_study(
+    company_id: str,
+    issue_id: str,
+    streams: StreamStore = Depends(get_stream_store),
+    engagements: EngagementStore = Depends(get_engagement_store),
+) -> dict:
+    """E7: a case study compiled from a closed engagement's records, with its E8 style flags."""
+    record = engagements.get(company_id)
+    if record is None:
+        raise HTTPException(404, "Unknown engagement")
+    try:
+        return case_study.case_study(record, issue_id, _blocklist(streams))
+    except KeyError as exc:
+        raise HTTPException(404, "Unknown engagement") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

@@ -75752,6 +75752,60 @@
     ]
    }
   },
+  "/api/stewardship/case-study/{company_id}/{issue_id}": {
+   "get": {
+    "description": "E7: a case study compiled from a closed engagement's records, with its E8 style flags.",
+    "operationId": "get_case_study_api_stewardship_case_study__company_id___issue_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Case Study Api Stewardship Case Study  Company Id   Issue Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/drafts": {
    "get": {
     "operationId": "list_drafts_api_stewardship_drafts_get",
