@@ -71,7 +71,7 @@ export function CompanyPicker({
         <fieldset>
           <legend>Add one company</legend>
           <CompanyFields value={one} onChange={setOne} idPrefix="argus-one" />
-          <button type="submit" disabled={busy}>Add</button>
+          <button type="submit" className="secondary" disabled={busy}>Add</button>
         </fieldset>
       </form>
     </section>
