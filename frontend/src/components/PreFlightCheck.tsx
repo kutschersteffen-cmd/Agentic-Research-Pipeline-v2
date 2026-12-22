@@ -111,13 +111,11 @@ export function PreFlightCheck({ taxonomyId, activityCount, companies, onLaunch 
               0 to Funnel+LLM — batch launch disabled until at least one eligible issuer enters the funnel.
             </p>
           )}
-          <button
-            type="button"
-            disabled={!summary.can_launch}
-            onClick={() => onLaunch?.(summary, batch)}
-          >
-            Launch Funnel Run
-          </button>
+          {onLaunch && (
+            <button type="button" disabled={!summary.can_launch} onClick={() => onLaunch(summary, batch)}>
+              Launch Funnel Run
+            </button>
+          )}
         </div>
       )}
     </section>

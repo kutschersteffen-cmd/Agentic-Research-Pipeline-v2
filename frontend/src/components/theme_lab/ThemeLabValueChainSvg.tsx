@@ -2,6 +2,8 @@ import type { ExposureRow, ProposalDGraphNode } from "./themeLabModel";
 
 export interface ThemeLabValueChainSvgProps {
   nodes: ProposalDGraphNode[];
+  /** The graph's stored links; only these are drawn. */
+  edges: Array<{ from: string; to: string }>;
   companies: ExposureRow[];
   selectedNodeId: string | null;
   onSelectNode: (node: ProposalDGraphNode) => void;
@@ -33,6 +35,7 @@ function normalizeLane(node: ProposalDGraphNode): "upstream" | "core" | "downstr
 /** Interactive Proposal D SVG Value-Chain Graph with flowchart arrows and expandable connected company nodes. */
 export function ThemeLabValueChainSvg({
   nodes,
+  edges: storedEdges,
   companies,
   selectedNodeId,
   onSelectNode,
@@ -71,24 +74,14 @@ export function ThemeLabValueChainSvg({
   const maxRows = Math.max(lanes.upstream.length, lanes.core.length, lanes.downstream.length, 2);
   const svgHeight = Math.max(290, 96 + maxRows * 102);
 
-  // Connect upstream -> core -> downstream with clean flowchart arrows
-  const edges: Array<{ from: string; to: string }> = [];
-  for (const u of lanes.upstream) {
-    for (const c of lanes.core) {
-      edges.push({ from: u.id, to: c.id });
-    }
-  }
-  for (const c of lanes.core) {
-    for (const d of lanes.downstream) {
-      edges.push({ from: c.id, to: d.id });
-    }
-  }
+  // A link that is not stored is not drawn; a graph without links shows its nodes only.
+  const edges = storedEdges.filter((e) => positions.has(e.from) && positions.has(e.to));
 
   if (filtered.length === 0) {
     return (
       <div className="tl-pd-card" style={{ textAlign: "center", padding: "24px 16px" }}>
         <p className="muted" style={{ margin: 0 }}>
-          No value-chain nodes match the current filter. Synthesize the ThemeGraph or broaden direction/status filters.
+          No value-chain nodes match the current filter. Broaden the direction or status filters.
         </p>
       </div>
     );

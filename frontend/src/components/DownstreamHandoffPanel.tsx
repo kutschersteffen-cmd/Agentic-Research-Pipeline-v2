@@ -28,7 +28,7 @@ export function DownstreamHandoffPanel({ taxonomyId, taxonomyVersion, rows = [] 
   const memoQ = encodeURIComponent(`Draft IC memo for theme ${taxonomyId} v${taxonomyVersion}`);
   const driversHref = result?.handoff_links.drivers_url ?? `#/drivers?taxonomy_id=${tidQ}`;
   const agentMemoHref = result?.handoff_links.agent_memo_url ?? `#/agent?q=${memoQ}`;
-  const stewardHref = result?.handoff_links.steward_url ?? `#/steward?taxonomy_id=${tidQ}&version=${taxonomyVersion}`;
+  const stewardHref = result?.handoff_links.steward_url ?? "#/stewardiq";
 
   async function buildCohort() {
     setBusy(true);
