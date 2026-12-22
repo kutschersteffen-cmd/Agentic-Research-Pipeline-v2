@@ -7,7 +7,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from arp.db.postgres_models import VoteFundModel, VoteMeetingFundModel
 from arp.db.session import transaction
@@ -71,15 +71,16 @@ def test_load_creates_funds_and_links_and_is_idempotent(pg, g):  # AC-10, AC-11
 
 
 def test_funds_are_added_to_a_store_loaded_without_them(pg, g):  # AC-12
-    (g / "funds.json").rename(g / "funds.off")
-    first = _load(pg, g)
-    assert first["funds"]["created"] == 2 and first["meeting_funds"]["created"] == 4
-    (g / "funds.off").rename(g / "funds.json")
+    _load(pg, g)
+    with transaction(pg) as s:  # the state slice 1 left: meetings, items and decisions, no fund rows
+        s.execute(delete(VoteMeetingFundModel))
+        s.execute(delete(VoteFundModel))
+        assert s.scalar(select(func.count()).select_from(VoteFundModel)) == 0
     again = _load(pg, g)
     assert again["meetings"] == {"created": 0, "updated": 0, "unchanged": 3}
     assert again["items"]["created"] == 0 and again["decisions"]["created"] == 0
-    assert again["funds"] == {"created": 0, "updated": 2, "unchanged": 0}  # now named by funds.json
-    assert again["meeting_funds"]["created"] == 0
+    assert again["funds"] == {"created": 2, "updated": 0, "unchanged": 0}
+    assert again["meeting_funds"] == {"created": 4, "updated": 0, "unchanged": 0}
 
 
 def test_a_fund_without_funds_json_is_named_by_its_id(client, pg, g):  # AC-13
