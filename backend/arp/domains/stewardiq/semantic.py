@@ -583,9 +583,9 @@ def _pct(part: int, whole: int) -> float:
     return round(part / whole * 100, 2) if whole else 0.0
 
 
-# "Governance" in a question means every governance topic, not only the N-PX category CORPORATE GOVERNANCE.
-_GOVERNANCE_CATEGORIES = ("DIRECTOR ELECTIONS", "SAY-ON-PAY", "AUDIT-RELATED", "COMPENSATION", "CAPITAL STRUCTURE",
-                          "SHAREHOLDER RIGHTS", "CORPORATE GOVERNANCE")
+# "Governance" in a question means every governance topic, not only the categories that hold the word.
+_GOVERNANCE_CATEGORIES = ("GOVERNANCE", "DIRECTOR ELECTIONS", "SAY-ON-PAY", "AUDIT-RELATED", "COMPENSATION",
+                          "CAPITAL STRUCTURE", "SHAREHOLDER RIGHTS")
 
 
 def _category_parts(category: str | None) -> tuple[str, ...]:
