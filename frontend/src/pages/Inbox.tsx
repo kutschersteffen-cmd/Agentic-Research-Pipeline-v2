@@ -113,6 +113,9 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   );
 }
 
+/** The next record starts at its first line, not where the last one was scrolled to. */
+const toTop = (el: HTMLElement | null) => { const body = el?.closest(".ctx-body"); if (body) body.scrollTop = 0; };
+
 /** `#/inbox`: everything that waits for a person, one table. A classification, document or action row is chosen into the panel and
  * decided there (Action rows are pending ontology action proposals); a Fields, Runs or Stewardship row opens the page that decides it. */
 export function Inbox({ search }: { search: string }) {
@@ -170,7 +173,7 @@ export function Inbox({ search }: { search: string }) {
     const tabs: PanelSelection["tabs"] = !review
       ? { source: <ActionSource key={chosen.key} row={chosen} /> }
       : legacy
-        ? { source: <div className="inbox-results"><ReviewItemFields item={fromReviewItem(review).item} reviewKind={review.kind} /></div> }
+        ? { source: <div key={chosen.key} ref={toTop} className="inbox-results"><ReviewItemFields item={fromReviewItem(review).item} reviewKind={review.kind} /></div> }
         : itemTabs(review, context.data, context.isError, false);
     return {
       title: chosen.item,
@@ -244,7 +247,7 @@ export function Inbox({ search }: { search: string }) {
                 : <a className="inbox-pick" href={r.href}>{r.item}</a>}</td>
               <td>{r.subject}</td>
               <td>{r.why}</td>
-              <td>{age(r.since, now)}</td>
+              <td className="inbox-age">{age(r.since, now)}</td>
             </tr>
           ))}
         </tbody>

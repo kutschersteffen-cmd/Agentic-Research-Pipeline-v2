@@ -20,6 +20,7 @@
   .inbox-table :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
   .inbox-table th, .inbox-table td, .home-table th, .home-table td { padding-right: 8px; }
 }
+.inbox-age { white-space: nowrap; }
 .inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
 .inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { background: none; box-shadow: none; color: var(--arp-ink); }
 .inbox-pick { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

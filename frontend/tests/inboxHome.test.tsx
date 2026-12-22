@@ -244,6 +244,19 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect(within(panel).queryByText("It makes stacks.")).toBeNull();
   });
 
+  it("starts the next theme match with its full record closed", async () => {
+    const match = (n: number) => item(n, { run_type: "theme", kind: "other", payload: { name: `Co ${n}`, verdict: "include", activity_id: "a1" } });
+    stub({ items: [match(1), match(2)] });
+    render(<Harness />);
+    const source = await screen.findByTestId("source");
+    const record = () => source.querySelector("details")!;
+    await waitFor(() => expect(record()).toBeTruthy());
+    record().open = true;
+    fireEvent.click(bodyRows()[1]);
+    await waitFor(() => expect(within(source).getByText("Co 2")).toBeTruthy());
+    expect(record().open).toBe(false);
+  });
+
   it("opens the row ?item= names", async () => {
     stub();
     render(<Harness search="?item=R1%2Fk2" />);
