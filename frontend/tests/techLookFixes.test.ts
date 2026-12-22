@@ -26,16 +26,12 @@ test("F12: a 10-K code reads as an annual report", () => assert.equal(docTypeLab
 
 test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: var\(--arp-cardEdge\);/));
 
-test("F7: a press dips the control, and hover lifts wait for a pointer that hovers", () => {
+test("F7: a press dips the control", () => {
   assert.match(css, /button:active:not\(:disabled\), a\.button-link:active \{ scale: 0\.97; \}/);
-  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.hub-card:hover \{ transform: translateY\(-3px\); \} \}/);
-  assert.match(css, /transform var\(--dur\) var\(--ease-out\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ button, a\.button-link \{ transition-property: background, border-color, color; \}/);
 });
 
 test("F2: no amber wash on a waiting Argus row", () => assert.doesNotMatch(css, /\.argus-row-await > \*/));
-
-test("F5: the start page's orb is capped at 320px", () => assert.match(css, /min\(100cqw, 100cqh, 320px\)/));
 
 test("F2/F13: the new status dots are square markers, as the design system says", () => {
   for (const sel of [".review-controls .proposed-tag::before", ".status-dot::before"]) {

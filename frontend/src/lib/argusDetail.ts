@@ -15,7 +15,7 @@ export function neighbourKey<R extends KeyedRow>(rows: R[], key: string, dir: 1 
   return at < 0 ? null : (list[at + dir]?.key ?? null);
 }
 
-export interface RailCompany { id: string; name: string; label: string; open: number; total: number; firstKey: string }
+interface RailCompany { id: string; name: string; label: string; open: number; total: number; firstKey: string }
 
 /** The companies of step 5 in row order, each with the row to open and how many of its values wait on a person. */
 export function railCompanies<R extends KeyedRow>(rows: R[], records: Pick<ExtractionRecord, "company_id" | "ticker">[]): RailCompany[] {

@@ -275,7 +275,7 @@ export const periodText = (periodEnd: string | null | undefined) => periodEnd ||
 export const onlyNeedsYou = <R extends ResultRow>(rows: R[]) => rows.filter((r) => r.item);
 
 /** Step 5's rows of one company, with how many are decided and how many wait on a person. */
-export interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number; rejected: number }
+interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number; rejected: number }
 
 /** Step 5's rows grouped per company (a kept company's rows are its own group, from its own run), the companies with something
  * waiting on a person first; each group keeps its rows' order. `approved` counts the rows no person still has to decide and nobody rejected. */
