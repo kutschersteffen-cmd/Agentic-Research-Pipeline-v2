@@ -209,7 +209,7 @@ jobs:
           ARP_ANTHROPIC_API_KEY: ${{ secrets.ARP_ANTHROPIC_API_KEY }}
         run: |
           set -eo pipefail
-          arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass 30 | tee -a "$GITHUB_STEP_SUMMARY"
+          arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass 30 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -f tests/golden/ask_loop.jsonl ]; then
             arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 7 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
           fi

@@ -1221,6 +1221,14 @@
       ],
       "title": "Desk Turn Id"
      },
+     "earlier_reads": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/EarlierRead"
+      },
+      "title": "Earlier Reads",
+      "type": "array"
+     },
      "error": {
       "anyOf": [
        {
@@ -16400,6 +16408,23 @@
      }
     },
     "title": "DuplicateDashboardIn",
+    "type": "object"
+   },
+   "EarlierRead": {
+    "description": "A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last.",
+    "properties": {
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     },
+     "result": {
+      "title": "Result"
+     }
+    },
+    "required": [
+     "capability"
+    ],
+    "title": "EarlierRead",
     "type": "object"
    },
    "EdgeIn": {
@@ -51556,6 +51581,14 @@
        }
       ],
       "title": "Capability"
+     },
+     "earlier_reads": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/EarlierRead"
+      },
+      "title": "Earlier Reads",
+      "type": "array"
      },
      "narrative": {
       "anyOf": [
